@@ -17,9 +17,22 @@ import net.minecraft.client.input.MouseButtonInfo;
 
 final class CommanderHierarchySelectionTest {
     private CommanderHierarchySelectionTest() {}
-    private static Card card(String id,Mode role,String parent,List<String> divisions){
+    private static Card card(String id,Mode role,String parent,List<String> divisions){return card(id,role,parent,divisions,List.of());}
+    private static Card card(String id,Mode role,String parent,List<String> divisions,List<Control> controls){
         var rows=role==Mode.ARMY_GROUP?List.<Member>of():divisions.stream().limit(1).map(d->new Member(d,d,"대기 중","unit_hud/infantry","",1,new Open(Mode.ARMY_UNITS,id))).toList();
-        return new Card(id,id,"","politics/empty/leader","","",divisions.size(),18,"",role,new Panel(parent,"",null,rows,divisions.size(),List.of(),divisions));
+        return new Card(id,id,"","politics/empty/leader","","",divisions.size(),18,"",role,new Panel(parent,"",null,rows,divisions.size(),controls,divisions));
+    }
+    private static Control headquarters(String art,String tip){return new Control("HQ_PROXIMITY","commander/commands/bpt_proximity_"+art+"/frame_1",tip,true,new Open(Mode.ARMY_TOOLBAR,"HQ_PROXIMITY",List.of()));}
+    private static String proximityTip(){return CommanderPanels.hits().stream().filter(h->h.icon().equals("bpt_proximity")).findFirst().orElseThrow(()->new AssertionError("Army toolbar must draw the HQ proximity button")).tip();}
+    private static void proximity(ClientGameTestContext game,MenuView menu,int[] size){
+        game.runOnClient(client->{
+            ClientCampaignHud.accept(HudPayloads.State.of("KOR",menu.hud()));CommanderHud.reset();CommanderUnitHud.reset();CommanderOrders.reset();String dimension=client.level.dimension().identifier().toString();
+            CommanderHud.accept(new View("KOR",dimension,Mode.ARMY,List.of(card("G",Mode.ARMY_GROUP,"",List.of("a1","b1"),List.of(headquarters("mixed","집단군 근접도 혼합"))),card("A",Mode.ASSIGN_ARMY,"G",List.of("a1"),List.of(headquarters("close","A 사령부 근접도"))),card("B",Mode.ASSIGN_ARMY,"G",List.of("b1"),List.of(headquarters("far","B 사령부 근접도"))))));
+            CommanderOrders.accept(new Context(UUID.randomUUID().toString(),0,"KOR",dimension,""));CommanderPanels.select("G",false);
+        });
+        game.setScreen(MapCursor::new);game.waitTicks(3);game.takeScreenshot("hoi-army-group-proximity-mixed-"+size[0]+"x"+size[1]+"-gui2");
+        game.runOnClient(client->{if(!proximityTip().equals("집단군 근접도 혼합"))throw new AssertionError("A selected army group shows its own HQ proximity state: "+proximityTip());CommanderPanels.select("A",false);});game.waitTicks(3);
+        game.runOnClient(client->{if(!proximityTip().equals("A 사령부 근접도"))throw new AssertionError("A selected army keeps its own HQ proximity: "+proximityTip());CommanderHud.reset();CommanderOrders.reset();});
     }
     private static View view(String dimension,List<String> a,List<String> b){var group=new ArrayList<>(a);group.addAll(b);return new View("KOR",dimension,Mode.ARMY,List.of(card("G",Mode.ARMY_GROUP,"",group),card("A",Mode.ASSIGN_ARMY,"G",a),card("B",Mode.ASSIGN_ARMY,"G",b),card("OTHER",Mode.ASSIGN_ARMY,"",List.of("outside"))));}
     private static void selected(String... ids){var expected=Arrays.stream(ids).map(id->"unit/"+id).collect(java.util.stream.Collectors.toSet());if(!CommanderUnitHud.selectedKeys().equals(expected)||!new HashSet<>(CommanderPanels.commandSelection()).equals(expected))throw new AssertionError("Counter selection and direct command must exactly match "+expected+" but were "+CommanderPanels.commandSelection());}
@@ -71,6 +84,7 @@ final class CommanderHierarchySelectionTest {
                 CommanderPanels.select("A",false);ClientCampaignHud.accept(HudPayloads.State.of("PRK",menu.hud()));CommanderHud.accept(initial[0]);selected();
             });
             formation(game,menu,size);
+            proximity(game,menu,size);
         }}finally{game.runOnClient(client->{CommanderOrders.commandObserver=null;CommanderOrders.selectionObserver=null;CommanderOrders.reset();CommanderHud.reset();CommanderUnitHud.reset();ClientCampaignHud.accept(HudPayloads.State.of("KOR",menu.hud()));});}
     }
     private static void formation(ClientGameTestContext game,MenuView menu,int[] size){

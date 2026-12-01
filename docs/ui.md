@@ -198,7 +198,7 @@ HQ 설계 하단에는 원본 `GFX_button_221x34` 저장 단추만 둔다(x487/y
 
 사령부 단추는 `army_hq_bg`의 오른쪽 밝은 테두리를 제외한 어두운 무늬 영역을 기준으로 정렬한다. 내부 투구·문구·지휘력 아이콘·숫자는 원본 이미지의 투명 여백과 실제 글자 폭을 반영해 오른쪽 칸 가운데에 둔다. 배치 배경과 클릭 영역에는 사용자 지정 +2GUI 세로 보정을 적용한다. 비행단 단추는 옆 철도포 단추와 같은 원본 44×23 비율이다. 무지휘관 안내 문구는 TFR `unitview.gui`의 `click_to_assign`에 존재하며 현재 글자 크기에서는 네 줄이 초상화 밖으로 넘친다. 글자 크기 변경·문구 생략은 이 정렬 변경에 포함하지 않는다.
 
-사령부 줄은 서버 `Headquarters.state`의 배치 중·배치됨·철수 중을 같은 자리에서 보이며 툴팁은 서버의 원본 문구다. 서버가 군 패널에 `HQ_WITHDRAW` 제어를 보내면 원본 `hq_window/undeploy`(x393, `GFX_NV_btn_delete`, 효과음 `disband`)처럼 어두운 무늬 영역 오른쪽 끝에 15.5GUI 단추를 그리고 `ARMY/WITHDRAW_HQ`를 보낸다(배치 중이면 서버가 취소한다). 작전 도구 넷째 칸(원본 `leader_proximity_button_group` x77)은 서버 `HQ_PROXIMITY` 제어의 아이콘과 툴팁을 쓰며 사령부가 없으면 회색이다. 누르면 원본 `leader_proximity_window`(214×125, `GFX_hq_proximity_settings_bg`, 위치 −9,−49)를 작전 도구 위에 마지막으로 그리고, 제목 `LEADER_PROXIMITY`(13,8)와 단추 5개(x 5/46/87/128/169, y30, 원본 40×36)를 서버 `HQ_PROXIMITY/<근접도>` 제어의 아이콘·툴팁으로 표시한다. 창 안의 입력은 아래 단추보다 먼저 받고 단추를 누르면 `ARMY/HQ_PROXIMITY/<근접도>`를 보낸 뒤 닫는다.
+사령부 줄은 서버 `Headquarters.state`의 배치 중·배치됨·철수 중을 같은 자리에서 보이며 툴팁은 서버의 원본 문구다. 서버가 군 패널에 `HQ_WITHDRAW` 제어를 보내면 원본 `hq_window/undeploy`(x393, `GFX_NV_btn_delete`, 효과음 `disband`)처럼 어두운 무늬 영역 오른쪽 끝에 15.5GUI 단추를 그리고 `ARMY/WITHDRAW_HQ`를 보낸다(배치 중이면 서버가 취소한다). 작전 도구 넷째 칸(원본 `leader_proximity_button_group` x77)은 서버 `HQ_PROXIMITY` 제어의 아이콘과 툴팁을 쓰며 사령부가 없으면 회색이다. 집단군을 고르면 하위 군의 제어 대신 집단군 카드의 `HQ_PROXIMITY` 제어를 쓴다. 서버가 원본처럼 집단군 문구(`LEADER_PROXIMITY_TITLE_GROUP`·`_DESC_GROUP`·`NO_HQ_GROUP`)와 근접도가 섞였을 때의 `GFX_BPT_proximity_mixed`·`LEADER_PROXIMITY_MIXED_*`를 정한다. 누르면 원본 `leader_proximity_window`(214×125, `GFX_hq_proximity_settings_bg`, 위치 −9,−49)를 작전 도구 위에 마지막으로 그리고, 제목 `LEADER_PROXIMITY`(13,8)와 단추 5개(x 5/46/87/128/169, y30, 원본 40×36)를 서버 `HQ_PROXIMITY/<근접도>` 제어의 아이콘·툴팁으로 표시한다. 창 안의 입력은 아래 단추보다 먼저 받고 단추를 누르면 `ARMY/HQ_PROXIMITY/<근접도>`를 보낸 뒤 닫는다.
 
 특성 창은 육군·제독 모두 임무 막대와 스킬 칸보다 앞에 그리며 겹친 배경 입력을 차단한다. 특성·장교단 역할 탭, 능력치·특성 이름, 일반 특성과 지형 특성의 독립 스크롤은 서버 자료를 따른다. 사단 행 툴팁은 `ARMY_LIST_CLICK_SELECT_DIVISION`, `ARMY_LIST_RIGHT_CLICK_PAN`, `ARMY_LIST_DOUBLE_CLICK_TEMPLATE`, `ARMY_LIST_CTRL_CLICK_TOGGLE` 순서의 클릭 안내 → 빈 줄 → 사단 이름 → 서버 본문 순서이며 별도 `status` 줄을 붙이지 않는다. 조직력 토큰은 기존 `organization_texticon` 글리프로 표시한다. 함대·비행단 행의 본문은 원본 스크린샷 근거가 없어 유지하고, 모든 공용 툴팁의 대시만 있는 줄은 빈 줄로 바꾼다.
 
@@ -1182,7 +1182,7 @@ GUI2 두 해상도에서 회색 배치 행, 색 띠 없는 집단군 카드·펼
 
 현재 `CommanderPanels.actionbar`는 훈련/중지, 전선·공세·선봉·후퇴·지역 방어, 배정/해제·편집/삭제, 실행 방식 셋을 그린다. `CommanderOrders`는 기존 인증 세션·revision으로 `LAND/FRONT`, `OFFENSIVE`, `SPEARHEAD`, `FALLBACK`, `AREA_DEFENSE`, `ASSIGN_UNITS`, `EDIT_PLAN`, `DELETE_PLAN`과 `ARMY/*` 요청을 보낸다. 이 경로의 존재는 새 원본 221104~221223, 221820~221907과 시각·동작이 같다는 검증이 아니다.
 
-새 대조에서는 모든 명령 툴팁의 색·마우스 조합 안내·금지 이유와 실행/결속도/HQ 근접도 팝업을 확인해야 한다. 현재 실행 방식 셋은 작은 버튼만 있고 원본 제목·틀이 없다. 결속도는 기존 조회 경로이며 원본 4버튼 팝업은 미구현이다. HQ 근접도 0/1/2/3/자유 팝업은 미구현이다. 사용자 지시대로 `UiCommandLabels.withoutShortcuts`로 키캡·키 설정 안내를 제거하며 이를 다시 추가하지 않는다. 공수와 부유항 상륙은 원본 그림만 있고 실행 계약이 없다. 서버가 기능을 제공하기 전 이를 성공한 명령으로 표시하지 않는다.
+새 대조에서는 모든 명령 툴팁의 색·마우스 조합 안내·금지 이유와 실행/결속도/HQ 근접도 팝업을 확인해야 한다. 현재 실행 방식 셋은 작은 버튼만 있고 원본 제목·틀이 없다. 결속도는 기존 조회 경로이며 원본 4버튼 팝업은 미구현이다. 사용자 지시대로 `UiCommandLabels.withoutShortcuts`로 키캡·키 설정 안내를 제거하며 이를 다시 추가하지 않는다. 공수와 부유항 상륙은 원본 그림만 있고 실행 계약이 없다. 서버가 기능을 제공하기 전 이를 성공한 명령으로 표시하지 않는다.
 
 `Panel.abilities`의 ID 목록과 선택적 `abilityDetails`는 서로 다른 계약이다. 현행 `AbilityDetail.tooltip`·`enabled`·`affordable`가 있으면 서버 원문과 가능 여부를 사용한다. 대대 수·기본 비용·배율·보유 지휘력 등 서버가 보내지 않은 비용 상세를 클라이언트가 계산하거나 스크린샷에서 채우지 않는다.
 
