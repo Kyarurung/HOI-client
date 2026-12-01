@@ -267,7 +267,7 @@ public final class DiplomacyWorldTension extends Screen {
             if(p.capitulated()) UiAssets.draw(g,"tension/surrender_flag",px+32,py+17,16,16);
             marquee(g,p.name(),px+56,py+(p.callable()?8:4),p.callable()?150:180,p.callable()?0xFF999C96:0xFFE0E0DA,false);
             UiAssets.draw(g,"tension/surrender_bg",px+55,py+26,142,6);
-            if(p.surrender()!=null&&p.surrender()>0) g.blit(Identifier.parse("hoi:textures/gui/tension/surrender_fill.png"),px+55,py+26,px+55+(int)Math.round(142*Math.min(1,p.surrender())),py+32,0,(float)Math.min(1,p.surrender()),0,1);
+            if(p.surrender()!=null&&p.surrender()<1) { double left=1-Math.max(0,p.surrender()); g.blit(Identifier.parse("hoi:textures/gui/tension/surrender_fill.png"),px+55,py+26,px+55+(int)Math.round(142*left),py+32,0,(float)left,0,1); }
             UiAssets.draw(g,"tension/surrender_frame",px+54,py+26,144,8);
             if(p.callable()) continue;
             if(p.wargoal()) { UiAssets.draw(g,"diplomacy/relations/wargoal",px+237,py+7,29,26); hits.add(new Hit(px+237,py+7,29,26,label("WARGOAL","전쟁 명분"))); }

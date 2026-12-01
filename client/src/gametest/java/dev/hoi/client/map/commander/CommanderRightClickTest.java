@@ -41,6 +41,11 @@ public final class CommanderRightClickTest {
                     String suffix=kind+"-"+(counter?"counter":"card")+"-"+size[0]+"x"+size[1]+"-gui2";
                     var requests=new ArrayList<CommanderOrderPayloads.Command>();
                     context.runOnClient(client->{CommanderOrders.commandObserver=requests::add;CommanderOrders.selectionObserver=value->{};CommanderOrders.accept(new CommanderOrderPayloads.Context(UUID.randomUUID().toString(),0,"KOR",client.level.dimension().identifier().toString(),""));var screen=client.gui.screen();var right=new MouseButtonEvent(screen.width*.78,screen.height*.65,new MouseButtonInfo(InputConstants.MOUSE_BUTTON_RIGHT,0));screen.mouseClicked(right,false);screen.mouseReleased(right);screen.mouseReleased(right);assertMap(requests,1);});
+                    if(!counter&&size[0]==2560)for(var held:List.of(Map.entry(InputConstants.KEY_LCONTROL,"MAP/CTRL"),Map.entry(InputConstants.KEY_LSHIFT,"MAP/SHIFT"))) {
+                        context.getInput().holdKey(held.getKey());
+                        context.runOnClient(client->{requests.clear();CommanderOrders.accept(new CommanderOrderPayloads.Context(UUID.randomUUID().toString(),0,"KOR",client.level.dimension().identifier().toString(),""));var screen=client.gui.screen();var right=new MouseButtonEvent(screen.width*.78,screen.height*.65,new MouseButtonInfo(InputConstants.MOUSE_BUTTON_RIGHT,0));screen.mouseClicked(right,false);screen.mouseReleased(right);assertMap(requests,1,held.getValue());});
+                        context.getInput().releaseKey(held.getKey());
+                    }
                     Path cursor=context.takeScreenshot("hoi-map-right-cursor-"+suffix);
                     context.setScreen(()->null);context.waitTicks(3);
                     context.runOnClient(client->{CommanderOrders.accept(new CommanderOrderPayloads.Context(UUID.randomUUID().toString(),0,"KOR",client.level.dimension().identifier().toString(),""));requests.clear();use(client);use(client);assertMap(requests,1);});
@@ -52,8 +57,9 @@ public final class CommanderRightClickTest {
             Files.writeString(Path.of((String)evidence.getFirst().get("nativeImage")).getParent().resolve("hoi-map-right-evidence.json"),new com.google.gson.Gson().toJson(evidence));
         }catch(java.io.IOException error){throw new java.io.UncheckedIOException(error);}finally{context.runOnClient(client->{CommanderOrders.commandObserver=null;CommanderOrders.selectionObserver=null;CommanderHud.reset();CommanderUnitHud.reset();});}
     }
-    private static void assertMap(List<CommanderOrderPayloads.Command> requests,int count) {
-        if(CommanderPanels.commandSelection().isEmpty()||requests.size()!=count||requests.stream().anyMatch(r->!r.action().equals("MAP")||r.rays().size()!=1||!r.selection().equals(CommanderPanels.commandSelection())))throw new AssertionError("Exact selected MAP once, expected="+count+" requests="+requests);
+    private static void assertMap(List<CommanderOrderPayloads.Command> requests,int count) {assertMap(requests,count,"MAP");}
+    private static void assertMap(List<CommanderOrderPayloads.Command> requests,int count,String action) {
+        if(CommanderPanels.commandSelection().isEmpty()||requests.size()!=count||requests.stream().anyMatch(r->!r.action().equals(action)||r.rays().size()!=1||!r.selection().equals(CommanderPanels.commandSelection())))throw new AssertionError("Exact selected "+action+" once, expected="+count+" requests="+requests);
     }
     private static void use(net.minecraft.client.Minecraft client) {
         try{var method=client.getClass().getDeclaredMethod("startUseItem");method.setAccessible(true);method.invoke(client);}catch(ReflectiveOperationException error){throw new IllegalStateException(error);}

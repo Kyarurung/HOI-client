@@ -52,6 +52,21 @@ public final class DiplomacyWorldTensionChecks {
             screen.openWar(allied.id());
         });
         context.waitTicks(3); dev.hoi.client.ResearchScreenTest.gui2Screenshot(context, "hoi-world-tension-war-detail");
+        var bar = new double[3];
+        context.runOnClient(client -> {
+            var screen = (DiplomacyWorldTension)client.gui.screen();
+            var participant = allied.attackers().stream().filter(p -> !p.callable() && p.surrender() != null && p.surrender() < .5).findFirst().orElse(null);
+            if (participant == null) return;
+            var row = buttons(screen, participant.name()::equals).stream().findFirst().orElseThrow();
+            bar[0] = row.getX() + 57 * screen.scale(); bar[1] = row.getY() + 29 * screen.scale(); bar[2] = 1;
+        });
+        if (bar[2] > 0) {
+            try {
+                var image = javax.imageio.ImageIO.read(context.takeScreenshot("hoi-world-tension-surrender-bar").toFile());
+                int rgb = image.getRGB((int)Math.round(bar[0] * 2), (int)Math.round(bar[1] * 2)), red = rgb >> 16 & 255, blue = rgb & 255;
+                if (blue <= red) throw new AssertionError("Surrender bar fills the remaining share with surrender_progress like waroverview: " + Integer.toHexString(rgb));
+            } catch (java.io.IOException error) { throw new java.io.UncheckedIOException(error); }
+        }
         context.runOnClient(client -> {
             var screen = (DiplomacyWorldTension)client.gui.screen();
             if (!screen.headerTooltip(30, 165).equals("참전국") || !screen.headerTooltip(1080, 170).equals("사상자") || !screen.headerTooltip(250, 170).equals("전쟁 명분"))

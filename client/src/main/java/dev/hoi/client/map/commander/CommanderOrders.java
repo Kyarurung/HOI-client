@@ -86,7 +86,7 @@ public final class CommanderOrders {
     public static String gestureContext(){return valid()?context.token()+"/"+(targetTool()?context.revision():"")+"/"+generation+"/"+context.pending():"";}
     private static void continueMove(){
         if(queuedMove==null||!ready()||cancelQueued)return;
-        var queued=queuedMove;queuedMove=null;if(!targetTool()&&queued.selection().equals(CommanderPanels.commandSelection()))send("MAP",queued.selection(),queued.rays());
+        var queued=queuedMove;queuedMove=null;if(!targetTool()&&queued.selection().equals(CommanderPanels.commandSelection()))send(queued.action(),queued.selection(),queued.rays());
     }
     static void selectionScopeChanged(){resume=null;heldMap=null;generation++;if(valid()&&(!context.pending().isEmpty()||waitingRevision>=0))cancelTarget();}
     public static boolean cancelTarget(){
@@ -134,12 +134,13 @@ public final class CommanderOrders {
         var points=drawsPlanLine()?rays:List.of(targetTool()?rays.getLast():rays.getFirst());
         if(!targetTool()){
             if(selected.size()>2048)return false;
-            selectionChanged();if(waitingRevision>=0){queuedMove=new HeldMap("MAP",selected,points,context.revision());return true;}
+            selectionChanged();if(waitingRevision>=0){queuedMove=new HeldMap(unitAction(),selected,points,context.revision());return true;}
         }
         if(clicksBorder()&&points.stream().allMatch(points.getFirst()::equals))points=List.of(points.getFirst());
         if(!heldAction.isEmpty()&&(!heldOwned||!context.pending().startsWith(heldAction)&&!context.pending().equals("LAND/AREA_STATES"))){var targets=heldAction.equals("LAND/ASSIGN_UNITS")?selected:CommanderPanels.armyIds();if(targets.isEmpty())return false;var queued=new HeldMap(heldAction,selected,points,context.revision());if(send(heldAction,targets,List.of())){heldOwned=true;heldMap=queued;return true;}return false;}
-        return send(pointEdit&&editsPoint()?"MAP/POINT":"MAP",selected,pointEdit&&editsPoint()?List.of(rays.getFirst(),rays.getLast()):points);
+        return send(pointEdit&&editsPoint()?"MAP/POINT":targetTool()?"MAP":unitAction(),selected,pointEdit&&editsPoint()?List.of(rays.getFirst(),rays.getLast()):points);
     }
+    static String unitAction(){return CommanderPanels.control()?"MAP/CTRL":CommanderPanels.shift()?"MAP/SHIFT":"MAP";}
     static void land(String type,List<String> armies){if(pending().equals("LAND/"+type)||pending().startsWith("LAND/"+type+"/")){cancelTarget();return;}if(!CommanderAvailability.allow("LAND/"+type,armies))return;resume=null;latched=new ModeRequest("LAND/"+type,armies);if(!armies.isEmpty())send("LAND/"+type,armies,List.of());}
     static void assignSelected(){var ids=CommanderPanels.commandSelection();if(ids.isEmpty())return;land("ASSIGN_UNITS",ids);}
     static void formation(String action,String target,List<String> selection){
