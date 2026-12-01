@@ -83,8 +83,11 @@ public final class CommanderBattleMarkers {
                 }
                 case NAVAL -> result.add(naval(g, marker, x, y, scale));
                 case RESULT -> {
-                    art(g, MAP + "result/frame_" + marker.frame(), x - 17.5f * scale, y - 16.5f * scale, 35 * scale, 33 * scale, -1);
-                    result.add(new Placed(marker, x - 17.5f * scale, y - 16.5f * scale, 35 * scale, 33 * scale));
+                    String path = MAP + "result/" + (marker.value().isEmpty() ? "" : marker.value() + "/") + "frame_" + marker.frame();
+                    int[] size = UiAssets.imageSize(path);
+                    float w = size[0] * scale, h = size[1] * scale;
+                    art(g, path, x - w / 2, y - h / 2, w, h, -1);
+                    result.add(new Placed(marker, x - w / 2, y - h / 2, w, h));
                 }
             }
         }

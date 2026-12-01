@@ -63,15 +63,15 @@ public final class CommanderNavalResultWindow extends CommanderBattleWindow {
     }
     private void survivor(GuiGraphicsExtractor g, Font font, Survivor survivor, double x) {
         outlined(g, font, Integer.toString(survivor.count()), x - 9, 89, 50, 0);
-        frame.art(g, survivor.image(), x, 98);
+        if (!survivor.image().isEmpty()) frame.art(g, survivor.image(), x, survivor.image().contains("navalcombat_air_") ? 96 : 98);
         int flags = survivor.flags().size();
         for (int i = 0; i < Math.min(2, flags); i++) smallFlag(g, survivor.flags().get(i), x + (flags == 1 ? 10 : i == 0 ? 4 : 16), 110, 10, 7);
         hit(x, 80, 34, 40, survivor.tooltip());
     }
     private void lost(GuiGraphicsExtractor g, Font font, Lost lost, double y, boolean attacker) {
-        int[] size = UiAssets.imageSize(lost.image());
+        int[] size = lost.image().isEmpty() ? new int[]{0, 20} : UiAssets.imageSize(lost.image());
         double center = attacker ? 196 : 508;
-        frame.art(g, lost.image(), center - size[0] / 2.0, y + 10 - size[1] / 2.0);
+        if (!lost.image().isEmpty()) frame.art(g, lost.image(), center - size[0] / 2.0, y + 10 - size[1] / 2.0);
         hit(center - size[0] / 2.0, y, size[0], 20, lost.tooltip());
         for (int i = 0; i < lost.losses().size(); i++) {
             var loss = lost.losses().get(i);

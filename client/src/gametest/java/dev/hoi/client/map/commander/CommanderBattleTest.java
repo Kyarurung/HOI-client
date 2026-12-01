@@ -25,7 +25,7 @@ public final class CommanderBattleTest {
     private static final List<String> countries = new ArrayList<>();
     private CommanderBattleTest() {}
     public static void run(ClientGameTestContext game, MenuView menu) {
-        String land = read("kor-land-battle.json"), naval = read("kor-naval-battle.json"), result = read("kor-naval-result.json");
+        String land = read("kor-land-battle.json"), naval = read("kor-naval-battle.json"), result = read("kor-naval-result.json"), strike = read("kor-strike-result.json");
         for (int[] size : List.of(new int[]{2560, 1440}, new int[]{1280, 720})) {
             String suffix = "-" + size[0] + "x" + size[1] + "-gui2";
             game.getInput().resizeWindow(size[0], size[1]);
@@ -43,6 +43,7 @@ public final class CommanderBattleTest {
             land(game, land, size, suffix);
             naval(game, naval, size, suffix);
             result(game, result, size, suffix);
+            result(game, strike, size, "-strike" + suffix);
             game.runOnClient(client -> {
                 CommanderBattleHud.open(Kind.LAND, "first"); CommanderBattleHud.open(Kind.NAVAL, "second");
                 CommanderHud.reset();
@@ -74,13 +75,17 @@ public final class CommanderBattleTest {
                     marker(Kind.LAND, "air", 0, 6, 0, 0, "", Tone.BALANCED, false, 3, "공중"),
                     marker(Kind.NAVAL, sea.id(), 5, 6, 0, 0, "27", Tone.WINNING, false, 1, sea.title()),
                     marker(Kind.RESULT, report.id(), -8, 2, 0, 0, "", Tone.WINNING, false, 1, report.title()),
-                    marker(Kind.RESULT, "older", -8, 2, 0, 0, "", Tone.LOSING, false, 0, "이전 전투"))));
+                    marker(Kind.RESULT, "older", -8, 2, 0, 0, "", Tone.LOSING, false, 0, "이전 전투"),
+                    marker(Kind.RESULT, "strike_naval", 2, 2, 0, 0, "navalstrikes", Tone.LOSING, false, 0, "함선 공격"),
+                    marker(Kind.RESULT, "strike_port", 8, 2, 0, 0, "portstrikes", Tone.LOSING, false, 2, "항구 공격"))));
         });
         game.waitTicks(3);
         game.takeScreenshot("hoi-battle-markers" + suffix);
         game.runOnClient(client -> {
             var placed = CommanderBattleMarkers.placed();
-            check(placed.size() == 6, "Every battle in view has its icon: " + placed.size());
+            check(placed.size() == 8, "Every battle in view has its icon: " + placed.size());
+            for (String art : List.of("navalstrikes/frame_0", "portstrikes/frame_2")) check(dev.hoi.client.ui.UiAssets.imageSize("commander/battle/map/result/" + art)[0] == 34, "Strike results use the original strike art: " + art);
+            check(placed.stream().filter(p -> p.marker().id().startsWith("strike_")).allMatch(p -> p.w() == placed.stream().filter(q -> q.marker().id().equals("strike_naval")).findFirst().orElseThrow().w()), "Strike icons keep the original art size");
             for (int i = 0; i < placed.size(); i++) for (int n = i + 1; n < placed.size(); n++) check(!placed.get(i).contains(placed.get(n).x() + placed.get(n).w() / 2, placed.get(n).y() + placed.get(n).h() / 2), "The battle icons can be pressed separately: " + placed.get(i) + " " + placed.get(n));
             for (var kind : Kind.values()) {
                 var icon = placed.stream().filter(p -> p.marker().kind() == kind).findFirst().orElseThrow();
