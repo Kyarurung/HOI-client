@@ -73,6 +73,7 @@ public final class CommanderBattleTest {
                     marker(Kind.LAND, battle.id(), -8, 6, headingX, headingZ, "93", Tone.WINNING, false, 0, "§e서울§r\n공격 측: §e2§r개 사단(대한민국)"),
                     marker(Kind.LAND, "urban", -4, 6, -headingX, -headingZ, "32", Tone.LOSING, true, 0, "도시"),
                     marker(Kind.LAND, "air", 0, 6, 0, 0, "", Tone.BALANCED, false, 3, "공중"),
+                    marker(Kind.LAND, "air-enemy", -12, 6, 0, 0, "", Tone.LOSING, false, 2, "공중 열세"),
                     marker(Kind.NAVAL, sea.id(), 5, 6, 0, 0, "27", Tone.WINNING, false, 1, sea.title()),
                     marker(Kind.RESULT, report.id(), -8, 2, 0, 0, "", Tone.WINNING, false, 1, report.title()),
                     marker(Kind.RESULT, "older", -8, 2, 0, 0, "", Tone.LOSING, false, 0, "이전 전투"),
@@ -83,8 +84,8 @@ public final class CommanderBattleTest {
         game.takeScreenshot("hoi-battle-markers" + suffix);
         game.runOnClient(client -> {
             var placed = CommanderBattleMarkers.placed();
-            check(placed.size() == 8, "Every battle in view has its icon: " + placed.size());
-            for (String art : List.of("navalstrikes/frame_0", "portstrikes/frame_2")) check(dev.hoi.client.ui.UiAssets.imageSize("commander/battle/map/result/" + art)[0] == 34, "Strike results use the original strike art: " + art);
+            check(placed.size() == 9, "Every battle in view has its icon: " + placed.size());
+            for (String art : List.of("navalstrikes/frame_0", "portstrikes/frame_2", "convoys/frame_1")) check(dev.hoi.client.ui.UiAssets.imageSize("commander/battle/map/result/" + art)[0] == 34, "Strike results use the original strike art: " + art);
             check(placed.stream().filter(p -> p.marker().id().startsWith("strike_")).allMatch(p -> p.w() == placed.stream().filter(q -> q.marker().id().equals("strike_naval")).findFirst().orElseThrow().w()), "Strike icons keep the original art size");
             for (int i = 0; i < placed.size(); i++) for (int n = i + 1; n < placed.size(); n++) check(!placed.get(i).contains(placed.get(n).x() + placed.get(n).w() / 2, placed.get(n).y() + placed.get(n).h() / 2), "The battle icons can be pressed separately: " + placed.get(i) + " " + placed.get(n));
             for (var kind : Kind.values()) {
@@ -230,7 +231,7 @@ public final class CommanderBattleTest {
         game.runOnClient(client -> {
             var result = resultWindow().result(); var frame = resultWindow().frame();
             onScreen(client, frame, CommanderNavalResultWindow.WIDTH, CommanderNavalResultWindow.HEIGHT);
-            tip(resultWindow(), result.label("CLOSE"), 569, 27); tip(resultWindow(), result.label("DETAILS"), 145, 492); tip(resultWindow(), result.label("BUTTON_DISMISS"), 355, 491);
+            tip(resultWindow(), result.label("CLOSE"), 569, 27); tip(resultWindow(), dev.hoi.client.ui.UiCommandLabels.text("CLICK_DETAILS_CLICK", "§G클릭§!하여 세부 사항 보기"), 145, 492); tip(resultWindow(), "", 355, 491);
             tip(resultWindow(), result.attacker().survivors().getFirst().tooltip(), 157, 104); tip(resultWindow(), result.defender().survivors().getFirst().tooltip(), 567 - 34 * result.defender().survivors().size() + 17, 104);
             tip(resultWindow(), result.attacker().lost().getFirst().tooltip(), 196, 164); tip(resultWindow(), result.defender().lost().getFirst().tooltip(), 508, 164);
             tip(resultWindow(), result.attacker().lost().getFirst().losses().getFirst().tooltip(), 261, 162); tip(resultWindow(), result.defender().lost().getFirst().losses().getFirst().tooltip(), 449, 162);

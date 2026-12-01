@@ -1,6 +1,7 @@
 package dev.hoi.client.map.commander;
 
 import dev.hoi.client.ui.UiAssets;
+import dev.hoi.client.ui.UiCommandLabels;
 import dev.hoi.client.ui.UiMenuStyle;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.country.CountryFlags;
@@ -40,10 +41,10 @@ public final class CommanderNavalResultWindow extends CommanderBattleWindow {
         side(g, font, result.attacker(), true);
         side(g, font, result.defender(), false);
         frame.art(g, ART + "details/frame_" + (detailed ? 1 : 0), 122, 469);
-        hit(122, 469, 46, 46, result.label("DETAILS"), "ui.click", () -> detailed = !detailed);
+        hit(122, 469, 46, 46, UiCommandLabels.text("CLICK_DETAILS_CLICK", "§G클릭§!하여 세부 사항 보기"), "ui.click", () -> detailed = !detailed);
         frame.art(g, "raids/gfx_button_reset_123x34/frame_0", 294, 474);
         outlined(g, font, result.label("BUTTON_DISMISS"), 294, 491, 123, 0);
-        hit(294, 474, 123, 34, result.label("BUTTON_DISMISS"), "ui.close", () -> { send(Action.DISMISS); CommanderBattleHud.close(this); });
+        hit(294, 474, 123, 34, "", "ui.close", () -> { send(Action.DISMISS); CommanderBattleHud.close(this); });
         if (detailed) { panel(g, font, result.attacker().details(), 0); panel(g, font, result.defender().details(), 1); }
     }
     private void side(GuiGraphicsExtractor g, Font font, ResultSide side, boolean attacker) {
