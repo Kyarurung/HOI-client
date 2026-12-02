@@ -121,12 +121,14 @@ public final class DialogCoordinator {
         var client = Minecraft.getInstance();
         if (notification(view)) {
             if (notifications == null) notifications = new DialogStack(null);
+            boolean added = notifications.find(view.token()) == null, opens = DecisionPreferences.current().opens(view);
             notifications.add(view);
-            if(!DecisionPreferences.current().opens(view))notifications.minimize(view.token());
+            if(!opens)notifications.minimize(view.token());
             showNotifications();
             if (view.kind() == DialogView.Kind.SUPER_EVENT) AudioSuperEvent.play(view.token(), view.sound());
             else if (view.completion()) dev.hoi.client.audio.AudioUiSounds.play(
                     view.presentation().equals("research_complete") ? "ui.research.complete" : view.presentation().equals("focus_complete") ? "ui.focus.complete" : "");
+            else if (added && opens) dev.hoi.client.audio.AudioUiSounds.event(view);
         } else {
             HoiClient.cancelOpen();
             var originalParent = contentScreen();

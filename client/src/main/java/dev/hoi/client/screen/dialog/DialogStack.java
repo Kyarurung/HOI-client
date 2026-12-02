@@ -37,8 +37,9 @@ public final class DialogStack extends Screen {
     public void reopen(String token) {
         var window = find(token);
         if (window == null || !window.minimizable()) return;
-        minimized.remove(token); windows.remove(window); windows.add(window); foreground = token;
+        boolean hidden = minimized.remove(token); windows.remove(window); windows.add(window); foreground = token;
         DialogCoordinator.reopened(this);
+        if (hidden) dev.hoi.client.audio.AudioUiSounds.event(window.view());
     }
     public DialogScreen find(String token) { return windows.stream().filter(w -> w.view().token().equals(token)).findFirst().orElse(null); }
     public void add(DialogView view) {
