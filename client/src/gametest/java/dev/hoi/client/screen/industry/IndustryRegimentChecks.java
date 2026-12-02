@@ -79,6 +79,7 @@ public final class IndustryRegimentChecks {
                 }
             }
             if(fixture.equals("industry-regiment-fixture.json"))compactSlots(context,v,template);
+            if(fixture.equals("industry-columns-fixture.json"))modifierSlots(context,v,template);
         }
         context.getInput().resizeWindow(1600,1000);context.waitTicks(2);context.setScreen(()->null);
     }
@@ -120,6 +121,54 @@ public final class IndustryRegimentChecks {
             context.waitTicks(2);context.takeScreenshot(label.equals("대대 추가")?"hoi-regiment-compact-bottom-battalion-picker":"hoi-regiment-compact-bottom-support-picker");
             context.runOnClient(client->press(button((IndustryScreen)client.gui.screen(),"대대 목록 닫기")));
         }
+    }
+    private static void modifierSlots(ClientGameTestContext context,IndustryView v,IndustryView.Template template) {
+        var original=v.draft();String infantry=v.battalions().stream().filter(b->b.id().equals("INFANTRY")).findFirst().orElseThrow().name();
+        var draft=new IndustryView.Template(original.id(),original.name(),List.of("INFANTRY","INFANTRY","INFANTRY"),List.of(),original.stats(),original.equipment(),original.days(),original.manpower(),List.of(2,1,0,0,0),Map.of(),original.experienceCost());
+        var requests=new ArrayList<IndustryPayloads.Request>();
+        context.getInput().resizeWindow(1600,1000);context.waitTicks(2);
+        context.setScreen(()->new IndustryScreen(MenuTab.RECRUITMENT,v.session(),copy(v,template,null,1),requests::add));
+        context.runOnClient(client->{var s=(IndustryScreen)client.gui.screen();press(button(s,"열별 편제 편제"));s.update(copy(v,template,draft,2));});
+        context.waitTicks(3);
+        record Click(int[] keys,String label,int column,String mode,int cell){}
+        var clicks=List.of(new Click(new int[]{com.mojang.blaze3d.platform.InputConstants.KEY_LSHIFT},"대대 추가",0,"COPY_ABOVE",2),
+                new Click(new int[]{com.mojang.blaze3d.platform.InputConstants.KEY_LCONTROL},"대대 추가",0,"FILL_ABOVE",2),
+                new Click(new int[]{com.mojang.blaze3d.platform.InputConstants.KEY_LSHIFT},"대대 추가",2,"COPY_LEFT",10),
+                new Click(new int[]{com.mojang.blaze3d.platform.InputConstants.KEY_LCONTROL,com.mojang.blaze3d.platform.InputConstants.KEY_LSHIFT},"대대 추가",2,"FILL_LEFT",10),
+                new Click(new int[]{com.mojang.blaze3d.platform.InputConstants.KEY_LSHIFT},infantry,1,"",5),
+                new Click(new int[]{com.mojang.blaze3d.platform.InputConstants.KEY_LCONTROL},infantry,1,"REMOVE_REGIMENT",5));
+        long[] revision={2};
+        for(var click:clicks) {
+            for(int key:click.keys())context.getInput().holdKey(key);
+            context.waitTicks(1);
+            context.runOnClient(client->{
+                var s=(IndustryScreen)client.gui.screen();int before=requests.size();
+                press(column(s,click.label(),click.column()));
+                check(requests.size()==before+1,"Modifier slot click sends one request: "+click.mode());
+                var r=requests.getLast();
+                check(r.action()==IndustryPayloads.Action.LINE_COLUMN&&r.item().isEmpty()&&r.other().equals(click.mode())&&r.amount()==click.cell(),"Original modifier action "+click.mode()+" for cell "+click.cell()+": "+r);
+                s.update(copy(v,template,draft,++revision[0]));
+            });
+            for(int key:click.keys())context.getInput().releaseKey(key);
+            context.waitTicks(1);
+        }
+        context.getInput().holdKey(com.mojang.blaze3d.platform.InputConstants.KEY_LCONTROL);context.waitTicks(1);
+        context.runOnClient(client->{var s=(IndustryScreen)client.gui.screen();int before=requests.size();press(column(s,"대대 추가",2));check(requests.size()==before,"Ctrl on an empty regiment opens the picker first");});
+        context.getInput().releaseKey(com.mojang.blaze3d.platform.InputConstants.KEY_LCONTROL);context.waitTicks(1);
+        context.runOnClient(client->{
+            var s=(IndustryScreen)client.gui.screen();press(button(s,"보병 대대"));press(button(s,infantry));
+            var r=requests.getLast();check(r.action()==IndustryPayloads.Action.LINE_COLUMN&&r.item().equals("INFANTRY")&&r.other().equals("FILL_PICK")&&r.amount()==10,"Ctrl pick fills the empty regiment: "+r);
+            s.update(copy(v,template,draft,++revision[0]));
+            int before=requests.size();press(column(s,"대대 추가",2));press(button(s,"보병 대대"));press(button(s,infantry));
+            check(requests.size()==before+1&&requests.getLast().other().isEmpty(),"A later plain pick adds one battalion");
+        });
+        context.setScreen(()->null);
+    }
+    private static Button column(IndustryScreen screen,String label,int column) {
+        var buttons=screen.children().stream().filter(w->w instanceof Button b&&b.getWidth()==44&&b.getMessage().getString().equals(label)).map(w->(Button)w).sorted(Comparator.comparingInt(Button::getX).thenComparingInt(Button::getY)).toList();
+        var columns=buttons.stream().map(Button::getX).distinct().sorted().toList();
+        int x=columns.get(column);
+        return buttons.stream().filter(b->b.getX()==x).findFirst().orElseThrow(()->new AssertionError("Missing "+label+" in column "+column));
     }
     private static IndustryView copy(IndustryView v,IndustryView.Template template,IndustryView.Template draft,long revision) {
         return new IndustryView(v.session(),revision,v.country(),v.hud(),v.economy(),v.resources(),v.modifiers(),v.equipment(),v.lines(),v.partners(),v.trades(),

@@ -83,7 +83,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     private int manufacturerScroll, manufacturerAnchorX, manufacturerAnchorY, manufacturerX, manufacturerY, manufacturerWidth, manufacturerBottom;
     private final List<net.minecraft.client.gui.components.AbstractWidget> manufacturerWidgets = new ArrayList<>();
     private int tradeTab = 1, tradeAmount = 1, selectedSlot = -1;
-    private boolean supportSlot, designer, closed, background, showOutdated;
+    private boolean supportSlot, fillPick, designer, closed, background, showOutdated;
     private final Set<String> hiddenResources = new HashSet<>(), expandedRepairPorts = new HashSet<>();
     private String navalFamily = "";
     private String navalProductionLine = "";
@@ -1999,8 +1999,8 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                     Integer cost = design == null ? null : design.changeCosts().get((supportSlot ? "support:" : "line:") + current + ">" + id);
                     String detail = selected ? "(현재 선택됨)" : cost == null ? "" : cost + " ★";
                     unitChoice(label, choice == null ? "production/designer/remove" : choice.texture(), detail, bx, by, cardWidth, enabled, () -> {
-                        int slot = selectedSlot; selectedSlot = -1;
-                        send(supportSlot ? SUPPORT_SLOT : t.columns() == null ? LINE_SLOT : LINE_COLUMN, id, "", slot);
+                        int slot = selectedSlot; selectedSlot = -1; String mode = fillPick && !supportSlot ? "FILL_PICK" : ""; fillPick = false;
+                        send(supportSlot ? SUPPORT_SLOT : t.columns() == null ? LINE_SLOT : LINE_COLUMN, id, mode, slot);
                     });
                 }
             }
@@ -2174,9 +2174,19 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         return IndustryEquipmentDesigns.divisionStatValue(stat);
     }
     private void selectSlot(int slot, boolean support) {
+        var t = view.draft();
+        String mode = support || t.columns() == null ? "" : IndustryDesignerSlots.mode(t, slot, held(com.mojang.blaze3d.platform.InputConstants.KEY_LCONTROL, com.mojang.blaze3d.platform.InputConstants.KEY_RCONTROL), held(com.mojang.blaze3d.platform.InputConstants.KEY_LSHIFT, com.mojang.blaze3d.platform.InputConstants.KEY_RSHIFT));
+        fillPick = mode.equals("FILL_PICK");
+        if (!mode.isEmpty() && !fillPick) {
+            if (IndustryDesignerSlots.keepsBattalion(t, slot, mode)) send(LINE_COLUMN, "", mode.equals("REMOVE") ? "" : mode, slot);
+            return;
+        }
         selectedSlot = slot; supportSlot = support; pickerScroll = 0;
         String head = support ? "" : view.draft().lineUnit(slot / 5 * 5);
         unitGroup = support || slot % 5 == 0 ? "" : battalionGroup(head); rebuildWidgets();
+    }
+    private static boolean held(int left, int right) {
+        return com.mojang.blaze3d.platform.InputConstants.isKeyDown(left) || com.mojang.blaze3d.platform.InputConstants.isKeyDown(right);
     }
     static String battalionGroup(String id) {
         return switch (id) {
