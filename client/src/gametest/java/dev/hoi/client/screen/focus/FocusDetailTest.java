@@ -161,8 +161,13 @@ public final class FocusDetailTest {
                 context.getInput().setCursorPos(point[0]*2,point[1]*2);
                 context.waitFor(client -> screen.hoverText().contains("클릭"));
                 context.runOnClient(client -> {
-                    for(String value:List.of("사업 가치 변동치: §G+5.0%§!","소비재 공장 변동치: §Y-10.0%§!","월간 빈곤율 개선: §G+1.0%§!","건설 속도: §G+5.00%§!","안정도: §G+5.00%§!"))
-                        check(screen.hoverText().contains(value),"Original 20261202114115_1 shows the exact rounded change "+value+": "+screen.hoverText());
+                    String text=screen.hoverText();int at=-1;
+                    for(String value:List.of("다음 중 하나가 참이어야 함:","요구 사항을 충족하지 못하면 이 중점은 취소됩니다.","§Y제3차 오일쇼크§! 변동치:","소비재 공장 변동치: §Y-10.0%§!",
+                            "안정도: §G+5.00%§!","건설 속도: §G+5.00%§!","사업 가치 변동치: §G+5.0%§!","월간 빈곤율 개선: §G+1.0%§!")) {
+                        int next=text.indexOf(value,at+1);
+                        check(next>at,"Original 20261202114115_1 shows "+value+" in its original place and order: "+text);
+                        at=next;
+                    }
                 });
                 context.takeScreenshot("hoi-focus-source-hover-20261202114115_1-"+size[0]+"-gui2");
             }
