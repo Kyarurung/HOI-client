@@ -69,11 +69,12 @@ public final class CommanderHud {
             var control=controls.stream().filter(c->c.id().equals(action)).findFirst().orElse(null);
             if(training!=null&&!stop){UiAssets.draw(g,"commander/commands/exercise_icon_anim_strip/frame_0",ex,ey,units.size(12.5),units.size(12.5));list.add(new Box(ex,ey,ew,eh,null,0,UiCommandLabels.text("UNITS_VIEW_EXERCISING",""),()->{}));continue;}
             String icon="commander/commands/execute_button_"+(stop?"stop":"play")+"_small"+(group?"_ag":"")+"/frame_0";
-            String reason=CommanderAvailability.reason("ARMY/"+action,List.of(card.id()));boolean enabled=control!=null&&control.enabled()&&reason.isEmpty();
+            var targets=control!=null&&control.request()!=null&&!control.request().selection().isEmpty()?control.request().selection():List.of(card.id());
+            String reason=CommanderAvailability.reason("ARMY/"+action,targets);boolean enabled=control!=null&&control.enabled()&&reason.isEmpty();
             boolean pointable=training==null&&CommanderPanels.shift()&&(control!=null||NavalInvasionOrders.available(card.id()));
             if(pointable){enabled=true;reason="";}
             if(enabled)UiAssets.draw(g,icon,ex,ey,ew,eh);else UiAssets.drawGrayscale(g,icon,ex,ey,ew,eh);
-            list.add(new Box(ex,ey,ew,eh,enabled?new Open(Mode.ARMY_TOOLBAR,action,List.of(card.id())):null,0,CommanderAvailability.explain(pointable?UiCommandLabels.text("UNITS_VIEW_BTN_EXECUTE_POINT_OUT",""):control==null?"":control.tooltip(),reason),enabled?null:()->{}));
+            list.add(new Box(ex,ey,ew,eh,enabled?new Open(Mode.ARMY_TOOLBAR,action,targets):null,0,CommanderAvailability.explain(pointable?UiCommandLabels.text("UNITS_VIEW_BTN_EXECUTE_POINT_OUT",""):control==null?"":control.tooltip(),reason),enabled?null:()->{}));
         }
         if(training==null)UiAssets.draw(g,"commander/commands/plan_value_strip/frame_"+(card.panel().planEvaluation()==null?0:card.panel().planEvaluation()+1),bx+units.size(group?22:19),ey+units.size(.5),units.size(8),units.size(11.5));
     }
