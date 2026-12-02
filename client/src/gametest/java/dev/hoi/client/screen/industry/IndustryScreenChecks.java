@@ -235,12 +235,12 @@ public final class IndustryScreenChecks {
             var engine=ready.tankDesigner().upgrades().getFirst();
             var armor=ready.tankDesigner().upgrades().getLast();
             String engineText=IndustryScreen.tankUpgradeChanges(engine,1),armorText=IndustryScreen.tankUpgradeChanges(armor,1);
-            check(IndustryScreen.tankValue(new IndustryTankDesigner.Stat("maximum_speed","",9.085,false)).equals("9.0km/h"),"Source design speed truncates to one decimal");
-            check(IndustryScreen.tankValue(new IndustryTankDesigner.Stat("reliability","",.8865,true)).equals("88.6%"),"Source design reliability truncates after percent conversion");
-            check(IndustryScreen.tankValue(new IndustryTankDesigner.Stat("armor_value","",24.75,false)).equals("24.7"),"Source armor preview retains native precision");
+            check(IndustryScreen.tankValue(new IndustryTankDesigner.Stat("maximum_speed","",9.085,false)).equals("9.1km/h"),"Source design speed rounds to one decimal");
+            check(IndustryScreen.tankValue(new IndustryTankDesigner.Stat("reliability","",.8865,true)).equals("88.7%"),"Source design reliability rounds after percent conversion");
+            check(IndustryScreen.tankValue(new IndustryTankDesigner.Stat("armor_value","",24.75,false)).equals("24.8"),"Source armor preview rounds at its native precision");
             check(IndustryScreen.tankValue(new IndustryTankDesigner.Stat("build_cost_ic","",5.519999999999999,false)).equals("5.52"),"Binary arithmetic residue does not reduce a displayed cost");
             check(engineText.contains("-1.5%")&&engineText.contains("0.10")&&engineText.contains("0.05")&&engineText.contains("0.1km/h"),"Engine tooltip uses source upgrade coefficients before design multipliers");
-            check(armorText.contains("-1.5%")&&armorText.contains("0.20")&&armorText.contains("2.5")&&armorText.contains("1.2")&&armorText.contains("-0.1km/h"),"Armor tooltip preserves native coefficients and truncated breakthrough precision");
+            check(armorText.contains("-1.5%")&&armorText.contains("0.20")&&armorText.contains("2.5")&&armorText.contains("1.3")&&armorText.contains("-0.1km/h"),"Armor tooltip preserves native coefficients and rounded breakthrough precision");
             check(IndustryScreen.tankUpgradeChanges(engine,-1).contains("1.5%")&&IndustryScreen.tankUpgradeChanges(engine,5).contains("-7.5%"),"Upgrade tooltips retain signed decrease and multi-level coefficients");
             check(engine.steps().stream().filter(step->step.amount()==1).flatMap(step->step.changes().stream()).anyMatch(stat->stat.id().equals("build_cost_ic")&&Math.abs(stat.value()-.08)<1e-8),"Actual preview still uses common design multipliers instead of raw tooltip coefficients");
         });
