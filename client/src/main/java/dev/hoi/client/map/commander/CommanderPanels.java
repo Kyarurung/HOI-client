@@ -121,7 +121,7 @@ public final class CommanderPanels {
         return rows.values().stream().filter(m->CommanderUnitHud.selectedKeys().contains("unit/"+m.id())).sorted(Comparator.comparing(Member::id)).toList();
     }
     private static List<Member> armyRows(Card card){
-        if(!card.id().equals(templateCard))return armyRows(card,current.cards(),selectedDivisionRows());
+        if(!card.id().equals(templateCard)){var rows=new ArrayList<>(selectedDivisionRows());if(fullArmyCards.contains(card.id())&&card.panel()!=null){var headquarters=headquarterIds(card,current.cards());card.panel().members().stream().filter(m->headquarters.contains(m.id())&&rows.stream().noneMatch(row->row.id().equals(m.id()))).forEach(rows::add);}return armyRows(card,current.cards(),rows);}
         var rows=new LinkedHashMap<String,Member>();
         current.cards().stream().filter(c->c.panel()!=null).flatMap(c->c.panel().members().stream()).forEach(m->rows.putIfAbsent(m.id(),m));
         divisionDetails.forEach(m->rows.put(m.id(),m));
@@ -130,14 +130,22 @@ public final class CommanderPanels {
     static List<Member> armyRows(Card card,List<Card> cards,List<Member> selectedRows){
         var panel=card.panel();if(panel==null)return List.of();var ids=panel.divisionIds();var rows=selectedRows.stream().filter(m->ids!=null?ids.contains(m.id()):panel.members().stream().anyMatch(row->row.id().equals(m.id()))).toList();
         if(card.role()!=Mode.ARMY_GROUP)return rows;
-        var order=new HashMap<String,Integer>();
+        var order=new HashMap<String,Integer>();var armies=new HashMap<String,Integer>();
         for(int index=0;index<cards.size();index++){
             var child=cards.get(index);var childPanel=child.panel();
             if(child.role()!=Mode.ASSIGN_ARMY||childPanel==null||!childPanel.parent().equals(card.id()))continue;
+            armies.putIfAbsent(child.id(),2*index);
             var childIds=childPanel.divisionIds()!=null?childPanel.divisionIds():childPanel.members().stream().map(Member::id).toList();
-            for(var id:childIds)order.putIfAbsent(id,index);
+            for(var id:childIds)order.putIfAbsent(id,2*index+1);
         }
-        return rows.stream().sorted(Comparator.comparingInt(m->order.getOrDefault(m.id(),Integer.MAX_VALUE))).toList();
+        var owners=new HashMap<String,String>();panel.members().forEach(m->{if(m.data()!=null)owners.put(m.id(),m.data().attachedArmy());});
+        return rows.stream().sorted(Comparator.comparingInt(m->order.getOrDefault(m.id(),armies.getOrDefault(owners.getOrDefault(m.id(),""),Integer.MAX_VALUE)))).toList();
+    }
+    static Set<String> headquarterIds(Card card,List<Card> cards){
+        var panel=card.panel();if(card.role()!=Mode.ARMY_GROUP||panel==null||panel.divisionIds()==null)return Set.of();
+        var armies=new HashMap<String,List<String>>();for(var child:cards)if(child.role()==Mode.ASSIGN_ARMY&&child.panel()!=null&&child.panel().parent().equals(card.id())&&child.panel().divisionIds()!=null)armies.put(child.id(),child.panel().divisionIds());
+        var result=new HashSet<String>();for(var m:panel.members())if(m.data()!=null&&armies.containsKey(m.data().attachedArmy())&&!armies.get(m.data().attachedArmy()).contains(m.id())&&panel.divisionIds().contains(m.id()))result.add(m.id());
+        return result;
     }
     static void manualDivisionSelection(){dragArmySelection=false;fullArmyCards.clear();manualArmyKeys.clear();}
     static List<Card> dragPanels(List<Card> cards,Set<String> keys){
@@ -153,7 +161,7 @@ public final class CommanderPanels {
     static void counterSelectionRefreshed(){var keys=CommanderUnitHud.selectedKeys();manualArmyKeys.removeIf(key->!key.startsWith("unit/")&&!keys.contains(key));}
     private static void syncArmySelection(){
         var ids=new TreeSet<String>(manualArmyKeys);boolean missing=false;
-        for(var card:current.cards())if(fullArmyCards.contains(card.id())&&(card.role()==Mode.ASSIGN_ARMY||card.role()==Mode.ARMY_GROUP)){if(card.panel()==null||card.panel().divisionIds()==null)missing=true;else card.panel().divisionIds().forEach(id->ids.add("unit/"+id));}
+        for(var card:current.cards())if(fullArmyCards.contains(card.id())&&(card.role()==Mode.ASSIGN_ARMY||card.role()==Mode.ARMY_GROUP)){if(card.panel()==null||card.panel().divisionIds()==null)missing=true;else {var headquarters=headquarterIds(card,current.cards());card.panel().divisionIds().stream().filter(id->!headquarters.contains(id)).forEach(id->ids.add("unit/"+id));}}
         if(missing&&!manualArmyKeys.isEmpty()&&manualArmyKeys.size()<=2048){CommanderUnitHud.replaceKeys(manualArmyKeys);return;}
         if(missing||ids.size()>2048){CommanderUnitHud.replaceDivisions(List.of());return;}
         CommanderUnitHud.replaceKeys(ids);
@@ -315,7 +323,7 @@ public final class CommanderPanels {
         hits=List.of();scrollbar=null;if(current==null)return;CommanderShipRows.track(expandedForce());var u=CommanderLayout.units(g.guiWidth(),g.guiHeight());var out=new ArrayList<Hit>();
         var chosen=current.cards().stream().filter(c->templateCard.isEmpty()?selected.contains(c.id()):c.id().equals(templateCard)).toList();
         int bottom=CommanderLayout.popupBottom(u,current.branch()==Mode.NAVY_HQ);
-        var selectedRows=selectedDivisionRows();boolean unassignedSelection=current.branch()==Mode.ARMY&&selectedRows.stream().anyMatch(m->m.data()!=null&&m.data().attachedArmy().isEmpty())&&dragPanels(current.cards(),CommanderUnitHud.selectedKeys()).isEmpty();
+        var selectedRows=selectedDivisionRows();var templateHeadquarters=current.cards().stream().filter(c->c.id().equals(templateCard)).findFirst().map(c->headquarterIds(c,current.cards())).orElse(Set.of());boolean unassignedSelection=current.branch()==Mode.ARMY&&selectedRows.stream().anyMatch(m->m.data()!=null&&m.data().attachedArmy().isEmpty()&&!templateHeadquarters.contains(m.id()))&&dragPanels(current.cards(),CommanderUnitHud.selectedKeys()).isEmpty();
         int panelBottom=!unassignedSelection&&(current.branch()!=Mode.ARMY||armyCommandVisible())?actionbarTop(u,current.branch()==Mode.NAVY_HQ)-u.size(armyAbilityIds().isEmpty()?2:26):portraitsTop-u.size(4);
         if(current.branch()==Mode.NAVY_HQ&&u.size(250)<CommanderLayout.commandLeft(u,true))panelBottom=portraitsTop-u.size(4);
         if(current.branch()==Mode.ARMY&&!wingList&&attachmentWings().isEmpty()){int panelRight=u.size(221.5)+chosen.stream().mapToInt(c->summaryExtra(c,u)).max().orElse(0);if(panelRight<CommanderLayout.commandLeft(u,false))panelBottom=Math.min(portraitsTop-u.size(4),g.guiHeight()-u.size(85));}

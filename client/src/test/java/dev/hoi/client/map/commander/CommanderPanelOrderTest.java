@@ -49,6 +49,15 @@ class CommanderPanelOrderTest {
         var detached=card("A",Mode.ASSIGN_ARMY,"","06","01");var moved=card("B",Mode.ASSIGN_ARMY,"OTHER","05","02");
         assertEquals(List.of("03","04","00","01","02","05","06","07"),ids(CommanderPanels.armyRows(GROUP,List.of(GROUP,detached,moved,THIRD),ROWS)));
     }
+    @Test void groupHeadquartersLeadTheirArmyBlockWithoutJoiningArmyMembership(){
+        var hq=new Member("hqB","hqB","","","",1,new Open(Mode.ARMY_UNITS,"B",List.of("unit/hqB")),"",null,Map.of(),"","",new MemberData("hq","B",1,null));
+        var plain=card("G",Mode.ARMY_GROUP,"","06","01","05","02","04","03");var members=new ArrayList<Member>();members.add(hq);members.addAll(plain.panel().members());var ids=new ArrayList<String>();ids.add("hqB");ids.addAll(plain.panel().divisionIds());
+        var group=new Card("G","G","","politics/empty/leader","","",3,24,"",Mode.ARMY_GROUP,new Panel("","",null,members,members.size(),List.of(),ids));var cards=List.of(group,FIRST,SECOND,THIRD);
+        assertEquals(Set.of("hqB"),CommanderPanels.headquarterIds(group,cards));assertEquals(Set.of(),CommanderPanels.headquarterIds(group,List.of(group)));assertEquals(Set.of(),CommanderPanels.headquarterIds(group,List.of(group,FIRST,THIRD)));assertEquals(Set.of(),CommanderPanels.headquarterIds(plain,cards));assertEquals(Set.of(),CommanderPanels.headquarterIds(SECOND,cards));
+        var rows=new ArrayList<>(ROWS);rows.add(hq);
+        assertEquals(List.of("01","06","hqB","02","05","03","04"),ids(CommanderPanels.armyRows(group,cards,rows)));
+        assertEquals(List.of("02","05"),ids(CommanderPanels.armyRows(SECOND,cards,rows)));
+    }
     @Test void partialSelectionAndArmyRowsKeepTheirExistingOrder(){
         var rows=ROWS.stream().filter(m->Set.of("00","02","04","06").contains(m.id())).toList();var cards=List.of(GROUP,THIRD,SECOND,FIRST);
         assertEquals(List.of("04","02","06","00"),ids(CommanderPanels.armyRows(GROUP,cards,rows)));
