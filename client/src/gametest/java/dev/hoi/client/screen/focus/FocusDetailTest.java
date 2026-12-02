@@ -146,6 +146,25 @@ public final class FocusDetailTest {
                     }
                     context.takeScreenshot("hoi-focus-source-"+scene[0]+"-"+size[0]+"-gui2");
                 }
+                String id="KOR_securing_interests_in_the_middle_east";
+                check(details.has(id),"Missing authoritative focus detail: "+id);
+                var hover=new FocusPayloads.View(view.country(),view.name(),view.tree(),view.session(),view.revision(),view.message(),view.hud(),view.nodes(),view.cancelable(),gson.fromJson(details.get(id),FocusPayloads.Detail.class),null);
+                var screen=context.computeOnClient(client -> new FocusScreen(hover,request -> {}));
+                context.setScreen(() -> screen);
+                int[] point=context.computeOnClient(client -> {
+                    screen.update(FocusPayloads.Response.of(screen.token(),hover));
+                    int[] node=screen.nodeBounds(id);int width=client.getWindow().getGuiScaledWidth(),height=client.getWindow().getGuiScaledHeight();
+                    var press=new net.minecraft.client.input.MouseButtonEvent(width/2.,height-3,new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT,0));
+                    check(screen.mouseClicked(press,false)&&screen.mouseDragged(press,width/2.-node[0]-node[2]/2.,height/2.-node[1]-node[3]/2.),"The tree pans to the referenced focus");screen.mouseReleased(press);
+                    node=screen.nodeBounds(id);return new int[]{node[0]+node[2]/2,node[1]+node[3]/2};
+                });
+                context.getInput().setCursorPos(point[0]*2,point[1]*2);
+                context.waitFor(client -> screen.hoverText().contains("클릭"));
+                context.runOnClient(client -> {
+                    for(String value:List.of("사업 가치 변동치: §G+5.0%§!","소비재 공장 변동치: §Y-10.0%§!","월간 빈곤율 개선: §G+1.0%§!","건설 속도: §G+5.00%§!","안정도: §G+5.00%§!"))
+                        check(screen.hoverText().contains(value),"Original 20261202114115_1 shows the exact rounded change "+value+": "+screen.hoverText());
+                });
+                context.takeScreenshot("hoi-focus-source-hover-20261202114115_1-"+size[0]+"-gui2");
             }
         } catch(java.io.IOException failure){throw new java.io.UncheckedIOException(failure);}
     }

@@ -46,7 +46,7 @@ final class ResearchText {
             unit = "%";
             signed = true;
         }
-        value = value.setScale(!signed && label.contains("생산 비용") ? 0 : 1, java.math.RoundingMode.DOWN);
+        value = value.setScale(!signed && label.contains("생산 비용") ? 0 : 1, java.math.RoundingMode.HALF_UP);
         boolean lowerIsBetter = LOWER_IS_BETTER.stream().anyMatch(label::contains);
         String number = (signed && value.signum() > 0 ? "+" : "") + value.stripTrailingZeros().toPlainString();
         var color = signed && value.signum() != 0 ? ((value.signum() > 0) != lowerIsBetter ? ChatFormatting.GREEN : ChatFormatting.DARK_RED)

@@ -256,7 +256,7 @@ public final class MapAirDetail extends DialogScreen implements InputSidebarMove
             UiAssets.drawExact(g, ART + "pol_party_colour/frame_0", details.x(px + (enemy ? 225 : 9)), details.y(py + 5), details.size(13), details.size(13), shown ? channelColor(i) : BLACK);
         }
     }
-    private static String decimal(double value) { return new java.math.BigDecimal(value).setScale(5, java.math.RoundingMode.HALF_UP).setScale(1, java.math.RoundingMode.DOWN).toPlainString(); }
+    private static String decimal(double value) { return new java.math.BigDecimal(value).setScale(5, java.math.RoundingMode.HALF_UP).setScale(1, java.math.RoundingMode.HALF_UP).toPlainString(); }
     private void line(GuiGraphicsExtractor g, double[] points, double top, int color) {
         int x = details.ix(CHART_X), y = details.iy(CHART_Y), w = details.len(CHART_WIDTH), h = details.len(CHART_HEIGHT), before = -1;
         for (int column = 0; column < w; column++) {
