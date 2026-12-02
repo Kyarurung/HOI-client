@@ -70,7 +70,7 @@ public final class CommanderHud {
             if(training!=null&&!stop){UiAssets.draw(g,"commander/commands/exercise_icon_anim_strip/frame_0",ex,ey,units.size(12.5),units.size(12.5));list.add(new Box(ex,ey,ew,eh,null,0,UiCommandLabels.text("UNITS_VIEW_EXERCISING",""),()->{}));continue;}
             String icon="commander/commands/execute_button_"+(stop?"stop":"play")+"_small"+(group?"_ag":"")+"/frame_0";
             String reason=CommanderAvailability.reason("ARMY/"+action,List.of(card.id()));boolean enabled=control!=null&&control.enabled()&&reason.isEmpty();
-            boolean pointable=training==null&&CommanderPanels.shift()&&NavalInvasionOrders.available(card.id());
+            boolean pointable=training==null&&CommanderPanels.shift()&&(control!=null||NavalInvasionOrders.available(card.id()));
             if(pointable){enabled=true;reason="";}
             if(enabled)UiAssets.draw(g,icon,ex,ey,ew,eh);else UiAssets.drawGrayscale(g,icon,ex,ey,ew,eh);
             list.add(new Box(ex,ey,ew,eh,enabled?new Open(Mode.ARMY_TOOLBAR,action,List.of(card.id())):null,0,CommanderAvailability.explain(pointable?UiCommandLabels.text("UNITS_VIEW_BTN_EXECUTE_POINT_OUT",""):control==null?"":control.tooltip(),reason),enabled?null:()->{}));

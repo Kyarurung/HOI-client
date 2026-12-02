@@ -163,6 +163,7 @@ final class CommanderOrdersTest {
                 }
             }
             CommanderAreaDefenseTest.run(game,menu,directory);
+            CommanderBattlePlanTest.run(game,menu,directory);
         }finally{game.runOnClient(client->{CommanderOrders.commandObserver=null;CommanderOrders.selectionObserver=null;CommanderOrders.reset();CommanderHud.requestObserver=null;CommanderHud.reset();CommanderUnitHud.reset();});}
     }
 }

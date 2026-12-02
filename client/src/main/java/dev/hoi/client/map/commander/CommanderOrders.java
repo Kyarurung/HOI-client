@@ -77,7 +77,7 @@ public final class CommanderOrders {
         if(heldClosing&&context.pending().isEmpty()){if(afterHeld!=null){var command=afterHeld;if(CommanderAvailability.waiting(command.action(),command.selection()))return;heldClosing=false;afterHeld=null;resume=null;send(command.action(),command.selection(),List.of());return;}heldClosing=false;}
         if(heldAction.isEmpty()&&resume!=null&&context.pending().isEmpty()){var saved=resume;if(CommanderAvailability.waiting(saved.action(),saved.selection()))return;resume=null;send(saved.action(),saved.selection(),List.of());}
     }
-    public static boolean pointMode(){return Set.of("LAND/INVASION","LAND/INVASION/TARGET","LAND/PARADROP","LAND/PARADROP/TARGET","LAND/DELETE_PLAN","LAND/ASSIGN_UNITS","LAND/EDIT_PLAN","LAND/AREA_STATES","NAVAL_AREAS/REMOVE").contains(pending());}
+    public static boolean pointMode(){return Set.of("LAND/INVASION","LAND/INVASION/TARGET","LAND/PARADROP","LAND/PARADROP/TARGET","LAND/DELETE_PLAN","LAND/EXECUTE_PLAN","LAND/ASSIGN_UNITS","LAND/EDIT_PLAN","LAND/AREA_STATES","NAVAL_AREAS/REMOVE").contains(pending());}
     public static boolean clicksBorder(){return pending().equals("LAND/FRONT");}
     public static boolean editsPoint(){return pending().startsWith("LAND/EDIT_PLAN/");}
     public static boolean confirmDraft(){return CommanderPanels.armyCommandVisible()&&pending().equals("LAND/AREA_STATES")&&send("CONFIRM",List.of(),List.of());}
@@ -153,7 +153,7 @@ public final class CommanderOrders {
         send("NAVAL_SETTING/"+(previous?"REPAIR_PREVIOUS":"REPAIR_NEXT"),List.of(force,"policy/"+policy),List.of());
     }
     static boolean route(Open request){
-        if(request.mode()==Mode.ARMY_TOOLBAR&&Set.of("ACTIVATE","DEACTIVATE").contains(request.target())&&CommanderPanels.shift()&&NavalInvasionOrders.begin(request.selection(),request.target().equals("DEACTIVATE")))return true;
+        if(request.mode()==Mode.ARMY_TOOLBAR&&Set.of("ACTIVATE","DEACTIVATE").contains(request.target())&&CommanderPanels.shift()){if(!NavalInvasionOrders.begin(request.selection(),request.target().equals("DEACTIVATE")))land("EXECUTE_PLAN",request.selection());return true;}
         if(request.mode()==Mode.AIR_ATTACH){
             if(request.selection().contains("action/detach")){
                 var wings=request.target().isEmpty()?request.selection().stream().filter(id->!id.equals("action/detach")).toList():List.of(request.target());
@@ -177,7 +177,7 @@ public final class CommanderOrders {
         if(request.mode()==Mode.ARMY_TOOLBAR&&request.target().equals("REMOVE")&&!CommanderAvailability.allow("ARMY/REMOVE",request.selection()))return true;
         if(request.mode()==Mode.ARMY_TOOLBAR&&request.target().equals("AREA_STATES")){land("AREA_STATES",request.selection());return true;}
         if(request.mode()==Mode.ARMY_TOOLBAR&&request.target().startsWith("AREA_OPTION/")){send("ARMY/"+request.target(),request.selection(),List.of());return true;}
-        if(request.mode()==Mode.ARMY_TOOLBAR&&Set.of("ACTIVATE","DEACTIVATE","CAREFUL","BALANCED","AGGRESSIVE","EXERCISE","EXERCISE_UNTIL_TRAINED","STOP_EXERCISE","HALT_UNITS","UNASSIGN_UNITS","STRATEGIC_UNITS").contains(request.target())){
+        if(request.mode()==Mode.ARMY_TOOLBAR&&Set.of("ACTIVATE","DEACTIVATE","CAREFUL","BALANCED","AGGRESSIVE","EXERCISE","EXERCISE_UNTIL_TRAINED","STOP_EXERCISE","HALT_UNITS","UNASSIGN_UNITS","STRATEGIC_UNITS","REMOVE_NOW","REMOVE_DROPS_AND_INVASIONS").contains(request.target())){
             if(!request.selection().isEmpty()){if(heldClosing&&waitingRevision>=0){afterHeld=new ModeRequest("ARMY/"+request.target(),request.selection());resume=null;}else send("ARMY/"+request.target(),request.selection(),List.of());}return true;
         }
         return false;
