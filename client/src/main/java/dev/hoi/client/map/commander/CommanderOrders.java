@@ -177,7 +177,7 @@ public final class CommanderOrders {
         if(request.mode()==Mode.ARMY_TOOLBAR&&request.target().equals("REMOVE")&&!CommanderAvailability.allow("ARMY/REMOVE",request.selection()))return true;
         if(request.mode()==Mode.ARMY_TOOLBAR&&request.target().equals("AREA_STATES")){land("AREA_STATES",request.selection());return true;}
         if(request.mode()==Mode.ARMY_TOOLBAR&&request.target().startsWith("AREA_OPTION/")){send("ARMY/"+request.target(),request.selection(),List.of());return true;}
-        if(request.mode()==Mode.ARMY_TOOLBAR&&Set.of("ACTIVATE","DEACTIVATE","CAREFUL","BALANCED","AGGRESSIVE","EXERCISE","EXERCISE_UNTIL_TRAINED","STOP_EXERCISE","HALT_UNITS","UNASSIGN_UNITS","STRATEGIC_UNITS","COHESION_ARMIES").contains(request.target())){
+        if(request.mode()==Mode.ARMY_TOOLBAR&&Set.of("ACTIVATE","DEACTIVATE","CAREFUL","BALANCED","AGGRESSIVE","EXERCISE","EXERCISE_UNTIL_TRAINED","STOP_EXERCISE","HALT_UNITS","UNASSIGN_UNITS","STRATEGIC_UNITS").contains(request.target())){
             if(!request.selection().isEmpty()){if(heldClosing&&waitingRevision>=0){afterHeld=new ModeRequest("ARMY/"+request.target(),request.selection());resume=null;}else send("ARMY/"+request.target(),request.selection(),List.of());}return true;
         }
         return false;

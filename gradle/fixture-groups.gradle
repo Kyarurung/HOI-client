@@ -108,7 +108,7 @@ ext.hoiRendererFixtureGroups = [
             'dev.hoi.fabric.commander.CommanderHudDetailsTest', 'dev.hoi.fabric.commander.CommanderDialogSessionsTest',
             'dev.hoi.fabric.army.ArmyGroupSessionsTest',
             'dev.hoi.fabric.air.AirAdministrationOffersTest', 'dev.hoi.fabric.air.AirDeterminateStateTest',
-            'dev.hoi.fabric.army.ArmyCohesionOffersTest', 'dev.hoi.fabric.naval.NavalConvoyTargetOffersTest',
+            'dev.hoi.fabric.army.ArmyCohesionRowTest', 'dev.hoi.fabric.naval.NavalConvoyTargetOffersTest',
             'dev.hoi.fabric.air.AirArmyFollowingTest', 'dev.hoi.fabric.commander.CommanderOrderSessionsTest',
             'dev.hoi.fabric.army.ArmyAbilityOffersTest', 'dev.hoi.fabric.naval.NavalHudTest',
             'dev.hoi.fabric.naval.NavalAirTheatersTest', 'dev.hoi.fabric.commander.CommanderMissionWaitingFixturesTest', 'dev.hoi.fabric.naval.NavalRightClickTest',
