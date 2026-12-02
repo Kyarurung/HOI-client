@@ -35,6 +35,7 @@ public final class CommanderAirRangeRenderTest {
                 if(greenPixels<15||yellowPixels<15)throw new AssertionError("Original dashed range must render green/yellow and disappear: "+greenPixels+"/"+yellowPixels);
                 int center=green.getRGB(size[0]/2,size[1]/2),plain=empty.getRGB(size[0]/2,size[1]/2);if((center>>8&255)<=(plain>>8&255))throw new AssertionError("Range interior must be brighter than the same cleared terrain");
                 NavalAirHoverTest.run(game,source,size);
+                CommanderLandHoverTest.run(game,source,size);
                 game.runOnClient(client->{CommanderPanels.showWings(List.of(first.id()));ClientCampaignHud.accept(HudPayloads.State.of("PRK",CountryHud.UNKNOWN));});game.waitTicks(3);check(game,0);game.takeScreenshot("hoi-air-range-country-revoked-"+suffix);
                 Files.writeString(cleared.getParent().resolve("hoi-air-range-evidence-"+suffix+".json"),new Gson().toJson(Map.of("source",file.toString(),"sha256",HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(file))),"rangeKm",range.km(),"radiusBlocks",range.radius(),"sourceX",range.x(),"sourceZ",range.z(),"translatedX",48,"translatedZ",48,"greenPixels",greenPixels,"yellowPixels",yellowPixels)));
             }
