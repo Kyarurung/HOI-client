@@ -8,6 +8,7 @@ import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.hud.HudMenuBar;
 import dev.hoi.client.ui.tooltip.TooltipDelay;
+import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.commander.CommanderBattlePayloads;
 import dev.hoi.protocol.commander.CommanderBattlePayloads.*;
 import java.util.*;
@@ -17,6 +18,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.locale.Language;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -26,7 +28,8 @@ public final class CommanderBattleMarkers {
     public record Placed(Marker marker, float x, float y, float w, float h) { boolean contains(double px, double py) { return px >= x && px < x + w && py >= y && py < y + h; } }
     private static final String MAP = "commander/battle/map/";
     private static final double LIFT = 3.1, REACH = 8;
-    private static final int RESULT_STEP = 24;
+    private static final int RESULT_STEP = 24, MISSION_STEP = 46;
+    private static final List<String> MISSIONS = List.of("patrol", "strike_force", "convoy_raid", "convoy_escort", "mines_planting", "mines_sweeping", "training", "naval_invasion_support");
     private static Markers markers;
     private static List<Placed> placed = List.of();
     private CommanderBattleMarkers() {}
@@ -68,13 +71,13 @@ public final class CommanderBattleMarkers {
         float scale = CommanderLayout.units(g.guiWidth(), g.guiHeight()).scale() * .5f;
         int top = HudMenuBar.height(g.guiWidth());
         var result = new ArrayList<Placed>();
-        var stacked = new HashMap<Vec3, Integer>();
+        var stacked = new HashMap<Vec3, Integer>(); var missions = new HashMap<Vec3, Integer>();
         g.enableScissor(left, top, g.guiWidth(), g.guiHeight());
         for (var marker : markers.markers()) {
             var point = new Vec3(marker.x(), marker.y() + LIFT, marker.z());
             var at = project(g, matrix, camera.position(), forward, point);
             if (at == null) continue;
-            float x = at[0] + (marker.kind() == Kind.RESULT ? (stacked.merge(point, 1, Integer::sum) - 1) * RESULT_STEP * scale : 0), y = at[1];
+            float x = at[0] + (marker.kind() == Kind.RESULT ? (stacked.merge(point, 1, Integer::sum) - 1) * RESULT_STEP * scale : marker.kind() == Kind.MISSION ? (missions.merge(point, 1, Integer::sum) - 1) * MISSION_STEP * scale : 0), y = at[1];
             if (x < left - 80 * scale || x > g.guiWidth() + 80 * scale || y < top - 40 * scale || y > g.guiHeight() + 40 * scale) continue;
             switch (marker.kind()) {
                 case LAND -> {
@@ -82,6 +85,7 @@ public final class CommanderBattleMarkers {
                     result.add(land(g, marker, x, y, scale, heading == null ? Float.NaN : (float)Math.atan2(heading[1] - at[1], heading[0] - at[0])));
                 }
                 case NAVAL -> result.add(naval(g, marker, x, y, scale));
+                case MISSION -> result.add(mission(g, marker, x, y, scale));
                 case RESULT -> {
                     String path = MAP + "result/" + (marker.value().isEmpty() ? "" : marker.value() + "/") + "frame_" + marker.frame();
                     int[] size = UiAssets.imageSize(path);
@@ -123,6 +127,15 @@ public final class CommanderBattleMarkers {
         bar(g, "progress_defence", left, top, width, height, split, Math.round(left + width));
         return new Placed(marker, left, y - 46.5f * scale, width, 53.5f * scale);
     }
+    private static Placed mission(GuiGraphicsExtractor g, Marker marker, float x, float y, float scale) {
+        float left = x - 23 * scale, top = y - 25 * scale;
+        art(g, MAP + "mission/" + MISSIONS.get(Math.min(marker.frame(), MISSIONS.size() - 1)), left, top, 46 * scale, 50 * scale, -1);
+        var font = Minecraft.getInstance().font;
+        var line = Language.getInstance().getVisualOrder(Tooltips.panelText(marker.value()));
+        float text = UiText.scale(font);
+        UiText.marquee(g, font, line, left + 7 * scale, UiText.centeredY(font, line, top + 40 * scale - 4.5f, 9, text), 32 * scale, text, 0xFFFFFFFF, true, 0);
+        return new Placed(marker, left, top, 46 * scale, 50 * scale);
+    }
     private static void bar(GuiGraphicsExtractor g, String name, float x, float y, float w, float h, int from, int to) {
         if (to <= from) return;
         g.enableScissor(from, (int)Math.floor(y), to, (int)Math.ceil(y + h));
@@ -140,7 +153,7 @@ public final class CommanderBattleMarkers {
     }
     public static boolean click(double x, double y, int button) {
         var marker = at(x, y);
-        if (marker == null) return false;
+        if (marker == null || marker.kind() == Kind.MISSION) return false;
         if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
             if (marker.kind() != Kind.RESULT) return false;
             AudioUiSounds.play("ui.close");

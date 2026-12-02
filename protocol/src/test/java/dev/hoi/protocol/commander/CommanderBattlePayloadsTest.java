@@ -29,7 +29,9 @@ class CommanderBattlePayloadsTest {
     }
     private static RegistryFriendlyByteBuf buffer() {return new RegistryFriendlyByteBuf(Unpooled.buffer(),RegistryAccess.EMPTY);}
     @Test void requestsKeepEveryFieldAndRejectMalformedInput() {
-        for(var action:Action.values())for(var kind:Kind.values()) {
+        assertThrows(IllegalArgumentException.class,()->new Request(TOKEN,Action.OPEN,Kind.MISSION,"mission|sea|1"));
+        assertThrows(IllegalArgumentException.class,()->new Snapshot(Kind.MISSION,"{}"));
+        for(var action:Action.values())for(var kind:List.of(Kind.LAND,Kind.NAVAL,Kind.RESULT)) {
             var request=new Request(TOKEN,action,kind,"hoi:battle/1");var buffer=buffer();
             try {Request.CODEC.encode(buffer,request);assertEquals(request,Request.CODEC.decode(buffer));assertEquals(0,buffer.readableBytes());}finally{buffer.release();}
         }
@@ -38,7 +40,7 @@ class CommanderBattlePayloadsTest {
         assertThrows(NullPointerException.class,()->new Request(TOKEN,null,Kind.LAND,"battle"));
     }
     @Test void markersRoundTripAndStayBounded() {
-        var markers=new Markers("hoi:atlas_army",List.of(marker("a",1),new Marker("a",Kind.NAVAL,1,2,3,0,0,"",Tone.LOSING,true,2,"")));var buffer=buffer();
+        var markers=new Markers("hoi:atlas_army",List.of(marker("a",1),new Marker("a",Kind.NAVAL,1,2,3,0,0,"",Tone.LOSING,true,2,""),new Marker("mission|sea|1",Kind.MISSION,1,2,3,0,0,"§R0/2§!",Tone.BALANCED,false,1,"")));var buffer=buffer();
         try {Markers.CODEC.encode(buffer,markers);assertEquals(markers,Markers.CODEC.decode(buffer));assertEquals(0,buffer.readableBytes());}finally{buffer.release();}
         assertThrows(IllegalArgumentException.class,()->new Markers("hoi:atlas_army",List.of(marker("a",1),marker("a",0))));
         assertThrows(IllegalArgumentException.class,()->new Markers("Bad Dimension",List.of()));

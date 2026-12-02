@@ -15,11 +15,11 @@ public final class CommanderBattlePayloads {
     public static final int MARKERS=128,ROWS=128,ICONS=32,BYTES=400000;
     public static final List<String> LANES=List.of("outside","carrier","battle","screen","visible","hidden","sunk");
     private CommanderBattlePayloads() {}
-    public enum Kind { LAND, NAVAL, RESULT }
+    public enum Kind { LAND, NAVAL, RESULT, MISSION }
     public enum Action { OPEN, CLOSE, DISENGAGE, DISMISS, DISMISS_ALL }
     public enum Tone { BALANCED, WINNING, LOSING }
     public record Request(String token,Action action,Kind kind,String id) implements CustomPacketPayload {
-        public Request {UUID.fromString(token);Objects.requireNonNull(action);Objects.requireNonNull(kind);identifier(id);}
+        public Request {UUID.fromString(token);Objects.requireNonNull(action);if(kind==null||kind==Kind.MISSION)throw new IllegalArgumentException("Invalid battle request");identifier(id);}
         public static final Type<Request> TYPE=new Type<>(Identifier.parse("hoi:commander_battle_request_v1"));
         public static final StreamCodec<RegistryFriendlyByteBuf,Request> CODEC=StreamCodec.of((b,p)->{b.writeUtf(p.token,36);b.writeEnum(p.action);b.writeEnum(p.kind);b.writeUtf(p.id,160);},
                 b->new Request(b.readUtf(36),b.readEnum(Action.class),b.readEnum(Kind.class),b.readUtf(160)));
@@ -129,7 +129,7 @@ public final class CommanderBattlePayloads {
         public String label(String key){return labels.getOrDefault(key,"");}
     }
     public record Snapshot(Kind kind,String json) implements CustomPacketPayload {
-        public Snapshot {Objects.requireNonNull(kind);text(json,BYTES);if(json.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>BYTES)throw new IllegalArgumentException("Battle packet exceeds byte budget");}
+        public Snapshot {if(kind==null||kind==Kind.MISSION)throw new IllegalArgumentException("Invalid battle packet");text(json,BYTES);if(json.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>BYTES)throw new IllegalArgumentException("Battle packet exceeds byte budget");}
         public static final Type<Snapshot> TYPE=new Type<>(Identifier.parse("hoi:commander_battle_v1"));
         public static final StreamCodec<RegistryFriendlyByteBuf,Snapshot> CODEC=StreamCodec.of((b,p)->{b.writeEnum(p.kind);b.writeUtf(p.json,BYTES);},b->new Snapshot(b.readEnum(Kind.class),b.readUtf(BYTES)));
         public static Snapshot of(Land land){return new Snapshot(Kind.LAND,JSON.toJson(land));}

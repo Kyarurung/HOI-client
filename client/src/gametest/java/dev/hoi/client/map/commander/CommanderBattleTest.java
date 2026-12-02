@@ -74,21 +74,30 @@ public final class CommanderBattleTest {
                     marker(Kind.LAND, "urban", -4, 6, -headingX, -headingZ, "32", Tone.LOSING, true, 0, "도시"),
                     marker(Kind.LAND, "air", 0, 6, 0, 0, "", Tone.BALANCED, false, 3, "공중"),
                     marker(Kind.LAND, "air-enemy", -12, 6, 0, 0, "", Tone.LOSING, false, 2, "공중 열세"),
-                    marker(Kind.NAVAL, sea.id(), 5, 6, 0, 0, "27", Tone.WINNING, false, 1, sea.title()),
+                    marker(Kind.LAND, "balanced", -12, 10, 0, 0, "50", Tone.BALANCED, false, 0, "대치"),
+                    marker(Kind.NAVAL, sea.id(), 5, 6, 0, 0, "27", Tone.WINNING, false, 0, sea.title()),
                     marker(Kind.RESULT, report.id(), -8, 2, 0, 0, "", Tone.WINNING, false, 1, report.title()),
                     marker(Kind.RESULT, "older", -8, 2, 0, 0, "", Tone.LOSING, false, 0, "이전 전투"),
                     marker(Kind.RESULT, "strike_naval", 2, 2, 0, 0, "navalstrikes", Tone.LOSING, false, 0, "함선 공격"),
-                    marker(Kind.RESULT, "strike_port", 8, 2, 0, 0, "portstrikes", Tone.LOSING, false, 2, "항구 공격"))));
+                    marker(Kind.RESULT, "strike_port", 8, 2, 0, 0, "portstrikes", Tone.LOSING, false, 2, "항구 공격"),
+                    marker(Kind.MISSION, "mission|sea|0", 8, 11, 0, 0, "1/3", Tone.BALANCED, false, 0, ""),
+                    marker(Kind.MISSION, "mission|sea|1", 8, 11, 0, 0, "§R0/2§!", Tone.BALANCED, false, 1, ""),
+                    marker(Kind.MISSION, "mission|sea|3", 8, 11, 0, 0, "2", Tone.BALANCED, false, 3, ""))));
         });
         game.waitTicks(3);
         game.takeScreenshot("hoi-battle-markers" + suffix);
         game.runOnClient(client -> {
             var placed = CommanderBattleMarkers.placed();
-            check(placed.size() == 9, "Every battle in view has its icon: " + placed.size());
+            check(placed.size() == 13, "Every battle in view has its icon: " + placed.size());
+            for (String art : List.of("patrol", "strike_force", "convoy_raid", "convoy_escort", "mines_planting", "mines_sweeping", "training", "naval_invasion_support")) check(java.util.Arrays.equals(dev.hoi.client.ui.UiAssets.imageSize("commander/battle/map/mission/" + art), new int[]{46, 50}), "Naval missions use the original map icon: " + art);
+            var mission = placed.stream().filter(p -> p.marker().kind() == Kind.MISSION).findFirst().orElseThrow();
+            int sent = requests.size();
+            press(client.gui.screen(), mission.x() + mission.w() / 2, mission.y() + mission.h() / 2);
+            check(requests.size() == sent && CommanderBattleHud.window(Kind.LAND).isEmpty() && CommanderBattleHud.window(Kind.NAVAL).isEmpty(), "A naval mission icon opens no battle window");
             for (String art : List.of("navalstrikes/frame_0", "portstrikes/frame_2", "convoys/frame_1")) check(dev.hoi.client.ui.UiAssets.imageSize("commander/battle/map/result/" + art)[0] == 34, "Strike results use the original strike art: " + art);
             check(placed.stream().filter(p -> p.marker().id().startsWith("strike_")).allMatch(p -> p.w() == placed.stream().filter(q -> q.marker().id().equals("strike_naval")).findFirst().orElseThrow().w()), "Strike icons keep the original art size");
             for (int i = 0; i < placed.size(); i++) for (int n = i + 1; n < placed.size(); n++) check(!placed.get(i).contains(placed.get(n).x() + placed.get(n).w() / 2, placed.get(n).y() + placed.get(n).h() / 2), "The battle icons can be pressed separately: " + placed.get(i) + " " + placed.get(n));
-            for (var kind : Kind.values()) {
+            for (var kind : List.of(Kind.LAND, Kind.NAVAL, Kind.RESULT)) {
                 var icon = placed.stream().filter(p -> p.marker().kind() == kind).findFirst().orElseThrow();
                 press(client.gui.screen(), icon.x() + icon.w() / 2, icon.y() + icon.h() / 2);
                 check(requests.getLast().action() == Action.OPEN && requests.getLast().kind() == kind && requests.getLast().id().equals(icon.marker().id()) && CommanderBattleHud.window(kind).isPresent(), "The icon opens its window: " + requests.getLast());
