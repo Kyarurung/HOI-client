@@ -27,13 +27,23 @@ public final class CommanderBattlePayloads {
                 b->new Request(b.readUtf(36),b.readEnum(Action.class),b.readEnum(Kind.class),b.readUtf(160)));
         @Override public Type<Request> type(){return TYPE;}
     }
-    public record Marker(String id,Kind kind,double x,double y,double z,double headingX,double headingZ,String value,Tone tone,boolean urban,int frame,String tooltip,boolean bombardment) {
+    public record MissionStatus(int efficiency,boolean alert,boolean pride,List<String> forces) {
+        public MissionStatus {
+            forces=List.copyOf(forces);
+            if(efficiency< -1||efficiency>100||forces.size()>ROWS||new HashSet<>(forces).size()!=forces.size())throw new IllegalArgumentException("Invalid mission status");
+            forces.forEach(CommanderBattlePayloads::identifier);
+        }
+    }
+    public record Marker(String id,Kind kind,double x,double y,double z,double headingX,double headingZ,String value,Tone tone,boolean urban,int frame,String tooltip,boolean bombardment,MissionStatus mission) {
+        public Marker(String id,Kind kind,double x,double y,double z,double headingX,double headingZ,String value,Tone tone,boolean urban,int frame,String tooltip,boolean bombardment){this(id,kind,x,y,z,headingX,headingZ,value,tone,urban,frame,tooltip,bombardment,null);}
         public Marker(String id,Kind kind,double x,double y,double z,double headingX,double headingZ,String value,Tone tone,boolean urban,int frame,String tooltip){this(id,kind,x,y,z,headingX,headingZ,value,tone,urban,frame,tooltip,false);}
+        public Marker withMission(MissionStatus status){return new Marker(id,kind,x,y,z,headingX,headingZ,value,tone,urban,frame,tooltip,bombardment,status);}
         public Marker {
             identifier(id);Objects.requireNonNull(kind);Objects.requireNonNull(tone);text(value,16);text(tooltip,4000);
             for(double n:new double[]{x,y,z})if(!Double.isFinite(n)||Math.abs(n)>30_000_000)throw new IllegalArgumentException("Invalid battle position");
             for(double n:new double[]{headingX,headingZ})if(!Double.isFinite(n)||Math.abs(n)>1.001)throw new IllegalArgumentException("Invalid battle heading");
             if(frame<0||frame>15)throw new IllegalArgumentException("Invalid battle frame");
+            if(mission!=null&&kind!=Kind.MISSION)throw new IllegalArgumentException("Unexpected naval mission status");
         }
     }
     public record Markers(String dimension,List<Marker> markers) implements CustomPacketPayload {
@@ -48,11 +58,24 @@ public final class CommanderBattlePayloads {
                 b.writeUtf(m.id,160);b.writeEnum(m.kind);b.writeDouble(m.x);b.writeDouble(m.y);b.writeDouble(m.z);b.writeFloat((float)m.headingX);b.writeFloat((float)m.headingZ);
                 b.writeUtf(m.value,16);b.writeEnum(m.tone);b.writeBoolean(m.urban);b.writeByte(m.frame);b.writeUtf(m.tooltip,4000);b.writeBoolean(m.bombardment);
             }
+            for(int i=0;i<p.markers.size();i++) {
+                var status=p.markers.get(i).mission();if(status==null)continue;
+                b.writeVarInt(i);b.writeByte(status.efficiency());b.writeBoolean(status.alert());b.writeBoolean(status.pride());b.writeVarInt(status.forces().size());
+                for(String id:status.forces())b.writeUtf(id,160);
+            }
         },b->{
             String dimension=b.readUtf(128);int count=b.readVarInt();
             if(count<0||count>MARKERS)throw new IllegalArgumentException("Too many battle markers");
             var markers=new ArrayList<Marker>(count);
             for(int i=0;i<count;i++)markers.add(new Marker(b.readUtf(160),b.readEnum(Kind.class),b.readDouble(),b.readDouble(),b.readDouble(),b.readFloat(),b.readFloat(),b.readUtf(16),b.readEnum(Tone.class),b.readBoolean(),b.readByte(),b.readUtf(4000),b.readBoolean()));
+            int previous=-1;
+            while(b.isReadable()) {
+                int index=b.readVarInt();if(index<=previous||index>=count)throw new IllegalArgumentException("Invalid mission marker index");previous=index;
+                int efficiency=b.readByte();boolean alert=b.readBoolean(),pride=b.readBoolean();int size=b.readVarInt();
+                if(size<0||size>ROWS)throw new IllegalArgumentException("Too many mission forces");
+                var forces=new ArrayList<String>(size);for(int i=0;i<size;i++)forces.add(b.readUtf(160));
+                markers.set(index,markers.get(index).withMission(new MissionStatus(efficiency,alert,pride,forces)));
+            }
             return new Markers(dimension,markers);
         });
         @Override public Type<Markers> type(){return TYPE;}

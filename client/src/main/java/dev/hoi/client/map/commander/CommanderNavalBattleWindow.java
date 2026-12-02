@@ -73,6 +73,13 @@ public final class CommanderNavalBattleWindow extends CommanderBattleWindow {
             text(g, font, fleet.stats().getOrDefault(STATS[i], ""), x - 8, 226, 42, 0);
             hit(x - 6, 194, 38, 46, fleet.statTooltips().getOrDefault(STATS[i], ""));
         }
+        String penalty = fleet.statTooltips().get("carrierPenalty");
+        if (penalty != null) {
+            int x = attacker ? 400 : 620;
+            frame.art(g, ART + "carrier_penalty", x, 196);
+            var size = UiAssets.imageSize(ART + "carrier_penalty");
+            hit(x, 196, size[0], size[1], penalty);
+        }
         screening(g, font, attacker ? 375 : 618, attacker ? 3 : 0, attacker ? 375 : 634, fleet.capitalScreening());
         screening(g, font, attacker ? 230 : 764, attacker ? 2 : 1, attacker ? 230 : 779, fleet.carrierScreening());
         column(attacker ? 406 : 528, 122, "SCREENING_BOX_TOOLTIP");

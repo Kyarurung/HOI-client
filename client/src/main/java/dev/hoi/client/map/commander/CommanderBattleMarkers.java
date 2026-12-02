@@ -142,7 +142,20 @@ public final class CommanderBattleMarkers {
         var line = Language.getInstance().getVisualOrder(Tooltips.panelText(marker.value()));
         float text = UiText.scale(font);
         UiText.marquee(g, font, line, left + 7 * scale, UiText.centeredY(font, line, top + 40 * scale - 4.5f, 9, text), 32 * scale, text, 0xFFFFFFFF, true, 0);
-        return new Placed(marker, left, top, width * scale, 50 * scale);
+        var status = marker.mission();
+        if (status == null) return new Placed(marker, left, top, width * scale, 50 * scale);
+        if (status.efficiency() >= 0) {
+            art(g, MAP + "mission/efficiency_bg", left + 4 * scale, top + 47 * scale, 38 * scale, 16 * scale, -1);
+            String efficiency = status.efficiency() + "%";
+            UiText.marquee(g, font, efficiency, left + 7 * scale, UiText.centeredY(font, efficiency, top + 53 * scale - 4.5f, 9, text), 34 * scale, text, 0xFFFFFFFF, true, 0);
+        }
+        if (status.pride()) missionArt(g, "commander/commands/nv_icon_pride/frame_0", left - 5 * scale, top - 5 * scale, scale * .8f);
+        if (status.alert()) missionArt(g, "unit_hud/no_orders", left, top + 35 * scale, scale);
+        return new Placed(marker, left, top, width * scale, (status.efficiency() < 0 ? 50 : 63) * scale);
+    }
+    private static void missionArt(GuiGraphicsExtractor g, String path, float x, float y, float scale) {
+        int[] size = UiAssets.imageSize(path);
+        art(g, path, x, y, size[0] * scale, size[1] * scale, -1);
     }
     private static void bar(GuiGraphicsExtractor g, String name, float x, float y, float w, float h, int from, int to) {
         if (to <= from) return;
@@ -161,7 +174,17 @@ public final class CommanderBattleMarkers {
     }
     public static boolean click(double x, double y, int button) {
         var marker = at(x, y);
-        if (marker == null || marker.kind().mission()) return false;
+        if (marker == null) return false;
+        if (marker.kind().mission()) {
+            var mission = marker.mission();
+            if (button != InputConstants.MOUSE_BUTTON_LEFT || mission == null || mission.forces().isEmpty()) return false;
+            if (!CommanderPanels.selectForces(mission.forces())) {
+                CommanderUnitHud.replaceKeys(mission.forces().stream().map(id -> "navy/" + id).toList());
+                CommanderPanels.mapSelectionChanged();
+            }
+            AudioUiSounds.play("ui.fleet.select");
+            return true;
+        }
         if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
             if (marker.kind() != Kind.RESULT) return false;
             AudioUiSounds.play("ui.close");

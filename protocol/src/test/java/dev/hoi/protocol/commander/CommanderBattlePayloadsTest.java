@@ -40,7 +40,7 @@ class CommanderBattlePayloadsTest {
         assertThrows(NullPointerException.class,()->new Request(TOKEN,null,Kind.LAND,"battle"));
     }
     @Test void markersRoundTripAndStayBounded() {
-        var markers=new Markers("hoi:atlas_army",List.of(marker("a",1),new Marker("b",Kind.LAND,1,2,3,0,0,"40",Tone.LOSING,false,0,"",true),new Marker("a",Kind.NAVAL,1,2,3,0,0,"",Tone.LOSING,true,2,""),new Marker("mission|sea|1",Kind.MISSION,1,2,3,0,0,"§R0/2§!",Tone.BALANCED,false,1,"")));var buffer=buffer();
+        var markers=new Markers("hoi:atlas_army",List.of(marker("a",1),new Marker("b",Kind.LAND,1,2,3,0,0,"40",Tone.LOSING,false,0,"",true),new Marker("a",Kind.NAVAL,1,2,3,0,0,"",Tone.LOSING,true,2,""),new Marker("mission|sea|1",Kind.MISSION,1,2,3,0,0,"§R0/2§!",Tone.BALANCED,false,1,"").withMission(new MissionStatus(62,true,true,List.of("force_1","force_2")))));var buffer=buffer();
         try {Markers.CODEC.encode(buffer,markers);var decoded=Markers.CODEC.decode(buffer);assertEquals(markers,decoded);assertEquals(List.of(false,true,false,false),decoded.markers().stream().map(Marker::bombardment).toList());assertEquals(0,buffer.readableBytes());}finally{buffer.release();}
         assertThrows(IllegalArgumentException.class,()->new Markers("hoi:atlas_army",List.of(marker("a",1),marker("a",0))));
         assertThrows(IllegalArgumentException.class,()->new Markers("Bad Dimension",List.of()));

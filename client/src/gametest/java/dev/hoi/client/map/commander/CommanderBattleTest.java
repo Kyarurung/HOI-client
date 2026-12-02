@@ -84,9 +84,9 @@ public final class CommanderBattleTest {
                     marker(Kind.RESULT, "strike_port", 8, 2, 0, 0, "portstrikes", Tone.LOSING, false, 2, "항구 공격"),
                     marker(Kind.AIR_MISSION, "air-mission|sea|0", -4, 11, 0, 0, "130", Tone.BALANCED, false, 0, ""),
                     marker(Kind.AIR_MISSION, "air-mission|sea|4", -4, 11, 0, 0, "84", Tone.BALANCED, false, 4, ""),
-                    marker(Kind.MISSION, "mission|sea|0", 8, 11, 0, 0, "1/3", Tone.BALANCED, false, 0, ""),
-                    marker(Kind.MISSION, "mission|sea|1", 8, 11, 0, 0, "§R0/2§!", Tone.BALANCED, false, 1, ""),
-                    marker(Kind.MISSION, "mission|sea|3", 8, 11, 0, 0, "2", Tone.BALANCED, false, 3, "")));
+                    marker(Kind.MISSION, "mission|sea|0", 8, 11, 0, 0, "1/3", Tone.BALANCED, false, 0, "").withMission(new MissionStatus(-1, false, false, List.of("patrol_a","patrol_b","patrol_c"))),
+                    marker(Kind.MISSION, "mission|sea|1", 8, 11, 0, 0, "§R0/2§!", Tone.BALANCED, false, 1, "").withMission(new MissionStatus(-1, true, false, List.of("force_a"))),
+                    marker(Kind.MISSION, "mission|sea|3", 8, 11, 0, 0, "2", Tone.BALANCED, false, 3, "").withMission(new MissionStatus(62, false, true, List.of("force_b")))));
             shown[1] = new Markers(shown[0].dimension(), shown[0].markers().stream().map(m -> new Marker(m.id(), m.kind(), m.x(), m.y(), m.z(), m.headingX(), m.headingZ(), m.value(), m.tone(), m.urban(), m.frame(), m.tooltip())).toList());
             CommanderBattleMarkers.accept(shown[1]);
         });
@@ -107,6 +107,8 @@ public final class CommanderBattleTest {
             var mission = placed.stream().filter(p -> p.marker().kind() == Kind.MISSION).findFirst().orElseThrow();
             int sent = requests.size();
             press(client.gui.screen(), mission.x() + mission.w() / 2, mission.y() + mission.h() / 2);
+            check(CommanderUnitHud.selectedKeys().containsAll(List.of("navy/patrol_a", "navy/patrol_b", "navy/patrol_c")), "The mission selects the assigned task forces on the map");
+            check(!CommanderBattleMarkers.click(mission.x() + mission.w() / 2, mission.y() + mission.h() / 2, InputConstants.MOUSE_BUTTON_RIGHT), "The mission does not issue an order on right click");
             check(requests.size() == sent && CommanderBattleHud.window(Kind.LAND).isEmpty() && CommanderBattleHud.window(Kind.NAVAL).isEmpty(), "A naval mission icon opens no battle window");
             for (String art : List.of("navalstrikes/frame_0", "portstrikes/frame_2", "convoys/frame_1")) check(dev.hoi.client.ui.UiAssets.imageSize("commander/battle/map/result/" + art)[0] == 34, "Strike results use the original strike art: " + art);
             check(placed.stream().filter(p -> p.marker().id().startsWith("strike_")).allMatch(p -> p.w() == placed.stream().filter(q -> q.marker().id().equals("strike_naval")).findFirst().orElseThrow().w()), "Strike icons keep the original art size");
@@ -227,6 +229,7 @@ public final class CommanderBattleTest {
             tip(navalWindow(), naval.conditions(), 560, 80); tip(navalWindow(), naval.conditions(), 716, 27); tip(navalWindow(), naval.label("CLOSE"), 743, 27); tip(navalWindow(), naval.label("COMBAT_PROGRESS_DESC"), 527, 141); tip(navalWindow(), naval.disengageTooltip(), 527, 170);
             for (boolean attacker : new boolean[]{true, false}) {
                 var fleet = naval.fleet(attacker);
+                tip(navalWindow(), fleet.statTooltips().get("carrierPenalty"), attacker ? 419 : 639, 211);
                 tip(navalWindow(), fleet.countryTooltip(), attacker ? 360 : 690, 175);
                 if (!fleet.leaderTooltip().isEmpty()) tip(navalWindow(), fleet.leaderTooltip(), attacker ? 180 : 870, 100);
                 for (int i = 0; i < fleet.skills().size(); i++) tip(navalWindow(), fleet.statTooltips().get("skill_" + i), new double[][]{{230, 250, 270, 290}, {824, 804, 784, 762}}[attacker ? 0 : 1][i], 70);
@@ -240,6 +243,8 @@ public final class CommanderBattleTest {
         });
         hover(game, navalWindow(), 560, 80);
         game.takeScreenshot("hoi-naval-battle-conditions-tooltip" + suffix);
+        hover(game, navalWindow(), 419, 211);
+        game.takeScreenshot("hoi-naval-battle-carrier-penalty" + suffix);
         hover(game, navalWindow(), 466, 282);
         game.takeScreenshot("hoi-naval-battle-ships-tooltip" + suffix);
         game.runOnClient(client -> CommanderBattleHud.accept(new Snapshot(Kind.NAVAL, lanes(json))));
