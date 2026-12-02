@@ -111,6 +111,7 @@ public final class CommanderBattleMarkers {
             g.pose().popMatrix();
         }
         art(g, MAP + (marker.urban() ? "urban" : "land"), left - 2 * scale, top - 2 * scale, 38 * scale, 37 * scale, tint);
+        if (marker.bombardment()) art(g, MAP + "bombardment", left - 2 * scale, top - 10 * scale, 38 * scale, 37 * scale, -1);
         if (marker.frame() > 0) art(g, "commander/battle/side_modifier/frame_" + (marker.frame() - 1), left + 4 * scale, top + 8 * scale, 25 * scale, 25 * scale, -1);
         else {
             var font = Minecraft.getInstance().font;

@@ -64,17 +64,19 @@ public final class CommanderBattleTest {
         var forward = camera.forwardVector(); var left = camera.leftVector(); var above = camera.upVector();
         return new Marker(id, kind, camera.position().x + forward.x() * 30 - left.x() * side + above.x() * up, camera.position().y + forward.y() * 30 - left.y() * side + above.y() * up - 3.1, camera.position().z + forward.z() * 30 - left.z() * side + above.z() * up, headingX, headingZ, value, tone, urban, frame, tooltip);
     }
+    private static Marker shelled(Marker m) { return new Marker(m.id(), m.kind(), m.x(), m.y(), m.z(), m.headingX(), m.headingZ(), m.value(), m.tone(), m.urban(), m.frame(), m.tooltip(), true); }
     private static void markers(ClientGameTestContext game, String land, String naval, String result, String suffix) {
+        var shown = new Markers[2];
         game.runOnClient(client -> {
             var battle = new Snapshot(Kind.LAND, land).land(); var sea = new Snapshot(Kind.NAVAL, naval).naval(); var report = new Snapshot(Kind.RESULT, result).result();
             var camera = client.gameRenderer.mainCamera(); var left = camera.leftVector();
             double length = Math.hypot(left.x(), left.z()), headingX = -left.x() / length, headingZ = -left.z() / length;
-            CommanderBattleMarkers.accept(new Markers(client.level.dimension().identifier().toString(), List.of(
+            shown[0] = new Markers(client.level.dimension().identifier().toString(), List.of(
                     marker(Kind.LAND, battle.id(), -8, 6, headingX, headingZ, "93", Tone.WINNING, false, 0, "§e서울§r\n공격 측: §e2§r개 사단(대한민국)"),
                     marker(Kind.LAND, "urban", -4, 6, -headingX, -headingZ, "32", Tone.LOSING, true, 0, "도시"),
                     marker(Kind.LAND, "air", 0, 6, 0, 0, "", Tone.BALANCED, false, 3, "공중"),
                     marker(Kind.LAND, "air-enemy", -12, 6, 0, 0, "", Tone.LOSING, false, 2, "공중 열세"),
-                    marker(Kind.LAND, "balanced", -12, 10, 0, 0, "50", Tone.BALANCED, false, 0, "대치"),
+                    shelled(marker(Kind.LAND, "balanced", -12, 10, 0, 0, "50", Tone.BALANCED, false, 0, "대치")),
                     marker(Kind.NAVAL, sea.id(), 5, 6, 0, 0, "27", Tone.WINNING, false, 0, sea.title()),
                     marker(Kind.RESULT, report.id(), -8, 2, 0, 0, "", Tone.WINNING, false, 1, report.title()),
                     marker(Kind.RESULT, "older", -8, 2, 0, 0, "", Tone.LOSING, false, 0, "이전 전투"),
@@ -82,13 +84,21 @@ public final class CommanderBattleTest {
                     marker(Kind.RESULT, "strike_port", 8, 2, 0, 0, "portstrikes", Tone.LOSING, false, 2, "항구 공격"),
                     marker(Kind.MISSION, "mission|sea|0", 8, 11, 0, 0, "1/3", Tone.BALANCED, false, 0, ""),
                     marker(Kind.MISSION, "mission|sea|1", 8, 11, 0, 0, "§R0/2§!", Tone.BALANCED, false, 1, ""),
-                    marker(Kind.MISSION, "mission|sea|3", 8, 11, 0, 0, "2", Tone.BALANCED, false, 3, ""))));
+                    marker(Kind.MISSION, "mission|sea|3", 8, 11, 0, 0, "2", Tone.BALANCED, false, 3, "")));
+            shown[1] = new Markers(shown[0].dimension(), shown[0].markers().stream().map(m -> new Marker(m.id(), m.kind(), m.x(), m.y(), m.z(), m.headingX(), m.headingZ(), m.value(), m.tone(), m.urban(), m.frame(), m.tooltip())).toList());
+            CommanderBattleMarkers.accept(shown[1]);
         });
         game.waitTicks(3);
-        game.takeScreenshot("hoi-battle-markers" + suffix);
+        var plain = game.takeScreenshot("hoi-battle-markers-without-bombardment" + suffix);
+        game.runOnClient(client -> CommanderBattleMarkers.accept(shown[0]));
+        game.waitTicks(3);
+        var image = game.takeScreenshot("hoi-battle-markers" + suffix);
+        var areas = game.computeOnClient(client -> { double gui = client.getWindow().getGuiScale(); return java.util.stream.Stream.of("balanced", "air").map(id -> CommanderBattleMarkers.placed().stream().filter(p -> p.marker().id().equals(id)).findFirst().orElseThrow()).map(p -> { double s = p.w() / 35; return new int[]{(int)Math.round((p.x() + 6 * s) * gui), (int)Math.round((p.y() - 5 * s) * gui), (int)Math.round(23 * s * gui), (int)Math.round(17 * s * gui)}; }).toList(); });
+        try { var before = javax.imageio.ImageIO.read(plain.toFile()); var after = javax.imageio.ImageIO.read(image.toFile()); int[] changed = new int[2]; for (int n = 0; n < 2; n++) { var b = areas.get(n); for (int y = Math.max(0, b[1]); y < Math.min(after.getHeight(), b[1] + b[3]); y++) for (int x = Math.max(0, b[0]); x < Math.min(after.getWidth(), b[0] + b[2]); x++) { int p = before.getRGB(x, y), q = after.getRGB(x, y); if (Math.abs((p >> 16 & 255) - (q >> 16 & 255)) + Math.abs((p >> 8 & 255) - (q >> 8 & 255)) + Math.abs((p & 255) - (q & 255)) > 60) changed[n]++; } } check(changed[0] > 20 && changed[1] * 4 < changed[0], "Shore bombardment draws the original shells only over its own circle: " + java.util.Arrays.toString(changed)); } catch (IOException error) { throw new UncheckedIOException(error); }
         game.runOnClient(client -> {
             var placed = CommanderBattleMarkers.placed();
             check(placed.size() == 13, "Every battle in view has its icon: " + placed.size());
+            check(java.util.Arrays.equals(dev.hoi.client.ui.UiAssets.imageSize("commander/battle/map/bombardment"), new int[]{38, 37}), "The bombardment overlay keeps the original 38x37 art");
             for (String art : List.of("patrol", "strike_force", "convoy_raid", "convoy_escort", "mines_planting", "mines_sweeping", "training", "naval_invasion_support")) check(java.util.Arrays.equals(dev.hoi.client.ui.UiAssets.imageSize("commander/battle/map/mission/" + art), new int[]{46, 50}), "Naval missions use the original map icon: " + art);
             var mission = placed.stream().filter(p -> p.marker().kind() == Kind.MISSION).findFirst().orElseThrow();
             int sent = requests.size();

@@ -25,7 +25,8 @@ public final class CommanderBattlePayloads {
                 b->new Request(b.readUtf(36),b.readEnum(Action.class),b.readEnum(Kind.class),b.readUtf(160)));
         @Override public Type<Request> type(){return TYPE;}
     }
-    public record Marker(String id,Kind kind,double x,double y,double z,double headingX,double headingZ,String value,Tone tone,boolean urban,int frame,String tooltip) {
+    public record Marker(String id,Kind kind,double x,double y,double z,double headingX,double headingZ,String value,Tone tone,boolean urban,int frame,String tooltip,boolean bombardment) {
+        public Marker(String id,Kind kind,double x,double y,double z,double headingX,double headingZ,String value,Tone tone,boolean urban,int frame,String tooltip){this(id,kind,x,y,z,headingX,headingZ,value,tone,urban,frame,tooltip,false);}
         public Marker {
             identifier(id);Objects.requireNonNull(kind);Objects.requireNonNull(tone);text(value,16);text(tooltip,4000);
             for(double n:new double[]{x,y,z})if(!Double.isFinite(n)||Math.abs(n)>30_000_000)throw new IllegalArgumentException("Invalid battle position");
@@ -43,13 +44,13 @@ public final class CommanderBattlePayloads {
             b.writeUtf(p.dimension,128);b.writeVarInt(p.markers.size());
             for(var m:p.markers) {
                 b.writeUtf(m.id,160);b.writeEnum(m.kind);b.writeDouble(m.x);b.writeDouble(m.y);b.writeDouble(m.z);b.writeFloat((float)m.headingX);b.writeFloat((float)m.headingZ);
-                b.writeUtf(m.value,16);b.writeEnum(m.tone);b.writeBoolean(m.urban);b.writeByte(m.frame);b.writeUtf(m.tooltip,4000);
+                b.writeUtf(m.value,16);b.writeEnum(m.tone);b.writeBoolean(m.urban);b.writeByte(m.frame);b.writeUtf(m.tooltip,4000);b.writeBoolean(m.bombardment);
             }
         },b->{
             String dimension=b.readUtf(128);int count=b.readVarInt();
             if(count<0||count>MARKERS)throw new IllegalArgumentException("Too many battle markers");
             var markers=new ArrayList<Marker>(count);
-            for(int i=0;i<count;i++)markers.add(new Marker(b.readUtf(160),b.readEnum(Kind.class),b.readDouble(),b.readDouble(),b.readDouble(),b.readFloat(),b.readFloat(),b.readUtf(16),b.readEnum(Tone.class),b.readBoolean(),b.readByte(),b.readUtf(4000)));
+            for(int i=0;i<count;i++)markers.add(new Marker(b.readUtf(160),b.readEnum(Kind.class),b.readDouble(),b.readDouble(),b.readDouble(),b.readFloat(),b.readFloat(),b.readUtf(16),b.readEnum(Tone.class),b.readBoolean(),b.readByte(),b.readUtf(4000),b.readBoolean()));
             return new Markers(dimension,markers);
         });
         @Override public Type<Markers> type(){return TYPE;}
