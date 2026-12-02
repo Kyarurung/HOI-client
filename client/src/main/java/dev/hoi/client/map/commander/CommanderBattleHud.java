@@ -38,7 +38,7 @@ public final class CommanderBattleHud {
             case LAND -> new CommanderLandBattleWindow(id);
             case NAVAL -> new CommanderNavalBattleWindow(id);
             case RESULT -> new CommanderNavalResultWindow(id);
-            case MISSION -> throw new IllegalArgumentException("Mission icons have no window");
+            case MISSION,AIR_MISSION -> throw new IllegalArgumentException("Mission icons have no window");
         };
         if (old != null) { next.place(old); close(old); }
         windows.add(next);

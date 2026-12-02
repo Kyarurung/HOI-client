@@ -82,6 +82,8 @@ public final class CommanderBattleTest {
                     marker(Kind.RESULT, "older", -8, 2, 0, 0, "", Tone.LOSING, false, 0, "이전 전투"),
                     marker(Kind.RESULT, "strike_naval", 2, 2, 0, 0, "navalstrikes", Tone.LOSING, false, 0, "함선 공격"),
                     marker(Kind.RESULT, "strike_port", 8, 2, 0, 0, "portstrikes", Tone.LOSING, false, 2, "항구 공격"),
+                    marker(Kind.AIR_MISSION, "air-mission|sea|0", -4, 11, 0, 0, "130", Tone.BALANCED, false, 0, ""),
+                    marker(Kind.AIR_MISSION, "air-mission|sea|4", -4, 11, 0, 0, "84", Tone.BALANCED, false, 4, ""),
                     marker(Kind.MISSION, "mission|sea|0", 8, 11, 0, 0, "1/3", Tone.BALANCED, false, 0, ""),
                     marker(Kind.MISSION, "mission|sea|1", 8, 11, 0, 0, "§R0/2§!", Tone.BALANCED, false, 1, ""),
                     marker(Kind.MISSION, "mission|sea|3", 8, 11, 0, 0, "2", Tone.BALANCED, false, 3, "")));
@@ -97,7 +99,9 @@ public final class CommanderBattleTest {
         try { var before = javax.imageio.ImageIO.read(plain.toFile()); var after = javax.imageio.ImageIO.read(image.toFile()); int[] changed = new int[2]; for (int n = 0; n < 2; n++) { var b = areas.get(n); for (int y = Math.max(0, b[1]); y < Math.min(after.getHeight(), b[1] + b[3]); y++) for (int x = Math.max(0, b[0]); x < Math.min(after.getWidth(), b[0] + b[2]); x++) { int p = before.getRGB(x, y), q = after.getRGB(x, y); if (Math.abs((p >> 16 & 255) - (q >> 16 & 255)) + Math.abs((p >> 8 & 255) - (q >> 8 & 255)) + Math.abs((p & 255) - (q & 255)) > 60) changed[n]++; } } check(changed[0] > 20 && changed[1] * 4 < changed[0], "Shore bombardment draws the original shells only over its own circle: " + java.util.Arrays.toString(changed)); } catch (IOException error) { throw new UncheckedIOException(error); }
         game.runOnClient(client -> {
             var placed = CommanderBattleMarkers.placed();
-            check(placed.size() == 13, "Every battle in view has its icon: " + placed.size());
+            check(placed.size() == 15, "Every battle and mission in view has its icon: " + placed.size());
+            var air = placed.stream().filter(p -> p.marker().kind() == Kind.AIR_MISSION).toList();
+            check(air.size() == 2 && air.get(1).x() > air.getFirst().x() && air.get(1).y() == air.getFirst().y(), "Air missions share a horizontal row");
             check(java.util.Arrays.equals(dev.hoi.client.ui.UiAssets.imageSize("commander/battle/map/bombardment"), new int[]{38, 37}), "The bombardment overlay keeps the original 38x37 art");
             for (String art : List.of("patrol", "strike_force", "convoy_raid", "convoy_escort", "mines_planting", "mines_sweeping", "training", "naval_invasion_support")) check(java.util.Arrays.equals(dev.hoi.client.ui.UiAssets.imageSize("commander/battle/map/mission/" + art), new int[]{46, 50}), "Naval missions use the original map icon: " + art);
             var mission = placed.stream().filter(p -> p.marker().kind() == Kind.MISSION).findFirst().orElseThrow();

@@ -77,7 +77,9 @@ public final class CommanderBattleMarkers {
             var point = new Vec3(marker.x(), marker.y() + LIFT, marker.z());
             var at = project(g, matrix, camera.position(), forward, point);
             if (at == null) continue;
-            float x = at[0] + (marker.kind() == Kind.RESULT ? (stacked.merge(point, 1, Integer::sum) - 1) * RESULT_STEP * scale : marker.kind() == Kind.MISSION ? (missions.merge(point, 1, Integer::sum) - 1) * MISSION_STEP * scale : 0), y = at[1];
+            float x = at[0], y = at[1];
+            if (marker.kind() == Kind.RESULT) x += (stacked.merge(point, 1, Integer::sum) - 1) * RESULT_STEP * scale;
+            if (marker.kind().mission()) x += (missions.merge(point, 1, Integer::sum) - 1) * (marker.kind() == Kind.AIR_MISSION ? 42 : MISSION_STEP) * scale;
             if (x < left - 80 * scale || x > g.guiWidth() + 80 * scale || y < top - 40 * scale || y > g.guiHeight() + 40 * scale) continue;
             switch (marker.kind()) {
                 case LAND -> {
@@ -85,7 +87,7 @@ public final class CommanderBattleMarkers {
                     result.add(land(g, marker, x, y, scale, heading == null ? Float.NaN : (float)Math.atan2(heading[1] - at[1], heading[0] - at[0])));
                 }
                 case NAVAL -> result.add(naval(g, marker, x, y, scale));
-                case MISSION -> result.add(mission(g, marker, x, y, scale));
+                case MISSION, AIR_MISSION -> result.add(mission(g, marker, x, y, scale));
                 case RESULT -> {
                     String path = MAP + "result/" + (marker.value().isEmpty() ? "" : marker.value() + "/") + "frame_" + marker.frame();
                     int[] size = UiAssets.imageSize(path);
@@ -129,13 +131,18 @@ public final class CommanderBattleMarkers {
         return new Placed(marker, left, y - 46.5f * scale, width, 53.5f * scale);
     }
     private static Placed mission(GuiGraphicsExtractor g, Marker marker, float x, float y, float scale) {
-        float left = x - 23 * scale, top = y - 25 * scale;
-        art(g, MAP + "mission/" + MISSIONS.get(Math.min(marker.frame(), MISSIONS.size() - 1)), left, top, 46 * scale, 50 * scale, -1);
+        boolean air = marker.kind() == Kind.AIR_MISSION;
+        int width = air ? 48 : 46;
+        float left = x - width * scale / 2, top = y - 25 * scale;
+        if (air) {
+            art(g, MAP + "air_mission/background", left, top, width * scale, 50 * scale, -1);
+            art(g, "commander/commands/strategicair_mission_types/frame_" + marker.frame(), left, top + 6 * scale, 42 * scale, 29 * scale, -1);
+        } else art(g, MAP + "mission/" + MISSIONS.get(Math.min(marker.frame(), MISSIONS.size() - 1)), left, top, width * scale, 50 * scale, -1);
         var font = Minecraft.getInstance().font;
         var line = Language.getInstance().getVisualOrder(Tooltips.panelText(marker.value()));
         float text = UiText.scale(font);
         UiText.marquee(g, font, line, left + 7 * scale, UiText.centeredY(font, line, top + 40 * scale - 4.5f, 9, text), 32 * scale, text, 0xFFFFFFFF, true, 0);
-        return new Placed(marker, left, top, 46 * scale, 50 * scale);
+        return new Placed(marker, left, top, width * scale, 50 * scale);
     }
     private static void bar(GuiGraphicsExtractor g, String name, float x, float y, float w, float h, int from, int to) {
         if (to <= from) return;
@@ -154,7 +161,7 @@ public final class CommanderBattleMarkers {
     }
     public static boolean click(double x, double y, int button) {
         var marker = at(x, y);
-        if (marker == null || marker.kind() == Kind.MISSION) return false;
+        if (marker == null || marker.kind().mission()) return false;
         if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
             if (marker.kind() != Kind.RESULT) return false;
             AudioUiSounds.play("ui.close");
