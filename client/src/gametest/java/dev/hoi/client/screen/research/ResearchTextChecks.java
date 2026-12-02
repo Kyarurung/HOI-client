@@ -65,7 +65,8 @@ public final class ResearchTextChecks {
             var stability = ResearchText.decorateEffect(ResearchText.effect("£stability_texticon 기본 안정도 획득: -5%"));
             check(!stability.getString().contains("£") && stability.getString().charAt(0) >= 0xe000, "Base stability gain renders the original stability icon");
             color(stability, "-5%", ChatFormatting.DARK_RED);
-            check(ResearchText.effect("속도: +2.555%").getString().equals("속도: +2.6%"), "Displayed precision rounds to one decimal after conversion");
+            check(ResearchText.effect("속도: +2.555%").getString().equals("속도: +2.5%"), "Displayed precision truncates to one decimal after conversion");
+            color(ResearchText.effect("속도: -0.04%"), "-0%", ChatFormatting.DARK_RED);
             var attack = ResearchText.effect("대물 공격: 0.5");
             check(attack.getString().equals("대물 공격: 0.5"), "Absolute equipment stats are never multiplied by 100");
             color(attack, "0.5", ChatFormatting.GOLD);

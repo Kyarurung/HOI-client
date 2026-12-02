@@ -46,10 +46,11 @@ final class ResearchText {
             unit = "%";
             signed = true;
         }
-        value = value.setScale(!signed && label.contains("생산 비용") ? 0 : 1, java.math.RoundingMode.HALF_UP);
+        int sign = value.signum();
+        value = value.setScale(!signed && label.contains("생산 비용") ? 0 : 1, java.math.RoundingMode.DOWN);
         boolean lowerIsBetter = LOWER_IS_BETTER.stream().anyMatch(label::contains);
-        String number = (signed && value.signum() > 0 ? "+" : "") + value.stripTrailingZeros().toPlainString();
-        var color = signed && value.signum() != 0 ? ((value.signum() > 0) != lowerIsBetter ? ChatFormatting.GREEN : ChatFormatting.DARK_RED)
+        String number = (signed && sign > 0 ? "+" : sign < 0 && value.signum() == 0 ? "-" : "") + value.stripTrailingZeros().toPlainString();
+        var color = signed && sign != 0 ? ((sign > 0) != lowerIsBetter ? ChatFormatting.GREEN : ChatFormatting.DARK_RED)
                 : label.matches(".*(?:인력|조직력|훈련 시간)[: ]*") ? ChatFormatting.WHITE : ChatFormatting.GOLD;
         var result = white("").append(keywords(label)).append(Component.literal(number + ("%".equals(unit) ? "%" : "")).withStyle(color));
         if (unit != null && !unit.equals("%")) result.append(white(unit));
