@@ -72,7 +72,7 @@ HQ·포획·전술·교리 입력은 Gradle이 최신 서버 검사로 자동 �
 
 최신 실행 폴더는 PowerShell에서 `(Get-Content .\client\build\run\clientGameTest-latest.json -Raw | ConvertFrom-Json).runDirectory`로 확인합니다. 클라이언트 스크린샷은 해당 폴더의 `screenshots/`에 있습니다. 디스크 정리는 테스트가 끝난 뒤 필요한 증거를 보존하고 별도로 수행합니다.
 
-Linux에서는 `./gradlew`, 화면 없는 환경에서는 `xvfb-run -a ./gradlew`를 사용합니다. 다른 팩은 `-PhoiResourcePack=<resources.zip 절대 경로>`로 지정하며 같은 빌드의 manifest와 모든 분할 ZIP이 필요합니다.
+Linux에서는 `./gradlew`, 화면 없는 환경에서는 `xvfb-run -a ./gradlew`를 사용합니다. 다른 팩은 `-PhoiResourcePack=<resources.zip 절대 경로>`로 지정하며 같은 빌드의 manifest와 모든 분할 ZIP이 필요합니다. 시설·도시 모델의 큐브 상한은 HOI-resourcepack `docs/models.md`의 큐브 상한 표에서 읽으며, 기본 경로가 아니면 `-PhoiModelsDoc=<models.md 절대 경로>`로 지정합니다.
 
 전술·교리를 포함하는 `:client:runClientGameTest`와 `runGameTest`는 인접한 HOI의 권위 있는 서버 테스트를 먼저 실행해 현재 소스의 전술 입력 7종·교리 입력 10종을 `client/build/generated/authoritative-fixtures/`에 생성합니다. 수동 `HOI_TACTIC_PREVIEW`·`HOI_DOCTRINE_PREVIEW` 설정이나 기존 서버 `build/` 출력은 필요하지 않습니다. 준비 작업은 해당 환경 변수의 경로를 생성된 입력으로 덮어쓰고, Minecraft 실행 전에 원본 소스·입력 해시와 양쪽 프로토콜을 확인합니다. Gradle은 소스·콘텐츠·출력 변경을 추적하므로 누락되거나 변경된 입력을 다시 생성합니다. HOI가 다른 위치에 있으면 `-PhoiServerSource=<HOI 저장소 경로>`를 지정합니다. HOI 소스가 없으면 렌더러를 띄우기 전에 실패하며, 고정 JSON으로 대체하거나 검사를 생략하지 않습니다.
 

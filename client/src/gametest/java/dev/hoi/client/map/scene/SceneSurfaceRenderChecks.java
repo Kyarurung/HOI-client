@@ -66,14 +66,27 @@ public final class SceneSurfaceRenderChecks {
             command.accept("kill @e[type=minecraft:block_display]");
         }catch(java.io.IOException e){throw new java.io.UncheckedIOException(e);}
     }
+    static int cubeLimit(Path doc, String key) throws java.io.IOException {
+        var lines = java.nio.file.Files.readAllLines(doc, StandardCharsets.UTF_8).stream().map(String::strip).toList();
+        int header = lines.indexOf("| 분류 | 키 | 상한 | 목표 |");
+        if (header < 0) throw new AssertionError("Missing cube limit table in " + doc);
+        for (String row : lines.subList(header + 2, lines.size())) {
+            if (!row.startsWith("|")) break;
+            var cells = java.util.Arrays.stream(row.substring(1, row.length() - 1).split("\\|")).map(cell -> cell.strip().replace("`", "")).toList();
+            if (cells.size() == 4 && cells.get(1).equals(key) && cells.get(2).matches("[1-9][0-9]*")) return Integer.parseInt(cells.get(2));
+        }
+        throw new AssertionError("Missing " + key + " cube limit in " + doc);
+    }
     public static void run(ClientGameTestContext context) {
+        int limit;
+        try { limit = cubeLimit(Path.of(System.getProperty("hoi.modelsDoc", "")), "other"); } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
         context.runOnClient(client -> {
             for (String model : java.util.List.of("building/air_base", "building/naval_base", "building/radar_station", "map/terrain/city")) {
                 var id = net.minecraft.resources.Identifier.parse("hoi:models/" + model + ".json");
                 try (var input = client.getResourceManager().getResourceOrThrow(id).openAsReader()) {
                     var data = JsonParser.parseReader(input).getAsJsonObject();
                     int cubes = data.getAsJsonArray("elements").size();
-                    if (cubes == 0 || cubes > 100) throw new AssertionError(model + " exceeds the 100-cube budget");
+                    if (cubes == 0 || cubes > limit) throw new AssertionError(model + " has " + cubes + " cubes, above the models.md other limit " + limit);
                     for (var texture : data.getAsJsonObject("textures").entrySet()) {
                         var material = net.minecraft.resources.Identifier.parse(texture.getValue().getAsString());
                         var path = material.withPath("textures/" + material.getPath() + ".png");

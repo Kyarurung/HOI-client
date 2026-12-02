@@ -26,6 +26,7 @@ tasks.withType(JavaExec).configureEach {
         def pack = providers.gradleProperty('hoiResourcePack').orElse(rootProject.file('../HOI-resourcepack/build/resources.zip').absolutePath)
         systemProperty 'hoi.testResourcePack', pack.get()
         systemProperty 'hoi.testSuite', providers.gradleProperty('hoiTestSuite').orElse('all').get()
+        systemProperty 'hoi.modelsDoc', providers.gradleProperty('hoiModelsDoc').orElse(rootProject.file('../HOI-resourcepack/docs/models.md').absolutePath).get()
     }
 }
 
