@@ -53,18 +53,18 @@ public final class DialogCompletion extends DialogScreen {
         int innerTop = top + 36;
         if (research) g.fill(left + 7, bodyTop, left + pane - 7, bodyTop + 63, 0xFF161616);
         else if (agency) UiAssets.draw(g, "completion/research", left + 7, top + 38, pane - 13, 61);
-        else UiAssets.draw(g, "completion/focus", left + 8, innerTop, 235, 69);
+        else {
+            UiAssets.draw(g, "completion/focus", left + 8, innerTop, 235, 69);
+            symbol(g, view.image());
+        }
         UiAssets.draw(g, "completion/bottom", left + 2, top + panelHeight - 35, pane - 4, 36);
         dev.hoi.client.ui.UiText.centeredAt(g, font, dev.hoi.client.ui.tooltip.Tooltips.officerText(research ? "연구 완료" : agency ? "첩보기관 개선 완료!" : "국가중점 완료", true), left + pane / 2, top + 20 - font.lineHeight / 2 + (research || agency ? 2 : 0), UiMenuStyle.TEXT);
         g.enableScissor(left + 8, bodyTop, left + pane - 8, bodyBottom);
         int imageHeight = research ? 38 : 60;
         int imageWidth = research ? 112 : 128;
         int y = top + 65 - imageHeight / 2 - scroll;
-        if (!research) {
-            int[] size = UiAssets.imageSize(view.image());
-            int w = (int)Math.round(size[0] * pane / 500.0), h = (int)Math.round(size[1] * pane / 500.0);
-            UiAssets.draw(g, view.image(), left + pane / 2 - w / 2, top + 65 - h / 2, w, h);
-        } else if (!UiAssets.drawContent(g, view.image(), left + (pane - imageWidth) / 2, y, imageWidth, imageHeight))
+        if (agency) symbol(g, view.image());
+        else if (research && !UiAssets.drawContent(g, view.image(), left + (pane - imageWidth) / 2, y, imageWidth, imageHeight))
             UiAssets.draw(g, research ? "menu/research" : "menu/focus", left + pane / 2 - 22, y + (imageHeight - 44) / 2, 44, 44);
         if (research) view.tiles().stream().filter(tile -> tile.section().equals("design_team") && !tile.icon().isEmpty()).findFirst().ifPresent(team -> {
             int[] size = UiAssets.imageSize(team.icon());
@@ -84,6 +84,11 @@ public final class DialogCompletion extends DialogScreen {
         g.disableScissor();
         for (var child : children()) if (child instanceof net.minecraft.client.gui.components.Renderable widget)
             widget.extractRenderState(g, mx, my, delta);
+    }
+    private void symbol(GuiGraphicsExtractor g, String image) {
+        int[] size = UiAssets.imageSize(image);
+        int w = (int)Math.round(size[0] * pane / 500.0), h = (int)Math.round(size[1] * pane / 500.0);
+        UiAssets.draw(g, image, left + pane / 2 - w / 2, top + 65 - h / 2, w, h);
     }
     @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
         if (x >= left && x <= left + pane && y >= bodyTop && y <= bodyBottom) {

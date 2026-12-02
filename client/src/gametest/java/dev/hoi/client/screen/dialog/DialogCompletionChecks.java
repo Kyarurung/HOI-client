@@ -123,6 +123,7 @@ public final class DialogCompletionChecks {
                 });
             }
         }
+        focusSymbol(context);
         stacking(context);
         completionActions(context);
         layers(context);
@@ -152,6 +153,51 @@ public final class DialogCompletionChecks {
             } catch (ReflectiveOperationException e) { throw new RuntimeException(e); }
         });
         context.getInput().resizeWindow(1600, 1000); context.waitTicks(3);
+    }
+    public static void focusSymbol(ClientGameTestContext context) {
+        String art = "politics/art/gfx_kor_discussion_of_covid_response";
+        var view = new DialogView(UUID.randomUUID().toString(), 3, DialogView.Kind.DIPLOMACY, "코로나 대응책 논의", "", "", "", art, "", List.of(),
+                List.of(new DialogView.Choice("details", "세부 사항"), new DialogView.Choice("ack", "확인")), "focus_complete");
+        for (int[] mode : new int[][]{{2560, 1369, 2}, {1600, 1000, 2}, {854, 480, 2}, {2560, 1369, 3}, {2560, 1369, 4}}) {
+            context.getInput().resizeWindow(mode[0], mode[1]);
+            context.runOnClient(c -> c.options.guiScale().set(mode[2])); context.waitTicks(3);
+            context.setScreen(() -> new DialogCompletion(view, (v, choice) -> {}));
+            context.getInput().setCursorPos(0, 0); context.waitTicks(3);
+            symbolAboveFrame(context, context.takeScreenshot("hoi-focus_complete-symbol-" + mode[0] + "x" + mode[1] + "-gui" + mode[2]), art);
+        }
+        context.runOnClient(c -> c.options.guiScale().set(2));
+        context.setScreen(() -> null);
+    }
+    private static void symbolAboveFrame(ClientGameTestContext context, java.nio.file.Path shot, String art) {
+        int[] layout = context.computeOnClient(c -> {
+            var s = (DialogCompletion)c.gui.screen();
+            return new int[]{s.panelLeft(), s.panelTop(), s.panelWidth(), (int)Math.round(c.getWindow().getGuiScale())};
+        });
+        var source = context.computeOnClient(c -> {
+            try (var in = c.getResourceManager().open(net.minecraft.resources.Identifier.parse("hoi:textures/gui/" + art + ".png"))) { return javax.imageio.ImageIO.read(in); }
+            catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
+        });
+        java.awt.image.BufferedImage screen;
+        try { screen = javax.imageio.ImageIO.read(shot.toFile()); } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
+        int left = layout[0], top = layout[1], pane = layout[2], scale = layout[3];
+        int w = (int)Math.round(source.getWidth() * pane / 500.0), h = (int)Math.round(source.getHeight() * pane / 500.0);
+        int x0 = (left + pane / 2 - w / 2) * scale, y0 = (top + 65 - h / 2) * scale, frame = (top + 36) * scale, name = (top + 81) * scale;
+        int compared = 0, matched = 0, above = 0, aboveMatched = 0;
+        for (int y = y0; y < Math.min(y0 + h * scale, name); y++) for (int x = x0; x < x0 + w * scale; x++) {
+            double u = (x + .5 - x0) * source.getWidth() / (w * scale), v = (y + .5 - y0) * source.getHeight() / (h * scale);
+            boolean opaque = true, match = false;
+            for (double du : new double[]{-.01, .01}) for (double dv : new double[]{-.01, .01}) {
+                int argb = source.getRGB(Math.clamp((int)Math.floor(u + du), 0, source.getWidth() - 1), Math.clamp((int)Math.floor(v + dv), 0, source.getHeight() - 1));
+                if (argb >>> 24 != 255) opaque = false;
+                int rgb = screen.getRGB(x, y);
+                if (Math.abs((argb >> 16 & 255) - (rgb >> 16 & 255)) <= 6 && Math.abs((argb >> 8 & 255) - (rgb >> 8 & 255)) <= 6 && Math.abs((argb & 255) - (rgb & 255)) <= 6) match = true;
+            }
+            if (!opaque) continue;
+            compared++; if (match) matched++;
+            if (y < frame) { above++; if (match) aboveMatched++; }
+        }
+        check(above >= 8 * scale * scale && aboveMatched >= above * .98 && matched >= compared * .98,
+                "The completed focus picture is drawn whole above the header and frame at GUI " + scale + ": above=" + aboveMatched + "/" + above + " all=" + matched + "/" + compared);
     }
     private static void completionActions(ClientGameTestContext context) {
         for(String style:List.of("focus_complete","research_complete","agency_upgrade_complete"))for(String choice:List.of("ack","details")) {
