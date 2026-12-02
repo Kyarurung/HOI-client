@@ -420,7 +420,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             return;
         }
         if(System.getProperty("hoi.testSuite","all").equals("map-orders")){
-            try(var world=context.worldBuilder().create()){dev.hoi.client.map.commander.CommanderRightClickTest.run(context,world.getServer()::runCommand);}
+            try(var world=context.worldBuilder().create()){dev.hoi.client.map.commander.CommanderRightClickTest.run(context,world.getServer()::runCommand);dev.hoi.client.map.commander.CommanderOrderContextTest.run(context,fixtureMenu(),world.getServer()::runCommand);}
             return;
         }
         if(System.getProperty("hoi.testSuite","all").equals("air-range")){
@@ -449,6 +449,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
         if(System.getProperty("hoi.testSuite","all").equals("all")){
             try(var world=context.worldBuilder().create()){
                 dev.hoi.client.map.commander.CommanderRightClickTest.run(context,world.getServer()::runCommand);
+                dev.hoi.client.map.commander.CommanderOrderContextTest.run(context,fixtureMenu(),world.getServer()::runCommand);
                 dev.hoi.client.map.commander.CommanderAirRangeRenderTest.run(context,world.getServer()::runCommand);
             }
         }
