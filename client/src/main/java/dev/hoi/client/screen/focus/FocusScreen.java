@@ -29,7 +29,7 @@ public final class FocusScreen extends Screen {
     private FocusPayloads.View view;
     private FocusPayloads.Detail detail;
     private final Map<String,FocusPayloads.Detail> hoverDetails=new HashMap<>();
-    private String hoverTarget="",hoverQuery="";
+    private String hoverTarget="",hoverQuery="",hoverText="";
     private EditBox search;
     private UiMenuButton searchClear;
     private Button detailClose,detailStart;
@@ -101,7 +101,7 @@ public final class FocusScreen extends Screen {
         else {queryRequest=packet;detailDirty=false;if(pending!=null && pendingTicks>=120)recoveryRequest=packet;}
         ticks=0;sender.accept(packet);
     }
-    @Override public void tick(){ticks++;if(pending!=null)pendingTicks++;queryDetail();if(view!=null && pending==null && !detailDirty && !hoverTarget.isEmpty() && !hoverDetails.containsKey(hoverTarget) && ticks>=20 && (!hoverQuery.equals(hoverTarget)||ticks>=120)){hoverQuery=hoverTarget;request(FocusPayloads.Action.REFRESH,hoverTarget);}if((!fixture || pending!=null) && ticks>=120)request(view==null?FocusPayloads.Action.OPEN:FocusPayloads.Action.REFRESH,completionTarget.isEmpty()?selected:completionTarget);}
+    @Override public void tick(){ticks++;if(pending!=null)pendingTicks++;queryDetail();if(view!=null && pending==null && !detailDirty && !hoverTarget.isEmpty() && !hoverDetails.containsKey(hoverTarget) && ticks>=20 && (!hoverQuery.equals(hoverTarget)||ticks>=120)){hoverQuery=hoverTarget;request(FocusPayloads.Action.REFRESH,hoverTarget);}if((!fixture || pending!=null) && ticks>=120)request(view==null?FocusPayloads.Action.OPEN:FocusPayloads.Action.REFRESH,refreshTarget());}
     @Override protected void rebuildWidgets() {
         var focused=getFocused();
         super.rebuildWidgets();
@@ -198,8 +198,8 @@ public final class FocusScreen extends Screen {
             detailPanel.draw(g,font,selectedNode(),detail,extended && detail==null,mx,my);
             detailClose.extractRenderState(g,mx,my,delta);detailStart.extractRenderState(g,mx,my,delta);
         }
-        hoverTarget="";
-        if(!widgetAt(mx,my) && (selected.isEmpty() || !detailPanel.bounds().contains(mx,my))) {var node=at(mx,my);if(node!=null){hoverTarget=node.id();g.setTooltipForNextFrame(font,Tooltips.tooltipLines(font,hoverTooltip(node),width),mx,my);}}
+        hoverTarget="";hoverText="";
+        if(!widgetAt(mx,my) && (selected.isEmpty() || !detailPanel.bounds().contains(mx,my))) {var node=at(mx,my);if(node!=null){hoverTarget=node.id();hoverText=TooltipDelay.visible(token+"/"+node.id()+(hoverDetails.containsKey(node.id())?"/detail":""),hoverTooltip(node));g.setTooltipForNextFrame(font,Tooltips.tooltipLines(font,hoverText,width),mx,my);}}
         HudMenuBar.drawTooltip(g,width,view==null?CountryHud.UNKNOWN:view.hud(),my<HudMenuBar.height(width)?mx:-1,my,0);
     }
     String hoverTooltip(FocusPayloads.Node node) {
@@ -215,11 +215,12 @@ public final class FocusScreen extends Screen {
                 for(var row:source.rewards())result.append('\n').append(" ".repeat(row.depth()*2)).append(row.text());
             }
         }
-        result.append("\n§!").append(UiCommandLabels.text("SEPARATION_LINE","--------------\n").stripTrailing());
-        result.append('\n').append(UiCommandLabels.text("CLICK_DETAILS_CLICK","§G클릭§!하여 세부 사항 보기"));
-        if(!selected.isEmpty())result.append('\n').append(UiCommandLabels.text("CLICK_DETAILS_CTRL","§GCtrl+클릭§!하여 다른 창을 열어 놓은 채로 세부 사항 보기"));
-        return result.toString();
+        String click=UiCommandLabels.text("CLICK_DETAILS_CLICK","§G클릭§!하여 세부 사항 보기");
+        if(!selected.isEmpty())click+="\n"+UiCommandLabels.text("CLICK_DETAILS_CTRL","§GCtrl+클릭§!하여 다른 창을 열어 놓은 채로 세부 사항 보기");
+        return dev.hoi.protocol.ProtocolTooltip.delayed(result.toString(),"\n§!"+UiCommandLabels.text("SEPARATION_LINE","--------------\n").stripTrailing()+"\n",click);
     }
+    String hoverText(){return hoverText;}
+    String refreshTarget(){return !completionTarget.isEmpty()?completionTarget:selected.isEmpty()?hoverTarget:selected;}
     private void link(GuiGraphicsExtractor g,FocusPayloads.Node parent,FocusPayloads.Node child) {
         int px=(int)x(parent),py=(int)(y(parent)+NODE_H*zoom-2*zoom),cx=(int)x(child),cy=(int)y(child),middle=(py+cy)/2;
         int color=parent.status().equals("완료")?0xFF92A360:0xFF45616D;

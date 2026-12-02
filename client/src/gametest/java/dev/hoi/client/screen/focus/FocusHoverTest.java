@@ -3,7 +3,9 @@ package dev.hoi.client.screen.focus;
 import dev.hoi.protocol.country.CountryHud;
 import dev.hoi.protocol.focus.FocusPayloads;
 import dev.hoi.client.ui.UiCommandLabels;
+import dev.hoi.client.ui.tooltip.TooltipDelay;
 import dev.hoi.client.ui.tooltip.Tooltips;
+import dev.hoi.protocol.ProtocolTooltip;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -27,8 +29,16 @@ public final class FocusHoverTest {
                 assertTooltip(screen,node,"완료 시간: §H21§!일",c.font);
             });
             int[] point=game.computeOnClient(c->screen.nodeBounds(node.id()));
-            game.getInput().setCursorPos((point[0]+point[2]/2)*2,(point[1]+point[3]/2)*2);game.waitTicks(3);
+            game.getInput().setCursorPos(0,0);game.waitTicks(2);
+            game.getInput().setCursorPos((point[0]+point[2]/2)*2,(point[1]+point[3]/2)*2);game.waitTicks(1);
+            long shown=net.minecraft.util.Util.getMillis();game.waitTicks(2);
+            game.runOnClient(c->{if(!screen.hoverText().equals(TooltipDelay.summary(screen.hoverTooltip(node)))||screen.hoverText().contains("클릭"))throw new AssertionError("The first focus hover shows only the source summary without the separator or click lines: "+screen.hoverText());});
             game.takeScreenshot("hoi-focus-hover-source-before-"+width+"-gui2");
+            game.waitFor(c->screen.hoverText().contains("클릭"));
+            long delayed=net.minecraft.util.Util.getMillis()-shown;
+            if(delayed<TooltipDelay.DELAY-120||delayed>TooltipDelay.DELAY+1500)throw new AssertionError("The separator and click line follow NGraphics.TOOLTIP_DELAYED_DELAY: "+delayed+"ms");
+            game.runOnClient(c->{if(!screen.hoverText().equals(TooltipDelay.full(screen.hoverTooltip(node)))||screen.hoverText().contains("Ctrl"))throw new AssertionError("After the delay the hover adds only the separator and CLICK_DETAILS_CLICK: "+screen.hoverText());});
+            game.takeScreenshot("hoi-focus-hover-source-delayed-"+width+"-gui2");
             var active=new FocusPayloads.Node(node.id(),node.name(),node.description(),node.icon(),node.x(),node.y(),node.parents(),node.exclusive(),"진행 중",240,node.enabled());
             var activeDetail=new FocusPayloads.Detail(detail.id(),detail.name(),detail.description(),504,264,0,0,0,detail.source(),detail.line(),detail.requirements(),detail.rewards(),false,"",false);
             var activeView=new FocusPayloads.View(view.country(),view.name(),view.tree(),view.session(),2,"",view.hud(),List.of(active),false,activeDetail,null);
@@ -47,7 +57,7 @@ public final class FocusHoverTest {
             game.runOnClient(c->{
                 var next=new FocusPayloads.View(view.country(),view.name(),view.tree(),view.session(),6,"",view.hud(),List.of(active),false);
                 screen.update(FocusPayloads.Response.of(screen.token(),next));
-                String expected="§Y"+active.name()+"§!\n§!--------------\n§G클릭§!하여 세부 사항 보기";
+                String expected=ProtocolTooltip.delayed("§Y"+active.name()+"§!","\n§!--------------\n","§G클릭§!하여 세부 사항 보기");
                 if(!screen.hoverTooltip(active).equals(expected))throw new AssertionError("A new revision must remove all cached status, requirements and rewards until authoritative details arrive");
             });
             game.waitTicks(23);
@@ -59,17 +69,34 @@ public final class FocusHoverTest {
                 screen.mouseClicked(event,false);screen.mouseReleased(event);
                 if(!screen.selectedId().equals(node.id()))throw new AssertionError("Clicking the focus opens its detail window");
                 String open=screen.hoverTooltip(active);
-                if(!open.endsWith("\n§G클릭§!하여 세부 사항 보기\n§GCtrl+클릭§!하여 다른 창을 열어 놓은 채로 세부 사항 보기"))throw new AssertionError("With a focus detail window open the hover adds CLICK_DETAILS_CTRL after CLICK_DETAILS_CLICK: "+open);
+                if(!open.endsWith("\n§G클릭§!하여 세부 사항 보기\n§GCtrl+클릭§!하여 다른 창을 열어 놓은 채로 세부 사항 보기")||TooltipDelay.summary(open).contains("Ctrl"))throw new AssertionError("With a focus detail window open the delayed part adds CLICK_DETAILS_CTRL after CLICK_DETAILS_CLICK: "+open);
+                if(!screen.refreshTarget().equals(node.id()))throw new AssertionError("The periodic refresh keeps the open detail's focus");
+                screen.update(FocusPayloads.Response.of(screen.token(),new FocusPayloads.View(view.country(),view.name(),view.tree(),view.session(),7,"",view.hud(),List.of(active),false,activeDetail,null)));
             });
-            game.waitTicks(3);game.takeScreenshot("hoi-focus-hover-detail-open-"+width+"-gui2");
+            boolean covered=game.computeOnClient(c->{int[] panel=screen.detailBounds();int mx=point[0]+point[2]/2,my=point[1]+point[3]/2;return mx>=panel[0]&&my>=panel[1]&&mx<panel[0]+panel[2]&&my<panel[1]+panel[3];});
+            if(covered)game.waitTicks(3);else game.waitFor(c->screen.hoverText().contains("Ctrl"));
+            game.runOnClient(c->{
+                String expected=covered?"":TooltipDelay.full(screen.hoverTooltip(active));
+                if(!screen.hoverText().equals(expected)||!covered&&!screen.hoverText().contains("완료 시간"))throw new AssertionError("With the detail window open the hover keeps its status and effects, then the separator, click and Ctrl lines (covered="+covered+"): "+screen.hoverText());
+            });
+            game.takeScreenshot("hoi-focus-hover-detail-open-"+width+"-gui2");
+            game.runOnClient(c->{
+                var close=new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE,0,0);screen.keyPressed(close);
+                if(!screen.selectedId().isEmpty())throw new AssertionError("Escape closes the detail window");
+            });
+            game.waitTicks(2);
+            game.runOnClient(c->{if(!screen.refreshTarget().equals(node.id()))throw new AssertionError("Without a detail window the periodic refresh asks for the hovered focus so its tooltip details are not dropped: "+screen.refreshTarget());});
+            game.getInput().setCursorPos(0,0);game.waitTicks(2);
+            game.runOnClient(c->{if(!screen.refreshTarget().isEmpty()||!screen.hoverText().isEmpty())throw new AssertionError("Leaving the focus clears the hover refresh target");});
         }
     }
     private static void assertTooltip(FocusScreen screen,FocusPayloads.Node node,String status,net.minecraft.client.gui.Font font) {
         if(!UiCommandLabels.text("SEPARATION_LINE", "--------------\n").equals("--------------\n"))throw new AssertionError("The source label must retain exactly fourteen dashes and its trailing newline");
-        String expected="§Y"+node.name()+"§!\n\n"+status+"\n\n§R미충족 조건§!\n  §G충족 조건§!\n조건 안내\n\n§H효과§!:\n§G합성 효과§!\n§!--------------\n§G클릭§!하여 세부 사항 보기";
+        String summary="§Y"+node.name()+"§!\n\n"+status+"\n\n§R미충족 조건§!\n  §G충족 조건§!\n조건 안내\n\n§H효과§!:\n§G합성 효과§!";
+        String expected=ProtocolTooltip.delayed(summary,"\n§!--------------\n","§G클릭§!하여 세부 사항 보기");
         String actual=screen.hoverTooltip(node);
-        if(!actual.equals(expected))throw new AssertionError("Focus hover must retain the exact source status, paragraphs, effect header, separator and click instructions: "+actual);
-        var rows=Tooltips.tooltipLines(font,actual,screen.width);
+        if(!actual.equals(expected)||!TooltipDelay.summary(actual).equals(summary))throw new AssertionError("Focus hover must retain the exact source status, paragraphs and effect header first, then delay the separator and click instructions: "+actual);
+        var rows=Tooltips.tooltipLines(font,TooltipDelay.full(actual),screen.width);
         var visible=rows.stream().map(FocusHoverTest::visible).toList();
         int reward=visible.indexOf("합성 효과"),header=visible.indexOf("효과:");
         if(reward<1||!visible.get(reward+1).isEmpty()||!visible.get(reward+2).startsWith("클릭하여")||visible.contains("--------------"))throw new AssertionError("The source separator line renders as one blank line between the last reward and the click instructions");

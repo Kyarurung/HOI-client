@@ -314,6 +314,13 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             }
             return;
         }
+        if (System.getProperty("hoi.testSuite", "all").equals("focus-hover")) {
+            try (var world = context.worldBuilder().create()) {
+                dev.hoi.client.screen.focus.FocusHoverTest.run(context);
+                DialogCompletionChecks.focusSymbol(context);
+            }
+            return;
+        }
         if (Set.of("all", "story-signals").contains(System.getProperty("hoi.testSuite", "all"))) {
             try (var world = context.worldBuilder().create()) {
                 dev.hoi.client.ui.country.CountryDisplaysRenderTest.run(context, fixtureMenu());
