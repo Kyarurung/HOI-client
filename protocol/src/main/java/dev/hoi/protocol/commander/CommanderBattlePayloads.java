@@ -79,8 +79,8 @@ public final class CommanderBattlePayloads {
             if(committed.size()>ROWS||reserves.size()>ROWS)throw new IllegalArgumentException("Too many battle divisions");
         }
     }
-    public record TacticRow(String id,String name,String image,boolean attacking,boolean unlocked,String phase,List<String> effects,String tooltip) {
-        public TacticRow {identifier(id);text(name,160);asset(image);text(phase,160);effects=List.copyOf(effects);effects.forEach(value->text(value,32));text(tooltip,3000);if(effects.size()>6)throw new IllegalArgumentException("Invalid tactic effects");}
+    public record TacticRow(String id,String name,String image,boolean attacking,boolean unlocked,String phase,List<String> effects,String tooltip,double chance) {
+        public TacticRow {identifier(id);text(name,160);asset(image);text(phase,160);effects=List.copyOf(effects);effects.forEach(value->text(value,32));text(tooltip,3000);ratio(chance);if(effects.size()>6)throw new IllegalArgumentException("Invalid tactic effects");}
     }
     public record Land(String token,String id,String title,String terrain,String terrainTooltip,double progress,int heading,String width,Side attacker,Side defender,String phase,List<TacticRow> tactics,Map<String,String> labels,String error) {
         public Land {

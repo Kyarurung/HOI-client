@@ -163,11 +163,18 @@ public final class CommanderBattleTest {
         game.runOnClient(client -> {
             var tactics = CommanderBattleHud.tactics().orElseThrow(); var frame = tactics.frame(); var land = landWindow().land();
             onScreen(client, frame, CommanderBattleTactics.WIDTH, CommanderBattleTactics.HEIGHT);
-            tip(tactics, land.tactics().getFirst().tooltip(), 100, 100); tip(tactics, land.label("CLOSE"), 374, 18); tip(tactics, land.label("TACTICS_CURRENT_PHASE_DESC"), 180, 52);
-            client.gui.screen().mouseScrolled(frame.x(100), frame.y(300), 0, -200);
+            tip(tactics, land.tactics().getFirst().tooltip(), 100, 150); tip(tactics, land.label("CLOSE"), 374, 18); tip(tactics, land.label("TACTICS_CURRENT_PHASE_DESC"), 180, 52);
+            check(land.tactics().getFirst().chance() > 0, "The highest weighted eligible tactic is first");
         });
-        game.waitTicks(2);
+        away(game, size);
         game.takeScreenshot("hoi-land-battle-tactics" + suffix);
+        var panel = CommanderBattleHud.tactics().orElseThrow();
+        hover(game, panel, 100, 150);
+        game.takeScreenshot("hoi-land-battle-tactic-tooltip" + suffix);
+        game.waitTicks(30);
+        game.takeScreenshot("hoi-land-battle-tactic-tooltip-delayed" + suffix);
+        game.runOnClient(client -> client.gui.screen().mouseScrolled(panel.frame().x(100), panel.frame().y(300), 0, -200));
+        game.waitTicks(2);
         game.runOnClient(client -> {
             var tactics = CommanderBattleHud.tactics().orElseThrow(); var frame = tactics.frame();
             tip(tactics, landWindow().land().tactics().getLast().tooltip(), 100, CommanderBattleTactics.HEIGHT - 30);

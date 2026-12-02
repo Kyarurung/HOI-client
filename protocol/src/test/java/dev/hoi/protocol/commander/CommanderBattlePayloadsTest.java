@@ -17,7 +17,7 @@ class CommanderBattlePayloadsTest {
         return new Side("KOR","대한민국","정쉬안","commander/tfr/a/army","지휘관","2","기술: 2",List.of(ICON),true,"",new Tactic("tactic/picture/tactic_shock","충격",false),"104",List.of(ICON),new Air("0","격추당한 총수: 1","툴팁"),committed.size()+" 사단","인력",committed,"0 예비대",List.of());
     }
     private static Land land(List<Division> committed,int heading) {
-        return new Land(TOKEN,"battle_1","공격","map_detail/terrain/plains","평지",.93,heading,"90",side(committed),side(List.of()),"현재 전투 양상: 기본",List.of(new TacticRow("tactic_shock","충격","tactic/picture/tactic_shock",true,true,"",List.of("+25%","0%","0%","0%"),"툴팁")),Map.of("CLOSE","닫기"),"");
+        return new Land(TOKEN,"battle_1","공격","map_detail/terrain/plains","평지",.93,heading,"90",side(committed),side(List.of()),"현재 전투 양상: 기본",List.of(new TacticRow("tactic_shock","충격","tactic/picture/tactic_shock",true,true,"",List.of("+25%","0%","0%","0%"),"툴팁",.24)),Map.of("CLOSE","닫기"),"");
     }
     private static Fleet fleet(String lane) {
         return new Fleet("KOR","대한민국","지휘관 없음","commander/battle/leader_unknown","",List.of(),List.of(),Map.of("positioning","79%"),Map.of("positioning","위치 선정"),"100%","0%",Map.of(lane,List.of(new Ships("commander/commands/navalcombat_ship_icon_destroyer/frame_0","KOR",4,1,.5,false,"구축함"))));
