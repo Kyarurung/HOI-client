@@ -67,6 +67,7 @@ public final class CommanderBattleTest {
     private static Marker shelled(Marker m) { return new Marker(m.id(), m.kind(), m.x(), m.y(), m.z(), m.headingX(), m.headingZ(), m.value(), m.tone(), m.urban(), m.frame(), m.tooltip(), true); }
     private static void markers(ClientGameTestContext game, String land, String naval, String result, String suffix) {
         var shown = new Markers[2];
+        var escort = new com.google.gson.Gson().fromJson(read("kor-naval-escort.json"), Marker.class);
         game.runOnClient(client -> {
             var battle = new Snapshot(Kind.LAND, land).land(); var sea = new Snapshot(Kind.NAVAL, naval).naval(); var report = new Snapshot(Kind.RESULT, result).result();
             var camera = client.gameRenderer.mainCamera(); var left = camera.leftVector();
@@ -86,7 +87,7 @@ public final class CommanderBattleTest {
                     marker(Kind.AIR_MISSION, "air-mission|sea|4", -4, 11, 0, 0, "84", Tone.BALANCED, false, 4, ""),
                     marker(Kind.MISSION, "mission|sea|0", 8, 11, 0, 0, "1/3", Tone.BALANCED, false, 0, "").withMission(new MissionStatus(-1, false, false, List.of("patrol_a","patrol_b","patrol_c"))),
                     marker(Kind.MISSION, "mission|sea|1", 8, 11, 0, 0, "§R0/2§!", Tone.BALANCED, false, 1, "").withMission(new MissionStatus(-1, true, false, List.of("force_a"))),
-                    marker(Kind.MISSION, "mission|sea|3", 8, 11, 0, 0, "2", Tone.BALANCED, false, 3, "").withMission(new MissionStatus(62, false, true, List.of("force_b")))));
+                    marker(Kind.MISSION, "mission|sea|3", 8, 11, 0, 0, escort.value(), escort.tone(), false, escort.frame(), escort.tooltip()).withMission(escort.mission())));
             shown[1] = new Markers(shown[0].dimension(), shown[0].markers().stream().map(m -> new Marker(m.id(), m.kind(), m.x(), m.y(), m.z(), m.headingX(), m.headingZ(), m.value(), m.tone(), m.urban(), m.frame(), m.tooltip())).toList());
             CommanderBattleMarkers.accept(shown[1]);
         });
@@ -95,6 +96,15 @@ public final class CommanderBattleTest {
         game.runOnClient(client -> CommanderBattleMarkers.accept(shown[0]));
         game.waitTicks(3);
         var image = game.takeScreenshot("hoi-battle-markers" + suffix);
+        var escortPoint = game.computeOnClient(client -> {
+            var placed = CommanderBattleMarkers.placed().stream().filter(p -> p.marker().id().equals("mission|sea|3")).findFirst().orElseThrow();
+            check(placed.marker().mission().efficiency() == 66 && placed.marker().mission().alert() && placed.marker().tooltip().contains("호위 준비율 부족"), "The marker retains the server's measured escort readiness");
+            double scale = client.getWindow().getGuiScale();
+            return new double[]{(placed.x() + placed.w() / 2) * scale, (placed.y() + placed.h() / 2) * scale};
+        });
+        game.getInput().setCursorPos(escortPoint[0], escortPoint[1]);
+        game.waitTicks(22);
+        game.takeScreenshot("hoi-naval-escort-readiness" + suffix);
         var areas = game.computeOnClient(client -> { double gui = client.getWindow().getGuiScale(); return java.util.stream.Stream.of("balanced", "air").map(id -> CommanderBattleMarkers.placed().stream().filter(p -> p.marker().id().equals(id)).findFirst().orElseThrow()).map(p -> { double s = p.w() / 35; return new int[]{(int)Math.round((p.x() + 6 * s) * gui), (int)Math.round((p.y() - 5 * s) * gui), (int)Math.round(23 * s * gui), (int)Math.round(17 * s * gui)}; }).toList(); });
         try { var before = javax.imageio.ImageIO.read(plain.toFile()); var after = javax.imageio.ImageIO.read(image.toFile()); int[] changed = new int[2]; for (int n = 0; n < 2; n++) { var b = areas.get(n); for (int y = Math.max(0, b[1]); y < Math.min(after.getHeight(), b[1] + b[3]); y++) for (int x = Math.max(0, b[0]); x < Math.min(after.getWidth(), b[0] + b[2]); x++) { int p = before.getRGB(x, y), q = after.getRGB(x, y); if (Math.abs((p >> 16 & 255) - (q >> 16 & 255)) + Math.abs((p >> 8 & 255) - (q >> 8 & 255)) + Math.abs((p & 255) - (q & 255)) > 60) changed[n]++; } } check(changed[0] > 20 && changed[1] * 4 < changed[0], "Shore bombardment draws the original shells only over its own circle: " + java.util.Arrays.toString(changed)); } catch (IOException error) { throw new UncheckedIOException(error); }
         game.runOnClient(client -> {
@@ -243,6 +253,10 @@ public final class CommanderBattleTest {
         });
         hover(game, navalWindow(), 560, 80);
         game.takeScreenshot("hoi-naval-battle-conditions-tooltip" + suffix);
+        game.runOnClient(client -> CommanderBattleHud.accept(reply(Kind.NAVAL, read("kor-naval-battle-day.json"))));
+        hover(game, navalWindow(), 560, 80);
+        game.takeScreenshot("hoi-naval-battle-day-conditions" + suffix);
+        game.runOnClient(client -> CommanderBattleHud.accept(reply(Kind.NAVAL, json)));
         hover(game, navalWindow(), 419, 211);
         game.takeScreenshot("hoi-naval-battle-carrier-penalty" + suffix);
         hover(game, navalWindow(), 466, 282);
