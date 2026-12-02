@@ -197,6 +197,6 @@ public final class CommanderInsigniaWindow {
         if(card!=null&&!value.isEmpty()&&!value.equals(name(card))&&CommanderOrders.send(command(card,"NAME"),List.of(card.id()),List.of(),value))pendingName=value;
     }
     static boolean closeWindow(){if(!visible())return false;close();return true;}
-    private static void close(){cancelName();target="";dragging=-1;moving=listDrag=false;}
+    private static void close(){cancelName();target="";dragging=-1;moving=listDrag=false;frame=null;}
     static void reset(){close();pendingColor=pendingFrame=null;pendingName=null;unsentColor=unsentFrame=false;}
 }

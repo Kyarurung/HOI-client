@@ -45,7 +45,7 @@ final class CommanderInsigniaWindowTest {
         game.runOnClient(client->{if(!CommanderInsigniaWindow.target().equals(id)||!commands.isEmpty())throw new AssertionError("Insignia shield left click opens the original insignia window for "+id);});
         game.takeScreenshot(name+"-open");
         click(game,shield(game,id),InputConstants.MOUSE_BUTTON_LEFT);
-        game.runOnClient(client->{if(!CommanderInsigniaWindow.target().isEmpty()||!commands.isEmpty())throw new AssertionError("A second shield click closes the window without a command");});
+        game.runOnClient(client->{if(!CommanderInsigniaWindow.target().isEmpty()||CommanderInsigniaWindow.windowFrame()!=null||!commands.isEmpty())throw new AssertionError("A second shield click closes the window, forgets its layout and sends no command");});
     }
     private static double[] at(ClientGameTestContext game,double px,double py){return game.computeOnClient(client->{var frame=CommanderInsigniaWindow.windowFrame();return new double[]{frame.x(px),frame.y(py)};});}
     private static void move(ClientGameTestContext game,double[] point){double scale=game.computeOnClient(client->client.getWindow().getGuiScale());game.getInput().setCursorPos(point[0]*scale,point[1]*scale);game.waitTicks(1);}
