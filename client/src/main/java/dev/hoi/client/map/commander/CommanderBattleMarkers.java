@@ -178,11 +178,12 @@ public final class CommanderBattleMarkers {
         if (marker.kind().mission()) {
             var mission = marker.mission();
             if (button != InputConstants.MOUSE_BUTTON_LEFT || mission == null || mission.forces().isEmpty()) return false;
-            if (!CommanderPanels.selectForces(mission.forces())) {
+            if (marker.kind() == Kind.AIR_MISSION) CommanderPanels.showWings(mission.forces());
+            else if (!CommanderPanels.selectForces(mission.forces())) {
                 CommanderUnitHud.replaceKeys(mission.forces().stream().map(id -> "navy/" + id).toList());
                 CommanderPanels.mapSelectionChanged();
             }
-            AudioUiSounds.play("ui.fleet.select");
+            AudioUiSounds.play(marker.kind() == Kind.AIR_MISSION ? "ui.aircraft.select" : "ui.fleet.select");
             return true;
         }
         if (button == InputConstants.MOUSE_BUTTON_RIGHT) {

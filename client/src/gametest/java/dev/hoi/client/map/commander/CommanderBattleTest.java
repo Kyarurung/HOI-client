@@ -68,6 +68,7 @@ public final class CommanderBattleTest {
     private static void markers(ClientGameTestContext game, String land, String naval, String result, String suffix) {
         var shown = new Markers[2];
         var escort = new com.google.gson.Gson().fromJson(read("kor-naval-escort.json"), Marker.class);
+        var airMission = new com.google.gson.Gson().fromJson(read("kor-air-mission.json"), Marker.class);
         game.runOnClient(client -> {
             var battle = new Snapshot(Kind.LAND, land).land(); var sea = new Snapshot(Kind.NAVAL, naval).naval(); var report = new Snapshot(Kind.RESULT, result).result();
             var camera = client.gameRenderer.mainCamera(); var left = camera.leftVector();
@@ -83,7 +84,7 @@ public final class CommanderBattleTest {
                     marker(Kind.RESULT, "older", -8, 2, 0, 0, "", Tone.LOSING, false, 0, "이전 전투"),
                     marker(Kind.RESULT, "strike_naval", 2, 2, 0, 0, "navalstrikes", Tone.LOSING, false, 0, "함선 공격"),
                     marker(Kind.RESULT, "strike_port", 8, 2, 0, 0, "portstrikes", Tone.LOSING, false, 2, "항구 공격"),
-                    marker(Kind.AIR_MISSION, "air-mission|sea|0", -4, 11, 0, 0, "130", Tone.BALANCED, false, 0, ""),
+                    marker(Kind.AIR_MISSION, "air-mission|sea|0", -4, 11, 0, 0, airMission.value(), Tone.BALANCED, false, airMission.frame(), airMission.tooltip()).withMission(airMission.mission()),
                     marker(Kind.AIR_MISSION, "air-mission|sea|4", -4, 11, 0, 0, "84", Tone.BALANCED, false, 4, ""),
                     marker(Kind.MISSION, "mission|sea|0", 8, 11, 0, 0, "1/3", Tone.BALANCED, false, 0, "").withMission(new MissionStatus(-1, false, false, List.of("patrol_a","patrol_b","patrol_c"))),
                     marker(Kind.MISSION, "mission|sea|1", 8, 11, 0, 0, "§R0/2§!", Tone.BALANCED, false, 1, "").withMission(new MissionStatus(-1, true, false, List.of("force_a"))),
@@ -105,6 +106,14 @@ public final class CommanderBattleTest {
         game.getInput().setCursorPos(escortPoint[0], escortPoint[1]);
         game.waitTicks(22);
         game.takeScreenshot("hoi-naval-escort-readiness" + suffix);
+        var airPoint = game.computeOnClient(client -> {
+            var placed = CommanderBattleMarkers.placed().stream().filter(p -> p.marker().id().equals("air-mission|sea|0")).findFirst().orElseThrow();
+            double scale = client.getWindow().getGuiScale();
+            return new double[]{(placed.x() + placed.w() / 2) * scale, (placed.y() + placed.h() / 2) * scale};
+        });
+        game.getInput().setCursorPos(airPoint[0], airPoint[1]);
+        game.waitTicks(22);
+        game.takeScreenshot("hoi-air-mission-tooltip" + suffix);
         var areas = game.computeOnClient(client -> { double gui = client.getWindow().getGuiScale(); return java.util.stream.Stream.of("balanced", "air").map(id -> CommanderBattleMarkers.placed().stream().filter(p -> p.marker().id().equals(id)).findFirst().orElseThrow()).map(p -> { double s = p.w() / 35; return new int[]{(int)Math.round((p.x() + 6 * s) * gui), (int)Math.round((p.y() - 5 * s) * gui), (int)Math.round(23 * s * gui), (int)Math.round(17 * s * gui)}; }).toList(); });
         try { var before = javax.imageio.ImageIO.read(plain.toFile()); var after = javax.imageio.ImageIO.read(image.toFile()); int[] changed = new int[2]; for (int n = 0; n < 2; n++) { var b = areas.get(n); for (int y = Math.max(0, b[1]); y < Math.min(after.getHeight(), b[1] + b[3]); y++) for (int x = Math.max(0, b[0]); x < Math.min(after.getWidth(), b[0] + b[2]); x++) { int p = before.getRGB(x, y), q = after.getRGB(x, y); if (Math.abs((p >> 16 & 255) - (q >> 16 & 255)) + Math.abs((p >> 8 & 255) - (q >> 8 & 255)) + Math.abs((p & 255) - (q & 255)) > 60) changed[n]++; } } check(changed[0] > 20 && changed[1] * 4 < changed[0], "Shore bombardment draws the original shells only over its own circle: " + java.util.Arrays.toString(changed)); } catch (IOException error) { throw new UncheckedIOException(error); }
         game.runOnClient(client -> {
@@ -120,6 +129,15 @@ public final class CommanderBattleTest {
             check(CommanderUnitHud.selectedKeys().containsAll(List.of("navy/patrol_a", "navy/patrol_b", "navy/patrol_c")), "The mission selects the assigned task forces on the map");
             check(!CommanderBattleMarkers.click(mission.x() + mission.w() / 2, mission.y() + mission.h() / 2, InputConstants.MOUSE_BUTTON_RIGHT), "The mission does not issue an order on right click");
             check(requests.size() == sent && CommanderBattleHud.window(Kind.LAND).isEmpty() && CommanderBattleHud.window(Kind.NAVAL).isEmpty(), "A naval mission icon opens no battle window");
+            var wings = placed.stream().filter(p -> p.marker().kind() == Kind.AIR_MISSION && p.marker().mission() != null).findFirst().orElseThrow();
+            var airView = new dev.hoi.protocol.commander.CommanderHudPayloads.Snapshot(read("kor-command-panel-air.json")).view();
+            CommanderHud.accept(new dev.hoi.protocol.commander.CommanderHudPayloads.View(airView.country(), client.level.dimension().identifier().toString(), airView.branch(), airView.cards(), airView.wings(), airView.running()));
+            var assigned = airView.wings().stream().map(dev.hoi.protocol.commander.CommanderHudPayloads.Member::id).filter(wings.marker().mission().forces()::contains).collect(java.util.stream.Collectors.toSet());
+            check(assigned.size() > 1 && wings.marker().tooltip().endsWith("\n\n§a클릭§r하여 모두 선택"), "The air mission carries the server wings and the original select-all hint: " + assigned);
+            check(!CommanderBattleMarkers.click(wings.x() + wings.w() / 2, wings.y() + wings.h() / 2, InputConstants.MOUSE_BUTTON_RIGHT), "The air mission does not act on right click");
+            press(client.gui.screen(), wings.x() + wings.w() / 2, wings.y() + wings.h() / 2);
+            check(CommanderPanels.selectedWingIds().equals(assigned) && requests.size() == sent, "The air mission selects every wing on that mission: " + CommanderPanels.selectedWingIds());
+            CommanderHud.reset(); CommanderUnitHud.reset();
             for (String art : List.of("navalstrikes/frame_0", "portstrikes/frame_2", "convoys/frame_1")) check(dev.hoi.client.ui.UiAssets.imageSize("commander/battle/map/result/" + art)[0] == 34, "Strike results use the original strike art: " + art);
             check(placed.stream().filter(p -> p.marker().id().startsWith("strike_")).allMatch(p -> p.w() == placed.stream().filter(q -> q.marker().id().equals("strike_naval")).findFirst().orElseThrow().w()), "Strike icons keep the original art size");
             for (int i = 0; i < placed.size(); i++) for (int n = i + 1; n < placed.size(); n++) check(!placed.get(i).contains(placed.get(n).x() + placed.get(n).w() / 2, placed.get(n).y() + placed.get(n).h() / 2), "The battle icons can be pressed separately: " + placed.get(i) + " " + placed.get(n));

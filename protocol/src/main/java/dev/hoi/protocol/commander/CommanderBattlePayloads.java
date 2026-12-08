@@ -43,7 +43,7 @@ public final class CommanderBattlePayloads {
             for(double n:new double[]{x,y,z})if(!Double.isFinite(n)||Math.abs(n)>30_000_000)throw new IllegalArgumentException("Invalid battle position");
             for(double n:new double[]{headingX,headingZ})if(!Double.isFinite(n)||Math.abs(n)>1.001)throw new IllegalArgumentException("Invalid battle heading");
             if(frame<0||frame>15)throw new IllegalArgumentException("Invalid battle frame");
-            if(mission!=null&&kind!=Kind.MISSION)throw new IllegalArgumentException("Unexpected naval mission status");
+            if(mission!=null&&!kind.mission())throw new IllegalArgumentException("Unexpected mission status");
         }
     }
     public record Markers(String dimension,List<Marker> markers) implements CustomPacketPayload {
