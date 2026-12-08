@@ -69,6 +69,7 @@ public final class CommanderBattleTest {
         var shown = new Markers[2];
         var escort = new com.google.gson.Gson().fromJson(read("kor-naval-escort.json"), Marker.class);
         var airMission = new com.google.gson.Gson().fromJson(read("kor-air-mission.json"), Marker.class);
+        var pride = new com.google.gson.Gson().fromJson(read("kor-naval-pride.json"), Marker.class);
         game.runOnClient(client -> {
             var battle = new Snapshot(Kind.LAND, land).land(); var sea = new Snapshot(Kind.NAVAL, naval).naval(); var report = new Snapshot(Kind.RESULT, result).result();
             var camera = client.gameRenderer.mainCamera(); var left = camera.leftVector();
@@ -88,7 +89,8 @@ public final class CommanderBattleTest {
                     marker(Kind.AIR_MISSION, "air-mission|sea|4", -4, 11, 0, 0, "84", Tone.BALANCED, false, 4, ""),
                     marker(Kind.MISSION, "mission|sea|0", 8, 11, 0, 0, "1/3", Tone.BALANCED, false, 0, "").withMission(new MissionStatus(-1, false, false, List.of("patrol_a","patrol_b","patrol_c"))),
                     marker(Kind.MISSION, "mission|sea|1", 8, 11, 0, 0, "§R0/2§!", Tone.BALANCED, false, 1, "").withMission(new MissionStatus(-1, true, false, List.of("force_a"))),
-                    marker(Kind.MISSION, "mission|sea|3", 8, 11, 0, 0, escort.value(), escort.tone(), false, escort.frame(), escort.tooltip()).withMission(escort.mission())));
+                    marker(Kind.MISSION, "mission|sea|3", 8, 11, 0, 0, escort.value(), escort.tone(), false, escort.frame(), escort.tooltip()).withMission(escort.mission()),
+                    marker(Kind.MISSION, pride.id(), 8, 11, 0, 0, pride.value(), pride.tone(), false, pride.frame(), pride.tooltip()).withMission(pride.mission())));
             shown[1] = new Markers(shown[0].dimension(), shown[0].markers().stream().map(m -> new Marker(m.id(), m.kind(), m.x(), m.y(), m.z(), m.headingX(), m.headingZ(), m.value(), m.tone(), m.urban(), m.frame(), m.tooltip())).toList());
             CommanderBattleMarkers.accept(shown[1]);
         });
@@ -99,13 +101,19 @@ public final class CommanderBattleTest {
         var image = game.takeScreenshot("hoi-battle-markers" + suffix);
         var escortPoint = game.computeOnClient(client -> {
             var placed = CommanderBattleMarkers.placed().stream().filter(p -> p.marker().id().equals("mission|sea|3")).findFirst().orElseThrow();
-            check(placed.marker().mission().efficiency() == 66 && placed.marker().mission().alert() && placed.marker().tooltip().contains("호위 준비율 부족"), "The marker retains the server's measured escort readiness");
+            check(placed.marker().mission().efficiency() == 66 && placed.marker().mission().alert() && placed.marker().mission().details().contains("호위 준비율 부족") && !placed.marker().tooltip().contains("호위 준비율 부족"), "The marker retains the server's measured escort readiness");
             double scale = client.getWindow().getGuiScale();
-            return new double[]{(placed.x() + placed.w() / 2) * scale, (placed.y() + placed.h() / 2) * scale};
+            return new double[]{(placed.x() + 24 * placed.s()) * scale, (placed.y() + 53 * placed.s()) * scale};
         });
         game.getInput().setCursorPos(escortPoint[0], escortPoint[1]);
         game.waitTicks(22);
         game.takeScreenshot("hoi-naval-escort-readiness" + suffix);
+        String efficiencyTip = game.computeOnClient(client -> CommanderHud.renderedTooltip());
+        check(efficiencyTip.startsWith(dev.hoi.client.ui.tooltip.TooltipDelay.summary(escort.mission().details())), "The escort efficiency shows the mission lines: " + efficiencyTip);
+        String header = hover(game, "mission|sea|3", 23, 12, null);
+        check(header.startsWith(dev.hoi.client.ui.tooltip.TooltipDelay.summary(escort.tooltip())) && !header.contains("호위 준비율 부족"), "The escort button shows the mission header: " + header);
+        check(hover(game, pride.id(), 7.8f, 7, "hoi-naval-mission-pride" + suffix).equals(pride.mission().flagship()), "The pride icon shows the flagship line");
+        check(hover(game, pride.id(), 23, 40, "hoi-naval-mission-count" + suffix).equals(pride.mission().details()), "The count shows the mission lines");
         var airPoint = game.computeOnClient(client -> {
             var placed = CommanderBattleMarkers.placed().stream().filter(p -> p.marker().id().equals("air-mission|sea|0")).findFirst().orElseThrow();
             double scale = client.getWindow().getGuiScale();
@@ -118,7 +126,7 @@ public final class CommanderBattleTest {
         try { var before = javax.imageio.ImageIO.read(plain.toFile()); var after = javax.imageio.ImageIO.read(image.toFile()); int[] changed = new int[2]; for (int n = 0; n < 2; n++) { var b = areas.get(n); for (int y = Math.max(0, b[1]); y < Math.min(after.getHeight(), b[1] + b[3]); y++) for (int x = Math.max(0, b[0]); x < Math.min(after.getWidth(), b[0] + b[2]); x++) { int p = before.getRGB(x, y), q = after.getRGB(x, y); if (Math.abs((p >> 16 & 255) - (q >> 16 & 255)) + Math.abs((p >> 8 & 255) - (q >> 8 & 255)) + Math.abs((p & 255) - (q & 255)) > 60) changed[n]++; } } check(changed[0] > 20 && changed[1] * 4 < changed[0], "Shore bombardment draws the original shells only over its own circle: " + java.util.Arrays.toString(changed)); } catch (IOException error) { throw new UncheckedIOException(error); }
         game.runOnClient(client -> {
             var placed = CommanderBattleMarkers.placed();
-            check(placed.size() == 15, "Every battle and mission in view has its icon: " + placed.size());
+            check(placed.size() == 16, "Every battle and mission in view has its icon: " + placed.size());
             var air = placed.stream().filter(p -> p.marker().kind() == Kind.AIR_MISSION).toList();
             check(air.size() == 2 && air.get(1).x() > air.getFirst().x() && air.get(1).y() == air.getFirst().y(), "Air missions share a horizontal row");
             check(java.util.Arrays.equals(dev.hoi.client.ui.UiAssets.imageSize("commander/battle/map/bombardment"), new int[]{38, 37}), "The bombardment overlay keeps the original 38x37 art");
@@ -127,7 +135,12 @@ public final class CommanderBattleTest {
             int sent = requests.size();
             press(client.gui.screen(), mission.x() + mission.w() / 2, mission.y() + mission.h() / 2);
             check(CommanderUnitHud.selectedKeys().containsAll(List.of("navy/patrol_a", "navy/patrol_b", "navy/patrol_c")), "The mission selects the assigned task forces on the map");
-            check(!CommanderBattleMarkers.click(mission.x() + mission.w() / 2, mission.y() + mission.h() / 2, InputConstants.MOUSE_BUTTON_RIGHT), "The mission does not issue an order on right click");
+            var proud = placed.stream().filter(p -> p.marker().id().equals(pride.id())).findFirst().orElseThrow();
+            right(client.gui.screen(), proud.x() + proud.w() / 2, proud.y() + 25 * proud.s());
+            check(CommanderUnitHud.selectedKeys().equals(pride.mission().present().stream().map(id -> "navy/" + id).collect(java.util.stream.Collectors.toSet())) && pride.mission().present().size() < pride.mission().forces().size(), "Right clicking a mission selects only the task forces present in the region: " + CommanderUnitHud.selectedKeys());
+            var strikeForce = placed.stream().filter(p -> p.marker().id().equals("mission|sea|1")).findFirst().orElseThrow();
+            right(client.gui.screen(), strikeForce.x() + strikeForce.w() / 2, strikeForce.y() + 25 * strikeForce.s());
+            check(CommanderUnitHud.selectedKeys().isEmpty(), "Right clicking a strike force icon clears the selection without selecting its task forces");
             check(requests.size() == sent && CommanderBattleHud.window(Kind.LAND).isEmpty() && CommanderBattleHud.window(Kind.NAVAL).isEmpty(), "A naval mission icon opens no battle window");
             var wings = placed.stream().filter(p -> p.marker().kind() == Kind.AIR_MISSION && p.marker().mission() != null).findFirst().orElseThrow();
             var airView = new dev.hoi.protocol.commander.CommanderHudPayloads.Snapshot(read("kor-command-panel-air.json")).view();
@@ -385,6 +398,22 @@ public final class CommanderBattleTest {
         game.waitTicks(4);
     }
     private static MouseButtonEvent mouse(double x, double y) { return new MouseButtonEvent(x, y, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0)); }
+    private static String hover(ClientGameTestContext game, String id, float dx, float dy, String screenshot) {
+        var point = game.computeOnClient(client -> {
+            var placed = CommanderBattleMarkers.placed().stream().filter(p -> p.marker().id().equals(id)).findFirst().orElseThrow();
+            double scale = client.getWindow().getGuiScale();
+            return new double[]{(placed.x() + dx * placed.s()) * scale, (placed.y() + dy * placed.s()) * scale};
+        });
+        game.getInput().setCursorPos(point[0], point[1]);
+        game.waitTicks(3);
+        if (screenshot != null) game.takeScreenshot(screenshot);
+        return game.computeOnClient(client -> CommanderHud.renderedTooltip());
+    }
+    private static void right(net.minecraft.client.gui.screens.Screen screen, double x, double y) {
+        var event = new MouseButtonEvent(x, y, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_RIGHT, 0));
+        check(screen.mouseClicked(event, false), "The right click reaches the mission icon");
+        screen.mouseReleased(event);
+    }
     private static void press(net.minecraft.client.gui.screens.Screen screen, double x, double y) {
         var event = mouse(x, y);
         check(screen.mouseClicked(event, false), "The click is consumed");

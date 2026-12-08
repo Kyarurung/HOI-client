@@ -27,10 +27,11 @@ public final class CommanderBattlePayloads {
                 b->new Request(b.readUtf(36),b.readEnum(Action.class),b.readEnum(Kind.class),b.readUtf(160)));
         @Override public Type<Request> type(){return TYPE;}
     }
-    public record MissionStatus(int efficiency,boolean alert,boolean pride,List<String> forces) {
+    public record MissionStatus(int efficiency,boolean alert,boolean pride,List<String> forces,List<String> present,String details,String flagship) {
+        public MissionStatus(int efficiency,boolean alert,boolean pride,List<String> forces){this(efficiency,alert,pride,forces,List.of(),"","");}
         public MissionStatus {
-            forces=List.copyOf(forces);
-            if(efficiency< -1||efficiency>100||forces.size()>ROWS||new HashSet<>(forces).size()!=forces.size())throw new IllegalArgumentException("Invalid mission status");
+            forces=List.copyOf(forces);present=List.copyOf(present);text(details,4000);text(flagship,600);
+            if(efficiency< -1||efficiency>100||forces.size()>ROWS||new HashSet<>(forces).size()!=forces.size()||new HashSet<>(present).size()!=present.size()||!forces.containsAll(present))throw new IllegalArgumentException("Invalid mission status");
             forces.forEach(CommanderBattlePayloads::identifier);
         }
     }
@@ -62,6 +63,8 @@ public final class CommanderBattlePayloads {
                 var status=p.markers.get(i).mission();if(status==null)continue;
                 b.writeVarInt(i);b.writeByte(status.efficiency());b.writeBoolean(status.alert());b.writeBoolean(status.pride());b.writeVarInt(status.forces().size());
                 for(String id:status.forces())b.writeUtf(id,160);
+                b.writeVarInt(status.present().size());for(String id:status.present())b.writeVarInt(status.forces().indexOf(id));
+                b.writeUtf(status.details(),4000);b.writeUtf(status.flagship(),600);
             }
         },b->{
             String dimension=b.readUtf(128);int count=b.readVarInt();
@@ -74,7 +77,9 @@ public final class CommanderBattlePayloads {
                 int efficiency=b.readByte();boolean alert=b.readBoolean(),pride=b.readBoolean();int size=b.readVarInt();
                 if(size<0||size>ROWS)throw new IllegalArgumentException("Too many mission forces");
                 var forces=new ArrayList<String>(size);for(int i=0;i<size;i++)forces.add(b.readUtf(160));
-                markers.set(index,markers.get(index).withMission(new MissionStatus(efficiency,alert,pride,forces)));
+                int shown=b.readVarInt();if(shown<0||shown>size)throw new IllegalArgumentException("Too many present mission forces");
+                var present=new ArrayList<String>(shown);for(int i=0;i<shown;i++){int at=b.readVarInt();if(at<0||at>=size)throw new IllegalArgumentException("Invalid present mission force");present.add(forces.get(at));}
+                markers.set(index,markers.get(index).withMission(new MissionStatus(efficiency,alert,pride,forces,present,b.readUtf(4000),b.readUtf(600))));
             }
             return new Markers(dimension,markers);
         });
