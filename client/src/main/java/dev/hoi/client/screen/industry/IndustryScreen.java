@@ -706,8 +706,8 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             productionResource(resourceArt((missing?"missing/":"")+resource.getKey()),integer(resource.getValue()*line.operatingFactories()),productionLeft()+Math.round((360+index++*46)*scale),y+Math.round(32*scale),scale,missing?BAD:TEXT);
         }
     }
-    private static String productionDaily(double daily) {
-        return IndustryEquipmentDesigns.tooltip("PRODUCTION_PRODUCING_DAILY").replace("$AMOUNT$", String.format(Locale.ROOT, "%.2f", daily));
+    static String productionDaily(double daily) {
+        return IndustryEquipmentDesigns.tooltip("PRODUCTION_PRODUCING_DAILY").replace("$AMOUNT$", java.math.BigDecimal.valueOf(daily).setScale(5, java.math.RoundingMode.HALF_EVEN).setScale(2, java.math.RoundingMode.DOWN).toPlainString());
     }
     private void productionStock(IndustryView.Line line, Equipment equipment, int x, int y, int w, int h) {
         if(graphics!=null)return;
@@ -2453,7 +2453,8 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 }
                 int costX=x+5,costY=y+h-13,iconSize=10;
                 UiAssets.draw(g,equipment.naval()?"production/picker/naval_cost":"keywords/stat_common_build_cost_ic",costX,costY,iconSize,iconSize);
-                UiText.cell(g,font,ic(equipment.cost()),costX+iconSize+1,costY,Math.round(font.width(ic(equipment.cost()))*UiText.scale(font)),iconSize,GOLD,false);
+                String cost=pickerCost(equipment.cost());
+                UiText.cell(g,font,cost,costX+iconSize+1,costY,Math.round(font.width(cost)*UiText.scale(font)),iconSize,GOLD,false);
                 int resourceWidth=resourceRight-resourceX,resourceIcon=Math.min(10,Math.max(6,(resourceWidth-4)/2));
                 int resourceTop=y+Math.round(3*h/80f),resourceBottom=y+Math.round(77*h/80f);
                 int resourceRow=Math.max(resourceIcon,Math.round(font.lineHeight*UiText.scale(font)));
@@ -3633,6 +3634,11 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     }
     private static String resourceArt(String id) { return "production/resources/" + id.toLowerCase(Locale.ROOT); }
     private static String ic(double n) { return java.math.BigDecimal.valueOf(n).setScale(5, java.math.RoundingMode.HALF_EVEN).setScale(0, java.math.RoundingMode.DOWN).toPlainString(); }
+    static String pickerCost(double n) {
+        var cost = java.math.BigDecimal.valueOf(n).setScale(5, java.math.RoundingMode.HALF_EVEN);
+        int digits = cost.stripTrailingZeros().scale() <= 0 ? 0 : cost.compareTo(java.math.BigDecimal.valueOf(5)) < 0 ? 2 : cost.compareTo(java.math.BigDecimal.valueOf(100)) < 0 ? 1 : 0;
+        return cost.setScale(digits, java.math.RoundingMode.DOWN).toPlainString();
+    }
     private static String integer(double n) { return ProtocolNumberBounds.fixed(n == 0 ? 0 : n, 0); }
     private static String decimal(double n) { return String.format(Locale.ROOT, "%,.1f", n); }
     private static String percent(double n) { return integer(n * 100) + "%"; }

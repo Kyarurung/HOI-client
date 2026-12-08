@@ -189,7 +189,7 @@ public final class CommanderUnitHud {
     private static String count(int value) {
         return value<1000?Integer.toString(value):BigDecimal.valueOf(value).movePointLeft(value<1_000_000?3:6).setScale(1,RoundingMode.DOWN).stripTrailingZeros().toPlainString()+(value<1_000_000?"K":"M");
     }
-    private static String decimal(double value){return BigDecimal.valueOf(value).setScale(5,RoundingMode.HALF_EVEN).setScale(1,RoundingMode.DOWN).stripTrailingZeros().toPlainString();}
+    static String percent(double ratio){return BigDecimal.valueOf(ratio).setScale(5,RoundingMode.HALF_EVEN).movePointRight(2).setScale(0,RoundingMode.DOWN).toPlainString()+"%";}
     private static void tooltip(GuiGraphicsExtractor g,int mx,int my) {
         if(Minecraft.getInstance().gui.hud.isHidden()||CommanderHud.covers(mx,my))return;
         Counter hovered=null;
@@ -208,7 +208,7 @@ public final class CommanderUnitHud {
         int line=y+8+titleCount*12;
         String[] labels={"평균 조직력","평균 내구도","보급 상황"};
         double[] ratios={c.organization(),c.strength(),c.supply()};
-        for(int i=0;i<labels.length;i++)UiText.text(g,font,Component.literal(labels[i]+": ").append(Component.literal(c.unknown()&&i==2?"0":decimal(ratios[i]*100)+"%").withColor(dev.hoi.client.ui.tooltip.Tooltips.GOLD)),x+6,line+i*12,0xFFFFFFFF);
+        for(int i=0;i<labels.length;i++)UiText.text(g,font,Component.literal(labels[i]+": ").append(Component.literal(c.unknown()&&i==2?"0":percent(ratios[i])).withColor(dev.hoi.client.ui.tooltip.Tooltips.GOLD)),x+6,line+i*12,0xFFFFFFFF);
         int i=0;
         for(var entry:new TreeMap<>(c.battalions()).entrySet()) {
             int bx=x+6+i%columns*cellWidth,by=line+40+i/columns*16;

@@ -27,6 +27,7 @@ public final class CommanderUnitHudChecks {
         return new Snapshot(client.level.dimension().identifier().toString(),rows.stream().map(c->c.withAllegiance(Allegiance.OURS)).toList());
     }
     public static void run(ClientGameTestContext context) {
+        if(!List.of(.777,.8565,.5699999999999998,1.0,0.0).stream().map(CommanderUnitHud::percent).toList().equals(List.of("77%","85%","57%","100%","0%")))throw new AssertionError("Unit HUD averages truncate to the original whole percent");
         context.setScreen(()->null);
         context.runOnClient(client->{
             client.player.getAbilities().flying=true;
