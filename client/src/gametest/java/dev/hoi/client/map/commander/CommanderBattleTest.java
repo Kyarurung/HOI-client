@@ -181,6 +181,17 @@ public final class CommanderBattleTest {
             onScreen(client, frame, CommanderBattleTactics.WIDTH, CommanderBattleTactics.HEIGHT);
             tip(tactics, land.tactics().getFirst().tooltip(), 100, 150); tip(tactics, land.label("CLOSE"), 374, 18); tip(tactics, land.label("TACTICS_CURRENT_PHASE_DESC"), 180, 52);
             check(land.tactics().getFirst().chance() > 0, "The highest weighted eligible tactic is first");
+            double pixel = dev.hoi.client.ui.UiText.scale(client.font) / frame.size(1);
+            java.util.function.ToDoubleFunction<String> wide = text -> client.font.width(dev.hoi.client.ui.tooltip.Tooltips.panelText(text)) * pixel;
+            double[] iconX = CommanderBattleTactics.ICON_X, valueX = CommanderBattleTactics.VALUE_X;
+            for (var row : land.tactics()) {
+                var effects = row.effects(); java.util.function.IntToDoubleFunction end = i -> CommanderBattleTactics.shown(effects, i) ? valueX[i] + wide.applyAsDouble(effects.get(i)) : 0;
+                check(end.applyAsDouble(0) < iconX[1], "The attack value clears the defence icon: " + row.id());
+                check(end.applyAsDouble(1) < CommanderBattleTactics.CHANCE_RIGHT - wide.applyAsDouble(CommanderBattleTactics.percent(row.chance()) + "%"), "The defence value clears the selection chance: " + row.id());
+                check(Math.max(end.applyAsDouble(2), end.applyAsDouble(4)) < iconX[5], "The width or attacker organisation value clears the defender organisation icon: " + row.id());
+                check(end.applyAsDouble(5) < iconX[3], "The defender organisation value clears the speed icon: " + row.id());
+                check(end.applyAsDouble(3) < (row.unlocked() ? 342 : CommanderBattleTactics.LOCK_X + CommanderBattleTactics.LOCK_OPAQUE_X), "The speed value clears the lock and the entry edge: " + row.id());
+            }
         });
         away(game, size);
         game.takeScreenshot("hoi-land-battle-tactics" + suffix);
@@ -189,6 +200,10 @@ public final class CommanderBattleTest {
         game.takeScreenshot("hoi-land-battle-tactic-tooltip" + suffix);
         game.waitTicks(30);
         game.takeScreenshot("hoi-land-battle-tactic-tooltip-delayed" + suffix);
+        game.runOnClient(client -> client.gui.screen().mouseScrolled(panel.frame().x(100), panel.frame().y(300), 0, -22));
+        game.waitTicks(2);
+        away(game, size);
+        game.takeScreenshot("hoi-land-battle-tactics-middle" + suffix);
         game.runOnClient(client -> client.gui.screen().mouseScrolled(panel.frame().x(100), panel.frame().y(300), 0, -200));
         game.waitTicks(2);
         game.runOnClient(client -> {

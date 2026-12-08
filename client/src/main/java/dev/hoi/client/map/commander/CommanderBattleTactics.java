@@ -4,14 +4,19 @@ import dev.hoi.client.ui.UiMenuStyle;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.commander.CommanderBattlePayloads.*;
+import java.util.List;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 public final class CommanderBattleTactics extends CommanderBattleWindow {
     static final int WIDTH = 392, HEIGHT = 613;
     private static final int ENTRY = 94, TOP = 125;
-    private static final String[] ICONS = {"attack", "defend", "width", "speed"};
-    private static final double[] ICON_X = {115, 210, 108, 210}, ICON_Y = {33, 33, 61, 61}, VALUE_X = {140, 235, 140, 235};
+    private static final String[] ICONS = {"attack", "defend", "width", "speed", "attacker_org", "defender_org"};
+    static final double[] ICON_X = {115, 210, 108, 241, 115, 190}, ICON_Y = {33, 33, 61, 61, 61, 61}, VALUE_X = {140, 235, 140, 268, 140, 215}, VALUE_Y = {33, 35, 61, 62, 62, 62};
+    static final double LOCK_X = 292, LOCK_OPAQUE_X = 26, CHANCE_RIGHT = 332;
+    private static final int[] UNDER_NAME = {1, 2, 0, 3}, OVER_NAME = {4, 5};
+    private static final long CHANCE_SCALE = 100000;
     private final CommanderLandBattleWindow battle;
     private final Scroll list = new Scroll(366, ENTRY / 2);
     CommanderBattleTactics(CommanderLandBattleWindow battle) {
@@ -44,14 +49,24 @@ public final class CommanderBattleTactics extends CommanderBattleWindow {
         int background = !row.unlocked() ? 2 : row.attacking() ? 1 : 0;
         frame.art(g, "tactic/ui/background/frame_" + background, 13, y, 350, ENTRY);
         hit(13, y, 350, ENTRY, row.tooltip());
-        text(g, font, "§e" + row.name() + "§r", 27, y + 18, row.phase().isEmpty() ? 320 : 150, -1);
-        text(g, font, row.phase(), 180, y + 18, 168, 1);
         frame.art(g, row.image(), 28, y + 33, 89, 47);
-        text(g, font, Math.round(row.chance() * 100) + "%", 300, y + 40, 50, -1);
-        for (int i = 0; i < Math.min(ICONS.length, row.effects().size()); i++) {
-            frame.art(g, "tactic/ui/" + ICONS[i] + "/frame_0", 13 + ICON_X[i], y + ICON_Y[i]);
-            text(g, font, row.effects().get(i), 13 + VALUE_X[i], y + ICON_Y[i] + 11, i == 1 ? 48 : 64, -1);
-        }
-        if (!row.unlocked()) frame.art(g, "tactic/ui/locked/frame_0", 288, y + 50);
+        for (int i : UNDER_NAME) effect(g, font, row, i, y);
+        text(g, font, "§e" + row.name() + "§r", 27, y + 18, row.phase().isEmpty() ? 320 : 150, -1);
+        if (!row.unlocked()) frame.art(g, "tactic/ui/locked/frame_0", 13 + LOCK_X, y + 50);
+        text(g, font, percent(row.chance()) + "%", 288, y + 41, 13 + CHANCE_RIGHT - 288, 1);
+        text(g, font, row.phase(), 180, y + 18, 168, 1);
+        for (int i : OVER_NAME) effect(g, font, row, i, y);
     }
+    private void effect(GuiGraphicsExtractor g, Font font, TacticRow row, int i, double y) {
+        if (i >= row.effects().size()) return;
+        frame.art(g, "tactic/ui/" + ICONS[i] + "/frame_0", 13 + ICON_X[i], y + ICON_Y[i]);
+        if (shown(row.effects(), i)) text(g, font, row.effects().get(i), 13 + VALUE_X[i], y + VALUE_Y[i] + 11, 280, -1);
+    }
+    static boolean shown(List<String> effects, int i) {
+        if (i != 2 && i != 4 || effects.size() <= 4) return true;
+        boolean width = zero(effects.get(2)), organization = zero(effects.get(4));
+        return i == 2 ? !width || organization : !organization;
+    }
+    private static boolean zero(String value) { return "0%".equals(ChatFormatting.stripFormatting(value)); }
+    static long percent(double chance) { return (Math.round(chance * CHANCE_SCALE) + CHANCE_SCALE / 200) / (CHANCE_SCALE / 100); }
 }
