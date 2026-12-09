@@ -51,6 +51,7 @@ def finish = tasks.register("finish${taskName.capitalize()}") {
             if (failure != null) details.failure = failure.message
             if (!detected.isEmpty()) details.logFailures = detected
             publish()
+            delete fileTree(dir: new File(directory, 'resourcepacks'), include: 'hoi-test-*.zip')
             logger.lifecycle("GameTest ${details.status}; evidence retained at ${directory}")
             if (failure == null && !detected.isEmpty()) throw new GradleException("GameTest log contains fatal client errors: ${detected.join('; ')}")
         }

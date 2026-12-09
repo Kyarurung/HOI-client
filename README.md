@@ -53,7 +53,7 @@ Minecraft 26.3, Java 25, Fabric Loader 0.20.1과 Fabric API 0.164.0+26.3을 사�
 ./gradlew test runGameTest remapJar
 ```
 
-GameTest는 실행마다 `client/build/run/clientGameTest-runs/<실행 ID>/`를 새로 사용하며 이전 월드·로그·캡처를 삭제하지 않습니다. 실행 경로와 Gradle PID·시작 시각·결과는 각 폴더의 `hoi-run.json`과 `client/build/run/clientGameTest-latest.json`에 기록합니다. 일반 실패도 원래 종료 코드를 유지하고 기록을 보존합니다. Gradle을 강제 종료하면 상태가 `running`으로 남을 수 있으므로 실제 PID·생성 시각·명령줄을 확인하세요. 자동으로 프로세스나 `session.lock`을 삭제하지 않습니다. 같은 체크아웃의 Gradle 빌드는 순차 실행하세요. 실행 폴더 격리는 중단된 테스트의 잠금 충돌을 막으며 빌드 산출물의 동시 수정까지 허용하는 기능은 아닙니다. 구성 캐시는 이 실행 작업에서 지원하지 않습니다. 격리·자식 종료 회귀 검사는 python scripts/verify_gametest_isolation.py로 별도 실행합니다. 이 검사는 임시 JavaExec 프로브를 사용하며 실제 Minecraft GameTest를 대체하지 않습니다.
+GameTest는 실행마다 `client/build/run/clientGameTest-runs/<실행 ID>/`를 새로 사용하며 이전 월드·로그·캡처를 삭제하지 않습니다. 실행이 끝나면 성공·실패와 관계없이 시험이 그 폴더에 복사한 팩 사본 `resourcepacks/hoi-test-*.zip`(실행당 약 1.3GB)만 지웁니다. 실행 경로와 Gradle PID·시작 시각·결과는 각 폴더의 `hoi-run.json`과 `client/build/run/clientGameTest-latest.json`에 기록합니다. 일반 실패도 원래 종료 코드를 유지하고 기록을 보존합니다. Gradle을 강제 종료하면 상태가 `running`으로 남을 수 있으므로 실제 PID·생성 시각·명령줄을 확인하세요. 자동으로 프로세스나 `session.lock`을 삭제하지 않습니다. 같은 체크아웃의 Gradle 빌드는 순차 실행하세요. 실행 폴더 격리는 중단된 테스트의 잠금 충돌을 막으며 빌드 산출물의 동시 수정까지 허용하는 기능은 아닙니다. 구성 캐시는 이 실행 작업에서 지원하지 않습니다. 격리·자식 종료 회귀 검사는 python scripts/verify_gametest_isolation.py로 별도 실행합니다. 이 검사는 임시 JavaExec 프로브를 사용하며 실제 Minecraft GameTest를 대체하지 않습니다.
 
 필터 없는 전체 검증에는 서버 fixture와 고정 입력을 미리 지정해야 합니다. `HOI_COMMANDER_PREVIEW`·`HOI_CAMPAIGN_PREVIEW`가 없으면 `NullPointerException`으로, `HOI_AGENCY_OPERATION_PREVIEW`·`HOI_MISSION_OVERLAY_FIXTURES`나 레이드 강조 입력이 없으면 검증 실패로 그 검사에서 실행이 멈춥니다. `HOI_OFFICER_PREVIEW`·`HOI_LAND_PLAN_PREVIEW`·`HOI_FOCUS_PREVIEW`는 없으면 관련 검사를 건너뛰므로 명령의 성공만으로 같은 전체 범위를 확인했다고 판단하지 않습니다.
 

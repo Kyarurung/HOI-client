@@ -77,6 +77,10 @@ class IsolationProbe {
         };
         Files.writeString(root.resolve("logs/latest.log"), log);
         Files.writeString(root.resolve("world/session.lock"), "probe world");
+        Files.createDirectories(root.resolve("resourcepacks"));
+        Files.createDirectories(root.resolve("screenshots"));
+        for (String name : new String[]{"resourcepacks/hoi-test-0.zip", "resourcepacks/hoi-test-carriers.zip", "resourcepacks/player.zip", "screenshots/probe.png"})
+            Files.writeString(root.resolve(name), "probe");
         if (args[0].equals("1")) throw new IllegalStateException("Intentional probe failure");
     }
 }
@@ -98,6 +102,8 @@ class IsolationProbe {
         assert all(row["runDirectory"] != str(directory) for row in results)
         pid = int((directory / "child.pid").read_text())
         assert not alive(pid), ("JavaExec left a child running", pid)
+        assert sorted(path.name for path in (directory / "resourcepacks").iterdir()) == ["player.zip"], "Only the copied test packs are removed"
+        assert (directory / "screenshots/probe.png").is_file(), "Captures stay with the run"
         results.append(dict(case=name, returncode=result.returncode, runDirectory=str(directory), childPid=pid, childExited=True, status=data["status"]))
         return directory
 
