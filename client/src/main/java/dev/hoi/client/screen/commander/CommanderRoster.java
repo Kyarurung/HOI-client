@@ -44,7 +44,7 @@ public final class CommanderRoster extends DialogScreen implements dev.hoi.clien
         if(detailRow<0)return false;
         int rowY=listTop+detailRow*rowHeight-scroll;
         return x>=left+5&&x<left+pane-10&&y>=rowY&&y<rowY+rowHeight-2
-                ||detailTooltip!=null&&x>=detailTooltip.x()-4&&x<detailTooltip.x()+detailTooltip.width()+4&&y>=detailTooltip.y()-4&&y<detailTooltip.y()+detailTooltip.height()+4;
+                ||detailTooltip!=null&&detailTooltip.contains(x,y);
     }
     private EditBox search;
     private final Map<String,AbstractWidget> choiceButtons=new HashMap<>();

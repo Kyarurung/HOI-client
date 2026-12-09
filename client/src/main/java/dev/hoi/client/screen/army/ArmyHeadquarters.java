@@ -40,7 +40,7 @@ public final class ArmyHeadquarters extends Screen implements InputSidebarMoveme
     private String tooltipText="";
     private int tooltipScroll;
     Tooltips.ScrolledTooltip detailTooltip(){return tooltip;}
-    private boolean overTooltip(double x,double y){return tooltip!=null&&x>=tooltip.x()-4&&x<tooltip.x()+tooltip.width()+4&&y>=tooltip.y()-4&&y<tooltip.y()+tooltip.height()+4;}
+    private boolean overTooltip(double x,double y){return tooltip!=null&&tooltip.contains(x,y);}
     private void clearTooltip(){tooltip=null;tooltipText="";tooltipScroll=0;}
     private void scrollingTip(net.minecraft.client.gui.components.AbstractWidget widget,String text){widget.setTooltip(null);scrollingTips.put(widget,text);}
     public ArmyHeadquarters(Screen parent){this(parent,UUID.randomUUID().toString(),null,request->{if(ClientPlayNetworking.canSend(IndustryPayloads.Request.TYPE))ClientPlayNetworking.send(request);});}

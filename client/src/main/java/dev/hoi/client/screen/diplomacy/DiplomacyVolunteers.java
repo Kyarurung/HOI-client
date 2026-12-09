@@ -205,8 +205,7 @@ public final class DiplomacyVolunteers extends Screen implements InputSidebarMov
         setScroll((int)Math.round((mouseY - trackTop - s(8)) * maximumScroll() / travel));
     }
     private boolean overTooltip(double mouseX, double mouseY) {
-        return tooltip != null && mouseX >= tooltip.x() - 4 && mouseX < tooltip.x() + tooltip.width() + 4
-                && mouseY >= tooltip.y() - 4 && mouseY < tooltip.y() + tooltip.height() + 4;
+        return tooltip != null && tooltip.contains(mouseX, mouseY);
     }
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean twice) {
         if (!editable() || overTooltip(event.x(), event.y())) return true;

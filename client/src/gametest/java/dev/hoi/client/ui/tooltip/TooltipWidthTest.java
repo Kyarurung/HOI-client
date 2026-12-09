@@ -44,6 +44,34 @@ public final class TooltipWidthTest extends Screen {
         }
         if (!changed) throw new AssertionError("A short last line must take words from the line above");
     }
+    private static void padding(java.nio.file.Path capture, String mode) {
+        java.awt.image.BufferedImage image;
+        try { image = javax.imageio.ImageIO.read(capture.toFile()); } catch (java.io.IOException failure) { throw new java.io.UncheckedIOException(failure); }
+        int[] leftRing = new int[image.getWidth()], rightRing = new int[image.getWidth()], ringRows = new int[image.getHeight()];
+        for (int y = 0; y < image.getHeight(); y++) for (int x = 0; x < image.getWidth(); x++) {
+            int color = image.getRGB(x, y) & 0xFFFFFF, red = color >> 16, green = color >> 8 & 255, blue = color & 255;
+            if (color == 0x7F4D9F) leftRing[x]++;
+            if (color == 0xDE47A3) rightRing[x]++;
+            if (red >= 0x7F && red <= 0xDE && green >= 71 && green <= 77 && blue >= 159 && blue <= 163) ringRows[y]++;
+        }
+        int left = 0, right = image.getWidth() - 1, top = 0, bottom = image.getHeight() - 1;
+        while (left < image.getWidth() && leftRing[left] < 8) left++;
+        while (right >= 0 && rightRing[right] < 8) right--;
+        while (top < image.getHeight() && ringRows[top] < 16) top++;
+        while (bottom >= 0 && ringRows[bottom] < 16) bottom--;
+        if (left >= right || top >= bottom) throw new AssertionError("Original tooltip tile ring missing from the framebuffer: " + mode);
+        int inkLeft = right, inkRight = left, inkTop = bottom, inkBottom = top;
+        for (int y = top + 2; y <= bottom - 2; y++) for (int x = left + 2; x <= right - 2; x++) {
+            int color = image.getRGB(x, y);
+            if (Math.max(color >> 16 & 255, Math.max(color >> 8 & 255, color & 255)) < 0x80) continue;
+            inkLeft = Math.min(inkLeft, x); inkRight = Math.max(inkRight, x); inkTop = Math.min(inkTop, y); inkBottom = Math.max(inkBottom, y);
+        }
+        int border = 2 * Tooltips.PADDING, glyph = 2;
+        int[] gaps = {inkLeft - (left - 4), inkTop - (top - 4), right + 4 - inkRight, bottom + 4 - inkBottom};
+        boolean scroll = mode.equals("scroll");
+        if (gaps[0] < border || gaps[0] > border + glyph || gaps[1] < border || gaps[3] < border || !scroll && (gaps[2] < border || gaps[1] > border + glyph || gaps[3] > border + glyph))
+            throw new AssertionError("Tooltip must keep the original 18 px border on all four sides: " + mode + " " + java.util.Arrays.toString(gaps));
+    }
     public static void run(ClientGameTestContext context) {
         var scale = context.computeOnClient(client -> client.options.guiScale().get());
         try {
@@ -57,18 +85,18 @@ public final class TooltipWidthTest extends Screen {
                         var screen = (TooltipWidthTest)client.gui.screen();
                         if (screen.bounds != null) {
                             var b = screen.bounds;
-                            if (b.width() + 8 > Tooltips.MAX_WIDTH || b.x() < 4 || b.y() < 4 || b.x() + b.width() + 4 > screen.width || b.y() + b.height() + 4 > screen.height)
+                            if (b.width() + 2 * Tooltips.PADDING > Tooltips.MAX_WIDTH || b.x() < Tooltips.MARGIN || b.y() < Tooltips.MARGIN || b.x() + b.width() + Tooltips.MARGIN > screen.width || b.y() + b.height() + Tooltips.MARGIN > screen.height)
                                 throw new AssertionError("Tooltip exceeds source width or viewport: " + mode + " " + b);
                             if (mode.equals("scroll") && (b.maxScroll() <= 0 || b.scroll() != Math.min(30, b.maxScroll()))) throw new AssertionError("Width wrapping lost scrolling: " + b);
                         }
                         var nativeLines = Tooltip.splitTooltip(client, Tooltips.officerText(LONG));
-                        if (nativeLines.stream().anyMatch(line -> client.font.width(line) + 14 > Tooltips.MAX_WIDTH)) throw new AssertionError("Native widget tooltip bypasses common width");
+                        if (nativeLines.stream().anyMatch(line -> client.font.width(line) + 2 * Tooltips.PADDING > Tooltips.MAX_WIDTH)) throw new AssertionError("Native widget tooltip bypasses common width");
                         if (Tooltips.tooltipLines(client.font, "타이중 - 3개 공수사단 - 9 군 - 수송기 50기", screen.width).size() != 1) throw new AssertionError("A one-line label must not leave its tail on a second line");
                         balancedTail(client.font);
                         if (Tooltips.tooltipLines(client.font, "§e연구§r", screen.width).stream().mapToInt(client.font::width).max().orElseThrow() != client.font.width("연구"))
                             throw new AssertionError("Short tooltip lost content fitting");
                     });
-                    context.takeScreenshot("hoi-tooltip-width-" + mode + "-synthetic-" + width + "-gui2");
+                    padding(context.takeScreenshot("hoi-tooltip-width-" + mode + "-synthetic-" + width + "-gui2"), mode);
                 }
             }
         } finally { context.setScreen(() -> null); context.runOnClient(client -> client.options.guiScale().set(scale)); }

@@ -243,18 +243,18 @@ public final class DecisionText {
             var image=matcher.matches()&&matcher.group(1)!=null?images.get(matcher.group(1)):null;
             if(image!=null)imageWidth=Math.max(imageWidth,Math.max(1,(int)Math.round(image.width()/2d)));
         }
-        int limit=Math.min(Tooltips.width(viewportWidth,8),imageWidth>0?imageWidth:Integer.MAX_VALUE);
+        int limit=Math.min(Tooltips.width(viewportWidth),imageWidth>0?imageWidth:Integer.MAX_VALUE);
         var blocks=blocks(font,text,limit);
         int width=imageWidth>0?limit:Math.min(limit,Math.max(1,blocks.stream().mapToInt(Block::width).max().orElse(1)));
-        int total=blocks.stream().mapToInt(Block::height).sum();
-        int height=Math.min(total,Math.max(1,viewportHeight-20)),maxScroll=Math.max(0,total-height);
+        int total=blocks.stream().mapToInt(Block::height).sum()-(blocks.isEmpty()||blocks.getLast().image()!=null?0:1);
+        int height=Math.min(total,Math.max(1,viewportHeight-2*Tooltips.MARGIN)),maxScroll=Math.max(0,total-height);
         scroll=Math.clamp(scroll,0,maxScroll);
-        int x=Math.clamp(mouseX+12,5,Math.max(5,viewportWidth-width-5));
-        int y=Math.clamp(mouseY-12,5,Math.max(5,viewportHeight-height-5));
+        var position=Tooltips.sidePosition(viewportWidth,viewportHeight,mouseX,mouseY,width,height);
+        int x=position.x(),y=position.y();
         int requestedScroll=scroll;
         if(TooltipLayer.defer(graphics,()->tooltip(graphics,font,text,mouseX,mouseY,viewportWidth,viewportHeight,requestedScroll)))return new Tooltips.ScrolledTooltip(x,y,width,height,scroll,maxScroll);
         graphics.nextStratum();
-        Tooltips.background(graphics,x-4,y-4,width+8,height+8);
+        Tooltips.frame(graphics,x,y,width,height);
         graphics.enableScissor(x,y,x+width,y+height);
         int offset=0;
         for(var block:blocks) {

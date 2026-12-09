@@ -38,12 +38,12 @@ public abstract class GuiMenuTooltip {
     }
     @Redirect(method = "tooltip", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;positionTooltip(IIIIII)Lorg/joml/Vector2ic;"))
     private org.joml.Vector2ic menuTooltipPosition(net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner positioner,int width,int height,int mouseX,int mouseY,int textWidth,int textHeight) {
-        return hoiText()?dev.hoi.client.ui.tooltip.Tooltips.position(width,height,mouseX,mouseY,textWidth,textHeight):positioner.positionTooltip(width,height,mouseX,mouseY,textWidth,textHeight);
+        return hoiText()?dev.hoi.client.ui.tooltip.Tooltips.position(width,height,mouseX,mouseY,textWidth,dev.hoi.client.ui.tooltip.Tooltips.vanillaHeight(textHeight)):positioner.positionTooltip(width,height,mouseX,mouseY,textWidth,textHeight);
     }
     @Redirect(method = "tooltip", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/inventory/tooltip/TooltipRenderUtil;extractTooltipBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIIILnet/minecraft/resources/Identifier;)V"))
     private void menuTooltipBackground(GuiGraphicsExtractor graphics, int x, int y, int width, int height, Identifier style) {
         if (hoiText()) {
-            dev.hoi.client.ui.tooltip.Tooltips.background(graphics,x-7,y-7,width+14,height+14);
+            dev.hoi.client.ui.tooltip.Tooltips.frame(graphics,x,y,width,dev.hoi.client.ui.tooltip.Tooltips.vanillaHeight(height));
         } else {
             TooltipRenderUtil.extractTooltipBackground(graphics, x, y, width, height, style);
         }

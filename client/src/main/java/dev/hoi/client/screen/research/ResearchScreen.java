@@ -143,7 +143,7 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
         String slotText = slotTooltipAt(x,y);
         if (!slotText.equals(hoveredSlotTooltip)) { hoveredSlotTooltip = slotText; slotTooltipScroll = 0; slotTooltipMaximum = 0; }
         if (!slotText.isEmpty()) {
-            var tooltip = Tooltips.drawSourceScrollable(g,font,slotText,x,y,width,height,slotTooltipScroll,false,true);
+            var tooltip = Tooltips.drawSourceScrollable(g,font,slotText,x,y,width,height,slotTooltipScroll,true);
             slotTooltipScroll = tooltip.scroll();
             slotTooltipMaximum = tooltip.maxScroll();
             return;
@@ -564,7 +564,7 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
         for (int i = 0; i < source.size(); i++) {
             var line = i < instructions ? Tooltips.format(source.get(i)) : source.get(i);
             if (line.getString().isBlank()) lines.add(net.minecraft.util.FormattedCharSequence.EMPTY);
-            else lines.addAll(Tooltips.split(font, Tooltips.sentences(ResearchText.decorateEffect(line)), Tooltips.width(width, 14)));
+            else lines.addAll(Tooltips.split(font, Tooltips.sentences(ResearchText.decorateEffect(line)), Tooltips.width(width)));
         }
         return Tooltips.collapseBlankLines(lines);
     }

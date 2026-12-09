@@ -10,7 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 
 public final class Tooltips {
-    public static final int GOLD = 0xFFBD00, GOOD = 0x009F03, BAD = 0xFF3232, MAX_WIDTH = 300;
+    public static final int GOLD = 0xFFBD00, GOOD = 0x009F03, BAD = 0xFF3232, MAX_WIDTH = 300, PADDING = 9, MARGIN = PADDING + 1;
     private record LayoutKey(Font font,String text,int width,boolean icons,boolean inferIcons) {}
     private static final java.util.LinkedHashMap<LayoutKey,List<FormattedCharSequence>> LAYOUTS = new java.util.LinkedHashMap<>(64,.75f,true);
     private static final java.util.regex.Pattern SENTENCES = java.util.regex.Pattern.compile("([.!?。！？](?:§.)*)\\h+(?=\\S)");
@@ -20,8 +20,20 @@ public final class Tooltips {
                 && x<widget.getX()+widget.getWidth() && y<widget.getY()+widget.getHeight();
     }
     public static void clear() {LAYOUTS.clear();}
+    public static org.joml.Vector2ic inside(int width,int height,int frameX,int frameY,int textWidth,int textHeight) {
+        return new org.joml.Vector2i(Math.clamp(frameX+PADDING,MARGIN,Math.max(MARGIN,width-textWidth-MARGIN)),Math.clamp(frameY+PADDING,MARGIN,Math.max(MARGIN,height-textHeight-MARGIN)));
+    }
     public static org.joml.Vector2ic position(int width,int height,int mouseX,int mouseY,int textWidth,int textHeight) {
-        return new org.joml.Vector2i(Math.clamp(mouseX+11,7,Math.max(7,width-textWidth-7)),Math.clamp(mouseY+14,7,Math.max(7,height-textHeight-7)));
+        return inside(width,height,mouseX+4,mouseY+7,textWidth,textHeight);
+    }
+    public static org.joml.Vector2ic sidePosition(int width,int height,int mouseX,int mouseY,int textWidth,int textHeight) {
+        return inside(width,height,mouseX+8,mouseY-16,textWidth,textHeight);
+    }
+    public static int textHeight(int lines,int lineHeight) {
+        return Math.max(0,lines*(lineHeight+1)-1);
+    }
+    public static int vanillaHeight(int height) {
+        return height+1;
     }
     private static net.minecraft.network.chat.Style sourceColor(net.minecraft.network.chat.Style style) {
         var color = style.getColor();
@@ -75,50 +87,44 @@ public final class Tooltips {
     public static net.minecraft.client.gui.components.Tooltip delayed(Component summary, Component full) {
         return TooltipDelay.pair(create(summary), create(full));
     }
-    public static int width(int viewportWidth, int horizontalPadding) {
-        return Math.max(1, Math.min(MAX_WIDTH, viewportWidth - 10) - horizontalPadding);
+    public static int width(int viewportWidth) {
+        return Math.max(1, Math.min(MAX_WIDTH, viewportWidth - 10) - 2 * PADDING);
     }
     public static List<FormattedCharSequence> tooltipLines(Font font, String text, int viewportWidth) {
-        return sourceLines(font, text, width(viewportWidth, 14) + 24);
+        return sourceLines(font, text, width(viewportWidth) + 24);
     }
-    public record ScrolledTooltip(int x, int y, int width, int height, int scroll, int maxScroll) {}
+    public record ScrolledTooltip(int x, int y, int width, int height, int scroll, int maxScroll) {
+        public boolean contains(double pointX, double pointY) {
+            return pointX >= x - PADDING && pointX < x + width + PADDING && pointY >= y - PADDING && pointY < y + height + PADDING;
+        }
+    }
     public static ScrolledTooltip drawOfficerScrollable(GuiGraphicsExtractor graphics, Font font, String text,
             int mouseX, int mouseY, int viewportWidth, int viewportHeight, int scroll) {
         return drawSourceScrollable(graphics,font,text,mouseX,mouseY,viewportWidth,viewportHeight,scroll);
     }
     public static ScrolledTooltip drawSourceScrollable(GuiGraphicsExtractor graphics, Font font, String text,
             int mouseX, int mouseY, int viewportWidth, int viewportHeight, int scroll) {
-        return drawSourceScrollable(graphics,font,text,mouseX,mouseY,viewportWidth,viewportHeight,scroll,false,false);
+        return drawSourceScrollable(graphics,font,text,mouseX,mouseY,viewportWidth,viewportHeight,scroll,false);
     }
     public static ScrolledTooltip drawSourceScrollable(GuiGraphicsExtractor graphics, Font font, String text,
-            int mouseX, int mouseY, int viewportWidth, int viewportHeight, int scroll, boolean gradient) {
-        return drawSourceScrollable(graphics,font,text,mouseX,mouseY,viewportWidth,viewportHeight,scroll,gradient,gradient);
-    }
-    public static ScrolledTooltip drawSourceScrollable(GuiGraphicsExtractor graphics, Font font, String text,
-            int mouseX, int mouseY, int viewportWidth, int viewportHeight, int scroll, boolean gradient, boolean inferIcons) {
-        return drawSourceScrollable(graphics,font,text,mouseX,mouseY,viewportWidth,viewportHeight,scroll,gradient,inferIcons,false);
-    }
-    private static ScrolledTooltip drawSourceScrollable(GuiGraphicsExtractor graphics, Font font, String text,
-            int mouseX, int mouseY, int viewportWidth, int viewportHeight, int scroll, boolean gradient, boolean inferIcons, boolean above) {
+            int mouseX, int mouseY, int viewportWidth, int viewportHeight, int scroll, boolean inferIcons) {
         String content = officerCodes(TooltipDelay.visible(text));
-        var lines = formattedLines(font, content, width(viewportWidth, 8) + 24, true, inferIcons);
-        return drawLinesScrollable(graphics, font, lines, mouseX, mouseY, viewportWidth, viewportHeight, scroll, gradient, above);
+        var lines = formattedLines(font, content, width(viewportWidth) + 24, true, inferIcons);
+        return drawLinesScrollable(graphics, font, lines, mouseX, mouseY, viewportWidth, viewportHeight, scroll);
     }
     public static ScrolledTooltip drawLinesScrollable(GuiGraphicsExtractor graphics, Font font, List<FormattedCharSequence> lines,
-            int mouseX, int mouseY, int viewportWidth, int viewportHeight, int scroll, boolean gradient, boolean above) {
-        int width = Math.min(Math.max(1, viewportWidth - 20), Math.max(1, lines.stream().mapToInt(font::width).max().orElse(1)));
+            int mouseX, int mouseY, int viewportWidth, int viewportHeight, int scroll) {
+        int width = Math.min(Math.max(1, viewportWidth - 2 * MARGIN), Math.max(1, lines.stream().mapToInt(font::width).max().orElse(1)));
         int lineHeight = font.lineHeight + 1;
-        int total = lines.size() * lineHeight;
-        int height = Math.min(total, Math.max(1, above ? mouseY - 9 : viewportHeight - 20));
+        int total = textHeight(lines.size(), font.lineHeight);
+        int height = Math.min(total, Math.max(1, viewportHeight - 2 * MARGIN));
         int maxScroll = Math.max(0, total - height);
         scroll = Math.clamp(scroll, 0, maxScroll);
-        int x = Math.clamp(mouseX + (above ? 4 : 11), 5, Math.max(5, viewportWidth - width - 5));
-        int y = Math.clamp(above ? mouseY - height - 4 : mouseY + 14, 5, Math.max(5, viewportHeight - height - 5));
-        int offset=scroll;
-        if(TooltipLayer.defer(graphics,()->drawLinesScrollable(graphics,font,lines,mouseX,mouseY,viewportWidth,viewportHeight,offset,gradient,above)))return new ScrolledTooltip(x,y,width,height,scroll,maxScroll);
+        var position = position(viewportWidth, viewportHeight, mouseX, mouseY, width, height);
+        int x = position.x(), y = position.y(), offset = scroll;
+        if(TooltipLayer.defer(graphics,()->drawLinesScrollable(graphics,font,lines,mouseX,mouseY,viewportWidth,viewportHeight,offset)))return new ScrolledTooltip(x,y,width,height,scroll,maxScroll);
         graphics.nextStratum();
-        if(gradient)graphics.fillGradient(x-4,y-4,x+width+4,y+height+4,0xFF754CB3,0xFFD147A5);else graphics.fill(x - 4, y - 4, x + width + 4, y + height + 4, 0xFF9A45AB);
-        graphics.fill(x - 3, y - 3, x + width + 3, y + height + 3, 0xF0100914);
+        frame(graphics, x, y, width, height);
         graphics.enableScissor(x, y, x + width, y + height);
         for (int i = Math.max(0, scroll / lineHeight); i < lines.size(); i++) {
             int top = y + i * lineHeight - scroll;
@@ -228,14 +234,14 @@ public final class Tooltips {
         while(last>first&&blank.test(lines.get(last-1)))last--;
         return TooltipText.collapseBlankLines(lines.subList(first,last),blank);
     }
-    public static void background(GuiGraphicsExtractor graphics,int x,int y,int width,int height) {
-        UiAssets.nineSlice(graphics,"production/tooltip",x,y,width,height,6,.5);
+    public static void frame(GuiGraphicsExtractor graphics,int x,int y,int width,int height) {
+        UiAssets.nineSlice(graphics,"production/tooltip",x-PADDING,y-PADDING,width+2*PADDING,height+2*PADDING,2*PADDING,.5);
     }
     public static void drawExact(GuiGraphicsExtractor graphics,Font font,String text,int x,int y) {
-        graphics.setTooltipForNextFrame(font,exactLines(font,TooltipDelay.visible(text),width(graphics.guiWidth(),14)+24),x,y);
+        graphics.setTooltipForNextFrame(font,exactLines(font,TooltipDelay.visible(text),width(graphics.guiWidth())+24),x,y);
     }
     public static int wideWidth(int viewportWidth) {
-        return Math.max(1, Math.min(MAX_WIDTH, viewportWidth - 24));
+        return Math.max(1, Math.min(MAX_WIDTH, viewportWidth - 10 - 2 * PADDING));
     }
     public static void drawWide(GuiGraphicsExtractor graphics,Font font,String text,int x,int y) {
         graphics.setTooltipForNextFrame(font,sourceLines(font,TooltipDelay.visible(text),wideWidth(graphics.guiWidth())+24),x,y);
@@ -303,6 +309,6 @@ public final class Tooltips {
         return best;
     }
     public static void draw(GuiGraphicsExtractor graphics, Font font, String text, int x, int y) {
-        graphics.setTooltipForNextFrame(font, lines(font, TooltipDelay.visible(text), width(graphics.guiWidth(),14)+24), x, y);
+        graphics.setTooltipForNextFrame(font, lines(font, TooltipDelay.visible(text), width(graphics.guiWidth())+24), x, y);
     }
 }

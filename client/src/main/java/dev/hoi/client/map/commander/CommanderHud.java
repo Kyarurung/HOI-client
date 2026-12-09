@@ -38,7 +38,7 @@ public final class CommanderHud {
     private static org.joml.Vector2ic tooltipPosition(int width,int height,int mouseX,int mouseY,int textWidth,int textHeight){
         var original=Tooltips.position(width,height,mouseX,mouseY,textWidth,textHeight);
         int x=original.x(),y=original.y();
-        tooltipBounds=new TooltipBounds(x-7,y-7,textWidth+14,textHeight+14);return new org.joml.Vector2i(x,y);
+        tooltipBounds=new TooltipBounds(x-Tooltips.PADDING,y-Tooltips.PADDING,textWidth+2*Tooltips.PADDING,textHeight+2*Tooltips.PADDING);return new org.joml.Vector2i(x,y);
     }
     public static record Box(int x,int y,int width,int height,Open request,int pageDelta,String tip,Runnable action,int horizontalInset,float pixelShift){
         Box(int x,int y,int width,int height,Open request,int pageDelta,String tip,Runnable action,int horizontalInset){this(x,y,width,height,request,pageDelta,tip,action,horizontalInset,0);}
@@ -301,7 +301,7 @@ public final class CommanderHud {
         if(dev.hoi.client.ui.tooltip.TooltipLayer.defer(g,()->drawTooltip(g,mx,my,tooltip)))return;
         var client=Minecraft.getInstance();
         var lines=Tooltips.tooltipLines(client.font,tooltip,g.guiWidth());int textWidth=lines.stream().mapToInt(client.font::width).max().orElse(0),lineHeight=client.font.lineHeight,textHeight=lines.size()*lineHeight;var position=tooltipPosition(g.guiWidth(),g.guiHeight(),mx,my,textWidth,textHeight);
-        g.nextStratum();Tooltips.background(g,position.x()-7,position.y()-7,textWidth+14,textHeight+14);var attachment=boxes.stream().filter(box->box.contains(mx,my)&&box.request()!=null&&box.request().mode()==Mode.AIR_ATTACH&&box.request().selection().contains("action/detach")).findFirst().orElse(null);var tooltipWings=attachment==null?List.<Member>of():view.wings().stream().filter(wing->attachment.request().selection().contains(wing.id())).toList();int plane=0;for(int n=0;n<lines.size();n++){g.text(client.font,lines.get(n),position.x(),position.y()+n*lineHeight,0xFFE0E0E0);if(plane<tooltipWings.size()){var plain=new StringBuilder();lines.get(n).accept((index,style,codepoint)->{plain.appendCodePoint(codepoint);return true;});if(plain.toString().startsWith("    "))UiAssets.drawContent(g,tooltipWings.get(plane++).icon(),position.x(),position.y()+n*lineHeight,14,lineHeight);}}renderedTooltip=tooltip;
+        g.nextStratum();Tooltips.frame(g,position.x(),position.y(),textWidth,textHeight);var attachment=boxes.stream().filter(box->box.contains(mx,my)&&box.request()!=null&&box.request().mode()==Mode.AIR_ATTACH&&box.request().selection().contains("action/detach")).findFirst().orElse(null);var tooltipWings=attachment==null?List.<Member>of():view.wings().stream().filter(wing->attachment.request().selection().contains(wing.id())).toList();int plane=0;for(int n=0;n<lines.size();n++){g.text(client.font,lines.get(n),position.x(),position.y()+n*lineHeight,0xFFE0E0E0);if(plane<tooltipWings.size()){var plain=new StringBuilder();lines.get(n).accept((index,style,codepoint)->{plain.appendCodePoint(codepoint);return true;});if(plain.toString().startsWith("    "))UiAssets.drawContent(g,tooltipWings.get(plane++).icon(),position.x(),position.y()+n*lineHeight,14,lineHeight);}}renderedTooltip=tooltip;
     }
     private static void airAttachments(GuiGraphicsExtractor g,UiUnits u,List<Box> boxes,Card card,List<Member> attached,int x,int y){
         int top=y-u.size(8)-u.size(18),origin=x+u.size(2.5),width=u.size(38);var selected=CommanderPanels.attachmentWings();int[] frames={0,2,3};int plus=selected.isEmpty()?-1:2;

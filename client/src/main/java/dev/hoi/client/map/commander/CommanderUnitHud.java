@@ -197,21 +197,22 @@ public final class CommanderUnitHud {
         if(hovered==null||hovered.navy()||hovered.air())return;
         if(dev.hoi.client.ui.tooltip.TooltipLayer.defer(g,()->tooltip(g,mx,my)))return;
         var c=hovered;var font=Minecraft.getInstance().font;
-        int w=Math.min(286,g.guiWidth()-12);
-        var title=font.split(Component.literal(c.countryName()+" · "+(c.unknown()?"?":c.name()+" "+c.count()+"개")),Math.max(1,(int)((w-12)/UiText.scale(font))));
+        int w=Math.min(274,dev.hoi.client.ui.tooltip.Tooltips.width(g.guiWidth()));
+        var title=font.split(Component.literal(c.countryName()+" · "+(c.unknown()?"?":c.name()+" "+c.count()+"개")),Math.max(1,(int)(w/UiText.scale(font))));
         int cellWidth=c.unknown()?80:44;
-        int titleCount=Math.min(3,title.size()),columns=Math.max(1,(w-12)/cellWidth);
-        int h=12+titleCount*12+40+((c.battalions().size()+columns-1)/columns)*16;
-        int x=Math.clamp(mx+12,6,Math.max(6,g.guiWidth()-w-6)),y=Math.clamp(my+12,6,Math.max(6,g.guiHeight()-h-6));
-        g.nextStratum();dev.hoi.client.ui.tooltip.Tooltips.background(g,x,y,w,h);
-        for(int i=0;i<titleCount;i++)UiText.text(g,font,title.get(i),x+6,y+6+i*12,0xFFFFFFFF);
-        int line=y+8+titleCount*12;
+        int titleCount=Math.min(3,title.size()),columns=Math.max(1,w/cellWidth);
+        int h=titleCount*12+42+((c.battalions().size()+columns-1)/columns)*16;
+        var position=dev.hoi.client.ui.tooltip.Tooltips.inside(g.guiWidth(),g.guiHeight(),mx+12,my+12,w,h);
+        int x=position.x(),y=position.y();
+        g.nextStratum();dev.hoi.client.ui.tooltip.Tooltips.frame(g,x,y,w,h);
+        for(int i=0;i<titleCount;i++)UiText.text(g,font,title.get(i),x,y+i*12,0xFFFFFFFF);
+        int line=y+2+titleCount*12;
         String[] labels={"평균 조직력","평균 내구도","보급 상황"};
         double[] ratios={c.organization(),c.strength(),c.supply()};
-        for(int i=0;i<labels.length;i++)UiText.text(g,font,Component.literal(labels[i]+": ").append(Component.literal(c.unknown()&&i==2?"0":percent(ratios[i])).withColor(dev.hoi.client.ui.tooltip.Tooltips.GOLD)),x+6,line+i*12,0xFFFFFFFF);
+        for(int i=0;i<labels.length;i++)UiText.text(g,font,Component.literal(labels[i]+": ").append(Component.literal(c.unknown()&&i==2?"0":percent(ratios[i])).withColor(dev.hoi.client.ui.tooltip.Tooltips.GOLD)),x,line+i*12,0xFFFFFFFF);
         int i=0;
         for(var entry:new TreeMap<>(c.battalions()).entrySet()) {
-            int bx=x+6+i%columns*cellWidth,by=line+40+i/columns*16;
+            int bx=x+i%columns*cellWidth,by=line+40+i/columns*16;
             UiAssets.drawTinted(g,"unit_hud/"+entry.getKey(),bx,by,16,12,tint(c.allegiance()));
             UiText.leftSingleLine(g,font,Component.literal(c.unknown()?entry.getValue()+"–"+c.battalionMaximums().get(entry.getKey()):Integer.toString(entry.getValue())),bx+18,by,cellWidth-18,12,0xFFFFFFFF);i++;
         }

@@ -227,7 +227,7 @@ public final class ScreenOfficerSourceTest {
                             context.waitTicks(6);
                             context.runOnClient(client->{
                                 var screen=(PoliticsChoice)client.gui.screen();var bounds=screen.tooltipBounds();
-                                if(bounds==null||bounds.x()-4<0||bounds.y()-4<0||bounds.x()+bounds.width()+4>screen.width||bounds.y()+bounds.height()+4>screen.height)
+                                if(bounds==null||bounds.x()-dev.hoi.client.ui.tooltip.Tooltips.PADDING<0||bounds.y()-dev.hoi.client.ui.tooltip.Tooltips.PADDING<0||bounds.x()+bounds.width()+dev.hoi.client.ui.tooltip.Tooltips.PADDING>screen.width||bounds.y()+bounds.height()+dev.hoi.client.ui.tooltip.Tooltips.PADDING>screen.height)
                                     throw new AssertionError("Selected and unavailable officer choices must retain visible source tooltips");
                             });
                             context.takeScreenshot("hoi-officer-spirit-group-"+group+"-candidate-tooltip-gui2");

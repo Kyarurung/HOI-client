@@ -416,8 +416,7 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
         UiText.centeredSingleLine(g, font, Tooltips.officerText(text.replace("§T", "§W")), x, y, width, height, color);
     }
     private boolean overTooltip(double x, double y) {
-        return tooltip != null && x >= tooltip.x() - 4 && x < tooltip.x() + tooltip.width() + 4
-                && y >= tooltip.y() - 4 && y < tooltip.y() + tooltip.height() + 4;
+        return tooltip != null && tooltip.contains(x, y);
     }
     private int maximumScroll(boolean catalog) { return Math.max(0, (catalog ? catalog().size() * 75 - 470 : answering() ? 6 + view.equipment().size() * 73 - 350 : draft.size() * 70 - 292)); }
     private int scrollLeft(boolean catalog) { return catalog ? catalogLeft + s(355) : x(answering() ? 566 : 507); }

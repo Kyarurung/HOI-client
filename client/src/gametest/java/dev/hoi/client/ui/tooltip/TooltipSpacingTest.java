@@ -84,7 +84,7 @@ public final class TooltipSpacingTest {
             context.runOnClient(client->{
                 if(screen.shortTip.width()!=client.font.width(Tooltips.officerText("§e연구§r")))throw new AssertionError("Short tooltip must match its text width");
                 var lines=Tooltips.sourceLines(client.font,"§f— ─ -§r\n§e조정치§r\n\n───\n공격: §a+5.00%§r\n방어: §c-12.50%§r\n————",184);
-                if(screen.longTip.width()!=lines.stream().mapToInt(client.font::width).max().orElseThrow()||screen.longTip.height()!=4*(client.font.lineHeight+1))throw new AssertionError("Tooltip width or separator height");
+                if(screen.longTip.width()!=lines.stream().mapToInt(client.font::width).max().orElseThrow()||screen.longTip.height()!=Tooltips.textHeight(4,client.font.lineHeight))throw new AssertionError("Tooltip width or separator height");
             });
             context.takeScreenshot("hoi-tooltip-width-separators-synthetic-"+size[0]+"-gui2");
         }

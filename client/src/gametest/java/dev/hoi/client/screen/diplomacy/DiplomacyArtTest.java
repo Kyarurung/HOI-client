@@ -66,9 +66,9 @@ final class DiplomacyArtTest {
             var portrait = context.computeOnClient(client -> {
                 var font = client.font;
                 int guiWidth = client.getWindow().getGuiScaledWidth(), guiHeight = client.getWindow().getGuiScaledHeight();
-                int textWidth = dev.hoi.client.ui.tooltip.Tooltips.width(guiWidth, 14), lineHeight = font.lineHeight + 1;
+                int textWidth = dev.hoi.client.ui.tooltip.Tooltips.width(guiWidth), lineHeight = font.lineHeight + 1;
                 var rows = DiplomacyArt.rows(font, DiplomacyArt.text(art, true), textWidth);
-                int total = rows.stream().mapToInt(row -> DiplomacyArt.height(row, lineHeight)).sum();
+                int total = DiplomacyArt.height(rows, lineHeight);
                 var position = dev.hoi.client.ui.tooltip.Tooltips.position(guiWidth, guiHeight, (int)(point[0] / 2), (int)(point[1] / 2), textWidth, Math.min(total, guiHeight - 20));
                 int[] box = null;
                 boolean previousBlank = false;

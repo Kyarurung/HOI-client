@@ -15,6 +15,6 @@ public abstract class GuiTooltip {
         var client = Minecraft.getInstance();
         var screen = client.gui.screen();
         boolean campaign = screen == null ? ClientCampaignHud.visible() : screen.getClass().getPackageName().startsWith("dev.hoi.client.");
-        return campaign ? Tooltips.width(client.getWindow().getGuiScaledWidth(), 14) : original;
+        return campaign ? Tooltips.width(client.getWindow().getGuiScaledWidth()) : original;
     }
 }

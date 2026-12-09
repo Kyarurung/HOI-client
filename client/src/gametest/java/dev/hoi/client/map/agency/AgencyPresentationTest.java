@@ -410,11 +410,11 @@ public final class AgencyPresentationTest {
                 var bounds = context.computeOnClient(client -> (dev.hoi.client.ui.tooltip.Tooltips.ScrolledTooltip)field("tooltip"));
                 if (bounds == null || bounds.width() <= 0 || bounds.height() <= 0) throw new AssertionError("Hovered agency tooltip must actually render");
                 int screenHeight = context.computeOnClient(client -> client.getWindow().getGuiScaledHeight());
-                if (bounds.y() - 4 < 0 || bounds.y() + bounds.height() + 4 > screenHeight) throw new AssertionError("Bottom HUD tooltip must follow the cursor inside the screen");
+                if (bounds.y() - dev.hoi.client.ui.tooltip.Tooltips.PADDING < 0 || bounds.y() + bounds.height() + dev.hoi.client.ui.tooltip.Tooltips.PADDING > screenHeight) throw new AssertionError("Bottom HUD tooltip must follow the cursor inside the screen");
                 var capture = context.takeScreenshot("hoi-agency-tooltip-" + (item.equals("operative") ? item : item.startsWith("dismiss:") ? "dismiss" : item.substring(item.lastIndexOf(':') + 1).toLowerCase(java.util.Locale.ROOT)) + "-" + width + "-gui2");
                 try {
                     var image = javax.imageio.ImageIO.read(capture.toFile());
-                    if ((image.getRGB((bounds.x() - 4) * 2, (bounds.y() - 4) * 2) & 0xFFFFFF) != 0x9A45AB) throw new AssertionError("Agency tooltip border must reach the actual framebuffer");
+                    if ((image.getRGB((bounds.x() - dev.hoi.client.ui.tooltip.Tooltips.PADDING) * 2 + 4, bounds.y() * 2) & 0xFFFFFF) != 0x7F4D9F) throw new AssertionError("Agency tooltip border must reach the actual framebuffer");
                 } catch (java.io.IOException failure) { throw new java.io.UncheckedIOException(failure); }
             }
             context.getInput().setCursorPos(width - 3, 3);

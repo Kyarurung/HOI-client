@@ -734,10 +734,10 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
             boolean party = hovered.icon().startsWith("politics/party/") || hovered.icon().startsWith("politics/ideology/");
             String title = party || hovered.value().isBlank() ? hovered.name() : hovered.value();
             var lines = new ArrayList<net.minecraft.util.FormattedCharSequence>();
-            lines.addAll(font.split(Component.literal(title).withColor(Tooltips.GOLD),Tooltips.width(width,14)));
-            if (party) lines.addAll(font.split(Component.literal(hovered.value()),Tooltips.width(width,14)));
+            lines.addAll(font.split(Component.literal(title).withColor(Tooltips.GOLD),Tooltips.width(width)));
+            if (party) lines.addAll(font.split(Component.literal(hovered.value()),Tooltips.width(width)));
             String detail = dev.hoi.client.ui.tooltip.TooltipDelay.visible(hovered.detail());
-            if (!detail.isBlank()) lines.addAll(spirits.contains(hovered) ? Tooltips.tooltipLines(font, detail, width) : Tooltips.lines(font, detail, Tooltips.width(width,14)+24));
+            if (!detail.isBlank()) lines.addAll(spirits.contains(hovered) ? Tooltips.tooltipLines(font, detail, width) : Tooltips.lines(font, detail, Tooltips.width(width)+24));
             lines=new ArrayList<>(Tooltips.collapseBlankLines(lines));
             int count = Math.max(1, (height - 48) / (font.lineHeight + 1));
             tooltipScroll = Math.clamp(tooltipScroll, 0, Math.max(0, lines.size() - count));

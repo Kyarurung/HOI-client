@@ -1246,7 +1246,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     private void sourceTip(String value, int x, int y, int w, int h, boolean window) {
         if (graphics == null || background || designerManufacturer || mouseX < x || mouseX >= x + w || mouseY < y || mouseY >= y + h) return;
         if (!window && (mouseY < tradeClipTop || mouseY >= tradeClipBottom || insideAutoImport(mouseX, mouseY))) return;
-        graphics.setTooltipForNextFrame(font, Tooltips.sourceLines(font, value, Tooltips.width(graphics.guiWidth(), 14) + 24), mouseX, mouseY);
+        graphics.setTooltipForNextFrame(font, Tooltips.sourceLines(font, value, Tooltips.width(graphics.guiWidth()) + 24), mouseX, mouseY);
     }
     private UiPanelButton sourceButton(String name, UiMenuStyle.Frame at, double sx, double sy, double sw, double sh, Runnable action, java.util.function.BiConsumer<GuiGraphicsExtractor, UiPanelButton> draw) {
         if (graphics != null) return null;
