@@ -284,8 +284,7 @@ public final class CommanderPanels {
         g.pose().pushMatrix();g.pose().translate(left,top);g.pose().scale(scale);g.text(font,text,0,0,UiMenuStyle.TEXT,true);g.pose().popMatrix();
     }
     private static void leaderAbility(GuiGraphicsExtractor g,UiUnits u,int value,float center,float top){
-        var font=Minecraft.getInstance().font;String text=Integer.toString(value);float pixel=(float)Minecraft.getInstance().getWindow().getGuiScale(),scale=u.scale()*9f/14f;
-        g.pose().pushMatrix();g.pose().translate(Math.round((center-font.width(text)*scale/2)*pixel)/pixel,Math.round(top*pixel)/pixel);g.pose().scale(scale);g.text(font,text,0,0,UiMenuStyle.TEXT,true);g.pose().popMatrix();
+        UiText.sourceNumber(g,Minecraft.getInstance().font,Integer.toString(value),center,top,u.scale()*.5f,UiMenuStyle.TEXT);
     }
     static int[] line(float center,int size){int doubled=Math.round(center*2),height=(doubled-size)%2==0?size:size+1;return new int[]{(doubled-height)/2,height};}
     private static void label(GuiGraphicsExtractor g,String text,int x,int y,int w,int h,int color){UiText.centeredSingleLine(g,Minecraft.getInstance().font,Tooltips.officerText(text),x,y,w,h,color);}

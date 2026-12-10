@@ -25,7 +25,7 @@ public final class CommanderBattleTest {
     private static final List<String> countries = new ArrayList<>();
     private CommanderBattleTest() {}
     public static void run(ClientGameTestContext game, MenuView menu) {
-        String land = read("kor-land-battle.json"), naval = read("kor-naval-battle.json"), result = read("kor-naval-result.json"), strike = read("kor-strike-result.json");
+        String land = read("kor-land-battle.json"), third = read("third-land-battle.json"), naval = read("kor-naval-battle.json"), result = read("kor-naval-result.json"), strike = read("kor-strike-result.json");
         for (int[] size : List.of(new int[]{2560, 1440}, new int[]{1280, 720})) {
             String suffix = "-" + size[0] + "x" + size[1] + "-gui2";
             game.getInput().resizeWindow(size[0], size[1]);
@@ -41,6 +41,7 @@ public final class CommanderBattleTest {
             away(game, size);
             markers(game, land, naval, result, suffix);
             land(game, land, size, suffix);
+            third(game, third, size, suffix);
             naval(game, naval, size, suffix);
             result(game, result, size, suffix);
             result(game, strike, size, "-strike" + suffix);
@@ -99,6 +100,8 @@ public final class CommanderBattleTest {
         game.runOnClient(client -> CommanderBattleMarkers.accept(shown[0]));
         game.waitTicks(3);
         var image = game.takeScreenshot("hoi-battle-markers" + suffix);
+        var bands = game.computeOnClient(client -> { double gui = client.getWindow().getGuiScale(); return CommanderBattleMarkers.placed().stream().filter(p -> p.marker().kind().mission()).flatMap(p -> { boolean air = p.marker().kind() == Kind.AIR_MISSION; double x = p.x() * gui, y = p.y() * gui, s = p.s() * gui; var count = new int[]{(int)Math.round(x + (air ? 10 : 8) * s), (int)Math.round(x + 38 * s), (int)Math.round(y + 39 * s), (int)Math.round(y + 44 * s), p.marker().value().startsWith("§R") ? 0 : 1}; return p.marker().mission() != null && p.marker().mission().efficiency() >= 0 ? java.util.stream.Stream.of(count, new int[]{(int)Math.round(x + 8 * s), (int)Math.round(x + 38 * s), (int)Math.round(y + 51 * s), (int)Math.round(y + 56 * s), 1}) : java.util.stream.Stream.of(count); }).toList(); });
+        try { var shot = javax.imageio.ImageIO.read(image.toFile()); for (var b : bands) { int inside = 0, outside = 0; for (int y = b[2]; y < b[3]; y++) for (int x = b[0] - 1; x <= b[1]; x++) { int p = shot.getRGB(x, y); if (Math.min(p >> 16 & 255, Math.min(p >> 8 & 255, p & 255)) < 235) continue; if (x < b[0] || x == b[1]) outside++; else inside++; } check(outside == 0 && (b[4] == 0 || inside > 4), "Mission numbers stay inside their own pill: " + java.util.Arrays.toString(b) + " inside " + inside + " outside " + outside); } } catch (IOException error) { throw new UncheckedIOException(error); }
         var escortPoint = game.computeOnClient(client -> {
             var placed = CommanderBattleMarkers.placed().stream().filter(p -> p.marker().id().equals("mission|sea|3")).findFirst().orElseThrow();
             check(placed.marker().mission().efficiency() == 66 && placed.marker().mission().alert() && placed.marker().mission().details().contains("호위 준비율 부족") && !placed.marker().tooltip().contains("호위 준비율 부족"), "The marker retains the server's measured escort readiness");
@@ -268,6 +271,26 @@ public final class CommanderBattleTest {
             check(Math.abs(landWindow().frame().x(0) - Math.max(0, left - 20)) < 1, "Dragging the title moves the window: " + left + " -> " + landWindow().frame().x(0));
             CommanderBattleHud.accept(new Snapshot(Kind.LAND, ended(json)));
             check(CommanderBattleHud.window(Kind.LAND).isEmpty(), "The end of the battle closes the window");
+        });
+    }
+    private static void third(ClientGameTestContext game, String json, int[] size, String suffix) {
+        game.runOnClient(client -> {
+            CommanderBattleHud.open(Kind.LAND, new Snapshot(Kind.LAND, json).land().id());
+            CommanderBattleHud.accept(reply(Kind.LAND, json));
+            var land = landWindow().land();
+            check(land.title().equals("전투") && land.attacker().air() == null && land.defender().air() == null, "An unrelated country sees the original battle title without an air box");
+        });
+        away(game, size);
+        game.takeScreenshot("hoi-land-battle-third" + suffix);
+        game.runOnClient(client -> {
+            press(client.gui.screen(), landWindow().frame().x(284), landWindow().frame().y(206));
+            check(CommanderBattleHud.tactics().isPresent(), "An unrelated country opens the tactics list");
+        });
+        away(game, size);
+        game.takeScreenshot("hoi-land-battle-third-tactics" + suffix);
+        game.runOnClient(client -> {
+            CommanderBattleHud.accept(new Snapshot(Kind.LAND, ended(json)));
+            check(CommanderBattleHud.window(Kind.LAND).isEmpty() && CommanderBattleHud.tactics().isEmpty(), "The end of the battle closes the unrelated country's window");
         });
     }
     private static void naval(ClientGameTestContext game, String json, int[] size, String suffix) {

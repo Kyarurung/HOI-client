@@ -28,7 +28,7 @@ public final class CommanderBattleMarkers {
     public record Placed(Marker marker, float x, float y, float w, float h, float s) { boolean contains(double px, double py) { return within(px, py, x, y, w, h) || marker.kind() == Kind.MISSION && marker.mission() != null && marker.mission().pride() && over(px, py, PRIDE, x - 5 * s, y - 5 * s, s * .8f); } }
     private static final String MAP = "commander/battle/map/", PRIDE = "commander/commands/nv_icon_pride/frame_0", ALERT = "unit_hud/no_orders";
     private static final double LIFT = 3.1, REACH = 8;
-    private static final int RESULT_STEP = 24, MISSION_STEP = 46;
+    private static final int RESULT_STEP = 24, MISSION_STEP = 43;
     private static final List<String> MISSIONS = List.of("patrol", "strike_force", "convoy_raid", "convoy_escort", "mines_planting", "mines_sweeping", "training", "naval_invasion_support");
     private static Markers markers;
     private static List<Placed> placed = List.of();
@@ -79,7 +79,7 @@ public final class CommanderBattleMarkers {
             if (at == null) continue;
             float x = at[0], y = at[1];
             if (marker.kind() == Kind.RESULT) x += (stacked.merge(point, 1, Integer::sum) - 1) * RESULT_STEP * scale;
-            if (marker.kind().mission()) x += (missions.merge(point, 1, Integer::sum) - 1) * (marker.kind() == Kind.AIR_MISSION ? 42 : MISSION_STEP) * scale;
+            if (marker.kind().mission()) x += (missions.merge(point, 1, Integer::sum) - 1) * MISSION_STEP * scale;
             if (x < left - 80 * scale || x > g.guiWidth() + 80 * scale || y < top - 40 * scale || y > g.guiHeight() + 40 * scale) continue;
             switch (marker.kind()) {
                 case LAND -> {
@@ -133,21 +133,18 @@ public final class CommanderBattleMarkers {
     private static Placed mission(GuiGraphicsExtractor g, Marker marker, float x, float y, float scale) {
         boolean air = marker.kind() == Kind.AIR_MISSION;
         int width = air ? 48 : 46;
-        float left = x - width * scale / 2, top = y - 25 * scale;
+        float pixel = (float)Minecraft.getInstance().getWindow().getGuiScale(), left = Math.round((x - width * scale / 2) * pixel) / pixel, top = Math.round((y - 25 * scale) * pixel) / pixel;
         if (air) {
             art(g, MAP + "air_mission/background", left, top, width * scale, 50 * scale, -1);
             art(g, "commander/commands/strategicair_mission_types/frame_" + marker.frame(), left, top + 6 * scale, 42 * scale, 29 * scale, -1);
         } else art(g, MAP + "mission/" + MISSIONS.get(Math.min(marker.frame(), MISSIONS.size() - 1)), left, top, width * scale, 50 * scale, -1);
         var font = Minecraft.getInstance().font;
-        var line = Language.getInstance().getVisualOrder(Tooltips.panelText(marker.value()));
-        float text = UiText.scale(font);
-        UiText.marquee(g, font, line, left + 7 * scale, UiText.centeredY(font, line, top + 40 * scale - 4.5f, 9, text), 32 * scale, text, 0xFFFFFFFF, true, 0);
+        UiText.sourceNumber(g, font, Language.getInstance().getVisualOrder(Tooltips.panelText(marker.value())), left + (air ? 24.5f : 23.5f) * scale, top + (air ? 35 : 34) * scale, scale, 0xFFFFFFFF);
         var status = marker.mission();
         if (status == null) return new Placed(marker, left, top, width * scale, 50 * scale, scale);
         if (status.efficiency() >= 0) {
             art(g, MAP + "mission/efficiency_bg", left + 4 * scale, top + 47 * scale, 38 * scale, 16 * scale, -1);
-            String efficiency = status.efficiency() + "%";
-            UiText.marquee(g, font, efficiency, left + 7 * scale, UiText.centeredY(font, efficiency, top + 53 * scale - 4.5f, 9, text), 34 * scale, text, 0xFFFFFFFF, true, 0);
+            UiText.sourceNumber(g, font, status.efficiency() + "%", left + 23.5f * scale, top + 47 * scale, scale, 0xFFFFFFFF);
         }
         if (status.pride()) missionArt(g, PRIDE, left - 5 * scale, top - 5 * scale, scale * .8f);
         if (status.alert()) missionArt(g, ALERT, left, top + 35 * scale, scale);
