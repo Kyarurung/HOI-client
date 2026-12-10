@@ -3,6 +3,7 @@ package dev.hoi.client.screen.diplomacy;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.tooltip.TooltipKeywordIcons;
 import dev.hoi.client.ui.tooltip.TooltipText;
+import dev.hoi.client.ui.tooltip.TooltipWrap;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.country.CountryView;
 import net.minecraft.client.gui.Font;
@@ -70,7 +71,7 @@ final class DiplomacyArt {
                 var image = rows.get(portrait);
                 rows.subList(portrait, rows.size()).clear();
                 rows.add(new Row(FormattedCharSequence.EMPTY, image.image(), image.imageX(), styled(line.replaceFirst("^((?:§(?:#[0-9a-fA-F]{6}|.))*)\\s+", "$1")).getVisualOrderText()));
-            } else for (var wrapped : font.split(styled(line), width)) rows.add(new Row(wrapped, "", 0, null));
+            } else for (var wrapped : TooltipWrap.split(font, styled(line), width)) rows.add(new Row(wrapped, "", 0, null));
         }
         return Tooltips.collapseBlankLines(rows, DiplomacyArt::blank);
     }
@@ -99,7 +100,7 @@ final class DiplomacyArt {
         }
         if (art == null || Util.getMillis() - enteredAt < 50) return;
         int width = Tooltips.width(g.guiWidth()), lineHeight = font.lineHeight + 1;
-        var rows = rows(font, text(art, Util.getMillis() - enteredAt >= 1000), width);
+        var rows = rows(font, Tooltips.sentences(text(art, Util.getMillis() - enteredAt >= 1000)), width);
         int total = height(rows, lineHeight), height = Math.min(total, g.guiHeight() - 20);
         scroll = Math.clamp(scroll, 0, total - height);
         var position = Tooltips.position(g.guiWidth(), g.guiHeight(), mx, my, width, height);

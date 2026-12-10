@@ -237,14 +237,15 @@ public final class DecisionText {
     }
     public Tooltips.ScrolledTooltip tooltip(GuiGraphicsExtractor graphics,Font font,String text,int mouseX,int mouseY,
             int viewportWidth,int viewportHeight,int scroll) {
+        String prose=Tooltips.sentences(text);
         int imageWidth=0;
-        for(var row:sourceRows(text)) {
+        for(var row:sourceRows(prose)) {
             var matcher=TOKENS.matcher(row.getString().strip());
             var image=matcher.matches()&&matcher.group(1)!=null?images.get(matcher.group(1)):null;
             if(image!=null)imageWidth=Math.max(imageWidth,Math.max(1,(int)Math.round(image.width()/2d)));
         }
         int limit=Math.min(Tooltips.width(viewportWidth),imageWidth>0?imageWidth:Integer.MAX_VALUE);
-        var blocks=blocks(font,text,limit);
+        var blocks=blocks(font,prose,limit);
         int width=imageWidth>0?limit:Math.min(limit,Math.max(1,blocks.stream().mapToInt(Block::width).max().orElse(1)));
         int total=blocks.stream().mapToInt(Block::height).sum()-(blocks.isEmpty()||blocks.getLast().image()!=null?0:1);
         int height=Math.min(total,Math.max(1,viewportHeight-2*Tooltips.MARGIN)),maxScroll=Math.max(0,total-height);
@@ -304,7 +305,7 @@ public final class DecisionText {
                 }
                 result.add(new Block(caption,image,imageWidth,imageHeight,captionOffset));
             } else {
-                var lines=font.split(TooltipKeywordIcons.decorateLines(row,false),width);
+                var lines=TooltipWrap.split(font,TooltipKeywordIcons.decorateLines(row,false),width);
                 if(lines.isEmpty())result.add(new Block(FormattedCharSequence.EMPTY,null,0,font.lineHeight+1,0));
                 else for(var line:lines)result.add(new Block(line,null,font.width(line),font.lineHeight+1,0));
             }

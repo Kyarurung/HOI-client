@@ -30,7 +30,7 @@ public final class TooltipWidthTest extends Screen {
             case "scroll" -> bounds = Tooltips.drawSourceScrollable(g, font, LONG.repeat(12), mx, my, width, height, 30);
             case "decision" -> bounds = decision.tooltip(g, font, LONG, mx, my, width, height, 0);
             case "politics" -> PoliticsTooltip.drawCountryDetail(g, font, new MenuView.Entry("", "", LONG, -1, ""), "KOR", mx, my, width, height, 0);
-            case "image" -> PoliticsTooltip.drawTextDetail(g, font, "[image:country/kor/flag]\n\n" + LONG, mx, my, width, height, 0);
+            case "image" -> PoliticsTooltip.drawTextDetail(g, font, "[image:country/kor/flag]\n\n" + LONG.substring(0, LONG.length() / 2), mx, my, width, height, 0);
             default -> super.extractRenderState(g, mx, my, delta);
         }
     }

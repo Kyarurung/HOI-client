@@ -50,9 +50,9 @@ public final class HudTooltip {
         var lines = new ArrayList<FormattedCharSequence>();
         cachedSource = source;
         if (source != null) {
-            for (String line : TooltipText.colorLines(UiCommandLabels.withoutShortcuts(source))) {
+            for (String line : TooltipText.colorLines(Tooltips.sentences(UiCommandLabels.withoutShortcuts(source)))) {
                 if (TooltipText.blank(line)) lines.add(FormattedCharSequence.EMPTY);
-                else lines.addAll(Tooltips.split(font,TooltipKeywordIcons.decorateLines(Tooltips.styled(Component.literal(line).withColor(0xFFFFFF), false), false), wrap));
+                else lines.addAll(TooltipWrap.split(font,TooltipKeywordIcons.decorateLines(Tooltips.styled(Component.literal(line).withColor(0xFFFFFF), false), false), wrap));
             }
             cachedFont = font; cachedHud = hud; cachedItem = item; cachedWidth = width;
             cachedBody = Tooltips.collapseBlankLines(lines); return cachedBody;

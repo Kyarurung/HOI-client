@@ -53,6 +53,29 @@ class TooltipsTest {
         assertEquals(M, oversized.x());
         assertEquals(M, oversized.y());
     }
+    @Test void sentencesStartOnTheirOwnLines() {
+        assertEquals("정치력은 국가 지도자의 통치 능력을 나타냅니다.\n정치력을 소모하여 법률을 바꾸고, 외교적 행동을 취할 수 있습니다.", Tooltips.sentences("정치력은 국가 지도자의 통치 능력을 나타냅니다. 정치력을 소모하여 법률을 바꾸고, 외교적 행동을 취할 수 있습니다."));
+        assertEquals("첫 문장.\n두 번째 문장!\n\n다음 구역: +1.25%.\n유지됩니다.", Tooltips.sentences("첫 문장. 두 번째 문장!\n\n다음 구역: +1.25%. 유지됩니다."));
+        assertEquals("정말입니까?\n그렇습니다.\n끝", Tooltips.sentences("정말입니까?   그렇습니다.\t끝"));
+        assertEquals("The fire services are stretched.\nWe must halt the fire.", Tooltips.sentences("The fire services are stretched. We must halt the fire."));
+        assertEquals("\"보존\" 혹은 \"파괴\".\n목록은 길었다.", Tooltips.sentences("\"보존\" 혹은 \"파괴\". 목록은 길었다."));
+    }
+    @Test void sentenceBreaksKeepColourCodesWithTheirSentence() {
+        assertEquals("§Y안정도§!가 오릅니다.§!\n§G다음§! 문장입니다.", Tooltips.sentences("§Y안정도§!가 오릅니다.§! §G다음§! 문장입니다."));
+        assertEquals("§#3659D9더불어민주당§r.\n§e끝§r", Tooltips.sentences("§#3659D9더불어민주당§r. §e끝§r"));
+        for (String text : java.util.List.of("§Y이름§! 다음", "§R주의§! 표시", "문장 끝. §!", "문장 끝.§! ", "§e집권 정당: §#3659D9더불어민주당§r")) assertEquals(text, Tooltips.sentences(text), text);
+    }
+    @Test void numbersInitialsAndEllipsesDoNotEndASentence() {
+        for (String text : java.util.List.of("1. 마음을 진정시키는 의식", "2020. 1. 14. 발표", "Ⅰ. 계획의 성격과 기본목표", "Mk. II 전차", "No. 5 공장", "리암 J. 콜린스", "워싱턴 D.C. 정부", "어쨌든... 우리는 모두 미국인이다", "잠깐… 다시", "안정도: +0.30%", "'프랑스의 NATO 탈퇴!' 사건 발생", "(최대 5회.) 그리고", "문장 끝.", "문장 끝. ", "첫 줄.\n둘째 줄.", "첫 줄. \n둘째 줄.", ". 앞이 빈 마침표")) assertEquals(text, Tooltips.sentences(text), text);
+    }
+    @Test void sentenceBreaksAreStableWhenAppliedTwice() {
+        for (String text : java.util.List.of("첫 문장. 두 번째 문장! 세 번째?", "§Y안정도§!가 오릅니다.§! §G다음§! 문장입니다.", "1. 항목입니다. 2. 다음 항목입니다.", "It's raining. . Without")) assertEquals(Tooltips.sentences(text), Tooltips.sentences(Tooltips.sentences(text)), text);
+        assertEquals("1. 항목입니다.\n2. 다음 항목입니다.", Tooltips.sentences("1. 항목입니다. 2. 다음 항목입니다."));
+    }
+    @Test void aParentheticalRemarkStaysWithItsSentence() {
+        for (String text : java.util.List.of("완료 시간: 1일. (1일 남음)", "§Y완료됨§!. （참고）", "조건을 충족했습니다. [선택 가능]")) assertEquals(text, Tooltips.sentences(text), text);
+        assertEquals("첫 문장입니다. (참고) 두 번째입니다.\n세 번째입니다.", Tooltips.sentences("첫 문장입니다. (참고) 두 번째입니다. 세 번째입니다."));
+    }
     @Test void scrolledTooltipHitAreaIsThePaddedFrame() {
         var tip = new Tooltips.ScrolledTooltip(50, 60, 100, 40, 0, 0);
         assertTrue(tip.contains(50 - P, 60 - P));

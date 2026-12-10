@@ -11,9 +11,8 @@ import net.minecraft.util.FormattedCharSequence;
 
 public final class Tooltips {
     public static final int GOLD = 0xFFBD00, GOOD = 0x009F03, BAD = 0xFF3232, MAX_WIDTH = 300, PADDING = 9, MARGIN = PADDING + 1;
-    private record LayoutKey(Font font,String text,int width,boolean icons,boolean inferIcons) {}
+    private record LayoutKey(Font font,String text,int width,boolean icons,boolean inferIcons,boolean wrapSentences) {}
     private static final java.util.LinkedHashMap<LayoutKey,List<FormattedCharSequence>> LAYOUTS = new java.util.LinkedHashMap<>(64,.75f,true);
-    private static final java.util.regex.Pattern SENTENCES = java.util.regex.Pattern.compile("([.!?。！？](?:§.)*)\\h+(?=\\S)");
     private Tooltips() {}
     public static boolean contains(net.minecraft.client.gui.components.AbstractWidget widget,double x,double y) {
         return widget.visible && x>=widget.getX() && y>=widget.getY()
@@ -46,7 +45,33 @@ public final class Tooltips {
         };
     }
     public static String sentences(String text) {
-        return SENTENCES.matcher(text).replaceAll("$1\n");
+        StringBuilder result=null;
+        int length=text.length(),copied=0,latin=0;
+        char last=0;
+        for(int i=0;i<length;i++) {
+            char mark=text.charAt(i);
+            if(mark=='§'){i+=text.startsWith("#",i+1)?7:1;continue;}
+            boolean stop=mark=='.'?last!=0&&last!='.'&&last!='…'&&!number(last)&&(latin==0||latin>=4):"!?。！？".indexOf(mark)>=0;
+            latin=mark<128&&Character.isLetter(mark)?latin+1:0;
+            last=mark=='\n'||mark=='\r'?0:mark;
+            if(!stop)continue;
+            int space=codes(text,i+1),next=space;
+            while(next<length&&(text.charAt(next)==' '||text.charAt(next)=='\t'||text.charAt(next)=='\u3000'))next++;
+            int visible=codes(text,next);
+            if(next==space||visible>=length||"\n\r([（［".indexOf(text.charAt(visible))>=0)continue;
+            if(result==null)result=new StringBuilder(length);
+            result.append(text,copied,space).append('\n');
+            copied=next;i=next-1;last=0;latin=0;
+        }
+        return result==null?text:result.append(text,copied,length).toString();
+    }
+    private static int codes(String text,int index) {
+        while(index<text.length()&&text.charAt(index)=='§')index+=text.startsWith("#",index+1)?8:2;
+        return Math.min(index,text.length());
+    }
+    private static boolean number(char value) {
+        int type=Character.getType(value);
+        return type==Character.DECIMAL_DIGIT_NUMBER||type==Character.LETTER_NUMBER||type==Character.OTHER_NUMBER;
     }
     public static Component sentences(Component text) {
         return styled(text,true);
@@ -75,11 +100,11 @@ public final class Tooltips {
     public static net.minecraft.client.gui.components.Tooltip create(Component text) {
         String plain = text.getString();
         if (TooltipDelay.delayed(plain)) return TooltipDelay.pair(create(Component.literal(TooltipDelay.summary(plain))), create(Component.literal(TooltipDelay.full(plain))));
-        return net.minecraft.client.gui.components.Tooltip.create(TooltipKeywordIcons.decorateLines(styled(format(sourceSpacing(text,true)),false)));
+        return net.minecraft.client.gui.components.Tooltip.create(TooltipKeywordIcons.decorateLines(styled(format(sourceSpacing(text,true)),true)));
     }
     public static net.minecraft.client.gui.components.Tooltip createExact(String text) {
         if (TooltipDelay.delayed(text)) return TooltipDelay.pair(createExact(TooltipDelay.summary(text)), createExact(TooltipDelay.full(text)));
-        return net.minecraft.client.gui.components.Tooltip.create(TooltipKeywordIcons.decorateLines(styled(sourceSpacing(Component.literal(text),true),false),false));
+        return net.minecraft.client.gui.components.Tooltip.create(TooltipKeywordIcons.decorateLines(styled(sourceSpacing(Component.literal(text),true),true),false));
     }
     public static net.minecraft.client.gui.components.Tooltip createOfficer(String text) {
         return createExact(officerCodes(text));
@@ -91,7 +116,7 @@ public final class Tooltips {
         return Math.max(1, Math.min(MAX_WIDTH, viewportWidth - 10) - 2 * PADDING);
     }
     public static List<FormattedCharSequence> tooltipLines(Font font, String text, int viewportWidth) {
-        return sourceLines(font, text, width(viewportWidth) + 24);
+        return formattedLines(font, officerCodes(text), width(viewportWidth) + 24, true, false, true);
     }
     public record ScrolledTooltip(int x, int y, int width, int height, int scroll, int maxScroll) {
         public boolean contains(double pointX, double pointY) {
@@ -109,7 +134,7 @@ public final class Tooltips {
     public static ScrolledTooltip drawSourceScrollable(GuiGraphicsExtractor graphics, Font font, String text,
             int mouseX, int mouseY, int viewportWidth, int viewportHeight, int scroll, boolean inferIcons) {
         String content = officerCodes(TooltipDelay.visible(text));
-        var lines = formattedLines(font, content, width(viewportWidth) + 24, true, inferIcons);
+        var lines = formattedLines(font, content, width(viewportWidth) + 24, true, inferIcons, true);
         return drawLinesScrollable(graphics, font, lines, mouseX, mouseY, viewportWidth, viewportHeight, scroll);
     }
     public static ScrolledTooltip drawLinesScrollable(GuiGraphicsExtractor graphics, Font font, List<FormattedCharSequence> lines,
@@ -220,6 +245,9 @@ public final class Tooltips {
     public static List<FormattedCharSequence> split(Font font,net.minecraft.network.chat.FormattedText text,int width) {
         return collapseBlankLines(font.split(TooltipKeywordIcons.decorateLines(sourceSpacing(text),false),width));
     }
+    public static List<FormattedCharSequence> wrap(Font font,net.minecraft.network.chat.FormattedText text,int width) {
+        return collapseBlankLines(TooltipWrap.split(font,TooltipKeywordIcons.decorateLines(sourceSpacing(text),false),width));
+    }
     public static boolean blank(FormattedCharSequence line) {
         var text=new StringBuilder();
         line.accept((index,style,code)->{text.appendCodePoint(code);return true;});
@@ -238,16 +266,16 @@ public final class Tooltips {
         UiAssets.nineSlice(graphics,"production/tooltip",x-PADDING,y-PADDING,width+2*PADDING,height+2*PADDING,2*PADDING,.5);
     }
     public static void drawExact(GuiGraphicsExtractor graphics,Font font,String text,int x,int y) {
-        graphics.setTooltipForNextFrame(font,exactLines(font,TooltipDelay.visible(text),width(graphics.guiWidth())+24),x,y);
+        graphics.setTooltipForNextFrame(font,formattedLines(font,TooltipDelay.visible(text),width(graphics.guiWidth())+24,true,false,true),x,y);
     }
     public static int wideWidth(int viewportWidth) {
         return Math.max(1, Math.min(MAX_WIDTH, viewportWidth - 10 - 2 * PADDING));
     }
     public static void drawWide(GuiGraphicsExtractor graphics,Font font,String text,int x,int y) {
-        graphics.setTooltipForNextFrame(font,sourceLines(font,TooltipDelay.visible(text),wideWidth(graphics.guiWidth())+24),x,y);
+        graphics.setTooltipForNextFrame(font,formattedLines(font,officerCodes(TooltipDelay.visible(text)),wideWidth(graphics.guiWidth())+24,true,false,true),x,y);
     }
     public static List<FormattedCharSequence> exactLines(Font font,String text,int viewportWidth) {
-        return formattedLines(font,text,viewportWidth,true,false);
+        return formattedLines(font,text,viewportWidth,true,false,false);
     }
     public static Component format(Component text) {
         var rows = new ArrayList<net.minecraft.network.chat.MutableComponent>();
@@ -278,20 +306,21 @@ public final class Tooltips {
         return formattedLines(font, TooltipText.format(text), viewportWidth, icons);
     }
     public static List<FormattedCharSequence> formattedLines(Font font, String text, int viewportWidth, boolean icons) {
-        return formattedLines(font,text,viewportWidth,icons,true);
+        return formattedLines(font,text,viewportWidth,icons,true,true);
     }
-    private static List<FormattedCharSequence> formattedLines(Font font,String text,int viewportWidth,boolean icons,boolean inferIcons) {
+    private static List<FormattedCharSequence> formattedLines(Font font,String text,int viewportWidth,boolean icons,boolean inferIcons,boolean wrapSentences) {
         text=UiCommandLabels.withoutShortcuts(text);
         int width = Math.max(80, Math.min(MAX_WIDTH, viewportWidth - 24));
-        var key = new LayoutKey(font,text,width,icons,inferIcons);
+        var key = new LayoutKey(font,text,width,icons,inferIcons,wrapSentences);
         var cached = LAYOUTS.get(key);
         if(cached!=null)return cached;
         var lines = new ArrayList<FormattedCharSequence>();
-        for (String line : TooltipText.colorLines(text)) {
+        for (String line : TooltipText.colorLines(wrapSentences?sentences(text):text)) {
             if (sourceBlank(line)) lines.add(Component.empty().getVisualOrderText());
             else {
                 var value = styled(Component.literal(line),false);
-                lines.addAll(balanced(font, icons ? TooltipKeywordIcons.decorateLines(value,inferIcons) : value, width));
+                var decorated = icons ? TooltipKeywordIcons.decorateLines(value,inferIcons) : value;
+                lines.addAll(wrapSentences ? TooltipWrap.split(font, decorated, width) : balanced(font, decorated, width));
             }
         }
         var result = collapseBlankLines(lines);

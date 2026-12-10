@@ -564,7 +564,7 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
         for (int i = 0; i < source.size(); i++) {
             var line = i < instructions ? Tooltips.format(source.get(i)) : source.get(i);
             if (line.getString().isBlank()) lines.add(net.minecraft.util.FormattedCharSequence.EMPTY);
-            else lines.addAll(Tooltips.split(font, Tooltips.sentences(ResearchText.decorateEffect(line)), Tooltips.width(width)));
+            else lines.addAll(Tooltips.wrap(font, Tooltips.sentences(ResearchText.decorateEffect(line)), Tooltips.width(width)));
         }
         return Tooltips.collapseBlankLines(lines);
     }
