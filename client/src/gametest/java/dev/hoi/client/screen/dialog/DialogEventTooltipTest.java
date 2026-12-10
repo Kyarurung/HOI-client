@@ -33,7 +33,7 @@ public final class DialogEventTooltipTest {
                     ClientCampaignHud.accept(HudPayloads.State.of("KOR", CountryHud.UNKNOWN));
                     CommanderHud.accept(new CommanderHudPayloads.View("KOR", c.level.dimension().identifier().toString(), CommanderHudPayloads.Mode.ARMY, List.of(), List.of(), false));
                 });
-                for (String name : List.of("event-korea-21", "event-korea-504", "event-china-98", "china-705", "china-182", "event-korea-356", "news-turkey-2")) {
+                for (String name : List.of("event-korea-21", "event-korea-504", "event-china-98", "china-705", "china-182", "event-korea-356", "news-turkey-2", "event-korea-782", "event-korea-106")) {
                     var view = new DialogPayloads.Show(Files.readString(directory.resolve(name + ".json")), true).view();
                     var sent = new ArrayList<DialogPayloads.Action>();
                     context.setScreen(() -> { var stack = new DialogStack(null, (v, id) -> sent.add(new DialogPayloads.Action(v.token(), v.revision(), id))); stack.add(view); return stack; });
