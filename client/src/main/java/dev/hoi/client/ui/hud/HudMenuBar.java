@@ -24,6 +24,7 @@ public final class HudMenuBar {
     private static java.util.Set<String> seenDecisions;
     private static Integer seenUnlocked;
     private static String pressedControl = "", hoveredControl = "";
+    static final String DEFCON = "hud/defcon";
     public static void register() {
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, width, height) ->
                 net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.afterMouseRelease(screen).register((current, event, consumed) -> {
@@ -178,7 +179,7 @@ public final class HudMenuBar {
         g.pose().translate(left, 0);
         g.pose().scale(k, k);
         UiAssets.draw(g, "hud/defcon/background", 0, 0, TENSION_WIDTH, TENSION_HEIGHT);
-        if (frame >= 0) UiAssets.draw(g, "hud/defcon/" + frame, 16, 25, 44, 34);
+        if (frame >= 0) UiAssets.draw(g, DEFCON + "/" + frame + suffix(DEFCON), 16, 25, 44, 34);
         g.pose().popMatrix();
         if (frame < 0) UiText.centered(g, font, "0", Math.round(left + 2 * s), Math.round(4.5f * s), Math.round(34 * s), Math.round(30 * s), UiMenuStyle.TEXT, false);
         UiText.centered(g, font, hud.worldTension() == null ? "0" : percent(hud.worldTension()), Math.round(left + s), Math.round(36.5f * s), Math.round(36.5f * s), Math.round(9 * s), UiMenuStyle.TEXT, false);
@@ -249,12 +250,17 @@ public final class HudMenuBar {
         var buttons = new ArrayList<Button>(MenuTab.ORDER.stream().map(tab -> new HudTabButton(tab, country, selected == tab, width, () -> select.accept(tab))).toList());
         float s = scale(width), left = tensionLeft(width);
         for (int part = 0; part < 2; part++) {
+            boolean defcon = part == 0;
             int buttonX = (int)Math.floor(left + (part == 0 ? 4 : 2) * s / 2), buttonY = (int)Math.floor((part == 0 ? 9 : 71) * s / 2);
             int buttonWidth = (int)Math.ceil(left + (part == 0 ? 72 : 71) * s / 2) - buttonX, buttonHeight = (int)Math.ceil((part == 0 ? 69 : 92) * s / 2) - buttonY;
             buttons.add(new Button(buttonX, buttonY, buttonWidth, Math.max(0, Math.min(buttonHeight, bottom - buttonY)), Component.literal(part == 0 ? "데프콘" : "세계 긴장도 %"),
                     b -> dev.hoi.client.HoiClient.openWorldTension(), message -> message.get()) {
                 @Override public void playDownSound(net.minecraft.client.sounds.SoundManager manager) { AudioUiSounds.play("ui.click"); }
-                @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {}
+                @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+                    if (defcon && active && visible && event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT && isMouseOver(event.x(), event.y())) press(DEFCON);
+                    return super.mouseClicked(event, doubleClick);
+                }
+                @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) { if (defcon) hover(DEFCON, isHovered() && active, null); }
             });
         }
         buttons.add(new HudMusicButton(width));

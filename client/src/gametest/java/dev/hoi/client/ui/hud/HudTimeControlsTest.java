@@ -38,7 +38,7 @@ public final class HudTimeControlsTest {
         var commands = new ArrayList<String>();
         var overviews = new ArrayList<CommanderOverviewPayloads.Request>();
         var sounds = new ArrayList<String>();
-        net.minecraft.client.sounds.SoundEventListener listener = (sound, event, range) -> sounds.add(sound.getIdentifier().getPath());
+        net.minecraft.client.sounds.SoundEventListener listener = (sound, event, range) -> { if (sound.getSource() != net.minecraft.sounds.SoundSource.MUSIC) sounds.add(sound.getIdentifier().getPath()); };
         game.runOnClient(c -> c.getSoundManager().addListener(listener));
         try {
             var army = view(directory, "army-two-theaters");
@@ -179,6 +179,8 @@ public final class HudTimeControlsTest {
             game.setScreen(() -> new ScreenMenu(menu)); game.waitTicks(3);
             checkTab(game, sounds, MenuTab.LOGISTICS, 2, "gui2");
             checkFlag(game, sounds);
+            game.setScreen(MapCursor::new); game.waitTicks(3);
+            checkDefcon(game, sounds);
             game.setScreen(() -> new ScreenMenu(menu)); game.waitTicks(3);
             game.runOnClient(c -> click(c.gui.screen(), branch(c.gui.screen(), Tab.ARMY)));
             game.waitTicks(3);
@@ -299,6 +301,25 @@ public final class HudTimeControlsTest {
         double up = mean(normal, left, top, right, bottom), lit = mean(over, left, top, right, bottom), down = mean(held, left, top, right, bottom), out = mean(dragged, left, top, right, bottom);
         check(lit > up + 1 && down < up - 8 && Math.abs(out - up) < 1, "The player flag follows the original maskedflag Over (+0.1) and Down (-0.1) states: " + up + "/" + lit + "/" + down + "/" + out);
         check(sounds.equals(List.of("ui.menu_over", "ui.menu_tab")), "The flag plays ui_menu_over on entry and click_close on press: " + sounds);
+    }
+    private static void checkDefcon(ClientGameTestContext game, List<String> sounds) {
+        int width = game.computeOnClient(c -> c.gui.screen().width);
+        float k = HudMenuBar.scale(width) / 2, left = HudMenuBar.tensionLeft(width);
+        int x0 = (int)Math.ceil((left + 16 * k) * 2), y0 = (int)Math.ceil(25 * k * 2), x1 = (int)Math.floor((left + 60 * k) * 2), y1 = (int)Math.floor(59 * k * 2);
+        double cx = (left + 18 * k) * 2, cy = 42 * k * 2;
+        noTooltips(game);
+        var normal = capture(game, "hoi-topbar-defcon-up");
+        sounds.clear();
+        game.getInput().setCursorPos(cx, cy); game.waitTicks(2);
+        var over = shot(game, "hoi-topbar-defcon-over");
+        check(sounds.isEmpty(), "The DEFCON button has no oversound, like threat_button in topbar.gui: " + sounds);
+        hold(game, cx, cy); game.waitTicks(3);
+        var held = shot(game, "hoi-topbar-defcon-pressed");
+        game.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT); game.waitTicks(2);
+        var released = shot(game, "hoi-topbar-defcon-released");
+        double up = mean(normal, x0, y0, x1, y1), lit = mean(over, x0, y0, x1, y1), down = mean(held, x0, y0, x1, y1), after = mean(released, x0, y0, x1, y1);
+        check(lit > up + 4 && down < up - 4 && Math.abs(after - lit) < 1, "The DEFCON icon follows the original buttonstate Over and Down (+/-5.5 on the mostly transparent DEFCON 4 frame): " + up + "/" + lit + "/" + down + "/" + after);
+        check(sounds.equals(List.of("ui.click")), "The DEFCON button plays click_default once: " + sounds);
     }
     private static double mean(BufferedImage image, int x0, int y0, int x1, int y1) {
         long sum = 0;
