@@ -20,10 +20,30 @@ public final class HudMenuBar {
     private static CountryHud cachedHud;
     private static List<HudIndicator> cachedIndicators = List.of();
     private HudMenuBar() {}
-    public static void clear() { cachedHud = null; cachedIndicators = List.of(); seenDecisions = null; seenUnlocked = null; pressedTab = null; HudTooltip.clear(); }
+    public static void clear() { cachedHud = null; cachedIndicators = List.of(); seenDecisions = null; seenUnlocked = null; pressedControl = ""; hoveredControl = ""; HudTooltip.clear(); }
     private static java.util.Set<String> seenDecisions;
     private static Integer seenUnlocked;
-    private static MenuTab pressedTab;
+    private static String pressedControl = "", hoveredControl = "";
+    public static void register() {
+        net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, width, height) ->
+                net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.afterMouseRelease(screen).register((current, event, consumed) -> {
+                    if (event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) pressedControl = "";
+                    return consumed;
+                }));
+    }
+    static void press(String control) { pressedControl = control; }
+    static void hover(String control, boolean hovered, String sound) {
+        if (hovered && !control.equals(hoveredControl)) {
+            hoveredControl = control;
+            if (sound != null) AudioUiSounds.play(sound);
+        } else if (!hovered && control.equals(hoveredControl)) hoveredControl = "";
+        if (!hovered && control.equals(pressedControl)) pressedControl = "";
+    }
+    static UiDiplomacyAssets.State state(String control) {
+        return !control.equals(hoveredControl) ? UiDiplomacyAssets.State.UP : control.equals(pressedControl) ? UiDiplomacyAssets.State.DOWN : UiDiplomacyAssets.State.OVER;
+    }
+    static String suffix(String control) { return suffix(state(control)); }
+    private static String suffix(UiDiplomacyAssets.State state) { return state == UiDiplomacyAssets.State.DOWN ? "_down" : state == UiDiplomacyAssets.State.OVER ? "_over" : ""; }
     private static final int[] TAB_X = {109, 164, 220, 275, 331, 387, 442, 497, 553};
     private static final int TAB_Y = 35, TAB_WIDTH = 55, TAB_HEIGHT = 41, FLAG_X = 1, FLAG_Y = 6, FLAG_WIDTH = 98, FLAG_HEIGHT = 67;
     private static final int TENSION_WIDTH = 73, TENSION_HEIGHT = 93;
@@ -101,6 +121,7 @@ public final class HudMenuBar {
     }
     public static void drawBackground(GuiGraphicsExtractor g, int width, CountryHud hud, int offset) {
         if (dev.hoi.client.screen.dialog.DialogCoordinator.renderingContent()) return;
+        if (Minecraft.getInstance().gui.screen() == null) { pressedControl = ""; hoveredControl = ""; }
         hud = snapshot(hud);
         topbar(g, width);
         var items = indicators(hud);
@@ -147,7 +168,7 @@ public final class HudMenuBar {
     }
     public static void drawPassive(GuiGraphicsExtractor g, int width, CountryHud hud, String country) {
         draw(g, width, hud, -1, -1, 0);
-        for (var tab : MenuTab.ORDER) drawTab(g, tab, country, false, false, false, width, snapshot(hud));
+        for (var tab : MenuTab.ORDER) drawTab(g, tab, country, false, UiDiplomacyAssets.State.UP, width, snapshot(hud));
     }
     private static void drawTension(GuiGraphicsExtractor g, int width, CountryHud hud) {
         float s = scale(width), k = s / 2, left = tensionLeft(width);
@@ -259,8 +280,8 @@ public final class HudMenuBar {
         }
         @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
             boolean hovered = Tooltips.contains(this, mx, my);
-            boolean pressed = hovered && pressedTab == tab && Minecraft.getInstance().mouseHandler.isLeftPressed();
-            drawTab(g, tab, country, selected, hovered, pressed, screenWidth, snapshot(null));
+            hover("menu/" + tab.id(), hovered && active, "ui.menu_over");
+            drawTab(g, tab, country, selected, state("menu/" + tab.id()), screenWidth, snapshot(null));
             if (tab == MenuTab.POLITICS && hovered) {
                 String name = CountryDisplays.name(country, "");
                 if (!name.isBlank()) Tooltips.drawExact(g, Minecraft.getInstance().font, flagTooltip(name), mx, my);
@@ -272,7 +293,7 @@ public final class HudMenuBar {
             if (!active || !visible || !isMouseOver(event.x(), event.y())) return super.mouseClicked(event, doubleClick);
             if (tab == MenuTab.POLITICS && right) { toggleOwnDiplomacy(country); return true; }
             if (tab == MenuTab.DECISIONS && right) { muteDecisions(snapshot(null), country); return true; }
-            if (event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) pressedTab = tab;
+            if (event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) press("menu/" + tab.id());
             return super.mouseClicked(event, doubleClick);
         }
     }
@@ -294,9 +315,9 @@ public final class HudMenuBar {
     }
     public static void drawFlag(GuiGraphicsExtractor g, String country, int x, int y, int w, int h) {
         UiMenuStyle.metal(g, x, y, w, h);
-        flag(g, country, x, y, w, h);
+        flag(g, country, x, y, w, h, UiDiplomacyAssets.State.UP);
     }
-    private static void flag(GuiGraphicsExtractor g, String country, int x, int y, int w, int h) {
+    private static void flag(GuiGraphicsExtractor g, String country, int x, int y, int w, int h, UiDiplomacyAssets.State state) {
         String texture = flagTexture(country);
         if (texture.isEmpty()) g.fill(x + 2, y + 2, x + w - 2, y + h - 2, 0xFF4B5257);
         else {
@@ -305,22 +326,22 @@ public final class HudMenuBar {
             g.pose().pushMatrix();
             g.pose().translate(x + (w - frameW) / 2, y + (h - frameH) / 2);
             g.pose().scale(frameW / 98f, frameH / 67f);
-            UiAssets.cover(g, texture, 8, 9, 82, 50);
+            UiAssets.cover(g, texture, 8, 9, 82, 50, UiDiplomacyAssets.Effect.MASKED_FLAG, state);
             g.pose().popMatrix();
         }
         UiAssets.draw(g, "menu/flag_overlay", x, y, w, h);
     }
-    private static void drawTab(GuiGraphicsExtractor g, MenuTab tab, String country, boolean selected, boolean hovered, boolean pressed, int width, CountryHud hud) {
+    private static void drawTab(GuiGraphicsExtractor g, MenuTab tab, String country, boolean selected, UiDiplomacyAssets.State state, int width, CountryHud hud) {
         if (dev.hoi.client.screen.dialog.DialogCoordinator.renderingContent()) return;
         float s = scale(width), k = s / 2;
         boolean drawn = true;
         g.pose().pushMatrix();
         g.pose().scale(k, k);
-        if (tab == MenuTab.POLITICS) flag(g, country, FLAG_X, FLAG_Y, FLAG_WIDTH, FLAG_HEIGHT);
+        if (tab == MenuTab.POLITICS) flag(g, country, FLAG_X, FLAG_Y, FLAG_WIDTH, FLAG_HEIGHT, state);
         else {
             int x = TAB_X[tab.ordinal() - 1];
             if (!selected && added(tab, hud, country)) glow(g, tab == MenuTab.DECISIONS ? "decisions" : "production", x - 1, TAB_Y - (tab == MenuTab.DECISIONS ? 3 : 4));
-            drawn = UiAssets.draw(g, "menu/" + tab.id() + (selected ? "_selected" : "") + (pressed ? "_down" : hovered ? "_over" : ""), x, TAB_Y, TAB_WIDTH, TAB_HEIGHT);
+            drawn = UiAssets.draw(g, "menu/" + tab.id() + (selected ? "_selected" : "") + suffix(state), x, TAB_Y, TAB_WIDTH, TAB_HEIGHT);
         }
         g.pose().popMatrix();
         var font = Minecraft.getInstance().font;

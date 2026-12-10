@@ -20,10 +20,10 @@ import java.io.IOException;
 public final class UiAssets {
     private static final Map<Identifier, int[]> DIMENSIONS = new HashMap<>();
     private static final Map<Identifier, int[]> CONTENT_BOUNDS = new HashMap<>();
-    private static final Map<Identifier, Identifier> GRAYSCALE = new HashMap<>();
+    private static final java.util.Set<Identifier> SHADED = new java.util.HashSet<>();
     private static com.google.gson.JsonObject eventImageSizes;
     private UiAssets() {}
-    public static void clear() { GRAYSCALE.values().forEach(id -> Minecraft.getInstance().getTextureManager().release(id)); GRAYSCALE.clear(); dev.hoi.client.ui.country.CountryFlags.clear(); eventImageSizes = null; UiStoryAssets.clear(); UiCommandLabels.clear(); DIMENSIONS.clear(); CONTENT_BOUNDS.clear(); ResearchDetails.clear(); TooltipKeywordIcons.clear(); HudMenuBar.clear(); IndustryEquipmentDesigns.clear(); Tooltips.clear(); dev.hoi.client.screen.decision.DecisionScreen.resourcesReloaded(); dev.hoi.client.screen.focus.FocusScreen.resourcesReloaded(); UiDiplomacyAssets.resourcesReloaded(); }
+    public static void clear() { SHADED.forEach(id -> Minecraft.getInstance().getTextureManager().release(id)); SHADED.clear(); dev.hoi.client.ui.country.CountryFlags.clear(); eventImageSizes = null; UiStoryAssets.clear(); UiCommandLabels.clear(); DIMENSIONS.clear(); CONTENT_BOUNDS.clear(); ResearchDetails.clear(); TooltipKeywordIcons.clear(); HudMenuBar.clear(); IndustryEquipmentDesigns.clear(); Tooltips.clear(); dev.hoi.client.screen.decision.DecisionScreen.resourcesReloaded(); dev.hoi.client.screen.focus.FocusScreen.resourcesReloaded(); UiDiplomacyAssets.resourcesReloaded(); }
     public static int[] eventImageSize(String path) {
         if (eventImageSizes == null) {
             eventImageSizes = new com.google.gson.JsonObject();
@@ -42,15 +42,15 @@ public final class UiAssets {
         return value != null && value.size() == 2 ? new int[]{value.get(0).getAsInt(), value.get(1).getAsInt()} : new int[]{-491, -297};
     }
     public static boolean cover(GuiGraphicsExtractor g, String path, int x, int y, int w, int h) {
-        return cover(g, path, x, y, w, h, false);
+        return cover(g, path, x, y, w, h, UiDiplomacyAssets.Effect.NONE, UiDiplomacyAssets.State.UP);
     }
-    private static boolean cover(GuiGraphicsExtractor g, String path, int x, int y, int w, int h, boolean grayscale) {
+    public static boolean cover(GuiGraphicsExtractor g, String path, int x, int y, int w, int h, UiDiplomacyAssets.Effect effect, UiDiplomacyAssets.State state) {
         path = CountryDisplays.texture(path);
         var id = Identifier.tryParse("hoi:textures/gui/" + path + ".png");
         if (id == null || w <= 0 || h <= 0) return false;
         int[] size = DIMENSIONS.computeIfAbsent(id, UiAssets::dimensions);
         if (size[0] <= 0 || size[1] <= 0) return false;
-        if (grayscale && (id = GRAYSCALE.computeIfAbsent(id, UiAssets::grayscale)) == null) return false;
+        if (effect != UiDiplomacyAssets.Effect.NONE && state != UiDiplomacyAssets.State.UP && (id = shaded(id, effect, state)) == null) return false;
         double scale = Math.max((double)w / size[0], (double)h / size[1]);
         float u = (float)(w / (size[0] * scale)), v = (float)(h / (size[1] * scale));
         g.blit(id, x, y, x + w, y + h, (1 - u) / 2, (1 + u) / 2, (1 - v) / 2, (1 + v) / 2);
@@ -118,20 +118,22 @@ public final class UiAssets {
             draw(g, "politics/vacant", 0, 0, 62, 67, 0, 0, 0xFFFFFFFF, grayscale);
             g.pose().translate(30, 33);
             g.pose().rotate(-.07f);
-            cover(g, path, -16, -23, 32, 46, grayscale);
+            cover(g, path, -16, -23, 32, 46, grayscale ? UiDiplomacyAssets.Effect.BUTTON_STATE : UiDiplomacyAssets.Effect.NONE, grayscale ? UiDiplomacyAssets.State.DISABLED : UiDiplomacyAssets.State.UP);
             g.pose().popMatrix();
             return true;
         }
         int sourceW = size[0] - trimLeft - trimRight;
         if (sourceW <= 0) return false;
-        if (grayscale && (id = GRAYSCALE.computeIfAbsent(id, UiAssets::grayscale)) == null) return false;
+        if (grayscale && (id = shaded(id, UiDiplomacyAssets.Effect.BUTTON_STATE, UiDiplomacyAssets.State.DISABLED)) == null) return false;
         double scale = Math.min((double) w / sourceW, (double) h / size[1]);
         int fitW = Math.max(1, (int)Math.round(sourceW * scale)), fitH = Math.max(1, (int)Math.round(size[1] * scale));
         int left = x + (w - fitW) / 2, top = y + (h - fitH) / 2;
         g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,id,left,top,trimLeft,0,fitW,fitH,sourceW,size[1],size[0],size[1],tint);
         return true;
     }
-    private static Identifier grayscale(Identifier source) {
+    private static Identifier shaded(Identifier source, UiDiplomacyAssets.Effect effect, UiDiplomacyAssets.State state) {
+        var id = Identifier.fromNamespaceAndPath("hoi", (state == UiDiplomacyAssets.State.DISABLED ? "grayscale" : effect.name().toLowerCase(Locale.ROOT) + "_" + state.name().toLowerCase(Locale.ROOT)) + "/" + source.getPath());
+        if (SHADED.contains(id)) return id;
         var resource = Minecraft.getInstance().getResourceManager().getResource(source);
         if (resource.isEmpty()) return null;
         try (var input = resource.get().open()) {
@@ -139,20 +141,20 @@ public final class UiAssets {
             net.minecraft.client.renderer.texture.DynamicTexture texture;
             try {
                 for (int y = 0; y < image.getHeight(); y++) for (int x = 0; x < image.getWidth(); x++) {
-                    image.setPixel(x, y, UiDiplomacyAssets.shade(image.getPixel(x, y), UiDiplomacyAssets.Effect.BUTTON_STATE, UiDiplomacyAssets.State.DISABLED, 0));
+                    image.setPixel(x, y, UiDiplomacyAssets.shade(image.getPixel(x, y), effect, state, 0));
                 }
-                texture = new net.minecraft.client.renderer.texture.DynamicTexture(() -> "HOI grayscale " + source, image);
+                texture = new net.minecraft.client.renderer.texture.DynamicTexture(() -> "HOI " + id.getPath(), image);
             } catch (RuntimeException | Error failure) {
                 image.close();
                 throw failure;
             }
-            var id = Identifier.fromNamespaceAndPath("hoi", "grayscale/" + source.getPath());
             try {
                 Minecraft.getInstance().getTextureManager().register(id, texture);
             } catch (RuntimeException | Error failure) {
                 texture.close();
                 throw failure;
             }
+            SHADED.add(id);
             return id;
         } catch (IOException ignored) {
             return null;

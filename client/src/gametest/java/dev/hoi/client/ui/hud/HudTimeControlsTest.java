@@ -12,6 +12,7 @@ import dev.hoi.protocol.commander.CommanderHudPayloads;
 import dev.hoi.protocol.commander.CommanderOverviewPayloads;
 import dev.hoi.protocol.commander.CommanderOverviewPayloads.Tab;
 import dev.hoi.protocol.hud.HudPayloads;
+import dev.hoi.protocol.menu.MenuTab;
 import dev.hoi.protocol.menu.MenuView;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -36,6 +37,9 @@ public final class HudTimeControlsTest {
         var previous = game.computeOnClient(c -> ClientCampaignHud.visible() ? HudPayloads.State.of(ClientCampaignHud.country(), ClientCampaignHud.hud()) : HudPayloads.State.HIDDEN);
         var commands = new ArrayList<String>();
         var overviews = new ArrayList<CommanderOverviewPayloads.Request>();
+        var sounds = new ArrayList<String>();
+        net.minecraft.client.sounds.SoundEventListener listener = (sound, event, range) -> sounds.add(sound.getIdentifier().getPath());
+        game.runOnClient(c -> c.getSoundManager().addListener(listener));
         try {
             var army = view(directory, "army-two-theaters");
             game.getInput().resizeWindow(2560, 1440);
@@ -70,6 +74,15 @@ public final class HudTimeControlsTest {
             var viewer = capture(game, "hoi-topbar-time-viewer");
             checkSteps(viewer, 2, false);
             checkDate(viewer);
+            noTooltips(game);
+            sounds.clear();
+            game.getInput().setCursorPos(px(254 + 13.5), py(23.5)); game.waitTicks(2);
+            game.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT); game.waitTicks(2);
+            var viewerHeld = shot(game, "hoi-topbar-speed-up-viewer-held");
+            game.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT); game.waitTicks(1);
+            check(sounds.isEmpty() && commands.isEmpty() && Math.abs(mean(viewerHeld, 1280, 2, 254, 10, 27, 27) - mean(viewer, 1280, 2, 254, 10, 27, 27)) < 1,
+                    "A disabled speed button neither highlights, presses nor plays a sound: " + sounds + " " + mean(viewerHeld, 1280, 2, 254, 10, 27, 27) + "/" + mean(viewer, 1280, 2, 254, 10, 27, 27));
+            game.setScreen(MapCursor::new); game.waitTicks(2);
             game.runOnClient(c -> ClientCampaignHud.accept(new HudPayloads.Clock(DATE, "X3", true)));
             game.waitTicks(2);
             var operator = capture(game, "hoi-topbar-time-operator");
@@ -103,16 +116,59 @@ public final class HudTimeControlsTest {
             check(commands.equals(List.of("속도 9")), "Paused speed changes wait for the resume click like the original: " + commands);
             hover(game, 254 + 13.5, 23.5, "hoi-topbar-speed-up-tooltip");
             hover(game, 124 + 19, 65, "hoi-topbar-army-tooltip");
-            game.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT); game.waitTicks(2);
-            var held = ImageIO.read(game.takeScreenshot("hoi-topbar-army-pressed-gui2").toFile());
+            noTooltips(game);
+            var up = capture(game, "hoi-topbar-army-up");
+            sounds.clear();
+            game.getInput().setCursorPos(px(124 + 19), py(65)); game.waitTicks(2);
+            var over = shot(game, "hoi-topbar-army-over");
+            check(sounds.equals(List.of("ui.menu_over")), "Entering the army button plays the original oversound once: " + sounds);
+            hold(game, px(124 + 19), py(65)); game.waitTicks(2);
+            var held = shot(game, "hoi-topbar-army-pressed");
+            game.runOnClient(c -> check(CommanderHud.overviewShown(Tab.ARMY) && opened(overviews, Tab.ARMY), "The army button opens the army overview on press, as hoi4.exe clicks on mouse down: " + overviews));
             game.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT); game.waitTicks(2);
-            var released = ImageIO.read(game.takeScreenshot("hoi-topbar-army-released-gui2").toFile());
-            check(green(held, 124, 46, 38, 38) > 40 && green(released, 124, 46, 38, 38) < 10, "The army button is green only while it is pressed: " + green(held, 124, 46, 38, 38) + "/" + green(released, 124, 46, 38, 38));
-            game.waitTicks(1);
-            game.runOnClient(c -> check(CommanderHud.overviewShown(Tab.ARMY) && opened(overviews, Tab.ARMY), "The army button opens the army overview and requests it: " + overviews));
-            game.runOnClient(c -> click(c.gui.screen(), branch(c.gui.screen(), Tab.ARMY)));
-            game.waitTicks(2);
+            var released = shot(game, "hoi-topbar-army-released");
+            double normal = mean(up, 1280, 2, 124, 46, 38, 38), lit = mean(over, 1280, 2, 124, 46, 38, 38), down = mean(held, 1280, 2, 124, 46, 38, 38), after = mean(released, 1280, 2, 124, 46, 38, 38);
+            check(lit > normal + 6 && down < normal - 6 && Math.abs(after - lit) < 1, "The army button keeps its first frame with the original Over and Down effects: " + normal + "/" + lit + "/" + down + "/" + after);
+            check(green(held, 124, 46, 38, 38) < 10 && green(released, 124, 46, 38, 38) < 10, "The colored second frame never appears, as in hoi4.exe");
+            check(sounds.equals(List.of("ui.menu_over", "ui.close", "ui.window_open")), "Pressing the army button plays click_close once and the opened overview its menu_open_window: " + sounds);
+            sounds.clear();
+            int requests = overviews.size();
+            game.getInput().holdMouse(InputConstants.MOUSE_BUTTON_RIGHT); game.waitTicks(2);
+            var right = shot(game, "hoi-topbar-army-right-held");
+            game.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_RIGHT); game.waitTicks(2);
+            check(overviews.size() == requests && sounds.isEmpty() && Math.abs(mean(right, 1280, 2, 124, 46, 38, 38) - lit) < 1, "A right click neither presses nor toggles the overview button: " + sounds + " " + overviews.size());
+            game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT); game.waitTicks(2);
             game.runOnClient(c -> check(!CommanderHud.overviewShown(Tab.ARMY) && overviews.getLast().action() == CommanderOverviewPayloads.Action.CLOSE, "A second army click closes the army overview: " + overviews));
+            check(sounds.equals(List.of("ui.close")), "Closing the overview plays click_close once: " + sounds);
+            game.setScreen(MapCursor::new); game.waitTicks(2);
+            noTooltips(game);
+            game.getInput().setCursorPos(px(124 + 19), py(65)); game.waitTicks(2);
+            sounds.clear();
+            hold(game, px(124 + 19), py(65)); game.waitTicks(2);
+            game.getInput().setCursorPos(1280, 900); game.waitTicks(2);
+            var dragged = shot(game, "hoi-topbar-army-dragged-out");
+            game.getInput().setCursorPos(px(124 + 19), py(65)); game.waitTicks(2);
+            var back = shot(game, "hoi-topbar-army-dragged-back");
+            game.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT); game.waitTicks(2);
+            check(Math.abs(mean(dragged, 1280, 2, 124, 46, 38, 38) - normal) < 1 && Math.abs(mean(back, 1280, 2, 124, 46, 38, 38) - lit) < 1,
+                    "Dragging out of a pressed button shows the normal frame and re-entering shows Over, as hoi4.exe OnMouseLeave/OnMouseEnter: " + mean(dragged, 1280, 2, 124, 46, 38, 38) + "/" + mean(back, 1280, 2, 124, 46, 38, 38));
+            check(sounds.equals(List.of("ui.close", "ui.window_open", "ui.menu_over")), "The press, the opened overview and the re-entry play their own sounds: " + sounds);
+            game.runOnClient(c -> check(CommanderHud.overviewShown(Tab.ARMY), "A press dragged out still opens the overview, as hoi4.exe clicks on mouse down: " + overviews));
+            game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT); game.waitTicks(2);
+            game.runOnClient(c -> check(!CommanderHud.overviewShown(Tab.ARMY), "The next army click closes the overview again"));
+            game.setScreen(MapCursor::new); game.waitTicks(2);
+            game.runOnClient(c -> ClientCampaignHud.accept(new HudPayloads.Clock(DATE, "X4", true)));
+            noTooltips(game);
+            var pauseUp = capture(game, "hoi-topbar-pause-up");
+            game.getInput().setCursorPos(px(180), py(22.5)); game.waitTicks(2);
+            var pauseOver = shot(game, "hoi-topbar-pause-over");
+            sounds.clear(); commands.clear();
+            for (int i = 0; i < 4; i++) { game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT); game.waitTicks(1); }
+            game.waitTicks(2);
+            var repeated = shot(game, "hoi-topbar-pause-repeated");
+            double pauseNormal = mean(pauseUp, 1280, 2, 106, 9, 148, 27), pauseLit = mean(pauseOver, 1280, 2, 106, 9, 148, 27);
+            check(pauseLit > pauseNormal + 6 && Math.abs(mean(repeated, 1280, 2, 106, 9, 148, 27) - pauseLit) < 1 && commands.equals(List.of("속도 0", "속도 0", "속도 0", "속도 0"))
+                    && sounds.equals(List.of("ui.pause", "ui.pause", "ui.pause", "ui.pause")), "Repeated pause clicks send and sound once per click and end on Over: " + pauseNormal + "/" + pauseLit + "/" + mean(repeated, 1280, 2, 106, 9, 148, 27) + " " + commands + " " + sounds);
             game.setScreen(MapCursor::new); game.waitTicks(2);
             game.runOnClient(c -> click(c.gui.screen(), branch(c.gui.screen(), Tab.NAVY)));
             game.waitTicks(2);
@@ -120,6 +176,9 @@ public final class HudTimeControlsTest {
             game.runOnClient(c -> click(c.gui.screen(), branch(c.gui.screen(), Tab.AIR)));
             game.waitTicks(2);
             game.runOnClient(c -> check(CommanderHud.overviewShown(Tab.AIR) && opened(overviews, Tab.AIR), "The air button switches to the air overview"));
+            game.setScreen(() -> new ScreenMenu(menu)); game.waitTicks(3);
+            checkTab(game, sounds, MenuTab.LOGISTICS, 2, "gui2");
+            checkFlag(game, sounds);
             game.setScreen(() -> new ScreenMenu(menu)); game.waitTicks(3);
             game.runOnClient(c -> click(c.gui.screen(), branch(c.gui.screen(), Tab.ARMY)));
             game.waitTicks(3);
@@ -141,9 +200,26 @@ public final class HudTimeControlsTest {
                     check(tabs.stream().allMatch(tab -> tab.getRight() <= HudTimeControls.left(screen.width)), "Time controls never cover a menu tab at " + size[0] + "x" + size[1] + " GUI " + size[2]);
                 });
                 game.takeScreenshot("hoi-topbar-time-" + size[0] + "x" + size[1] + "-gui" + size[2]);
+                if (size[2] != 3) continue;
+                noTooltips(game);
+                int width = game.computeOnClient(c -> c.gui.screen().width);
+                var upGui3 = capture(game, "hoi-topbar-army-up-gui3");
+                game.getInput().setCursorPos(HudTimeControls.x(width, 124 + 19) * 3, HudTimeControls.y(width, 65) * 3); game.waitTicks(2);
+                var overGui3 = shot(game, "hoi-topbar-army-over-gui3");
+                hold(game, HudTimeControls.x(width, 124 + 19) * 3, HudTimeControls.y(width, 65) * 3); game.waitTicks(2);
+                var heldGui3 = shot(game, "hoi-topbar-army-pressed-gui3");
+                game.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT); game.waitTicks(2);
+                game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT); game.waitTicks(2);
+                double normal3 = mean(upGui3, width, 3, 124, 46, 38, 38);
+                check(mean(overGui3, width, 3, 124, 46, 38, 38) > normal3 + 6 && mean(heldGui3, width, 3, 124, 46, 38, 38) < normal3 - 6,
+                        "GUI 3 keeps the original Over and Down effects: " + normal3 + "/" + mean(overGui3, width, 3, 124, 46, 38, 38) + "/" + mean(heldGui3, width, 3, 124, 46, 38, 38));
+                game.setScreen(() -> new ScreenMenu(menu)); game.waitTicks(3);
+                checkTab(game, sounds, MenuTab.LOGISTICS, 3, "gui3");
+                game.setScreen(MapCursor::new); game.waitTicks(2);
             }
         } catch (IOException error) { throw new AssertionError(error); }
         finally {
+            game.runOnClient(c -> c.getSoundManager().removeListener(listener));
             game.getInput().resizeWindow(2560, 1440);
             game.runOnClient(c -> { c.options.guiScale().set(2); HudTimeControls.commandObserver = null; CommanderOverview.requestObserver = null; CommanderHud.reset(); ClientCampaignHud.accept(previous); });
         }
@@ -171,10 +247,70 @@ public final class HudTimeControlsTest {
         screen.mouseClicked(event, false);
         screen.mouseReleased(event);
     }
+    private static void hold(ClientGameTestContext game, double x, double y) {
+        game.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        game.getInput().setCursorPos(x, y);
+        noTooltips(game);
+    }
     private static BufferedImage capture(ClientGameTestContext game, String name) {
         game.getInput().setCursorPos(1280, 900); game.waitTicks(2);
-        try { return ImageIO.read(game.takeScreenshot(name + "-gui2").toFile()); }
+        return shot(game, name);
+    }
+    private static BufferedImage shot(ClientGameTestContext game, String name) {
+        try { return ImageIO.read(game.takeScreenshot(name.matches(".*-gui\\d") ? name : name + "-gui2").toFile()); }
         catch (IOException error) { throw new AssertionError(error); }
+    }
+    private static void noTooltips(ClientGameTestContext game) {
+        game.runOnClient(c -> { if (c.gui.screen() != null) c.gui.screen().children().forEach(child -> { if (child instanceof AbstractWidget widget) widget.setTooltip(null); }); });
+    }
+    private static int[] tab(ClientGameTestContext game, MenuTab tab, int scale) {
+        return game.computeOnClient(c -> c.gui.screen().children().stream().filter(child -> child instanceof HudMenuBar.HudTabButton button && button.getMessage().getString().equals(tab.label() + " 메뉴"))
+                .map(child -> (AbstractWidget)child).map(widget -> new int[]{widget.getX() * scale, widget.getY() * scale, widget.getRight() * scale, widget.getBottom() * scale}).findFirst().orElseThrow());
+    }
+    private static void checkTab(ClientGameTestContext game, List<String> sounds, MenuTab tab, int scale, String suffix) {
+        int[] box = tab(game, tab, scale);
+        int middle = (box[0] + box[2]) / 2;
+        var normal = capture(game, "hoi-topbar-tab-" + tab.id() + "-up-" + suffix);
+        sounds.clear();
+        game.getInput().setCursorPos(box[2] - scale, (box[1] + box[3]) / 2.0); game.waitTicks(2);
+        var over = shot(game, "hoi-topbar-tab-" + tab.id() + "-over-" + suffix);
+        hold(game, box[2] - scale, (box[1] + box[3]) / 2.0); game.waitTicks(3);
+        var held = shot(game, "hoi-topbar-tab-" + tab.id() + "-pressed-" + suffix);
+        game.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT); game.waitTicks(2);
+        var released = shot(game, "hoi-topbar-tab-" + tab.id() + "-released-" + suffix);
+        var open = capture(game, "hoi-topbar-tab-" + tab.id() + "-open-" + suffix);
+        double up = mean(normal, box[0], box[1], middle, box[3]), lit = mean(over, box[0], box[1], middle, box[3]);
+        double down = mean(held, box[0], box[1], middle, box[3]), after = mean(released, box[0], box[1], middle, box[3]), selected = mean(open, box[0], box[1], middle, box[3]);
+        check(lit > up + 8 && down < selected - 8 && after > selected + 8, "The " + tab.id() + " menu button shows Over, the pressed open frame while held and Over after release at " + suffix + ": " + up + "/" + lit + "/" + down + "/" + after + "/" + selected);
+        check(sounds.equals(List.of("ui.menu_over", "ui.menu_tab")), "The menu button plays ui_menu_over on entry and click_close on press: " + sounds);
+    }
+    private static void checkFlag(ClientGameTestContext game, List<String> sounds) {
+        int[] box = tab(game, MenuTab.POLITICS, 2);
+        var normal = capture(game, "hoi-topbar-flag-up");
+        sounds.clear();
+        game.getInput().setCursorPos(box[2] - 4, (box[1] + box[3]) / 2.0); game.waitTicks(2);
+        var over = shot(game, "hoi-topbar-flag-over");
+        hold(game, box[2] - 4, (box[1] + box[3]) / 2.0); game.waitTicks(3);
+        var held = shot(game, "hoi-topbar-flag-pressed");
+        game.getInput().setCursorPos(1280, 900); game.waitTicks(2);
+        var dragged = shot(game, "hoi-topbar-flag-dragged-out");
+        game.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT); game.waitTicks(2);
+        int left = box[0] + 10, top = box[1] + 12, right = (box[0] + box[2]) / 2, bottom = box[1] + 50;
+        double up = mean(normal, left, top, right, bottom), lit = mean(over, left, top, right, bottom), down = mean(held, left, top, right, bottom), out = mean(dragged, left, top, right, bottom);
+        check(lit > up + 1 && down < up - 8 && Math.abs(out - up) < 1, "The player flag follows the original maskedflag Over (+0.1) and Down (-0.1) states: " + up + "/" + lit + "/" + down + "/" + out);
+        check(sounds.equals(List.of("ui.menu_over", "ui.menu_tab")), "The flag plays ui_menu_over on entry and click_close on press: " + sounds);
+    }
+    private static double mean(BufferedImage image, int x0, int y0, int x1, int y1) {
+        long sum = 0;
+        for (int y = y0 + 1; y < y1 - 1; y++) for (int x = x0 + 1; x < x1 - 1; x++) {
+            int rgb = image.getRGB(x, y);
+            sum += ((rgb >> 16) & 255) + ((rgb >> 8) & 255) + (rgb & 255);
+        }
+        return sum / (3.0 * Math.max(1, (x1 - x0 - 2) * (y1 - y0 - 2)));
+    }
+    private static double mean(BufferedImage image, int width, int scale, double bx, double by, double bw, double bh) {
+        return mean(image, (int)Math.ceil(HudTimeControls.x(width, bx) * scale), (int)Math.ceil(HudTimeControls.y(width, by) * scale),
+                (int)Math.floor(HudTimeControls.x(width, bx + bw) * scale), (int)Math.floor(HudTimeControls.y(width, by + bh) * scale));
     }
     private static void hover(ClientGameTestContext game, double bx, double by, String name) {
         game.getInput().setCursorPos(HudTimeControls.x(1280, bx) * 2, HudTimeControls.y(1280, by) * 2); game.waitTicks(4);

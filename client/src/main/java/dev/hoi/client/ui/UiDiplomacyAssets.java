@@ -28,7 +28,7 @@ public final class UiDiplomacyAssets implements AutoCloseable {
     private List<dev.hoi.protocol.menu.MenuView.Entry> politicalParties = List.of();
     private int politicalPixels;
     private long frame, generation;
-    public enum Effect { NONE, BUTTON_STATE, NO_DOWN }
+    public enum Effect { NONE, BUTTON_STATE, NO_DOWN, MASKED_FLAG }
     public enum State { UP, OVER, DOWN, DISABLED }
     public UiDiplomacyAssets() { INSTANCES.add(this); }
     public void beginFrame() {
@@ -254,6 +254,7 @@ public final class UiDiplomacyAssets implements AutoCloseable {
     static float mix(Effect effect, State state, float elapsed) {
         if (effect == Effect.NONE || state == State.UP || state == State.DISABLED) return 0;
         if (effect == Effect.NO_DOWN) return state == State.OVER ? .1f : 0;
+        if (effect == Effect.MASKED_FLAG) return state == State.OVER ? .1f : -.1f;
         float progress = Math.clamp(elapsed * (state == State.DOWN ? 16f : 4f), 0f, 1f);
         float time = .9f - progress;
         return .15f * (.9f * .9f - time * time) * (state == State.DOWN ? -1f : 1f);
@@ -267,7 +268,7 @@ public final class UiDiplomacyAssets implements AutoCloseable {
             red = grey; green = grey; blue = grey;
         } else if (effect == Effect.BUTTON_STATE) {
             red += (.5f + red) * mix; green += (.5f + green) * mix; blue += (.5f + blue) * mix;
-        } else if (effect == Effect.NO_DOWN) {
+        } else if (effect == Effect.NO_DOWN || effect == Effect.MASKED_FLAG) {
             red += mix; green += mix; blue += mix;
         }
         return channel(alpha) << 24 | channel(red) << 16 | channel(green) << 8 | channel(blue);
