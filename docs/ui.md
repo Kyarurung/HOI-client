@@ -2094,7 +2094,7 @@ TFR `interface/core.gui`의 `ToolTip` 선언은 `maxWidth=400`, `borderSize={18,
 
 `Tooltips.width`는 사용자 지시(2026-11-23, 원본 크기보다 읽기 쉬움 우선)에 따라 위 원작 측정값(GUI2 181GUI) 대신 공통 상한 300GUI(`Tooltips.MAX_WIDTH`)를 쓰고 좌우 안쪽 여백(아래 `툴팁 공통 여백`의 9GUI씩)을 빼 글 폭 상한을 282GUI로 둔다. 세계 긴장도처럼 넓게 그리는 툴팁(`wideWidth`)만 글 폭 300GUI를 쓴다. 툴팁 줄은 아래 `툴팁 줄바꿈` 규칙으로 나눈다. 패널 본문용 `exactLines`·`sourceLines`만 한 문단이 여러 줄로 나뉘고 마지막 줄이 상한의 1/4보다 짧으면, 줄 수를 그대로 둔 채 가장 좁은 폭(상한의 절반 이상)으로 다시 나눠 `…수송기`/`50기` 같은 짧은 꼬리 줄을 없애는 기존 방식(`Tooltips.balanced`)을 쓴다. 짧은 본문은 줄바꿈 후 실제 최장 행에 맞추며, 그림·국기는 폭에 포함하고 그림 종횡비를 보존한다. 본문 글꼴을 줄이지 않는다. 동일한 원문도 원작 글꼴과 Minecraft 글꼴이 달라 줄바꿈 위치가 완전히 같다는 뜻은 아니다. 일반 패널·본문의 `split`과 `sourceLines` 폭은 이 규칙의 대상이 아니다.
 
-화면별 `drawExact`·스크롤 툴팁 최대 폭 인수를 없애고 결정·정치·상단 HUD·연구·지휘관 지도와 기본 위젯 경로에 같은 상한을 적용한다. `GuiTooltip`은 HOI 화면·캠페인 HUD에서만 Minecraft 위젯의 줄바꿈 폭을 바꾸며 바닐라 화면의 기본값은 유지한다. 재현은 팩 선빌드 후 `runGameTest -PhoiTestSuite=tooltip-width`다. 합성 긴/짧은 위젯, 스크롤, 결정, 국기·그림 정치 툴팁을 GUI2 2560×1440·1280×720에서 확인하며 `cursor-tooltips`·`tooltip-spacing`은 커서·경계·원문 스타일 보존을 따로 검사한다. 합성 장면과 원작 대응 사진, 실제 운영·다중 접속 확인은 구분한다.
+화면별 `drawExact`·스크롤 툴팁 최대 폭 인수를 없애고 결정·정치·상단 HUD·연구·지휘관 지도와 기본 위젯 경로에 같은 상한을 적용한다. `GuiTooltip`은 HOI 화면·캠페인 HUD에서만 Minecraft 위젯의 줄바꿈 폭을 바꾸며 바닐라 화면의 기본값은 유지한다. 재현은 팩 선빌드 후 `runGameTest -PhoiTestSuite=tooltip-width`다. 합성 긴/짧은 위젯, 스크롤, 결정, 국기·그림 정치 툴팁을 GUI2 2560×1440·1280×720과 GUI3 2560×1440에서 확인하며 `cursor-tooltips`·`tooltip-spacing`은 커서·경계·원문 스타일 보존을 따로 검사한다. 합성 장면과 원작 대응 사진, 실제 운영·다중 접속 확인은 구분한다.
 
 ### 툴팁 줄바꿈
 
@@ -2121,7 +2121,7 @@ TFR `interface/core.gui`의 `ToolTip` 선언은 `maxWidth=400`, `borderSize={18,
 
 GUI2 2560×1440 합성 장면에서 잰 글자와 테두리 안쪽 사이(왼쪽/위/오른쪽/아래 px)는 위젯 15/16/15/14 → 19/20/19/20, 스크롤 9/10/2/12 → 19/20/12/22, 결정 9/10/197/12 → 19/20/95/20, 정치 8/8/9/12 → 18/18/19/20, 그림 정치 8/8/8/12 → 18/18/18/20이다. 1~2px 차이는 글리프 잉크가 칸 안쪽에서 시작하기 때문이고, 스크롤의 오른쪽 12px은 손잡이까지의 거리, 결정의 오른쪽 값은 그림 폭에 맞춘 상자 안에서 짧은 글 뒤에 남은 폭이다. 글꼴이 달라 한 줄 상자의 높이는 원작 48px, 클라이언트 54px다.
 
-검사는 단위 시험 `TooltipsTest`(여백 값, 글 폭·높이 계산, 커서와 모서리 거리, 화면 끝 1GUI, 판정 영역)와 `runGameTest -PhoiTestSuite=tooltip-width`(위젯 긴 글·짧은 글, 스크롤, 결정, 정치, 그림 정치 여섯 장면에서 찍은 화면의 틀과 글 사이 화소 여백, GUI2 두 해상도)·`cursor-tooltips`·`hud-tooltips`·`event-tooltips`·`captivity`다.
+검사는 단위 시험 `TooltipsTest`(여백 값, 글 폭·높이 계산, 커서와 모서리 거리, 화면 끝 1GUI, 판정 영역)와 `runGameTest -PhoiTestSuite=tooltip-width`(위젯 긴 글·짧은 글, 스크롤, 결정, 정치, 그림 정치 여섯 장면에서 찍은 화면의 틀과 글 사이 화소 여백, GUI2 두 해상도와 GUI3 2560×1440, GUI3 상자 크기·줄바꿈이 GUI 단위로 GUI2와 같음)·`cursor-tooltips`·`hud-tooltips`·`event-tooltips`·`captivity`다.
 
 ### 습격 화면과 장비 우선순위
 
