@@ -88,7 +88,7 @@ final class RaidMap {
         var point = camera.getViewRotationProjectionMatrix(new org.joml.Matrix4f()).transformProject(relative.toVector3f());
         return point.isFinite() ? new org.joml.Vector3f((point.x + 1) * g.guiWidth() / 2, (1 - point.y) * g.guiHeight() / 2, point.z) : null;
     }
-    void draw(GuiGraphicsExtractor g, RaidView view, int left, int top, DecisionText text) {
+    void draw(GuiGraphicsExtractor g, RaidView view, int left, int top, DecisionText text, Set<String> hidden) {
         hits = List.of(); interactions.clear(); var client = Minecraft.getInstance();
         if (view == null || client.level == null || !client.level.dimension().identifier().toString().startsWith("hoi:atlas_")) { activePlan = ""; return; }
         g.enableScissor(left, top, g.guiWidth(), g.guiHeight());
@@ -115,7 +115,7 @@ final class RaidMap {
         var positions = new HashSet<String>();
         String hoveredPlan = planContains(mouseX, mouseY) ? activePlan : "";
         for (var target : view.targets()) {
-            if (!positions.add(target.x() + ":" + target.z())) continue;
+            if (hidden.contains(target.category()) || !positions.add(target.x() + ":" + target.z())) continue;
             var point = project(g, target.x(), target.z());
             if (point == null || point.x < left + 10 || point.x >= g.guiWidth() - 10 || point.y < top + 10 || point.y >= g.guiHeight() - 10) continue;
             int x = Math.round(point.x), y = Math.round(point.y);

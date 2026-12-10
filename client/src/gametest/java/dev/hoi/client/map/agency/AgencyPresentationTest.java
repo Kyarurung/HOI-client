@@ -13,10 +13,7 @@ import dev.hoi.protocol.map.*;
 import dev.hoi.protocol.menu.*;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -33,9 +30,6 @@ public final class AgencyPresentationTest {
     private static void install(AgencyView source, MenuView menu) {
         var client = net.minecraft.client.Minecraft.getInstance();
         ClientCampaignHud.accept(HudPayloads.State.of(source.country(), menu.hud()));
-        var selector = new ItemStack(Items.PAPER);
-        selector.set(DataComponents.ITEM_MODEL, Identifier.parse("hoi:map/selector/operatives"));
-        client.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, selector);
         AgencyHud.reset();
         field("session", source.session()); field("country", source.country());
         field("dimension", client.level.dimension().identifier().toString());
@@ -69,10 +63,9 @@ public final class AgencyPresentationTest {
         var position = context.computeOnClient(client -> client.player.position());
         var rotation = context.computeOnClient(client -> new float[]{client.player.getYRot(), client.player.getXRot()});
         var dimension = context.computeOnClient(client -> client.level.dimension());
-        var hand = context.computeOnClient(client -> client.player.getMainHandItem().copy());
         int scale = context.computeOnClient(client -> client.options.guiScale().get());
         var move = server.submit(() -> {
-            var map = server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, Identifier.parse("hoi:atlas_ui_test")));
+            var map = server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, Identifier.parse("hoi:atlas_operatives_test")));
             var blocks = new java.util.LinkedHashMap<BlockPos, net.minecraft.world.level.block.state.BlockState>();
             for (int x = originX; x < originX + atlasSize; x++) for (int z = originZ; z < originZ + atlasSize; z++) for (int y = 64; y <= 68; y++) {
                 var at = new BlockPos(x, y, z); blocks.put(at, map.getBlockState(at));
@@ -82,7 +75,7 @@ public final class AgencyPresentationTest {
             return blocks;
         });
         context.waitFor(client -> move.isDone()); var blocks = move.join();
-        java.util.function.Consumer<String> command = value -> serverCommand.accept("execute in hoi:atlas_ui_test run " + value);
+        java.util.function.Consumer<String> command = value -> { for (String map : List.of("hoi:atlas_operatives_test", "hoi:atlas_raids_test")) serverCommand.accept("execute in " + map + " run " + value); };
         command.accept("fill " + originX + " 64 " + originZ + " " + (originX + atlasSize - 1) + " 68 " + (originZ + atlasSize - 1) + " minecraft:air strict");
         var data = atlas.getAsJsonObject("scenes").getAsJsonObject("ARMY");
         String[] cells = new String[atlasSize * atlasSize];
@@ -107,10 +100,10 @@ public final class AgencyPresentationTest {
         }
         context.runOnClient(client -> {
             var scene = java.util.UUID.randomUUID(); int pages = (atlasBoxes.size() + 1023) / 1024;
-            for (int page = 0; page < pages; page++) SceneRenderer.receive(new MapAtlasScene.Page(scene, "hoi:atlas_ui_test", page, pages,
+            for (int page = 0; page < pages; page++) SceneRenderer.receive(new MapAtlasScene.Page(scene, "hoi:atlas_operatives_test", page, pages,
                     atlasBoxes.subList(page * 1024, Math.min((page + 1) * 1024, atlasBoxes.size()))));
         });
-        context.waitFor(client -> client.level.dimension().identifier().toString().equals("hoi:atlas_ui_test") && client.level.hasChunk(16, 5));
+        context.waitFor(client -> client.level.dimension().identifier().toString().equals("hoi:atlas_operatives_test") && client.level.hasChunk(16, 5));
         context.waitTicks(5);
         try {
             for (int[] size : List.of(new int[]{2560, 1440}, new int[]{1280, 720})) {
@@ -120,6 +113,8 @@ public final class AgencyPresentationTest {
                 context.getInput().setCursorPos(size[0] - 3, size[1] - 3); context.waitTicks(2);
                 context.takeScreenshot("hoi-agency-map-source-" + size[0] + "-gui2");
                 dev.hoi.client.screen.raid.RaidScreenHudTest.source(context, directory, size[0]);
+                context.runOnClient(client -> install(source, menu));
+                context.setScreen(MapCursor::new); context.waitTicks(3);
                 var initialNetwork = context.computeOnClient(client -> AgencyNetworks.extract().getFirst().vertices().clone());
                 context.waitTicks(10);
                 context.runOnClient(client -> {
@@ -133,7 +128,7 @@ public final class AgencyPresentationTest {
                 int count = Math.max(source.operatives().size(), source.operativeCapacity() == null ? 0 : source.operativeCapacity());
                 int cardX = (size[0] / 2 - count * 40) / 2 + 20, cardY = size[1] / 2 - 35;
                 context.runOnClient(client -> {
-                    if (!AgencyHud.active()) throw new AssertionError("Operative selector must activate private HUD");
+                    if (!AgencyHud.active()) throw new AssertionError("Operative map must activate private HUD");
                     if (!before && AgencyNetworks.extract().size() != source.networks().getFirst().nodes().stream().filter(node -> !node.parent().isEmpty()).count()) throw new AssertionError("Issued parent-to-state network edges missing");
                     if (!before && AgencyNetworks.texture() == null) throw new AssertionError("Original network mask missing");
                     if (!before) for (String sprite : List.of("operative_frame/atlas", "operative_leader_badge/frame_0", "nv_btn_close/frame_0", "operative_unknown/frame_0", "lg_disband_group_btn/frame_0", "leader_group_frame_unselected/frame_0", "execute_stop_operatives_small_bg/frame_0", "active_operative_operation_anim/frame_0", "leader_portrait_captured/frame_0")) {
@@ -318,7 +313,8 @@ public final class AgencyPresentationTest {
             }
         } finally {
             context.setScreen(() -> null);
-            context.runOnClient(client -> { AgencyHud.reset(); SceneRenderer.clear(); ClientCampaignHud.accept(HudPayloads.State.HIDDEN); client.options.guiScale().set(scale); client.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, hand); });
+            context.runOnClient(client -> { AgencyHud.reset(); SceneRenderer.clear(); ClientCampaignHud.accept(HudPayloads.State.HIDDEN); client.options.guiScale().set(scale); });
+            serverCommand.accept("execute in hoi:atlas_raids_test run fill " + originX + " 64 " + originZ + " " + (originX + atlasSize - 1) + " 68 " + (originZ + atlasSize - 1) + " minecraft:air strict");
             var restore = server.submit(() -> {
                 blocks.forEach((at, state) -> player.level().setBlock(at, state, 3));
                 player.teleportTo(server.getLevel(dimension), position.x, position.y, position.z, java.util.Set.of(), rotation[0], rotation[1], false);

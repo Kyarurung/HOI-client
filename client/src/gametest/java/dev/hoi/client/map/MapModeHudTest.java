@@ -1,0 +1,273 @@
+package dev.hoi.client.map;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.hoi.client.ClientCampaignHud;
+import dev.hoi.client.map.agency.AgencyRaidHud;
+import dev.hoi.client.map.commander.CommanderHud;
+import dev.hoi.client.screen.commander.CommanderOverview;
+import dev.hoi.client.screen.map.MapCursor;
+import dev.hoi.client.ui.hud.HudTimeControls;
+import dev.hoi.client.ui.tooltip.TooltipDelay;
+import dev.hoi.protocol.commander.CommanderOverviewPayloads;
+import dev.hoi.protocol.hud.HudPayloads;
+import dev.hoi.protocol.map.MapModePayloads;
+import dev.hoi.protocol.menu.MenuView;
+import dev.hoi.protocol.raid.RaidPayloads;
+import dev.hoi.protocol.raid.RaidView;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+import javax.imageio.ImageIO;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.components.WidgetTooltipHolder;
+import net.minecraft.client.gui.screens.LevelLoadingScreen;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+
+public final class MapModeHudTest {
+    private static final int[] BRANCH_X={124,173,219};
+    private static final CommanderOverviewPayloads.Tab[] BRANCH_TABS={CommanderOverviewPayloads.Tab.ARMY,CommanderOverviewPayloads.Tab.NAVY,CommanderOverviewPayloads.Tab.AIR};
+    private MapModeHudTest() {}
+    private static void check(boolean condition,String message){if(!condition)throw new AssertionError(message);}
+    private static <T> T onServer(ClientGameTestContext game,MinecraftServer server,Supplier<T> action){var pending=server.submit(action);game.waitFor(client->pending.isDone());return pending.join();}
+    private static ResourceKey<Level> key(String mode){return ResourceKey.create(Registries.DIMENSION,Identifier.parse("hoi:atlas_"+mode+"_test"));}
+    private static final String EXPLANATION="§H습격§!으로 주요 목표에 정밀 타격을 가해 전략적 우위를 확보할 수 있습니다.",EXTRA="§H습격 목표§!는 지도에 표시됩니다. 아래의 필터 버튼을 사용하여 표시되는 목표를 설정할 수 있습니다.";
+    public static float[] bounds(int width,int height){var area=MapModeHud.bar(width,height,557,7,74,191);return new float[]{area.x(),area.y(),area.width(),area.height()};}
+    private static RaidView raidView(String session){
+        var categories=new ArrayList<RaidView.Category>();
+        String[][] rows={{"air_raids","공습","§H공습 폭격§!\n특정 목표를 대상으로 비행단 하나가 공습을 수행합니다."},{"paratrooper_raids","공수부대 습격","§H공수부대 습격§!\n특수부대를 적군 후방에 강하시켜 위험도가 높은 사보타주 임무 등 소규모 습격을 수행합니다."},{"land_infiltration_raids","지상 습격","§H육지 습격§! \n적진 내에서 육상 부대가 수행하는 소규모 공격으로, 은밀 행동과 기만책을 이용해 빠르게 공격하고 도망치는 전술을 구사합니다."}};
+        for(var row:rows)categories.add(new RaidView.Category(row[0],row[1],"",row[2],"§G클릭§!하여 현재 지도 모드에서 §H"+row[1]+"§! 표시","§G클릭§!하여 현재 지도 모드에서 §H"+row[1]+"§! 숨기기",RaidView.Action.NONE));
+        var targets=List.of(new RaidView.Target("air-target","air_raid","air_raids","GFX_raid_target_icon_generic","KOR",1,.5,56,"공습 표적","KOR",true,"공습 표적","select:air","quick:air"),
+                new RaidView.Target("para-target","paratrooper_raid","paratrooper_raids","GFX_raid_target_icon_generic","KOR",2,8.5,56,"공수 표적","KOR",true,"공수 표적","select:para","quick:para"));
+        return new RaidView(session,1,"KOR","","군사 습격",EXPLANATION+"\n\n"+EXTRA,"","","",categories,targets,null,null,"",List.of(),List.of(),"",List.of(),List.of());
+    }
+    private static int raidHits(){
+        try{var field=AgencyRaidHud.class.getDeclaredField("screen");field.setAccessible(true);var screen=field.get(null);var method=screen.getClass().getDeclaredMethod("mapHits");method.setAccessible(true);return ((List<?>)method.invoke(screen)).size();}
+        catch(ReflectiveOperationException failure){throw new AssertionError(failure);}
+    }
+    private static String plain(List<String> lines){return String.join("",lines).replace(" ","");}
+    private static void prompt(List<String> lines,String summary,String action){check(lines.size()>2&&lines.getLast().equals(action)&&lines.get(lines.size()-2).isEmpty()&&plain(lines).equals((summary+action).replaceAll("§[0-9A-Za-z!]","").replace("\n","").replace(" ","")),"Raid filter tooltip keeps the original text, blank line and click prompt: "+lines);}
+    private static BufferedImage shot(ClientGameTestContext game,String name){try{return ImageIO.read(game.takeScreenshot(name).toFile());}catch(IOException failure){throw new UncheckedIOException(failure);}}
+    private static double changed(BufferedImage a,BufferedImage b,MapModeHud.Area area,int scale){
+        int x0=Math.max(0,(int)Math.floor(area.x()*scale)),y0=Math.max(0,(int)Math.floor(area.y()*scale)),x1=Math.min(Math.min(a.getWidth(),b.getWidth()),(int)Math.ceil((area.x()+area.width())*scale)),y1=Math.min(Math.min(a.getHeight(),b.getHeight()),(int)Math.ceil((area.y()+area.height())*scale)),count=0;
+        for(int y=y0;y<y1;y++)for(int x=x0;x<x1;x++){int p=a.getRGB(x,y),q=b.getRGB(x,y);if(Math.abs((p>>16&255)-(q>>16&255))+Math.abs((p>>8&255)-(q>>8&255))+Math.abs((p&255)-(q&255))>24)count++;}
+        return count/(double)Math.max(1,(x1-x0)*(y1-y0));
+    }
+    private static void cursor(ClientGameTestContext game,MapModeHud.Area area,int scale){game.getInput().setCursorPos((area.x()+area.width()/2)*scale,(area.y()+area.height()/2)*scale);}
+    private static List<String> lines(AbstractWidget widget,boolean full){
+        try{
+            var field=AbstractWidget.class.getDeclaredField("tooltip");field.setAccessible(true);
+            Tooltip tooltip=((WidgetTooltipHolder)field.get(widget)).get();if(full&&TooltipDelay.full(tooltip)!=null)tooltip=TooltipDelay.full(tooltip);
+            var result=new ArrayList<String>();
+            for(var line:tooltip.toCharSequence(Minecraft.getInstance())){var text=new StringBuilder();line.accept((index,style,point)->{text.appendCodePoint(point);return true;});result.add(text.toString());}
+            return result;
+        }catch(ReflectiveOperationException failure){throw new AssertionError(failure);}
+    }
+    private static MapModeHud.MapModeButton button(int width,int height,String label){return MapModeHud.buttons(width,height).stream().filter(button->button.getMessage().getString().equals(label)).findFirst().orElseThrow();}
+    private static void arrive(ClientGameTestContext game,String mode){
+        try{game.waitFor(client->mode.equals(MapModeHud.mode())&&MapModeHud.pending().isEmpty()&&client.gui.screen() instanceof MapCursor);}
+        catch(AssertionError error){throw new AssertionError("Map "+mode+" never arrived: "+game.computeOnClient(client->"mode="+MapModeHud.mode()+" pending="+MapModeHud.pending()+" screen="+client.gui.screen()),error);}
+        game.waitTicks(2);
+    }
+    private static Object raidTransport(Object value){try{var field=AgencyRaidHud.class.getDeclaredField("transport");field.setAccessible(true);var old=field.get(null);if(value!=null)field.set(null,value);return old;}catch(ReflectiveOperationException failure){throw new AssertionError(failure);}}
+    private static long count(List<RaidPayloads.Request> requests,RaidPayloads.Kind kind){return requests.stream().filter(request->request.kind()==kind).count();}
+    private static void tooltip(List<String> lines,String title,String description,List<String> action){
+        int end=lines.size()-action.size();
+        check(lines.getFirst().equals(title)&&lines.get(1).isEmpty()&&lines.subList(end,lines.size()).equals(action)&&lines.get(end-1).isEmpty()&&String.join("",lines.subList(2,end-1)).replace(" ","").equals(description.replace(" ","").replace("\n","")),"Map mode tooltip keeps the original title, blank lines, description and click line: "+lines);
+    }
+    public static void run(ClientGameTestContext game,MenuView menu){
+        var server=game.computeOnClient(client->client.getSingleplayerServer());
+        var player=onServer(game,server,()->server.getPlayerList().getPlayers().getFirst());
+        var home=onServer(game,server,()->player.level().dimension());
+        var position=onServer(game,server,player::position);
+        var gameMode=onServer(game,server,()->player.gameMode.getGameModeForPlayer());
+        var previousHud=game.computeOnClient(client->ClientCampaignHud.visible()?HudPayloads.State.of(ClientCampaignHud.country(),ClientCampaignHud.hud()):HudPayloads.State.HIDDEN);
+        var previousTransport=MapModeHud.transport;
+        var requests=new ArrayList<String>();var overviews=new ArrayList<CommanderOverviewPayloads.Request>();var raids=new ArrayList<RaidPayloads.Request>();var deferred=new ArrayList<Runnable>();boolean[] hold={false};
+        var previousRaids=game.computeOnClient(client->raidTransport((Consumer<RaidPayloads.Request>)raids::add));
+        try{
+            game.getInput().resizeWindow(2560,1440);
+            game.runOnClient(client->{
+                client.options.guiScale().set(2);MapModeHud.reset();
+                ClientCampaignHud.accept(HudPayloads.State.of("KOR",menu.hud()));
+                CommanderOverview.requestObserver=overviews::add;
+                MapModeHud.transport=mode->{requests.add(mode);Runnable move=()->{var level=server.getLevel(key(mode));if(level!=null)player.teleportTo(level,.5,90,.5,Set.of(),0,70,false);};if(hold[0])deferred.add(move);else server.execute(move);};
+            });
+            onServer(game,server,()->{player.setGameMode(GameType.SPECTATOR);return player.teleportTo(server.getLevel(key("army")),.5,90,.5,Set.of(),0,70,false);});
+            game.waitFor(client->"army".equals(MapModeHud.mode())&&!(client.gui.screen() instanceof LevelLoadingScreen));
+            game.setScreen(MapCursor::new);game.getInput().setCursorPos(1280,700);game.waitTicks(3);
+            var hidden=shot(game,"hoi-map-modes-hidden-2560x1440-gui2");
+            var bar=MapModeHud.bar(1280,720,549,0,87,206);
+            game.runOnClient(client->{
+                check(!MapModeHud.shown()&&!MapModeHud.click(MapModeHud.buttons(1280,720),new MouseButtonEvent(bar.x()+40,bar.y()+40,new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT,0)),1280,720),"The map bar waits for the server's strategic map state");
+                var paths=new ArrayList<String>(List.of("map_modes/main_bg","map_modes/button_bg","map_modes/button_depressed","map_modes/window"));
+                for(String state:List.of("","_over","_down")){
+                    for(int frame:new int[]{0,1})paths.add("map_modes/all/frame_"+frame+state);
+                    for(int frame:new int[]{0,2})paths.add("map_modes/entry/frame_"+frame+state);
+                    for(var slot:MapModeHud.SLOTS)for(String selected:List.of("selected","deselected"))paths.add("map_modes/"+(slot.big()?"big_":"small_")+selected+"/frame_"+slot.frame()+state);
+                }
+                for(var mode:MapModeHud.MODES)for(String selected:List.of("selected","deselected"))paths.add("map_modes/small_"+selected+"/frame_"+mode.frame());
+                for(String path:paths)check(client.getResourceManager().getResource(Identifier.parse("hoi:textures/gui/"+path+".png")).isPresent(),"Original map mode art is packaged: "+path);
+                for(var mode:MapModeHud.MODES)check(client.getSoundManager().getSoundEvent(Identifier.fromNamespaceAndPath("hoi",mode.sound()))!=null,"Original map mode sound is registered: "+mode.sound());
+                check(client.getSoundManager().getSoundEvent(Identifier.fromNamespaceAndPath("hoi","ui.menu_over"))!=null,"Map mode hover sound is registered");
+                check(MapModeHud.SLOTS.stream().filter(slot->!slot.big()).map(slot->slot.mode().id()).toList().equals(List.of("supply","resistance","compliance","resources","construction","organizations","factions")),"The seven small slots keep the requested fixed maps");
+                check(MapModeHud.SLOTS.stream().filter(slot->slot.big()).map(slot->slot.mode().id()).toList().equals(List.of("army","navy","air","operatives")),"The four big slots keep the original branch maps");
+                check(MapModeHud.MODES.stream().map(MapModeHud.Mode::name).toList().equals(List.of("기본","전락 공군","전략 해군","공작원","보급","저항도","순응도","자원","세력","건설","군사 습격","국제기구")),"The all-modes list holds only the implemented maps in engine order");
+                MapModeHud.accept(new MapModePayloads.State(true));
+            });game.waitTicks(2);
+            var army=shot(game,"hoi-map-modes-army-2560x1440-gui2");
+            check(changed(hidden,army,bar,2)>.3,"The bottom-right map bar draws its original background");
+            for(var slot:MapModeHud.SLOTS)if(!slot.big()){var cell=MapModeHud.bar(1280,720,slot.backX()+1,slot.backY()+10,1,1);int rgb=army.getRGB((int)(cell.x()*2),(int)(cell.y()*2));check((rgb>>16&255)+(rgb>>8&255)+(rgb&255)<60,"Every small map slot keeps its original black cell: "+slot.mode().id()+" "+Integer.toHexString(rgb));}
+            var supply=MapModeHud.bar(1280,720,608,42,20,18);
+            cursor(game,supply,2);game.waitTicks(3);
+            var hover=shot(game,"hoi-map-modes-supply-hover-2560x1440-gui2");
+            check(changed(army,hover,supply,2)>.2,"Hovering a small map button draws its original over frame");
+            game.runOnClient(client->{
+                check(lines(button(1280,720,"보급"),false).equals(List.of("보급 지도 모드")),"The supply tooltip summary is its original title: "+lines(button(1280,720,"보급"),false));
+                tooltip(lines(button(1280,720,"보급"),true),"보급 지도 모드","현재 보급 상황을 보여줍니다. 보급 상황은 연둣빛에 가까울수록 양호하며, 보라색일수록 좋지 않습니다. 현재 부대가 보급 문제를 겪고 있는 지역은 노란색과 빨간색 사이의 색상으로 표시됩니다.",List.of("클릭하여 지도 모드 변경"));
+                check(lines(button(1280,720,"건설"),true).equals(List.of("건설 지도 모드","","클릭하여 지도 모드 변경")),"Construction keeps no invented description: "+lines(button(1280,720,"건설"),true));
+                tooltip(lines(button(1280,720,"국제기구"),true),"국제기구","국제기구를 표시합니다.",List.of("클릭하여 지도 모드 변경"));
+                tooltip(lines(button(1280,720,"군사 습격"),true),"군사 습격 지도 모드","계획되거나 진행 중인 습격을 모두 보여줍니다.",List.of("클릭하여 선택합니다.","우클릭하여 선택 후 닫습니다."));
+            });
+            game.waitTicks(25);game.takeScreenshot("hoi-map-modes-supply-tooltip-2560x1440-gui2");
+            game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+            arrive(game,"supply");
+            var selected=shot(game,"hoi-map-modes-supply-selected-2560x1440-gui2");
+            check(requests.equals(List.of("supply")),"A small button sends one map mode request: "+requests);
+            check(changed(hover,selected,supply,2)>.1,"The current map draws the original selected frame");
+            var mouse=game.computeOnClient(client->new double[]{client.mouseHandler.xpos(),client.mouseHandler.ypos()});
+            check(Math.abs(mouse[0]-(supply.x()+supply.width()/2)*2)<1&&Math.abs(mouse[1]-(supply.y()+supply.height()/2)*2)<1,"The cursor stays on the clicked map button after the map switch: "+mouse[0]+","+mouse[1]);
+            game.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);game.waitTicks(2);
+            var pressed=shot(game,"hoi-map-modes-supply-pressed-2560x1440-gui2");
+            game.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);game.waitTicks(3);
+            check(changed(selected,pressed,supply,2)>.1,"Pressing a map button draws the original down frame");
+            game.runOnClient(client->check(requests.size()==1&&"supply".equals(MapModeHud.mode())&&MapModeHud.pending().isEmpty(),"Repeating the current map sends no request"));
+            game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+            cursor(game,MapModeHud.bar(1280,720,608,63,20,18),2);game.waitTicks(1);game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);game.waitTicks(3);
+            game.runOnClient(client->check(requests.size()==1&&"supply".equals(MapModeHud.mode())&&!MapModeHud.listOpen()&&client.gui.screen() instanceof MapCursor,"Right-clicking the fixed small buttons neither switches nor reassigns them"));
+            for(int i=0;i<3;i++){
+                var tab=BRANCH_TABS[i];
+                game.getInput().setCursorPos(HudTimeControls.x(1280,BRANCH_X[i]+19)*2,HudTimeControls.y(1280,65)*2);game.waitTicks(2);
+                game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);game.waitTicks(3);
+                game.runOnClient(client->check(CommanderHud.overviewShown(tab)&&"supply".equals(MapModeHud.mode())&&MapModeHud.pending().isEmpty()&&requests.size()==1&&overviews.getLast().tab()==tab&&overviews.getLast().action()==CommanderOverviewPayloads.Action.OPEN,"The "+tab+" overview opens over the current map without a map switch"));
+            }
+            game.takeScreenshot("hoi-map-modes-air-overview-on-supply-2560x1440-gui2");
+            game.getInput().setCursorPos(HudTimeControls.x(1280,BRANCH_X[2]+19)*2,HudTimeControls.y(1280,65)*2);game.waitTicks(2);
+            game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);game.waitTicks(3);
+            game.runOnClient(client->check(!CommanderHud.overviewShown(CommanderOverviewPayloads.Tab.AIR)&&"supply".equals(MapModeHud.mode())&&requests.size()==1,"Closing the overview leaves the current map: shown="+CommanderHud.overviewShown(CommanderOverviewPayloads.Tab.AIR)+" mode="+MapModeHud.mode()+" requests="+requests+" screen="+client.gui.screen()+" overviews="+overviews.stream().map(request->request.tab()+"/"+request.action()).toList()));
+            game.setScreen(MapCursor::new);game.waitTicks(2);
+            cursor(game,MapModeHud.bar(1280,720,564,13,22,21),2);game.waitTicks(2);game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);game.waitTicks(3);
+            game.runOnClient(client->check(MapModeHud.listOpen()&&requests.size()==1,"The < button opens the all-modes list without a map request"));
+            var list=shot(game,"hoi-map-modes-list-2560x1440-gui2");
+            check(changed(selected,list,MapModeHud.list(1280,720,0,0,180,296),2)>.3,"The all-modes list draws its original window");
+            cursor(game,MapModeHud.list(1280,720,2,5,173,22),2);game.waitTicks(2);game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+            arrive(game,"army");
+            game.runOnClient(client->check(MapModeHud.listOpen()&&requests.equals(List.of("supply","army")),"Left-clicking a list entry switches maps and keeps the list open: "+requests));
+            cursor(game,MapModeHud.list(1280,720,2,5+22*10,173,22),2);game.waitTicks(25);game.takeScreenshot("hoi-map-modes-list-raids-tooltip-2560x1440-gui2");
+            game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+            arrive(game,"raids");
+            game.runOnClient(client->check(!MapModeHud.listOpen()&&AgencyRaidHud.active()&&count(raids,RaidPayloads.Kind.OPEN)==1&&requests.getLast().equals("raids"),"Right-clicking the raid entry opens the separate raid map once and closes the list: "+requests+" "+raids));
+            game.getInput().setCursorPos(1280,700);game.waitTicks(2);
+            var noFilter=shot(game,"hoi-map-modes-raids-2560x1440-gui2");
+            game.runOnClient(client->{check(MapModeHud.raid(1280,720).isEmpty(),"The raid filter waits for the server's raid categories");AgencyRaidHud.accept(raidView(raids.getFirst().session()));});game.waitTicks(3);
+            int top=MapModeHud.raidTop(3);
+            var filterArea=MapModeHud.bar(1280,720,553,top-38,82,47-top);
+            var filter=shot(game,"hoi-map-modes-raid-filter-2560x1440-gui2");
+            check(top==-83&&changed(noFilter,filter,filterArea,2)>.3,"The raid filter draws its original header, background and two-column grid above the map bar");
+            game.runOnClient(client->{
+                var filterButtons=MapModeHud.raid(1280,720);
+                check(filterButtons.size()==4&&filterButtons.stream().skip(1).map(button->button.getMessage().getString()).toList().equals(List.of("공습","공수부대 습격","지상 습격")),"The raid filter holds the header icon and the server categories in order");
+                check(plain(lines(filterButtons.getFirst(),false)).equals((EXPLANATION+EXTRA).replaceAll("§[0-9A-Za-z!]","").replace(" ","")),"The raid filter header summary keeps the original explanation: "+lines(filterButtons.getFirst(),false));
+                prompt(lines(filterButtons.getFirst(),true),EXPLANATION+EXTRA,"클릭하여 습격 유형 숨기기");
+                prompt(lines(filterButtons.get(1),true),"§H공습 폭격§!\n특정 목표를 대상으로 비행단 하나가 공습을 수행합니다.","클릭하여 현재 지도 모드에서 공습 숨기기");
+                check(raidHits()==2,"Both raid categories show their targets before filtering: "+raidHits());
+                check(MapModeHud.covers(filterArea.x()+3,filterArea.y()+filterArea.height()-6)&&MapModeHud.covers(filterArea.x()+40,filterArea.y()+3),"The raid filter background and header keep map clicks");
+            });
+            var airButton=MapModeHud.bar(1280,720,560,top+10,32,32);
+            cursor(game,airButton,2);game.waitTicks(25);game.takeScreenshot("hoi-map-modes-raid-filter-air-tooltip-2560x1440-gui2");
+            game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);game.waitTicks(3);
+            var airHidden=shot(game,"hoi-map-modes-raid-filter-air-hidden-2560x1440-gui2");
+            var dot=MapModeHud.bar(1280,720,576,top+34,13,13);
+            check(changed(filter,airHidden,dot,2)>.3,"Hiding a raid category turns its original toggle dot from green to black");
+            game.runOnClient(client->{
+                check(AgencyRaidHud.hidden("air_raids")&&!AgencyRaidHud.hidden("paratrooper_raids")&&raidHits()==1&&count(raids,RaidPayloads.Kind.CALL)==0,"Left-clicking a category hides only its map targets without a server request: "+raidHits());
+                prompt(lines(MapModeHud.raid(1280,720).get(1),true),"§H공습 폭격§!\n특정 목표를 대상으로 비행단 하나가 공습을 수행합니다.","클릭하여 현재 지도 모드에서 공습 표시");
+            });
+            game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);game.waitTicks(2);
+            game.runOnClient(client->check(AgencyRaidHud.hidden("air_raids")&&raidHits()==1,"Right-clicking a category changes nothing"));
+            game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);game.waitTicks(3);
+            game.runOnClient(client->check(!AgencyRaidHud.hidden("air_raids")&&raidHits()==2,"Clicking the category again shows its targets again"));
+            cursor(game,MapModeHud.bar(1280,720,578,top-34,32,32),2);game.waitTicks(25);game.takeScreenshot("hoi-map-modes-raid-filter-header-tooltip-2560x1440-gui2");
+            game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);game.waitTicks(3);
+            var folded=shot(game,"hoi-map-modes-raid-filter-folded-2560x1440-gui2");
+            int low=MapModeHud.raidTop(3);
+            game.runOnClient(client->{
+                check(low==9&&MapModeHud.raid(1280,720).size()==1&&raidHits()==2,"The raid header folds the category grid down onto the map bar without changing the filter");
+                prompt(lines(MapModeHud.raid(1280,720).getFirst(),true),EXPLANATION+EXTRA,"클릭하여 습격 유형 표시");
+            });
+            check(changed(filter,folded,MapModeHud.bar(1280,720,555,top,78,40),2)>.3,"Folding hides the raid category grid");
+            cursor(game,MapModeHud.bar(1280,720,578,low-34,32,32),2);game.waitTicks(2);game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);game.waitTicks(3);
+            game.runOnClient(client->check(MapModeHud.raidTop(3)==top&&MapModeHud.raid(1280,720).size()==4,"Clicking the folded header expands the grid again"));
+            for(int[] size:new int[][]{{1920,1080,2},{1280,720,2},{2560,1440,3},{1920,1080,1}}){
+                game.getInput().resizeWindow(size[0],size[1]);game.runOnClient(client->client.options.guiScale().set(size[2]));game.setScreen(MapCursor::new);game.getInput().setCursorPos(size[0]/2.,size[1]/2.);game.waitTicks(3);
+                int width=game.computeOnClient(client->client.getWindow().getGuiScaledWidth()),height=game.computeOnClient(client->client.getWindow().getGuiScaledHeight());
+                String name=size[0]+"x"+size[1]+"-gui"+size[2];
+                game.runOnClient(client->{for(var button:MapModeHud.raid(width,height))check(button.getX()>=0&&button.getY()>=0&&button.getX()+button.getWidth()<=width&&button.getY()+button.getHeight()<=height,"Every raid filter button stays inside the window at "+name+": "+button.getMessage().getString());});
+                game.takeScreenshot("hoi-map-modes-raid-filter-"+name);
+            }
+            game.getInput().resizeWindow(2560,1440);game.runOnClient(client->client.options.guiScale().set(2));game.setScreen(MapCursor::new);game.getInput().setCursorPos(1280,700);game.waitTicks(3);
+            var armySlot=MapModeHud.bar(1280,720,564,45,31,31);
+            cursor(game,armySlot,2);game.waitTicks(2);game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+            arrive(game,"army");
+            game.runOnClient(client->check(!AgencyRaidHud.active()&&count(raids,RaidPayloads.Kind.CLOSE)==1&&MapModeHud.raid(1280,720).isEmpty(),"Leaving the raid map closes its session once and removes its filter: "+raids));
+            int before=requests.size();
+            game.runOnClient(client->hold[0]=true);
+            cursor(game,supply,2);game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);cursor(game,armySlot,2);game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+            game.runOnClient(client->{hold[0]=false;deferred.forEach(server::execute);deferred.clear();});
+            arrive(game,"army");
+            game.runOnClient(client->check(requests.subList(before,requests.size()).equals(List.of("supply","army")),"The last of two quick clicks wins: "+requests.subList(before,requests.size())));
+            game.getInput().setCursorPos(1280,700);
+            game.runOnClient(client->MapModeHud.accept(new MapModePayloads.State(false)));game.waitTicks(2);
+            var off=shot(game,"hoi-map-modes-before-start-2560x1440-gui2");
+            check(changed(army,off,bar,2)>.3,"Without the strategic map state the map bar disappears");
+            game.runOnClient(client->check(!MapModeHud.click(MapModeHud.buttons(1280,720),new MouseButtonEvent(supply.x()+5,supply.y()+4,new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT,0)),1280,720),"A hidden map bar never consumes map clicks"));
+            game.runOnClient(client->MapModeHud.accept(new MapModePayloads.State(true)));
+            for(int[] size:new int[][]{{1920,1080,2},{1280,720,2},{2560,1440,3},{1920,1080,1}}){
+                game.getInput().resizeWindow(size[0],size[1]);game.runOnClient(client->client.options.guiScale().set(size[2]));game.setScreen(MapCursor::new);game.getInput().setCursorPos(size[0]/2.,size[1]/2.);game.waitTicks(3);
+                int width=game.computeOnClient(client->client.getWindow().getGuiScaledWidth()),height=game.computeOnClient(client->client.getWindow().getGuiScaledHeight());
+                String name=size[0]+"x"+size[1]+"-gui"+size[2];
+                game.runOnClient(client->{
+                    var area=MapModeHud.bar(width,height,557,7,74,191);
+                    check(area.x()>0&&area.y()>0&&Math.abs(area.x()+area.width()-width)<.01&&Math.abs(area.y()+area.height()-height)<.01,"The map bar sits flush in the bottom-right corner at "+name);
+                    for(var button:MapModeHud.buttons(width,height))check(button.getWidth()>=1&&button.getHeight()>=1&&button.getX()>=0&&button.getY()>=0&&button.getX()+button.getWidth()<=width&&button.getY()+button.getHeight()<=height,"Every map button stays inside the window at "+name+": "+button.getMessage().getString());
+                });
+                game.takeScreenshot("hoi-map-modes-army-"+name);
+                cursor(game,MapModeHud.bar(width,height,608,42,20,18),size[2]);game.waitTicks(2);game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+                arrive(game,"supply");
+                game.takeScreenshot("hoi-map-modes-supply-"+name);
+                cursor(game,MapModeHud.bar(width,height,564,45,31,31),size[2]);game.waitTicks(2);game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+                arrive(game,"army");
+            }
+        }finally{
+            game.setScreen(()->null);
+            onServer(game,server,()->{player.setGameMode(gameMode);return player.teleportTo(server.getLevel(home),position.x,position.y,position.z,Set.of(),0,0,false);});
+            game.waitFor(client->client.level.dimension().equals(home)&&!(client.gui.screen() instanceof LevelLoadingScreen));
+            game.runOnClient(client->{MapModeHud.transport=previousTransport;raidTransport(previousRaids);MapModeHud.reset();AgencyRaidHud.reset();CommanderOverview.requestObserver=null;ClientCampaignHud.accept(previousHud);client.options.guiScale().set(2);});
+            game.getInput().resizeWindow(2560,1440);
+        }
+    }
+}

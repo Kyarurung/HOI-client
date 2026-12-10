@@ -1,11 +1,9 @@
 package dev.hoi.client.input;
 
 import dev.hoi.protocol.dialog.DialogPayloads;
+import dev.hoi.protocol.map.MapModePayloads;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.CustomData;
 
 public final class InputMapInfo {
     private InputMapInfo() {}
@@ -61,10 +59,14 @@ public final class InputMapInfo {
         if(dev.hoi.client.map.commander.CommanderHud.clickAt(client.getWindow().getGuiScaledWidth()/2.0,client.getWindow().getGuiScaledHeight()/2.0))return true;
         if(dev.hoi.client.map.commander.CommanderBattleMarkers.click(centre.x(),centre.y(),centre.button()))return true;
         if(dev.hoi.client.map.commander.CommanderUnitHud.selectAt(client.getWindow().getGuiScaledWidth()/2.0,client.getWindow().getGuiScaledHeight()/2.0))return true;
-        if(!ClientPlayNetworking.canSend(DialogPayloads.MapClick.TYPE))return false;
-        var item = client.player.getMainHandItem();
-        int selector = item.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getIntOr("hoi_atlas_selector", 0);
-        if (!item.is(Items.CARROT_ON_A_STICK) || selector < 1 || selector > 9) return false;
+        if(!atlas(client)||!ClientPlayNetworking.canSend(DialogPayloads.MapClick.TYPE))return false;
         ClientPlayNetworking.send(DialogPayloads.MapClick.INSTANCE); return true;
+    }
+    public static boolean use(Minecraft client) {
+        if (client.player == null || client.gui.screen() != null || !atlas(client) || !ClientPlayNetworking.canSend(MapModePayloads.Use.TYPE)) return false;
+        ClientPlayNetworking.send(MapModePayloads.Use.INSTANCE); return true;
+    }
+    private static boolean atlas(Minecraft client) {
+        return client.level != null && client.level.dimension().identifier().toString().startsWith("hoi:atlas_");
     }
 }

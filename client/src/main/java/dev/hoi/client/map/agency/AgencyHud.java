@@ -23,7 +23,6 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
 import java.util.ArrayList;
 import java.util.List;
@@ -58,10 +57,8 @@ public final class AgencyHud {
     private AgencyHud() {}
     public static boolean active() {
         var client = Minecraft.getInstance();
-        if (client.player == null || client.level == null || !ClientCampaignHud.visible()
-                || !client.level.dimension().identifier().toString().startsWith("hoi:atlas_")) return false;
-        var model = client.player.getMainHandItem().get(DataComponents.ITEM_MODEL);
-        return Identifier.parse("hoi:map/selector/operatives").equals(model);
+        return client.player != null && client.level != null && ClientCampaignHud.visible()
+                && client.level.dimension().identifier().toString().startsWith("hoi:atlas_operatives_");
     }
     public static void register() {
         ClientTickEvents.END_CLIENT_TICK.register(client -> tick());
@@ -194,7 +191,6 @@ public final class AgencyHud {
         hits = List.of();
         tooltip = null;
         if (!active() || Minecraft.getInstance().gui.hud.isHidden()) return;
-        AgencyRaidHud.drawMap(g);
         var current = snapshot();
         if (current == null || !current.country().equals(ClientCampaignHud.country())) return;
         if (targetingRevision != current.revision()) { clearTarget(); }

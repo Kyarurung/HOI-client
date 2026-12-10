@@ -30,6 +30,7 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
     private final Set<String> collapsed = new HashSet<>();
     private final List<Hit> hits = new ArrayList<>();
     private RaidView view;
+    private Set<String> hidden = Set.of();
     private int pending, refresh, scroll, equipmentScroll, windowX, windowY;
     private final Map<String, Integer> categoryOffsets = new HashMap<>();
     private final Map<String, UiScrollBar> categoryBars = new LinkedHashMap<>();
@@ -49,7 +50,7 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
         super(Component.literal("군사 습격")); this.token = token; this.view = fixture; this.transport = transport;
     }
     public RaidView snapshot() { return view; }
-    public void overlay() { overlay = true; map.clear(); }
+    public void overlay(Set<String> hidden) { overlay = true; this.hidden = hidden; map.clear(); }
     public static void resourcesReloaded() { RaidMap.resourcesReloaded(); }
     List<RaidMap.Hit> mapHits() { return map.hits(); }
     List<RaidMap.Interaction> mapInteractions() { return map.interactions(); }
@@ -104,7 +105,7 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
         if (!overlay) HudMenuBar.buttons(width, ClientCampaignHud.country(), null, HoiClient::openMenu).forEach(this::addRenderableWidget);
         layout(null);
     }
-    static String asset(String sprite, int frame) { return "raids/" + sprite.toLowerCase(Locale.ROOT) + "/frame_" + frame; }
+    public static String asset(String sprite, int frame) { return "raids/" + sprite.toLowerCase(Locale.ROOT) + "/frame_" + frame; }
     private void image(GuiGraphicsExtractor g, String sprite, int frame, int x, int y, int w, int h) {
         if (g != null) UiAssets.draw(g, asset(sprite, frame), x, y, w, h);
     }
@@ -408,7 +409,7 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
         g.disableScissor(); bar.draw(g, reportScroll[index]);
     }
     public void extractMapState(GuiGraphicsExtractor g) {
-        map.draw(g, view, view != null && view.setup() != null && view.window() == null ? 123 : 0, HudMenuBar.height(width), text);
+        map.draw(g, view, view != null && view.setup() != null && view.window() == null ? 123 : 0, HudMenuBar.height(width), text, hidden);
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
         hits.clear();
@@ -426,7 +427,7 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
         if (!overlay) HudMenuBar.draw(g, width, ClientCampaignHud.hud(), mx, my, 0);
         String tooltip = hits.reversed().stream().filter(hit -> hit.contains(mx, my)).map(Hit::tooltip).findFirst().orElse("");
         if (tooltip.isEmpty() && (view == null || view.window() == null)
-                && (!overlay || !dev.hoi.client.map.agency.AgencyHud.containsControl(mx, my))) tooltip = map.tooltip(mx, my);
+                && (!overlay || !dev.hoi.client.map.agency.AgencyHud.containsControl(mx, my) && !dev.hoi.client.map.MapModeHud.covers(mx, my))) tooltip = map.tooltip(mx, my);
         if (!tooltip.equals(tooltipText)) { tooltipText = tooltip; tooltipScroll = 0; }
         tooltipBounds = tooltip.isEmpty() ? null : text.tooltip(g, font, tooltip, mx, my, width, height, tooltipScroll);
         if (tooltipBounds != null) tooltipScroll = tooltipBounds.scroll();

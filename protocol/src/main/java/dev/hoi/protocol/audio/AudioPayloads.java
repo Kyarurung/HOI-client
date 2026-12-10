@@ -30,7 +30,9 @@ public final class AudioPayloads {
         MAP_ARMY("ui.map.army"), MAP_NAVY("ui.map.navy"), MAP_AIR("ui.map.air"),
         MAP_SUPPLY("ui.map.supply"), MAP_CONSTRUCTION("ui.map.construction"),
         POLITICS_APPOINT("ui.politics.appoint"), POLITICS_LAW("ui.politics.law"), UI_CLICK("ui.click"),
-        COUNTRY_SELECT("ui.country.select"), ORDER_CONVOY_TRANSPORT("ui.order.convoy_transport");
+        COUNTRY_SELECT("ui.country.select"), ORDER_CONVOY_TRANSPORT("ui.order.convoy_transport"),
+        MAP_OPERATIVES("ui.map.operatives"), MAP_RESISTANCE("ui.map.resistance"), MAP_COMPLIANCE("ui.map.compliance"),
+        MAP_RESOURCES("ui.map.resources"), MAP_FACTIONS("ui.map.factions");
         private final String sound;
         Cue(String sound) { this.sound = sound; }
         public String sound() { return sound; }
