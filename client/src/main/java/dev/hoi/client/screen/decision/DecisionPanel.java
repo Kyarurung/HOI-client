@@ -2,6 +2,7 @@ package dev.hoi.client.screen.decision;
 
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiMenuStyle;
+import dev.hoi.client.ui.UiText;
 import dev.hoi.protocol.decision.DecisionPanelView;
 import java.io.DataInputStream;
 import java.util.*;
@@ -9,6 +10,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.FormattedCharSequence;
 
 public final class DecisionPanel {
     public record Hit(String id,String immediate,String delayed,int x,int y,int width,int height,String button,boolean enabled) {}
@@ -103,8 +105,7 @@ public final class DecisionPanel {
             var element=draw.element();
             if(!element.kind().equals("text") || element.text()==null)continue;
             double crisp=crisp(scale,draw.fontScale());
-            int available=Math.max(1,(int)Math.floor(draw.bounds().width()/crisp));
-            var lines=text.lines(font,element.text().value(),available,Objects.requireNonNullElse(element.layout().font(),"").endsWith("header"));
+            var lines=lines(draw,font,text,crisp,draw.box());
             bottom=Math.max(bottom,draw.bounds().y()+lines.size()*draw.lineHeight()*crisp/draw.fontScale());
         }
         canvas=new Rect(left,top,right-left,bottom-top);
@@ -137,16 +138,10 @@ public final class DecisionPanel {
                 double crisp=crisp(scale,draw.fontScale());
                 graphics.pose().scale((float)crisp);
                 int available=Math.max(1,(int)Math.floor(rectangle.width()/crisp));
-                var lines=text.lines(font,element.text().value(),available,Objects.requireNonNullElse(element.layout().font(),"").endsWith("header"));
-                for(int row=0;row<lines.size();row++) {
-                    var line=lines.get(row);
-                    double textLeft=switch(Objects.requireNonNullElse(element.layout().alignment(),"left")) {
-                        case "center" -> (available-font.width(line))/2.0;
-                        case "right" -> available-font.width(line);
-                        default -> 0;
-                    };
-                    text.draw(graphics,font,line,(int)Math.round(textLeft),(int)Math.round(row*draw.lineHeight()/draw.fontScale()),UiMenuStyle.TEXT,true);
-                }
+                var lines=lines(draw,font,text,crisp,draw.box());
+                for(int row=0;row<lines.size();row++)
+                    text.draw(graphics,font,lines.get(row),left(font,lines.get(row),rectangle.width()/crisp,available,Objects.requireNonNullElse(element.layout().alignment(),"left")),
+                            (int)Math.round(row*draw.lineHeight()/draw.fontScale()),UiMenuStyle.TEXT,true);
             } else if(progress.containsKey(element.sprite()) && !progress.get(element.sprite()).effect().equals("progress")) {
                 var bar=progress.get(element.sprite());
                 if(element.frame()==null)graphics.text(font,"?",((int)Math.round(rectangle.width())-font.width("?"))/2,((int)Math.round(rectangle.height())-font.lineHeight)/2,UiMenuStyle.MUTED);
@@ -198,12 +193,15 @@ public final class DecisionPanel {
             }
             if(element.kind().equals("button") && element.text()!=null && !element.text().value().isEmpty()) {
                 double crisp=crisp(scale,draw.fontScale());
-                graphics.pose().scale((float)crisp);
                 int available=Math.max(1,(int)Math.floor(rectangle.width()/crisp));
-                var lines=text.lines(font,element.text().value(),available,Objects.requireNonNullElse(element.layout().font(),"").endsWith("header"));
+                var lines=lines(draw,font,text,crisp,rectangle);
                 double block=lines.size()*draw.lineHeight()/draw.fontScale(),textTop=(rectangle.height()/crisp-block)/2;
+                boolean scrolling=lines.stream().anyMatch(line->font.width(line)>rectangle.width()/crisp+1e-6);
+                if(scrolling)graphics.enableScissor(0,(int)Math.floor(Math.min(0,textTop*crisp)),Math.max(1,(int)Math.round(rectangle.width())),(int)Math.ceil(Math.max(rectangle.height(),(textTop+block)*crisp)));
+                graphics.pose().scale((float)crisp);
                 for(int row=0;row<lines.size();row++)
-                    text.draw(graphics,font,lines.get(row),(int)Math.round((available-font.width(lines.get(row)))/2.0),(int)Math.round(textTop+row*draw.lineHeight()/draw.fontScale()),UiMenuStyle.TEXT,true);
+                    text.draw(graphics,font,lines.get(row),left(font,lines.get(row),rectangle.width()/crisp,available,"center"),(int)Math.round(textTop+row*draw.lineHeight()/draw.fontScale()),UiMenuStyle.TEXT,true);
+                if(scrolling)graphics.disableScissor();
             }
             graphics.pose().popMatrix();
             graphics.disableScissor();
@@ -256,6 +254,23 @@ public final class DecisionPanel {
         double gui=Math.max(1,Minecraft.getInstance().getWindow().getGuiScale());
         double physical=Math.max(gui,Math.ceil(panelScale*fontScale*gui-1e-6));
         return physical/gui/panelScale;
+    }
+    private static List<FormattedCharSequence> lines(Draw draw,Font font,DecisionText text,double crisp,Rect cell) {
+        var element=draw.element();
+        boolean bold=Objects.requireNonNullElse(element.layout().font(),"").endsWith("header");
+        var lines=text.lines(font,element.text().value(),Math.max(1,(int)Math.floor(draw.bounds().width()/crisp)),bold);
+        if(cell==null || lines.size()*draw.lineHeight()*crisp/draw.fontScale()<=cell.height()+1e-6)return lines;
+        var source=text.lines(font,element.text().value(),Math.max(1,(int)Math.floor(draw.bounds().width()/draw.fontScale())),bold);
+        return source.size()==1?source:lines;
+    }
+    private static int left(Font font,FormattedCharSequence line,double width,int available,String alignment) {
+        int ink=font.width(line);
+        if(ink>width+1e-6)return -UiText.scrollingOffset((int)Math.ceil(ink-width-1e-6),UiText.marqueeMillis());
+        return (int)Math.round(switch(alignment) {
+            case "center" -> (available-ink)/2.0;
+            case "right" -> available-ink;
+            default -> 0;
+        });
     }
     private static boolean painted(DecisionPanelView.Element element) {
         return element.kind().equals("text") || element.kind().equals("radial") || element.sprite()!=null;
