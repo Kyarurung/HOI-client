@@ -19,8 +19,9 @@ class CommanderBattlePayloadsTest {
     private static Land land(List<Division> committed,int heading) {
         return new Land(TOKEN,"battle_1","공격","map_detail/terrain/plains","평지",.93,heading,"90",side(committed),side(List.of()),"현재 전투 양상: 기본",List.of(new TacticRow("tactic_shock","충격","tactic/picture/tactic_shock",true,true,"",List.of("+25%","0%","0%","0%"),"툴팁",.24)),Map.of("CLOSE","닫기"),"");
     }
-    private static Fleet fleet(String lane) {
-        return new Fleet("KOR","대한민국","지휘관 없음","commander/battle/leader_unknown","",List.of(),List.of(),Map.of("positioning","79%"),Map.of("positioning","위치 선정"),"100%","0%",Map.of(lane,List.of(new Ships("commander/commands/navalcombat_ship_icon_destroyer/frame_0","KOR",4,1,.5,false,"구축함"))));
+    private static Fleet fleet(String lane) {return fleet(lane,new Ships("commander/commands/navalcombat_ship_icon_destroyer/frame_0","KOR",4,1,.5,false,"구축함"));}
+    private static Fleet fleet(String lane,Ships ships) {
+        return new Fleet("KOR","대한민국","지휘관 없음","commander/battle/leader_unknown","",List.of(),List.of(),Map.of("positioning","79%"),Map.of("positioning","위치 선정"),"100%","0%",Map.of(lane,List.of(ships)));
     }
     private static Naval naval(String lane) {return new Naval(TOKEN,"sea_1","타이베이 전투","map_detail/weather_rain","천해",.4,true,true,"철수",fleet(lane),fleet(lane),Map.of("CLOSE","닫기"),"");}
     private static Result result(int count) {
@@ -59,7 +60,9 @@ class CommanderBattlePayloadsTest {
     }
     @Test void everyWindowRoundTripsThroughItsSnapshot() {
         var land=land(List.of(division("a"),division("b")),3);assertEquals(land,Snapshot.of(land).land());assertEquals("닫기",land.label("CLOSE"));assertEquals("툴팁",land.attacker().committed().getFirst().tooltip("row"));
-        var naval=naval("screen");assertEquals(naval,Snapshot.of(naval).naval());assertEquals(4,naval.attacker().lane("screen").getFirst().count());assertTrue(naval.attacker().lane("sunk").isEmpty());
+        var naval=naval("screen");assertEquals(naval,Snapshot.of(naval).naval());assertEquals(4,naval.attacker().lane("screen").getFirst().count());assertTrue(naval.attacker().lane("sunk").isEmpty());assertFalse(naval.attacker().lane("screen").getFirst().unknown());
+        var incoming=new Naval(TOKEN,"sea_1","타이베이 전투","","",.4,true,false,"",fleet("screen"),fleet("outside",new Ships("commander/commands/navalcombat_ship_icon_unknown/frame_0","",1,1,1,false,"§R알 수 없는 함선이 접근 중§!",true)),Map.of(),"");
+        assertEquals(incoming,Snapshot.of(incoming).naval());assertTrue(Snapshot.of(incoming).naval().defender().lane("outside").getFirst().unknown());
         var result=result(40);assertEquals(result,Snapshot.of(result).result());
         for(var snapshot:List.of(Snapshot.of(land),Snapshot.of(naval),Snapshot.of(result))) {
             var buffer=buffer();

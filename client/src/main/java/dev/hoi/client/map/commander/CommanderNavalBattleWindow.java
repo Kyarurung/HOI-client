@@ -102,6 +102,11 @@ public final class CommanderNavalBattleWindow extends CommanderBattleWindow {
         String art = ships.image().replaceAll("frame_[0-9]+$", "frame_" + (attacker ? 1 : 0));
         int[] size = UiAssets.imageSize(art);
         double x = center - size[0] / 2.0;
+        if (ships.unknown()) {
+            frame.art(g, art, x, y);
+            hit(x, y, size[0], 20, ships.tooltip());
+            return;
+        }
         if (!sunk) {
             bar(g, "bar_str", center - 16.5, y + 1, ships.strength());
             bar(g, "bar_org", center + .5, y + 1, ships.organization());

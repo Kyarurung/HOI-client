@@ -120,7 +120,8 @@ public final class CommanderBattlePayloads {
         public Side side(boolean attacking){return attacking?attacker:defender;}
         public String label(String key){return labels.getOrDefault(key,"");}
     }
-    public record Ships(String image,String flag,int count,double organization,double strength,boolean hidden,String tooltip) {
+    public record Ships(String image,String flag,int count,double organization,double strength,boolean hidden,String tooltip,boolean unknown) {
+        public Ships(String image,String flag,int count,double organization,double strength,boolean hidden,String tooltip){this(image,flag,count,organization,strength,hidden,tooltip,false);}
         public Ships {asset(image);identifier(flag);ratio(organization);ratio(strength);text(tooltip,3000);if(count<1)throw new IllegalArgumentException("Invalid battle ships");}
     }
     public record Fleet(String country,String countryTooltip,String leader,String portrait,String leaderTooltip,List<String> skills,List<Icon> traits,Map<String,String> stats,Map<String,String> statTooltips,String capitalScreening,String carrierScreening,Map<String,List<Ships>> lanes) {

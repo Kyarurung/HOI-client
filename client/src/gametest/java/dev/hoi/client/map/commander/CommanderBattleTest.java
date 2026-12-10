@@ -25,7 +25,7 @@ public final class CommanderBattleTest {
     private static final List<String> countries = new ArrayList<>();
     private CommanderBattleTest() {}
     public static void run(ClientGameTestContext game, MenuView menu) {
-        String land = read("kor-land-battle.json"), third = read("third-land-battle.json"), naval = read("kor-naval-battle.json"), result = read("kor-naval-result.json"), strike = read("kor-strike-result.json");
+        String land = read("kor-land-battle.json"), third = read("third-land-battle.json"), naval = read("kor-naval-battle.json"), thirdNaval = read("third-naval-battle.json"), result = read("kor-naval-result.json"), strike = read("kor-strike-result.json");
         for (int[] size : List.of(new int[]{2560, 1440}, new int[]{1280, 720})) {
             String suffix = "-" + size[0] + "x" + size[1] + "-gui2";
             game.getInput().resizeWindow(size[0], size[1]);
@@ -43,6 +43,7 @@ public final class CommanderBattleTest {
             land(game, land, size, suffix);
             third(game, third, size, suffix);
             naval(game, naval, size, suffix);
+            thirdNaval(game, thirdNaval, size, suffix);
             result(game, result, size, suffix);
             result(game, strike, size, "-strike" + suffix);
             game.runOnClient(client -> {
@@ -336,6 +337,26 @@ public final class CommanderBattleTest {
         game.runOnClient(client -> {
             press(client.gui.screen(), navalWindow().frame().x(743), navalWindow().frame().y(27));
             check(CommanderBattleHud.window(Kind.NAVAL).isEmpty() && requests.getLast().action() == Action.CLOSE, "The close button closes the naval window");
+        });
+    }
+    private static void thirdNaval(ClientGameTestContext game, String json, int[] size, String suffix) {
+        game.runOnClient(client -> {
+            CommanderBattleHud.open(Kind.NAVAL, new Snapshot(Kind.NAVAL, json).naval().id());
+            CommanderBattleHud.accept(reply(Kind.NAVAL, json));
+            var naval = navalWindow().naval(); var incoming = naval.defender().lane("outside");
+            check(naval.attacking() && !naval.disengage() && incoming.size() == 1 && incoming.getFirst().unknown() && incoming.getFirst().flag().isEmpty(), "An unrelated country sees the attacker's bar, no withdrawal and one unknown incoming row");
+        });
+        away(game, size);
+        game.takeScreenshot("hoi-naval-battle-third" + suffix);
+        game.runOnClient(client -> {
+            var naval = navalWindow().naval();
+            tip(navalWindow(), naval.defender().lane("outside").getFirst().tooltip(), 986, 280); tip(navalWindow(), "", 527, 170);
+        });
+        hover(game, navalWindow(), 986, 280);
+        game.takeScreenshot("hoi-naval-battle-third-unknown" + suffix);
+        game.runOnClient(client -> {
+            press(client.gui.screen(), navalWindow().frame().x(743), navalWindow().frame().y(27));
+            check(CommanderBattleHud.window(Kind.NAVAL).isEmpty() && requests.getLast().action() == Action.CLOSE, "The close button closes the unrelated country's naval window");
         });
     }
     private static void result(ClientGameTestContext game, String json, int[] size, String suffix) {
