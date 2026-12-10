@@ -44,7 +44,7 @@ public final class TooltipWidthTest extends Screen {
         }
         if (!changed) throw new AssertionError("A short last line must take words from the line above");
     }
-    private static void padding(java.nio.file.Path capture, String mode) {
+    private static int[] padding(java.nio.file.Path capture, String mode, int unit) {
         java.awt.image.BufferedImage image;
         try { image = javax.imageio.ImageIO.read(capture.toFile()); } catch (java.io.IOException failure) { throw new java.io.UncheckedIOException(failure); }
         int[] leftRing = new int[image.getWidth()], rightRing = new int[image.getWidth()], ringRows = new int[image.getHeight()];
@@ -61,23 +61,26 @@ public final class TooltipWidthTest extends Screen {
         while (bottom >= 0 && ringRows[bottom] < 16) bottom--;
         if (left >= right || top >= bottom) throw new AssertionError("Original tooltip tile ring missing from the framebuffer: " + mode);
         int inkLeft = right, inkRight = left, inkTop = bottom, inkBottom = top;
-        for (int y = top + 2; y <= bottom - 2; y++) for (int x = left + 2; x <= right - 2; x++) {
+        for (int y = top + unit; y <= bottom - unit; y++) for (int x = left + unit; x <= right - unit; x++) {
             int color = image.getRGB(x, y);
             if (Math.max(color >> 16 & 255, Math.max(color >> 8 & 255, color & 255)) < 0x80) continue;
             inkLeft = Math.min(inkLeft, x); inkRight = Math.max(inkRight, x); inkTop = Math.min(inkTop, y); inkBottom = Math.max(inkBottom, y);
         }
-        int border = 2 * Tooltips.PADDING, glyph = 2;
-        int[] gaps = {inkLeft - (left - 4), inkTop - (top - 4), right + 4 - inkRight, bottom + 4 - inkBottom};
+        int border = unit * Tooltips.PADDING, glyph = unit;
+        int[] gaps = {inkLeft - (left - 2 * unit), inkTop - (top - 2 * unit), right + 2 * unit - inkRight, bottom + 2 * unit - inkBottom};
         boolean scroll = mode.equals("scroll");
         if (gaps[0] < border || gaps[0] > border + glyph || gaps[1] < border || gaps[3] < border || !scroll && (gaps[2] < border || gaps[1] > border + glyph || gaps[3] > border + glyph))
-            throw new AssertionError("Tooltip must keep the original 18 px border on all four sides: " + mode + " " + java.util.Arrays.toString(gaps));
+            throw new AssertionError("Tooltip must keep the original " + border + " px border on all four sides: " + mode + " " + java.util.Arrays.toString(gaps));
+        return new int[]{right - left + 1, bottom - top + 1};
     }
     public static void run(ClientGameTestContext context) {
         var scale = context.computeOnClient(client -> client.options.guiScale().get());
         try {
-            for (int width : new int[]{2560, 1280}) {
+            var sizes = new java.util.HashMap<String, int[]>();
+            for (int[] view : new int[][]{{2560, 2}, {1280, 2}, {2560, 3}}) {
+                int width = view[0], gui = view[1];
                 context.getInput().resizeWindow(width, width * 9 / 16);
-                context.runOnClient(client -> client.options.guiScale().set(2));
+                context.runOnClient(client -> client.options.guiScale().set(gui));
                 for (String mode : List.of("widget-long", "widget-short", "scroll", "decision", "politics", "image")) {
                     context.setScreen(() -> new TooltipWidthTest(mode));
                     context.getInput().setCursorPos(width - 80, width * 9 / 16 - 80); context.waitTicks(15);
@@ -96,7 +99,10 @@ public final class TooltipWidthTest extends Screen {
                         if (Tooltips.tooltipLines(client.font, "§e연구§r", screen.width).stream().mapToInt(client.font::width).max().orElseThrow() != client.font.width("연구"))
                             throw new AssertionError("Short tooltip lost content fitting");
                     });
-                    padding(context.takeScreenshot("hoi-tooltip-width-" + mode + "-synthetic-" + width + "-gui2"), mode);
+                    var size = padding(context.takeScreenshot("hoi-tooltip-width-" + mode + "-synthetic-" + width + "-gui" + gui), mode, gui);
+                    if (gui == 2 && width == 2560) sizes.put(mode, size);
+                    else if (gui != 2 && !mode.equals("scroll") && (size[0] * 2 != sizes.get(mode)[0] * gui || size[1] * 2 != sizes.get(mode)[1] * gui))
+                        throw new AssertionError("GUI " + gui + " must keep the GUI 2 tooltip size and line breaks: " + mode + " " + java.util.Arrays.toString(size) + " " + java.util.Arrays.toString(sizes.get(mode)));
                 }
             }
         } finally { context.setScreen(() -> null); context.runOnClient(client -> client.options.guiScale().set(scale)); }
