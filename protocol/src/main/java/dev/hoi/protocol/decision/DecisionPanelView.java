@@ -22,7 +22,7 @@ public record DecisionPanelView(String scriptedGui, String windowName, String so
             "alignment","font","sprite","frameVariable","array","index","entryContainer");
     private static final Set<String> BOOLEAN_FIELDS = Set.of("relative","complete","visible","centerPosition","clipping",
             "fixedSize","alwaysTransparent","addHorizontal","enabled","clickable");
-    private static final Set<String> NUMBER_FIELDS = Set.of("line","x","y","scale","frame","maxSlotsVertical");
+    private static final Set<String> NUMBER_FIELDS = Set.of("line","x","y","scale","frame","maxSlotsVertical","top","bottom","left","right");
     public DecisionPanelView {
         identifier(scriptedGui); identifier(windowName); provenance(source,line);
         elements = copy(elements); unresolved = copy(unresolved);
@@ -43,11 +43,21 @@ public record DecisionPanelView(String scriptedGui, String windowName, String so
             number(value,relative ? 0 : -MAX_COORDINATE,relative ? 100 : MAX_COORDINATE);
         }
     }
+    public record Margin(Double top, Double bottom, Double left, Double right) {
+        public Margin {
+            number(top,-MAX_COORDINATE,MAX_COORDINATE); number(bottom,-MAX_COORDINATE,MAX_COORDINATE);
+            number(left,-MAX_COORDINATE,MAX_COORDINATE); number(right,-MAX_COORDINATE,MAX_COORDINATE);
+        }
+    }
     public record Layout(Double x, Double y, Measure width, Measure height, String orientation, Boolean centerPosition,
-            Double scale, String alignment, String font, Boolean clipping, Boolean fixedSize, Boolean alwaysTransparent, String origo) {
+            Double scale, String alignment, String font, Boolean clipping, Boolean fixedSize, Boolean alwaysTransparent, String origo, Margin margin) {
         public Layout(Double x, Double y, Measure width, Measure height, String orientation, Boolean centerPosition,
                 Double scale, String alignment, String font, Boolean clipping, Boolean fixedSize, Boolean alwaysTransparent) {
-            this(x,y,width,height,orientation,centerPosition,scale,alignment,font,clipping,fixedSize,alwaysTransparent,null);
+            this(x,y,width,height,orientation,centerPosition,scale,alignment,font,clipping,fixedSize,alwaysTransparent,null,null);
+        }
+        public Layout(Double x, Double y, Measure width, Measure height, String orientation, Boolean centerPosition,
+                Double scale, String alignment, String font, Boolean clipping, Boolean fixedSize, Boolean alwaysTransparent, String origo) {
+            this(x,y,width,height,orientation,centerPosition,scale,alignment,font,clipping,fixedSize,alwaysTransparent,origo,null);
         }
         public Layout {
             number(x,-MAX_COORDINATE,MAX_COORDINATE); number(y,-MAX_COORDINATE,MAX_COORDINATE);

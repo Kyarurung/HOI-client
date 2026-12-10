@@ -183,7 +183,17 @@ public final class IndustryTradeTest {
                 int rgb = image.getRGB(x, y); if (Math.min(rgb >> 16 & 255, Math.min(rgb >> 8 & 255, rgb & 255)) > 175) bright++;
             }
             check(bright > 20, "The GDP frame draws its source text");
+            economicActions(image, frame, scale);
         });
+        context.getInput().setCursorPos(2400, 700);
+        context.runOnClient(client -> client.options.guiScale().set(3)); context.waitTicks(3);
+        var economyGui3 = context.takeScreenshot("hoi-trade-economy-gui3");
+        context.runOnClient(client -> {
+            java.awt.image.BufferedImage image;
+            try { image = javax.imageio.ImageIO.read(economyGui3.toFile()); } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
+            economicActions(image, ref.get().tradeFrame(), client.getWindow().getGuiScale());
+        });
+        context.runOnClient(client -> client.options.guiScale().set(2)); context.waitTicks(3);
         context.runOnClient(client -> mark[0] = requests.size());
         click(context, "gdp_1b_loan_button");
         context.runOnClient(client -> check(sent(requests, mark[0], IndustryPayloads.Action.ECONOMY_CLICK, "gdp_1b_loan_button", 0), "A loan button sends its source element"));
@@ -214,6 +224,33 @@ public final class IndustryTradeTest {
         check(last >= 0, message + " (text drawn)");
         double centre = (first + last + 1) / 2.0 / scale;
         check(Math.abs(centre - expected) <= .75, message + ": centre " + centre + " expected " + expected);
+    }
+    private static void economicActions(java.awt.image.BufferedImage image, dev.hoi.client.ui.UiMenuStyle.Frame frame, double scale) {
+        double unit = (frame.x(624) - frame.x(0)) * scale / 624;
+        int header = ink(image, frame.x(25) * scale, frame.x(265) * scale, frame.y(420) * scale, frame.y(440) * scale, false)[0];
+        int[] rows = ink(image, frame.x(65) * scale, frame.x(565) * scale, frame.y(550) * scale, frame.y(600) * scale, true);
+        int label = rows[0], fontPixel = Math.max((int) Math.round(scale), (int) Math.ceil(unit * 2 - 1e-6));
+        check(Math.abs(label - header - 145 * unit) <= 1, "The first economic action label sits 145 source pixels below its section header with the original list margin: " + (label - header) / unit);
+        check(Math.abs(rows[1] - rows[0] + 1 - 7 * fontPixel) <= 1, "The economic action label keeps its whole glyph height at " + fontPixel + " screen pixels per font pixel: " + (rows[1] - rows[0] + 1));
+        double left = frame.x(85) * scale, right = frame.x(215) * scale;
+        for (int y = label - (int) Math.round(5 * unit); y < label; y++) check(rowLight(image, left, right, y) < 35, "The economic action label starts inside the dark interior of its original bar, row " + y + " light " + rowLight(image, left, right, y));
+        double highlight = 0;
+        for (int y = label - (int) Math.round(15 * unit); y < label - (int) Math.round(10 * unit); y++) highlight = Math.max(highlight, rowLight(image, left, right, y));
+        check(highlight > 80, "The economic action bar keeps its original top highlight above the label: " + highlight);
+    }
+    private static int[] ink(java.awt.image.BufferedImage image, double left, double right, double top, double bottom, boolean yellow) {
+        int first = -1, last = -1;
+        for (int y = (int) Math.floor(top); y < Math.ceil(bottom); y++) for (int x = (int) Math.floor(left); x < Math.ceil(right); x++) {
+            int rgb = image.getRGB(x, y), r = rgb >> 16 & 255, g = rgb >> 8 & 255, b = rgb & 255;
+            if (yellow ? r > 150 && g > 100 && b < 110 && r - b > 80 : Math.min(r, Math.min(g, b)) > 175) { if (first < 0) first = y; last = y; break; }
+        }
+        if (first < 0) throw new AssertionError("No source text in the economy panel region " + left + "," + top);
+        return new int[]{first, last};
+    }
+    private static double rowLight(java.awt.image.BufferedImage image, double left, double right, int y) {
+        double sum = 0; int count = 0;
+        for (int x = (int) Math.floor(left); x < Math.ceil(right); x++, count++) { int rgb = image.getRGB(x, y); sum += Math.max(rgb >> 16 & 255, Math.max(rgb >> 8 & 255, rgb & 255)); }
+        return sum / count;
     }
     private static boolean sent(List<IndustryPayloads.Request> requests, int from, IndustryPayloads.Action action, String item, int amount) {
         return requests.subList(from, requests.size()).stream().anyMatch(r -> r.action() == action && r.item().equals(item) && r.amount() == amount);
