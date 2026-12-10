@@ -93,7 +93,7 @@ public final class CommanderLandBattleWindow extends CommanderBattleWindow {
     }
     private void air(GuiGraphicsExtractor g, Font font, Air air, boolean attacker) {
         frame.art(g, ART + "plane/frame_" + (attacker ? 1 : 0), attacker ? 80 : 454, 40);
-        outlined(g, font, air.count(), attacker ? 138 : 385, 48, 60, attacker ? -1 : 1);
+        outlined(g, font, air.count(), attacker ? 130 : 387, 48, 60, attacker ? -1 : 1);
         var lines = air.text().split("\n");
         int step = Math.min(line(), 18);
         for (int i = 0; i < lines.length; i++) outlined(g, font, lines[i], attacker ? 83 : 302, 64 + step * i, 180, attacker ? -1 : 1);
