@@ -775,7 +775,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
                     }
                 }
                 var convoys = new HudMenuBar.HudIndicator("convoys", "수송", 10000L, HudMenuBar.HudFormat.NUMBER);
-                check(convoys.value().equals("10.0K") && client.font.width(convoys.value()) <= convoys.width() - 18,
+                check(convoys.value().equals("10K") && client.font.width(convoys.value()) <= convoys.width() - 18,
                         "Ten thousand convoys fit without ellipsis");
                 for (double power : new double[]{-2000, 999.99, 1000, 1350, 1999.99, 2000}) {
                     var item = new HudMenuBar.HudIndicator("political_power", "정치력", power, HudMenuBar.HudFormat.POLITICAL_POWER);
@@ -1418,7 +1418,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             var hud=new CountryHud(150.0,119.0,209.0,1707.0,704.314,.36,false,0L,national);
             context.setScreen(() -> new ScreenMenu(new MenuView(menu.country(),menu.countryName(),menu.date(),menu.speed(),menu.pages(),hud)));
             context.getInput().setCursorPos(2400,1300);context.waitTicks(3);
-            check(HudMenuBar.indicators(hud).stream().filter(i->i.icon().equals("fuel")).findFirst().orElseThrow().value().equals(ratio>=1?"가득 참":"5일"),"Full fuel overrides day estimates with the TFR full label");
+            check(HudMenuBar.indicators(hud).stream().filter(i->i.icon().equals("fuel")).findFirst().orElseThrow().value().equals(ratio>=1?"가득 참":"5 일"),"Full fuel overrides day estimates with the TFR full label");
             try {
                 var image=javax.imageio.ImageIO.read(context.takeScreenshot("hoi-fuel-stock-"+(int)(ratio*100)+"-gui2").toFile());
                 var items=HudMenuBar.indicators(hud);

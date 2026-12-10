@@ -1,6 +1,7 @@
 package dev.hoi.client.ui.hud;
 
 import dev.hoi.client.audio.AudioUiSounds;
+import dev.hoi.protocol.ProtocolNumberBounds;
 import dev.hoi.protocol.menu.MenuTab;
 import dev.hoi.protocol.country.CountryHud;
 import dev.hoi.client.ui.*;
@@ -59,20 +60,25 @@ public final class HudMenuBar {
     static float tensionLeft(int width) { return width - TENSION_WIDTH * scale(width) / 2; }
     public static int tensionX(int width) { return (int)Math.floor(tensionLeft(width)); }
     public static int statsRight(int width) { return HudTimeControls.left(width); }
-    public enum HudFormat { NUMBER, POLITICAL_POWER, COMMAND_POWER, EXPERIENCE, NUCLEAR, PERCENT, MONEY, FUEL_INCREASING, FUEL_DECREASING }
+    public enum HudFormat { NUMBER, POLITICAL_POWER, COMMAND_POWER, EXPERIENCE, NUCLEAR, PERCENT, MONEY, FUEL_INCREASING, FUEL_DECREASING, FUEL_CAPPED_INCREASING, FUEL_CAPPED_DECREASING }
     public record HudIndicator(String icon, String label, Number raw, HudFormat format, String barLabel, Double ratio, String value) {
         public HudIndicator(String icon, String label, Number raw, HudFormat format, String barLabel, Double ratio) { this(icon, label, raw, format, barLabel, ratio, value(icon, raw, format)); }
         public HudIndicator(String icon, String label, Number raw, HudFormat format) { this(icon, label, raw, format, null, null); }
         public int width() { return format == HudFormat.MONEY ? 67 : format == HudFormat.POLITICAL_POWER || format == HudFormat.PERCENT ? 54 : format == HudFormat.EXPERIENCE || format == HudFormat.COMMAND_POWER ? 48 : icon.equals("manpower") || icon.equals("fuel") || icon.equals("convoys") || icon.equals("factories") ? 52 : 40; }
         private static String value(String icon, Number raw, HudFormat format) {
-            if (icon.equals("party_support")) return dev.hoi.protocol.ProtocolNumberBounds.percent(raw == null ? 0.0 : raw.doubleValue(), 0);
+            if (icon.equals("party_support")) return ProtocolNumberBounds.truncatedPercent(raw == null ? 0.0 : raw.doubleValue(), 0);
             if (raw == null) return icon.equals("supplies") ? "0%" : "0";
-            if (icon.equals("supplies")) return (int)Math.floor(Math.clamp(raw.doubleValue(),0,1)*100)+"%";
+            if (icon.equals("supplies")) return ProtocolNumberBounds.truncatedPercent(Math.clamp(raw.doubleValue(), 0, 1), 0);
             return switch (format) {
-                case NUMBER, FUEL_INCREASING, FUEL_DECREASING -> icon.equals("factories") ? Long.toString(raw.longValue()) : number(raw.doubleValue());
+                case NUMBER, FUEL_INCREASING, FUEL_DECREASING, FUEL_CAPPED_INCREASING, FUEL_CAPPED_DECREASING -> switch (icon) {
+                    case "factories" -> Long.toString(raw.longValue());
+                    case "manpower" -> ProtocolNumberBounds.abbreviated(raw.longValue(), 2, "B");
+                    case "convoys" -> ProtocolNumberBounds.abbreviated(raw.longValue(), 0, "B");
+                    default -> number(raw.doubleValue());
+                };
                 case POLITICAL_POWER -> politicalPower(raw.doubleValue());
-                case COMMAND_POWER -> Long.toString(raw.longValue());
-                case EXPERIENCE -> Long.toString(Math.clamp(raw.longValue(), 0, 1000));
+                case COMMAND_POWER -> ProtocolNumberBounds.truncated(raw.doubleValue(), 0);
+                case EXPERIENCE -> ProtocolNumberBounds.truncated(Math.clamp(raw.doubleValue(), 0, 1000), 0);
                 case NUCLEAR -> Long.toString(Math.clamp(raw.longValue(), 0, 999));
                 case PERCENT -> percent(raw.doubleValue());
                 case MONEY -> money(raw.doubleValue());
@@ -191,8 +197,7 @@ public final class HudMenuBar {
         return 9;
     }
     static String politicalPower(Double value) {
-        if (value == null) return "0";
-        return Long.toString(value.longValue());
+        return value == null ? "0" : ProtocolNumberBounds.truncated(value, 0);
     }
     public static String number(Double value) {
         if (value == null) return "0";
@@ -205,9 +210,10 @@ public final class HudMenuBar {
         try {return new java.math.BigDecimal(value.toString()).setScale(2,java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();}
         catch(NumberFormatException e){return value.toString();}
     }
-    private static String percent(double value) { return dev.hoi.protocol.ProtocolNumberBounds.percent(value, 0); }
+    private static String percent(double value) { return ProtocolNumberBounds.truncatedPercent(value, 0); }
     static String money(Double value) {
         if (value == null) return "0";
+        if (Math.abs(value) >= 1000) return ProtocolNumberBounds.truncated(value / 1000, 3) + "조";
         var billions = java.math.BigDecimal.valueOf(value);
         long eok = billions.movePointRight(1).setScale(0, java.math.RoundingMode.HALF_UP).longValue();
         if (Math.abs(eok) < 10000) return String.format(Locale.ROOT, "%,d억", eok);
@@ -228,18 +234,22 @@ public final class HudMenuBar {
     }
     static HudIndicator fuelIndicator(CountryHud.NationalIndicators n) {
         if(n.fuelRatio()!=null&&n.fuelRatio()>=1)return new HudIndicator("fuel","연료",n.fuel(),HudFormat.NUMBER,"연료 비축",n.fuelRatio(),"가득 참");
-        if(n.fuelDailyChange()==null||n.fuelDays()==null||Math.abs(n.fuelDailyChange())<1e-9)
-            return new HudIndicator("fuel","연료",n.fuel(),HudFormat.NUMBER,"연료 비축",n.fuelRatio());
-        return new HudIndicator("fuel","연료",n.fuel(),n.fuelDailyChange()>0?HudFormat.FUEL_INCREASING:HudFormat.FUEL_DECREASING,
-                "연료 비축",n.fuelRatio(),(long)Math.ceil(n.fuelDays())+"일");
+        Long days=n.fuelDuration();
+        if(days==null)return new HudIndicator("fuel","연료",n.fuel(),HudFormat.NUMBER,"연료 비축",n.fuelRatio());
+        int limit=CountryHud.NationalIndicators.FUEL_STOCKPILE_DURATION_MAX;
+        long shown=Math.min(Math.abs(days),limit);
+        var format=Math.abs(days)>limit?(days<0?HudFormat.FUEL_CAPPED_DECREASING:HudFormat.FUEL_CAPPED_INCREASING):days<0?HudFormat.FUEL_DECREASING:HudFormat.FUEL_INCREASING;
+        String text=days==0?(n.fuel()!=null&&n.fuel()<1?"0":"가득 참"):shown>=365?ProtocolNumberBounds.truncated(shown/365.0,1)+" 년":shown+" 일";
+        return new HudIndicator("fuel","연료",n.fuel(),format,"연료 비축",n.fuelRatio(),text);
     }
     static String icon(HudIndicator item) {
         return item.format()==HudFormat.FUEL_INCREASING?"fuel_increasing":item.format()==HudFormat.FUEL_DECREASING?"fuel_decreasing":item.icon();
     }
     static int indicatorColor(HudIndicator item) {
         if(item.icon().equals("fuel")&&item.ratio()!=null&&item.ratio()>=1)return 0xFF000000|Tooltips.GOOD;
-        if(item.format()==HudFormat.FUEL_INCREASING)return 0xFF000000|Tooltips.GOOD;
-        if(item.format()==HudFormat.FUEL_DECREASING)return 0xFF000000|Tooltips.BAD;
+        if(item.format()==HudFormat.FUEL_INCREASING)return 0xFF000000|(item.value().equals("0")?Tooltips.BAD:Tooltips.GOOD);
+        if(item.format()==HudFormat.FUEL_CAPPED_INCREASING)return 0xFF000000|Tooltips.GOOD;
+        if(item.format()==HudFormat.FUEL_DECREASING||item.format()==HudFormat.FUEL_CAPPED_DECREASING)return 0xFF000000|Tooltips.BAD;
         if (item.icon().equals("supplies")) return item.raw() != null && item.raw().doubleValue() < 1 ? 0xFF000000|Tooltips.BAD : 0xFFFFFFFF;
         return item.icon().equals("gdp") ? UiEffectColors.GOOD : item.icon().equals("debt") ? UiEffectColors.BAD : UiMenuStyle.TEXT;
     }
