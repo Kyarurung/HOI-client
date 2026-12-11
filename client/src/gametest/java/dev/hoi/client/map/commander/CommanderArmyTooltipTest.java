@@ -3,6 +3,7 @@ package dev.hoi.client.map.commander;
 import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.client.screen.map.MapCursor;
 import dev.hoi.client.ui.UiCommandLabels;
+import dev.hoi.client.ui.tooltip.TooltipDelay;
 import dev.hoi.protocol.commander.*;
 import dev.hoi.protocol.hud.*;
 import dev.hoi.protocol.menu.*;
@@ -33,8 +34,9 @@ public final class CommanderArmyTooltipTest {
                 for(var entry:expected.entrySet()){
                     var hit=game.computeOnClient(c->CommanderPanels.hits().stream().filter(h->h.icon().equals(entry.getKey())).findFirst().orElseThrow());
                     game.getInput().setCursorPos((hit.x()+hit.w()/2.)*2,(hit.y()+hit.h()/2.)*2);game.waitTicks(3);
-                    game.runOnClient(c->{if(entry.getValue().isEmpty()||!CommanderHud.renderedTooltip().equals(UiCommandLabels.withoutShortcuts(entry.getValue())))throw new AssertionError("Tooltip differs at "+entry.getKey()+": "+CommanderHud.renderedTooltip());});
+                    game.runOnClient(c->{if(entry.getValue().isEmpty()||!CommanderHud.renderedTooltip().equals(TooltipDelay.summary(UiCommandLabels.withoutShortcuts(entry.getValue()))))throw new AssertionError("Tooltip differs at "+entry.getKey()+": "+CommanderHud.renderedTooltip());});
                     game.takeScreenshot("hoi-army-tooltip-"+entry.getKey().replaceAll("[^A-Za-z0-9_-]","-")+"-"+size[0]+"-gui2");
+                    if(TooltipDelay.delayed(entry.getValue())){game.waitTicks(25);game.runOnClient(c->{if(!CommanderHud.renderedTooltip().equals(TooltipDelay.full(UiCommandLabels.withoutShortcuts(entry.getValue()))))throw new AssertionError("Long hover must reveal the delayed detail at "+entry.getKey()+": "+CommanderHud.renderedTooltip());});game.takeScreenshot("hoi-army-tooltip-"+entry.getKey().replaceAll("[^A-Za-z0-9_-]","-")+"-delayed-"+size[0]+"-gui2");}
                     if(entry.getKey().startsWith("division_entrenchment/")){game.waitTicks(25);game.runOnClient(c->{if(!CommanderHud.renderedTooltip().equals(UiCommandLabels.withoutShortcuts(member.data().tooltips().get("entrenchment_detail"))))throw new AssertionError("Long hover must reveal source detail");});game.takeScreenshot("hoi-army-entrenchment-detail-"+size[0]+"-gui2");}
                 }
                 game.getInput().setCursorPos(size[0]-5,80);game.waitTicks(2);
