@@ -8,21 +8,19 @@ import static org.junit.jupiter.api.Assertions.*;
 class CountryAmountTest {
     @Test void actionAmountHasPositiveLongCapacityAndNoAdditionalCountryOrEquipmentAuthority() {
         String token=UUID.randomUUID().toString(),session=UUID.randomUUID().toString();
-        assertEquals(Long.MAX_VALUE,new CountryPayloads.Action(token,session,2,"lend:issued",Long.MAX_VALUE).amount());
+        assertEquals(Long.MAX_VALUE,new CountryPayloads.Action(token,session,2,"access",Long.MAX_VALUE).amount());
         assertEquals(0,new CountryPayloads.Action(token,session,2,"access").amount());
-        assertThrows(IllegalArgumentException.class,()->new CountryPayloads.Action(token,session,2,"lend:issued",-1));
+        assertThrows(IllegalArgumentException.class,()->new CountryPayloads.Action(token,session,2,"access",-1));
         assertThrows(IllegalArgumentException.class,()->new CountryPayloads.Action(token,session,2,"x".repeat(65),1));
     }
-    @Test void oldActionViewOmitsAmountInputAndNewInputDoesNotSetQuantityCap() {
-        var action=new Gson().fromJson("{\"id\":\"access\",\"name\":\"Access\",\"detail\":\"\",\"enabled\":true}",CountryView.Action.class);
-        assertNull(action.amountInput());
-        var input=new CountryView.AmountInput("Equipment",0);
-        assertEquals(0,input.stock());
-        assertThrows(IllegalArgumentException.class,()->new CountryView.AmountInput("Equipment",-1));
-        assertThrows(IllegalArgumentException.class,()->new CountryView.AmountInput("x".repeat(129),0));
+    @Test void actionViewHasNoAmountInputAndIgnoresTheRemovedField() {
+        var gson=new Gson();
+        assertFalse(gson.toJson(new CountryView.Action("access","Access","",true)).contains("amountInput"));
+        var action=gson.fromJson("{\"id\":\"access\",\"name\":\"Access\",\"detail\":\"\",\"enabled\":true,\"amountInput\":{\"equipmentName\":\"Equipment\",\"stock\":3}}",CountryView.Action.class);
+        assertEquals(new CountryView.Action("access","Access","",true),new CountryView.Action(action.id(),action.name(),action.detail(),action.enabled()));
     }
     @Test void versionTwoCodecRoundTripsLongMaximumAndConsumesTheWholePacket() {
-        var request=new CountryPayloads.Action(UUID.randomUUID().toString(),UUID.randomUUID().toString(),4,"lend:issued",Long.MAX_VALUE);
+        var request=new CountryPayloads.Action(UUID.randomUUID().toString(),UUID.randomUUID().toString(),4,"access",Long.MAX_VALUE);
         var buffer=new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(),net.minecraft.core.RegistryAccess.EMPTY);
         try {
             CountryPayloads.Action.CODEC.encode(buffer,request);

@@ -33,14 +33,10 @@ public record CountryView(String viewer, CountryHud hud, String target, String n
     public record Actions(String session, long revision, String message, List<Action> entries) {
         public Actions { UUID.fromString(session); if (revision < 0) throw new IllegalArgumentException("Invalid revision"); text(message, 1000); entries = bounded(entries, 64); }
     }
-    public record AmountInput(String equipmentName, long stock) {
-        public AmountInput {text(equipmentName,128);if(stock<0)throw new IllegalArgumentException("Invalid equipment stock");}
-    }
-    public record Action(String id, String name, String detail, boolean enabled, AmountInput amountInput, List<Cost> costs, boolean declined, boolean human, String prediction, String confirmation) {
-        public Action(String id,String name,String detail,boolean enabled,AmountInput amountInput,List<Cost> costs,boolean declined,boolean human) {this(id,name,detail,enabled,amountInput,costs,declined,human,"","");}
-        public Action(String id,String name,String detail,boolean enabled) {this(id,name,detail,enabled,null);}
-        public Action(String id,String name,String detail,boolean enabled,AmountInput amountInput) {this(id,name,detail,enabled,amountInput,List.of(),false);}
-        public Action(String id,String name,String detail,boolean enabled,AmountInput amountInput,List<Cost> costs,boolean declined) {this(id,name,detail,enabled,amountInput,costs,declined,false);}
+    public record Action(String id, String name, String detail, boolean enabled, List<Cost> costs, boolean declined, boolean human, String prediction, String confirmation) {
+        public Action(String id,String name,String detail,boolean enabled,List<Cost> costs,boolean declined,boolean human) {this(id,name,detail,enabled,costs,declined,human,"","");}
+        public Action(String id,String name,String detail,boolean enabled) {this(id,name,detail,enabled,List.of(),false);}
+        public Action(String id,String name,String detail,boolean enabled,List<Cost> costs,boolean declined) {this(id,name,detail,enabled,costs,declined,false);}
         public Action { text(id, 64); text(name, 128); text(detail, 2000); prediction = prediction == null ? "" : prediction; text(prediction, 2000); confirmation = confirmation == null ? "" : confirmation; text(confirmation, 2000); costs = costs == null ? List.of() : bounded(costs, 4); }
     }
     public record Cost(String icon, String amount, boolean lacking) {

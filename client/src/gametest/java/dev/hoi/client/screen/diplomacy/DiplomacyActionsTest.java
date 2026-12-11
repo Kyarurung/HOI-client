@@ -13,6 +13,8 @@ public final class DiplomacyActionsTest {
     public static void run(ClientGameTestContext context) {
         source(context);
         leased(context);
+        targets(context);
+        proposal(context);
         context.getInput().resizeWindow(2560, 1440);
         context.runOnClient(c -> c.options.guiScale().set(2));
         String session = UUID.randomUUID().toString();
@@ -90,6 +92,91 @@ public final class DiplomacyActionsTest {
             var screen = (DiplomacyCountryScreen)c.gui.screen();
             for (var child : screen.children()) if (child instanceof Button b && (b.getX() < 0 || b.getY() < 0 || b.getRight() > screen.width || b.getBottom() > screen.height))
                 throw new AssertionError("Diplomacy action escaped compact screen bounds");
+        });
+    }
+    private static void proposal(ClientGameTestContext context) {
+        context.getInput().resizeWindow(2560, 1440);
+        context.runOnClient(c -> c.options.guiScale().set(2));
+        var view = new dev.hoi.protocol.dialog.DialogView(UUID.randomUUID().toString(), 1, dev.hoi.protocol.dialog.DialogView.Kind.DIPLOMACY, "외교 제안", "조선민주주의인민공화국",
+                "군사 통행권\n상대 국가가 수락하면 우리 군대가 상대 영토에서 이동할 수 있습니다.", "", "", "", List.of(),
+                List.of(new dev.hoi.protocol.dialog.DialogView.Choice("reject", "거부"), new dev.hoi.protocol.dialog.DialogView.Choice("accept", "승인")));
+        var chosen = new ArrayList<String>();
+        context.setScreen(() -> new dev.hoi.client.screen.dialog.DialogScreen(view, (shown, choice) -> chosen.add(choice)));
+        context.waitTicks(3);
+        context.takeScreenshot("hoi-diplomacy-proposal-popup-gui2");
+        context.runOnClient(c -> {
+            var screen = c.gui.screen();
+            var labels = screen.children().stream().filter(w -> w instanceof Button).map(w -> ((Button)w).getMessage().getString()).toList();
+            if (labels.contains("×") || !labels.containsAll(List.of("거부", "승인"))) throw new AssertionError("Proposal popup must offer only decline and accept: " + labels);
+            screen.keyPressed(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE, 0, 0));
+            screen.keyPressed(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, 0, 0));
+            if (!chosen.equals(List.of("reject", "accept"))) throw new AssertionError("Escape must decline and Enter must accept: " + chosen);
+        });
+    }
+    private static void targets(ClientGameTestContext context) {
+        context.getInput().resizeWindow(2560, 1440);
+        context.runOnClient(c -> c.options.guiScale().set(2));
+        String session = UUID.randomUUID().toString();
+        var requests = new ArrayList<CountryPayloads.Action>();
+        var actions = new ArrayList<CountryView.Action>();
+        actions.add(new CountryView.Action("improve", "관계 개선", "", true));
+        actions.add(new CountryView.Action("join", "참전", "", true, List.of(), false, false, "", "우리도 §Y조선민주주의인민공화국§!의 전쟁에 참전하겠다고 제안합니다."));
+        actions.add(new CountryView.Action("join:war-1", "중국-조선 전쟁", "", true));
+        actions.add(new CountryView.Action("join:war-2", "일본-조선 전쟁", "휴전 중인 전쟁에는 참전할 수 없습니다.", false));
+        actions.add(new CountryView.Action("transfer", "주 통제권 이양", "", true, List.of(), false, false, "", " 점령지 통제권을 이양하면 해당 지역의 관리 책임도 함께 넘어갑니다."));
+        actions.add(new CountryView.Action("transfer:state-1", "평안남도", "", true));
+        var reports = Arrays.stream(AgencyIntelDomain.values()).map(d -> new CountryView.Report(d, 0, List.of())).toList();
+        var view = new CountryView("KOR", CountryHud.UNKNOWN, "PRK", "조선민주주의인민공화국", false,
+                List.of(new CountryView.Choice("PRK", "조선민주주의인민공화국")), List.of(), List.of(), reports,
+                new CountryView.Actions(session, 5, "", actions), List.of());
+        context.setScreen(() -> new DiplomacyCountryScreen(view, requests::add));
+        context.waitTicks(3);
+        context.takeScreenshot("hoi-diplomacy-target-rows-gui2");
+        context.runOnClient(c -> {
+            var screen = (DiplomacyCountryScreen)c.gui.screen();
+            var names = screen.children().stream().filter(w -> w instanceof Button).map(w -> ((Button)w).getMessage().getString()).toList();
+            if (names.contains("중국-조선 전쟁") || names.contains("평안남도") || !names.contains("참전") || !names.contains("주 통제권 이양"))
+                throw new AssertionError("Join and state-control targets must stay out of the action list: " + names);
+            var first = button(screen, "관계 개선");
+            var second = button(screen, "참전");
+            if (first.getWidth() != 114 || first.getHeight() != 14 || first.getX() != 139 || second.getY() - first.getY() < 14 || second.getY() - first.getY() > 15)
+                throw new AssertionError("Action rows must use the original 228x28 entry on a 29 px pitch at GUI 2: " + first.getX() + "," + first.getY() + " " + first.getWidth() + "x" + first.getHeight() + " next " + second.getY());
+            press(second);
+        });
+        context.waitTicks(3);
+        context.takeScreenshot("hoi-diplomacy-join-window-gui2");
+        context.runOnClient(c -> {
+            if (!(c.gui.screen() instanceof DiplomacyTargets window)) throw new AssertionError("Join row must open the original target window");
+            if (!requests.isEmpty()) throw new AssertionError("Opening the join window sent an action");
+            var send = button(window, "실행");
+            if (send.active) throw new AssertionError("Send must stay disabled until a war is selected");
+            var blocked = button(window, "일본-조선 전쟁");
+            if (blocked.active) throw new AssertionError("Unavailable war must not be selectable");
+            press(button(window, "중국-조선 전쟁"));
+            if (!window.selected().equals("join:war-1") || !button(window, "실행").active) throw new AssertionError("War selection must enable sending");
+            window.keyPressed(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, 0, 0));
+            if (requests.size() != 1 || !requests.getFirst().id().equals("join:war-1") || requests.getFirst().amount() != 0
+                    || !requests.getFirst().session().equals(session) || requests.getFirst().revision() != 5)
+                throw new AssertionError("Join window must send the selected war through the authoritative action session");
+            if (!(c.gui.screen() instanceof DiplomacyCountryScreen)) throw new AssertionError("Sending must return to the diplomacy screen");
+        });
+        context.setScreen(() -> new DiplomacyCountryScreen(view, requests::add));
+        context.waitTicks(3);
+        context.runOnClient(c -> press(button((DiplomacyCountryScreen)c.gui.screen(), "주 통제권 이양")));
+        context.waitTicks(3);
+        context.runOnClient(c -> press(button((DiplomacyTargets)c.gui.screen(), "평안남도")));
+        context.waitTicks(3);
+        context.takeScreenshot("hoi-diplomacy-state-control-window-gui2");
+        context.runOnClient(c -> {
+            var window = (DiplomacyTargets)c.gui.screen();
+            if (!window.selected().equals("transfer:state-1")) throw new AssertionError("State selection was lost");
+            window.keyPressed(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE, 0, 0));
+            if (requests.size() != 1 || !(c.gui.screen() instanceof DiplomacyCountryScreen)) throw new AssertionError("Escape must close the state window without sending");
+            press(button((DiplomacyCountryScreen)c.gui.screen(), "주 통제권 이양"));
+            var reopened = (DiplomacyTargets)c.gui.screen();
+            press(button(reopened, "평안남도"));
+            press(button(reopened, "실행"));
+            if (requests.size() != 2 || !requests.getLast().id().equals("transfer:state-1")) throw new AssertionError("State window must send the selected state");
         });
     }
     private static final List<String> LISTED = List.of("선전포고", "전쟁 명분 정당화", "독립 보장", "군사 통행권 요청", "군사 통행권 제안", "정박권 요청",
@@ -349,8 +436,9 @@ public final class DiplomacyActionsTest {
                 seen.addAll(rows(context, view));
                 drawn.add(seen);
             }
-            if (drawn.getFirst().isEmpty() || !drawn.getFirst().equals(drawn.getLast()))
-                throw new AssertionError("Lend-lease changed the drawn diplomacy actions of " + pair + ":\n" + drawn.getFirst() + "\n" + drawn.getLast());
+            var restored = drawn.getLast().stream().map(row -> row.replace("제공받는 무기대여 변경", "무기대여 요청").replace("무기대여 변경", "무기대여 시작")).toList();
+            if (drawn.getFirst().isEmpty() || !drawn.getFirst().equals(restored) || drawn.getFirst().equals(drawn.getLast()))
+                throw new AssertionError("Lend-lease must keep one row per action and switch only its row to the original existing-contract title for " + pair + ":\n" + drawn.getFirst() + "\n" + drawn.getLast());
         }
     }
     private static CountryView read(String directory, String name) {
@@ -367,7 +455,7 @@ public final class DiplomacyActionsTest {
         for (var line : dev.hoi.client.ui.tooltip.Tooltips.sourceLines(font, text, 400)) line.accept((index, style, code) -> { if (style.getColor() != null) result.add(style.getColor().getValue()); return true; });
         return result;
     }
-    private static Button button(DiplomacyCountryScreen screen, String name) {
+    private static Button button(net.minecraft.client.gui.screens.Screen screen, String name) {
         return (Button)screen.children().stream().filter(w -> w instanceof Button b && b.getMessage().getString().equals(name)).findFirst().orElseThrow();
     }
     private static void press(Button button) { button.onPress(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, 0, 0)); }
