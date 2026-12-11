@@ -55,7 +55,7 @@ public final class CommanderInsigniaWindow {
     }
     static String name(Card card){return card.id().equals(target)&&pendingName!=null?pendingName:card.name();}
     static boolean editing(){return editor!=null;}
-    static String kind(Card card){return switch(card.role()){case ARMY_GROUP->"army_group";case NAVY_FLEET,NAVY_HQ->"fleet";default->"army";};}
+    static String kind(Card card){var view=CommanderHud.view();var role=card.role()!=null?card.role():view!=null&&view.branch()==Mode.NAVY_HQ?Mode.NAVY_FLEET:Mode.ASSIGN_ARMY;return switch(role){case ARMY_GROUP->"army_group";case NAVY_FLEET,NAVY_HQ->"fleet";default->"army";};}
     static Insignia set(String kind) {
         var view=CommanderHud.view();var set=view==null?null:view.insignia().get(kind);
         return set!=null?set:new Insignia(ART+(kind.equals("fleet")?"theatre_task_force_shield":"theatre_"+kind+"_shield"),1,List.of(),List.of());
