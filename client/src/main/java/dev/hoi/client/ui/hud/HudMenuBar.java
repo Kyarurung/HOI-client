@@ -64,7 +64,7 @@ public final class HudMenuBar {
     public record HudIndicator(String icon, String label, Number raw, HudFormat format, String barLabel, Double ratio, String value) {
         public HudIndicator(String icon, String label, Number raw, HudFormat format, String barLabel, Double ratio) { this(icon, label, raw, format, barLabel, ratio, value(icon, raw, format)); }
         public HudIndicator(String icon, String label, Number raw, HudFormat format) { this(icon, label, raw, format, null, null); }
-        public int width() { return format == HudFormat.MONEY ? 67 : format == HudFormat.POLITICAL_POWER || format == HudFormat.PERCENT ? 54 : format == HudFormat.EXPERIENCE || format == HudFormat.COMMAND_POWER ? 48 : icon.equals("manpower") || icon.equals("fuel") || icon.equals("convoys") || icon.equals("factories") ? 52 : 40; }
+        public int width() { return format == HudFormat.MONEY ? 67 : format == HudFormat.POLITICAL_POWER || format == HudFormat.PERCENT ? 54 : format == HudFormat.EXPERIENCE || format == HudFormat.COMMAND_POWER ? 48 : icon.equals("manpower") ? 56 : icon.equals("fuel") || icon.equals("convoys") || icon.equals("factories") ? 52 : 40; }
         private static String value(String icon, Number raw, HudFormat format) {
             if (icon.equals("party_support")) return ProtocolNumberBounds.truncatedPercent(raw == null ? 0.0 : raw.doubleValue(), 0);
             if (raw == null) return icon.equals("supplies") ? "0%" : "0";

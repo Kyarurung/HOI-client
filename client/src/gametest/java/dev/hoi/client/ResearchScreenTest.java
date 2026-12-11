@@ -782,6 +782,11 @@ public final class ResearchScreenTest implements FabricClientGameTest {
                     check(item.value().length() <= 5 && client.font.width(item.value()) <= item.width() - 18,
                             "Political power fits five characters throughout the server range");
                 }
+                for (long manpower : new long[]{999_999L, 999_999_999L, 999_999_999_999L}) {
+                    var item = new HudMenuBar.HudIndicator("manpower", "인력", manpower, HudMenuBar.HudFormat.NUMBER);
+                    check(item.value().matches("999\\.99[KMB]") && client.font.width(item.value()) <= item.width() - 18,
+                            "Manpower keeps the original two decimals inside its GUI 2 cell: " + item.value());
+                }
             });
             context.runOnClient(client -> check(HudMenuBar.scroll(427, armed, 0, 0, -100) == HudMenuBar.maximumScroll(427, armed), "Compact HUD can reach the final indicators"));
             context.setScreen(() -> new ScreenMenu(new MenuView(menu.country(), menu.countryName(), menu.date(), menu.speed(), menu.pages(), armed)));
