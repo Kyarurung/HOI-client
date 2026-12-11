@@ -88,12 +88,14 @@ final class RaidMap {
         var point = camera.getViewRotationProjectionMatrix(new org.joml.Matrix4f()).transformProject(relative.toVector3f());
         return point.isFinite() ? new org.joml.Vector3f((point.x + 1) * g.guiWidth() / 2, (1 - point.y) * g.guiHeight() / 2, point.z) : null;
     }
-    void draw(GuiGraphicsExtractor g, RaidView view, int left, int top, DecisionText text, Set<String> hidden) {
+    void draw(GuiGraphicsExtractor g, RaidView view, int left, int top, DecisionText text, Set<String> hidden, boolean icons) {
         hits = List.of(); interactions.clear(); var client = Minecraft.getInstance();
         if (view == null || client.level == null || !client.level.dimension().identifier().toString().startsWith("hoi:atlas_")) { activePlan = ""; return; }
+        var categories = new HashMap<String, String>();
+        view.raids().forEach(raid -> categories.put(raid.id(), raid.category()));
         g.enableScissor(left, top, g.guiWidth(), g.guiHeight());
         for (var line : view.lines()) {
-            if (!line.arrow().equals("air")) continue;
+            if (!line.arrow().equals("air") || hidden.contains(categories.getOrDefault(line.raid(), ""))) continue;
             var from = project(g, line.fromX(), line.fromZ()); var to = project(g, line.toX(), line.toZ());
             if (from == null || to == null) continue;
             double length = Math.hypot(to.x - from.x, to.y - from.y);
@@ -113,8 +115,8 @@ final class RaidMap {
         }
         var visible = new ArrayList<Hit>();
         var positions = new HashSet<String>();
-        String hoveredPlan = planContains(mouseX, mouseY) ? activePlan : "";
-        for (var target : view.targets()) {
+        String hoveredPlan = icons && planContains(mouseX, mouseY) ? activePlan : "";
+        for (var target : icons ? view.targets() : List.<RaidView.Target>of()) {
             if (hidden.contains(target.category()) || !positions.add(target.x() + ":" + target.z())) continue;
             var point = project(g, target.x(), target.z());
             if (point == null || point.x < left + 10 || point.x >= g.guiWidth() - 10 || point.y < top + 10 || point.y >= g.guiHeight() - 10) continue;
@@ -127,7 +129,8 @@ final class RaidMap {
             if (Math.abs(mouseX - x) < 12 && Math.abs(mouseY - y) < 12) hoveredPlan = view.plans().stream()
                 .filter(plan -> plan.rows().stream().anyMatch(row -> row.targets().contains(target.id()))).map(RaidView.Plan::id).findFirst().orElse("");
         }
-        for (var marker : view.markers()) {
+        for (var marker : icons ? view.markers() : List.<RaidView.Marker>of()) {
+            if (hidden.contains(categories.getOrDefault(marker.raid(), ""))) continue;
             var point = project(g, marker.x(), marker.z());
             if (point == null || point.x < left + 8 || point.y < top + 8 || point.x >= g.guiWidth() - 8 || point.y >= g.guiHeight() - 8) continue;
             UiAssets.draw(g, RaidScreen.asset("GFX_raid_target_icon_generic", 0), Math.round(point.x) - 8, Math.round(point.y) - 8, 16, 16);

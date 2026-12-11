@@ -21,7 +21,7 @@ import net.minecraft.resources.Identifier;
 public final class AgencyRaidHud {
     private static final Set<String> HIDDEN = new HashSet<>();
     private static RaidScreen screen;
-    private static String country = "", dimension = "", hiddenCountry = "";
+    private static String country = "", hiddenCountry = "";
     private static java.util.function.Consumer<RaidPayloads.Request> transport = request -> {
         if (ClientPlayNetworking.canSend(RaidPayloads.Request.TYPE)) ClientPlayNetworking.send(request);
     };
@@ -39,12 +39,10 @@ public final class AgencyRaidHud {
     public static boolean active() {
         var client = Minecraft.getInstance();
         return client.player != null && client.level != null && ClientCampaignHud.visible()
-                && client.level.dimension().identifier().toString().startsWith("hoi:atlas_raids_");
+                && client.level.dimension().identifier().toString().startsWith("hoi:atlas_");
     }
     private static boolean current() {
-        var client = Minecraft.getInstance();
-        return screen != null && active() && country.equals(ClientCampaignHud.country())
-                && dimension.equals(client.level.dimension().identifier().toString());
+        return screen != null && active() && country.equals(ClientCampaignHud.country());
     }
     private static boolean visible() {
         var client = Minecraft.getInstance();
@@ -54,8 +52,7 @@ public final class AgencyRaidHud {
         if (!active()) { reset(); return; }
         if (screen != null && !current()) reset();
         if (screen == null) {
-            var client = Minecraft.getInstance();
-            country = ClientCampaignHud.country(); dimension = client.level.dimension().identifier().toString();
+            country = ClientCampaignHud.country();
             if (!country.equals(hiddenCountry)) { HIDDEN.clear(); hiddenCountry = country; }
             screen = new RaidScreen(java.util.UUID.randomUUID().toString(), null, transport);
             screen.overlay(HIDDEN); resize(); screen.open();
@@ -68,7 +65,7 @@ public final class AgencyRaidHud {
     }
     public static void reset() {
         if (screen != null) screen.removed();
-        screen = null; country = ""; dimension = "";
+        screen = null; country = "";
     }
     public static void accept(RaidView view) { if (current()) screen.update(view); }
     public static void accept(RaidPayloads.Highlight packet) { if (current()) screen.accept(packet); }

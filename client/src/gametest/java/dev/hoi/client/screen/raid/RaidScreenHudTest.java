@@ -180,9 +180,20 @@ public final class RaidScreenHudTest {
                 client.gui.screen().mouseClicked(quick, false); client.gui.screen().mouseReleased(quick);
                 if (sent.size() != 1 || !sent.getFirst().item().equals(current.target().quick())) throw new AssertionError("Overlay Shift click failed");
             });
-            move(context, home); context.waitTicks(2);
+            move(context, "hoi:atlas_army_test"); context.waitTicks(3);
             context.runOnClient(client -> {
-                if (screen() != null || sent.stream().filter(request -> request.kind() == RaidPayloads.Kind.CLOSE).count() != 1) throw new AssertionError("Leaving the raid map did not close exactly once");
+                if (screen() == null || screen().mapHits().size() != 1 || sent.stream().anyMatch(request -> request.kind() == RaidPayloads.Kind.OPEN || request.kind() == RaidPayloads.Kind.CLOSE))
+                    throw new AssertionError("The default map keeps the one raid session and its target icons");
+            });
+            context.takeScreenshot("hoi-raids-army-targets-" + width + "-gui2");
+            move(context, "hoi:atlas_supply_test"); context.waitTicks(3);
+            context.runOnClient(client -> {
+                if (screen() == null || !screen().mapHits().isEmpty() || sent.stream().anyMatch(request -> request.kind() == RaidPayloads.Kind.OPEN || request.kind() == RaidPayloads.Kind.CLOSE))
+                    throw new AssertionError("The supply map keeps the raid session without target icons");
+            });
+            move(context, "minecraft:overworld"); context.waitTicks(2);
+            context.runOnClient(client -> {
+                if (screen() != null || sent.stream().filter(request -> request.kind() == RaidPayloads.Kind.CLOSE).count() != 1) throw new AssertionError("Leaving the strategic maps did not close exactly once");
                 accept(map, token, 104);
                 if (screen() != null) throw new AssertionError("Late response reopened raid overlay");
             });

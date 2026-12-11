@@ -76,7 +76,7 @@ public final class MapModeHud {
     private static Mode find(String id){return MODES.stream().filter(mode->mode.id().equals(id)).findFirst().orElseThrow();}
     private static String dimension(){var level=Minecraft.getInstance().level;return level==null?"":level.dimension().identifier().toString();}
     public static boolean atlas(){return dimension().startsWith("hoi:atlas_");}
-    static String mode(){String dimension=dimension();if(!dimension.startsWith("hoi:atlas_"))return "";int end=dimension.indexOf('_',10);return end<0?dimension.substring(10):dimension.substring(10,end);}
+    public static String mode(){String dimension=dimension();if(!dimension.startsWith("hoi:atlas_"))return "";int end=dimension.indexOf('_',10);return end<0?dimension.substring(10):dimension.substring(10,end);}
     static boolean available(){return strategic&&atlas()&&Minecraft.getInstance().player!=null;}
     static boolean shown(){return available()&&!Minecraft.getInstance().gui.hud.isHidden();}
     static boolean listOpen(){return listOpen;}

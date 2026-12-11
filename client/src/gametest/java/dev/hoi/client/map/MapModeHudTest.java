@@ -47,17 +47,38 @@ public final class MapModeHudTest {
     private static ResourceKey<Level> key(String mode){return ResourceKey.create(Registries.DIMENSION,Identifier.parse("hoi:atlas_"+mode+"_test"));}
     private static final String EXPLANATION="§H습격§!으로 주요 목표에 정밀 타격을 가해 전략적 우위를 확보할 수 있습니다.",EXTRA="§H습격 목표§!는 지도에 표시됩니다. 아래의 필터 버튼을 사용하여 표시되는 목표를 설정할 수 있습니다.";
     public static float[] bounds(int width,int height){var area=MapModeHud.bar(width,height,557,7,74,191);return new float[]{area.x(),area.y(),area.width(),area.height()};}
-    private static RaidView raidView(String session){
+    private static RaidView raidView(String session,long revision,boolean creating){
         var categories=new ArrayList<RaidView.Category>();
         String[][] rows={{"air_raids","공습","§H공습 폭격§!\n특정 목표를 대상으로 비행단 하나가 공습을 수행합니다."},{"paratrooper_raids","공수부대 습격","§H공수부대 습격§!\n특수부대를 적군 후방에 강하시켜 위험도가 높은 사보타주 임무 등 소규모 습격을 수행합니다."},{"land_infiltration_raids","지상 습격","§H육지 습격§! \n적진 내에서 육상 부대가 수행하는 소규모 공격으로, 은밀 행동과 기만책을 이용해 빠르게 공격하고 도망치는 전술을 구사합니다."}};
         for(var row:rows)categories.add(new RaidView.Category(row[0],row[1],"",row[2],"§G클릭§!하여 현재 지도 모드에서 §H"+row[1]+"§! 표시","§G클릭§!하여 현재 지도 모드에서 §H"+row[1]+"§! 숨기기",RaidView.Action.NONE));
         var targets=List.of(new RaidView.Target("air-target","air_raid","air_raids","GFX_raid_target_icon_generic","KOR",1,.5,56,"공습 표적","KOR",true,"공습 표적","select:air","quick:air"),
                 new RaidView.Target("para-target","paratrooper_raid","paratrooper_raids","GFX_raid_target_icon_generic","KOR",2,8.5,56,"공수 표적","KOR",true,"공수 표적","select:para","quick:para"));
-        return new RaidView(session,1,"KOR","","군사 습격",EXPLANATION+"\n\n"+EXTRA,"","","",categories,targets,null,null,"",List.of(),List.of(),"",List.of(),List.of());
+        var setup=creating?new RaidView.Setup("air-target","air_raid","공습","부대","출발지","","",List.of(),List.of(),"","",new RaidView.Action("setup_close","","",true)):null;
+        return new RaidView(session,revision,"KOR","","군사 습격",EXPLANATION+"\n\n"+EXTRA,"","","",categories,targets,setup,null,"",List.of(),List.of(),"",List.of(),List.of());
     }
-    private static int raidHits(){
-        try{var field=AgencyRaidHud.class.getDeclaredField("screen");field.setAccessible(true);var screen=field.get(null);var method=screen.getClass().getDeclaredMethod("mapHits");method.setAccessible(true);return ((List<?>)method.invoke(screen)).size();}
+    private static Object raidScreen(){
+        try{var field=AgencyRaidHud.class.getDeclaredField("screen");field.setAccessible(true);return field.get(null);}
         catch(ReflectiveOperationException failure){throw new AssertionError(failure);}
+    }
+    private static List<?> raidTargets(){
+        try{var screen=raidScreen();var method=screen.getClass().getDeclaredMethod("mapHits");method.setAccessible(true);return (List<?>)method.invoke(screen);}
+        catch(ReflectiveOperationException failure){throw new AssertionError(failure);}
+    }
+    private static int raidHits(){return raidTargets().size();}
+    private static int listHits(){
+        try{var screen=raidScreen();var field=screen.getClass().getDeclaredField("hits");field.setAccessible(true);return ((List<?>)field.get(screen)).size();}
+        catch(ReflectiveOperationException failure){throw new AssertionError(failure);}
+    }
+    private static void answer(ClientGameTestContext game,List<RaidPayloads.Request> raids,String session,long revision){
+        long sent=count(raids,RaidPayloads.Kind.REFRESH);
+        game.waitFor(client->count(raids,RaidPayloads.Kind.REFRESH)>sent);
+        game.runOnClient(client->AgencyRaidHud.accept(raidView(session,revision,false)));game.waitTicks(3);
+    }
+    private static void clickTarget(ClientGameTestContext game){
+        var hit=game.computeOnClient(client->raidTargets().getFirst());
+        try{var x=hit.getClass().getDeclaredMethod("x");var y=hit.getClass().getDeclaredMethod("y");x.setAccessible(true);y.setAccessible(true);game.getInput().setCursorPos((int)x.invoke(hit)*2,(int)y.invoke(hit)*2);}
+        catch(ReflectiveOperationException failure){throw new AssertionError(failure);}
+        game.waitTicks(2);game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
     }
     private static String plain(List<String> lines){return String.join("",lines).replace(" ","");}
     private static void prompt(List<String> lines,String summary,String action){check(lines.size()>2&&lines.getLast().equals(action)&&lines.get(lines.size()-2).isEmpty()&&plain(lines).equals((summary+action).replaceAll("§[0-9A-Za-z!]","").replace("\n","").replace(" ","")),"Raid filter tooltip keeps the original text, blank line and click prompt: "+lines);}
@@ -129,6 +150,7 @@ public final class MapModeHudTest {
                 check(MapModeHud.MODES.stream().map(MapModeHud.Mode::name).toList().equals(List.of("기본","전락 공군","전략 해군","공작원","보급","저항도","순응도","자원","세력","건설","군사 습격","국제기구")),"The all-modes list holds only the implemented maps in engine order");
                 MapModeHud.accept(new MapModePayloads.State(true));
             });game.waitTicks(2);
+            game.runOnClient(client->check(AgencyRaidHud.active()&&count(raids,RaidPayloads.Kind.OPEN)==1,"The raid session opens on the default map like the original: "+raids));
             var army=shot(game,"hoi-map-modes-army-2560x1440-gui2");
             check(changed(hidden,army,bar,2)>.3,"The bottom-right map bar draws its original background");
             for(var slot:MapModeHud.SLOTS)if(!slot.big()){var cell=MapModeHud.bar(1280,720,slot.backX()+1,slot.backY()+10,1,1);int rgb=army.getRGB((int)(cell.x()*2),(int)(cell.y()*2));check((rgb>>16&255)+(rgb>>8&255)+(rgb&255)<60,"Every small map slot keeps its original black cell: "+slot.mode().id()+" "+Integer.toHexString(rgb));}
@@ -180,10 +202,10 @@ public final class MapModeHudTest {
             cursor(game,MapModeHud.list(1280,720,2,5+22*10,173,22),2);game.waitTicks(25);game.takeScreenshot("hoi-map-modes-list-raids-tooltip-2560x1440-gui2");
             game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
             arrive(game,"raids");
-            game.runOnClient(client->check(!MapModeHud.listOpen()&&AgencyRaidHud.active()&&count(raids,RaidPayloads.Kind.OPEN)==1&&requests.getLast().equals("raids"),"Right-clicking the raid entry opens the separate raid map once and closes the list: "+requests+" "+raids));
+            game.runOnClient(client->check(!MapModeHud.listOpen()&&AgencyRaidHud.active()&&count(raids,RaidPayloads.Kind.OPEN)==1&&count(raids,RaidPayloads.Kind.CLOSE)==0&&requests.getLast().equals("raids"),"Right-clicking the raid entry switches to the raid map, closes the list and keeps the one raid session: "+requests+" "+raids));
             game.getInput().setCursorPos(1280,700);game.waitTicks(2);
             var noFilter=shot(game,"hoi-map-modes-raids-2560x1440-gui2");
-            game.runOnClient(client->{check(MapModeHud.raid(1280,720).isEmpty(),"The raid filter waits for the server's raid categories");AgencyRaidHud.accept(raidView(raids.getFirst().session()));});game.waitTicks(3);
+            game.runOnClient(client->{check(MapModeHud.raid(1280,720).isEmpty(),"The raid filter waits for the server's raid categories");AgencyRaidHud.accept(raidView(raids.getFirst().session(),1,false));});game.waitTicks(3);
             int top=MapModeHud.raidTop(3);
             var filterArea=MapModeHud.bar(1280,720,553,top-38,82,47-top);
             var filter=shot(game,"hoi-map-modes-raid-filter-2560x1440-gui2");
@@ -194,7 +216,7 @@ public final class MapModeHudTest {
                 check(plain(lines(filterButtons.getFirst(),false)).equals((EXPLANATION+EXTRA).replaceAll("§[0-9A-Za-z!]","").replace(" ","")),"The raid filter header summary keeps the original explanation: "+lines(filterButtons.getFirst(),false));
                 prompt(lines(filterButtons.getFirst(),true),EXPLANATION+EXTRA,"클릭하여 습격 유형 숨기기");
                 prompt(lines(filterButtons.get(1),true),"§H공습 폭격§!\n특정 목표를 대상으로 비행단 하나가 공습을 수행합니다.","클릭하여 현재 지도 모드에서 공습 숨기기");
-                check(raidHits()==2,"Both raid categories show their targets before filtering: "+raidHits());
+                check(raidHits()==2&&listHits()>0,"Both raid categories show their targets and the raid map shows the category lists: "+raidHits()+" "+listHits());
                 check(MapModeHud.covers(filterArea.x()+3,filterArea.y()+filterArea.height()-6)&&MapModeHud.covers(filterArea.x()+40,filterArea.y()+3),"The raid filter background and header keep map clicks");
             });
             var airButton=MapModeHud.bar(1280,720,560,top+10,32,32);
@@ -233,7 +255,34 @@ public final class MapModeHudTest {
             var armySlot=MapModeHud.bar(1280,720,564,45,31,31);
             cursor(game,armySlot,2);game.waitTicks(2);game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
             arrive(game,"army");
-            game.runOnClient(client->check(!AgencyRaidHud.active()&&count(raids,RaidPayloads.Kind.CLOSE)==1&&MapModeHud.raid(1280,720).isEmpty(),"Leaving the raid map closes its session once and removes its filter: "+raids));
+            game.runOnClient(client->check(AgencyRaidHud.active()&&count(raids,RaidPayloads.Kind.OPEN)==1&&count(raids,RaidPayloads.Kind.CLOSE)==0&&MapModeHud.raid(1280,720).size()==4&&raidHits()==2&&listHits()==0,"Leaving the raid map keeps the one session, the filter and the default-map targets without the category lists: "+raids+" targets="+raidHits()+" lists="+listHits()));
+            game.getInput().setCursorPos(1280,400);game.waitTicks(3);
+            game.takeScreenshot("hoi-map-modes-army-raids-2560x1440-gui2");
+            String session=raids.getFirst().session();
+            answer(game,raids,session,2);
+            clickTarget(game);
+            arrive(game,"raids");
+            game.runOnClient(client->{
+                check(requests.getLast().equals("raids")&&raids.getLast().kind()==RaidPayloads.Kind.CALL&&raids.getLast().item().startsWith("select:"),"Clicking a default-map target starts raid creation on the raid map: "+requests+" "+raids);
+                AgencyRaidHud.accept(raidView(session,3,true));
+            });game.waitTicks(3);
+            game.getInput().pressKey(InputConstants.KEY_ESCAPE);
+            arrive(game,"army");
+            game.runOnClient(client->{
+                check(requests.getLast().equals("army")&&raids.getLast().item().equals("setup_close"),"Cancelling raid creation returns to the default map it started from: "+requests+" "+raids);
+                AgencyRaidHud.accept(raidView(session,4,false));
+            });game.waitTicks(3);
+            clickTarget(game);
+            arrive(game,"raids");
+            game.runOnClient(client->AgencyRaidHud.accept(raidView(session,5,true)));game.waitTicks(3);
+            cursor(game,supply,2);game.waitTicks(2);game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+            arrive(game,"supply");game.waitTicks(3);
+            game.runOnClient(client->check(requests.getLast().equals("supply")&&raids.getLast().item().equals("setup_close")&&count(raids,RaidPayloads.Kind.CLOSE)==0&&raidHits()==0&&listHits()==0&&MapModeHud.raid(1280,720).size()==4,"Leaving the raid map by hand cancels raid creation without returning, and the supply map keeps only the filter: "+requests+" "+raids+" targets="+raidHits()));
+            game.runOnClient(client->AgencyRaidHud.accept(raidView(session,6,false)));
+            game.getInput().setCursorPos(1280,700);game.waitTicks(3);
+            game.takeScreenshot("hoi-map-modes-supply-raids-2560x1440-gui2");
+            cursor(game,armySlot,2);game.waitTicks(2);game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+            arrive(game,"army");
             int before=requests.size();
             game.runOnClient(client->hold[0]=true);
             cursor(game,supply,2);game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);cursor(game,armySlot,2);game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
