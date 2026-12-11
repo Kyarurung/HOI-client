@@ -12,6 +12,7 @@ public final class DiplomacyActionsTest {
     private DiplomacyActionsTest() {}
     public static void run(ClientGameTestContext context) {
         source(context);
+        leased(context);
         context.getInput().resizeWindow(2560, 1440);
         context.runOnClient(c -> c.options.guiScale().set(2));
         String session = UUID.randomUUID().toString();
@@ -22,9 +23,13 @@ public final class DiplomacyActionsTest {
         context.takeScreenshot("hoi-diplomacy-actions-gui2");
         context.runOnClient(c -> {
             var screen = (DiplomacyCountryScreen)c.gui.screen();
+            var drawn = screen.children().stream().filter(w -> w instanceof Button).map(w -> ((Button)w).getMessage().getString())
+                    .filter(name -> LISTED.contains(name) || name.equals("무기대여 요청 응답")).toList();
+            if (drawn.contains("무기대여 요청 응답") || drawn.isEmpty() || !LISTED.subList(0, drawn.size()).equals(drawn))
+                throw new AssertionError("Only the source diplomacy actions are listed, in source order: " + drawn);
             var disabled = button(screen, "독립 보장");
             if (disabled.active) throw new AssertionError("Authoritative disabled action became enabled");
-            var accept = button(screen, "군사 통행권 수락");
+            var accept = button(screen, "군사 통행권 요청");
             int x = accept.getX() + accept.getWidth() / 2, y = accept.getY() + accept.getHeight() / 2;
             screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(x, y,
                     new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT, 0)), false);
@@ -43,11 +48,11 @@ public final class DiplomacyActionsTest {
             if (!requests.isEmpty()) throw new AssertionError("Scrolling confirmation sent an action");
             screen.keyPressed(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE, 0, 0));
             if (!screen.allowsMovement() || !requests.isEmpty()) throw new AssertionError("Escape cancellation mutated diplomacy");
-            press(button(screen, "군사 통행권 수락"));
+            press(button(screen, "군사 통행권 요청"));
             press(button(screen, "확인"));
             press(button(screen, "확인"));
             if (requests.size() != 1 || !requests.getFirst().session().equals(session) || requests.getFirst().revision() != 3
-                    || !requests.getFirst().id().equals("accept:foreign_1")) throw new AssertionError("Request did not retain its authoritative session and proposal");
+                    || !requests.getFirst().id().equals("access")) throw new AssertionError("Request did not retain its authoritative session and action");
             for (int tick = 0; tick < 100; tick++) screen.tick();
             if (screen.children().stream().anyMatch(w -> w instanceof Button b && b.getMessage().getString().equals("확인")))
                 throw new AssertionError("Lost response left diplomacy permanently pending");
@@ -87,14 +92,23 @@ public final class DiplomacyActionsTest {
                 throw new AssertionError("Diplomacy action escaped compact screen bounds");
         });
     }
+    private static final List<String> LISTED = List.of("선전포고", "전쟁 명분 정당화", "독립 보장", "군사 통행권 요청", "군사 통행권 제안", "정박권 요청",
+            "정박권 제공", "공군기지 이용권 요청", "공군기지 이용권 제안", "관계 개선", "주재무관 파견", "불가침조약", "면허 협상", "무기대여 시작",
+            "무기대여 요청", "금수 조치 해제", "의용군 파병", "의용군 소환", "원정군", "원정군 귀환", "정당 인기도 증가", "쿠데타 준비",
+            "시장 접근권 협상", "해상 봉쇄 실시");
     private static CountryView fixture(String session, long revision) {
         var actions = new ArrayList<CountryView.Action>();
-        actions.add(new CountryView.Action("accept:foreign_1", "군사 통행권 수락", "제안: 군사 통행권\nPRK → KOR\n정치력 비용 없음 · 30일 남음\n상대 국가의 군대가 우리 영토에서 이동할 수 있습니다.", true));
-        actions.add(new CountryView.Action("decline:foreign_1", "군사 통행권 거절", "제안을 거절합니다. 정치력 비용 없음.", true));
-        actions.add(new CountryView.Action("guarantee", "독립 보장", "정치력 15\n\n§c같은 이념이 필요하며 중복 보장할 수 없습니다.§r", false));
-        for (int i = 0; i < 19; i++) actions.add(new CountryView.Action("withdraw:foreign_" + (i + 2), "제안 취소 " + (i + 2), "정치력 비용 없음 · 상대국 응답 대기", true));
-        actions.add(new CountryView.Action("market_access", "시장 접근권 협상", "", true));
-        actions.add(new CountryView.Action("naval_blockade", "해상 봉쇄 실시", "", false));
+        var ids = List.of("declare", "justify", "guarantee", "access", "offer_access", "docking", "offer_docking", "air_access", "offer_air_access",
+                "improve", "attache", "pact", "license", "lend_lease", "request_lend_lease", "stop_embargo", "volunteers", "recall_volunteers",
+                "expeditionary", "return_expeditionary", "boost_party", "coup", "market_access", "naval_blockade");
+        actions.add(new CountryView.Action("answer_lease:foreign_1", "무기대여 요청 응답", "", true));
+        for (int index = 0; index < ids.size(); index++) {
+            String id = ids.get(index);
+            String detail = id.equals("guarantee") ? "정치력 15\n\n§c같은 이념이 필요하며 중복 보장할 수 없습니다.§r"
+                    : id.equals("access") ? "상대 국가가 수락하면 우리 군대가 상대 영토에서 이동할 수 있습니다." : "";
+            actions.add(new CountryView.Action(id, LISTED.get(index), detail, id.equals("access") || id.equals("market_access")));
+        }
+        actions.add(new CountryView.Action("open_logistics", "군수 열기", "", true));
         var reports = Arrays.stream(AgencyIntelDomain.values()).map(d -> new CountryView.Report(d, 0, List.of())).toList();
         return new CountryView("KOR", CountryHud.UNKNOWN, "PRK", "조선민주주의인민공화국", false,
                 List.of(new CountryView.Choice("PRK", "조선민주주의인민공화국")), List.of(), List.of(), reports,
@@ -313,6 +327,40 @@ public final class DiplomacyActionsTest {
                 }
             }
         }catch(java.io.IOException error){throw new AssertionError("Actual KOR to PRK fixture unavailable",error);}
+    }
+    private static void leased(ClientGameTestContext context) {
+        String directory = System.getenv("HOI_LEASE_REQUEST_FIELDS");
+        if (directory == null) return;
+        context.getInput().resizeWindow(2560, 1440);
+        context.runOnClient(c -> c.options.guiScale().set(2));
+        for (String pair : List.of("kor-diplomacy-JAP", "jap-diplomacy-KOR")) {
+            var drawn = new ArrayList<List<String>>();
+            for (String stage : List.of("at-war", "lend-leased")) {
+                var view = read(directory, pair + "-" + stage);
+                context.runOnClient(c -> dev.hoi.client.ClientCampaignHud.accept(HudPayloads.State.of(view.viewer(), view.hud())));
+                context.getInput().setCursorPos(2555, 80);
+                context.setScreen(() -> new DiplomacyCountryScreen(view, a -> {}));
+                context.waitTicks(3);
+                context.takeScreenshot("hoi-diplomacy-" + pair + "-" + stage + "-gui2");
+                var seen = new ArrayList<>(rows(context, view));
+                context.runOnClient(c -> { var screen = (DiplomacyCountryScreen)c.gui.screen(); screen.mouseScrolled(screen.panelWidth() - 15, screen.height - 70, 0, -50); });
+                context.waitTicks(3);
+                context.takeScreenshot("hoi-diplomacy-" + pair + "-" + stage + "-end-gui2");
+                seen.addAll(rows(context, view));
+                drawn.add(seen);
+            }
+            if (drawn.getFirst().isEmpty() || !drawn.getFirst().equals(drawn.getLast()))
+                throw new AssertionError("Lend-lease changed the drawn diplomacy actions of " + pair + ":\n" + drawn.getFirst() + "\n" + drawn.getLast());
+        }
+    }
+    private static CountryView read(String directory, String name) {
+        try { return new CountryPayloads.Response(UUID.randomUUID().toString(), java.nio.file.Files.readString(java.nio.file.Path.of(directory, name + ".json"))).view(); }
+        catch (java.io.IOException error) { throw new AssertionError("Actual lend-lease diplomacy fixture unavailable: " + name, error); }
+    }
+    private static List<String> rows(ClientGameTestContext context, CountryView view) {
+        var names = view.actions().entries().stream().map(CountryView.Action::name).collect(java.util.stream.Collectors.toSet());
+        return context.computeOnClient(c -> c.gui.screen().children().stream().filter(w -> w instanceof Button b && names.contains(b.getMessage().getString()))
+                .map(w -> (Button)w).map(b -> b.getMessage().getString() + "@" + b.getX() + "," + b.getY() + "," + b.getWidth() + "x" + b.getHeight()).toList());
     }
     private static Set<Integer> colors(net.minecraft.client.gui.Font font, String text) {
         var result = new HashSet<Integer>();

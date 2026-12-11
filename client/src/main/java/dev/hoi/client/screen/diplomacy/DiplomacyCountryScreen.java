@@ -53,6 +53,7 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
     }
     public DiplomacyCountryScreen(String target, String action) { this(target); openingAction = action; }
     private static boolean leaseAction(String id) { return id.equals("lend_lease") || id.equals("request_lend_lease") || id.startsWith("answer_lease:"); }
+    private static boolean listed(String id) { return !id.equals("open_logistics") && !id.startsWith("answer_lease:"); }
     String token() { return token; }
     CountryView view() { return view; }
     int panelWidth() { return pane; }
@@ -153,10 +154,10 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
         }
         if (actionsVisible()) {
             int pitch = Math.max(14, DiplomacyHeader.scaled(29, pane));
-            actionScroll = Math.clamp(actionScroll, 0, Math.max(0, (int)view.actions().entries().stream().filter(action -> !action.id().equals("open_logistics")).count() * pitch - (height - 33 - bodyTop())));
+            actionScroll = Math.clamp(actionScroll, 0, Math.max(0, (int)view.actions().entries().stream().filter(action -> listed(action.id())).count() * pitch - (height - 33 - bodyTop())));
             int y = bodyTop() - actionScroll;
             for (var action : view.actions().entries()) {
-                if (action.id().equals("open_logistics")) continue;
+                if (!listed(action.id())) continue;
                 int actionY = y;
                 y += pitch;
                 if (actionY < bodyTop() || actionY + pitch > height - 33) continue;

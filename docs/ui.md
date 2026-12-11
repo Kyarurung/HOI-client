@@ -14,7 +14,9 @@
 
 ## 외교와 첩보 장부 원본 배치
 
-외교 행동은 서버 `CountryView.actions.entries`를 발급 순서대로 한 번씩 표시한다. `send_volunteers`는 원본 GUI의 파병 창 이름이며 클라이언트 목록 슬롯이 아니다. 목록의 `volunteers`는 `DIPLOMACY_SEND_VOLUNTEERS_TITLE`(의용군 파병), `recall_volunteers`는 `RECALL_VOLUNTEERS_TITLE`(의용군 소환)에 대응한다. 소환을 별도 고정 슬롯에 추가하거나 클라이언트에서 정렬하지 않는다. 사용자 지정 순서는 서버가 파병 바로 다음에 소환을 발급하는 방식으로 적용한다. `open_logistics`만 기존 하단 단추로 분리한다.
+외교 행동은 서버 `CountryView.actions.entries`를 발급 순서대로 한 번씩 표시한다. `send_volunteers`는 원본 GUI의 파병 창 이름이며 클라이언트 목록 슬롯이 아니다. 목록의 `volunteers`는 `DIPLOMACY_SEND_VOLUNTEERS_TITLE`(의용군 파병), `recall_volunteers`는 `RECALL_VOLUNTEERS_TITLE`(의용군 소환)에 대응한다. 소환을 별도 고정 슬롯에 추가하거나 클라이언트에서 정렬하지 않는다. 사용자 지정 순서는 서버가 파병 바로 다음에 소환을 발급하는 방식으로 적용한다. `open_logistics`만 기존 하단 단추로 분리하고, 무기대여 요청 응답 창을 여는 `answer_lease:<제안 ID>`는 목록에 그리지 않는다.
+
+원본 `countrydiplomacyview.gui`는 행동 종류마다 한 줄이며 무기대여를 해도 줄이 늘지 않는다. 그래서 서버는 받은 제안의 수락·거절, 보낸 제안 철회, 기존 무기대여 계약 취소를 목록 행으로 보내지 않는다. 받은 제안은 외교 제안 창에서 답하고, 기존 계약은 무기대여 시작(보내는 국가)·무기대여 요청(받는 국가) 창 위쪽의 계약 행으로 그린다. 계약 행은 원본 `diplomacy_incoming_lend_lease_entry`(487×72, 장비 그림 (90,48), 이름 (8,4) 폭160, 수량 칸 (215,36)·값 (220,40) 50×20, 설명 (282,39) 폭180, 상태 (250,10) 폭160, X (453,5))를 따른다. 상태는 서버의 `DIPLOMACY_LEND_LEASE_SEND`(우리가 보냄:)·`_RECEIVE`(우리가 받음:)이고, X(`GFX_closebutton_small_2`, 툴팁 `DIPLOMACY_CANCEL`)를 왼쪽 클릭하면 frame 1과 `DIPLOMACY_LEND_LEASE_CANCEL`(취소)로 표시만 바뀐다. 표시한 계약은 PREVIEW로 서버가 확인한 뒤 `실행` 한 번으로 취소하며, 다시 누르면 표시를 푼다. 오른쪽 클릭·제출 대기 중 클릭은 무시하고 효과음은 `ui.close`다. 계약 행 이름은 기존 초안·목록 행과 같은 x10에 그려 원본 x8보다 2단위 오른쪽이며, 22높이 칸의 세로 가운데 정렬도 원본 32높이 칸 위쪽 정렬과 다르다. 원작 사진에는 기존 계약이 있는 무기대여 창이 없어 GUI 선언과 대조했다. `DiplomacyActionsTest`는 실제 캠페인에서 무기대여 0건·5건 상태의 KOR→JAP, JAP→KOR 목록을 GUI2 2560×1440에 그려 행 이름·위치가 같은지 비교하고, `DiplomacyLeaseTest`는 합성 계약 X 표시·PREVIEW·실행과 서버 고정 입력 세 창을 촬영한다.
 
 `diplomacyActions` fixture 그룹은 지정된 서버 소스의 `FabricCountryActionsTest`와 `DiplomacyActionsPresentationTest`를 실행해 현재 외교 응답을 생성한다. `DiplomacyVolunteerActionsTest`는 GUI2 두 해상도에서 실제 목록의 순서·제목 중복·스크롤 도달·비활성/우클릭 무동작과 각 행동 툴팁을 검사·촬영한다. 활성 소환의 확인 및 반복 클릭 검사는 명시적인 합성 활성 상태로 구분한다. 이 경로는 운영 화면의 중복 발생 원인을 입증하거나 서버의 미구현 소환을 활성화하지 않는다. 원작 사진 `20261009214916_1.jpg`~`20261009215104_1.jpg`의 소환 맨 위 배치는 사용자 변경 전 순서다. 사진의 실행 조건·수치와 현재 서버 캠페인의 조건·`HOI 적용` 문구는 구분하며 원문·비용을 사진 값으로 덮어쓰지 않는다.
 
@@ -228,7 +230,7 @@ HQ 설계 하단에는 원본 `GFX_button_221x34` 저장 단추만 둔다(x487/y
 
 함대·비행단 행 툴팁은 노란 이름 한 줄 다음에 서버 `Member.detail`을 그대로 붙인다. 별도 상태·수량·이름 줄을 반복하지 않는다. 특성·경험치·능력치·선호 전술을 포함한 공용 스크롤 툴팁의 모든 줄은 왼쪽 정렬하며 원문 색·빈줄·수치는 유지한다.
 
-외교 행동은 수신한 한 목록을 원본 행 간격으로 표시하고 넘치면 스크롤한다. 클라이언트가 다음 페이지를 만들어 끼워 넣지 않는다. 서버가 62개 초과 목록에 명시적으로 발급한 페이지 선택지는 유지한다.
+외교 행동은 수신한 한 목록을 표시하고 넘치면 스크롤한다. 행 간격은 원본 `actions_grid` 슬롯 높이 29를 정수 GUI 단위로 반올림한 15(GUI2 30px)이며, 2560×1440 GUI2 비교(원본 사진 20261122082149)에서 원본은 29px 간격에 `GFX_diplo_actions_bg` 228px 폭이고 HOI는 30px 간격에 250px 폭으로 늘려 그린다. 원본 머리 `DIPLOMACY_ACTIONS_HEADER`(`GFX_win_header_short`, 행 위 32px)도 아직 그리지 않는다. 클라이언트가 다음 페이지를 만들어 끼워 넣지 않는다. 서버가 62개 초과 목록에 명시적으로 발급한 페이지 선택지는 유지한다.
 
 집중 재현은 팩 빌드 후 `test runGameTest remapJar -PhoiTestSuite=commander-controls`, `-PhoiTestSuite=headquarters-layout`, `-PhoiTestSuite=commander-layout`, `-PhoiTestSuite=country-assets`, `-PhoiTestSuite=diplomacy`를 사용한다. 지휘관 묶음에는 검증된 서버의 `HOI_COMMANDER_PREVIEW`를 지정하며 진급 확인 입력 `kor-promote-confirm.json`이 필요하다. 실제 제독 임명은 `kor-navy-admirals-source.json`으로 목록을 촬영한 뒤 검색으로 후보를 찾아 입력을 검증한다. 배정된 제독 카드 단추 검사는 `kor-command-panel-navy-ten-forces.json`을 사용한다. `kor-command-panel-navy.json`은 시작 상태의 무지휘관 함대이므로 배정 상태 검사를 대신하지 않는다. 실제 한국→북한 외교는 `kor-diplomacy-PRK.json`으로 국민정신 네 개와 `market_access`까지의 한 목록을 확인한다. 서버 생산 입력을 생성하는 묶음에는 같은 사본의 `-PhoiServerSource`와 `-PhoiProtocolSource`를 함께 지정한다. `country-assets`는 원본 그림 바인딩을 합성 정치 화면에서 확인하는 검사로 국가 효과 검증이 아니다. 실제 GUI2 2560×1440·1280×720의 렌더·입력 검사는 운영 서버 접속·다중 사용자 동기화·직접 효과음 청취를 대신하지 않는다. 필터 없는 전체 검증은 검토 이후 별도로 실행한다.
 

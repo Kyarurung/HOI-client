@@ -54,39 +54,7 @@ public final class DiplomacyLeaseInputTest {
             screen.keyPressed(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE,0,0));
             if(!screen.allowsMovement()||requests.size()!=1)throw new AssertionError("Escape does not cancel the amount input");
         });
-        cancellation(context);
         DiplomacyMonthlyLeaseTest.run(context);
-    }
-    private static void cancellation(ClientGameTestContext context) {
-        context.getInput().resizeWindow(2560, 1440);
-        context.runOnClient(c -> c.options.guiScale().set(2));
-        var requests = new ArrayList<CountryPayloads.Action>();
-        String session = UUID.randomUUID().toString();
-        var reports = Arrays.stream(AgencyIntelDomain.values()).map(d -> new CountryView.Report(d, 0, List.of())).toList();
-        var action = new CountryView.Action("cancel_lease:fixture", "제공받는 무기대여 취소",
-                "현재 국가로부터 장비를 그만 받습니다.\n정치력 비용 없음\n취소 후 추가 배송이 중단됩니다. 이미 전달된 장비는 반환되지 않습니다.", true);
-        var view = new CountryView("PRK", CountryHud.UNKNOWN, "KOR", "대한민국", false,
-                List.of(), List.of(), List.of(), reports, new CountryView.Actions(session, 11, "", List.of(action)));
-        context.setScreen(() -> new DiplomacyCountryScreen(view, requests::add));
-        context.waitTicks(3);
-        context.runOnClient(c -> {
-            var screen = (DiplomacyCountryScreen)c.gui.screen();
-            press(button(screen, action.name()));
-            if (screen.children().stream().anyMatch(w -> w instanceof EditBox)) throw new AssertionError("Cancellation opened an amount input");
-            if (!requests.isEmpty()) throw new AssertionError("Opening cancellation sent a request");
-        });
-        context.waitTicks(3);
-        context.takeScreenshot("hoi-diplomacy-recipient-cancel-gui2");
-        context.runOnClient(c -> {
-            var screen = (DiplomacyCountryScreen)c.gui.screen();
-            press(button(screen, "취소"));
-            if (!requests.isEmpty()) throw new AssertionError("Closing cancellation sent a request");
-            press(button(screen, action.name()));
-            press(button(screen, "확인"));
-            press(button(screen, "확인"));
-            if (requests.size() != 1 || !requests.getFirst().id().equals(action.id()) || requests.getFirst().amount() != 0)
-                throw new AssertionError("Recipient cancellation duplicated or changed the issued action");
-        });
     }
     private static EditBox input(DiplomacyCountryScreen screen) {return (EditBox)screen.children().stream().filter(w->w instanceof EditBox).findFirst().orElseThrow();}
     private static Button button(DiplomacyCountryScreen screen,String name) {return (Button)screen.children().stream().filter(w->w instanceof Button b&&b.getMessage().getString().equals(name)).findFirst().orElseThrow();}

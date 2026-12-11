@@ -26,14 +26,18 @@ public final class DiplomacyPayloads {
     }
     private static void token(String token) { CountryView.text(token, 36); UUID.fromString(token); }
     public record Request(String token, String session, long revision, Operation operation,
-            List<DiplomacyView.LeaseLine> lines) implements CustomPacketPayload {
+            List<DiplomacyView.LeaseLine> lines, List<String> cancel) implements CustomPacketPayload {
+        public Request(String token, String session, long revision, Operation operation, List<DiplomacyView.LeaseLine> lines) {
+            this(token, session, revision, operation, lines, List.of());
+        }
         public Request {
             DiplomacyPayloads.token(token);
             DiplomacyPayloads.token(session);
             if (revision < 0) throw new IllegalArgumentException("Invalid diplomacy revision");
             Objects.requireNonNull(operation);
             lines = DiplomacyView.leaseLines(lines);
-            if (operation == Operation.CLOSE && !lines.isEmpty()) throw new IllegalArgumentException("Unexpected closed lease draft");
+            cancel = DiplomacyView.cancelIds(cancel);
+            if (operation == Operation.CLOSE && (!lines.isEmpty() || !cancel.isEmpty())) throw new IllegalArgumentException("Unexpected closed lease draft");
         }
         public static final Type<Request> TYPE = new Type<>(Identifier.fromNamespaceAndPath("hoi", "diplomacy_lease_request_v1"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Request> CODEC = StreamCodec.of(
