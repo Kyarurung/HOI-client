@@ -58,8 +58,8 @@ class ProtocolViewPresentationTest {
         assertEquals(described, DialogPayloads.Show.of(view, true).view().choices().getFirst());
         var legacy = gson.toJsonTree(described).getAsJsonObject(); legacy.remove("tooltip");
         assertEquals(plain, gson.fromJson(legacy, DialogView.Choice.class));
-        assertEquals(3000, new DialogView.Choice("a", "b", "x".repeat(3000)).tooltip().length());
-        assertThrows(IllegalArgumentException.class, () -> new DialogView.Choice("a", "b", "x".repeat(3001)));
+        assertEquals(6000, new DialogView.Choice("a", "b", "x".repeat(6000)).tooltip().length());
+        assertThrows(IllegalArgumentException.class, () -> new DialogView.Choice("a", "b", "x".repeat(6001)));
     }
     @Test void buildingDamageIsOptionalBoundedAndSurvivesTransport() {
         var gson=new Gson();

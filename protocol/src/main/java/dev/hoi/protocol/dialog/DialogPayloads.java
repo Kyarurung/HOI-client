@@ -16,7 +16,7 @@ public final class DialogPayloads {
     private DialogPayloads() {}
     public record Show(String json,boolean open) implements CustomPacketPayload {
         public Show {if(json==null||json.length()>220000)throw new IllegalArgumentException("Dialog payload too large");}
-        public static final Type<Show> TYPE=new Type<>(Identifier.fromNamespaceAndPath("hoi","dialog_show_v2"));
+        public static final Type<Show> TYPE=new Type<>(Identifier.fromNamespaceAndPath("hoi","dialog_show_v3"));
         public static final StreamCodec<RegistryFriendlyByteBuf,Show> CODEC=StreamCodec.of((b,p)->{b.writeUtf(p.json,220000);b.writeBoolean(p.open);},b->new Show(b.readUtf(220000),b.readBoolean()));
         public static Show of(DialogView view,boolean open){return new Show(JSON.toJson(view),open);}
         public DialogView view() { return ProtocolJsonCodec.read(JSON, json, DialogView.class); }
