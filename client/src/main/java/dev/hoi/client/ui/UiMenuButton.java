@@ -42,6 +42,7 @@ public final class UiMenuButton extends Button {
         this.icon = icon; this.selected = selected;
         setTooltip(dev.hoi.client.ui.tooltip.Tooltips.create(Component.literal(isClose(label) ? "닫기" : label)));
     }
+    @Override protected net.minecraft.network.chat.MutableComponent createNarrationMessage() { return wrapDefaultNarrationMessage(Component.literal(dev.hoi.client.ui.tooltip.TooltipKeywordIcons.plain(getMessage().getString()))); }
     @Override public void playDownSound(net.minecraft.client.sounds.SoundManager manager) { AudioUiSounds.play(isClose(caption == null ? getMessage().getString() : caption) ? "ui.close" : sound); }
     @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
         int x = getX(), y = getY(), w = getWidth(), h = getHeight();

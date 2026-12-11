@@ -6,12 +6,10 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class IndustryProductionIndicatorsTest {
-    @Test void navalCompletionRoundsUpPartialDaysAndHandlesStoppedProduction() {
-        assertEquals("30일",IndustryProductionIndicators.navalDays(.025,.25));
-        assertEquals("4일",IndustryProductionIndicators.navalDays(.2,.25));
-        assertEquals("1일",IndustryProductionIndicators.navalDays(2,.5));
-        assertEquals("0일",IndustryProductionIndicators.navalDays(.1,1));
-        assertEquals("생산량 없음",IndustryProductionIndicators.navalDays(0,.5));
+    @Test void navalLinesShowTheServerCompletionDateOrTheOriginalPlaceholder() {
+        var line=new IndustryView.Line("line","ship",1,1,.5,.025,.25,0);
+        assertEquals("--",IndustryProductionIndicators.speed(line,true));
+        assertEquals("7 6월 2020",IndustryProductionIndicators.speed(line.withEta("7 6월 2020"),true));
     }
     private IndustryView.Equipment equipment(String id,long stock,long deployed,long demand,String replacement) {
         return new IndustryView.Equipment(id,id,"","armor",false,true,1,10,Map.of(),stock,0,deployed,0,replacement,"tank","전차",demand,false,id);

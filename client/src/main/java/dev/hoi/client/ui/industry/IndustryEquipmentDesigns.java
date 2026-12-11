@@ -176,7 +176,9 @@ public final class IndustryEquipmentDesigns {
         return formats.has(id)&&formats.get(id).getAsString().contains("|=-")?change<0:change>=0;
     }
     private static String number(double value,int decimals) {
-        return java.math.BigDecimal.valueOf(value).setScale(8,java.math.RoundingMode.HALF_UP).setScale(decimals,java.math.RoundingMode.DOWN).toPlainString();
+        var exact=java.math.BigDecimal.valueOf(value).setScale(8,java.math.RoundingMode.HALF_UP);
+        var shown=exact.setScale(decimals,java.math.RoundingMode.DOWN);
+        return (exact.signum()<0&&shown.signum()==0?"-":"")+shown.toPlainString();
     }
     public static String statValue(IndustryTankDesigner.Stat stat,double value) {
         var formats=object(details(),"statValueFormats");

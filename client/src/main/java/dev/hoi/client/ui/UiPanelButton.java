@@ -14,6 +14,7 @@ public class UiPanelButton extends Button {
         super(x, y, width, height, Component.literal(label), b -> action.run(), DEFAULT_NARRATION);
         if (label.equals("×") || label.equals("x") || label.equals("X")) setTooltip(dev.hoi.client.ui.tooltip.Tooltips.create(Component.literal("닫기")));
     }
+    @Override protected net.minecraft.network.chat.MutableComponent createNarrationMessage() { return wrapDefaultNarrationMessage(Component.literal(dev.hoi.client.ui.tooltip.TooltipKeywordIcons.plain(getMessage().getString()))); }
     @Override public void playDownSound(net.minecraft.client.sounds.SoundManager manager) { AudioUiSounds.play(getMessage().getString().equals("×") ? "ui.close" : clickSound); }
     @Override protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         int x = getX(), y = getY(), w = getWidth(), h = getHeight();

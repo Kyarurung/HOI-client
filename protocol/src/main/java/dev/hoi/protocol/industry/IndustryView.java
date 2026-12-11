@@ -324,13 +324,20 @@ public record IndustryView(String session, long revision, String country, Countr
     }
     public record Line(String id, String equipment, int factories, int availableFactories, double efficiency,
             double daily, double progress, double shortage, Conversion conversion, Integer operating, Integer damaged, Double efficiencyGain, Double efficiencyBaseGain, Double efficiencyResourcePenalty, Set<String> missingResources,
-            LineManufacturer manufacturer, List<LineManufacturer> manufacturers, String manufacturerTooltip, String manufacturerEmpty, Integer needState, Long needValue) {
+            LineManufacturer manufacturer, List<LineManufacturer> manufacturers, String manufacturerTooltip, String manufacturerEmpty, Integer needState, Long needValue, String eta) {
+        public Line(String id,String equipment,int factories,int availableFactories,double efficiency,double daily,double progress,double shortage,Conversion conversion,Integer operating,Integer damaged,Double efficiencyGain,Double efficiencyBaseGain,Double efficiencyResourcePenalty,Set<String> missingResources,
+                LineManufacturer manufacturer,List<LineManufacturer> manufacturers,String manufacturerTooltip,String manufacturerEmpty,Integer needState,Long needValue) {
+            this(id,equipment,factories,availableFactories,efficiency,daily,progress,shortage,conversion,operating,damaged,efficiencyGain,efficiencyBaseGain,efficiencyResourcePenalty,missingResources,manufacturer,manufacturers,manufacturerTooltip,manufacturerEmpty,needState,needValue,null);
+        }
         public Line(String id,String equipment,int factories,int availableFactories,double efficiency,double daily,double progress,double shortage,Conversion conversion,Integer operating,Integer damaged,Double efficiencyGain,Double efficiencyBaseGain,Double efficiencyResourcePenalty,Set<String> missingResources,
                 LineManufacturer manufacturer,List<LineManufacturer> manufacturers,String manufacturerTooltip,String manufacturerEmpty) {
             this(id,equipment,factories,availableFactories,efficiency,daily,progress,shortage,conversion,operating,damaged,efficiencyGain,efficiencyBaseGain,efficiencyResourcePenalty,missingResources,manufacturer,manufacturers,manufacturerTooltip,manufacturerEmpty,null,null);
         }
         public Line withNeed(int state,long value) {
-            return new Line(id,equipment,factories,availableFactories,efficiency,daily,progress,shortage,conversion,operating,damaged,efficiencyGain,efficiencyBaseGain,efficiencyResourcePenalty,missingResources,manufacturer,manufacturers,manufacturerTooltip,manufacturerEmpty,state,value);
+            return new Line(id,equipment,factories,availableFactories,efficiency,daily,progress,shortage,conversion,operating,damaged,efficiencyGain,efficiencyBaseGain,efficiencyResourcePenalty,missingResources,manufacturer,manufacturers,manufacturerTooltip,manufacturerEmpty,state,value,eta);
+        }
+        public Line withEta(String date) {
+            return new Line(id,equipment,factories,availableFactories,efficiency,daily,progress,shortage,conversion,operating,damaged,efficiencyGain,efficiencyBaseGain,efficiencyResourcePenalty,missingResources,manufacturer,manufacturers,manufacturerTooltip,manufacturerEmpty,needState,needValue,date);
         }
         public Line(String id,String equipment,int factories,int availableFactories,double efficiency,double daily,double progress,double shortage,Conversion conversion,Integer operating,Integer damaged,Double efficiencyGain,Double efficiencyBaseGain,Double efficiencyResourcePenalty,Set<String> missingResources) {
             this(id,equipment,factories,availableFactories,efficiency,daily,progress,shortage,conversion,operating,damaged,efficiencyGain,efficiencyBaseGain,efficiencyResourcePenalty,missingResources,null,List.of(),"","");
@@ -356,6 +363,7 @@ public record IndustryView(String session, long revision, String country, Countr
             missingResources=missingResources==null?Set.of():Set.copyOf(missingResources);
             if(missingResources.size()>8)throw new IllegalArgumentException("Too many missing resources");
             missingResources.forEach(resource->text(resource,32));
+            if(eta!=null)text(eta,64);
             if(efficiencyGain!=null&&!Double.isFinite(efficiencyGain))throw new IllegalArgumentException("Invalid efficiency gain");
             if(efficiencyBaseGain!=null&&(!Double.isFinite(efficiencyBaseGain)||efficiencyBaseGain<0)
                     ||efficiencyResourcePenalty!=null&&(!Double.isFinite(efficiencyResourcePenalty)||efficiencyResourcePenalty<0||efficiencyResourcePenalty>1))

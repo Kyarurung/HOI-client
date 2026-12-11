@@ -35,7 +35,7 @@ public final class CommanderPreferredTacticsTest {
         context.getInput().setCursorPos(Math.round(point[0]*scale),Math.round(point[1]*scale));context.waitTicks(3);
         context.runOnClient(client->{
             var screen=(CommanderPreferredTactics)client.gui.screen();var bounds=screen.tooltipBounds();
-            if(bounds==null||bounds.x()-4<0||bounds.y()-4<0||bounds.x()+bounds.width()+4>screen.width||bounds.y()+bounds.height()+4>screen.height)
+            if(bounds==null||bounds.x()-dev.hoi.client.ui.tooltip.Tooltips.PADDING<0||bounds.y()-dev.hoi.client.ui.tooltip.Tooltips.PADDING<0||bounds.x()+bounds.width()+dev.hoi.client.ui.tooltip.Tooltips.PADDING>screen.width||bounds.y()+bounds.height()+dev.hoi.client.ui.tooltip.Tooltips.PADDING>screen.height)
                 throw new AssertionError("Visible unlocked, selected and disabled tactic rows must render their bounded source tooltip");
         });
     }

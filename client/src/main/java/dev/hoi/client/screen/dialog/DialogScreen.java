@@ -64,8 +64,7 @@ public class DialogScreen extends Screen {
     }
     boolean scrollChoiceTooltip(double x, double y, double vertical) {
         if (tooltipBounds == null || tooltipBounds.maxScroll() == 0) return false;
-        boolean over = x >= tooltipBounds.x() - 4 && x < tooltipBounds.x() + tooltipBounds.width() + 4
-                && y >= tooltipBounds.y() - 4 && y < tooltipBounds.y() + tooltipBounds.height() + 4;
+        boolean over = tooltipBounds.contains(x, y);
         if (!over && choiceTooltips.keySet().stream().noneMatch(b -> dev.hoi.client.ui.tooltip.Tooltips.contains(b, x, y))) return false;
         tooltipScroll = Math.clamp(tooltipScroll - (int)(vertical * (font.lineHeight + 1) * 3), 0, tooltipBounds.maxScroll());
         return true;

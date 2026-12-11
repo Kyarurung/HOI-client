@@ -50,9 +50,9 @@ public final class HudTooltip {
         var lines = new ArrayList<FormattedCharSequence>();
         cachedSource = source;
         if (source != null) {
-            for (String line : TooltipText.colorLines(UiCommandLabels.withoutShortcuts(source))) {
+            for (String line : TooltipText.colorLines(Tooltips.sentences(UiCommandLabels.withoutShortcuts(source)))) {
                 if (TooltipText.blank(line)) lines.add(FormattedCharSequence.EMPTY);
-                else lines.addAll(Tooltips.split(font,TooltipKeywordIcons.decorateLines(Tooltips.styled(Component.literal(line).withColor(0xFFFFFF), false), false), wrap));
+                else lines.addAll(TooltipWrap.split(font,TooltipKeywordIcons.decorateLines(Tooltips.styled(Component.literal(line).withColor(0xFFFFFF), false), false), wrap));
             }
             cachedFont = font; cachedHud = hud; cachedItem = item; cachedWidth = width;
             cachedBody = Tooltips.collapseBlankLines(lines); return cachedBody;
@@ -83,7 +83,7 @@ public final class HudTooltip {
         cachedFont = font; cachedHud = hud; cachedItem = item; cachedWidth = width;
         cachedBody = Tooltips.collapseBlankLines(lines); return cachedBody;
     }
-    static int wrap(int width, HudMenuBar.HudIndicator item) { return item.icon().equals("world_tension") ? Tooltips.wideWidth(width) : Tooltips.width(width, 14); }
+    static int wrap(int width, HudMenuBar.HudIndicator item) { return item.icon().equals("world_tension") ? Tooltips.wideWidth(width) : Tooltips.width(width); }
     private static Component fuelNumbers(String text,int color) {
         var result=Component.empty();
         var matcher=java.util.regex.Pattern.compile("£resources_strip\\|[0-9]+|[0-9]+(?:\\.[0-9]+)?[KM]?(?:일)?|연료|저장고|보급선").matcher(text);
@@ -127,10 +127,10 @@ public final class HudTooltip {
         visible.addAll(content);
         var lines = Tooltips.collapseBlankLines(visible);
         int height = client.getWindow().getGuiScaledHeight();
-        if (lines.size() * (font.lineHeight + 1) + 14 > height) {
+        if (Tooltips.textHeight(lines.size(), font.lineHeight) + 2 * Tooltips.MARGIN > height) {
             pendingGraphics = g;
             pendingTooltip = () -> {
-                bounds = Tooltips.drawLinesScrollable(g, font, lines, mx, my, width, height, scroll, false, false);
+                bounds = Tooltips.drawLinesScrollable(g, font, lines, mx, my, width, height, scroll);
                 scroll = bounds.scroll();
             };
         } else {

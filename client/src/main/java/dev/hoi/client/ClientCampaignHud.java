@@ -31,7 +31,7 @@ public final class ClientCampaignHud {
     public static boolean visible() { return !country.isEmpty(); }
     public static void register() {
         HudPayloads.registerPayloadTypes();
-        dev.hoi.client.ui.hud.HudTimeControls.register();
+        dev.hoi.client.ui.hud.HudMenuBar.register();
         ClientPlayNetworking.registerGlobalReceiver(HudPayloads.State.TYPE, (packet, context) -> {
             try { accept(packet); }
             catch (IllegalArgumentException error) { accept(HudPayloads.State.HIDDEN); }

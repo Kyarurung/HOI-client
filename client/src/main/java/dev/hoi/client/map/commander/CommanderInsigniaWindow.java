@@ -55,7 +55,7 @@ public final class CommanderInsigniaWindow {
     }
     static String name(Card card){return card.id().equals(target)&&pendingName!=null?pendingName:card.name();}
     static boolean editing(){return editor!=null;}
-    static String kind(Card card){var view=CommanderHud.view();var role=card.role()!=null?card.role():view==null?null:view.branch();return role==null?"army":switch(role){case ARMY_GROUP->"army_group";case NAVY_FLEET,NAVY_HQ->"fleet";default->"army";};}
+    static String kind(Card card){var view=CommanderHud.view();var role=card.role()!=null?card.role():view!=null&&view.branch()==Mode.NAVY_HQ?Mode.NAVY_FLEET:Mode.ASSIGN_ARMY;return switch(role){case ARMY_GROUP->"army_group";case NAVY_FLEET,NAVY_HQ->"fleet";default->"army";};}
     static Insignia set(String kind) {
         var view=CommanderHud.view();var set=view==null?null:view.insignia().get(kind);
         return set!=null?set:new Insignia(ART+(kind.equals("fleet")?"theatre_task_force_shield":"theatre_"+kind+"_shield"),1,List.of(),List.of());
@@ -197,6 +197,6 @@ public final class CommanderInsigniaWindow {
         if(card!=null&&!value.isEmpty()&&!value.equals(name(card))&&CommanderOrders.send(command(card,"NAME"),List.of(card.id()),List.of(),value))pendingName=value;
     }
     static boolean closeWindow(){if(!visible())return false;close();return true;}
-    private static void close(){cancelName();target="";dragging=-1;moving=listDrag=false;}
+    private static void close(){cancelName();target="";dragging=-1;moving=listDrag=false;frame=null;}
     static void reset(){close();pendingColor=pendingFrame=null;pendingName=null;unsentColor=unsentFrame=false;}
 }

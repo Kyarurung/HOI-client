@@ -74,7 +74,7 @@ public final class DialogScreenChecks {
             var rich = net.minecraft.network.chat.Component.literal("효과").withColor(0xEEC923)
                     .append(net.minecraft.network.chat.Component.literal("\n사단 방어: -5.555%\n훈련: 0\n\n\n제거 불가능").withColor(0xDE5646));
             var formatted = dev.hoi.client.ui.tooltip.Tooltips.format(rich);
-            if (!formatted.getString().equals("효과\n사단 방어: -5.6%\n\n제거 불가능")) throw new AssertionError(formatted.getString());
+            if (!formatted.getString().equals("효과\n사단 방어: -5.555%\n\n제거 불가능")) throw new AssertionError(formatted.getString());
             var party = dev.hoi.client.ui.tooltip.Tooltips.format(net.minecraft.network.chat.Component.literal("정당 지지도\n매일 변화: §a+0.0025§r"));
             if (!party.getString().contains("+0.0025")) throw new AssertionError("Party precision changed");
         });

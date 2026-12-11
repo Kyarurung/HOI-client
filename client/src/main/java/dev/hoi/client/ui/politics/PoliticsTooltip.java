@@ -44,8 +44,8 @@ public final class PoliticsTooltip {
     }
     private static int draw(GuiGraphicsExtractor g, Font font, MenuView.Entry entry, String flag, String countryName,
             int mouseX, int mouseY, int viewportWidth, int viewportHeight, int scroll, boolean compact, boolean icons) {
-        entry = new MenuView.Entry(entry.name(), entry.value(), TooltipText.sourceSpacing(UiCommandLabels.withoutShortcuts(dev.hoi.client.ui.tooltip.TooltipDelay.visible(entry.detail()))), entry.progress(), entry.icon());
-        int width = Tooltips.width(viewportWidth, 8);
+        entry = new MenuView.Entry(entry.name(), entry.value(), Tooltips.sentences(TooltipText.sourceSpacing(UiCommandLabels.withoutShortcuts(dev.hoi.client.ui.tooltip.TooltipDelay.visible(entry.detail())))), entry.progress(), entry.icon());
+        int width = Tooltips.width(viewportWidth);
         if (compact) {
             int measured = 1;
             for (String line : entry.detail().split("\\R")) {
@@ -61,7 +61,7 @@ public final class PoliticsTooltip {
         if (!compact) for (var line : font.split(Tooltips.officerText(entry.value().isBlank() ? entry.name() : entry.value())
                 .copy().withColor(Tooltips.GOLD), width)) rows.add(new PoliticsTooltipRow(line, "", font.lineHeight + 3));
         if (!flag.isEmpty() && compact) {
-            var lines = Tooltips.split(font,Component.literal(detail), width - 15);
+            var lines = Tooltips.wrap(font,Component.literal(detail), width - 15);
             for (int i = 0; i < lines.size(); i++) rows.add(new PoliticsTooltipRow(lines.get(i), i == 0 ? flag : "", font.lineHeight + 1));
             detail = "";
         } else if (!flag.isEmpty()) {
@@ -88,17 +88,16 @@ public final class PoliticsTooltip {
         int imageWidth = width;
         width = Math.min(width, Math.max(1, rows.stream().mapToInt(row -> row.image().isEmpty() ? font.width(row.text())
                 : row.text() != null && !row.caption() ? 15 + font.width(row.text()) : imageWidth).max().orElse(1)));
-        int total = rows.stream().mapToInt(PoliticsTooltipRow::height).sum();
+        int total = rows.stream().mapToInt(PoliticsTooltipRow::height).sum() - (rows.isEmpty() || !rows.getLast().image().isEmpty() ? 0 : 1);
         int height = Math.min(total, viewportHeight - 30);
         scroll = Math.clamp(scroll, 0, Math.max(0, (total - height + 9) / 10));
-        int x = Math.clamp(mouseX + 12, 5, Math.max(5, viewportWidth - width - 10));
-        int y = Math.clamp(mouseY - 12, 5, Math.max(5, viewportHeight - height - 10));
+        var position = Tooltips.sidePosition(viewportWidth, viewportHeight, mouseX, mouseY, width, height);
+        int x = position.x(), y = position.y();
         var source=entry;
         int offset=scroll;
         if(TooltipLayer.defer(g,()->draw(g,font,source,flag,countryName,mouseX,mouseY,viewportWidth,viewportHeight,offset,compact,icons)))return scroll;
         g.nextStratum();
-        g.fill(x-4, y-4, x+width+4, y+height+4, 0xFF9A45AB);
-        g.fill(x-3, y-3, x+width+3, y+height+3, 0xF0100914);
+        Tooltips.frame(g, x, y, width, height);
         g.enableScissor(x, y, x+width, y+height);
         int top = y - scroll * 10;
         for (var row : rows) {

@@ -30,7 +30,7 @@ public final class CommanderCaptivity extends Screen implements InputSidebarMove
     private String tooltipText="";
     private int tooltipScroll;
     Tooltips.ScrolledTooltip detailTooltip(){return tooltip;}
-    private boolean overTooltip(double x,double y){return tooltip!=null&&x>=tooltip.x()-4&&x<tooltip.x()+tooltip.width()+4&&y>=tooltip.y()-4&&y<tooltip.y()+tooltip.height()+4;}
+    private boolean overTooltip(double x,double y){return tooltip!=null&&tooltip.contains(x,y);}
     private void clearTooltip(){tooltip=null;tooltipText="";tooltipScroll=0;}
     private String query="",sort="name";
     private boolean ours,descending,pending,closed,dirty,dragging,halted;

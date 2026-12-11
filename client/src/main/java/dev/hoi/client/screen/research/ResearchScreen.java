@@ -143,7 +143,7 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
         String slotText = slotTooltipAt(x,y);
         if (!slotText.equals(hoveredSlotTooltip)) { hoveredSlotTooltip = slotText; slotTooltipScroll = 0; slotTooltipMaximum = 0; }
         if (!slotText.isEmpty()) {
-            var tooltip = Tooltips.drawSourceScrollable(g,font,slotText,x,y,width,height,slotTooltipScroll,false,true);
+            var tooltip = Tooltips.drawSourceScrollable(g,font,slotText,x,y,width,height,slotTooltipScroll,true);
             slotTooltipScroll = tooltip.scroll();
             slotTooltipMaximum = tooltip.maxScroll();
             return;
@@ -564,7 +564,7 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
         for (int i = 0; i < source.size(); i++) {
             var line = i < instructions ? Tooltips.format(source.get(i)) : source.get(i);
             if (line.getString().isBlank()) lines.add(net.minecraft.util.FormattedCharSequence.EMPTY);
-            else lines.addAll(Tooltips.split(font, Tooltips.sentences(ResearchText.decorateEffect(line)), Tooltips.width(width, 14)));
+            else lines.addAll(Tooltips.wrap(font, Tooltips.sentences(ResearchText.decorateEffect(line)), Tooltips.width(width)));
         }
         return Tooltips.collapseBlankLines(lines);
     }
@@ -720,11 +720,8 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
                 String scope = upgrade.scopeId();
                 int columns = Math.max(1, (panelW - 28) / 35);
                 if (g != null) {
-                    for (int index = 0; index < group.size(); index++) {
-                        String id = group.get(index).scopeId();
-                        String art = "research/detail/gfx_unit_" + id + (id.startsWith("category_") ? "" : "_icon_medium") + "/frame_0";
-                        UiAssets.drawContent(g, art, panelX + 14 + index % columns * 35, y + 4 + index / columns * 26, 30, 20);
-                    }
+                    for (int index = 0; index < group.size(); index++)
+                        UiAssets.drawContent(g, upgradeArt(group.get(index).scopeId()), panelX + 14 + index % columns * 35, y + 4 + index / columns * 26, 30, 20);
                     if (scope.startsWith("category_")) detailText(g, List.of(ResearchText.white(upgrade.scope())), panelX + 48, y + 6, panelW - 62, TEXT);
                 }
                 y += scope.startsWith("category_") ? 32 : (group.size() + columns - 1) / columns * 26;
@@ -761,6 +758,11 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
             groups.getLast().add(upgrade);
         }
         return groups;
+    }
+    static String upgradeArt(String scopeId) {
+        boolean category = scopeId.startsWith("category_");
+        String art = "research/detail/gfx_unit_" + scopeId + (category ? "" : "_icon_medium") + "/frame_0";
+        return category && UiAssets.imageSize(art)[0] <= 0 ? "research/detail/gfx_unit_category_unknown/frame_0" : art;
     }
     private int sectionStats(GuiGraphicsExtractor g, List<ResearchView.StatLine> stats, int y) {
         for (var stat : stats) {
@@ -828,7 +830,7 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
             if(ResearchText.zeroEffect(effect))continue;
             var formatted=ResearchText.effect(effect);String value=formatted.getString();int split=value.lastIndexOf(':');
             if(split<0){y=detailText(g,List.of(formatted),x+7,y,w-14,TEXT);continue;}
-            var label=TooltipKeywordIcons.decorateLines(ResearchText.white(value.substring(0,split+1)),true);
+            var label=TooltipKeywordIcons.decorateLines(ResearchText.white(effect.substring(0,effect.lastIndexOf(':')+1)),true);
             var lines=font.split(label,w-95);String number=value.substring(split+1).strip();
             int row=Math.max(10,lines.size()*10);
             if(g!=null){

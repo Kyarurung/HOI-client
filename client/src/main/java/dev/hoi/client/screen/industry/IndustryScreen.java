@@ -693,7 +693,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             graphics.pose().pushMatrix();graphics.pose().translate(productionLeft(),y);graphics.pose().scale(scale);
             IndustryProductionRender.startEnd(graphics,"production/line/progress_fill","production/line/progress_bg",157,34,118,21,line.progress());
             graphics.pose().popMatrix();
-            IndustryProductionRender.text(graphics,font,equipment.naval()?IndustryProductionIndicators.navalDays(line.daily(),line.progress()):productionDaily(line.daily()),productionLeft()+157*scale,y+34*scale,120*scale,21*scale,TEXT,false);
+            IndustryProductionRender.text(graphics,font,IndustryProductionIndicators.speed(line,equipment.naval()),productionLeft()+157*scale,y+34*scale,120*scale,21*scale,line.daily()>0?TEXT:BAD,false);
         }
         if (!equipment.naval()) {
             productionStock(line,equipment,productionLeft()+Math.round(281*scale),y+Math.round(34*scale),Math.round(39*scale),Math.round(23*scale));
@@ -705,9 +705,6 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             boolean missing=line.missingResources().contains(resource.getKey());
             productionResource(resourceArt((missing?"missing/":"")+resource.getKey()),integer(resource.getValue()*line.operatingFactories()),productionLeft()+Math.round((360+index++*46)*scale),y+Math.round(32*scale),scale,missing?BAD:TEXT);
         }
-    }
-    private static String productionDaily(double daily) {
-        return IndustryEquipmentDesigns.tooltip("PRODUCTION_PRODUCING_DAILY").replace("$AMOUNT$", String.format(Locale.ROOT, "%.2f", daily));
     }
     private void productionStock(IndustryView.Line line, Equipment equipment, int x, int y, int w, int h) {
         if(graphics!=null)return;
@@ -759,7 +756,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 g.pose().pushMatrix();g.pose().translate(productionLeft(),lineY);g.pose().scale(scale);
                 IndustryProductionRender.startEnd(g,"production/line/progress_fill","production/line/progress_bg",barX,barY,118,21,line.progress());
                 g.pose().popMatrix();
-                IndustryProductionRender.text(g,font,waiting?dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("PRODUCTION_NAVAL_DEPLOYMENT_NOT_DEPLOYABLE"):equipment.naval()?IndustryProductionIndicators.navalDays(line.daily(),line.progress()):productionDaily(line.daily()),productionLeft()+160*scale,lineY+barY*scale,115*scale,21*scale,!waiting&&line.daily()>0?TEXT:BAD,true);
+                IndustryProductionRender.text(g,font,waiting?dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("PRODUCTION_NAVAL_DEPLOYMENT_NOT_DEPLOYABLE"):IndustryProductionIndicators.speed(line,equipment.naval()),productionLeft()+160*scale,lineY+barY*scale,115*scale,21*scale,!waiting&&line.daily()>0?TEXT:BAD,true);
             }
         };
         button.active=pending==0;button.setTooltip(Tooltips.createExact(waiting?IndustryProductionTooltips.navalWaiting(view,line):IndustryProductionTooltips.equipment(view,line,equipment,IndustryProductionTooltips.shortage(line))));addRenderableWidget(button);
@@ -1246,7 +1243,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     private void sourceTip(String value, int x, int y, int w, int h, boolean window) {
         if (graphics == null || background || designerManufacturer || mouseX < x || mouseX >= x + w || mouseY < y || mouseY >= y + h) return;
         if (!window && (mouseY < tradeClipTop || mouseY >= tradeClipBottom || insideAutoImport(mouseX, mouseY))) return;
-        graphics.setTooltipForNextFrame(font, Tooltips.sourceLines(font, value, Tooltips.width(graphics.guiWidth(), 14) + 24), mouseX, mouseY);
+        graphics.setTooltipForNextFrame(font, Tooltips.tooltipLines(font, value, graphics.guiWidth()), mouseX, mouseY);
     }
     private UiPanelButton sourceButton(String name, UiMenuStyle.Frame at, double sx, double sy, double sw, double sh, Runnable action, java.util.function.BiConsumer<GuiGraphicsExtractor, UiPanelButton> draw) {
         if (graphics != null) return null;
@@ -2463,7 +2460,8 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 }
                 int costX=x+5,costY=y+h-13,iconSize=10;
                 UiAssets.draw(g,equipment.naval()?"production/picker/naval_cost":"keywords/stat_common_build_cost_ic",costX,costY,iconSize,iconSize);
-                UiText.cell(g,font,ic(equipment.cost()),costX+iconSize+1,costY,Math.round(font.width(ic(equipment.cost()))*UiText.scale(font)),iconSize,GOLD,false);
+                String cost=pickerCost(equipment.cost());
+                UiText.cell(g,font,cost,costX+iconSize+1,costY,Math.round(font.width(cost)*UiText.scale(font)),iconSize,GOLD,false);
                 int resourceWidth=resourceRight-resourceX,resourceIcon=Math.min(10,Math.max(6,(resourceWidth-4)/2));
                 int resourceTop=y+Math.round(3*h/80f),resourceBottom=y+Math.round(77*h/80f);
                 int resourceRow=Math.max(resourceIcon,Math.round(font.lineHeight*UiText.scale(font)));
@@ -3642,7 +3640,12 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         return required == 0 ? 1 : supplied / required;
     }
     private static String resourceArt(String id) { return "production/resources/" + id.toLowerCase(Locale.ROOT); }
-    private static String ic(double n) { return java.math.BigDecimal.valueOf(n).setScale(0, java.math.RoundingMode.DOWN).toPlainString(); }
+    private static String ic(double n) { return java.math.BigDecimal.valueOf(n).setScale(5, java.math.RoundingMode.HALF_EVEN).setScale(0, java.math.RoundingMode.DOWN).toPlainString(); }
+    static String pickerCost(double n) {
+        var cost = java.math.BigDecimal.valueOf(n).setScale(5, java.math.RoundingMode.HALF_EVEN);
+        int digits = cost.stripTrailingZeros().scale() <= 0 ? 0 : cost.compareTo(java.math.BigDecimal.valueOf(5)) < 0 ? 2 : cost.compareTo(java.math.BigDecimal.valueOf(100)) < 0 ? 1 : 0;
+        return cost.setScale(digits, java.math.RoundingMode.DOWN).toPlainString();
+    }
     private static String integer(double n) { return ProtocolNumberBounds.fixed(n == 0 ? 0 : n, 0); }
     private static String decimal(double n) { return String.format(Locale.ROOT, "%,.1f", n); }
     private static String percent(double n) { return integer(n * 100) + "%"; }

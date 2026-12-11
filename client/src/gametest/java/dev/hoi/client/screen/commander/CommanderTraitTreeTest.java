@@ -18,7 +18,7 @@ public final class CommanderTraitTreeTest {
         dev.hoi.client.ui.tooltip.Tooltips.ScrolledTooltip previous=null;
         for(int step=0;step<2;step++) {
             context.getInput().setCursorPos((cursor[0]+step*6)*2,cursor[1]*2);context.waitTicks(3);
-            var bounds=context.computeOnClient(client->{var screen=(CommanderTraits)client.gui.screen();var tip=screen.tooltipBounds();if(tip==null||tip.x()<4||tip.y()<4||tip.x()+tip.width()+4>screen.width||tip.y()+tip.height()+4>screen.height)throw new AssertionError("Trait tooltip must fit viewport");return tip;});
+            var bounds=context.computeOnClient(client->{var screen=(CommanderTraits)client.gui.screen();var tip=screen.tooltipBounds();if(tip==null||tip.x()<dev.hoi.client.ui.tooltip.Tooltips.PADDING||tip.y()<dev.hoi.client.ui.tooltip.Tooltips.PADDING||tip.x()+tip.width()+dev.hoi.client.ui.tooltip.Tooltips.PADDING>screen.width||tip.y()+tip.height()+dev.hoi.client.ui.tooltip.Tooltips.PADDING>screen.height)throw new AssertionError("Trait tooltip must fit viewport");return tip;});
             if(previous!=null&&bounds.x()-previous.x()!=6)throw new AssertionError("Trait tooltip must follow cursor within the node");previous=bounds;
             context.takeScreenshot("hoi-trait-cursor-"+step+"-"+name+"-"+resolution[0]+"x"+resolution[1]+"-gui2");
         }

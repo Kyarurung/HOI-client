@@ -506,7 +506,7 @@ public final class FocusScreenTest {
                     public void extractText(net.minecraft.client.gui.GuiGraphicsExtractor g, net.minecraft.client.gui.Font f, int px, int py) {
                         int width = components.stream().mapToInt(c -> c.getWidth(f)).max().orElse(0);
                         int height = components.stream().mapToInt(c -> c.getHeight(f)).sum() - (!focused || components.size() == 1 ? 2 : 0);
-                        tooltipBounds.add(new int[]{px - 7, py - 7, width + 14, height + 14});
+                        tooltipBounds.add(new int[]{px - dev.hoi.client.ui.tooltip.Tooltips.PADDING, py - dev.hoi.client.ui.tooltip.Tooltips.PADDING, width + 2 * dev.hoi.client.ui.tooltip.Tooltips.PADDING, dev.hoi.client.ui.tooltip.Tooltips.vanillaHeight(height) + 2 * dev.hoi.client.ui.tooltip.Tooltips.PADDING});
                         original.extractText(g, f, px, py);
                     }
                 });

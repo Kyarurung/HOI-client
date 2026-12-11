@@ -21,6 +21,7 @@ public final class AudioPlaylistGainTest {
                 client.options.getSoundSourceOptionInstance(SoundSource.MUSIC).set(0.0);
             });
             dev.hoi.client.screen.dialog.DialogScreenVolumeTest.run(context);
+            dev.hoi.client.screen.dialog.DialogEventSoundTest.run(context);
             context.runOnClient(client -> {
                 AudioKoreanMusic.volume(.35);
                 AudioUiSounds.reset();

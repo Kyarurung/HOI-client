@@ -96,7 +96,7 @@ public final class ResearchInteractionTest {
     private static String visible(net.minecraft.util.FormattedCharSequence row) {
         var text=new StringBuilder();row.accept((i,s,c)->{text.appendCodePoint(c);return true;});return text.toString();
     }
-    private static void hover(ClientGameTestContext game,ResearchView view,String technology,int width,String kind) {
+    static void hover(ClientGameTestContext game,ResearchView view,String technology,int width,String kind) {
         var screen=game.computeOnClient(c->new ResearchScreen(view,r->{if(r.action()!=ResearchPayloads.Action.CLOSE)throw new AssertionError("Hover must not send a research action");}));game.setScreen(()->screen);
         double[] point=game.computeOnClient(c->{screen.showDetail(technology);screen.keyPressed(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE,0,0));var layout=(ResearchLayout)field(screen,"layout");var node=layout.nodes().stream().filter(n->n.tech().id().equals(technology)).findFirst().orElseThrow();return new double[]{node.x()+node.width()/2-(double)field(screen,"scrollX"),(int)field(screen,"treeTop")+node.y()+node.height()/2-(double)field(screen,"scrollY")};});
         game.getInput().setCursorPos(point[0]*2,point[1]*2);game.waitTicks(3);game.takeScreenshot("hoi-research-hover-source-"+kind+"-"+width+"-gui2");

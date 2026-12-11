@@ -78,7 +78,7 @@ public record DialogView(String token,long revision,Kind kind,String title,Strin
     }
     public record Choice(String id,String label,String tooltip) {
         public Choice(String id,String label) {this(id,label,"");}
-        public Choice {tooltip=tooltip==null?"":tooltip;text(id,160);text(label,240);text(tooltip,3000);}
+        public Choice {tooltip=tooltip==null?"":tooltip;text(id,160);text(label,240);text(tooltip,6000);}
     }
     public DialogView {
         presentation=presentation==null?"":presentation;

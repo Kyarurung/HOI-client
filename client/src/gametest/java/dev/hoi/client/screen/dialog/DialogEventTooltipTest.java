@@ -33,7 +33,7 @@ public final class DialogEventTooltipTest {
                     ClientCampaignHud.accept(HudPayloads.State.of("KOR", CountryHud.UNKNOWN));
                     CommanderHud.accept(new CommanderHudPayloads.View("KOR", c.level.dimension().identifier().toString(), CommanderHudPayloads.Mode.ARMY, List.of(), List.of(), false));
                 });
-                for (String name : List.of("event-korea-21", "event-korea-504", "event-china-98", "china-705", "china-182", "event-korea-356", "news-turkey-2")) {
+                for (String name : List.of("event-korea-21", "event-korea-504", "event-china-98", "china-705", "china-182", "event-korea-356", "news-turkey-2", "event-korea-782", "event-korea-106")) {
                     var view = new DialogPayloads.Show(Files.readString(directory.resolve(name + ".json")), true).view();
                     var sent = new ArrayList<DialogPayloads.Action>();
                     context.setScreen(() -> { var stack = new DialogStack(null, (v, id) -> sent.add(new DialogPayloads.Action(v.token(), v.revision(), id))); stack.add(view); return stack; });
@@ -54,13 +54,13 @@ public final class DialogEventTooltipTest {
                             if (optionView.tooltip().isEmpty() != (tooltip == null)) throw new AssertionError("Effect tooltip visibility mismatch: " + key + ", empty=" + optionView.tooltip().isEmpty() + ", bounds=" + tooltip + ", button=" + Arrays.toString(box(choice(screen, optionView))) + ", cursor=" + Arrays.toString(cursor));
                             if (tooltip != null) {
                                 DecisionPanelTest.verifyTooltipSpacing(c.font,new DecisionText(),optionView.tooltip());
-                                if (tooltip.x() < 4 || tooltip.y() < 4 || tooltip.x() + tooltip.width() + 4 > screen.width || tooltip.y() + tooltip.height() + 4 > screen.height) throw new AssertionError("Effect tooltip leaves viewport");
+                                if (tooltip.x() < dev.hoi.client.ui.tooltip.Tooltips.MARGIN || tooltip.y() < dev.hoi.client.ui.tooltip.Tooltips.MARGIN || tooltip.x() + tooltip.width() + dev.hoi.client.ui.tooltip.Tooltips.MARGIN > screen.width || tooltip.y() + tooltip.height() + dev.hoi.client.ui.tooltip.Tooltips.MARGIN > screen.height) throw new AssertionError("Effect tooltip leaves viewport");
                                 var matcher = java.util.regex.Pattern.compile("£([A-Za-z0-9_]+)").matcher(optionView.tooltip());
                                 while (matcher.find()) {
                                     String token = matcher.group();
                                     if (dev.hoi.client.ui.tooltip.TooltipKeywordIcons.decorateLines(net.minecraft.network.chat.Component.literal(token), false).getString().isEmpty()) missingIcons.add(token);
                                 }
-                                measurements.put(key, Map.of("tooltipGui", new int[]{tooltip.x() - 4, tooltip.y() - 4, tooltip.width() + 8, tooltip.height() + 8}, "text", optionView.tooltip(), "choiceGui", box(choice(screen, optionView))));
+                                measurements.put(key, Map.of("tooltipGui", new int[]{tooltip.x() - dev.hoi.client.ui.tooltip.Tooltips.PADDING, tooltip.y() - dev.hoi.client.ui.tooltip.Tooltips.PADDING, tooltip.width() + 2 * dev.hoi.client.ui.tooltip.Tooltips.PADDING, tooltip.height() + 2 * dev.hoi.client.ui.tooltip.Tooltips.PADDING}, "text", optionView.tooltip(), "choiceGui", box(choice(screen, optionView))));
                             }
                             if (!sent.isEmpty()) throw new AssertionError("Hovering cannot choose or dismiss an event");
                         });
@@ -209,7 +209,7 @@ public final class DialogEventTooltipTest {
         context.getInput().setCursorPos(cursor[0], cursor[1]); context.waitTicks(3);
         context.runOnClient(c -> {
             var screen = (DialogScreen)c.gui.screen(); var tip = screen.tooltipBounds();
-            if (tip == null || tip.x() < 4 || tip.y() < 4 || tip.x() + tip.width() + 4 > screen.width || tip.y() + tip.height() + 4 > screen.height) throw new AssertionError("Long tooltip must fit in the viewport");
+            if (tip == null || tip.x() < dev.hoi.client.ui.tooltip.Tooltips.MARGIN || tip.y() < dev.hoi.client.ui.tooltip.Tooltips.MARGIN || tip.x() + tip.width() + dev.hoi.client.ui.tooltip.Tooltips.MARGIN > screen.width || tip.y() + tip.height() + dev.hoi.client.ui.tooltip.Tooltips.MARGIN > screen.height) throw new AssertionError("Long tooltip must fit in the viewport");
             if (tip.maxScroll() > 0 && !screen.mouseScrolled(cursor[0] / 2.0, cursor[1] / 2.0, 0, -100)) throw new AssertionError("Long effect tooltip must scroll");
         });
         context.waitTicks(3); context.takeScreenshot("hoi-event-tooltip-long-synthetic-" + width + "-gui2");

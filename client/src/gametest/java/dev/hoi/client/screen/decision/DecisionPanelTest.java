@@ -163,9 +163,9 @@ public final class DecisionPanelTest {
         String directory = System.getenv("HOI_DECISION_PREVIEW");
         var root = JsonParser.parseString(Files.readString(Path.of(directory).resolve("decision-kor-panels.json"), StandardCharsets.UTF_8)).getAsJsonObject();
         var missing = new ArrayList<String>();
-        for (int[] size : List.of(new int[]{2560, 1440}, new int[]{1280, 720})) {
+        for (int[] size : List.of(new int[]{2560, 1440, 2}, new int[]{1280, 720, 2}, new int[]{2560, 1440, 3})) {
             context.getInput().resizeWindow(size[0], size[1]);
-            context.runOnClient(client -> client.options.guiScale().set(2));
+            context.runOnClient(client -> client.options.guiScale().set(size[2]));
             context.waitTicks(3);
             var assets = context.computeOnClient(DecisionPanelTest::assets);
             var excluded = assets.root().has("excludedSprites") ? assets.root().getAsJsonObject("excludedSprites").keySet() : Set.<String>of();
@@ -173,7 +173,7 @@ public final class DecisionPanelTest {
             for (var value : root.getAsJsonArray("panels")) {
                 var item = value.getAsJsonObject();
                 var fixture = new Fixture(item.get("id").getAsString(), item.get("country").getAsString(), JSON.fromJson(item.get("panel"), DecisionPanelView.class));
-                if (size[0] == 2560) visibleSprites(fixture.panel().elements(), sprite -> {
+                if (size[0] == 2560 && size[2] == 2) visibleSprites(fixture.panel().elements(), sprite -> {
                     if (!sprite.contains("easter_egg") && !excluded.contains(sprite) && !bars.contains(sprite)) {
                         String path = assets.sprites().get(sprite);
                         boolean present = path != null && context.computeOnClient(client -> client.getResourceManager()
@@ -185,7 +185,7 @@ public final class DecisionPanelTest {
                 context.setScreen(() -> new DecisionScreen(view(fixture, fixture.panel(), UUID.randomUUID().toString(), 1, hud), requests::add));
                 context.getInput().setCursorPos(2, 2);
                 context.waitTicks(3);
-                screenshot(context, "hoi-decision-kor-panel-" + fixture.id().toLowerCase(java.util.Locale.ROOT) + "-" + size[0] + "x" + size[1] + "-gui2", size);
+                screenshot(context, "hoi-decision-kor-panel-" + fixture.id().toLowerCase(java.util.Locale.ROOT) + "-" + size[0] + "x" + size[1] + "-gui" + size[2], size);
                 require(requests.isEmpty(), "Panel rendering must not issue gameplay requests: " + fixture.id());
                 context.setScreen(() -> null);
             }

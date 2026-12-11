@@ -314,6 +314,13 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             }
             return;
         }
+        if (System.getProperty("hoi.testSuite", "all").equals("focus-hover")) {
+            try (var world = context.worldBuilder().create()) {
+                dev.hoi.client.screen.focus.FocusHoverTest.run(context);
+                DialogCompletionChecks.focusSymbol(context);
+            }
+            return;
+        }
         if (Set.of("all", "story-signals").contains(System.getProperty("hoi.testSuite", "all"))) {
             try (var world = context.worldBuilder().create()) {
                 dev.hoi.client.ui.country.CountryDisplaysRenderTest.run(context, fixtureMenu());
@@ -759,12 +766,17 @@ public final class ResearchScreenTest implements FabricClientGameTest {
                     }
                 }
                 var convoys = new HudMenuBar.HudIndicator("convoys", "수송", 10000L, HudMenuBar.HudFormat.NUMBER);
-                check(convoys.value().equals("10.0K") && client.font.width(convoys.value()) <= convoys.width() - 18,
+                check(convoys.value().equals("10K") && client.font.width(convoys.value()) <= convoys.width() - 18,
                         "Ten thousand convoys fit without ellipsis");
                 for (double power : new double[]{-2000, 999.99, 1000, 1350, 1999.99, 2000}) {
                     var item = new HudMenuBar.HudIndicator("political_power", "정치력", power, HudMenuBar.HudFormat.POLITICAL_POWER);
                     check(item.value().length() <= 5 && client.font.width(item.value()) <= item.width() - 18,
                             "Political power fits five characters throughout the server range");
+                }
+                for (long manpower : new long[]{999_999L, 999_999_999L, 999_999_999_999L}) {
+                    var item = new HudMenuBar.HudIndicator("manpower", "인력", manpower, HudMenuBar.HudFormat.NUMBER);
+                    check(item.value().matches("999\\.99[KMB]") && client.font.width(item.value()) <= item.width() - 18,
+                            "Manpower keeps the original two decimals inside its GUI 2 cell: " + item.value());
                 }
             });
             context.runOnClient(client -> check(HudMenuBar.scroll(427, armed, 0, 0, -100) == HudMenuBar.maximumScroll(427, armed), "Compact HUD can reach the final indicators"));
@@ -1402,7 +1414,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             var hud=new CountryHud(150.0,119.0,209.0,1707.0,704.314,.36,false,0L,national);
             context.setScreen(() -> new ScreenMenu(new MenuView(menu.country(),menu.countryName(),menu.date(),menu.speed(),menu.pages(),hud)));
             context.getInput().setCursorPos(2400,1300);context.waitTicks(3);
-            check(HudMenuBar.indicators(hud).stream().filter(i->i.icon().equals("fuel")).findFirst().orElseThrow().value().equals(ratio>=1?"가득 참":"5일"),"Full fuel overrides day estimates with the TFR full label");
+            check(HudMenuBar.indicators(hud).stream().filter(i->i.icon().equals("fuel")).findFirst().orElseThrow().value().equals(ratio>=1?"가득 참":"5 일"),"Full fuel overrides day estimates with the TFR full label");
             try {
                 var image=javax.imageio.ImageIO.read(context.takeScreenshot("hoi-fuel-stock-"+(int)(ratio*100)+"-gui2").toFile());
                 var items=HudMenuBar.indicators(hud);
@@ -1474,7 +1486,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
                 context.runOnClient(client -> {
                     var indicator = HudMenuBar.indicators(original).stream().filter(i -> i.icon().equals(key)).findFirst().orElseThrow();
                     var body = dev.hoi.client.ui.hud.HudTooltip.body(client.font,1280,original,indicator);
-                    check(body.stream().allMatch(line -> client.font.width(line) + 14 <= dev.hoi.client.ui.tooltip.Tooltips.MAX_WIDTH), "HUD tooltip keeps the common maximum width: " + key);
+                    check(body.stream().allMatch(line -> client.font.width(line) + 2 * dev.hoi.client.ui.tooltip.Tooltips.PADDING <= dev.hoi.client.ui.tooltip.Tooltips.MAX_WIDTH), "HUD tooltip keeps the common maximum width: " + key);
                     long expected = original.details().get(key).sourceText().strip().lines().filter(String::isEmpty).count();
                     check(body.stream().filter(line -> line == net.minecraft.util.FormattedCharSequence.EMPTY).count() == expected,"Original HUD paragraph breaks survive rendering: " + key);
                     var text = new StringBuilder();

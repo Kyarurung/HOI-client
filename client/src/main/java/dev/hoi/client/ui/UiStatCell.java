@@ -17,7 +17,11 @@ public final class UiStatCell {
         UiAssets.drawExact(g, "officer/stats/background", left, top, WIDTH * unit, HEIGHT * unit);
         float width = textWidth(font, value, unit), right = left + RIGHT * unit, scale = UiText.scale(font);
         int iconLeft = Math.round(left + LEFT * unit), iconWidth = (int)Math.min(Math.floor(right - width - GAP) - iconLeft, Math.round(ICON * unit)), iconHeight = Math.round(ICON_HEIGHT * unit);
-        if (iconWidth > 0) UiAssets.drawContent(g, icon, iconLeft, Math.round(top + (HEIGHT * unit - iconHeight) / 2), iconWidth, iconHeight);
+        if (iconWidth > 0) {
+            int[] content = UiAssets.contentSize(icon), image = UiAssets.imageSize(icon);
+            float fit = unit * Math.min(1, Math.min(iconWidth / (content[0] * unit), iconHeight / (content[1] * unit))), w = image[0] * fit, h = image[1] * fit;
+            UiAssets.drawAlignedContent(g, icon, icon, iconLeft + (iconWidth - w) / 2, top + (HEIGHT * unit - h) / 2, w, h);
+        }
         var line = net.minecraft.locale.Language.getInstance().getVisualOrder(Tooltips.officerText(value));
         UiText.marquee(g, font, line, right - width, UiText.centeredY(font, line, top, HEIGHT * unit, scale), width, scale, Tooltips.GOLD | 0xFF000000, false, 1);
     }

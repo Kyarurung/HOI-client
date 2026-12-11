@@ -99,6 +99,13 @@ public record CountryHud(Double armyExperience, Double navyExperience, Double ai
         }
         public static final NationalIndicators UNKNOWN = new NationalIndicators(
                 null, null, null, null, null, null, null, null, null, null, null, null, null);
+        public static final int FUEL_STOCKPILE_DURATION_MAX = 365 * 5;
+        public Long fuelDuration() {
+            if (fuelDailyChange == null) return null;
+            if (Math.abs(fuelDailyChange) < 1e-9) return (long) Integer.MAX_VALUE;
+            if (fuelDays == null) return null;
+            return fuelDailyChange > 0 ? (long) Math.floor(fuelDays) : -(long) Math.ceil(fuelDays - .5);
+        }
         public NationalIndicators {
             if(fuelDailyChange!=null&&!Double.isFinite(fuelDailyChange)||fuelDays!=null&&(!Double.isFinite(fuelDays)||fuelDays<0))
                 throw new IllegalArgumentException("Invalid fuel trend");

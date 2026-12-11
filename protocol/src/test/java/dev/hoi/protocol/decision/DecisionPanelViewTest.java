@@ -83,6 +83,13 @@ class DecisionPanelViewTest {
         assertEquals("center",response(graph).view().categories().getFirst().panel().elements().getFirst().layout().origo());
         assertNull(layout().origo());
         assertThrows(IllegalArgumentException.class,() -> new DecisionPanelView.Layout(null,null,null,null,null,null,null,null,null,null,null,null,"middle"));
+        var margin = new DecisionPanelView.Margin(2.0,22.0,null,null);
+        var listed = new DecisionPanelView.Layout(65.0,10.0,null,new DecisionPanelView.Measure(-4.0,false),null,null,null,null,null,null,null,null,null,margin);
+        var list = panel(List.of(new DecisionPanelView.Element("economic_actions_list","container",SOURCE,1749,listed,null,null,null,null,null,true,null,List.of())));
+        assertEquals(margin,response(list).view().categories().getFirst().panel().elements().getFirst().layout().margin());
+        assertNull(layout().margin());
+        assertThrows(IllegalArgumentException.class,() -> new DecisionPanelView.Margin(Double.NaN,null,null,null));
+        assertThrows(IllegalArgumentException.class,() -> new DecisionPanelView.Margin(null,null,16_385.0,null));
     }
     @Test void mutableCollectionsAreCopiedAndMissingRequiredFieldsFailClosed() {
         var children = new ArrayList<>(List.of(element("child","icon",null,null,null,List.of())));
@@ -132,6 +139,8 @@ class DecisionPanelViewTest {
         rejects(json -> element(json).getAsJsonObject("layout").addProperty("scale",17));
         rejects(json -> element(json).getAsJsonObject("layout").addProperty("orientation","invented"));
         rejects(json -> element(json).getAsJsonObject("layout").addProperty("alignment","invented"));
+        rejects(json -> { var margin = new JsonObject(); margin.addProperty("top","2"); element(json).getAsJsonObject("layout").add("margin",margin); });
+        rejects(json -> { var margin = new JsonObject(); margin.addProperty("bottom",16_385); element(json).getAsJsonObject("layout").add("margin",margin); });
         rejects(json -> element(json).addProperty("line",0));
         rejects(json -> element(json).addProperty("line",1.5));
         rejects(json -> element(json).addProperty("line",1_000_001));

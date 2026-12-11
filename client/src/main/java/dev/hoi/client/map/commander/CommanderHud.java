@@ -40,7 +40,7 @@ public final class CommanderHud {
     public static TooltipBounds tooltipBounds(){return tooltipBounds;}
     private static void recordTooltipBounds(int width,int height,int mouseX,int mouseY,int textWidth,int textHeight){
         var original=Tooltips.position(width,height,mouseX,mouseY,textWidth,textHeight);
-        tooltipBounds=new TooltipBounds(original.x()-7,original.y()-7,textWidth+14,textHeight+14);
+        tooltipBounds=new TooltipBounds(original.x()-Tooltips.PADDING,original.y()-Tooltips.PADDING,textWidth+2*Tooltips.PADDING,textHeight+2*Tooltips.PADDING);
     }
     private record WingTooltipLine(ClientTooltipComponent text,String icon) implements ClientTooltipComponent {
         @Override public int getHeight(Font font){return text.getHeight(font);}

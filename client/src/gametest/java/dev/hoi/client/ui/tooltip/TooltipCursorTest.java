@@ -22,11 +22,11 @@ public final class TooltipCursorTest extends Screen {
                 if(b[0]-a[0]!=6||b[1]-a[1]!=6)throw new AssertionError("Native widget tooltip must follow both cursor axes");
                 var widget=(UiMenuButton)screen.children().getFirst();widget.setX(screen.width-180);widget.setY(screen.height-70);
                 var edge=position(screen,screen.width-2,screen.height-2);
-                if(edge[0]<7||edge[1]<7||edge[0]+edge[2]+7>screen.width||edge[1]+edge[3]+7>screen.height)throw new AssertionError("Native tooltip background must fit viewport edges");
+                if(edge[0]<Tooltips.MARGIN||edge[1]<Tooltips.MARGIN||edge[0]+edge[2]+Tooltips.MARGIN>screen.width||edge[1]+Tooltips.vanillaHeight(edge[3])+Tooltips.MARGIN>screen.height)throw new AssertionError("Native tooltip background must fit viewport edges");
                 var g=new GuiGraphicsExtractor(client,new GuiRenderState(),80,90);String text="Source tooltip\n".repeat(100);
                 var first=Tooltips.drawSourceScrollable(g,client.font,text,80,90,screen.width,screen.height,0);
                 var moved=Tooltips.drawSourceScrollable(g,client.font,text,86,96,screen.width,screen.height,40);
-                if(moved.x()-first.x()!=6||moved.maxScroll()<=0||moved.scroll()!=40||moved.y()+moved.height()+4>screen.height)throw new AssertionError("Long tooltip must follow the cursor while preserving scroll and viewport bounds");
+                if(moved.x()-first.x()!=6||moved.maxScroll()<=0||moved.scroll()!=40||moved.y()<Tooltips.MARGIN||moved.y()+moved.height()+Tooltips.MARGIN>screen.height)throw new AssertionError("Long tooltip must follow the cursor while preserving scroll and viewport bounds");
                 var positions=new ArrayList<Integer>();
                 var aligned=new GuiGraphicsExtractor(client,new GuiRenderState(),80,90){@Override public void text(Font font,net.minecraft.util.FormattedCharSequence line,int x,int y,int color,boolean shadow){positions.add(x);super.text(font,line,x,y,color,shadow);}};
                 var tooltip=Tooltips.drawOfficerScrollable(aligned,client.font,"긴 툴팁 제목\n짧음\n서로 길이가 다른 본문",80,90,screen.width,screen.height,0);

@@ -38,10 +38,35 @@ public final class ResearchSectionsTest {
                     if(requests.stream().anyMatch(r->r.action()==ResearchPayloads.Action.START||r.action()==ResearchPayloads.Action.CANCEL))throw new AssertionError("Inspecting sections mutated research");
                     referenceShell(game,teams,size[0]);
                     navalTerrain(game,teams,size[0]);
+                    modifierDigits(game,teams,size[0]);
                     lineEdges(game,teams,size[0]);
+                    unknownCategory(game,teams,size[0]);
+                    iconTitleSlot(game,teams,size[0]);
                 }
             }finally{game.setScreen(()->null);game.runOnClient(c->c.options.guiScale().set(scale));}
         }catch(java.io.IOException e){throw new java.io.UncheckedIOException(e);}
+    }
+    private static void unknownCategory(ClientGameTestContext game,ResearchView view,int width){
+        game.runOnClient(c->{
+            for(var scope:List.of("category_special_forces","category_helicopter"))if(!ResearchScreen.upgradeArt(scope).equals("research/detail/gfx_unit_category_unknown/frame_0"))throw new AssertionError("A source category without its own sprite must use GFX_unit_category_unknown: "+scope);
+            if(!ResearchScreen.upgradeArt("category_all_infantry").equals("research/detail/gfx_unit_category_all_infantry/frame_0")||!ResearchScreen.upgradeArt("engineer").equals("research/detail/gfx_unit_engineer_icon_medium/frame_0"))throw new AssertionError("Categories and units with source sprites must keep them");
+        });
+        for(var id:List.of("hoi:tfr/technology/tech_special_forces","hoi:tfr/technology/tech_improved_gps")){
+            var scope=id.endsWith("gps")?"category_helicopter":"category_special_forces";
+            if(view.technology(id).upgrades().stream().noneMatch(u->u.scopeId().equals(scope)))throw new AssertionError("Authoritative "+id+" must upgrade "+scope);
+            var screen=game.computeOnClient(c->new ResearchScreen(view,request->{}));game.setScreen(()->screen);
+            game.runOnClient(c->screen.showDetail(id));game.getInput().setCursorPos(width-10,10);game.waitTicks(3);
+            game.takeScreenshot("hoi-research-unknown-"+scope+"-"+width+"-gui2");
+        }
+    }
+    private static void iconTitleSlot(ClientGameTestContext game,ResearchView view,int width){
+        String id="hoi:tfr/technology/tech_special_forces";
+        var slots=new ArrayList<>(view.slots());slots.set(0,new ResearchView.Slot(0,id,0));
+        var assigned=new ResearchView(view.session(),view.revision(),view.country(),view.countryName(),view.day(),view.date(),view.speed(),List.copyOf(slots),view.technologies(),view.message(),view.hud(),view.benefits(),view.designTeams(),view.designTeamText());
+        var screen=game.computeOnClient(c->new ResearchScreen(assigned,request->{}));game.setScreen(()->screen);
+        game.getInput().setCursorPos(width-10,10);game.waitTicks(3);
+        game.runOnClient(c->{var name=dev.hoi.client.ui.tooltip.TooltipKeywordIcons.plain(assigned.technology(id).name());if(name.contains("£")||screen.children().stream().noneMatch(w->w instanceof ResearchSlotButton b&&b.getMessage().getString().equals(name)))throw new AssertionError("The slot must name the source technology without its icon token: "+name);});
+        game.takeScreenshot("hoi-research-slot-icon-title-"+width+"-gui2");
     }
     private static Object field(ResearchScreen screen,String name){try{var field=ResearchScreen.class.getDeclaredField(name);field.setAccessible(true);return field.get(screen);}catch(ReflectiveOperationException error){throw new AssertionError(error);}}
     private static void scroll(ResearchScreen screen,double x,double y){try{for(var name:List.of("scrollX","scrollY")){var field=ResearchScreen.class.getDeclaredField(name);field.setAccessible(true);field.setDouble(screen,name.equals("scrollX")?x:y);}}catch(ReflectiveOperationException error){throw new AssertionError(error);}}
@@ -238,5 +263,11 @@ public final class ResearchSectionsTest {
     private static int arrowPixels(java.awt.image.BufferedImage image,net.minecraft.client.gui.components.AbstractWidget button){
         int count=0;for(int y=button.getY()*2;y<(button.getY()+button.getHeight())*2;y++)for(int x=button.getX()*2;x<(button.getX()+button.getWidth())*2;x++){int rgb=image.getRGB(x,y),r=rgb>>16&255,g=rgb>>8&255,b=rgb&255;if(r>140&&g>90&&b<110&&r-b>60)count++;}
         return count;
+    }
+    private static void modifierDigits(ClientGameTestContext game,ResearchView view,int width) {
+        var tech=view.technologies().stream().filter(t->t.modifiers().stream().anyMatch(m->m.tooltip().replaceAll("§(?:#[0-9a-fA-F]{6}|.)","").endsWith("+6.50%"))).findFirst().orElseThrow(()->new AssertionError("The server research view keeps a two-digit modifier"));
+        ResearchInteractionTest.hover(game,view,tech.id(),width,"modifier-digits");
+        var rows=game.computeOnClient(c->((ResearchScreen)c.gui.screen()).hoverLines(tech).stream().map(row->{var text=new StringBuilder();row.accept((index,style,code)->{text.appendCodePoint(code);return true;});return text.toString();}).toList());
+        if(rows.stream().noneMatch(row->row.endsWith("+6.50%")))throw new AssertionError("Tree tooltips keep the server modifier digits: "+rows);
     }
 }

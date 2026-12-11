@@ -19,10 +19,11 @@ public final class TooltipDelay {
         return at < 0 ? text : text.substring(0, at).replaceAll("(?:\\n(?:§[0-9A-Za-z!])*)+$", "");
     }
     public static String full(String text) { return text.replace(String.valueOf(MARK), ""); }
-    public static String visible(String text) {
+    public static String visible(String text) { return visible(text, text); }
+    public static String visible(String key, String text) {
         if (!delayed(text)) return text;
         long now = Util.getMillis();
-        if (!text.equals(last) || now - seen > 250) { last = text; start = now; }
+        if (!key.equals(last) || now - seen > 250) { last = key; start = now; }
         seen = now;
         return now - start >= DELAY ? full(text) : summary(text);
     }

@@ -15,7 +15,7 @@ public final class ResearchSlotButton extends Button {
     private final String country;
     private final float left, top, scale;
     ResearchSlotButton(ResearchView.Slot slot, ResearchView.Tech technology, String country, float x, float y, float scale, Runnable action) {
-        super(Math.round(x), Math.round(y), Math.round(508 * scale), Math.round(99 * scale), Component.literal(technology == null ? dev.hoi.client.ui.UiCommandLabels.text("RESEARCH_NO_RESEARCH", "사용되지 않음") : technology.name()),
+        super(Math.round(x), Math.round(y), Math.round(508 * scale), Math.round(99 * scale), Component.literal(technology == null ? dev.hoi.client.ui.UiCommandLabels.text("RESEARCH_NO_RESEARCH", "사용되지 않음") : dev.hoi.client.ui.tooltip.TooltipKeywordIcons.plain(technology.name())),
                 b -> action.run(), DEFAULT_NARRATION);
         this.slot = slot; this.technology = technology; this.country = country; this.left = x; this.top = y; this.scale = scale;
     }
@@ -62,7 +62,8 @@ public final class ResearchSlotButton extends Button {
         }
         g.pose().popMatrix();
         g.nextStratum();
-        String title = technology == null ? "연구할 기술을 선택하세요." : technology.name();
+        var title = dev.hoi.client.ui.tooltip.Tooltips.officerText(technology == null ? "연구할 기술을 선택하세요." : technology.name()).getVisualOrderText();
+        net.minecraft.util.FormattedCharSequence edge = sink -> title.accept((index, style, point) -> sink.accept(index, style.withColor(0), point));
         float titleScale = 1f;
         int titleWidth = Math.round(400 * scale / titleScale);
         boolean overflow = font.width(title) > titleWidth;
@@ -77,7 +78,7 @@ public final class ResearchSlotButton extends Button {
                 if (x == 0 && y == 0) continue;
                 g.pose().pushMatrix();
                 g.pose().translate(x * outline, y * outline);
-                g.text(font, title, -offset, 0, 0xFF000000, false);
+                g.text(font, edge, -offset, 0, 0xFF000000, false);
                 g.pose().popMatrix();
             }
         }

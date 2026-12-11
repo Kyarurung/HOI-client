@@ -73,6 +73,9 @@ public final class IndustryTradeTest {
             var slider = (AbstractSliderButton) screen.children().stream().filter(w -> w instanceof AbstractSliderButton).findFirst().orElseThrow();
             check(Math.abs(slider.getY() + slider.getHeight() / 2.0 - frame.y(105)) <= .75, "The budget slider knob sits on the row centre");
         });
+        context.runOnClient(client -> client.options.guiScale().set(3)); context.waitTicks(3);
+        context.takeScreenshot("hoi-trade-gui3");
+        context.runOnClient(client -> client.options.guiScale().set(2)); context.waitTicks(3);
         click(context, "자동 수입");
         context.runOnClient(client -> check(last(requests).action() == IndustryPayloads.Action.AUTO_IMPORT && last(requests).amount() == 1, "The checkbox enables automatic import"));
         var enabled = revision(view, view.revision() + 2).withAutoImport(new IndustryView.AutoImport(true, 2, 12, ORDER, Map.of(), true));
@@ -111,6 +114,9 @@ public final class IndustryTradeTest {
         context.runOnClient(client -> ref.get().update(revision(priority, view.revision() + 7)));
         context.waitTicks(2);
         context.takeScreenshot("hoi-trade-priority-gui2");
+        context.runOnClient(client -> client.options.guiScale().set(3)); context.waitTicks(3);
+        context.takeScreenshot("hoi-trade-priority-gui3");
+        context.runOnClient(client -> client.options.guiScale().set(2)); context.waitTicks(3);
         context.runOnClient(client -> {
             var screen = ref.get(); var at = screen.autoImportFrame();
             double shift = (button(screen, view.resources().getFirst().name() + " 허용 부족량 증가").getY() - at.y(171.5)) / at.scale();
@@ -183,7 +189,18 @@ public final class IndustryTradeTest {
                 int rgb = image.getRGB(x, y); if (Math.min(rgb >> 16 & 255, Math.min(rgb >> 8 & 255, rgb & 255)) > 175) bright++;
             }
             check(bright > 20, "The GDP frame draws its source text");
+            economicActions(image, frame, scale);
         });
+        context.getInput().setCursorPos(2400, 700);
+        context.runOnClient(client -> client.options.guiScale().set(3)); context.waitTicks(3);
+        var economyGui3 = context.takeScreenshot("hoi-trade-economy-gui3");
+        var economyRest = new java.awt.image.BufferedImage[1];
+        context.runOnClient(client -> {
+            try { economyRest[0] = javax.imageio.ImageIO.read(economyGui3.toFile()); } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
+            economicActions(economyRest[0], ref.get().tradeFrame(), client.getWindow().getGuiScale());
+            economyValues(economyRest[0], null, ref.get().tradeFrame(), client.getWindow().getGuiScale(), client.font, economyPanel);
+        });
+        context.runOnClient(client -> client.options.guiScale().set(2)); context.waitTicks(3);
         context.runOnClient(client -> mark[0] = requests.size());
         click(context, "gdp_1b_loan_button");
         context.runOnClient(client -> check(sent(requests, mark[0], IndustryPayloads.Action.ECONOMY_CLICK, "gdp_1b_loan_button", 0), "A loan button sends its source element"));
@@ -202,8 +219,85 @@ public final class IndustryTradeTest {
             bounds(screen); noOverlap(screen);
         });
         context.takeScreenshot("hoi-trade-compact");
+        context.getInput().resizeWindow(2560, 1440);
+        context.runOnClient(client -> client.options.guiScale().set(3)); context.waitTicks(3);
+        click(context, "경제와 무역 화면 간 전환");
+        context.runOnClient(client -> ref.get().update(revision(view, view.revision() + 15)));
+        context.waitTicks(2);
+        context.runOnClient(client -> ref.get().update(revision(view, view.revision() + 16).withEconomyPanel(economyPanel)));
+        context.getInput().setCursorPos(2400, 700); context.waitTicks(3);
+        context.runOnClient(client -> dev.hoi.client.ui.UiText.holdMarquee(false));
+        context.waitTicks(40);
+        var scrolled = context.takeScreenshot("hoi-trade-economy-gui3-scrolled");
+        context.runOnClient(client -> dev.hoi.client.ui.UiText.holdMarquee(true));
+        context.runOnClient(client -> {
+            java.awt.image.BufferedImage image;
+            try { image = javax.imageio.ImageIO.read(scrolled.toFile()); } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
+            economyValues(image, economyRest[0], ref.get().tradeFrame(), client.getWindow().getGuiScale(), client.font, economyPanel);
+        });
+        context.runOnClient(client -> client.options.guiScale().set(2));
         context.getInput().resizeWindow(1600, 1000); context.waitTicks(3);
         context.setScreen(() -> null);
+    }
+    private static void economyValues(java.awt.image.BufferedImage image, java.awt.image.BufferedImage rest, dev.hoi.client.ui.UiMenuStyle.Frame frame, double scale,
+            net.minecraft.client.gui.Font font, dev.hoi.protocol.decision.DecisionPanelView panel) {
+        int gui = (int) Math.round(scale), x0 = frame.ix(0), y0 = frame.iy(40);
+        double panelScale = frame.len(624) / 624.0;
+        Object[][] cells = {{"nominal_gdp", 30, 18, 220, 18, 0x009F03}, {"total_gdp", 30, 48, 220, 18, 0x009F03}, {"total_debt", 372, 18, 220, 18, 0xFF3232},
+                {"total_inflation", 372, 48, 220, 18, 0xFFBD00}, {"total_liquidity", 30, 87, 220, 18, 0x009F03}, {"bank_text", 495, 92, 110, 14, -1}, {"economy_name", 322, 402, 175, 14, 0xFFBD00}};
+        for (var cell : cells) {
+            String name = (String) cell[0];
+            int sourceX = (int) cell[1], sourceY = (int) cell[2], sourceWidth = (int) cell[3], size = (int) cell[4], colour = (int) cell[5];
+            int pixel = Math.max(gui, (int) Math.ceil(panelScale * size / 9 * gui - 1e-6));
+            int left = (x0 + (int) Math.floor(sourceX * panelScale)) * gui, right = (x0 + (int) Math.ceil((sourceX + sourceWidth) * panelScale)) * gui;
+            double origin = (x0 + sourceX * panelScale) * gui, top = (y0 + sourceY * panelScale) * gui, bottom = top + 9 * pixel, box = sourceWidth * panelScale * gui / pixel;
+            int advance = font.width(sourceText(panel.elements(), name).replaceAll("§[!A-Za-z0-9]", ""));
+            int overflow = advance > box + 1e-6 ? (int) Math.ceil(advance - box - 1e-6) : 0;
+            boolean centred = name.equals("economy_name");
+            double width = advance * pixel, start = overflow > 0 || !centred ? origin : origin + Math.round((Math.floor(box) - advance) / 2.0) * pixel;
+            int[] ink = columns(image, left, right, top, bottom);
+            check(ink[0] >= 0, name + " draws its text on the first line of its cell at GUI 3");
+            if (colour >= 0) check(coloured(image, left, right, top, bottom, colour) >= 10 * pixel, name + " shows its value colour on the first line");
+            if (rest == null) {
+                check(Math.abs(ink[0] - start) <= 2 * pixel, name + " starts at " + start + " but ink starts at " + ink[0]);
+                if (overflow > 0) check(ink[1] >= right - 2 * pixel, name + " is longer than its cell and continues to the cell edge before scrolling: " + ink[1] + " / " + right);
+                else check(Math.abs(ink[1] + 1 - (start + width - pixel)) <= 2 * pixel, name + " fits its cell and shows every glyph: ink ends at " + ink[1] + " for text width " + width);
+            } else {
+                int shift = overflow * pixel, mismatched = 0;
+                for (int x = left; x < right - shift; x++) for (int y = (int) Math.floor(top); y < bottom; y++)
+                    if (bright(image.getRGB(x, y)) != bright(rest.getRGB(x + shift, y))) mismatched++;
+                check(mismatched == 0, name + " scrolls its single line by " + shift + " screen pixels to show its last glyph: " + mismatched + " pixels differ");
+                if (overflow > 0) check(ink[1] + shift >= right, name + " shows the glyphs that were past the cell edge before scrolling: " + ink[1] + " + " + shift + " / " + right);
+                check(ink[1] < right - 1, name + " keeps its last glyph inside the cell after scrolling: " + ink[1] + " / " + right);
+            }
+        }
+        int pixel = Math.max(gui, (int) Math.ceil(panelScale * 14 / 9 * gui - 1e-6));
+        double nameLeft = (x0 + Math.floor(322 * panelScale)) * gui, nameRight = (x0 + Math.ceil(497 * panelScale)) * gui, nameTop = (y0 + 402 * panelScale) * gui;
+        check(columns(image, nameLeft, nameRight, nameTop + 9 * pixel, (y0 + 448 * panelScale) * gui)[0] < 0, "The economy name keeps one line above the investment buttons");
+    }
+    private static boolean bright(int rgb) { return Math.max(rgb >> 16 & 255, Math.max(rgb >> 8 & 255, rgb & 255)) >= 150; }
+    private static String sourceText(List<dev.hoi.protocol.decision.DecisionPanelView.Element> elements, String name) {
+        for (var element : elements) {
+            if (element.name().equals(name) && element.text() != null) return element.text().value();
+            String nested = sourceText(element.children(), name);
+            if (nested != null) return nested;
+        }
+        return null;
+    }
+    private static int[] columns(java.awt.image.BufferedImage image, double left, double right, double top, double bottom) {
+        int first = -1, last = -1;
+        for (int x = (int) Math.floor(left); x < Math.ceil(right); x++) for (int y = (int) Math.floor(top); y < Math.ceil(bottom); y++) {
+            if (bright(image.getRGB(x, y))) { if (first < 0) first = x; last = x; break; }
+        }
+        return new int[]{first, last};
+    }
+    private static int coloured(java.awt.image.BufferedImage image, double left, double right, double top, double bottom, int colour) {
+        int count = 0;
+        for (int y = (int) Math.floor(top); y < Math.ceil(bottom); y++) for (int x = (int) Math.floor(left); x < Math.ceil(right); x++) {
+            int rgb = image.getRGB(x, y);
+            if (Math.abs((rgb >> 16 & 255) - (colour >> 16 & 255)) <= 8 && Math.abs((rgb >> 8 & 255) - (colour >> 8 & 255)) <= 8 && Math.abs((rgb & 255) - (colour & 255)) <= 8) count++;
+        }
+        return count;
     }
     private static void centred(java.awt.image.BufferedImage image, double scale, float left, float right, float top, float bottom, float expected, String message) {
         int first = Integer.MAX_VALUE, last = -1;
@@ -214,6 +308,33 @@ public final class IndustryTradeTest {
         check(last >= 0, message + " (text drawn)");
         double centre = (first + last + 1) / 2.0 / scale;
         check(Math.abs(centre - expected) <= .75, message + ": centre " + centre + " expected " + expected);
+    }
+    private static void economicActions(java.awt.image.BufferedImage image, dev.hoi.client.ui.UiMenuStyle.Frame frame, double scale) {
+        double unit = (frame.x(624) - frame.x(0)) * scale / 624;
+        int header = ink(image, frame.x(25) * scale, frame.x(265) * scale, frame.y(420) * scale, frame.y(440) * scale, false)[0];
+        int[] rows = ink(image, frame.x(65) * scale, frame.x(565) * scale, frame.y(550) * scale, frame.y(600) * scale, true);
+        int label = rows[0], fontPixel = Math.max((int) Math.round(scale), (int) Math.ceil(unit * 2 - 1e-6));
+        check(Math.abs(label - header - 145 * unit) <= 1, "The first economic action label sits 145 source pixels below its section header with the original list margin: " + (label - header) / unit);
+        check(Math.abs(rows[1] - rows[0] + 1 - 7 * fontPixel) <= 1, "The economic action label keeps its whole glyph height at " + fontPixel + " screen pixels per font pixel: " + (rows[1] - rows[0] + 1));
+        double left = frame.x(85) * scale, right = frame.x(215) * scale;
+        for (int y = label - (int) Math.round(5 * unit); y < label; y++) check(rowLight(image, left, right, y) < 35, "The economic action label starts inside the dark interior of its original bar, row " + y + " light " + rowLight(image, left, right, y));
+        double highlight = 0;
+        for (int y = label - (int) Math.round(15 * unit); y < label - (int) Math.round(10 * unit); y++) highlight = Math.max(highlight, rowLight(image, left, right, y));
+        check(highlight > 80, "The economic action bar keeps its original top highlight above the label: " + highlight);
+    }
+    private static int[] ink(java.awt.image.BufferedImage image, double left, double right, double top, double bottom, boolean yellow) {
+        int first = -1, last = -1;
+        for (int y = (int) Math.floor(top); y < Math.ceil(bottom); y++) for (int x = (int) Math.floor(left); x < Math.ceil(right); x++) {
+            int rgb = image.getRGB(x, y), r = rgb >> 16 & 255, g = rgb >> 8 & 255, b = rgb & 255;
+            if (yellow ? r > 150 && g > 100 && b < 110 && r - b > 80 : Math.min(r, Math.min(g, b)) > 175) { if (first < 0) first = y; last = y; break; }
+        }
+        if (first < 0) throw new AssertionError("No source text in the economy panel region " + left + "," + top);
+        return new int[]{first, last};
+    }
+    private static double rowLight(java.awt.image.BufferedImage image, double left, double right, int y) {
+        double sum = 0; int count = 0;
+        for (int x = (int) Math.floor(left); x < Math.ceil(right); x++, count++) { int rgb = image.getRGB(x, y); sum += Math.max(rgb >> 16 & 255, Math.max(rgb >> 8 & 255, rgb & 255)); }
+        return sum / count;
     }
     private static boolean sent(List<IndustryPayloads.Request> requests, int from, IndustryPayloads.Action action, String item, int amount) {
         return requests.subList(from, requests.size()).stream().anyMatch(r -> r.action() == action && r.item().equals(item) && r.amount() == amount);

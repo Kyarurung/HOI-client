@@ -7,6 +7,7 @@ import net.minecraft.resources.Identifier;
 
 public final class AudioUiSounds {
     static final java.util.List<String> START_SOUNDS=java.util.List.of("ui.game_start","ui.game_start_signal");
+    private static net.minecraft.client.resources.sounds.SoundInstance eventPopup;
     private AudioUiSounds() {}
     static Identifier id(String path){return Identifier.fromNamespaceAndPath("hoi",path);}
     public static net.minecraft.client.resources.sounds.SoundInstance instance(String path) {
@@ -26,6 +27,13 @@ public final class AudioUiSounds {
         if (path.isEmpty()) return;
         var sounds=Minecraft.getInstance().getSoundManager();var id=id(path);
         if(sounds.getSoundEvent(id)!=null)sounds.play(instance(path));
+    }
+    public static void event(dev.hoi.protocol.dialog.DialogView view) {
+        String path=switch(view.kind()){case EVENT->"ui.event.popup";case GLOBAL_EVENT->"ui.event.news";default->"";};
+        var sounds=Minecraft.getInstance().getSoundManager();
+        if(path.isEmpty()||sounds.getSoundEvent(id(path))==null||path.equals("ui.event.popup")&&eventPopup!=null&&sounds.isActive(eventPopup))return;
+        var sound=instance(path);sounds.play(sound);
+        if(path.equals("ui.event.popup"))eventPopup=sound;
     }
     public static void receive(AudioPayloads.Cue cue) {
         switch(cue) {

@@ -24,10 +24,28 @@ final class CommanderInsigniaWindowTest {
     private static double[] tab(ClientGameTestContext game,String id) {
         return game.computeOnClient(client->{
             var header=CommanderPanels.hits().stream().filter(h->h.icon().equals("army_color_button")).findFirst().orElseThrow(()->new AssertionError("Colour tab must be clickable for "+id));
-            if(!header.tip().equals(UiCommandLabels.text("CHOOSE_INSIGNIA","")))throw new AssertionError("Colour tab keeps the original CHOOSE_INSIGNIA tooltip");
+            if(!header.tip().isEmpty()||!CommanderPanels.tooltipAt(header.x()+header.w()/2.,header.y()+header.h()/2.).isEmpty())throw new AssertionError("Colour tab opens the window without a tooltip");
             if(CommanderPanels.hits().stream().filter(h->"닫기".equals(h.tip())).anyMatch(h->h.x()<header.x()+header.w()&&header.x()<h.x()+h.w()&&h.y()<header.y()+header.h()&&header.y()<h.y()+h.h()))throw new AssertionError("Colour and close click areas must not overlap");
             return new double[]{header.x()+header.w()/2.,header.y()+header.h()/2.};
         });
+    }
+    private static double[] shield(ClientGameTestContext game,String id) {
+        return game.computeOnClient(client->{
+            var shield=CommanderPanels.hits().stream().filter(h->h.icon().equals("army_insignia")).findFirst().orElseThrow(()->new AssertionError("Insignia shield must be clickable for "+id));
+            if(!shield.tip().equals("휘장 선택")||!CommanderPanels.tooltipAt(shield.x()+shield.w()/2.,shield.y()+shield.h()/2.).equals(shield.tip()))throw new AssertionError("Insignia shield shows the original CHOOSE_INSIGNIA tooltip: "+shield.tip());
+            return new double[]{shield.x()+shield.w()/2.,shield.y()+shield.h()/2.};
+        });
+    }
+    private static void shieldOpens(ClientGameTestContext game,List<CommanderOrderPayloads.Command> commands,String id,String name) {
+        var point=shield(game,id);
+        click(game,point,InputConstants.MOUSE_BUTTON_RIGHT);
+        game.runOnClient(client->{if(!CommanderInsigniaWindow.target().isEmpty()||!commands.isEmpty())throw new AssertionError("Insignia shield right click must not open the window or send a command");});
+        move(game,point);game.waitTicks(2);game.takeScreenshot(name+"-tooltip");
+        click(game,point,InputConstants.MOUSE_BUTTON_LEFT);
+        game.runOnClient(client->{if(!CommanderInsigniaWindow.target().equals(id)||!commands.isEmpty())throw new AssertionError("Insignia shield left click opens the original insignia window for "+id);});
+        game.takeScreenshot(name+"-open");
+        click(game,shield(game,id),InputConstants.MOUSE_BUTTON_LEFT);
+        game.runOnClient(client->{if(!CommanderInsigniaWindow.target().isEmpty()||CommanderInsigniaWindow.windowFrame()!=null||!commands.isEmpty())throw new AssertionError("A second shield click closes the window, forgets its layout and sends no command");});
     }
     private static double[] at(ClientGameTestContext game,double px,double py){return game.computeOnClient(client->{var frame=CommanderInsigniaWindow.windowFrame();return new double[]{frame.x(px),frame.y(py)};});}
     private static void move(ClientGameTestContext game,double[] point){double scale=game.computeOnClient(client->client.getWindow().getGuiScale());game.getInput().setCursorPos(point[0]*scale,point[1]*scale);game.waitTicks(1);}
@@ -109,6 +127,7 @@ final class CommanderInsigniaWindowTest {
         game.runOnClient(client->{if(CommanderInsigniaWindow.editing()||!commands.isEmpty())throw new AssertionError("Clicking elsewhere ends the edit and an empty name is not sent");});
         game.getInput().pressKey(InputConstants.KEY_ESCAPE);game.waitTicks(2);
         game.runOnClient(client->{if(!CommanderInsigniaWindow.target().isEmpty())throw new AssertionError("Escape closes the window after editing");});
+        shieldOpens(game,commands,"A","hoi-army-insignia-shield-"+size[0]+"x"+size[1]+"-gui2");
     }
     static void group(ClientGameTestContext game,View[] source,List<CommanderOrderPayloads.Command> commands,int[] size) {
         game.runOnClient(client->CommanderPanels.select("G1",false));game.waitTicks(2);
@@ -126,5 +145,6 @@ final class CommanderInsigniaWindowTest {
         game.runOnClient(client->{var card=CommanderHud.view().cards().stream().filter(c->c.id().equals("G1")).findFirst().orElseThrow();if(!CommanderInsigniaWindow.shield(card).endsWith("theatre_army_group_shield_kp/frame_3")||CommanderPanels.shieldTint(card)!=0xffffffff)throw new AssertionError("Group shield must use the authoritative insignia and keep coloured insignia art");if(CommanderHud.bands().stream().filter(b->b.owner().equals("G1")).anyMatch(b->b.color()!=0xff0bdbdb))throw new AssertionError("Group metadata must use received RGB exactly");});
         game.takeScreenshot("hoi-army-group-insignia-authoritative-"+size[0]+"x"+size[1]+"-gui2");
         game.getInput().pressKey(InputConstants.KEY_ESCAPE);game.waitTicks(2);
+        shieldOpens(game,commands,"G1","hoi-army-group-insignia-shield-"+size[0]+"x"+size[1]+"-gui2");
     }
 }

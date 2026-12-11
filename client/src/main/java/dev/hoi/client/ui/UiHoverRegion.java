@@ -20,6 +20,6 @@ public final class UiHoverRegion extends AbstractWidget {
     @Override public ComponentPath nextFocusPath(FocusNavigationEvent event) { return null; }
     @Override public void setFocused(boolean focused) {}
     @Override protected void updateWidgetNarration(NarrationElementOutput output) {
-        output.add(net.minecraft.client.gui.narration.NarratedElementType.TITLE, getMessage());
+        output.add(net.minecraft.client.gui.narration.NarratedElementType.TITLE, Component.literal(dev.hoi.client.ui.tooltip.TooltipKeywordIcons.plain(getMessage().getString())));
     }
 }

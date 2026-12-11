@@ -1,6 +1,7 @@
 package dev.hoi.client.ui.hud;
 
 import dev.hoi.client.audio.AudioUiSounds;
+import dev.hoi.protocol.ProtocolNumberBounds;
 import dev.hoi.protocol.menu.MenuTab;
 import dev.hoi.protocol.country.CountryHud;
 import dev.hoi.client.ui.*;
@@ -20,10 +21,31 @@ public final class HudMenuBar {
     private static CountryHud cachedHud;
     private static List<HudIndicator> cachedIndicators = List.of();
     private HudMenuBar() {}
-    public static void clear() { cachedHud = null; cachedIndicators = List.of(); seenDecisions = null; seenUnlocked = null; pressedTab = null; HudTooltip.clear(); }
+    public static void clear() { cachedHud = null; cachedIndicators = List.of(); seenDecisions = null; seenUnlocked = null; pressedControl = ""; hoveredControl = ""; HudTooltip.clear(); }
     private static java.util.Set<String> seenDecisions;
     private static Integer seenUnlocked;
-    private static MenuTab pressedTab;
+    private static String pressedControl = "", hoveredControl = "";
+    static final String DEFCON = "hud/defcon";
+    public static void register() {
+        net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, width, height) ->
+                net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.afterMouseRelease(screen).register((current, event, consumed) -> {
+                    if (event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) pressedControl = "";
+                    return consumed;
+                }));
+    }
+    static void press(String control) { pressedControl = control; }
+    static void hover(String control, boolean hovered, String sound) {
+        if (hovered && !control.equals(hoveredControl)) {
+            hoveredControl = control;
+            if (sound != null) AudioUiSounds.play(sound);
+        } else if (!hovered && control.equals(hoveredControl)) hoveredControl = "";
+        if (!hovered && control.equals(pressedControl)) pressedControl = "";
+    }
+    static UiDiplomacyAssets.State state(String control) {
+        return !control.equals(hoveredControl) ? UiDiplomacyAssets.State.UP : control.equals(pressedControl) ? UiDiplomacyAssets.State.DOWN : UiDiplomacyAssets.State.OVER;
+    }
+    static String suffix(String control) { return suffix(state(control)); }
+    private static String suffix(UiDiplomacyAssets.State state) { return state == UiDiplomacyAssets.State.DOWN ? "_down" : state == UiDiplomacyAssets.State.OVER ? "_over" : ""; }
     private static final int[] TAB_X = {109, 164, 220, 275, 331, 387, 442, 497, 553};
     private static final int TAB_Y = 35, TAB_WIDTH = 55, TAB_HEIGHT = 41, FLAG_X = 1, FLAG_Y = 6, FLAG_WIDTH = 98, FLAG_HEIGHT = 67;
     private static final int TENSION_WIDTH = 73, TENSION_HEIGHT = 93;
@@ -38,20 +60,25 @@ public final class HudMenuBar {
     static float tensionLeft(int width) { return width - TENSION_WIDTH * scale(width) / 2; }
     public static int tensionX(int width) { return (int)Math.floor(tensionLeft(width)); }
     public static int statsRight(int width) { return HudTimeControls.left(width); }
-    public enum HudFormat { NUMBER, POLITICAL_POWER, COMMAND_POWER, EXPERIENCE, NUCLEAR, PERCENT, MONEY, FUEL_INCREASING, FUEL_DECREASING }
+    public enum HudFormat { NUMBER, POLITICAL_POWER, COMMAND_POWER, EXPERIENCE, NUCLEAR, PERCENT, MONEY, FUEL_INCREASING, FUEL_DECREASING, FUEL_CAPPED_INCREASING, FUEL_CAPPED_DECREASING }
     public record HudIndicator(String icon, String label, Number raw, HudFormat format, String barLabel, Double ratio, String value) {
         public HudIndicator(String icon, String label, Number raw, HudFormat format, String barLabel, Double ratio) { this(icon, label, raw, format, barLabel, ratio, value(icon, raw, format)); }
         public HudIndicator(String icon, String label, Number raw, HudFormat format) { this(icon, label, raw, format, null, null); }
-        public int width() { return format == HudFormat.MONEY ? 67 : format == HudFormat.POLITICAL_POWER || format == HudFormat.PERCENT ? 54 : format == HudFormat.EXPERIENCE || format == HudFormat.COMMAND_POWER ? 48 : icon.equals("manpower") || icon.equals("fuel") || icon.equals("convoys") || icon.equals("factories") ? 52 : 40; }
+        public int width() { return format == HudFormat.MONEY ? 67 : format == HudFormat.POLITICAL_POWER || format == HudFormat.PERCENT ? 54 : format == HudFormat.EXPERIENCE || format == HudFormat.COMMAND_POWER ? 48 : icon.equals("manpower") ? 56 : icon.equals("fuel") || icon.equals("convoys") || icon.equals("factories") ? 52 : 40; }
         private static String value(String icon, Number raw, HudFormat format) {
-            if (icon.equals("party_support")) return dev.hoi.protocol.ProtocolNumberBounds.percent(raw == null ? 0.0 : raw.doubleValue(), 0);
+            if (icon.equals("party_support")) return ProtocolNumberBounds.truncatedPercent(raw == null ? 0.0 : raw.doubleValue(), 0);
             if (raw == null) return icon.equals("supplies") ? "0%" : "0";
-            if (icon.equals("supplies")) return (int)Math.floor(Math.clamp(raw.doubleValue(),0,1)*100)+"%";
+            if (icon.equals("supplies")) return ProtocolNumberBounds.truncatedPercent(Math.clamp(raw.doubleValue(), 0, 1), 0);
             return switch (format) {
-                case NUMBER, FUEL_INCREASING, FUEL_DECREASING -> icon.equals("factories") ? Long.toString(raw.longValue()) : number(raw.doubleValue());
+                case NUMBER, FUEL_INCREASING, FUEL_DECREASING, FUEL_CAPPED_INCREASING, FUEL_CAPPED_DECREASING -> switch (icon) {
+                    case "factories" -> Long.toString(raw.longValue());
+                    case "manpower" -> ProtocolNumberBounds.abbreviated(raw.longValue(), 2, "B");
+                    case "convoys" -> ProtocolNumberBounds.abbreviated(raw.longValue(), 0, "B");
+                    default -> number(raw.doubleValue());
+                };
                 case POLITICAL_POWER -> politicalPower(raw.doubleValue());
-                case COMMAND_POWER -> Long.toString(raw.longValue());
-                case EXPERIENCE -> Long.toString(Math.clamp(raw.longValue(), 0, 1000));
+                case COMMAND_POWER -> ProtocolNumberBounds.truncated(raw.doubleValue(), 0);
+                case EXPERIENCE -> ProtocolNumberBounds.truncated(Math.clamp(raw.doubleValue(), 0, 1000), 0);
                 case NUCLEAR -> Long.toString(Math.clamp(raw.longValue(), 0, 999));
                 case PERCENT -> percent(raw.doubleValue());
                 case MONEY -> money(raw.doubleValue());
@@ -101,6 +128,7 @@ public final class HudMenuBar {
     }
     public static void drawBackground(GuiGraphicsExtractor g, int width, CountryHud hud, int offset) {
         if (dev.hoi.client.screen.dialog.DialogCoordinator.renderingContent()) return;
+        if (Minecraft.getInstance().gui.screen() == null) { pressedControl = ""; hoveredControl = ""; }
         hud = snapshot(hud);
         topbar(g, width);
         var items = indicators(hud);
@@ -147,7 +175,7 @@ public final class HudMenuBar {
     }
     public static void drawPassive(GuiGraphicsExtractor g, int width, CountryHud hud, String country) {
         draw(g, width, hud, -1, -1, 0);
-        for (var tab : MenuTab.ORDER) drawTab(g, tab, country, false, false, false, width, snapshot(hud));
+        for (var tab : MenuTab.ORDER) drawTab(g, tab, country, false, UiDiplomacyAssets.State.UP, width, snapshot(hud));
     }
     private static void drawTension(GuiGraphicsExtractor g, int width, CountryHud hud) {
         float s = scale(width), k = s / 2, left = tensionLeft(width);
@@ -157,7 +185,7 @@ public final class HudMenuBar {
         g.pose().translate(left, 0);
         g.pose().scale(k, k);
         UiAssets.draw(g, "hud/defcon/background", 0, 0, TENSION_WIDTH, TENSION_HEIGHT);
-        if (frame >= 0) UiAssets.draw(g, "hud/defcon/" + frame, 16, 25, 44, 34);
+        if (frame >= 0) UiAssets.draw(g, DEFCON + "/" + frame + suffix(DEFCON), 16, 25, 44, 34);
         g.pose().popMatrix();
         if (frame < 0) UiText.centered(g, font, "0", Math.round(left + 2 * s), Math.round(4.5f * s), Math.round(34 * s), Math.round(30 * s), UiMenuStyle.TEXT, false);
         UiText.centered(g, font, hud.worldTension() == null ? "0" : percent(hud.worldTension()), Math.round(left + s), Math.round(36.5f * s), Math.round(36.5f * s), Math.round(9 * s), UiMenuStyle.TEXT, false);
@@ -169,8 +197,7 @@ public final class HudMenuBar {
         return 9;
     }
     static String politicalPower(Double value) {
-        if (value == null) return "0";
-        return Long.toString(value.longValue());
+        return value == null ? "0" : ProtocolNumberBounds.truncated(value, 0);
     }
     public static String number(Double value) {
         if (value == null) return "0";
@@ -183,9 +210,10 @@ public final class HudMenuBar {
         try {return new java.math.BigDecimal(value.toString()).setScale(2,java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();}
         catch(NumberFormatException e){return value.toString();}
     }
-    private static String percent(double value) { return dev.hoi.protocol.ProtocolNumberBounds.percent(value, 0); }
+    private static String percent(double value) { return ProtocolNumberBounds.truncatedPercent(value, 0); }
     static String money(Double value) {
         if (value == null) return "0";
+        if (Math.abs(value) >= 1000) return ProtocolNumberBounds.truncated(value / 1000, 3) + "조";
         var billions = java.math.BigDecimal.valueOf(value);
         long eok = billions.movePointRight(1).setScale(0, java.math.RoundingMode.HALF_UP).longValue();
         if (Math.abs(eok) < 10000) return String.format(Locale.ROOT, "%,d억", eok);
@@ -206,18 +234,22 @@ public final class HudMenuBar {
     }
     static HudIndicator fuelIndicator(CountryHud.NationalIndicators n) {
         if(n.fuelRatio()!=null&&n.fuelRatio()>=1)return new HudIndicator("fuel","연료",n.fuel(),HudFormat.NUMBER,"연료 비축",n.fuelRatio(),"가득 참");
-        if(n.fuelDailyChange()==null||n.fuelDays()==null||Math.abs(n.fuelDailyChange())<1e-9)
-            return new HudIndicator("fuel","연료",n.fuel(),HudFormat.NUMBER,"연료 비축",n.fuelRatio());
-        return new HudIndicator("fuel","연료",n.fuel(),n.fuelDailyChange()>0?HudFormat.FUEL_INCREASING:HudFormat.FUEL_DECREASING,
-                "연료 비축",n.fuelRatio(),(long)Math.ceil(n.fuelDays())+"일");
+        Long days=n.fuelDuration();
+        if(days==null)return new HudIndicator("fuel","연료",n.fuel(),HudFormat.NUMBER,"연료 비축",n.fuelRatio());
+        int limit=CountryHud.NationalIndicators.FUEL_STOCKPILE_DURATION_MAX;
+        long shown=Math.min(Math.abs(days),limit);
+        var format=Math.abs(days)>limit?(days<0?HudFormat.FUEL_CAPPED_DECREASING:HudFormat.FUEL_CAPPED_INCREASING):days<0?HudFormat.FUEL_DECREASING:HudFormat.FUEL_INCREASING;
+        String text=days==0?(n.fuel()!=null&&n.fuel()<1?"0":"가득 참"):shown>=365?ProtocolNumberBounds.truncated(shown/365.0,1)+" 년":shown+" 일";
+        return new HudIndicator("fuel","연료",n.fuel(),format,"연료 비축",n.fuelRatio(),text);
     }
     static String icon(HudIndicator item) {
         return item.format()==HudFormat.FUEL_INCREASING?"fuel_increasing":item.format()==HudFormat.FUEL_DECREASING?"fuel_decreasing":item.icon();
     }
     static int indicatorColor(HudIndicator item) {
         if(item.icon().equals("fuel")&&item.ratio()!=null&&item.ratio()>=1)return 0xFF000000|Tooltips.GOOD;
-        if(item.format()==HudFormat.FUEL_INCREASING)return 0xFF000000|Tooltips.GOOD;
-        if(item.format()==HudFormat.FUEL_DECREASING)return 0xFF000000|Tooltips.BAD;
+        if(item.format()==HudFormat.FUEL_INCREASING)return 0xFF000000|(item.value().equals("0")?Tooltips.BAD:Tooltips.GOOD);
+        if(item.format()==HudFormat.FUEL_CAPPED_INCREASING)return 0xFF000000|Tooltips.GOOD;
+        if(item.format()==HudFormat.FUEL_DECREASING||item.format()==HudFormat.FUEL_CAPPED_DECREASING)return 0xFF000000|Tooltips.BAD;
         if (item.icon().equals("supplies")) return item.raw() != null && item.raw().doubleValue() < 1 ? 0xFF000000|Tooltips.BAD : 0xFFFFFFFF;
         return item.icon().equals("gdp") ? UiEffectColors.GOOD : item.icon().equals("debt") ? UiEffectColors.BAD : UiMenuStyle.TEXT;
     }
@@ -228,12 +260,17 @@ public final class HudMenuBar {
         var buttons = new ArrayList<Button>(MenuTab.ORDER.stream().map(tab -> new HudTabButton(tab, country, selected == tab, width, () -> select.accept(tab))).toList());
         float s = scale(width), left = tensionLeft(width);
         for (int part = 0; part < 2; part++) {
+            boolean defcon = part == 0;
             int buttonX = (int)Math.floor(left + (part == 0 ? 4 : 2) * s / 2), buttonY = (int)Math.floor((part == 0 ? 9 : 71) * s / 2);
             int buttonWidth = (int)Math.ceil(left + (part == 0 ? 72 : 71) * s / 2) - buttonX, buttonHeight = (int)Math.ceil((part == 0 ? 69 : 92) * s / 2) - buttonY;
             buttons.add(new Button(buttonX, buttonY, buttonWidth, Math.max(0, Math.min(buttonHeight, bottom - buttonY)), Component.literal(part == 0 ? "데프콘" : "세계 긴장도 %"),
                     b -> dev.hoi.client.HoiClient.openWorldTension(), message -> message.get()) {
                 @Override public void playDownSound(net.minecraft.client.sounds.SoundManager manager) { AudioUiSounds.play("ui.click"); }
-                @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {}
+                @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+                    if (defcon && active && visible && event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT && isMouseOver(event.x(), event.y())) press(DEFCON);
+                    return super.mouseClicked(event, doubleClick);
+                }
+                @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) { if (defcon) hover(DEFCON, isHovered() && active, null); }
             });
         }
         buttons.add(new HudMusicButton(width));
@@ -259,8 +296,8 @@ public final class HudMenuBar {
         }
         @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
             boolean hovered = Tooltips.contains(this, mx, my);
-            boolean pressed = hovered && pressedTab == tab && Minecraft.getInstance().mouseHandler.isLeftPressed();
-            drawTab(g, tab, country, selected, hovered, pressed, screenWidth, snapshot(null));
+            hover("menu/" + tab.id(), hovered && active, "ui.menu_over");
+            drawTab(g, tab, country, selected, state("menu/" + tab.id()), screenWidth, snapshot(null));
             if (tab == MenuTab.POLITICS && hovered) {
                 String name = CountryDisplays.name(country, "");
                 if (!name.isBlank()) Tooltips.drawExact(g, Minecraft.getInstance().font, flagTooltip(name), mx, my);
@@ -272,7 +309,7 @@ public final class HudMenuBar {
             if (!active || !visible || !isMouseOver(event.x(), event.y())) return super.mouseClicked(event, doubleClick);
             if (tab == MenuTab.POLITICS && right) { toggleOwnDiplomacy(country); return true; }
             if (tab == MenuTab.DECISIONS && right) { muteDecisions(snapshot(null), country); return true; }
-            if (event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) pressedTab = tab;
+            if (event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) press("menu/" + tab.id());
             return super.mouseClicked(event, doubleClick);
         }
     }
@@ -294,9 +331,9 @@ public final class HudMenuBar {
     }
     public static void drawFlag(GuiGraphicsExtractor g, String country, int x, int y, int w, int h) {
         UiMenuStyle.metal(g, x, y, w, h);
-        flag(g, country, x, y, w, h);
+        flag(g, country, x, y, w, h, UiDiplomacyAssets.State.UP);
     }
-    private static void flag(GuiGraphicsExtractor g, String country, int x, int y, int w, int h) {
+    private static void flag(GuiGraphicsExtractor g, String country, int x, int y, int w, int h, UiDiplomacyAssets.State state) {
         String texture = flagTexture(country);
         if (texture.isEmpty()) g.fill(x + 2, y + 2, x + w - 2, y + h - 2, 0xFF4B5257);
         else {
@@ -305,22 +342,22 @@ public final class HudMenuBar {
             g.pose().pushMatrix();
             g.pose().translate(x + (w - frameW) / 2, y + (h - frameH) / 2);
             g.pose().scale(frameW / 98f, frameH / 67f);
-            UiAssets.cover(g, texture, 8, 9, 82, 50);
+            UiAssets.cover(g, texture, 8, 9, 82, 50, UiDiplomacyAssets.Effect.MASKED_FLAG, state);
             g.pose().popMatrix();
         }
         UiAssets.draw(g, "menu/flag_overlay", x, y, w, h);
     }
-    private static void drawTab(GuiGraphicsExtractor g, MenuTab tab, String country, boolean selected, boolean hovered, boolean pressed, int width, CountryHud hud) {
+    private static void drawTab(GuiGraphicsExtractor g, MenuTab tab, String country, boolean selected, UiDiplomacyAssets.State state, int width, CountryHud hud) {
         if (dev.hoi.client.screen.dialog.DialogCoordinator.renderingContent()) return;
         float s = scale(width), k = s / 2;
         boolean drawn = true;
         g.pose().pushMatrix();
         g.pose().scale(k, k);
-        if (tab == MenuTab.POLITICS) flag(g, country, FLAG_X, FLAG_Y, FLAG_WIDTH, FLAG_HEIGHT);
+        if (tab == MenuTab.POLITICS) flag(g, country, FLAG_X, FLAG_Y, FLAG_WIDTH, FLAG_HEIGHT, state);
         else {
             int x = TAB_X[tab.ordinal() - 1];
             if (!selected && added(tab, hud, country)) glow(g, tab == MenuTab.DECISIONS ? "decisions" : "production", x - 1, TAB_Y - (tab == MenuTab.DECISIONS ? 3 : 4));
-            drawn = UiAssets.draw(g, "menu/" + tab.id() + (selected ? "_selected" : "") + (pressed ? "_down" : hovered ? "_over" : ""), x, TAB_Y, TAB_WIDTH, TAB_HEIGHT);
+            drawn = UiAssets.draw(g, "menu/" + tab.id() + (selected ? "_selected" : "") + suffix(state), x, TAB_Y, TAB_WIDTH, TAB_HEIGHT);
         }
         g.pose().popMatrix();
         var font = Minecraft.getInstance().font;
