@@ -17,6 +17,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -46,6 +47,7 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
     private final Consumer<DiplomacyPayloads.Request> transport;
     private final BooleanSupplier contextValid;
     private final LinkedHashMap<String, LeaseLine> draft = new LinkedHashMap<>();
+    private final LinkedHashSet<String> cancelled = new LinkedHashSet<>();
     private final Map<String, String> amounts = new LinkedHashMap<>();
     private final Map<AbstractWidget, String> tips = new LinkedHashMap<>();
     private final Map<String, EditBox> inputs = new LinkedHashMap<>();
@@ -87,13 +89,15 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
             draft.put(line.key(), line);
             amounts.put(line.key(), Long.toString(line.amount()));
         }
+        cancelled.addAll(initial.cancel());
     }
     public DiplomacyView view() { return view; }
     public List<LeaseLine> draft() { return List.copyOf(draft.values()); }
+    public List<String> cancellations() { return List.copyOf(cancelled); }
     boolean pending() { return pending != null; }
     boolean canSubmit() {
-        return !closed && pending == null && !dirty && validAmounts() && (answering() || !draft.isEmpty())
-                && view.submitEnabled() && view.lines().equals(draft());
+        return !closed && pending == null && !dirty && validAmounts() && (answering() || !draft.isEmpty() || !cancelled.isEmpty())
+                && view.submitEnabled() && view.lines().equals(draft()) && view.cancel().equals(cancellations());
     }
     public void update(DiplomacyPayloads.Response packet) {
         if (closed) return;
@@ -117,11 +121,12 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
         view = next;
         draft.keySet().removeIf(key -> equipment(key) == null);
         amounts.keySet().removeIf(key -> equipment(key) == null);
+        cancelled.retainAll(next.active().stream().map(ActiveLease::id).toList());
         if (answering()) next.equipment().forEach(choice -> amounts.putIfAbsent(choice.key(), "0"));
         else amounts.keySet().retainAll(draft.keySet());
         pending = null;
         requestTicks = 0;
-        if (validAmounts() && next.lines().equals(draft())) dirty = false;
+        if (validAmounts() && next.lines().equals(draft()) && next.cancel().equals(cancellations())) dirty = false;
         rebuildWidgets();
     }
     public void revoke() {
@@ -129,6 +134,7 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
         closed = true;
         draft.clear();
         amounts.clear();
+        cancelled.clear();
         DialogCoordinator.setContent(null);
     }
     private EquipmentChoice equipment(String key) {
@@ -171,6 +177,15 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
     void remove(String key) {
         if (!editing() || draft.remove(key) == null) return;
         amounts.remove(key);
+        changed();
+        rebuildWidgets();
+    }
+    void toggleCancel(String id) {
+        if (!editing() || view.active().stream().noneMatch(lease -> lease.id().equals(id))) return;
+        if (!cancelled.remove(id)) {
+            if (cancelled.size() >= 32) return;
+            cancelled.add(id);
+        }
         changed();
         rebuildWidgets();
     }
@@ -224,7 +239,7 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
         requestTicks = 0;
         if (operation == PREVIEW) dirty = false;
         transport.accept(new DiplomacyPayloads.Request(token, view.session(), view.revision(), operation,
-                operation == CLOSE ? List.of() : draft()));
+                operation == CLOSE ? List.of() : draft(), operation == CLOSE ? List.of() : cancellations()));
         rebuildWidgets();
     }
     void submit() { if (canSubmit()) send(SUBMIT); }
@@ -319,6 +334,10 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
         clear.active = editing() && (answering() || !draft.isEmpty());
         draftScroll = Math.clamp(draftScroll, 0, maximumScroll(false));
         int index = 0;
+        for (var lease : view.active()) {
+            int row = 190 + index++ * 70 - draftScroll;
+            if (row >= 190 && row + 72 <= 487) activeWidgets(lease, row);
+        }
         for (var line : draft.values()) {
             int row = 190 + index++ * 70 - draftScroll;
             if (row < 190 || row + 72 > 487) continue;
@@ -379,6 +398,15 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
         if (answering()) return;
         removeButton(line, rowLeft, rowTop);
     }
+    private void activeWidgets(ActiveLease lease, int row) {
+        boolean marked = cancelled.contains(lease.id());
+        var cancel = button(label("DIPLOMACY_CANCEL") + " " + lease.name(), "diplomacy/dialog/remove/frame_" + (marked ? 1 : 0),
+                x(17) + s(453), y(row) + s(5), s(28), s(28), true, () -> toggleCancel(lease.id()));
+        tip(cancel, label("DIPLOMACY_CANCEL"));
+        cancel.controlKey = "cancel:" + lease.id();
+        cancel.sound = "ui.close";
+        cancel.active = editing() && (marked || cancelled.size() < 32);
+    }
     private void removeButton(LeaseLine line, int rowLeft, int rowTop) {
         var choice = equipment(line.key());
         var remove = button(label("DIPLOMACY_CANCEL") + " " + choice.name(), "diplomacy/dialog/remove/frame_2", rowLeft + s(453), rowTop + s(5), s(28), s(28), true, () -> remove(line.key()));
@@ -419,7 +447,7 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
         return tooltip != null && x >= tooltip.x() - 4 && x < tooltip.x() + tooltip.width() + 4
                 && y >= tooltip.y() - 4 && y < tooltip.y() + tooltip.height() + 4;
     }
-    private int maximumScroll(boolean catalog) { return Math.max(0, (catalog ? catalog().size() * 75 - 470 : answering() ? 6 + view.equipment().size() * 73 - 350 : draft.size() * 70 - 292)); }
+    private int maximumScroll(boolean catalog) { return Math.max(0, (catalog ? catalog().size() * 75 - 470 : answering() ? 6 + view.equipment().size() * 73 - 350 : (view.active().size() + draft.size()) * 70 - 292)); }
     private int scrollLeft(boolean catalog) { return catalog ? catalogLeft + s(355) : x(answering() ? 566 : 507); }
     private int scrollTop(boolean catalog) { return y(catalog ? 64 : answering() ? 77 : 190); }
     private int scrollBottom(boolean catalog) { return y(catalog ? 548 : answering() ? 427 : 487); }
@@ -487,6 +515,10 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
         text(g, view.subtitle(), x(220), y(82), s(230), s(20), UiMenuStyle.TEXT);
         int index = 0;
         String hovered = "";
+        for (var lease : view.active()) {
+            int row = 190 + index++ * 70 - draftScroll;
+            if (row >= 190 && row + 72 <= 487) drawActive(g, lease, row);
+        }
         for (var line : draft.values()) {
             int row = 190 + index++ * 70 - draftScroll;
             if (row < 190 || row + 72 > 487) continue;
@@ -592,16 +624,19 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
         g.disableScissor();
     }
     private void equipmentIcon(GuiGraphicsExtractor g, EquipmentChoice choice, int left, int top, int centerY) {
-        int[] size = UiAssets.imageSize(choice.icon());
-        double factor = choice.category() == Category.NAVAL ? .6 : .8;
+        equipmentIcon(g, choice.icon(), choice.category(), choice.producer(), choice.carrier(), left, top, centerY);
+    }
+    private void equipmentIcon(GuiGraphicsExtractor g, String icon, Category category, String producer, Boolean carrier, int left, int top, int centerY) {
+        int[] size = UiAssets.imageSize(icon);
+        double factor = category == Category.NAVAL ? .6 : .8;
         g.pose().pushMatrix();
         g.pose().translate(left + s(90), top + s(centerY));
         g.pose().scale((float)(scale * factor));
         g.pose().translate(-size[0] / 2f, -size[1] / 2f);
-        UiAssets.draw(g, choice.icon(), 0, 0, size[0], size[1]);
+        UiAssets.draw(g, icon, 0, 0, size[0], size[1]);
         g.pose().popMatrix();
-        if (!choice.producer().isEmpty()) UiAssets.draw(g, "country/" + choice.producer().toLowerCase(java.util.Locale.ROOT) + "/flag", left + s(148), top + s(45), s(27), s(17));
-        if (Boolean.TRUE.equals(choice.carrier())) {
+        if (!producer.isEmpty()) UiAssets.draw(g, "country/" + producer.toLowerCase(java.util.Locale.ROOT) + "/flag", left + s(148), top + s(45), s(27), s(17));
+        if (Boolean.TRUE.equals(carrier)) {
             String badge = "commander/commands/airwing_carrier_icon/frame_0";
             int[] badgeSize = UiAssets.imageSize(badge);
             UiAssets.draw(g, badge, left + s(146), top + s(47), s(badgeSize[0]), s(badgeSize[1]));
@@ -619,6 +654,16 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
             y += pitch;
         }
         g.disableScissor();
+    }
+    private void drawActive(GuiGraphicsExtractor g, ActiveLease lease, int row) {
+        int rowLeft = x(17), rowTop = y(row);
+        UiAssets.draw(g, "diplomacy/lease/selected_row", rowLeft, rowTop, s(486), s(71));
+        equipmentIcon(g, lease.icon(), lease.category(), lease.producer(), lease.carrier(), rowLeft, rowTop, 48);
+        sourceText(g, lease.name(), rowLeft + s(90) - s(160) / 2, rowTop + s(4), s(160), s(32), 0, false);
+        UiAssets.draw(g, "diplomacy/lease/value60", rowLeft + s(215), rowTop + s(36), s(60), s(27));
+        text(g, Long.toString(lease.amount()), rowLeft + s(220), rowTop + s(40), s(50), s(20), UiMenuStyle.TEXT);
+        text(g, lease.unitLabel(), rowLeft + s(282), rowTop + s(39), s(180), s(22), UiMenuStyle.TEXT);
+        text(g, cancelled.contains(lease.id()) ? view.cancelState() : lease.state(), rowLeft + s(250), rowTop + s(10), s(160), s(22), UiMenuStyle.TEXT);
     }
     private void drawDraft(GuiGraphicsExtractor g, EquipmentChoice choice, LeaseLine line, int row) {
         int rowLeft = x(17), rowTop = y(row);
@@ -673,7 +718,8 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
                 var effect = switch (texture) {
                     case "diplomacy/dialog/clear_button/frame_0", "diplomacy/dialog/footer_button/frame_0",
                             "diplomacy/dialog/increase/frame_0", "diplomacy/dialog/decrease/frame_0",
-                            "diplomacy/dialog/remove/frame_2", "diplomacy/dialog/close/frame_0", "diplomacy/dialog/mode_button/frame_0" -> UiDiplomacyAssets.Effect.BUTTON_STATE;
+                            "diplomacy/dialog/remove/frame_0", "diplomacy/dialog/remove/frame_1", "diplomacy/dialog/remove/frame_2",
+                            "diplomacy/dialog/close/frame_0", "diplomacy/dialog/mode_button/frame_0" -> UiDiplomacyAssets.Effect.BUTTON_STATE;
                     default -> UiDiplomacyAssets.Effect.NONE;
                 };
                 var state = !active ? UiDiplomacyAssets.State.DISABLED : selected || controlKey.equals(pressedControl) ? UiDiplomacyAssets.State.DOWN

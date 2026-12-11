@@ -470,13 +470,12 @@ public final class ResearchScreenTest implements FabricClientGameTest {
         if (System.getProperty("hoi.testSuite", "all").equals("diplomacy-lease")) {
             try (var world = context.worldBuilder().create()) {
                 dev.hoi.client.screen.diplomacy.DiplomacyActionsTest.run(context);
-                dev.hoi.client.screen.diplomacy.DiplomacyLeaseInputTest.run(context);
                 dev.hoi.client.screen.diplomacy.DiplomacyLeaseTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyLeaseTest.runSource(context); dev.hoi.client.screen.diplomacy.DiplomacyLeaseRequestTest.run(context);
             }
             return;
         }
         if (System.getProperty("hoi.testSuite", "all").equals("diplomacy")) {
-            try (var world = context.worldBuilder().create()) { dev.hoi.client.screen.diplomacy.DiplomacyWorldTensionChecks.run(context); dev.hoi.client.screen.diplomacy.DiplomacyActionsTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyCountryListTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyLeaseInputTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyLeaseTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyLeaseTest.runSource(context); dev.hoi.client.screen.diplomacy.DiplomacyLeaseRequestTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyVolunteersTest.run(context); }
+            try (var world = context.worldBuilder().create()) { dev.hoi.client.screen.diplomacy.DiplomacyWorldTensionChecks.run(context); dev.hoi.client.screen.diplomacy.DiplomacyActionsTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyCountryListTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyLeaseTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyLeaseTest.runSource(context); dev.hoi.client.screen.diplomacy.DiplomacyLeaseRequestTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyVolunteersTest.run(context); }
             return;
         }
         if (System.getProperty("hoi.testSuite", "all").equals("decision-targets")) {
@@ -556,6 +555,10 @@ public final class ResearchScreenTest implements FabricClientGameTest {
         if (Set.of("all", "raids").contains(System.getProperty("hoi.testSuite", "all"))) {
             try (var world = context.worldBuilder().create()) { dev.hoi.client.screen.raid.RaidScreenTest.run(context); }
             if (System.getProperty("hoi.testSuite", "all").equals("raids")) return;
+        }
+        if (Set.of("all", "map-modes").contains(System.getProperty("hoi.testSuite", "all"))) {
+            try (var world = context.worldBuilder().create()) { dev.hoi.client.map.MapModeHudTest.run(context, fixtureMenu()); }
+            if (System.getProperty("hoi.testSuite", "all").equals("map-modes")) return;
         }
         if (Set.of("all", "supply-hub").contains(System.getProperty("hoi.testSuite", "all"))) {
             dev.hoi.client.map.supply.SupplyHubHoverTest.run(context);
@@ -666,20 +669,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
         context.runOnClient(client -> client.options.guiScale().set(2));
         try (var world = context.worldBuilder().adjustSettings(settings -> settings.setGameMode(
                 net.minecraft.client.gui.screens.worldselection.WorldCreationUiState.SelectedGameMode.CREATIVE)).create()) {
-            context.runOnClient(client -> {
-                String[] modes = {"army", "navy", "air", "operatives", "supply", "resistance", "compliance", "resources", "factions"};
-                String[] names = {"기본", "전략 해군", "전략 공군", "공작원", "보급", "저항도", "순응도", "자원", "세력"};
-                for (int slot = 0; slot < modes.length; slot++) {
-                    var item = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CARROT_ON_A_STICK);
-                    item.set(net.minecraft.core.component.DataComponents.ITEM_MODEL, Identifier.parse("hoi:map/selector/" + modes[slot]));
-                    item.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal(names[slot]).withStyle(style -> style.withColor(net.minecraft.ChatFormatting.GOLD).withItalic(false))
-                            .append(Component.literal(" 지도 모드").withStyle(net.minecraft.ChatFormatting.WHITE)));
-                    client.player.getInventory().setItem(slot, item);
-                    check(client.getResourceManager().getResource(Identifier.parse("hoi:textures/gui/map_selector/" + modes[slot] + ".png")).isPresent(), "Map selector icon is packaged: " + modes[slot]);
-                }
-                client.player.getInventory().setSelectedSlot(0);
-            });
-            context.setScreen(() -> null); context.waitTicks(3); gui2Screenshot(context, "hoi-map-selector-icons");
+            context.setScreen(() -> null); context.waitTicks(3);
             ClientScoreboardChecks.run(context);
             var menu = fixtureMenu();
             dev.hoi.client.audio.AudioMusicRoutingChecks.run(context, world.getServer()::runCommand);
@@ -731,7 +721,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             IndustryConstructionTest.run(context,menu.hud());
             dev.hoi.client.screen.occupation.OccupationScreenTest.run(context); dev.hoi.client.screen.ScreenPoliticsTooltipsTest.run(context,fixtureMenu()); dev.hoi.client.screen.ScreenAlertGlowTest.run(context,fixtureMenu()); dev.hoi.client.screen.ScreenOfficerSpiritTest.run(context,fixtureMenu()); dev.hoi.client.map.MapOccupationHudTest.run(context);
             DiplomacyCountryScreenChecks.run(context,menu.hud());
-            dev.hoi.client.screen.diplomacy.DiplomacyActionsTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyCountryListTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyLeaseInputTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyLeaseTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyLeaseTest.runSource(context); dev.hoi.client.screen.diplomacy.DiplomacyLeaseRequestTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyVolunteersTest.run(context);
+            dev.hoi.client.screen.diplomacy.DiplomacyActionsTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyCountryListTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyLeaseTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyLeaseTest.runSource(context); dev.hoi.client.screen.diplomacy.DiplomacyLeaseRequestTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyVolunteersTest.run(context);
             dev.hoi.client.screen.ScreenAuthoritativeFieldsTest.run(context,menu);
             dev.hoi.client.screen.decision.DecisionScreenChecks.run(context,menu.hud());
             dev.hoi.client.screen.focus.FocusScreenChecks.run(context);

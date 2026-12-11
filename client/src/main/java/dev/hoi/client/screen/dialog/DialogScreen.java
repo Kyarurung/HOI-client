@@ -169,7 +169,7 @@ public class DialogScreen extends Screen {
         int shown = Math.min(capacity, view.choices().size()), rows = (shown + 1) / 2;
         int footer = shown == 0 ? 30 : rows * rowHeight + 10 + (view.choices().size() > capacity ? 24 : 0);
         bodyTop = top + 60; bodyBottom = top + panelHeight - footer;
-        addRenderableWidget(new UiMenuButton("×", left + pane - 26, top + 5, 20, 20, this::onClose));
+        if (!proposal()) addRenderableWidget(new UiMenuButton("×", left + pane - 26, top + 5, 20, 20, this::onClose));
         int pages = Math.max(1, (view.choices().size() + capacity - 1) / capacity); choicePage = Math.clamp(choicePage, 0, pages - 1);
         if (shown == 0) addRenderableWidget(new UiMenuButton("닫기", left + pane / 2 - 44, bodyBottom + 5, 88, 20, this::onClose));
         else for (int i = 0; i < shown; i++) {
@@ -422,7 +422,15 @@ public class DialogScreen extends Screen {
         if (minimizable()) { if (minimize != null) minimize.run(); else minecraft.gui.setScreen(null); return; }
         choose(""); if (stacked) DialogCoordinator.close(view.token()); else minecraft.gui.setScreen(null);
     }
+    private boolean proposal() {
+        return view.kind() == DialogView.Kind.DIPLOMACY && view.choices().stream().map(DialogView.Choice::id).toList().equals(java.util.List.of("reject", "accept"));
+    }
     @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+        if (proposal() && (event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE || event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_RETURN
+                || event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER)) {
+            choose(event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE ? "reject" : "accept");
+            return true;
+        }
         if (sourceEvent() && total > bodyViewportHeight()) {
             int maximum = total - bodyViewportHeight();
             int next = switch (event.key()) {

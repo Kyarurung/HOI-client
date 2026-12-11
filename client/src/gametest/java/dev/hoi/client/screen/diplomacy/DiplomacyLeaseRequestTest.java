@@ -67,13 +67,23 @@ public final class DiplomacyLeaseRequestTest {
             for (String action : List.of("request_lend_lease", "answer_lease:fixture")) {
                 var sent = new ArrayList<dev.hoi.protocol.country.CountryPayloads.Action>();
                 var reports = java.util.Arrays.stream(dev.hoi.protocol.agency.AgencyIntelDomain.values()).map(domain -> new dev.hoi.protocol.country.CountryView.Report(domain, 0, List.of())).toList();
-                var country = new dev.hoi.protocol.country.CountryView("KOR", dev.hoi.protocol.country.CountryHud.UNKNOWN, "PRK", "검증 국가", false, List.of(), List.of(), List.of(), reports,
-                        new dev.hoi.protocol.country.CountryView.Actions(UUID.randomUUID().toString(), 1, "", List.of(new dev.hoi.protocol.country.CountryView.Action(action, "편집기", "", true))));
-                context.setScreen(() -> new DiplomacyCountryScreen(country, sent::add));
+                String session = UUID.randomUUID().toString();
+                java.util.function.IntFunction<dev.hoi.protocol.country.CountryView> country = revision -> new dev.hoi.protocol.country.CountryView("KOR", dev.hoi.protocol.country.CountryHud.UNKNOWN, "PRK", "검증 국가", false, List.of(), List.of(), List.of(), reports,
+                        new dev.hoi.protocol.country.CountryView.Actions(session, revision, "", List.of(new dev.hoi.protocol.country.CountryView.Action(action, "편집기", "", true))));
+                context.setScreen(() -> new DiplomacyCountryScreen(country.apply(1), sent::add));
                 context.runOnClient(client -> {
                     var screen = (DiplomacyCountryScreen)client.gui.screen();
-                    var button = screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast).filter(value -> value.getMessage().getString().equals("편집기")).findFirst().orElseThrow();
-                    button.onPress(new net.minecraft.client.input.KeyEvent(257, 0, 0));
+                    var button = screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast).filter(value -> value.getMessage().getString().equals("편집기")).findFirst();
+                    boolean hidden = action.startsWith("answer_lease:");
+                    check(button.isPresent() != hidden, "Only source list actions are drawn: " + action);
+                    if (hidden) {
+                        try {
+                            var opening = DiplomacyCountryScreen.class.getDeclaredField("openingAction");
+                            opening.setAccessible(true);
+                            opening.set(screen, action);
+                        } catch (ReflectiveOperationException error) { throw new AssertionError(error); }
+                        screen.update(dev.hoi.protocol.country.CountryPayloads.Response.of(screen.token(), country.apply(2)));
+                    } else button.get().onPress(new net.minecraft.client.input.KeyEvent(257, 0, 0));
                     check(sent.size() == 1 && sent.getFirst().id().equals(action), "Editor action required an extra confirmation");
                     var editor = fixture(List.of(), List.of(), true);
                     screen.update(DiplomacyPayloads.Response.of(UUID.randomUUID().toString(), DiplomacyPayloads.Status.OPEN, editor));

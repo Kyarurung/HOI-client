@@ -21,9 +21,9 @@ import net.minecraft.util.Util;
 public final class HudTimeControls {
     static final int DEFCON_X = 289, DEFCON_Y = 3, STEPS = 5, DATE_RIGHT = 249, DATE_TOP = 17;
     static final FontDescription CLOCK = new FontDescription.Resource(Identifier.fromNamespaceAndPath("hoi", "clock"));
-    record HudBranch(String sprite, String label, Tab tab, int selector, int x) {}
-    static final List<HudBranch> BRANCHES = List.of(new HudBranch("army", "TOPBAR_ARMY", Tab.ARMY, 1, 124),
-            new HudBranch("navy", "TOPBAR_NAVY", Tab.NAVY, 2, 173), new HudBranch("air", "TOPBAR_AIR", Tab.AIR, 3, 219));
+    record HudBranch(String sprite, String label, Tab tab, int x) {}
+    static final List<HudBranch> BRANCHES = List.of(new HudBranch("army", "TOPBAR_ARMY", Tab.ARMY, 124),
+            new HudBranch("navy", "TOPBAR_NAVY", Tab.NAVY, 173), new HudBranch("air", "TOPBAR_AIR", Tab.AIR, 219));
     private static int resume = 1;
     private static Tab pressed;
     private static boolean held;
@@ -123,7 +123,7 @@ public final class HudTimeControls {
                         pressed = branch.tab();
                         held = true;
                         flashUntil = Util.getMillis() + 150;
-                        CommanderHud.toggleOverview(branch.tab(), branch.selector());
+                        CommanderHud.toggleOverview(branch.tab());
                     });
             button.setTooltip(Tooltips.createOfficer("§Y" + IndustryEquipmentDesigns.tooltip(branch.label()) + "§!\n" + IndustryEquipmentDesigns.tooltip(branch.label() + "_DESC")));
             result.add(button);

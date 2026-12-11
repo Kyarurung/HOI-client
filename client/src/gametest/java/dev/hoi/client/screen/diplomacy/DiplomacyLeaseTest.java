@@ -2,8 +2,11 @@ package dev.hoi.client.screen.diplomacy;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonParser;
+import dev.hoi.client.ClientCampaignHud;
+import dev.hoi.protocol.country.CountryHud;
 import dev.hoi.protocol.diplomacy.DiplomacyPayloads;
 import dev.hoi.protocol.diplomacy.DiplomacyView;
+import dev.hoi.protocol.hud.HudPayloads;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -97,6 +100,8 @@ public final class DiplomacyLeaseTest {
         cancelRefresh(context);
         compact(context);
         scrollbars(context);
+        activeContracts(context);
+        activeSource(context);
     }
     public static void runSource(ClientGameTestContext context) {
         String directory = System.getProperty("hoiLeasePreview", System.getenv("HOI_LEASE_PREVIEW"));
@@ -348,6 +353,104 @@ public final class DiplomacyLeaseTest {
             check(screen.draft().size() == 1 && screen.draft().getFirst().key().equals("row_17"), "Scrolled catalog row selected another equipment key");
         });
         context.takeScreenshot("hoi-diplomacy-lease-synthetic-catalog-scrolled-gui2");
+    }
+    private static void activeContracts(ClientGameTestContext context) {
+        context.getInput().resizeWindow(2560, 1440);
+        context.runOnClient(client -> client.options.guiScale().set(2));
+        var requests = new ArrayList<DiplomacyPayloads.Request>();
+        String session = UUID.randomUUID().toString();
+        Screen parent = context.computeOnClient(client -> new Screen(Component.literal("외교 배경 fixture")) {});
+        context.getInput().setCursorPos(2558, 1438);
+        context.setScreen(() -> new DiplomacyLease(parent, active(session, 1, List.of(), false), requests::add));
+        context.waitTicks(3);
+        context.takeScreenshot("hoi-diplomacy-lease-active-contracts-gui2");
+        context.runOnClient(client -> {
+            for (String path : List.of("hoi:textures/gui/diplomacy/dialog/remove/frame_0.png", "hoi:textures/gui/diplomacy/dialog/remove/frame_1.png"))
+                check(client.getResourceManager().getResource(Identifier.parse(path)).isPresent(), "Missing source asset: " + path);
+            var screen = (DiplomacyLease)client.gui.screen();
+            check(button(screen, "취소 검증 보병 계약").active && button(screen, "취소 검증 항공 계약").active && !screen.canSubmit(), "Existing contracts must offer an enabled cancel mark without enabling execution");
+            click(screen, button(screen, "취소 검증 보병 계약"), MOUSE_BUTTON_RIGHT);
+            check(screen.cancellations().isEmpty() && requests.isEmpty(), "Right click marked a contract");
+            click(screen, button(screen, "취소 검증 보병 계약"), MOUSE_BUTTON_LEFT);
+            check(screen.cancellations().equals(List.of("lease_1")) && !screen.canSubmit() && requests.isEmpty(), "Mark must wait for its authoritative preview");
+            for (int i = 0; i < 6; i++) screen.tick();
+            var first = requests.getFirst();
+            check(requests.size() == 1 && first.operation() == PREVIEW && first.lines().isEmpty() && first.cancel().equals(List.of("lease_1")), "Mark did not request its preview");
+            screen.update(DiplomacyPayloads.Response.of(first.token(), UPDATED, active(session, 2, List.of("lease_1"), true)));
+            check(screen.canSubmit(), "Previewed cancellation stayed disabled");
+        });
+        context.waitTicks(2);
+        context.takeScreenshot("hoi-diplomacy-lease-active-marked-gui2");
+        int[] point = context.computeOnClient(client -> {
+            var target = button((DiplomacyLease)client.gui.screen(), "취소 검증 항공 계약");
+            double scale = client.getWindow().getGuiScale();
+            return new int[]{(int)Math.round((target.getX() + target.getWidth() / 2.0) * scale), (int)Math.round((target.getY() + target.getHeight() / 2.0) * scale)};
+        });
+        context.getInput().setCursorPos(point[0], point[1]);
+        context.waitTicks(8);
+        context.takeScreenshot("hoi-diplomacy-lease-active-cancel-tooltip-gui2");
+        context.getInput().setCursorPos(2558, 1438);
+        context.runOnClient(client -> {
+            var screen = (DiplomacyLease)client.gui.screen();
+            click(screen, button(screen, "취소 검증 보병 계약"), MOUSE_BUTTON_LEFT);
+            check(screen.cancellations().isEmpty() && !screen.canSubmit(), "Unmarking kept the cancellation");
+            click(screen, button(screen, "취소 검증 보병 계약"), MOUSE_BUTTON_LEFT);
+            for (int i = 0; i < 6; i++) screen.tick();
+            var second = requests.getLast();
+            check(requests.size() == 2 && second.cancel().equals(List.of("lease_1")), "Marking again did not request a new preview");
+            screen.update(DiplomacyPayloads.Response.of(second.token(), UPDATED, active(session, 3, List.of("lease_1"), true)));
+            click(screen, button(screen, "실행"), MOUSE_BUTTON_LEFT);
+            click(screen, button(screen, "실행"), MOUSE_BUTTON_LEFT);
+            var submit = requests.getLast();
+            check(requests.size() == 3 && submit.operation() == SUBMIT && submit.lines().isEmpty() && submit.cancel().equals(List.of("lease_1")), "Cancellation submit changed or duplicated");
+            click(screen, button(screen, "취소 검증 항공 계약"), MOUSE_BUTTON_LEFT);
+            check(screen.cancellations().equals(List.of("lease_1")), "Pending submit accepted another mark");
+            screen.update(DiplomacyPayloads.Response.closed(submit.token(), COMPLETED, "무기대여 취소 처리 완료"));
+            check(client.gui.screen() == parent, "Completed cancellation did not return to its parent");
+        });
+    }
+    private static void activeSource(ClientGameTestContext context) {
+        String directory = System.getenv("HOI_LEASE_REQUEST_FIELDS");
+        if (directory == null) return;
+        context.getInput().resizeWindow(2560, 1440);
+        context.runOnClient(client -> client.options.guiScale().set(2));
+        for (String name : List.of("jap-lease-offer-active", "jap-lease-offer-active-marked", "kor-lease-request-active")) {
+            var view = read(directory, name);
+            var presentation = name.startsWith("kor-lease-request") ? DiplomacyLease.Presentation.REQUEST : DiplomacyLease.Presentation.OFFER;
+            var requests = new ArrayList<DiplomacyPayloads.Request>();
+            context.runOnClient(client -> ClientCampaignHud.accept(HudPayloads.State.of(view.viewer(), CountryHud.UNKNOWN)));
+            context.getInput().setCursorPos(2558, 1438);
+            context.setScreen(() -> new DiplomacyLease(null, view, presentation, requests::add));
+            context.waitTicks(3);
+            context.takeScreenshot("hoi-diplomacy-lease-source-" + name + "-gui2");
+            context.runOnClient(client -> {
+                var screen = (DiplomacyLease)client.gui.screen();
+                check(view.active().size() >= 5 && screen.cancellations().equals(view.cancel()), "Actual active lease fixture lost its contracts or marks: " + name);
+                check(screen.canSubmit() == !view.cancel().isEmpty(), "Actual cancellation marks changed server submission permission: " + name);
+                for (var lease : view.active()) if (!lease.icon().isEmpty())
+                    check(client.getResourceManager().getResource(Identifier.parse("hoi:textures/gui/" + lease.icon() + ".png")).isPresent(), "Missing issued lease equipment icon: " + lease.icon());
+                for (var lease : view.active().subList(0, 4)) check(button(screen, "취소 " + lease.name()).active, "Visible contract has no enabled cancel mark: " + lease.id());
+                screen.mouseScrolled(screen.width / 2.0, screen.height / 2.0, 0, -10);
+                check(button(screen, "취소 " + view.active().getLast().name()).active, "Final active contract is unreachable");
+                check(requests.isEmpty(), "Rendering actual contracts sent a request: " + name);
+            });
+            context.waitTicks(2);
+            context.takeScreenshot("hoi-diplomacy-lease-source-" + name + "-end-gui2");
+        }
+    }
+    private static DiplomacyView read(String directory, String name) {
+        try {
+            return new Gson().fromJson(Files.readString(Path.of(directory, name + ".json"), StandardCharsets.UTF_8), DiplomacyView.class);
+        } catch (IOException error) {
+            throw new AssertionError("Actual active lease fixture unavailable: " + name, error);
+        }
+    }
+    private static DiplomacyView active(String session, long revision, List<String> cancel, boolean submit) {
+        var base = fixture(session, revision, List.of(), submit);
+        var leases = List.of(new ActiveLease("lease_1", "검증 보병 계약", "", Category.INFANTRY, Mode.MONTHLY, 100, "개/매월", "우리가 보냄:", "", null),
+                new ActiveLease("lease_2", "검증 항공 계약", "", Category.AIR, Mode.ONCE, 12, "개", "우리가 보냄:", "", false));
+        return new DiplomacyView(base.session(), base.revision(), base.viewer(), base.target(), base.title(), base.subtitle(), "현재 무기대여: 2",
+                base.acceptanceText(), base.acceptanceDetail(), submit, submit ? "" : "대여할 장비와 수량을 선택하세요.", base.equipment(), List.of(), leases, cancel, "취소");
     }
     private static DiplomacyView fixture(String session, long revision, List<LeaseLine> lines, boolean submit) {
         var modes = List.of(new ModeChoice(Mode.MONTHLY, "매월", true, "매월 보낼 장비의 수량을 선택하십시오.", 1, "개/매월"),

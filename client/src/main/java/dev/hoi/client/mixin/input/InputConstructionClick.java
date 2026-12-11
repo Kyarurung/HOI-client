@@ -16,6 +16,6 @@ public abstract class InputConstructionClick {
     }
     @Inject(method = "startUseItem", at = @At("HEAD"), cancellable = true)
     private void hoi$cancelConstruction(CallbackInfo callback) {
-        if (InputConstructionMap.cancel((Minecraft) (Object) this) || dev.hoi.client.map.commander.CommanderOrders.useMap((Minecraft) (Object) this)) callback.cancel();
+        if (InputConstructionMap.cancel((Minecraft) (Object) this) || dev.hoi.client.map.commander.CommanderOrders.useMap((Minecraft) (Object) this) || dev.hoi.client.input.InputMapInfo.use((Minecraft) (Object) this)) callback.cancel();
     }
 }

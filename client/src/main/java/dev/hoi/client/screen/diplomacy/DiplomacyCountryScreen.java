@@ -38,7 +38,7 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
     private boolean ledger, choosing, pending;
     private CountryView.Action confirmation;
     private String openingAction = "";
-    private String amountText = "1";
+    private Map<String, String> labels;
     private int pane, top, scroll, actionScroll, total, ticks, hudScroll;
     private MenuView.Entry detail;
     private int detailScroll, confirmationScroll, leaderTooltipScroll, spiritTooltipScroll;
@@ -53,6 +53,7 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
     }
     public DiplomacyCountryScreen(String target, String action) { this(target); openingAction = action; }
     private static boolean leaseAction(String id) { return id.equals("lend_lease") || id.equals("request_lend_lease") || id.startsWith("answer_lease:"); }
+    private static boolean listed(String id) { return !id.equals("open_logistics") && !id.startsWith("answer_lease:") && !id.startsWith("join:") && !id.startsWith("transfer:"); }
     String token() { return token; }
     CountryView view() { return view; }
     int panelWidth() { return pane; }
@@ -152,16 +153,18 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
             });
         }
         if (actionsVisible()) {
-            int pitch = Math.max(14, DiplomacyHeader.scaled(29, pane));
-            actionScroll = Math.clamp(actionScroll, 0, Math.max(0, (int)view.actions().entries().stream().filter(action -> !action.id().equals("open_logistics")).count() * pitch - (height - 33 - bodyTop())));
-            int y = bodyTop() - actionScroll;
-            for (var action : view.actions().entries()) {
-                if (action.id().equals("open_logistics")) continue;
-                int actionY = y;
-                y += pitch;
-                if (actionY < bodyTop() || actionY + pitch > height - 33) continue;
-                var button = new DiplomacyActionButton(action, pane / 2 + 3, actionY, pane / 2 - 12, pitch - 1,
-                        () -> { confirmation = action; amountText = "1"; confirmationScroll = 0; if (action.id().startsWith("page_") || leaseAction(action.id()) || action.id().equals("volunteers")) { actionScroll = 0; sendAction(); } else rebuildWidgets(); });
+            float s = pane / 550f, pitch = 29 * s, rowsTop = actionsTop() + 32 * s;
+            var rows = view.actions().entries().stream().filter(action -> listed(action.id())).toList();
+            actionScroll = Math.clamp(actionScroll, 0, Math.max(0, (int)Math.ceil(rows.size() * pitch - (height - 33 - rowsTop))));
+            for (int index = 0; index < rows.size(); index++) {
+                var action = rows.get(index);
+                float actionY = rowsTop + index * pitch - actionScroll;
+                if (actionY < rowsTop || actionY + 28 * s > height - 33) continue;
+                var button = new DiplomacyActionButton(action, actionsLeft() + 12 * s, actionY, 228 * s, 28 * s, () -> {
+                    if (action.id().equals("join") || action.id().equals("transfer")) { openTargets(action); return; }
+                    confirmation = action; confirmationScroll = 0;
+                    if (action.id().startsWith("page_") || leaseAction(action.id()) || action.id().equals("volunteers")) { actionScroll = 0; sendAction(); } else rebuildWidgets();
+                });
                 button.active = action.enabled() && !pending && confirmation == null && detail == null;
                 addRenderableWidget(button);
             }
@@ -171,30 +174,27 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
             addRenderableWidget(new UiMenuButton("취소", x + 10, top + 175, (w - 25) / 2, 22,
                     () -> { confirmation = null; rebuildWidgets(); }));
             var confirm = new UiMenuButton("확인", x + 15 + (w - 25) / 2, top + 175, (w - 25) / 2, 22, this::sendAction);
-            confirm.active = !pending && (confirmation.amountInput() == null || inputAmount() > 0);
+            confirm.active = !pending;
             addRenderableWidget(confirm);
-            if (confirmation.amountInput() != null) {
-                var amount = new net.minecraft.client.gui.components.EditBox(font,x+12,top+144,w-24,20,Component.literal("수량"));
-                amount.setMaxLength(19);amount.setValue(amountText);amount.setEditable(!pending);
-                amount.setResponder(value -> {amountText=value;confirm.active=!pending&&inputAmount()>0;});
-                addRenderableWidget(amount);
-                if(!pending)setInitialFocus(amount);
-            }
         }
         if (detail != null) addRenderableWidget(new UiMenuButton("닫기", detailX() + detailWidth() - 43, top + 4, 36, 18, () -> { detail = null; rebuildWidgets(); }));
     }
     private boolean actionsVisible() { return view != null && !ledger && !choosing && view.actions() != null && !view.actions().entries().isEmpty(); }
-    private long inputAmount() {
-        if(!amountText.matches("[0-9]+"))return -1;
-        try {return Long.parseLong(amountText);}catch(NumberFormatException ignored){return -1;}
+    private float actionsLeft() { return 266 * pane / 550f; }
+    private int actionsTop() { return bodyTop() - 4; }
+    private void openTargets(CountryView.Action action) {
+        String prefix = action.id() + ":";
+        DialogCoordinator.setContent(new DiplomacyTargets(this, action, view.actions().entries().stream().filter(entry -> entry.id().startsWith(prefix)).toList()));
+    }
+    void sendTarget(CountryView.Action target) {
+        confirmation = target;
+        sendAction();
     }
     private void sendAction() {
         if (pending || confirmation == null || view == null || view.actions() == null || !actionAvailable.getAsBoolean()) return;
-        long amount = confirmation.amountInput() == null ? 0 : inputAmount();
-        if (confirmation.amountInput() != null && amount <= 0) return;
         var action = view.actions();
         pending = true; ticks = 1;
-        actionTransport.accept(new CountryPayloads.Action(token, action.session(), action.revision(), confirmation.id(), amount));
+        actionTransport.accept(new CountryPayloads.Action(token, action.session(), action.revision(), confirmation.id(), 0));
         rebuildWidgets();
     }
     private List<MenuView.Entry> entries() {
@@ -297,7 +297,11 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
             if (!ledger) header.draw(g, font, view, pane, top, assets);
             if (!ledger) {
                 assets.tile(g, "commander/commands/tiled_window_1b_thin_border/frame_0", 5, bodyTop() - 4, pane / 2 - 8, Math.max(6, height - 27 - bodyTop()), 64, 64, pane / 550.0);
-                assets.tile(g, "commander/commands/tiled_window_1b_thin_border/frame_0", pane / 2, bodyTop() - 4, pane / 2 - 5, Math.max(6, height - 27 - bodyTop()), 64, 64, pane / 550.0);
+                int actionsX = Math.round(actionsLeft());
+                assets.tile(g, "commander/commands/tiled_window_1b_thin_border/frame_0", actionsX, actionsTop(), (int)(531 * s) - actionsX, Math.max(6, height - 27 - bodyTop()), 64, 64, pane / 550.0);
+                if (labels == null) labels = DiplomacyTargets.labels(minecraft);
+                UiAssets.drawExact(g, "diplomacy/header_short", actionsLeft() + 8 * s, actionsTop() + 6 * s, 233 * s, 112 * s);
+                dev.hoi.client.ui.UiText.scrollingCell(g, font, Component.literal(labels.getOrDefault("DIPLOMACY_ACTIONS_HEADER", "DIPLOMACY_ACTIONS_HEADER")), Math.round(actionsLeft() + 12 * s), Math.round(actionsTop() + 6 * s), Math.round(240 * s), Math.round(19 * s), 0xFFFFFFFF, false);
             }
             if (intelLedger != null) intelLedger.draw(g, font);
             g.enableScissor(6, bodyTop(), pane - 6, height - 33);
@@ -325,16 +329,14 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
                 g.nextStratum(); UiMenuStyle.panel(g, x, top, w, 207);
                 UiMenuStyle.heading(g, font, confirmation.name(), x + 10, top + 9, w - 20, UiMenuStyle.TEXT);
                 var lines = dev.hoi.client.ui.tooltip.Tooltips.split(font,Component.literal(dev.hoi.client.ui.country.CountryDisplays.name(view.target(), view.name()) + "\n\n" + (confirmation.confirmation().isEmpty() ? dev.hoi.client.ui.tooltip.TooltipDelay.summary(confirmation.detail()) : confirmation.confirmation())), w - 24);
-                confirmationScroll = Math.clamp(confirmationScroll, 0, Math.max(0, lines.size() * 13 - (confirmation.amountInput() == null ? 127 : 84)));
-                g.enableScissor(x + 7, top + 36, x + w - 7, top + (confirmation.amountInput() == null ? 165 : 122));
+                confirmationScroll = Math.clamp(confirmationScroll, 0, Math.max(0, lines.size() * 13 - 127));
+                g.enableScissor(x + 7, top + 36, x + w - 7, top + 165);
                 int y = top + 38 - confirmationScroll;
                 for (var line : lines) {
                     dev.hoi.client.ui.UiText.text(g, font, line, x + 12, y, UiMenuStyle.TEXT); y += 13;
                 }
                 g.disableScissor();
             }
-            if (confirmation != null && confirmation.amountInput() != null)
-                dev.hoi.client.ui.UiText.text(g,font,"수량",detailX()+12,top+130,UiMenuStyle.TEXT);
             if (detail != null) {
                 int x = detailX(), w = detailWidth();
                 g.nextStratum(); UiMenuStyle.panel(g, x, top, w, height - top - 31);
@@ -448,7 +450,7 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
         if (confirmation != null) { confirmationScroll -= (int)(vertical * 26); return true; }
         if (detail != null) { detailScroll -= (int)(vertical * 26); return true; }
         if (x < pane && y >= bodyTop()) {
-            if (actionsVisible() && x >= pane / 2) actionScroll -= (int)(vertical * Math.max(14, DiplomacyHeader.scaled(29, pane)));
+            if (actionsVisible() && x >= actionsLeft()) actionScroll -= (int)(vertical * Math.max(14, DiplomacyHeader.scaled(29, pane)));
             else scroll -= (int)(vertical * 39);
             rebuildWidgets(); return true;
         }
@@ -475,16 +477,18 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
         private final CountryView.Action definition;
         private final net.minecraft.client.gui.components.Tooltip detailTooltip, predictionTooltip;
         private boolean predicted;
-        DiplomacyActionButton(CountryView.Action definition, int x, int y, int w, int h, Runnable action) {
-            super(x, y, w, h, Component.literal(definition.name()), b -> action.run(), DEFAULT_NARRATION);
+        private final float ax, ay, aw, ah;
+        DiplomacyActionButton(CountryView.Action definition, float x, float y, float w, float h, Runnable action) {
+            super((int)Math.floor(x), (int)Math.floor(y), (int)Math.ceil(x + w) - (int)Math.floor(x), (int)Math.ceil(y + h) - (int)Math.floor(y), Component.literal(definition.name()), b -> action.run(), DEFAULT_NARRATION);
             this.definition = definition;
+            ax = x; ay = y; aw = w; ah = h;
             detailTooltip = definition.detail().isEmpty() ? null : dev.hoi.client.ui.tooltip.Tooltips.createExact(definition.detail());
             predictionTooltip = definition.prediction().isEmpty() ? null : dev.hoi.client.ui.tooltip.Tooltips.createExact(definition.prediction());
             setTooltip(detailTooltip);
         }
         private boolean answered() { return definition.declined() || definition.human(); }
-        private float iconX() { return getX() + getWidth() - 26 * pane / 550f; }
-        private float iconY() { return getY() + (getHeight() - 21 * pane / 550f) / 2; }
+        private float iconX() { return ax + 202 * pane / 550f; }
+        private float iconY() { return ay + 4 * pane / 550f; }
         boolean predictionAt(double x, double y) {
             float s = pane / 550f;
             return answered() && x >= iconX() && x < iconX() + 24 * s && y >= iconY() && y < iconY() + 21 * s;
@@ -492,23 +496,27 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
         @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
             boolean prediction = predictionTooltip != null && predictionAt(mx, my);
             if (prediction != predicted) { predicted = prediction; setTooltip(prediction ? predictionTooltip : detailTooltip); }
-            UiAssets.nineSlice(g, "diplomacy/" + (active ? "action" : "action_disabled"), getX(), getY(), getWidth(), getHeight(), 3, pane / 550.0);
+            float s = pane / 550f;
+            g.pose().pushMatrix();
+            g.pose().translate(ax - getX(), ay - getY());
+            int x = getX(), y = getY(), h = Math.round(ah);
+            UiAssets.drawExact(g, "diplomacy/" + (active ? "action" : "action_disabled"), x, y, aw, ah);
             int iconSize = DiplomacyHeader.scaled(20, pane);
             int costWidth = definition.costs().stream().mapToInt(cost -> font.width(cost.amount()) + iconSize + 2).sum();
-            int right = getX() + getWidth() - 4;
+            int right = x + Math.round(223 * s);
             if (answered()) {
-                float s = pane / 550f;
-                UiAssets.drawExact(g, "commander/commands/accept_decline_icon/frame_" + (definition.human() ? 2 : 0), iconX(), iconY(), 24 * s, 21 * s);
-                right = Math.min(right, (int)Math.floor(iconX()) - 1);
+                UiAssets.drawExact(g, "commander/commands/accept_decline_icon/frame_" + (definition.human() ? 2 : 0), x + 202 * s, y + 4 * s, 24 * s, 21 * s);
+                right = Math.min(right, x + (int)Math.floor(202 * s) - 1);
             }
             int costX = right - costWidth;
             for (var cost : definition.costs()) {
-                UiAssets.draw(g, cost.icon().equals("command_power") ? "keywords/modifier_command_power_gain" : "politics/choice/political_power/frame_0", costX, getY() + (getHeight() - iconSize) / 2, iconSize, iconSize);
-                dev.hoi.client.ui.UiText.centered(g, font, cost.amount(), costX + iconSize, getY(), font.width(cost.amount()), getHeight(), 0xFF000000 | (cost.lacking() ? dev.hoi.client.ui.tooltip.Tooltips.BAD : dev.hoi.client.ui.tooltip.Tooltips.GOLD));
+                UiAssets.draw(g, cost.icon().equals("command_power") ? "keywords/modifier_command_power_gain" : "politics/choice/political_power/frame_0", costX, y + (h - iconSize) / 2, iconSize, iconSize);
+                dev.hoi.client.ui.UiText.centered(g, font, cost.amount(), costX + iconSize, y, font.width(cost.amount()), h, 0xFF000000 | (cost.lacking() ? dev.hoi.client.ui.tooltip.Tooltips.BAD : dev.hoi.client.ui.tooltip.Tooltips.GOLD));
                 costX += iconSize + font.width(cost.amount()) + 2;
             }
-            int textRight = definition.costs().isEmpty() ? right : right - costWidth - 2;
-            dev.hoi.client.ui.UiText.scrollingCell(g, font, getMessage(), getX() + 4, getY(), Math.max(1, textRight - getX() - 4), getHeight(), active ? UiMenuStyle.TEXT : UiMenuStyle.MUTED, false);
+            int textLeft = x + Math.round(6 * s), textRight = definition.costs().isEmpty() ? right : right - costWidth - 2;
+            dev.hoi.client.ui.UiText.scrollingCell(g, font, getMessage(), textLeft, y, Math.max(1, textRight - textLeft), h, 0xFFFFFFFF, false);
+            g.pose().popMatrix();
         }
     }
 

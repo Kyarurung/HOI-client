@@ -93,7 +93,7 @@ final class DiplomacyVolunteerActionsTest {
     }
     private static void exercise(ClientGameTestContext context, CountryView source, String id, int width) {
         var entries = source.actions().entries().stream().map(action -> action.id().equals(id)
-                ? new CountryView.Action(action.id(), action.name(), action.detail(), true, action.amountInput(), action.costs(), action.declined()) : action).toList();
+                ? new CountryView.Action(action.id(), action.name(), action.detail(), true, action.costs(), action.declined()) : action).toList();
         var view = new CountryView(source.viewer(), source.hud(), source.target(), source.name(), source.shared(), source.countries(),
                 source.diplomacy(), source.focuses(), source.reports(), new CountryView.Actions(source.actions().session(), source.actions().revision(), "", entries),
                 source.relations(), source.opinion(), source.art());

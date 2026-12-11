@@ -16,7 +16,7 @@ import net.minecraft.client.input.MouseButtonInfo;
 
 final class CommanderOrdersTest {
     private CommanderOrdersTest() {}
-    private static void assertMessagesHidden(){if(!CommanderSelectorHud.hidesMessages())throw new AssertionError("Campaign commands must hide HUD explanations");}
+    private static void assertMessagesHidden(){if(!CommanderHud.hidesMessages())throw new AssertionError("Campaign commands must hide HUD explanations");}
     private static void clickLabel(String key,String tooltip){String prefix=UiCommandLabels.withoutShortcuts(tooltip);var hit=CommanderPanels.hits().stream().filter(h->h.tip().startsWith(prefix)).findFirst().orElseThrow(()->new AssertionError("Missing mouse control: "+key));net.minecraft.client.Minecraft.getInstance().gui.screen().mouseClicked(new MouseButtonEvent(hit.x()+hit.w()/2.,hit.y()+hit.h()/2.,new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT,0)),false);}
     private static MouseButtonEvent right(double x,double y){return new MouseButtonEvent(x,y,new MouseButtonInfo(InputConstants.MOUSE_BUTTON_RIGHT,0));}
     private static void ack(Context issued,long revision,String pending){CommanderOrders.accept(new Context(issued.token(),revision,issued.country(),issued.dimension(),pending));}

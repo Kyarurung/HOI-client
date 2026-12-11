@@ -110,7 +110,7 @@
 
 `DiplomacyCountryScreen`은 `request_lend_lease`와 `answer_lease:<id>`를 확인창 없이 인증된 행동 요청으로 보낸다. token·viewer·target이 일치하는 OPEN 응답만 편집기로 전환한다. 요청은 `incoming_lend_lease`와 `diplomacy_request_incoming_lend_lease_entry`의 배치·원본 그림을 쓰며 장비를 `LeaseLine(key, REQUEST, 0)`으로 선택한다. 요청에는 수량·방식 입력이 없다. 빈 분류는 비활성화하고 원본 `INCOMING_LEND_LEASE_*_BUTTON_DISABLED`를 표시한다. 기존 제안의 대응 키는 `LEND_LEASE_*_BUTTON_DISABLED`다.
 
-외교 탭의 `lease_line:<id>:<n>`은 서버 `name`의 `무기대여 요청 · <n+1>/<줄 수>`를 줄 이름으로 그대로 표시한다. 요청 상세는 요청받은 나라 기준 장비 이름 한 줄·빈 줄·`§c무기대여 요청의 장비 내역입니다.§r`이고 수량·방식이 없다. 기존 제공 상세는 장비·수량·방식을 포함한다. 클라이언트가 상세 첫 줄을 줄 이름으로 바꾸거나 제공 내역과 요청 내역을 추정해 재작성하지 않는다.
+원본 외교 탭처럼 무기대여 요청·제안·계약은 행동 목록에 줄을 더하지 않는다. 서버는 예전 `lease_line:<id>:<n>`·수락·거절·철회·계약 취소 행을 보내지 않고, `answer_lease:<id>`는 목록에 그리지 않은 채 알림의 확인으로만 쓴다. 응답하지 않고 응답 창을 닫으면 서버가 다음 확인 주기에 같은 요청 알림을 다시 보낸다. 기존 계약은 무기대여 시작·무기대여 요청 창 위쪽에 원본 `diplomacy_incoming_lend_lease_entry` 행으로 표시하고 X 표시와 `실행`으로 취소한다. 배치와 검사는 [외교와 첩보 장부 원본 배치](ui.md#외교와-첩보-장부-원본-배치)를 따른다.
 
 응답은 `popupwindow.gui:640`의 `diplomacy_incoming_lend_lease_popup_window`(584×480), `popup_lend_lease_request_item`(장비 행)을 사용한다. 요청받은 장비의 수량을 0에서 입력하고 매월·일회 방식을 선택한다. 미지원 비율은 비활성이다. 모든 수량을 0으로 두는 빈 응답도 서버 `submitEnabled`가 허용하면 전송한다. PREVIEW 검증 전 제출과 응답 대기 중 중복 전송은 차단한다. 배경·머리·하단·행·국기 틀은 원본 픽셀 크기와 공통 반 배율을 유지한다.
 

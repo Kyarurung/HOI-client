@@ -50,7 +50,9 @@ ext.hoiRendererFixtureGroups = [
     diplomacyLeaseRequest: [
         environment: 'HOI_LEASE_REQUEST_FIELDS', property: 'hoi.commandFixtureOutput',
         producers: ['dev.hoi.fabric.diplomacy.DiplomacyLendLeaseFixturesTest'],
-        fixtures: ['jap-lease-answer-empty', 'jap-lease-answer-selected'],
+        fixtures: ['jap-lease-answer-empty', 'jap-lease-answer-selected', 'kor-diplomacy-JAP-at-war', 'kor-diplomacy-JAP-lend-leased',
+                   'jap-diplomacy-KOR-at-war', 'jap-diplomacy-KOR-lend-leased', 'jap-lease-offer-active', 'jap-lease-offer-active-marked',
+                   'kor-lease-request-active'],
         suites: ['all', 'diplomacy', 'authoritative-fields']
     ],
     diplomacyVolunteers: [

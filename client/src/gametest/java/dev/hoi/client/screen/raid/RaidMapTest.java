@@ -20,8 +20,9 @@ public final class RaidMapTest {
         var move = server.submit(() -> {
             var player = server.getPlayerList().getPlayers().getFirst();
             var map = server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, net.minecraft.resources.Identifier.parse("hoi:atlas_ui_test")));
-            if (map == null) throw new AssertionError("Raid atlas test dimension missing");
-            for (int x = -8; x <= 12; x++) for (int z = -4; z <= 16; z++) map.setBlock(new net.minecraft.core.BlockPos(x, 63, z), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+            var raids = server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, net.minecraft.resources.Identifier.parse("hoi:atlas_raids_test")));
+            if (map == null || raids == null) throw new AssertionError("Raid atlas test dimension missing");
+            for (var level : List.of(map, raids)) for (int x = -8; x <= 12; x++) for (int z = -4; z <= 16; z++) level.setBlock(new net.minecraft.core.BlockPos(x, 63, z), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
             player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
             player.teleportTo(map, .5, 90, .5, Set.of(), 0, 70, false);
         });

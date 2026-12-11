@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.client.HoiClient;
 import dev.hoi.client.input.InputSidebarMovement;
+import dev.hoi.client.map.MapModeHud;
 import dev.hoi.client.ui.*;
 import dev.hoi.protocol.raid.RaidPayloads;
 import dev.hoi.protocol.raid.RaidView;
@@ -22,6 +23,7 @@ import java.util.function.Consumer;
 
 public final class RaidScreen extends Screen implements InputSidebarMovement.InputMovementScreen {
     private static final java.util.regex.Pattern TARGET_ICON = java.util.regex.Pattern.compile("^£[A-Za-z0-9_]+(?:\\|[0-9]+)?£?\\s*");
+    private static final Set<String> ICON_MODES = Set.of("army", "air", "navy", "operatives", "raids");
     private final String token;
     private final Consumer<RaidPayloads.Request> transport;
     private final DecisionText text = new DecisionText();
@@ -30,13 +32,15 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
     private final Set<String> collapsed = new HashSet<>();
     private final List<Hit> hits = new ArrayList<>();
     private RaidView view;
+    private Set<String> hidden = Set.of();
     private int pending, refresh, scroll, equipmentScroll, windowX, windowY;
     private final Map<String, Integer> categoryOffsets = new HashMap<>();
     private final Map<String, UiScrollBar> categoryBars = new LinkedHashMap<>();
     private String scrollingCategory;
     private boolean sourceTab, autoExpanded, closed, dragging, scrolling, overlay;
     private double dragX, dragY;
-    private String tooltipText = "";
+    private String tooltipText = "", mode = "", returnMode = "";
+    private boolean leaving;
     private int tooltipScroll;
     private final int[] reportScroll = new int[2];
     private final UiScrollBar[] reportBars = new UiScrollBar[2];
@@ -49,7 +53,7 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
         super(Component.literal("군사 습격")); this.token = token; this.view = fixture; this.transport = transport;
     }
     public RaidView snapshot() { return view; }
-    public void overlay() { overlay = true; map.clear(); }
+    public void overlay(Set<String> hidden) { overlay = true; this.hidden = hidden; map.clear(); }
     public static void resourcesReloaded() { RaidMap.resourcesReloaded(); }
     List<RaidMap.Hit> mapHits() { return map.hits(); }
     List<RaidMap.Interaction> mapInteractions() { return map.interactions(); }
@@ -62,31 +66,36 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
         boolean changed = view == null || !Objects.equals(view.window() == null ? null : view.window().raid(), next.window() == null ? null : next.window().raid())
                 || report() != (next.window() != null && next.window().feedback() != null);
         view = next; pending = 0; autoExpanded = false; map.clear(); sources.clear();
+        if (next.setup() == null) returnMode = "";
         if (changed) { centerWindow(); equipmentScroll = 0; Arrays.fill(reportScroll, 0); scrollingReport = -1; }
         rebuildWidgets();
     }
     public void revoke() { closed = true; view = null; map.clear(); sources.clear(); clearWidgets(); if (!overlay) minecraft.gui.setScreen(null); }
     public void accept(RaidPayloads.Highlight packet) { if (!closed) sources.accept(view, packet); }
     public RaidSources sources() { return sources; }
-    public boolean showingSources() { return !closed && sourceTab && view != null && view.country().equals(ClientCampaignHud.country()) && view.setup() != null && view.window() == null; }
+    public boolean showingSources() { return !closed && sourceTab && view != null && view.country().equals(ClientCampaignHud.country()) && view.setup() != null && view.window() == null && raids(); }
     private void send(RaidPayloads.Kind kind, String item, List<String> args) {
         if (closed || kind != RaidPayloads.Kind.CLOSE && pending > 0) return;
         pending = 100; refresh = 0;
         transport.accept(new RaidPayloads.Request(kind, token, view == null ? 0 : view.revision(), item, args));
         if (minecraft != null) rebuildWidgets();
     }
-    void call(String item, List<String> args) {
-        if (view == null || pending > 0 || item.isEmpty() || !view.country().equals(ClientCampaignHud.country()) || !view.issued().contains(item)) return;
+    boolean call(String item, List<String> args) {
+        if (view == null || pending > 0 || item.isEmpty() || !view.country().equals(ClientCampaignHud.country()) || !view.issued().contains(item)) return false;
         var actions = new ArrayList<Action>();
         if (view.window() != null) actions.addAll(view.window().actions());
         if (view.setup() != null) actions.add(view.setup().close());
         view.categories().forEach(category -> actions.add(category.launchAll()));
-        if (actions.stream().anyMatch(action -> action.item().equals(item) && !action.enabled())) return;
+        if (actions.stream().anyMatch(action -> action.item().equals(item) && !action.enabled())) return false;
         if (view.window() != null && item.equals(view.window().auto().item())) {
-            if (args.size() != 1 || view.window().autoOptions().stream().noneMatch(choice -> choice.value().equals(args.getFirst()))) return;
-        } else if (!args.isEmpty()) return;
+            if (args.size() != 1 || view.window().autoOptions().stream().noneMatch(choice -> choice.value().equals(args.getFirst()))) return false;
+        } else if (!args.isEmpty()) return false;
         send(RaidPayloads.Kind.CALL, item, args);
+        if (view.setup() != null && item.equals(view.setup().close().item()) && !returnMode.isEmpty()) { MapModeHud.request(returnMode, "", null); returnMode = ""; }
+        return true;
     }
+    private boolean raids() { return !overlay || MapModeHud.mode().equals("raids"); }
+    private boolean windowShown() { return view != null && view.window() != null && (view.setup() == null || raids()); }
     private boolean report() { return view != null && view.window() != null && view.window().feedback() != null; }
     private int windowWidth() { return report() ? 319 : 320; }
     private int windowHeight() { return report() ? 260 : 299; }
@@ -104,7 +113,7 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
         if (!overlay) HudMenuBar.buttons(width, ClientCampaignHud.country(), null, HoiClient::openMenu).forEach(this::addRenderableWidget);
         layout(null);
     }
-    static String asset(String sprite, int frame) { return "raids/" + sprite.toLowerCase(Locale.ROOT) + "/frame_" + frame; }
+    public static String asset(String sprite, int frame) { return "raids/" + sprite.toLowerCase(Locale.ROOT) + "/frame_" + frame; }
     private void image(GuiGraphicsExtractor g, String sprite, int frame, int x, int y, int w, int h) {
         if (g != null) UiAssets.draw(g, asset(sprite, frame), x, y, w, h);
     }
@@ -174,7 +183,8 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
         if (view == null) return;
         categoryBars.clear();
         Arrays.fill(reportBars, null);
-        if (view.window() == null) categories(g);
+        if (view.window() == null && raids()) categories(g);
+        if (view.setup() != null && !raids()) return;
         if (view.setup() != null && view.window() == null) setup(g);
         if (view.window() != null) {
             if (view.window().feedback() != null) feedback(g); else window(g);
@@ -408,7 +418,8 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
         g.disableScissor(); bar.draw(g, reportScroll[index]);
     }
     public void extractMapState(GuiGraphicsExtractor g) {
-        map.draw(g, view, view != null && view.setup() != null && view.window() == null ? 123 : 0, HudMenuBar.height(width), text);
+        map.draw(g, view, view != null && view.setup() != null && view.window() == null && raids() ? 123 : 0, HudMenuBar.height(width), text, hidden,
+                !overlay || ICON_MODES.contains(MapModeHud.mode()));
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
         hits.clear();
@@ -425,8 +436,8 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
         for (var child : children()) if (child instanceof net.minecraft.client.gui.components.Renderable renderable) renderable.extractRenderState(g, mx, my, delta);
         if (!overlay) HudMenuBar.draw(g, width, ClientCampaignHud.hud(), mx, my, 0);
         String tooltip = hits.reversed().stream().filter(hit -> hit.contains(mx, my)).map(Hit::tooltip).findFirst().orElse("");
-        if (tooltip.isEmpty() && (view == null || view.window() == null)
-                && (!overlay || !dev.hoi.client.map.agency.AgencyHud.containsControl(mx, my))) tooltip = map.tooltip(mx, my);
+        if (tooltip.isEmpty() && !windowShown()
+                && (!overlay || !dev.hoi.client.map.agency.AgencyHud.containsControl(mx, my) && !MapModeHud.covers(mx, my))) tooltip = map.tooltip(mx, my);
         if (!tooltip.equals(tooltipText)) { tooltipText = tooltip; tooltipScroll = 0; }
         tooltipBounds = tooltip.isEmpty() ? null : text.tooltip(g, font, tooltip, mx, my, width, height, tooltipScroll);
         if (tooltipBounds != null) tooltipScroll = tooltipBounds.scroll();
@@ -450,7 +461,7 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
                 return true;
             }
         }
-        if (view != null && view.window() != null && event.y() >= windowY && event.y() < windowY + 25 && event.x() >= windowX && event.x() < windowX + 290 && event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
+        if (windowShown() && event.y() >= windowY && event.y() < windowY + 25 && event.x() >= windowX && event.x() < windowX + 290 && event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             dragging = true; dragX = event.x() - windowX; dragY = event.y() - windowY; return true;
         }
         for (var entry : categoryBars.entrySet()) if (entry.getValue().contains(event.x(), event.y())) {
@@ -460,10 +471,10 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
             rebuildWidgets(); return true;
         }
         if (super.mouseClicked(event, doubleClick)) return true;
-        if (view != null && view.setup() != null && view.window() == null && event.button() == InputConstants.MOUSE_BUTTON_LEFT && setupBar().contains(event.x(), event.y())) {
+        if (view != null && view.setup() != null && view.window() == null && raids() && event.button() == InputConstants.MOUSE_BUTTON_LEFT && setupBar().contains(event.x(), event.y())) {
             scrolling = !setupBar().arrow(event.y()); scroll = scrolling ? setupBar().offset(event.y()) : setupBar().step(event.y(), scroll, 31); rebuildWidgets(); return true;
         }
-        if (view != null && view.window() != null) return true;
+        if (windowShown()) return true;
         if (hits.stream().anyMatch(hit -> hit.contains(event.x(), event.y()))) return true;
         if (overlay && dev.hoi.client.map.agency.AgencyHud.containsControl(event.x(), event.y())) return false;
         if (!map.planContains(event.x(), event.y())) {
@@ -472,7 +483,10 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
         }
         var hit = map.at(event.x(), event.y());
         if (hit == null) return map.planContains(event.x(), event.y());
-        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) call(event.hasShiftDown() ? hit.target().quick() : hit.target().select(), List.of());
+        String from = MapModeHud.mode();
+        if (call(event.hasShiftDown() ? hit.target().quick() : hit.target().select(), List.of()) && !event.hasShiftDown() && !raids()) {
+            returnMode = from; MapModeHud.request("raids", "", null);
+        }
         return true;
     }
     @Override public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
@@ -488,8 +502,8 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
     }
     @Override public boolean mouseReleased(MouseButtonEvent event) { if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return !overlay; boolean active = dragging || scrolling || scrollingCategory != null || scrollingReport >= 0; dragging = false; scrolling = false; scrollingCategory = null; scrollingReport = -1; return active || super.mouseReleased(event); }
     private boolean occupies(double x, double y) {
-        return view != null && view.window() != null || hits.stream().anyMatch(hit -> hit.contains(x, y))
-                || (map.at(x, y) != null || map.interaction(x, y) != null || map.planContains(x, y)) && (!overlay || !dev.hoi.client.map.agency.AgencyHud.containsControl(x, y));
+        return windowShown() || hits.stream().anyMatch(hit -> hit.contains(x, y))
+                || (map.at(x, y) != null && raids() || map.interaction(x, y) != null || map.planContains(x, y)) && (!overlay || !dev.hoi.client.map.agency.AgencyHud.containsControl(x, y));
     }
     @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
         if (overlay && !occupies(x, y) && (tooltipBounds == null || tooltipBounds.maxScroll() == 0)) return false;
@@ -505,8 +519,8 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
                     return true;
                 }
             }
-        } else if (view != null && view.window() != null) equipmentScroll = Math.clamp(equipmentScroll - (int)vertical, 0, Math.max(0, view.window().equipment().size() - 5));
-        else if (view != null && view.setup() != null && x < 123) scroll = Math.clamp(scroll - (int)(vertical * 31), 0, setupBar().maximum());
+        } else if (windowShown()) equipmentScroll = Math.clamp(equipmentScroll - (int)vertical, 0, Math.max(0, view.window().equipment().size() - 5));
+        else if (view != null && view.setup() != null && raids() && x < 123) scroll = Math.clamp(scroll - (int)(vertical * 31), 0, setupBar().maximum());
         else for (var entry : categoryBars.entrySet()) {
             var bar = entry.getValue();
             if (x >= width - 160 && y >= bar.top() && y < bar.bottom()) {
@@ -519,6 +533,15 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
     @Override public void tick() {
         if (closed) return;
         if (!ClientCampaignHud.visible() || view != null && !view.country().equals(ClientCampaignHud.country())) { revoke(); return; }
+        if (overlay && !mode.equals(MapModeHud.mode())) {
+            if (mode.equals("raids")) { leaving = true; returnMode = ""; }
+            mode = MapModeHud.mode();
+            if (minecraft != null) rebuildWidgets();
+        }
+        if (leaving && pending == 0) {
+            leaving = false;
+            if (!raids() && view != null && view.setup() != null) call(view.setup().close().item(), List.of());
+        }
         if (pending > 0) { if (--pending == 0) rebuildWidgets(); }
         else if (++refresh >= 40) send(RaidPayloads.Kind.REFRESH, "", List.of());
     }
@@ -537,7 +560,7 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
         }
     }
     @Override public boolean isPauseScreen() { return false; }
-    @Override public boolean allowsMovement() { return view == null || view.window() == null; }
+    @Override public boolean allowsMovement() { return !windowShown(); }
     @Override public int unitHudLeft() { return width; }
     @Override public boolean keyPressed(KeyEvent event) { return allowsMovement() && InputSidebarMovement.consumes(minecraft, event) || super.keyPressed(event); }
     @Override public boolean keyReleased(KeyEvent event) { return allowsMovement() && InputSidebarMovement.consumes(minecraft, event) || super.keyReleased(event); }
