@@ -38,6 +38,7 @@ public final class ResearchSectionsTest {
                     if(requests.stream().anyMatch(r->r.action()==ResearchPayloads.Action.START||r.action()==ResearchPayloads.Action.CANCEL))throw new AssertionError("Inspecting sections mutated research");
                     referenceShell(game,teams,size[0]);
                     navalTerrain(game,teams,size[0]);
+                    modifierDigits(game,teams,size[0]);
                     lineEdges(game,teams,size[0]);
                     unknownCategory(game,teams,size[0]);
                     iconTitleSlot(game,teams,size[0]);
@@ -262,5 +263,11 @@ public final class ResearchSectionsTest {
     private static int arrowPixels(java.awt.image.BufferedImage image,net.minecraft.client.gui.components.AbstractWidget button){
         int count=0;for(int y=button.getY()*2;y<(button.getY()+button.getHeight())*2;y++)for(int x=button.getX()*2;x<(button.getX()+button.getWidth())*2;x++){int rgb=image.getRGB(x,y),r=rgb>>16&255,g=rgb>>8&255,b=rgb&255;if(r>140&&g>90&&b<110&&r-b>60)count++;}
         return count;
+    }
+    private static void modifierDigits(ClientGameTestContext game,ResearchView view,int width) {
+        var tech=view.technologies().stream().filter(t->t.modifiers().stream().anyMatch(m->m.tooltip().replaceAll("§(?:#[0-9a-fA-F]{6}|.)","").endsWith("+6.50%"))).findFirst().orElseThrow(()->new AssertionError("The server research view keeps a two-digit modifier"));
+        ResearchInteractionTest.hover(game,view,tech.id(),width,"modifier-digits");
+        var rows=game.computeOnClient(c->((ResearchScreen)c.gui.screen()).hoverLines(tech).stream().map(row->{var text=new StringBuilder();row.accept((index,style,code)->{text.appendCodePoint(code);return true;});return text.toString();}).toList());
+        if(rows.stream().noneMatch(row->row.endsWith("+6.50%")))throw new AssertionError("Tree tooltips keep the server modifier digits: "+rows);
     }
 }

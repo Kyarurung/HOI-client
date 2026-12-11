@@ -58,11 +58,11 @@ public final class IndustryNavalDeploymentTest {
         var request=requests.getLast();
         if(request.action()!=IndustryPayloads.Action.NAVAL_PORT||!request.item().equals(line)||!request.other().equals("busan"))throw new AssertionError("Production line sends its deployment destination");
         json.getAsJsonArray("lines").remove(json.getAsJsonArray("lines").size()-1);
-        json.getAsJsonArray("lines").add(gson.toJsonTree(new IndustryView.Line(navalLine,ship.id(),1,10,.5,.025,.25,0)));
+        json.getAsJsonArray("lines").add(gson.toJsonTree(new IndustryView.Line(navalLine,ship.id(),1,10,.5,.025,.25,0).withEta("31 1월 2020")));
         json.getAsJsonObject("navalDeployment").add("waiting",new com.google.gson.JsonObject());
         context.setScreen(()->new IndustryScreen(MenuTab.PRODUCTION,fixture.session(),gson.fromJson(json,IndustryView.class),requests::add));
         context.getInput().setCursorPos(1500,900);
-        ResearchScreenTest.gui2Screenshot(context,"hoi-navy-production-days-auto");
+        ResearchScreenTest.gui2Screenshot(context,"hoi-navy-production-date-auto");
         String longName="대한민국 태평양 원정 함대의 아주 긴 배치 대상 이름";
         var target=json.getAsJsonObject("navalDeployment").getAsJsonArray("targets").get(0).getAsJsonObject();
         target.addProperty("name",longName);
@@ -80,7 +80,21 @@ public final class IndustryNavalDeploymentTest {
             context.setScreen(()->new IndustryScreen(MenuTab.PRODUCTION,fixture.session(),gson.fromJson(json,IndustryView.class),requests::add));
             ResearchScreenTest.gui2Screenshot(context,"hoi-navy-production-"+slots+"-slots-aligned");
         }
+        serverStart(context,gson,requests);
         context.setScreen(()->null);
+    }
+    private static void serverStart(ClientGameTestContext context,com.google.gson.Gson gson,List<IndustryPayloads.Request> requests) {
+        String directory=System.getenv("HOI_COMMANDER_PREVIEW");
+        if(directory==null)return;
+        IndustryView view;
+        try{view=gson.fromJson(java.nio.file.Files.readString(java.nio.file.Path.of(directory,"kor-industry-raid-priority.json")),IndustryView.class);}catch(java.io.IOException error){throw new java.io.UncheckedIOException(error);}
+        var naval=view.equipment().stream().filter(IndustryView.Equipment::naval).map(IndustryView.Equipment::id).collect(java.util.stream.Collectors.toSet());
+        var slow=view.lines().stream().filter(line->!naval.contains(line.equipment())&&line.daily()>0&&line.daily()<1).findFirst().orElseThrow(()->new AssertionError("The KOR start has a line below one unit a day"));
+        if(!IndustryProductionIndicators.speed(slow,false).startsWith("매주 "))throw new AssertionError("A line below one unit a day uses the original weekly text: "+IndustryProductionIndicators.speed(slow,false));
+        if(view.lines().stream().anyMatch(line->naval.contains(line.equipment())&&line.daily()>0&&line.eta()==null))throw new AssertionError("Server naval lines carry their completion date");
+        context.setScreen(()->new IndustryScreen(MenuTab.PRODUCTION,view.session(),view,requests::add));
+        context.getInput().setCursorPos(2550,1430);
+        ResearchScreenTest.gui2Screenshot(context,"hoi-production-kor-start");
     }
     private static Button button(IndustryScreen screen,String name){return screen.children().stream().filter(w->w instanceof Button b&&b.getMessage().getString().equals(name)).map(w->(Button)w).findFirst().orElseThrow(()->new AssertionError("Missing "+name));}
     private static void press(ClientGameTestContext context,String name){context.runOnClient(client->{var b=button((IndustryScreen)client.gui.screen(),name);if(!b.active)throw new AssertionError("Disabled "+name);b.onPress(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN,0,0));});context.waitTicks(2);}
