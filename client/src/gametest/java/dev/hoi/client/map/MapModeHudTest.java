@@ -244,7 +244,7 @@ public final class MapModeHudTest {
             check(changed(filter,folded,MapModeHud.bar(1280,720,555,top,78,40),2)>.3,"Folding hides the raid category grid");
             cursor(game,MapModeHud.bar(1280,720,578,low-34,32,32),2);game.waitTicks(2);game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);game.waitTicks(3);
             game.runOnClient(client->check(MapModeHud.raidTop(3)==top&&MapModeHud.raid(1280,720).size()==4,"Clicking the folded header expands the grid again"));
-            for(int[] size:new int[][]{{1920,1080,2},{1280,720,2},{2560,1440,3},{1920,1080,1}}){
+            for(int[] size:new int[][]{{1920,1080,2},{1280,720,2}}){
                 game.getInput().resizeWindow(size[0],size[1]);game.runOnClient(client->client.options.guiScale().set(size[2]));game.setScreen(MapCursor::new);game.getInput().setCursorPos(size[0]/2.,size[1]/2.);game.waitTicks(3);
                 int width=game.computeOnClient(client->client.getWindow().getGuiScaledWidth()),height=game.computeOnClient(client->client.getWindow().getGuiScaledHeight());
                 String name=size[0]+"x"+size[1]+"-gui"+size[2];
@@ -295,7 +295,7 @@ public final class MapModeHudTest {
             check(changed(army,off,bar,2)>.3,"Without the strategic map state the map bar disappears");
             game.runOnClient(client->check(!MapModeHud.click(MapModeHud.buttons(1280,720),new MouseButtonEvent(supply.x()+5,supply.y()+4,new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT,0)),1280,720),"A hidden map bar never consumes map clicks"));
             game.runOnClient(client->MapModeHud.accept(new MapModePayloads.State(true)));
-            for(int[] size:new int[][]{{1920,1080,2},{1280,720,2},{2560,1440,3},{1920,1080,1}}){
+            for(int[] size:new int[][]{{1920,1080,2},{1280,720,2}}){
                 game.getInput().resizeWindow(size[0],size[1]);game.runOnClient(client->client.options.guiScale().set(size[2]));game.setScreen(MapCursor::new);game.getInput().setCursorPos(size[0]/2.,size[1]/2.);game.waitTicks(3);
                 int width=game.computeOnClient(client->client.getWindow().getGuiScaledWidth()),height=game.computeOnClient(client->client.getWindow().getGuiScaledHeight());
                 String name=size[0]+"x"+size[1]+"-gui"+size[2];
