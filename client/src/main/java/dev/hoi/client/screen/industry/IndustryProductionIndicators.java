@@ -1,12 +1,17 @@
 package dev.hoi.client.screen.industry;
 
+import dev.hoi.client.ui.industry.IndustryEquipmentDesigns;
+import dev.hoi.protocol.industry.IndustryProductionRate;
+import dev.hoi.protocol.industry.IndustryView;
 import dev.hoi.protocol.industry.IndustryView.Equipment;
 import java.util.*;
 
 final class IndustryProductionIndicators {
     private IndustryProductionIndicators() {}
-    static String navalDays(double daily,double progress) {
-        return daily>0?(long)Math.ceil(Math.max(0,1-progress)/daily)+"일":"생산량 없음";
+    static String speed(IndustryView.Line line,boolean naval) {
+        if(naval&&line.daily()>0)return line.eta()==null?"--":line.eta();
+        var rate=IndustryProductionRate.of(line.daily(),line.progress());
+        return IndustryEquipmentDesigns.tooltip(rate.key()).replace("$AMOUNT$",rate.amount());
     }
     static String targetKey(int target) {
         return "PROD_LINE_LAND_DEST_"+switch(target) {case 1->"UPGRADING";case 2->"REINFORCEMENT";default->"RESERVES";};
