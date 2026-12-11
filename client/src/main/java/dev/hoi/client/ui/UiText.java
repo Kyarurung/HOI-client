@@ -37,7 +37,8 @@ public final class UiText {
         if (overflow) g.disableScissor();
     }
     public static void marquee(GuiGraphicsExtractor g, Font font, Component text, float x, float y, float width, float scale, int color, boolean shadow, int align) {
-        marquee(g, font, text.getVisualOrderText(), x, y, width, scale, color, shadow, align);
+        boolean tokens = text.visit(part -> part.indexOf('£') >= 0 ? java.util.Optional.of(true) : java.util.Optional.empty()).isPresent();
+        marquee(g, font, (tokens ? dev.hoi.client.ui.tooltip.TooltipKeywordIcons.decorateLines(text, false) : text).getVisualOrderText(), x, y, width, scale, color, shadow, align);
     }
     public static void marquee(GuiGraphicsExtractor g, Font font, String text, float x, float y, float width, float scale, int color, boolean shadow, int align) {
         marquee(g, font, Component.literal(text), x, y, width, scale, color, shadow, align);

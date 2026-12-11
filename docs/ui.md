@@ -6,6 +6,8 @@
 
 공통 스타일·줄바꿈·단일행 표시·단추 문구는 너비 측정과 잘라내기 전에 아이콘으로 변환한다. 칸보다 긴 글자는 자르거나 말줄임하거나 가로로 줄이지 않고 기존 글자 크기로 칸 안에서 가로 스크롤한다(2026-11-19 사용자 지시, 모든 화면 공통). 시작과 끝에서 1초씩 멈추고 초당 24 글꼴 픽셀로 왕복하며, 시각은 현재 화면이 열린 뒤의 클라이언트 틱이다. 칸 높이에 맞춘 축소는 유지한다. 클라이언트 GameTest는 시점이 다른 화면 비교가 흔들리지 않도록 가로 스크롤을 멈춘 상태(`UiText.holdMarquee`)로 실행하고, `ui-headers` 묶음의 `UiMenuHeadingTest`에서만 풀어 칸 안 스크롤과 칸 밖 미표시를 검사한다. 이벤트 제목도 글꼴 스타일을 유지하며, 표시할 수 있는 줄보다 길면 마지막 줄에 남은 제목을 이어 가로 스크롤한다. 결정 비용과 행 이름에는 원시 £ 토큰을 남기지 않는다. 독립된 큰 배너·초상은 기존 `DecisionText.sourceRows`와 이미지 블록 경로를 유지하고, 실제로 글자를 그리는 경로에서 남은 미등록 토큰을 제거한다. 글꼴 그림은 외부 팩에서 공급하며 JAR에 포함하지 않는다.
 
+사용자 결정 3(2026-12-11)에 따라 이름 앞에 아이콘이 붙은 서버 문구(자원·장비·건물·지형 이름 등)도 같은 경로로 그린다. `UiText.marquee(Component)`는 글자에 `£`가 있으면 아이콘으로 바꾼 뒤 스크롤한다. 연구 칸 제목은 `Tooltips.officerText`로 바꾼 글자에 같은 순서로 검은 테두리를 그리고, 연구 카드 효과의 이름 부분은 서버 원문에서 아이콘으로 바꾼다. 아이콘 글리프는 흰색으로 고정되어 `§` 색에 물들지 않고, 테두리를 그리는 경로에서는 다른 글자와 같이 1픽셀 검은 테두리를 받는다. 화면 읽기(내레이션), 연구 검색, 첩보 원장의 자원·연구 칸 이름 비교는 `TooltipKeywordIcons.plain`으로 토큰을 뺀 이름을 쓴다.
+
 팩을 먼저 빌드하고 `runGameTest -PhoiTestSuite=decisions`로 결정 경로를 검사한다. `HOI_TEXT_ICON_PREVIEW=<서버가 export한 prk-pages.json·prk-metadata.json·prk-details.json 폴더>`가 있으면 같은 원본 응답 검사에 PRK 방역 분류·비용·효과 툴팁의 GUI2 2560×1440·1280×720 캡처를 추가한다. 서버 fixture의 시험용 상태와 실제 운영 플레이는 구분한다. 전체 검증은 README의 고정 입력을 설정한 뒤 필터 없는 `test runGameTest remapJar`로 실행한다.
 
 결정 행과 분류는 원본 그림이 없으면 그림을 그리지 않으며, 상단 `menu/decisions` 버튼이나 다른 분류 그림으로 대체하지 않는다. TFR `common/decisions/TFR_decisions_PRK.txt:714`의 `prk_proclaim_reunification_of_korea`는 `icon = democracy`지만 설치 원본에 `GFX_decision_democracy`가 없다. 미확정 그림은 결정 렌더 증거의 `missingSourceAssets`에 `omitted`로 남긴다. 그림이 없는 이름의 시작점은 기존34GUI를 유지한다. 원본 `countrydecisionview.gui/decision_item/name_text`가 아이콘 존재와 무관한 고정 x=55를 사용하기 때문이다.

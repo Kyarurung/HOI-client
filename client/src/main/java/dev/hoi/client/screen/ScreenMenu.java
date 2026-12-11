@@ -931,6 +931,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         ScreenInvisibleButton(String label, int x, int y, int w, int h, Runnable action) {
             super(x, y, w, h, Component.literal(label), b -> action.run(), DEFAULT_NARRATION);
         }
+        @Override protected net.minecraft.network.chat.MutableComponent createNarrationMessage() { return wrapDefaultNarrationMessage(Component.literal(dev.hoi.client.ui.tooltip.TooltipKeywordIcons.plain(getMessage().getString()))); }
         @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
         }
     }

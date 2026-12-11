@@ -31,7 +31,7 @@ public record ResearchLayout(List<ResearchNode> nodes, List<Integer> years, int 
     public static ResearchLayout create(List<Tech> technologies, String category, String query) {
         String filter = query.strip().toLowerCase(Locale.ROOT);
         var selected = technologies.stream().filter(t -> (t.source()==null || t.source().parentTechnology().isEmpty()) && category(t).equals(category)
-                && (filter.isEmpty() || t.name().toLowerCase(Locale.ROOT).contains(filter) || t.id().toLowerCase(Locale.ROOT).contains(filter)))
+                && (filter.isEmpty() || dev.hoi.client.ui.tooltip.TooltipKeywordIcons.plain(t.name()).toLowerCase(Locale.ROOT).contains(filter) || t.id().toLowerCase(Locale.ROOT).contains(filter)))
                 .sorted(Comparator.comparingInt(Tech::year).thenComparingInt(Tech::tier).thenComparing(Tech::id)).toList();
         var reference = ResearchSourceLayout.create(technologies, category, filter);
         if (reference != null) return reference;

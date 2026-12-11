@@ -830,7 +830,7 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
             if(ResearchText.zeroEffect(effect))continue;
             var formatted=ResearchText.effect(effect);String value=formatted.getString();int split=value.lastIndexOf(':');
             if(split<0){y=detailText(g,List.of(formatted),x+7,y,w-14,TEXT);continue;}
-            var label=TooltipKeywordIcons.decorateLines(ResearchText.white(value.substring(0,split+1)),true);
+            var label=TooltipKeywordIcons.decorateLines(ResearchText.white(effect.substring(0,effect.lastIndexOf(':')+1)),true);
             var lines=font.split(label,w-95);String number=value.substring(split+1).strip();
             int row=Math.max(10,lines.size()*10);
             if(g!=null){

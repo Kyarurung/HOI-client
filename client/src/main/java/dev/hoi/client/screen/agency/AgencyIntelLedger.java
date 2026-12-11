@@ -99,7 +99,7 @@ public final class AgencyIntelLedger {
             field("배치한 공군 인력", source("manpower_icon", 0), 380, 43, 108, 25);
         }
         int i = 0;
-        for (String name : RESEARCH_ORDER) for (var entry : report.entries()) if (entry.name().equals(name)) {
+        for (String name : RESEARCH_ORDER) for (var entry : report.entries()) if (TooltipKeywordIcons.plain(entry.name()).equals(name)) {
             int y = Math.round((this.bottom - top) / scale) - 65, x = 70 + i++ * 80;
             String icon = name.equals("해군 지원 장비") ? "diplomacy/tfrkp/gfx_mtgnavalsupportfolder_icon" : source(RESEARCH.get(name) + "_folder_icon", 0);
             art.add(new Art(icon, x, y, 91, 61, entry.value().equals("정보가 충분하지 않음")));
@@ -110,16 +110,16 @@ public final class AgencyIntelLedger {
     private int at(int value) { return Math.round(value * scale); }
     private void add(String name, int x, int y, int width, int height, boolean left) { add(name, x, y, width, height, left, new Box(x, y, width, height)); }
     private void add(String name, int x, int y, int width, int height, boolean left, Box hover) {
-        report.entries().stream().filter(entry -> entry.name().equals(name)).findFirst()
+        report.entries().stream().filter(entry -> TooltipKeywordIcons.plain(entry.name()).equals(name)).findFirst()
             .ifPresent(entry -> {
-                var header = report.sections().stream().filter(section -> section.id().equals("resources")).flatMap(section -> section.rows().stream()).filter(row -> row.header() && row.name().equals(name)).findFirst();
+                var header = report.sections().stream().filter(section -> section.id().equals("resources")).flatMap(section -> section.rows().stream()).filter(row -> row.header() && TooltipKeywordIcons.plain(row.name()).equals(name)).findFirst();
                 var displayed = header.isEmpty() ? entry : new MenuView.Entry(entry.name(), header.get().value(), entry.detail(), entry.progress(), entry.icon());
                 cells.add(new Cell(displayed, x, y, width, height, left, hover));
             });
     }
     private void image(String icon, int x, int y, int width, int height) { art.add(new Art(icon, x, y, width, height, false)); }
     private void field(String name, String icon, int x, int y, int width, int iconWidth) {
-        if (report.entries().stream().noneMatch(entry -> entry.name().equals(name))) return;
+        if (report.entries().stream().noneMatch(entry -> TooltipKeywordIcons.plain(entry.name()).equals(name))) return;
         image(source("generic_text_bg_" + width, 0), x, y, width, 27);
         if (!icon.isEmpty()) image(icon, x + 2, y, iconWidth, 27);
         add(name, x + iconWidth + 2, y, width - iconWidth - 5, 27, false, new Box(x, y, width, 27));
@@ -464,7 +464,7 @@ public final class AgencyIntelLedger {
         }
         for (var cell : cells) {
             int x = at(cell.x()), y = top + at(cell.y()), w = at(cell.width()), h = at(cell.height());
-            if (RESEARCH.containsKey(cell.entry().name())) continue;
+            if (RESEARCH.containsKey(TooltipKeywordIcons.plain(cell.entry().name()))) continue;
             if (cell.left()) UiText.scrollingCell(g, font, net.minecraft.network.chat.Component.literal(cell.entry().name() + ": " + cell.entry().value()), x, y, w, h, UiMenuStyle.TEXT, false, net.minecraft.util.Util.getMillis() - openedAt);
             else value(g, font, cell.entry().value(), x, y, w, h);
         }

@@ -40,6 +40,7 @@ public final class ResearchSectionsTest {
                     navalTerrain(game,teams,size[0]);
                     lineEdges(game,teams,size[0]);
                     unknownCategory(game,teams,size[0]);
+                    iconTitleSlot(game,teams,size[0]);
                 }
             }finally{game.setScreen(()->null);game.runOnClient(c->c.options.guiScale().set(scale));}
         }catch(java.io.IOException e){throw new java.io.UncheckedIOException(e);}
@@ -56,6 +57,15 @@ public final class ResearchSectionsTest {
             game.runOnClient(c->screen.showDetail(id));game.getInput().setCursorPos(width-10,10);game.waitTicks(3);
             game.takeScreenshot("hoi-research-unknown-"+scope+"-"+width+"-gui2");
         }
+    }
+    private static void iconTitleSlot(ClientGameTestContext game,ResearchView view,int width){
+        String id="hoi:tfr/technology/tech_special_forces";
+        var slots=new ArrayList<>(view.slots());slots.set(0,new ResearchView.Slot(0,id,0));
+        var assigned=new ResearchView(view.session(),view.revision(),view.country(),view.countryName(),view.day(),view.date(),view.speed(),List.copyOf(slots),view.technologies(),view.message(),view.hud(),view.benefits(),view.designTeams(),view.designTeamText());
+        var screen=game.computeOnClient(c->new ResearchScreen(assigned,request->{}));game.setScreen(()->screen);
+        game.getInput().setCursorPos(width-10,10);game.waitTicks(3);
+        game.runOnClient(c->{var name=dev.hoi.client.ui.tooltip.TooltipKeywordIcons.plain(assigned.technology(id).name());if(name.contains("£")||screen.children().stream().noneMatch(w->w instanceof ResearchSlotButton b&&b.getMessage().getString().equals(name)))throw new AssertionError("The slot must name the source technology without its icon token: "+name);});
+        game.takeScreenshot("hoi-research-slot-icon-title-"+width+"-gui2");
     }
     private static Object field(ResearchScreen screen,String name){try{var field=ResearchScreen.class.getDeclaredField(name);field.setAccessible(true);return field.get(screen);}catch(ReflectiveOperationException error){throw new AssertionError(error);}}
     private static void scroll(ResearchScreen screen,double x,double y){try{for(var name:List.of("scrollX","scrollY")){var field=ResearchScreen.class.getDeclaredField(name);field.setAccessible(true);field.setDouble(screen,name.equals("scrollX")?x:y);}}catch(ReflectiveOperationException error){throw new AssertionError(error);}}

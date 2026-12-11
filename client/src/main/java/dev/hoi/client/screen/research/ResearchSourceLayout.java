@@ -95,7 +95,7 @@ public final class ResearchSourceLayout {
         var fullLayout = new ResearchLayout(nodes, List.of(), width, height);
         for (var label : yearLabels(fullLayout)) height = Math.max(height, label.y() + 24);
         for (var label : headings(fullLayout)) height = Math.max(height, label.y() + 24);
-        var visible = nodes.stream().filter(n -> filter.isEmpty() || n.tech().name().toLowerCase(Locale.ROOT).contains(filter)
+        var visible = nodes.stream().filter(n -> filter.isEmpty() || dev.hoi.client.ui.tooltip.TooltipKeywordIcons.plain(n.tech().name()).toLowerCase(Locale.ROOT).contains(filter)
                 || n.tech().id().toLowerCase(Locale.ROOT).contains(filter)).toList();
         return new ResearchLayout(visible, available.stream().map(Tech::year).distinct().sorted().toList(), width, height);
     }

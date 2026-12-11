@@ -154,7 +154,7 @@ public final class DiplomacyActionsTest {
                             if (!period.visible || period.getY() < 0 || period.getBottom() > screen.height - 33) throw new AssertionError("Civilian graph period is unreachable");
                             press(period);
                             if (size[0] == 1280) {
-                                var oil = screen.children().stream().filter(child -> child instanceof dev.hoi.client.ui.UiHoverRegion region && region.getMessage().getString().equals("석유")).map(dev.hoi.client.ui.UiHoverRegion.class::cast).findFirst().orElseThrow();
+                                var oil = screen.children().stream().filter(child -> child instanceof dev.hoi.client.ui.UiHoverRegion region && dev.hoi.client.ui.tooltip.TooltipKeywordIcons.plain(region.getMessage().getString()).equals("석유")).map(dev.hoi.client.ui.UiHoverRegion.class::cast).findFirst().orElseThrow();
                                 int oldY = oil.getY(), x = Math.round(screen.panelWidth() * 532f / 550) + 4;
                                 int y = screen.height - 50, targetY = DiplomacyHeader.tabs(dev.hoi.client.ui.hud.HudMenuBar.height(screen.width)) + 67;
                                 var right = new net.minecraft.client.input.MouseButtonEvent(x, y, new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT, 0));
