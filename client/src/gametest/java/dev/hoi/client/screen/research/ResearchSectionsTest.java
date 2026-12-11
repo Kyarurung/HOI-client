@@ -39,9 +39,23 @@ public final class ResearchSectionsTest {
                     referenceShell(game,teams,size[0]);
                     navalTerrain(game,teams,size[0]);
                     lineEdges(game,teams,size[0]);
+                    unknownCategory(game,teams,size[0]);
                 }
             }finally{game.setScreen(()->null);game.runOnClient(c->c.options.guiScale().set(scale));}
         }catch(java.io.IOException e){throw new java.io.UncheckedIOException(e);}
+    }
+    private static void unknownCategory(ClientGameTestContext game,ResearchView view,int width){
+        game.runOnClient(c->{
+            for(var scope:List.of("category_special_forces","category_helicopter"))if(!ResearchScreen.upgradeArt(scope).equals("research/detail/gfx_unit_category_unknown/frame_0"))throw new AssertionError("A source category without its own sprite must use GFX_unit_category_unknown: "+scope);
+            if(!ResearchScreen.upgradeArt("category_all_infantry").equals("research/detail/gfx_unit_category_all_infantry/frame_0")||!ResearchScreen.upgradeArt("engineer").equals("research/detail/gfx_unit_engineer_icon_medium/frame_0"))throw new AssertionError("Categories and units with source sprites must keep them");
+        });
+        for(var id:List.of("hoi:tfr/technology/tech_special_forces","hoi:tfr/technology/tech_improved_gps")){
+            var scope=id.endsWith("gps")?"category_helicopter":"category_special_forces";
+            if(view.technology(id).upgrades().stream().noneMatch(u->u.scopeId().equals(scope)))throw new AssertionError("Authoritative "+id+" must upgrade "+scope);
+            var screen=game.computeOnClient(c->new ResearchScreen(view,request->{}));game.setScreen(()->screen);
+            game.runOnClient(c->screen.showDetail(id));game.getInput().setCursorPos(width-10,10);game.waitTicks(3);
+            game.takeScreenshot("hoi-research-unknown-"+scope+"-"+width+"-gui2");
+        }
     }
     private static Object field(ResearchScreen screen,String name){try{var field=ResearchScreen.class.getDeclaredField(name);field.setAccessible(true);return field.get(screen);}catch(ReflectiveOperationException error){throw new AssertionError(error);}}
     private static void scroll(ResearchScreen screen,double x,double y){try{for(var name:List.of("scrollX","scrollY")){var field=ResearchScreen.class.getDeclaredField(name);field.setAccessible(true);field.setDouble(screen,name.equals("scrollX")?x:y);}}catch(ReflectiveOperationException error){throw new AssertionError(error);}}

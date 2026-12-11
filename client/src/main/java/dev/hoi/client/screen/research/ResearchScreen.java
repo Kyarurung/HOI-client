@@ -720,11 +720,8 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
                 String scope = upgrade.scopeId();
                 int columns = Math.max(1, (panelW - 28) / 35);
                 if (g != null) {
-                    for (int index = 0; index < group.size(); index++) {
-                        String id = group.get(index).scopeId();
-                        String art = "research/detail/gfx_unit_" + id + (id.startsWith("category_") ? "" : "_icon_medium") + "/frame_0";
-                        UiAssets.drawContent(g, art, panelX + 14 + index % columns * 35, y + 4 + index / columns * 26, 30, 20);
-                    }
+                    for (int index = 0; index < group.size(); index++)
+                        UiAssets.drawContent(g, upgradeArt(group.get(index).scopeId()), panelX + 14 + index % columns * 35, y + 4 + index / columns * 26, 30, 20);
                     if (scope.startsWith("category_")) detailText(g, List.of(ResearchText.white(upgrade.scope())), panelX + 48, y + 6, panelW - 62, TEXT);
                 }
                 y += scope.startsWith("category_") ? 32 : (group.size() + columns - 1) / columns * 26;
@@ -761,6 +758,11 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
             groups.getLast().add(upgrade);
         }
         return groups;
+    }
+    static String upgradeArt(String scopeId) {
+        boolean category = scopeId.startsWith("category_");
+        String art = "research/detail/gfx_unit_" + scopeId + (category ? "" : "_icon_medium") + "/frame_0";
+        return category && UiAssets.imageSize(art)[0] <= 0 ? "research/detail/gfx_unit_category_unknown/frame_0" : art;
     }
     private int sectionStats(GuiGraphicsExtractor g, List<ResearchView.StatLine> stats, int y) {
         for (var stat : stats) {
