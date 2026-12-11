@@ -275,8 +275,16 @@ public final class CommanderBattleTest {
         });
     }
     private static void third(ClientGameTestContext game, String json, int[] size, String suffix) {
+        var circle = new com.google.gson.Gson().fromJson(read("third-land-marker.json"), Marker.class);
+        game.runOnClient(client -> CommanderBattleMarkers.accept(new Markers(client.level.dimension().identifier().toString(), List.of(marker(Kind.LAND, circle.id(), 0, 6, circle.headingX(), circle.headingZ(), circle.value(), circle.tone(), circle.urban(), circle.frame(), circle.tooltip())))));
+        game.waitTicks(3);
+        String shown = hover(game, circle.id(), 17.5f, 17, "hoi-land-battle-marker-third" + suffix);
+        check(shown.equals(circle.tooltip()) && !circle.bombardment(), "The unrelated battle's circle shows the server tooltip: " + shown);
         game.runOnClient(client -> {
-            CommanderBattleHud.open(Kind.LAND, new Snapshot(Kind.LAND, json).land().id());
+            var icon = CommanderBattleMarkers.placed().stream().filter(p -> p.marker().id().equals(circle.id())).findFirst().orElseThrow();
+            press(client.gui.screen(), icon.x() + icon.w() / 2, icon.y() + icon.h() / 2);
+            check(requests.getLast().action() == Action.OPEN && requests.getLast().kind() == Kind.LAND && requests.getLast().id().equals(new Snapshot(Kind.LAND, json).land().id()) && CommanderBattleHud.window(Kind.LAND).isPresent(), "The unrelated battle's circle opens its window: " + requests.getLast());
+            CommanderBattleMarkers.accept(null);
             CommanderBattleHud.accept(reply(Kind.LAND, json));
             var land = landWindow().land();
             check(land.title().equals("전투") && land.attacker().air() == null && land.defender().air() == null, "An unrelated country sees the original battle title without an air box");
