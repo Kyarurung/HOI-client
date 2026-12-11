@@ -280,12 +280,11 @@ public final class Tooltips {
     public static Component format(Component text) {
         var rows = new ArrayList<net.minecraft.network.chat.MutableComponent>();
         rows.add(Component.empty());
-        boolean precise = TooltipText.precise(text.getString());
         text.visit((style, part) -> {
             String[] parts = part.split("\\R", -1);
             for (int i = 0; i < parts.length; i++) {
                 if (i > 0) rows.add(Component.empty());
-                rows.getLast().append(Component.literal(precise ? parts[i] : TooltipText.numbers(parts[i])).withStyle(style));
+                rows.getLast().append(Component.literal(parts[i]).withStyle(style));
             }
             return java.util.Optional.empty();
         }, net.minecraft.network.chat.Style.EMPTY);
