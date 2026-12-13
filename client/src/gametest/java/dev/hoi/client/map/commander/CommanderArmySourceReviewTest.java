@@ -17,7 +17,7 @@ final class CommanderArmySourceReviewTest {
                 var armies=view.cards().stream().filter(c->c.role()==Mode.ASSIGN_ARMY).toList();var army=armies.stream().filter(c->c.panel().leader()!=null&&c.panel().leader().role().equals("장군")).findFirst().orElse(armies.getFirst());
                 game.runOnClient(client->{CommanderHud.reset();CommanderUnitHud.reset();CommanderHud.accept(view);CommanderPanels.select(army.id(),false);});game.waitTicks(2);
                 capture(game,size,name+"-army");game.runOnClient(client->assertHeaderButtons(false));
-                game.runOnClient(client->{boolean visible=CommanderPanels.hits().stream().anyMatch(h->h.icon().equals("theater_create"));if(visible==army.panel().parent().isEmpty())throw new AssertionError("New theater requires an army belonging to a group");});
+                game.runOnClient(client->{boolean visible=CommanderPanels.hits().stream().anyMatch(h->h.icon().equals("theater_create"));if(visible!=view.theaters().stream().filter(t->t.armies().contains(army.id())).anyMatch(t->t.armies().size()>1))throw new AssertionError("New theater must follow the original selected-army rule");});
                 if(name.equals("ungrouped")){hover(game,size,name+"-portrait",hit("army_portrait"));continue;}
                 if(army.panel().leader()==null||army.panel().headquarters()==null)throw new AssertionError("Review needs current server leader and HQ data together");
                 hover(game,size,name+"-priority",hit("motorization_level_toggle_btn"));
@@ -34,7 +34,7 @@ final class CommanderArmySourceReviewTest {
                 game.runOnClient(client->CommanderPanels.select(group.id(),false));game.waitTicks(2);capture(game,size,"group-divisions");game.runOnClient(client->assertHeaderButtons(true));
                 groupDivisionOrder(game,size,view,group);
                 CommanderTraitRenderTest.run(game,size,view);
-                game.runOnClient(client->{if(CommanderPanels.hits().stream().anyMatch(h->h.icon().equals("theater_create")))throw new AssertionError("Selected group must hide new theater");});
+                game.runOnClient(client->{if(CommanderPanels.hits().stream().anyMatch(h->h.icon().equals("theater_create"))!=CommanderTheaters.creatable(view))throw new AssertionError("Selected group must follow the original selected-army rule");});
                 game.runOnClient(client->{if(hit("nv_btn_close").x()!=armyRight)throw new AssertionError("Army and group headers must share the same right edge");});
                 if(group.panel().headquarters()!=null)throw new AssertionError("Army groups must not receive HQ rows");
                 cardHover(game,size,"group-card-tooltip",group);
