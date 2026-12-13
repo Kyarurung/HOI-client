@@ -155,7 +155,7 @@ public final class CommanderHud {
     public static boolean releaseAt(double x,int button){return button==InputConstants.MOUSE_BUTTON_LEFT&&(CommanderPanels.releaseScroll()||CommanderCardDrag.release(x));}
     public static void cancelDrag(){CommanderCardDrag.cancel();}
     static void reconcileCardOrder(){if(view!=null)CommanderCardDrag.reconcile(view);}
-    public static boolean closeSelection(){if(AgencyHud.active())return AgencyHud.deselect();boolean closed=CommanderInsigniaWindow.closeWindow()||CommanderBattleHud.closeWindow()||CommanderCombatLogHud.closeWindow()||CommanderShipHud.closeWindow()||CommanderAirWingHud.closeWindow()||dev.hoi.client.screen.commander.CommanderDivisionHud.closeWindow()||CommanderTheaters.closeSettings()||CommanderPanels.closeSelection();if(closed)dev.hoi.client.audio.AudioUiSounds.play("ui.close");return closed;}
+    public static boolean closeSelection(){if(AgencyHud.active())return AgencyHud.deselect();boolean closed=CommanderInsigniaWindow.closeWindow()||CommanderBattleHud.closeWindow()||CommanderCombatLogHud.closeWindow()||CommanderShipHud.closeWindow()||CommanderAirWingHud.closeWindow()||dev.hoi.client.screen.commander.CommanderDivisionHud.closeWindow()||CommanderTheaters.closeSettings()||CommanderPanels.closeNavalMenu()||CommanderPanels.closeSelection();if(closed)dev.hoi.client.audio.AudioUiSounds.play("ui.close");return closed;}
     public static boolean scrollAt(double x,double y,double amount){
         if(AgencyHud.active())return AgencyHud.scrollAt(x,y,amount);
         CommanderCardDrag.cancel();

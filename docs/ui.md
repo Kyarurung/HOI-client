@@ -896,6 +896,16 @@ PRC 선택창 집중 검증은 `./gradlew.bat test runGameTest remapJar -PhoiTes
 
 `CommanderAvailabilityTest`는 GUI2 실제 렌더러에서 비활성 버튼·해제된 Ctrl+H·Ctrl 입력의 무동작, 단축키를 제외한 원문 툴팁 보존, 카드 범위 불일치, 전체 삭제 제한, 선택 해제/재선택, 오래된 응답 거절과 명령 확인 후 대기 요청 정리를 검사한다. 해당 테스트의 서버 응답은 명시적인 시험 입력이며 실제 서버 조건은 `CommanderOrderSessionsTest`와 `MilitaryBranchMissionOrdersTest`가 별도로 검사한다. 이 자동 렌더·입력 검증은 운영 서버의 다중 사용자 접속 검증을 대신하지 않는다.
 
+### 해군 함대 도구 막대 드롭다운
+
+함대 도구 막대의 항공모함 방어 태세(`STANCE`)·수리 우선순위(`REPAIR_PRIORITY`)·교전 수준(`AGGRESSIVENESS`)은 TFR `naviesview.gui`의 `defensive_stance_dropdown`·`repair_priority_dropdown`·`aggressiveness_dropdown`이다. 단추 그림은 선택한 기동부대 값의 최빈값 프레임이고(동률은 큰 값, hoi4.exe `0x141d899d0`), 값이 둘 이상 섞이면 `GFX_NV_btn_base_partial_toggle`의 둘째 프레임을 쓴다(`0x1418b4ec0`). 왼쪽 클릭은 펼침 창만 열고 닫으며 명령을 보내지 않는다. 오른쪽 클릭은 아무것도 하지 않는다. 다른 드롭다운을 열면 열린 창을 바꾸고, 창 밖 클릭·같은 단추 재클릭·Escape는 창만 닫는다. 선택은 유지한다.
+
+펼침 창은 단추 기준 (10,0)에서 (10,25)로 150ms 동안 내려오고(열기 감속·닫기 가속), 배경은 `GFX_tiled_window_1b_border`, 항목은 `GFX_mini_tooltip` 바탕의 한 열 목록이다. 방어 태세는 240×172 창·200×30 항목 5개(`GFX_defensive_stance_strip` (2,0), 이름 (30,5) 폭160), 수리 우선순위는 272×150 창·240×30 항목 4개(`GFX_NV_btn_repair_priority` (0,0), 이름 (30,5)), 교전 수준은 272×172 창·240×30 항목 5개(`GFX_NV_btn_aggressiveness_small` (5,0), 이름 (35,5) 폭200)다. 항목 이름은 `CARRIER_DEFENSIVE_STANCE_SELECTION_n`, `NAVY_DOCKYARD_REPAIR_POLICY_n`, `SHIP_ENGAGEMENT_BUTTON_AGGRESSIVENESS_n`이다.
+
+항목 툴팁은 서버 평가 `NAVAL_TB/<도구>/<n>`의 원문이다. 방어 태세는 이름+줄바꿈+`CARRIER_DEFENSIVE_STANCE_SORTIE_VALUES`(`0x14189f920`), 수리는 `NAVY_REPAIR_POLICY_n`(`0x1418a2c10`), 교전 수준은 `SHIP_ENGAGEMENT_BUTTON_AGGRESSIVENESS_n_DESC`이며 타격 부대가 선택에 있으면 첫 항목에 `SHIP_ENGAGEMENT_BUTTON_DISABLED_STRIKE_FORCE`를 붙이고 막는다(`0x14189f5b0`, `0x1418b5de3`). 단추 툴팁은 `0x14189fcf0`의 구성대로 현재/혼합 값과 분리 수리 중 차단 문구를 보인다. 항목 클릭은 선택한 기동부대 전체에 `NAVAL_SETTING/BATCH/STANCE/n`·`REPAIR/n`·`ENGAGEMENT/<NEVER|LOW|MEDIUM|HIGH|ALWAYS>` 한 번을 보내고 창을 닫는다(`0x1418aab40`). 서버는 수리 중 분리된 기동부대가 하나라도 있으면 수리 우선순위·교전 수준을 막는다.
+
+`CommanderNavalContractTest`(`navy-layout`)는 GUI2 2560×1440·1280×720에서 세 드롭다운의 항목 수·위치·툴팁, 좌우 클릭, 창 바깥·재클릭·Escape 닫기, 한 번의 일괄 명령을 검사하고 `hoi-navy-aggressiveness-dropdown`, `hoi-navy-aggressiveness-item-tooltip`, `hoi-navy-repair-dropdown`, `hoi-navy-carrier-stance-dropdown`, `hoi-navy-carrier-stance-item-tooltip`을 촬영한다. 시험 대기는 애니메이션 종료(`CommanderPanels.navalMenuMoving`)를 기다린다. 선택 뒤 창이 닫히는지, 창 밖 클릭이 지도에 전달되는지, 원본 애니메이션 곡선의 정확한 수식은 미확인이며 현재는 선택 뒤 닫고 창 밖 클릭은 창만 닫는다.
+
 ### 해군 수리 우선순위 좌우 클릭
 
 기동부대 행의 수리 정책은 알려진 현재 값에서 좌클릭 다음 단계·우클릭 이전 단계로 직접 요청한다. 툴팁도 같은 원본 다음/이전 정책 이름을 표시한다. 서버 응답 전에는 아이콘을 임의로 바꾸지 않고 연속 입력을 억제한다. 현재 값이 없는 구세이브는 기존 정책 선택 화면을 사용한다. `CommanderNavalRepairInputTest`는 GUI2 두 해상도에서 실제 클릭과 갱신을 검사하며 해당 픽스처 검증을 운영 멀티플레이로 간주하지 않는다.

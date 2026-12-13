@@ -25,6 +25,9 @@ public final class CommanderPanels {
     private static double scrollGrab=-1;
     private record Scrollbar(int x,int y,int width,int height,int thumb,int maximum) {}
     private static boolean wingList,postureMenu,proximityMenu,cohesionMenu,navalTargetMenu,specificForces,dragArmySelection,airCardSelection,dragNavySelection;
+    private static String navalMenu="",navalMenuLast="";
+    private static long navalMenuChanged;
+    private static final Map<String,int[]> navalMenuAnchors=new HashMap<>();
     static record Hit(int x,int y,int w,int h,String tip,Runnable action,java.util.function.BiConsumer<Integer,Boolean> gesture,String sound,String icon,float pixelShift,float horizontalShift){Hit(int x,int y,int w,int h,String tip,Runnable action,java.util.function.BiConsumer<Integer,Boolean> gesture,String sound,String icon,float pixelShift){this(x,y,w,h,tip,action,gesture,sound,icon,pixelShift,0);}Hit(int x,int y,int w,int h,String tip,Runnable action,java.util.function.BiConsumer<Integer,Boolean> gesture,String sound,String icon){this(x,y,w,h,tip,action,gesture,sound,icon,0);}Hit(int x,int y,int w,int h,String tip,Runnable action,java.util.function.BiConsumer<Integer,Boolean> gesture,String sound){this(x,y,w,h,tip,action,gesture,sound,"");}Hit {if(!preservesSourceTooltip(icon))tip=UiCommandLabels.withoutShortcuts(tip);}Hit(int x,int y,int w,int h,String tip,Runnable action){this(x,y,w,h,tip,action,null,"ui.click");}Hit(int x,int y,int w,int h,String tip,Runnable action,java.util.function.BiConsumer<Integer,Boolean> gesture){this(x,y,w,h,tip,action,gesture,"");}Hit shiftedX(float shift){return new Hit(x,y,w,h,tip,action,gesture,sound,icon,pixelShift,shift);}float visualX(){return x+horizontalShift;}boolean contains(double px,double py){return px>=x+horizontalShift-pixelShift&&px<x+w+horizontalShift-pixelShift&&py>=y+pixelShift&&py<y+h+pixelShift;}}
     static boolean preservesSourceTooltip(String icon){return Set.of("change_template_button","template_summary","army_order_warning","army_portrait","army_trait","army_group_disband","deploy_hq_button","select_all_armylist_short_btn","motorization_level_toggle_btn","army_group_toggle_armies_divisions_btn","railway_gun_toggle_btn","army_select_wings_btn").contains(icon)||icon.startsWith("theater_")||icon.startsWith("ability_")||icon.startsWith("naval_");}
     static List<Hit> hits(){return hits;}
@@ -66,7 +69,7 @@ public final class CommanderPanels {
         pendingArmyDivisions=Set.of();previousArmyCards=Set.of();
         if(created.size()==1)select(created.getFirst().id(),false);
     }
-    static void reset(){dragNavySelection=false;detailHover="";detailedTooltips.clear();pendingArmyDivisions=Set.of();previousArmyCards=Set.of();airCardSelection=false;dragArmySelection=false;templateCard="";armyListGroups.clear();if(current!=null)CommanderUnitHud.clearSelection();fullArmyCards.clear();manualArmyKeys.clear();current=null;divisionDetails=List.of();selected.clear();selectedForces.clear();specificForces=false;selectedWings.clear();hits=List.of();scrollbar=null;scrollGrab=-1;scroll=0;forcePage=0;wingList=false;postureMenu=false;proximityMenu=false;cohesionMenu=false;navalTargetMenu=false;}
+    static void reset(){dragNavySelection=false;detailHover="";detailedTooltips.clear();pendingArmyDivisions=Set.of();previousArmyCards=Set.of();airCardSelection=false;dragArmySelection=false;templateCard="";armyListGroups.clear();if(current!=null)CommanderUnitHud.clearSelection();fullArmyCards.clear();manualArmyKeys.clear();current=null;divisionDetails=List.of();selected.clear();selectedForces.clear();specificForces=false;selectedWings.clear();hits=List.of();scrollbar=null;scrollGrab=-1;scroll=0;forcePage=0;wingList=false;postureMenu=false;proximityMenu=false;cohesionMenu=false;navalTargetMenu=false;navalMenu="";navalMenuLast="";}
     static boolean selected(String id){return selected.contains(id);}
     static Set<String> selectedCards(){return Set.copyOf(selected);}
     static Set<String> selectedWingIds(){return Set.copyOf(selectedWings);}
@@ -182,7 +185,7 @@ public final class CommanderPanels {
     static String hoverKey(double x,double y){for(var hit:hits)if(hit.contains(x,y))return hit.sound().isEmpty()&&hit.gesture()==null?"":"panel/"+hit.x()+"/"+hit.y()+"/"+hit.w()+"/"+hit.h();return "";}
     static boolean shift(){return InputConstants.isKeyDown(InputConstants.KEY_LSHIFT)||InputConstants.isKeyDown(InputConstants.KEY_RSHIFT);}
     static boolean click(double x,double y){return click(x,y,InputConstants.MOUSE_BUTTON_LEFT,false);}
-    static boolean click(double x,double y,int button,boolean twice){for(var hit:hits)if(hit.contains(x,y)){if(hit.gesture()!=null){if(button==InputConstants.MOUSE_BUTTON_LEFT||button==InputConstants.MOUSE_BUTTON_RIGHT)dev.hoi.client.audio.AudioUiSounds.play(hit.sound());hit.gesture().accept(button,twice);}else if(button==InputConstants.MOUSE_BUTTON_LEFT){dev.hoi.client.audio.AudioUiSounds.play(hit.sound());hit.action().run();}CommanderOrders.selectionChanged();return true;}return false;}
+    static boolean click(double x,double y,int button,boolean twice){if(!navalMenu.isEmpty()&&hits.stream().filter(hit->hit.contains(x,y)).findFirst().map(hit->!hit.icon().startsWith("naval_menu_")&&!hit.icon().equals("naval_tool_"+navalMenu)).orElse(true))closeNavalMenu();for(var hit:hits)if(hit.contains(x,y)){if(hit.gesture()!=null){if(button==InputConstants.MOUSE_BUTTON_LEFT||button==InputConstants.MOUSE_BUTTON_RIGHT)dev.hoi.client.audio.AudioUiSounds.play(hit.sound());hit.gesture().accept(button,twice);}else if(button==InputConstants.MOUSE_BUTTON_LEFT){dev.hoi.client.audio.AudioUiSounds.play(hit.sound());hit.action().run();}CommanderOrders.selectionChanged();return true;}return false;}
     static boolean control(){return InputConstants.isKeyDown(InputConstants.KEY_LCONTROL)||InputConstants.isKeyDown(InputConstants.KEY_RCONTROL);}
     static boolean alt(){return InputConstants.isKeyDown(InputConstants.KEY_LALT)||InputConstants.isKeyDown(InputConstants.KEY_RALT);}
     public static boolean armyInput(){return current!=null&&current.branch()==Mode.ARMY&&attachmentWings().isEmpty();}
@@ -221,7 +224,7 @@ public final class CommanderPanels {
     private static void navalOrganization(String action,boolean half){var ids=navalSelection();if(ids.isEmpty())return;var values=new ArrayList<String>();ids.forEach(id->values.add("force/"+id));if(half)values.add("half");CommanderHud.open(new Open(Mode.NAVAL_ORGANIZE,action,values));}
     private static final String[] NAVAL_TOOLS={"DELETE","CREATE","SPLIT","SELECT_HALF","RESERVE","MERGE","AUTO_ORGANIZE","UNDERWAY","UPGRADE","REPAIR_NOW","STANCE","REINFORCE","SPLIT_REPAIR","REPAIR_PRIORITY","AGGRESSIVENESS"};
     private static final String[] NAVAL_TOOL_ICONS={"nv_btn_delete","nv_btn_create_new_from_selected","nv_btn_split_in_half","nv_btn_select_half","nv_btn_set_as_reserve","nv_btn_merge","nv_btn_taskforce_o_matic","nv_btn_underway_replenishment","nv_btn_upgrade","nv_btn_repair_now_small","defensive_stance_strip","nv_btn_reinforce","nv_btn_toggle_split_for_repair","nv_btn_repair_priority","nv_btn_aggressiveness_small"};
-    private static void navalTool(String tool,boolean previous){
+    private static void navalTool(String tool){
         if(!CommanderAvailability.allow("NAVAL_TB/"+tool))return;
         var forces=navalTargetCandidates();if(forces.isEmpty())return;
         switch(tool){
@@ -230,9 +233,10 @@ public final class CommanderPanels {
             case "DELETE","SPLIT","RESERVE","MERGE" -> navalOrganization(tool,false);
             case "SELECT_HALF" -> {specificForces=true;selectedForces.clear();forces.stream().limit((forces.size()+1)/2).forEach(f->selectedForces.add(f.id()));CommanderUnitHud.clearSelection();CommanderOrders.selectionChanged();}
             case "REPAIR_NOW","REPAIR_CANCEL" -> CommanderOrders.send("NAVAL_SETTING/"+tool+"_BATCH",forces.stream().map(Member::id).toList(),List.of());
-            case "REINFORCE","SPLIT_REPAIR","REPAIR_PRIORITY","AGGRESSIVENESS","STANCE" -> {
-                String action=switch(tool){case "REINFORCE"->"REINFORCE";case "SPLIT_REPAIR"->"AUTO_SPLIT";case "REPAIR_PRIORITY"->previous?"REPAIR_PREVIOUS":"REPAIR_NEXT";case "STANCE"->previous?"STANCE_PREVIOUS":"STANCE_NEXT";default->previous?"ENGAGEMENT_PREVIOUS":"ENGAGEMENT_NEXT";};
-                var values=navalBatch(tool.equals("STANCE")?forces.stream().sorted(Comparator.comparing(Member::id)).toList():forces,action);if(values.isEmpty())return;
+            case "REPAIR_PRIORITY","AGGRESSIVENESS","STANCE" -> {navalMenuLast=navalMenu;navalMenu=navalMenu.equals(tool)?"":tool;navalMenuChanged=System.nanoTime();}
+            case "REINFORCE","SPLIT_REPAIR" -> {
+                String action=tool.equals("REINFORCE")?"REINFORCE":"AUTO_SPLIT";
+                var values=navalBatch(forces,action);if(values.isEmpty())return;
                 CommanderOrders.send("NAVAL_SETTING/BATCH/"+action,values,List.of());
             }
         }
@@ -240,30 +244,63 @@ public final class CommanderPanels {
     static List<String> navalBatch(List<Member> forces,String action){
         if(forces.isEmpty()||forces.size()>160)return List.of();var values=new ArrayList<String>();
         for(int i=0;i<forces.size();i++){var force=forces.get(i);var state=force.data()==null?null:force.data().navy();if(state==null)return List.of();String expected;
-            if(action.startsWith("REPAIR_")){if(state.repairPolicy()==null)return List.of();expected="policy/"+state.repairPolicy();}
-            else if(action.startsWith("ENGAGEMENT_"))expected="engagement/"+state.engagement();
-            else if(action.startsWith("STANCE_"))expected="stance/"+(state.carrierStance()==null?"none":state.carrierStance());
+            if(action.startsWith("REPAIR")){if(state.repairPolicy()==null)return List.of();expected="policy/"+state.repairPolicy();}
+            else if(action.startsWith("ENGAGEMENT"))expected="engagement/"+state.engagement();
+            else if(action.startsWith("STANCE"))expected="stance/"+(state.carrierStance()==null?"none":state.carrierStance());
             else {Boolean enabled=action.equals("REINFORCE")?state.reinforce():state.autoSplit();expected="state/"+(enabled==null?"unset":enabled);}
             values.add(force.id());values.add(i+"/"+expected);
         }return List.copyOf(values);
     }
-    static Integer navalStance(List<Member> forces){
-        var counts=new LinkedHashMap<Integer,Integer>();
-        for(var force:forces){var state=force.data()==null?null:force.data().navy();if(state!=null&&state.carrierStance()!=null)counts.merge(state.carrierStance(),1,Integer::sum);}
-        Integer result=null;int maximum=0;
-        for(var entry:counts.entrySet())if(entry.getValue()>maximum){result=entry.getKey();maximum=entry.getValue();}
+    static Integer navalStance(List<Member> forces){return mostCommon(navalValues(forces,"STANCE"));}
+    static List<Integer> navalValues(List<Member> forces,String tool){
+        var values=new ArrayList<Integer>();
+        for(var force:forces){var state=force.data()==null?null:force.data().navy();if(state==null)continue;Integer value=switch(tool){case "STANCE"->state.carrierStance();case "REPAIR_PRIORITY"->state.repairPolicy();default->{int index=NAVAL_ENGAGEMENTS.indexOf(state.engagement());yield index<0?null:index;}};if(value!=null)values.add(value);}
+        return values;
+    }
+    static Integer mostCommon(List<Integer> values){
+        var counts=new TreeMap<Integer,Integer>();values.forEach(value->counts.merge(value,1,Integer::sum));
+        Integer result=null;int maximum=0;for(var entry:counts.entrySet())if(entry.getValue()>=maximum){result=entry.getKey();maximum=entry.getValue();}
         return result;
     }
+    private static final List<String> NAVAL_ENGAGEMENTS=List.of("NEVER","LOW","MEDIUM","HIGH","ALWAYS");
+    private static final Map<String,Integer> NAVAL_MENU_ITEMS=Map.of("STANCE",5,"REPAIR_PRIORITY",4,"AGGRESSIVENESS",5);
     private static void navalTools(GuiGraphicsExtractor g,UiUnits u,List<Hit> out,int x,int y,int w){
-        background(g,"task_force_actions_bg",x,y,w,u.size(21));var forces=navalTargetCandidates();var state=forces.isEmpty()||forces.getFirst().data()==null?null:forces.getFirst().data().navy();
-        Integer stance=navalStance(forces.stream().sorted(Comparator.comparing(Member::id)).toList());
-        for(int n=0;n<NAVAL_TOOLS.length;n++){String tool=NAVAL_TOOLS[n].equals("STANCE")&&stance==null?"REPAIR_CANCEL":NAVAL_TOOLS[n],action="NAVAL_TB/"+tool,icon=tool.equals("REPAIR_CANCEL")?"nv_btn_repair_now_small":NAVAL_TOOL_ICONS[n];if(Set.of("CREATE","SELECT_HALF","UNDERWAY","UPGRADE").contains(tool))continue;int bx=x+u.size(n==0?3:32+(n-1)*15),by=y+u.size(3),size=u.size(15.5);int frame=tool.equals("STANCE")?stance:state==null?0:tool.equals("REPAIR_PRIORITY")&&state.repairPolicy()!=null?state.repairPolicy():tool.equals("AGGRESSIVENESS")?Math.max(0,List.of("NEVER","LOW","MEDIUM","HIGH","ALWAYS").indexOf(state.engagement())):0;
-            boolean disabled=!CommanderAvailability.reason(action).isEmpty();String path=source(icon).replace("frame_0","frame_"+frame);int trimLeft=tool.equals("REPAIR_CANCEL")?32:0,trimRight=tool.equals("REPAIR_NOW")?32:0;
-            if(n>=7)UiAssets.draw(g,source("nv_btn_base_partial_toggle"),bx,by,size,size);
+        background(g,"task_force_actions_bg",x,y,w,u.size(21));var forces=navalTargetCandidates();Integer stance=navalStance(forces);
+        for(int n=0;n<NAVAL_TOOLS.length;n++){String tool=NAVAL_TOOLS[n].equals("STANCE")&&stance==null?"REPAIR_CANCEL":NAVAL_TOOLS[n],action="NAVAL_TB/"+tool,icon=tool.equals("REPAIR_CANCEL")?"nv_btn_repair_now_small":NAVAL_TOOL_ICONS[n];if(Set.of("CREATE","SELECT_HALF","UNDERWAY","UPGRADE").contains(tool))continue;int bx=x+u.size(n==0?3:32+(n-1)*15),by=y+u.size(3),size=u.size(15.5);
+            var values=NAVAL_MENU_ITEMS.containsKey(tool)?navalValues(forces,tool):List.<Integer>of();Integer shown=mostCommon(values);
+            boolean disabled=!CommanderAvailability.reason(action).isEmpty();String path=source(icon).replace("frame_0","frame_"+(shown==null?0:shown));int trimLeft=tool.equals("REPAIR_CANCEL")?32:0,trimRight=tool.equals("REPAIR_NOW")?32:0;
+            if(n>=7)UiAssets.draw(g,source("nv_btn_base_partial_toggle").replace("frame_0",new HashSet<>(values).size()>1?"frame_1":"frame_0"),bx,by,size,size);
             if(disabled)UiAssets.drawGrayscale(g,path,bx,by,size,size,trimLeft,trimRight);else UiAssets.draw(g,path,bx,by,size,size,trimLeft,trimRight);
-            out.add(new Hit(bx,by,size,size,CommanderAvailability.tooltip(action,""),()->navalTool(tool,false),(button,twice)->{if(button==InputConstants.MOUSE_BUTTON_LEFT||button==InputConstants.MOUSE_BUTTON_RIGHT&&Set.of("REPAIR_PRIORITY","AGGRESSIVENESS","STANCE").contains(tool))navalTool(tool,button==InputConstants.MOUSE_BUTTON_RIGHT);},tool.equals("DELETE")?"ui.disband":"ui.click","naval_tool_"+tool));
+            if(NAVAL_MENU_ITEMS.containsKey(tool))navalMenuAnchors.put(tool,new int[]{bx,by});
+            out.add(new Hit(bx,by,size,size,CommanderAvailability.tooltip(action,""),()->navalTool(tool),null,tool.equals("DELETE")?"ui.disband":"ui.click","naval_tool_"+tool));
         }
     }
+    private static void navalMenu(GuiGraphicsExtractor g,UiUnits u,List<Hit> out){
+        double elapsed=(System.nanoTime()-navalMenuChanged)/150e6;String tool=navalMenu.isEmpty()&&elapsed<1?navalMenuLast:navalMenu;if(tool.isEmpty())return;
+        var anchor=navalMenuAnchors.get(tool);if(anchor==null){navalMenu="";return;}
+        boolean open=!navalMenu.isEmpty();double t=Math.min(1,elapsed),shown=open?1-(1-t)*(1-t):1-t*t;
+        int left=anchor[0]+u.size(5),top=anchor[1]+(int)Math.round(u.size(12.5)*shown),width=u.size(tool.equals("STANCE")?120:136),height=u.size(tool.equals("REPAIR_PRIORITY")?75:86),item=u.size(tool.equals("STANCE")?100:120),row=u.size(15);
+        UiAssets.tiledNineSlice(g,source("tiled_window_1b_border"),left,top,width,height,64,u.scale()*.5,192);
+        String icon=switch(tool){case "STANCE"->"defensive_stance_strip";case "REPAIR_PRIORITY"->"nv_btn_repair_priority";default->"nv_btn_aggressiveness_small";};
+        var items=new ArrayList<Hit>();
+        for(int n=0;n<NAVAL_MENU_ITEMS.get(tool);n++){int value=n,ix=left+u.size(6),iy=top+u.size(7.5+n*15),textX=ix+u.size(tool.equals("AGGRESSIVENESS")?17.5:15);
+            String name=switch(tool){case "STANCE"->"CARRIER_DEFENSIVE_STANCE_SELECTION_"+n;case "REPAIR_PRIORITY"->"NAVY_DOCKYARD_REPAIR_POLICY_"+n;default->"SHIP_ENGAGEMENT_BUTTON_AGGRESSIVENESS_"+(n+1);};
+            UiAssets.nineSlice(g,source("mini_tooltip"),ix,iy,item,row,12,u.scale()*.5);
+            UiAssets.draw(g,source(icon).replace("frame_0","frame_"+n),ix+u.size(tool.equals("STANCE")?1:tool.equals("AGGRESSIVENESS")?2.5:0),iy,u.size(15.5),u.size(15.5));
+            leftLabel(g,UiCommandLabels.text(name,""),textX,iy,tool.equals("REPAIR_PRIORITY")?ix+item-textX:u.size(tool.equals("STANCE")?80:100),row,UiMenuStyle.TEXT);
+            if(open)items.add(new Hit(ix,iy,item,row,CommanderAvailability.tooltip("NAVAL_TB/"+tool+"/"+n,""),()->navalChoice(tool,value),null,"","naval_menu_"+tool+"_"+n));
+        }
+        if(!open)return;items.add(new Hit(left,top,width,height,"",()->{},null,"","naval_menu_window"));out.addAll(0,items);
+    }
+    private static void navalChoice(String tool,int value){
+        if(!CommanderAvailability.allow("NAVAL_TB/"+tool+"/"+value))return;
+        String action=switch(tool){case "STANCE"->"STANCE/"+value;case "REPAIR_PRIORITY"->"REPAIR/"+value;default->"ENGAGEMENT/"+NAVAL_ENGAGEMENTS.get(value);};
+        var values=navalBatch(navalTargetCandidates(),action);if(values.isEmpty())return;
+        closeNavalMenu();CommanderOrders.send("NAVAL_SETTING/BATCH/"+action,values,List.of());
+    }
+    static boolean closeNavalMenu(){if(navalMenu.isEmpty())return false;navalMenuLast=navalMenu;navalMenu="";navalMenuChanged=System.nanoTime();return true;}
+    static String navalMenu(){return navalMenu;}
+    static boolean navalMenuMoving(){return System.nanoTime()-navalMenuChanged<150_000_000L;}
     private static List<String> selectedDivisions(){return CommanderUnitHud.selectedKeys().stream().filter(id->id.startsWith("unit/")).sorted().toList();}
     private static void landSettings(String action){if(!CommanderAvailability.allow("ARMY/"+action))return;var ids=selectedDivisions();if(!ids.isEmpty())CommanderHud.open(new Open(Mode.ARMY_TOOLBAR,action,ids));}
     private static void haltSelected(){if(!CommanderAvailability.allow("ARMY/HALT_UNITS"))return;var ids=selectedDivisions();if(!ids.isEmpty())CommanderHud.open(new Open(Mode.ARMY_TOOLBAR,"HALT_UNITS",ids));}
@@ -315,10 +352,10 @@ public final class CommanderPanels {
     }
     static String missionIcon(boolean navy,String mission){if(navy)return source("nv_all_missions").replace("frame_0","frame_"+navalMissionFrame(mission));for(var air:AIR)if(air[0].equals(mission))return "commander/commands/strategicair_mission_types/frame_"+air[1];return "";}
     static boolean closeSelection(){if(templateCard.isEmpty()&&selected.isEmpty()&&selectedWings.isEmpty()&&!wingList&&CommanderUnitHud.selectedKeys().isEmpty())return false;close();return true;}
-    private static void close(){airCardSelection=false;templateCard="";selected.clear();selectedForces.clear();specificForces=false;selectedWings.clear();CommanderUnitHud.clearSelection();wingList=false;postureMenu=false;proximityMenu=false;cohesionMenu=false;navalTargetMenu=false;scroll=0;hits=List.of();CommanderOrders.selectionChanged();}
+    private static void close(){airCardSelection=false;templateCard="";selected.clear();selectedForces.clear();specificForces=false;selectedWings.clear();CommanderUnitHud.clearSelection();wingList=false;postureMenu=false;proximityMenu=false;cohesionMenu=false;navalTargetMenu=false;navalMenu="";navalMenuLast="";scroll=0;hits=List.of();CommanderOrders.selectionChanged();}
     static int actionbarTop(UiUnits units,boolean navy){return CommanderLayout.commandTop(units,navy);}
     static void draw(GuiGraphicsExtractor g,int sidebar,int mouseX,int mouseY,int portraitsTop) {
-        detailedTooltips.clear();
+        detailedTooltips.clear();navalMenuAnchors.clear();
         hits=List.of();scrollbar=null;if(current==null)return;CommanderShipRows.track(expandedForce());var u=CommanderLayout.units(g.guiWidth(),g.guiHeight());var out=new ArrayList<Hit>();
         var chosen=current.cards().stream().filter(c->templateCard.isEmpty()?selected.contains(c.id()):c.id().equals(templateCard)).toList();
         int bottom=CommanderLayout.popupBottom(u,current.branch()==Mode.NAVY_HQ);
@@ -337,6 +374,7 @@ public final class CommanderPanels {
             } else if(!chosen.isEmpty())command(g,u,out,chosen,panelBottom);
         }
         CommanderTheaters.draw(g,u,current,out,portraitsTop);
+        navalMenu(g,u,out);
         hits=List.copyOf(out);
     }
     private static void command(GuiGraphicsExtractor g,UiUnits u,List<Hit> out,List<Card> chosen,int bottom) {

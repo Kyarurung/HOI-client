@@ -20,7 +20,7 @@ public final class CommanderOrderPayloads {
     public record Command(String token,long revision,String action,List<String> selection,List<CommanderHudPayloads.Ray> rays,String text) implements CustomPacketPayload {
         public static final int TEXT_LIMIT=64;
         public Command(String token,long revision,String action,List<String> selection,List<CommanderHudPayloads.Ray> rays){this(token,revision,action,selection,rays,"");}
-        public Command {UUID.fromString(token);text=text==null?"":text;if(revision<0||!action.matches("[A-Z_/]{1,80}")||text.length()>TEXT_LIMIT||text.chars().anyMatch(Character::isISOControl))throw new IllegalArgumentException("Invalid direct command");selection=keys(selection);rays=List.copyOf(rays);if(rays.size()>64)throw new IllegalArgumentException("Too many command rays");}
+        public Command {UUID.fromString(token);text=text==null?"":text;if(revision<0||!action.matches("[A-Z0-9_/]{1,80}")||text.length()>TEXT_LIMIT||text.chars().anyMatch(Character::isISOControl))throw new IllegalArgumentException("Invalid direct command");selection=keys(selection);rays=List.copyOf(rays);if(rays.size()>64)throw new IllegalArgumentException("Too many command rays");}
         public static final Type<Command> TYPE=new Type<>(Identifier.parse("hoi:commander_command_v2"));
         public static final StreamCodec<RegistryFriendlyByteBuf,Command> CODEC=StreamCodec.of((b,p)->{b.writeUtf(p.token,36);b.writeVarLong(p.revision);b.writeUtf(p.action,80);writeKeys(b,p.selection);b.writeVarInt(p.rays.size());for(var r:p.rays){b.writeDouble(r.x());b.writeDouble(r.y());b.writeDouble(r.z());}b.writeUtf(p.text,TEXT_LIMIT);},b->{String token=b.readUtf(36);long revision=b.readVarLong();String action=b.readUtf(80);var keys=readKeys(b);int n=b.readVarInt();if(n<0||n>64)throw new IllegalArgumentException("Invalid command rays");var rays=new ArrayList<CommanderHudPayloads.Ray>();for(int i=0;i<n;i++)rays.add(new CommanderHudPayloads.Ray(b.readDouble(),b.readDouble(),b.readDouble()));return new Command(token,revision,action,keys,rays,b.readUtf(TEXT_LIMIT));});
         @Override public Type<Command> type(){return TYPE;}
@@ -55,7 +55,7 @@ public final class CommanderOrderPayloads {
         public Decision {details=details==null?"":details;if(details.length()>3000)throw new IllegalArgumentException("Command detail too long");Objects.requireNonNull(reason);if(reason.length()>400||enabled&&!reason.isEmpty()||!enabled&&target)throw new IllegalArgumentException("Invalid command availability");}
     }
     public record Assessment(String token,long revision,long sequence,long request,Map<String,Decision> actions) {
-        public Assessment {UUID.fromString(token);actions=Map.copyOf(actions);if(revision<0||sequence<0||request<0||actions.size()>64||actions.keySet().stream().anyMatch(a->!a.matches("[A-Z_/]{1,80}")))throw new IllegalArgumentException("Invalid command assessment");}
+        public Assessment {UUID.fromString(token);actions=Map.copyOf(actions);if(revision<0||sequence<0||request<0||actions.size()>64||actions.keySet().stream().anyMatch(a->!a.matches("[A-Z0-9_/]{1,80}")))throw new IllegalArgumentException("Invalid command assessment");}
     }
     public record Availability(String json) implements CustomPacketPayload {
         private static final com.google.gson.Gson JSON=new com.google.gson.Gson();
