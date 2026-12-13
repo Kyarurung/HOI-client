@@ -11,7 +11,7 @@ class CountryAmountTest {
         assertEquals(Long.MAX_VALUE,new CountryPayloads.Action(token,session,2,"access",Long.MAX_VALUE).amount());
         assertEquals(0,new CountryPayloads.Action(token,session,2,"access").amount());
         assertThrows(IllegalArgumentException.class,()->new CountryPayloads.Action(token,session,2,"access",-1));
-        assertThrows(IllegalArgumentException.class,()->new CountryPayloads.Action(token,session,2,"x".repeat(65),1));
+        assertThrows(IllegalArgumentException.class,()->new CountryPayloads.Action(token,session,2,"x".repeat(2401),1));
     }
     @Test void actionViewHasNoAmountInputAndIgnoresTheRemovedField() {
         var gson=new Gson();
@@ -27,6 +27,16 @@ class CountryAmountTest {
             assertEquals(request,CountryPayloads.Action.CODEC.decode(buffer));
             assertEquals(0,buffer.readableBytes());
             assertEquals("hoi:country_action_v2",request.type().id().toString());
+        } finally {buffer.release();}
+    }
+    @Test void stateControlSelectionOfEveryPageEntryFitsOneRequest() {
+        var states=java.util.stream.Stream.generate(()->UUID.randomUUID().toString()).limit(64).toList();
+        var request=new CountryPayloads.Action(UUID.randomUUID().toString(),UUID.randomUUID().toString(),4,"transfer:"+String.join(",",states));
+        var buffer=new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(),net.minecraft.core.RegistryAccess.EMPTY);
+        try {
+            CountryPayloads.Action.CODEC.encode(buffer,request);
+            assertEquals(request,CountryPayloads.Action.CODEC.decode(buffer));
+            assertEquals(0,buffer.readableBytes());
         } finally {buffer.release();}
     }
 }

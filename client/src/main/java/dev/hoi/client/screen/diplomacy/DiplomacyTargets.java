@@ -7,6 +7,7 @@ import dev.hoi.client.input.InputSidebarMovement;
 import dev.hoi.client.screen.dialog.DialogCoordinator;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiDiplomacyAssets;
+import dev.hoi.client.ui.UiScrollBar;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.hud.HudMenuBar;
 import dev.hoi.client.ui.tooltip.Tooltips;
@@ -14,6 +15,7 @@ import dev.hoi.protocol.country.CountryView;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
@@ -33,9 +35,10 @@ public final class DiplomacyTargets extends Screen implements InputSidebarMoveme
     private final boolean war;
     private final UiDiplomacyAssets assets = new UiDiplomacyAssets();
     private Map<String, String> labels = Map.of();
-    private String selected = "";
+    private final List<String> chosen = new ArrayList<>();
     private int left, top, scroll;
     private double scale;
+    private boolean dragging;
     DiplomacyTargets(DiplomacyCountryScreen parent, CountryView.Action action, List<CountryView.Action> targets) {
         super(Component.literal(action.name()));
         this.parent = parent;
@@ -51,7 +54,9 @@ public final class DiplomacyTargets extends Screen implements InputSidebarMoveme
             return source == null ? Map.of() : Map.copyOf(source);
         } catch (IOException | RuntimeException invalid) { return Map.of(); }
     }
-    String selected() { return selected; }
+    String selected() {
+        return chosen.isEmpty() ? "" : action.id() + ":" + String.join(",", chosen.stream().map(id -> id.substring(action.id().length() + 1)).toList());
+    }
     private int windowHeight() { return war ? 360 : 532; }
     private int listX() { return war ? 41 : 35; }
     private int listTop() { return war ? 140 : 168; }
@@ -59,20 +64,28 @@ public final class DiplomacyTargets extends Screen implements InputSidebarMoveme
     private int pitch() { return war ? 29 : 35; }
     private int rowWidth() { return war ? 428 : 202; }
     private int maximumScroll() { return Math.max(0, targets.size() * pitch() - (listBottom() - listTop())); }
+    private int boxTop() { return war ? 130 : 155; }
+    private UiScrollBar bar() {
+        return new UiScrollBar(x(war ? 468 : 244), y(boxTop()), y(war ? 250 : 465), s(listBottom() - listTop()), s(listBottom() - listTop()) + s(maximumScroll()));
+    }
     private int s(int value) { return (int)Math.round(value * scale); }
     private int x(int value) { return left + s(value); }
     private int y(int value) { return top + s(value); }
     private String label(String key) { return labels.getOrDefault(key, key); }
-    private boolean canSend() { return targets.stream().anyMatch(target -> target.id().equals(selected) && target.enabled()); }
+    private boolean canSend() { return !chosen.isEmpty() && chosen.stream().allMatch(id -> targets.stream().anyMatch(target -> target.id().equals(id) && target.enabled())); }
     void select(String id) {
-        if (targets.stream().anyMatch(target -> target.id().equals(id) && target.enabled())) selected = id;
+        if (targets.stream().anyMatch(target -> target.id().equals(id) && target.enabled())) {
+            int index = chosen.indexOf(id);
+            if (war) { chosen.clear(); chosen.add(id); }
+            else if (index < 0) chosen.add(id);
+            else { chosen.set(index, chosen.getLast()); chosen.removeLast(); }
+        }
         rebuildWidgets();
     }
     void send() {
         if (!canSend()) return;
-        var target = targets.stream().filter(entry -> entry.id().equals(selected)).findFirst().orElseThrow();
         DialogCoordinator.setContent(parent);
-        parent.sendTarget(target);
+        parent.sendTarget(action, selected());
     }
     @Override public void onClose() { DialogCoordinator.setContent(parent); }
     @Override protected void init() {
@@ -103,8 +116,24 @@ public final class DiplomacyTargets extends Screen implements InputSidebarMoveme
     }
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean twice) {
         if (event.button() != MOUSE_BUTTON_LEFT) return true;
+        if (bar().contains(event.x(), event.y())) {
+            if (bar().arrow(event.y())) scroll = Math.clamp(scroll + (event.y() < y(boxTop()) + 8 ? -pitch() : pitch()), 0, maximumScroll());
+            else { dragging = true; scroll = Math.clamp((int)Math.round(bar().offset(event.y()) / scale), 0, maximumScroll()); }
+            rebuildWidgets();
+            return true;
+        }
         super.mouseClicked(event, twice);
         return true;
+    }
+    @Override public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (!dragging || event.button() != MOUSE_BUTTON_LEFT) return super.mouseDragged(event, dx, dy);
+        scroll = Math.clamp((int)Math.round(bar().offset(event.y()) / scale), 0, maximumScroll());
+        rebuildWidgets();
+        return true;
+    }
+    @Override public boolean mouseReleased(MouseButtonEvent event) {
+        dragging = false;
+        return super.mouseReleased(event);
     }
     @Override public boolean mouseScrolled(double mx, double my, double horizontal, double vertical) {
         if (mx >= x(listX()) && mx < x(listX() + rowWidth()) && my >= y(listTop()) && my < y(listBottom())) {
@@ -152,11 +181,12 @@ public final class DiplomacyTargets extends Screen implements InputSidebarMoveme
             int rowY = listTop() + index * pitch() - scroll;
             if (rowY + 29 <= listTop() || rowY >= listBottom()) continue;
             boolean hovered = target.enabled() && mx >= x(listX()) && mx < x(listX() + rowWidth()) && my >= y(Math.max(listTop(), rowY)) && my < y(Math.min(listBottom(), rowY + 29));
-            int frame = war ? (target.id().equals(selected) || hovered ? 1 : 0) : target.id().equals(selected) ? 2 : hovered ? 1 : 0;
+            int frame = war ? (chosen.contains(target.id()) || hovered ? 1 : 0) : chosen.contains(target.id()) ? 2 : hovered ? 1 : 0;
             UiAssets.draw(g, "diplomacy/dialog/" + (war ? "war_entry" : "state_entry") + "/frame_" + frame, x(listX()), y(rowY), s(rowWidth()), s(29));
             UiText.centeredSingleLine(g, font, Tooltips.officerText(target.name()), war ? x(listX() + 15) : x(listX()), y(rowY + (war ? 3 : 5)), s(war ? 400 : 200), s(20), 0xFFFFFFFF);
         }
         g.disableScissor();
+        if (maximumScroll() > 0) bar().draw(g, s(scroll));
         for (var child : children()) if (child instanceof net.minecraft.client.gui.components.Renderable widget) widget.extractRenderState(g, mx, my, delta);
         for (var child : children()) if (child instanceof TargetButton row && row.texture.isEmpty() && Tooltips.contains(row, mx, my))
             targets.stream().filter(target -> target.name().equals(row.getMessage().getString()) && !target.detail().isEmpty()).findFirst().ifPresent(target -> Tooltips.drawExact(g, font, target.detail(), mx, my));

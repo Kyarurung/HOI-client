@@ -46,7 +46,7 @@ public final class DialogStack extends Screen {
         var old = find(view.token());
         if (old != null) { old.update(view); return; }
         if (windows.size() >= 64) return;
-        var window = DialogLeaseNotification.matches(view) ? new DialogLeaseNotification(view, send) : DoctrineNotification.matches(view) ? new DoctrineNotification(view,send) : view.completion() ? new DialogCompletion(view,send) : view.leaderEvent() ? new DialogLeaderEvent(view,send) : new DialogScreen(view,send);
+        var window = DialogLeaseNotification.matches(view) ? new DialogLeaseNotification(view, send) : DialogProposal.matches(view) ? new DialogProposal(view, send) : DoctrineNotification.matches(view) ? new DoctrineNotification(view,send) : view.completion() ? new DialogCompletion(view,send) : view.leaderEvent() ? new DialogLeaderEvent(view,send) : new DialogScreen(view,send);
         window.stacked = true;
         window.minimize = () -> minimize(view.token());
         windows.add(window);

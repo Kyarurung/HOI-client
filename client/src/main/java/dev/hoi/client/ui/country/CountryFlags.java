@@ -11,7 +11,7 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 
 public final class CountryFlags {
-    private static final Set<String> STYLES = Set.of("small2", "small", "smallest");
+    private static final Set<String> STYLES = Set.of("medium", "small2", "small", "smallest");
     private static final Map<String, Identifier> MASKED = new HashMap<>();
     private static int generation;
     private CountryFlags() {}

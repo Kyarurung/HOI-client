@@ -40,6 +40,7 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
     private String openingAction = "";
     private Map<String, String> labels;
     private int pane, top, scroll, actionScroll, total, ticks, hudScroll;
+    private boolean draggingActions;
     private MenuView.Entry detail;
     private int detailScroll, confirmationScroll, leaderTooltipScroll, spiritTooltipScroll;
     private MenuView.Entry hoveredSpirit;
@@ -155,7 +156,7 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
         if (actionsVisible()) {
             float s = pane / 550f, pitch = 29 * s, rowsTop = actionsTop() + 32 * s;
             var rows = view.actions().entries().stream().filter(action -> listed(action.id())).toList();
-            actionScroll = Math.clamp(actionScroll, 0, Math.max(0, (int)Math.ceil(rows.size() * pitch - (height - 33 - rowsTop))));
+            actionScroll = Math.clamp(actionScroll, 0, actionBar().maximum());
             for (int index = 0; index < rows.size(); index++) {
                 var action = rows.get(index);
                 float actionY = rowsTop + index * pitch - actionScroll;
@@ -181,20 +182,28 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
     }
     private boolean actionsVisible() { return view != null && !ledger && !choosing && view.actions() != null && !view.actions().entries().isEmpty(); }
     private float actionsLeft() { return 266 * pane / 550f; }
+    private dev.hoi.client.ui.UiScrollBar actionBar() {
+        float s = pane / 550f, rowsTop = actionsTop() + 32 * s;
+        long rows = view.actions().entries().stream().filter(action -> listed(action.id())).count();
+        return new dev.hoi.client.ui.UiScrollBar(Math.round(508 * s), actionsTop(), height - 31, (int)(height - 33 - rowsTop), (int)Math.ceil(rows * 29 * s));
+    }
     private int actionsTop() { return bodyTop() - 4; }
     private void openTargets(CountryView.Action action) {
         String prefix = action.id() + ":";
         DialogCoordinator.setContent(new DiplomacyTargets(this, action, view.actions().entries().stream().filter(entry -> entry.id().startsWith(prefix)).toList()));
     }
-    void sendTarget(CountryView.Action target) {
-        confirmation = target;
-        sendAction();
+    void sendTarget(CountryView.Action action, String id) {
+        confirmation = action;
+        sendAction(id);
     }
     private void sendAction() {
+        if (confirmation != null) sendAction(confirmation.id());
+    }
+    private void sendAction(String id) {
         if (pending || confirmation == null || view == null || view.actions() == null || !actionAvailable.getAsBoolean()) return;
         var action = view.actions();
         pending = true; ticks = 1;
-        actionTransport.accept(new CountryPayloads.Action(token, action.session(), action.revision(), confirmation.id(), 0));
+        actionTransport.accept(new CountryPayloads.Action(token, action.session(), action.revision(), id, 0));
         rebuildWidgets();
     }
     private List<MenuView.Entry> entries() {
@@ -302,6 +311,7 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
                 if (labels == null) labels = DiplomacyTargets.labels(minecraft);
                 UiAssets.drawExact(g, "diplomacy/header_short", actionsLeft() + 8 * s, actionsTop() + 6 * s, 233 * s, 112 * s);
                 dev.hoi.client.ui.UiText.scrollingCell(g, font, Component.literal(labels.getOrDefault("DIPLOMACY_ACTIONS_HEADER", "DIPLOMACY_ACTIONS_HEADER")), Math.round(actionsLeft() + 12 * s), Math.round(actionsTop() + 6 * s), Math.round(240 * s), Math.round(19 * s), 0xFFFFFFFF, false);
+                if (actionsVisible()) actionBar().draw(g, actionScroll);
             }
             if (intelLedger != null) intelLedger.draw(g, font);
             g.enableScissor(6, bodyTop(), pane - 6, height - 33);
@@ -403,6 +413,13 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
             }
             if (intelLedger.click(event.x(), event.y())) return true;
         }
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && actionsVisible() && detail == null && confirmation == null && actionBar().contains(event.x(), event.y())) {
+            var bar = actionBar();
+            if (bar.arrow(event.y())) actionScroll = bar.step(event.y(), actionScroll, Math.max(14, DiplomacyHeader.scaled(29, pane)));
+            else { draggingActions = true; actionScroll = bar.offset(event.y()); }
+            rebuildWidgets();
+            return true;
+        }
         if (choosing && view != null && event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             if (super.mouseClicked(event, twice)) return true;
             String tag = list.click(view, event.x(), event.y());
@@ -422,9 +439,11 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
         return super.mouseClicked(event,twice);
     }
     @Override public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dx, double dy) {
+        if (draggingActions && event.button() == InputConstants.MOUSE_BUTTON_LEFT && actionsVisible()) { actionScroll = actionBar().offset(event.y()); rebuildWidgets(); return true; }
         return event.button() == InputConstants.MOUSE_BUTTON_LEFT && (intelLedger != null && intelLedger.drag(event.x(), event.y()) || choosing && view != null && list.drag(view, event.y())) || super.mouseDragged(event, dx, dy);
     }
     @Override public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
+        if (draggingActions) { draggingActions = false; return true; }
         return list.release() || intelLedger != null && intelLedger.release() || super.mouseReleased(event);
     }
     @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
@@ -501,20 +520,24 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
             g.pose().translate(ax - getX(), ay - getY());
             int x = getX(), y = getY(), h = Math.round(ah);
             UiAssets.drawExact(g, "diplomacy/" + (active ? "action" : "action_disabled"), x, y, aw, ah);
-            int iconSize = DiplomacyHeader.scaled(20, pane);
-            int costWidth = definition.costs().stream().mapToInt(cost -> font.width(cost.amount()) + iconSize + 2).sum();
             int right = x + Math.round(223 * s);
+            float digitsRight = x + 222 * s;
             if (answered()) {
                 UiAssets.drawExact(g, "commander/commands/accept_decline_icon/frame_" + (definition.human() ? 2 : 0), x + 202 * s, y + 4 * s, 24 * s, 21 * s);
                 right = Math.min(right, x + (int)Math.floor(202 * s) - 1);
+                digitsRight = Math.min(digitsRight, right);
             }
-            int costX = right - costWidth;
-            for (var cost : definition.costs()) {
-                UiAssets.draw(g, cost.icon().equals("command_power") ? "keywords/modifier_command_power_gain" : "politics/choice/political_power/frame_0", costX, y + (h - iconSize) / 2, iconSize, iconSize);
-                dev.hoi.client.ui.UiText.centered(g, font, cost.amount(), costX + iconSize, y, font.width(cost.amount()), h, 0xFF000000 | (cost.lacking() ? dev.hoi.client.ui.tooltip.Tooltips.BAD : dev.hoi.client.ui.tooltip.Tooltips.GOLD));
-                costX += iconSize + font.width(cost.amount()) + 2;
+            float digit = dev.hoi.client.ui.UiText.sourceNumberScale(s), costX = digitsRight + 9 * s;
+            for (var cost : definition.costs().reversed()) {
+                String icon = cost.icon().equals("command_power") ? "keywords/modifier_command_power_gain" : "politics/choice/political_power/frame_0";
+                int[] size = UiAssets.imageSize(icon);
+                float end = costX - 9 * s, start = end - (font.width(cost.amount()) - 1) * digit;
+                dev.hoi.client.ui.UiText.sourceNumber(g, font, cost.amount(), end - (font.width(cost.amount()) / 2f - 1) * digit, y + 6 * s, s,
+                        0xFF000000 | (cost.lacking() ? dev.hoi.client.ui.tooltip.Tooltips.BAD : dev.hoi.client.ui.tooltip.Tooltips.GOLD));
+                costX = start - (9 + size[0]) * s;
+                UiAssets.drawExact(g, icon, costX, y + (2 + (18 - size[1]) / 2f) * s, size[0] * s, size[1] * s);
             }
-            int textLeft = x + Math.round(6 * s), textRight = definition.costs().isEmpty() ? right : right - costWidth - 2;
+            int textLeft = x + Math.round(6 * s), textRight = definition.costs().isEmpty() ? right : (int)Math.floor(costX) - 2;
             dev.hoi.client.ui.UiText.scrollingCell(g, font, getMessage(), textLeft, y, Math.max(1, textRight - textLeft), h, 0xFFFFFFFF, false);
             g.pose().popMatrix();
         }
