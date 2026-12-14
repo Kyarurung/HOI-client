@@ -124,9 +124,9 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
             if (index >= view.slots().size()) break;
             var slot = view.slots().get(index); var technology = view.technology(slot.technology());
             var slotButton = addRenderableWidget(new ResearchSlotButton(slot, technology, view.country(), frame.x(15), frame.y(SLOT_TOP + n * SLOT_PITCH), frame.scale(), () -> {
+                if (technology == null) { openSlot(index); return; }
                 selectedSlot = index; overview = false; scrollX = 0; scrollY = 0; focusedTech = null;
-                if (technology != null) { category = ResearchLayout.category(technology); showDetail(technology.id()); }
-                else rebuildWidgets();
+                category = ResearchLayout.category(technology); showDetail(technology.id());
             }));
             var team = view.designTeams().stream().filter(t -> t.id().equals(slot.designTeam())).findFirst().orElse(null);
             if (team != null) {
@@ -225,6 +225,13 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
                 if (hasTeam) UiAssets.drawContent(g,"mio/ui/gfx_design_team_icon/frame_0",getX()+getWidth()-13,getY()+1,11,getHeight()-2);
             }
         });
+    }
+    private void openSlot(int index) {
+        selectedSlot = index; overview = false; scrollX = 0; scrollY = 0; focusedTech = null; rebuildWidgets();
+    }
+    public void showFreeSlot() {
+        int slot = view.availableSlot(0);
+        if (slot >= 0) { detail = null; openSlot(slot); }
     }
     public void showDetail(String id) {
         var target = view.technology(id);

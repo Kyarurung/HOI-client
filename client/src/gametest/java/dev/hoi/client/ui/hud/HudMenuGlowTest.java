@@ -161,18 +161,18 @@ public final class HudMenuGlowTest {
         for (int y = TAB_Y - 4; y < TAB_Y; y++) for (int x = left - 4; x < left + TAB_WIDTH + 4; x++)
             check(difference(off.getRGB(x, y), peak.getRGB(x, y)) <= 2, "No glow strip above the " + label + " button at " + x + "," + y);
     }
-    private static int composite(int argb, int under) {
+    static int composite(int argb, int under) {
         int alpha = argb >>> 24, out = 0;
         for (int shift = 0; shift < 24; shift += 8)
             out |= ((argb >> shift & 0xFF) * alpha + (under >> shift & 0xFF) * (255 - alpha) + 127) / 255 << shift;
         return out;
     }
-    private static int difference(int a, int b) {
+    static int difference(int a, int b) {
         int most = 0;
         for (int shift = 0; shift < 24; shift += 8) most = Math.max(most, Math.abs((a >> shift & 0xFF) - (b >> shift & 0xFF)));
         return most;
     }
-    private static BufferedImage read(ClientGameTestContext game, String name) {
+    static BufferedImage read(ClientGameTestContext game, String name) {
         try { return ImageIO.read(game.takeScreenshot(name).toFile()); }
         catch (IOException failure) { throw new AssertionError(failure); }
     }

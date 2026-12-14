@@ -10,9 +10,10 @@ public record CountryHud(Double armyExperience, Double navyExperience, Double ai
     public static final CountryHud UNKNOWN = new CountryHud(null, null, null, null, null, null, false, null);
     public record Alerts(java.util.List<Alert> active, java.util.Map<String, String> texts, int decisionLimit) {
         public static final int COUNT = 82;
-        public record Alert(int index, String title, String text) {
+        public record Alert(int index, String title, String text, int category) {
+            public static final int HIGH = 2;
             public Alert {
-                if (index < 0 || index >= COUNT || title == null || title.length() > 400 || text == null || text.length() > 4000)
+                if (index < 0 || index >= COUNT || title == null || title.length() > 400 || text == null || text.length() > 4000 || category < 0 || category > HIGH)
                     throw new IllegalArgumentException("Invalid alert");
             }
         }

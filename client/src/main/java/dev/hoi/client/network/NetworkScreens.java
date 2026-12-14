@@ -18,6 +18,7 @@ import net.minecraft.client.Minecraft;
 
 public final class NetworkScreens {
     private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(NetworkScreens.class);
+    private static final String FREE_RESEARCH_SLOT = "#free-slot";
     private static final NetworkPendingScreen pendingResearch = new NetworkPendingScreen();
     private static final NetworkPendingScreen pendingMenu = new NetworkPendingScreen();
     private static dev.hoi.protocol.menu.MenuTab pendingTab;
@@ -182,7 +183,8 @@ public final class NetworkScreens {
                     cancelOpen();
                     var screen = new ResearchScreen(view);
                     DialogCoordinator.setContent(screen);
-                    if (target != null && view.technology(target) != null) screen.showDetail(target);
+                    if (FREE_RESEARCH_SLOT.equals(target)) screen.showFreeSlot();
+                    else if (target != null && view.technology(target) != null) screen.showDetail(target);
                 } else if (current instanceof ResearchScreen screen && screen.session().equals(view.session())) {
                     screen.update(view);
                 } else {
@@ -208,6 +210,16 @@ public final class NetworkScreens {
         if (DialogCoordinator.contentScreen() instanceof ResearchScreen screen) { screen.showDetail(id); return; }
         open();
         if (pendingResearch.waiting()) pendingResearch.target(id);
+    }
+    public static void openFreeResearchSlot() {
+        cancelOpen();
+        if (DialogCoordinator.contentScreen() instanceof ResearchScreen screen) { screen.showFreeSlot(); return; }
+        open();
+        if (pendingResearch.waiting()) pendingResearch.target(FREE_RESEARCH_SLOT);
+    }
+    public static void openFocus() {
+        if (!ClientPlayNetworking.canSend(dev.hoi.protocol.focus.FocusPayloads.Request.TYPE)) return;
+        cancelOpen(); DialogCoordinator.setContent(new dev.hoi.client.screen.focus.FocusScreen());
     }
     public static void cancelOpen() {
         pendingResearch.clear(); pendingMenu.clear(); pendingTab = null; menuOrigin = null; researchOrigin = null; researchCountry = "";
