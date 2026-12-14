@@ -505,7 +505,7 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
             predictionTooltip = definition.prediction().isEmpty() ? null : dev.hoi.client.ui.tooltip.Tooltips.createExact(definition.prediction());
             setTooltip(detailTooltip);
         }
-        private boolean answered() { return definition.declined() || definition.human(); }
+        private boolean answered() { return definition.declined() || definition.human() || !definition.prediction().isEmpty(); }
         private float iconX() { return ax + 202 * pane / 550f; }
         private float iconY() { return ay + 4 * pane / 550f; }
         boolean predictionAt(double x, double y) {
@@ -523,7 +523,7 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
             int right = x + Math.round(223 * s);
             float digitsRight = x + 222 * s;
             if (answered()) {
-                UiAssets.drawExact(g, "commander/commands/accept_decline_icon/frame_" + (definition.human() ? 2 : 0), x + 202 * s, y + 4 * s, 24 * s, 21 * s);
+                UiAssets.drawExact(g, "commander/commands/accept_decline_icon/frame_" + (definition.human() ? 2 : definition.declined() ? 0 : 1), x + 202 * s, y + 4 * s, 24 * s, 21 * s);
                 right = Math.min(right, x + (int)Math.floor(202 * s) - 1);
                 digitsRight = Math.min(digitsRight, right);
             }

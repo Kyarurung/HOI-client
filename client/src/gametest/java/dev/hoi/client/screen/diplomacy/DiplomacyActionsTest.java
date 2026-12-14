@@ -332,6 +332,15 @@ public final class DiplomacyActionsTest {
             DiplomacyVolunteerActionsTest.run(context, view);
             DiplomacyInputTest.run(context, view);
             var spirit=view.diplomacy().stream().filter(e->e.name().equals("자립경제")).findFirst().orElseThrow();
+            var access=view.actions().entries().stream().filter(action->action.id().equals("access")).findFirst().orElseThrow();
+            if(!access.declined()||access.human()||!access.prediction().contains("기본 거부감")||!access.prediction().contains("의 의견:"))throw new AssertionError("Actual AI receiver rows must carry the source acceptance evaluation");
+            for(int[] size:List.of(new int[]{1920,1080},new int[]{2560,1440},new int[]{1280,720})) {
+                context.getInput().resizeWindow(size[0],size[1]);context.runOnClient(c->{c.options.guiScale().set(2);dev.hoi.client.ClientCampaignHud.accept(HudPayloads.State.of(view.viewer(),view.hud()));});
+                context.setScreen(()->new DiplomacyCountryScreen(view,a->{}));context.getInput().setCursorPos(size[0]-5,80);context.waitTicks(3);
+                if(size[0]==1920)context.takeScreenshot("hoi-diplomacy-source-PRK-1920x1080-gui2");
+                var icon=context.computeOnClient(c->{var row=button((DiplomacyCountryScreen)c.gui.screen(),access.name());float s=(row.getWidth()-1)/228f;return new int[]{Math.round(row.getX()+214*s),Math.round(row.getY()+14.5f*s)};});
+                context.getInput().setCursorPos(icon[0]*2,icon[1]*2);context.waitTicks(15);context.takeScreenshot("hoi-diplomacy-source-PRK-access-acceptance-"+size[0]+"x"+size[1]+"-gui2");
+            }
             for(int[] size:List.of(new int[]{2560,1440},new int[]{1280,720})) {
                 context.getInput().resizeWindow(size[0],size[1]);context.runOnClient(c->{c.options.guiScale().set(2);dev.hoi.client.ClientCampaignHud.accept(HudPayloads.State.of(view.viewer(),view.hud()));if(dev.hoi.client.ui.UiAssets.imageHeight(spirit.icon(),30)<=0)throw new AssertionError("Actual self-reliance spirit must resolve to its original image");});
                 context.setScreen(()->new DiplomacyCountryScreen(view,a->{}));context.getInput().setCursorPos(size[0]-5,80);context.waitTicks(3);context.takeScreenshot("hoi-diplomacy-source-PRK-"+size[0]+"x"+size[1]+"-gui2");
