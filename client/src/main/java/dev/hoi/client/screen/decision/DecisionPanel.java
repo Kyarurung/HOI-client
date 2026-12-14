@@ -29,6 +29,8 @@ public final class DecisionPanel {
         Rect visible(double enlarged) { return box==null?clip:clip.intersect(new Rect(box.x(),box.y(),box.width(),box.height()*enlarged)); }
     }
     record Ink(double left,double right,double bottom,double below,double top) {}
+    static final String MIDDLE_TITLE="TFR_KOR_LJS_blue_marble_map_title_container_textbox";
+    private static final double HANGUL_MIDDLE=4.5;
     private record FontMetrics(double size,double lineHeight) {}
     private final Map<String,int[]> dimensions=new HashMap<>();
     private final Map<String,FontMetrics> fonts=new HashMap<>();
@@ -122,6 +124,8 @@ public final class DecisionPanel {
             if(element.kind().equals("text") && element.text()!=null) {
                 double crisp=crisp(scale,draw);
                 graphics.pose().scale((float)crisp);
+                if(element.name().equals(MIDDLE_TITLE))for(var cell:flowed)if(cell.element().children().stream().anyMatch(child->child==element))
+                    graphics.pose().translate(0,(float)((cell.bounds().y()+cell.bounds().height()/2-rectangle.y())/crisp-HANGUL_MIDDLE));
                 int available=Math.max(1,(int)Math.floor(rectangle.width()/crisp));
                 var lines=lines(draw,font,text,crisp,draw.box());
                 for(int row=0;row<lines.size();row++)
@@ -221,7 +225,7 @@ public final class DecisionPanel {
     }
     private Ink ink(Draw draw,Font font,DecisionText text,double scale) {
         var element=draw.element();
-        if(!element.kind().equals("text") || element.text()==null)return null;
+        if(!element.kind().equals("text") || element.text()==null || element.name().equals(MIDDLE_TITLE))return null;
         double crisp=crisp(scale,draw);
         var lines=lines(draw,font,text,crisp,draw.box());
         int widest=lines.stream().mapToInt(font::width).max().orElse(0);

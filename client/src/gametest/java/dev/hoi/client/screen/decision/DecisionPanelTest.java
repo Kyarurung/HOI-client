@@ -187,7 +187,7 @@ public final class DecisionPanelTest {
                 context.getInput().setCursorPos(2, 2);
                 context.waitTicks(3);
                 String name = "hoi-decision-kor-panel-" + fixture.id().toLowerCase(java.util.Locale.ROOT) + "-" + size[0] + "x" + size[1] + "-gui" + size[2];
-                screenshot(context, name, size);
+                String shot = screenshot(context, name, size);
                 boolean scrolled = context.computeOnClient(client -> {
                     var screen = (DecisionScreen)client.gui.screen();
                     for (int step = 0; step < 200; step++) {
@@ -201,11 +201,46 @@ public final class DecisionPanelTest {
                     context.waitTicks(2);
                     screenshot(context, name + "-end", size);
                 }
+                if (size[2] == 2 && size[0] >= 1920 && fixture.id().equalsIgnoreCase("TFR_KOR_LJS_blue_marble")) middleTitle(context, fixture, category, hud, name, shot, size);
                 require(requests.isEmpty(), "Panel rendering must not issue gameplay requests: " + fixture.id());
                 context.setScreen(() -> null);
             }
         }
         require(missing.isEmpty(), "Visible source panel sprites without pack art: " + missing);
+    }
+    private static void middleTitle(ClientGameTestContext context, Fixture fixture, JsonObject category, CountryHud hud, String name, String shot, int[] size) throws IOException {
+        var full = javax.imageio.ImageIO.read(Path.of(shot).toFile());
+        var without = new java.awt.image.BufferedImage[2];
+        String[] hidden = {DecisionPanel.MIDDLE_TITLE, "background"};
+        for (int index = 0; index < hidden.length; index++) {
+            var source = fixture.panel();
+            var panel = new DecisionPanelView(source.scriptedGui(), source.windowName(), source.source(), source.line(), hide(source.elements(), "", hidden[index]), source.unresolved());
+            context.setScreen(() -> new DecisionScreen(view(fixture, category, panel, UUID.randomUUID().toString(), 1, hud), request -> {}));
+            context.getInput().setCursorPos(2, 2);
+            context.waitTicks(3);
+            without[index] = javax.imageio.ImageIO.read(Path.of(screenshot(context, name + "-without-" + index, size)).toFile());
+        }
+        int left = Integer.MAX_VALUE, right = -1, top = Integer.MAX_VALUE, bottom = -1;
+        for (int y = 200; y < full.getHeight(); y++) for (int x = 0; x < 540; x++) {
+            int rgb = full.getRGB(x, y);
+            if (rgb != without[0].getRGB(x, y) && Math.min(rgb >> 16 & 255, Math.min(rgb >> 8 & 255, rgb & 255)) > 150) {
+                left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y);
+            }
+        }
+        require(right >= 0, "Blue marble title must render: " + name);
+        int first = Integer.MAX_VALUE, last = -1;
+        for (int y = Math.max(200, top - 40); y < Math.min(full.getHeight(), bottom + 40); y++) for (int x = left; x <= right; x++)
+            if (full.getRGB(x, y) != without[1].getRGB(x, y)) {first = Math.min(first, y); last = Math.max(last, y);}
+        int above = top - first, below = last - bottom;
+        Files.writeString(Path.of(shot).resolveSibling("hoi-blue-marble-title-middle.txt"), name + " header " + first + "-" + last + " text " + top + "-" + bottom
+                + " above " + above + " below " + below + System.lineSeparator(), StandardCharsets.UTF_8, java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+        require(last >= 0 && Math.abs(above - below) <= 1, "Blue marble title must sit on the header's vertical middle: " + above + " above, " + below + " below");
+    }
+    private static List<DecisionPanelView.Element> hide(List<DecisionPanelView.Element> elements, String parent, String name) {
+        var result = new ArrayList<DecisionPanelView.Element>();
+        for (var e : elements) result.add(new DecisionPanelView.Element(e.name(), e.kind(), e.source(), e.line(), e.layout(), e.sprite(), e.frame(), e.frameVariable(), e.text(), e.tooltip(),
+                Boolean.TRUE.equals(e.visible()) && !(parent.equals("TFR_KOR_LJS_blue_marble_map_title_container") && e.name().equals(name)), e.grid(), hide(e.children(), e.name(), name), e.enabled(), e.clickable()));
+        return result;
     }
     private static void visibleSprites(List<DecisionPanelView.Element> elements, java.util.function.Consumer<String> consumer) {
         for (var element : elements) {
