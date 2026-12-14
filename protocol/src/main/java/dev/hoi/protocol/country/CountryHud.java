@@ -5,12 +5,38 @@ import dev.hoi.protocol.hud.HudDetail;
 public record CountryHud(Double armyExperience, Double navyExperience, Double airExperience,
                          Double gdpBillions, Double debtBillions, Double worldTension,
                          boolean nuclearResearched, Long nuclearStockpile, NationalIndicators national,
-                         java.util.Map<String, HudDetail> details, Integer availableDecisions, DecisionAlerts decisionAlerts, Integer unlockedEquipment) {
+                         java.util.Map<String, HudDetail> details, Integer availableDecisions, DecisionAlerts decisionAlerts, Integer unlockedEquipment,
+                         Alerts alerts) {
     public static final CountryHud UNKNOWN = new CountryHud(null, null, null, null, null, null, false, null);
+    public record Alerts(java.util.List<Alert> active, java.util.Map<String, String> texts, int decisionLimit) {
+        public static final int COUNT = 82;
+        public record Alert(int index, String title, String text) {
+            public Alert {
+                if (index < 0 || index >= COUNT || title == null || title.length() > 400 || text == null || text.length() > 4000)
+                    throw new IllegalArgumentException("Invalid alert");
+            }
+        }
+        public Alerts {
+            active = active == null ? java.util.List.of() : java.util.List.copyOf(active);
+            texts = texts == null ? java.util.Map.of() : java.util.Map.copyOf(texts);
+            var indices = new java.util.HashSet<Integer>();
+            int characters = 0;
+            for (var alert : active) {
+                if (!indices.add(alert.index())) throw new IllegalArgumentException("Duplicate alert");
+                characters += alert.title().length() + alert.text().length();
+            }
+            for (var text : texts.values()) characters += text.length();
+            if (texts.size() > 8 || characters > 8000 || decisionLimit < 0 || decisionLimit > 128)
+                throw new IllegalArgumentException("Alerts exceed budget");
+        }
+    }
     public record DecisionAlerts(java.util.List<Item> available, java.util.List<Item> timeouts, java.util.Map<String, String> texts) {
-        public record Item(String id, String name, int days) {
+        public record Item(String id, String name, int days, boolean glow) {
             public Item {
                 if (id == null || id.isBlank() || id.length() > 256 || name == null || name.length() > 200 || days < 0) throw new IllegalArgumentException("Invalid decision alert");
+            }
+            public Item(String id, String name, int days) {
+                this(id, name, days, false);
             }
         }
         public DecisionAlerts {
@@ -24,6 +50,13 @@ public record CountryHud(Double armyExperience, Double navyExperience, Double ai
             if (available.size() > 128 || timeouts.size() > 64 || texts.size() > 8 || characters > 12000)
                 throw new IllegalArgumentException("Decision alerts exceed budget");
         }
+    }
+    public CountryHud(Double armyExperience, Double navyExperience, Double airExperience,
+                      Double gdpBillions, Double debtBillions, Double worldTension,
+                      boolean nuclearResearched, Long nuclearStockpile, NationalIndicators national,
+                      java.util.Map<String, HudDetail> details, Integer availableDecisions, DecisionAlerts decisionAlerts, Integer unlockedEquipment) {
+        this(armyExperience, navyExperience, airExperience, gdpBillions, debtBillions, worldTension,
+                nuclearResearched, nuclearStockpile, national, details, availableDecisions, decisionAlerts, unlockedEquipment, null);
     }
     public CountryHud(Double armyExperience, Double navyExperience, Double airExperience,
                       Double gdpBillions, Double debtBillions, Double worldTension,
@@ -70,15 +103,19 @@ public record CountryHud(Double armyExperience, Double navyExperience, Double ai
     }
     public CountryHud withDecisionAlerts(int count, DecisionAlerts alerts) {
         return new CountryHud(armyExperience, navyExperience, airExperience, gdpBillions, debtBillions, worldTension,
-                nuclearResearched, nuclearStockpile, national, details, count, alerts, unlockedEquipment);
+                nuclearResearched, nuclearStockpile, national, details, count, alerts, unlockedEquipment, this.alerts);
     }
     public CountryHud withUnlockedEquipment(Integer count) {
         return new CountryHud(armyExperience, navyExperience, airExperience, gdpBillions, debtBillions, worldTension,
-                nuclearResearched, nuclearStockpile, national, details, availableDecisions, decisionAlerts, count);
+                nuclearResearched, nuclearStockpile, national, details, availableDecisions, decisionAlerts, count, alerts);
     }
     public CountryHud withAvailableDecisions(Integer count) {
         return new CountryHud(armyExperience, navyExperience, airExperience, gdpBillions, debtBillions, worldTension,
-                nuclearResearched, nuclearStockpile, national, details, count, decisionAlerts, unlockedEquipment);
+                nuclearResearched, nuclearStockpile, national, details, count, decisionAlerts, unlockedEquipment, alerts);
+    }
+    public CountryHud withAlerts(Alerts alerts) {
+        return new CountryHud(armyExperience, navyExperience, airExperience, gdpBillions, debtBillions, worldTension,
+                nuclearResearched, nuclearStockpile, national, details, availableDecisions, decisionAlerts, unlockedEquipment, alerts);
     }
     public record NationalIndicators(Double politicalPower, Double stability, Double warSupport,
                                      Long factories, Double energyRatio, Double fuel, Double supplies,

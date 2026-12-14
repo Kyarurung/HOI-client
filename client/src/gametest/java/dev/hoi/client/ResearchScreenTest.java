@@ -101,6 +101,10 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             try (var world = context.worldBuilder().create()) { hudHover(context, fixtureMenu()); }
             return;
         }
+        if (Set.of("all", "hud-glow").contains(System.getProperty("hoi.testSuite", "all"))) {
+            try (var world = context.worldBuilder().create()) { dev.hoi.client.ui.hud.HudMenuGlowTest.run(context, fixtureMenu()); }
+            if (System.getProperty("hoi.testSuite", "all").equals("hud-glow")) return;
+        }
         if (Set.of("all", "hud-time").contains(System.getProperty("hoi.testSuite", "all"))) {
             try (var world = context.worldBuilder().create()) { dev.hoi.client.ui.hud.HudTimeControlsTest.run(context, fixtureMenu()); }
             if (System.getProperty("hoi.testSuite", "all").equals("hud-time")) return;
@@ -805,8 +809,9 @@ public final class ResearchScreenTest implements FabricClientGameTest {
                         "Decisions tooltip follows the original sections, red timeout values and one blank line per separator");
                 for (String asset : List.of("decisions_over", "decisions_down", "decisions_selected_over", "decisions_selected_down", "officer_corps_over", "officer_corps_selected_down", "glow/decisions/frame_1", "glow/production/frame_1"))
                     check(client.getResourceManager().getResource(net.minecraft.resources.Identifier.parse("hoi:textures/gui/menu/" + asset + ".png")).isPresent(), "Original top bar button state " + asset);
-                check(!HudMenuBar.added(MenuTab.PRODUCTION, alerted, menu.country()), "The first unlocked-equipment count is the seen baseline");
-                check(HudMenuBar.added(MenuTab.PRODUCTION, alerted.withUnlockedEquipment(12), menu.country()), "Newly unlocked equipment lights the production glow");
+                check(!HudMenuBar.added(MenuTab.PRODUCTION, alerted), "The first unlocked-equipment count is the seen baseline");
+                check(HudMenuBar.added(MenuTab.PRODUCTION, alerted.withUnlockedEquipment(12)), "Newly unlocked equipment lights the production glow");
+                check(!HudMenuBar.added(MenuTab.DECISIONS, alerted), "A timing-out mission does not light the decisions glow");
                 var decisions = client.gui.screen().children().stream().filter(c -> c instanceof HudMenuBar.HudTabButton b && b.getMessage().getString().equals(MenuTab.DECISIONS.label() + " 메뉴")).map(c -> (HudMenuBar.HudTabButton)c).findFirst().orElseThrow();
                 decisions.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(decisions.getX() + decisions.getWidth() / 2.0, decisions.getY() + decisions.getHeight() / 2.0,
                         new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT, 0)), false);
