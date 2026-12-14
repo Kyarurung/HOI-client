@@ -233,7 +233,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
             frame.art(g,"decision/ui/event_header",GRID_X,y);
             UiMenuStyle.title(g,font,frame,"사건",34,y+40,78,-1,UiMenuStyle.TEXT);
         }
-        popup(g,widgets,"minor","중요하지 않은 알림",116,y+10,104);
+        popup(g,widgets,"minor","중요하지 않은 알림",116,y+10,98);
         popup(g,widgets,"events","사건 팝업",256,y+10,110);
         popup(g,widgets,"news","뉴스 팝업",256,y+38,110);
         y+=EVENT_HEADER;
@@ -356,10 +356,12 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
             if(g!=null)frame.art(g,picture,TEXT_X+(TEXT_WIDTH-pictureWidth)/2.0,y+6,pictureWidth,pictureHeight);
             y+=pictureHeight+14;
         }
+        boolean banner=false;
         if(!category.description().isEmpty()) {
             if(y==start)y+=6;
             int bodyWidth=frame.len(TEXT_WIDTH);
             var rows=text.sourceRows(category.description());
+            int mark=mark(category,rows);
             for(int index=0;index<rows.size();index++) {
                 var line=rows.get(index);
                 if(line.getString().isBlank() && (index==0 || !rows.get(index-1).getString().isBlank())) {
@@ -375,14 +377,16 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
                         if(g!=null)frame.art(g,path,TEXT_X+(TEXT_WIDTH-imageWidth)/2.0,y,imageWidth,imageHeight);
                         y+=imageHeight+10;
                         index=after-1;
+                        banner=after>=rows.size();
                         continue;
                     }
-                    if(index>0 && image<rows.size()) {
+                    if(index>0 && image<rows.size() && image!=mark) {
                         y+=lineHeight;
                         index=image-1;
                         continue;
                     }
                 }
+                if(index==mark) {y+=lineHeight;continue;}
                 String path=bodyImage(line);
                 int[] size=UiAssets.imageSize(path);
                 int imageWidth=Math.min(TEXT_WIDTH,size[0]),imageHeight=size[0]>0?Math.min(DESC_WIDTH,Math.round(size[1]*imageWidth/(float)size[0])):0;
@@ -397,10 +401,14 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
         }
         if(category.panel()!=null) {
             int reserved=0;
-            if(category.description().endsWith("\n") && category.panel().elements().stream().anyMatch(element->negativePanel(element))) {
-                var rows=text.rows(category.description());
-                for(int index=rows.size()-1;index>=0 && rows.get(index).getString().isBlank();index--)reserved+=lineHeight;
+            var rows=text.sourceRows(category.description());
+            int mark=mark(category,rows);
+            if(!banner && (mark>=0 || category.description().endsWith("\n") && category.panel().elements().stream().anyMatch(element->negativePanel(element)))) {
+                int index=rows.size()-1;
+                if(mark>=0) {reserved+=lineHeight;index--;}
+                for(;index>=0 && rows.get(index).getString().isBlank();index--)reserved+=lineHeight;
                 if(reserved<3*lineHeight)reserved=0;
+                else if(mark>=0 && index>=0)reserved+=lineHeight;
             }
             y-=reserved;
             var result=panels.render(g,font,category.panel(),assets,text,frame.ix(TEXT_X),frame.iy(y),frame.len(PANEL_WIDTH));
@@ -418,6 +426,12 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
             y+=Math.round(result.height()/scale);
         }
         return y==start?y:y+10;
+    }
+    private static int mark(DecisionPayloads.Category category,List<Component> rows) {
+        int last=rows.size()-1;
+        String mark=last<2?"":rows.get(last).getString().strip();
+        return category.panel()!=null && !mark.isEmpty() && mark.length()<=2 && rows.get(last-1).getString().isBlank() && rows.get(last-2).getString().isBlank()
+                && category.panel().elements().stream().anyMatch(DecisionScreen::negativePanel)?last:-1;
     }
     private static boolean negativePanel(DecisionPanelView.Element element) {
         return element.layout().y()!=null && element.layout().y()<0 || element.children().stream().anyMatch(DecisionScreen::negativePanel);

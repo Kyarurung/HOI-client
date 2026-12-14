@@ -52,6 +52,7 @@ public final class DecisionPanelTest {
         String fixtureHash = source.sha256();
         var evidence = new ArrayList<Evidence>();
         try {
+            allKoreanPanels(context, hud);
             for (int[] size : List.of(new int[]{2560, 1440}, new int[]{1280, 720})) {
                 context.getInput().resizeWindow(size[0], size[1]);
                 context.runOnClient(client -> client.options.guiScale().set(2));
@@ -149,7 +150,6 @@ public final class DecisionPanelTest {
                     context.runOnClient(client -> require(textures(closed).isEmpty(), "Closed panel must release its radial cache"));
                 }
             }
-            allKoreanPanels(context, hud);
         } catch (IOException error) {
             throw new UncheckedIOException(error);
         } finally {
@@ -163,7 +163,7 @@ public final class DecisionPanelTest {
         String directory = System.getenv("HOI_DECISION_PREVIEW");
         var root = JsonParser.parseString(Files.readString(Path.of(directory).resolve("decision-kor-panels.json"), StandardCharsets.UTF_8)).getAsJsonObject();
         var missing = new ArrayList<String>();
-        for (int[] size : List.of(new int[]{2560, 1440, 2}, new int[]{1280, 720, 2}, new int[]{2560, 1440, 3})) {
+        for (int[] size : List.of(new int[]{2560, 1440, 2}, new int[]{1920, 1080, 2}, new int[]{1280, 720, 2}, new int[]{2560, 1440, 3})) {
             context.getInput().resizeWindow(size[0], size[1]);
             context.runOnClient(client -> client.options.guiScale().set(size[2]));
             context.waitTicks(3);
@@ -182,10 +182,25 @@ public final class DecisionPanelTest {
                     }
                 });
                 var requests = new ArrayList<DecisionPayloads.Request>();
-                context.setScreen(() -> new DecisionScreen(view(fixture, fixture.panel(), UUID.randomUUID().toString(), 1, hud), requests::add));
+                var category = item.has("category") ? item.getAsJsonObject("category") : null;
+                context.setScreen(() -> new DecisionScreen(view(fixture, category, fixture.panel(), UUID.randomUUID().toString(), 1, hud), requests::add));
                 context.getInput().setCursorPos(2, 2);
                 context.waitTicks(3);
-                screenshot(context, "hoi-decision-kor-panel-" + fixture.id().toLowerCase(java.util.Locale.ROOT) + "-" + size[0] + "x" + size[1] + "-gui" + size[2], size);
+                String name = "hoi-decision-kor-panel-" + fixture.id().toLowerCase(java.util.Locale.ROOT) + "-" + size[0] + "x" + size[1] + "-gui" + size[2];
+                screenshot(context, name, size);
+                boolean scrolled = context.computeOnClient(client -> {
+                    var screen = (DecisionScreen)client.gui.screen();
+                    for (int step = 0; step < 200; step++) {
+                        int before = screen.scrollOffset();
+                        screen.mouseScrolled(3, HudMenuBar.height(screen.width) + 53, 0, -3);
+                        if (screen.scrollOffset() == before) break;
+                    }
+                    return screen.scrollOffset() > 0;
+                });
+                if (scrolled) {
+                    context.waitTicks(2);
+                    screenshot(context, name + "-end", size);
+                }
                 require(requests.isEmpty(), "Panel rendering must not issue gameplay requests: " + fixture.id());
                 context.setScreen(() -> null);
             }
@@ -285,7 +300,12 @@ public final class DecisionPanelTest {
         }
     }
     private static DecisionPayloads.View view(Fixture fixture, DecisionPanelView panel, String session, long revision, CountryHud hud) {
-        var category = new DecisionPayloads.Category(fixture.id(), fixture.id(), "", "", "", panel.scriptedGui(), true, panel);
+        return view(fixture, null, panel, session, revision, hud);
+    }
+    private static DecisionPayloads.View view(Fixture fixture, JsonObject source, DecisionPanelView panel, String session, long revision, CountryHud hud) {
+        var category = source == null ? new DecisionPayloads.Category(fixture.id(), fixture.id(), "", "", "", panel.scriptedGui(), true, panel)
+                : new DecisionPayloads.Category(source.get("id").getAsString(), source.get("name").getAsString(), source.get("description").getAsString(),
+                        source.get("icon").getAsString(), source.get("picture").getAsString(), panel.scriptedGui(), true, panel);
         return new DecisionPayloads.View(fixture.country(), session, revision, "", 0, 0, hud, List.of(), List.of(category), 1);
     }
     private static Assets assets(Minecraft client) {

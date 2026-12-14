@@ -17,7 +17,7 @@ public final class DecisionMarqueeTest {
         for(int index=0;index<2;index++)rows.add(new DecisionPayloads.Row("cost"+index+(index==1?"@c:POL":""),"category","합성 분류","",name+index,"",index==0?"democracy":"GFX_decision_icon_KOR_coronavirus_death",12345.0,0,"",index==0,"£GFX_PRK_epidemic_supplies_texticon §W방역물자: 12345§!","","READY",null,index==1?new DecisionPayloads.Target("country","POL","Poland",""):null,List.of(),index==1,"",null));
         var view=new DecisionPayloads.View("KOR",UUID.randomUUID().toString(),1,"",0,2,hud,rows,List.of(new DecisionPayloads.Category("category","합성 긴 분류 이름 ".repeat(9),"","","","",false)),1);
         try {
-            for(int width:new int[]{2560,1280}) {
+            for(int width:new int[]{2560,1920,1280}) {
                 game.getInput().resizeWindow(width,width*9/16);game.runOnClient(c->c.options.guiScale().set(2));
                 var screen=game.computeOnClient(c->new DecisionScreen(view,r->{}));game.setScreen(()->screen);
                 game.getInput().setCursorPos(width-4,width*9/16-4);game.waitTicks(3);
@@ -61,6 +61,9 @@ public final class DecisionMarqueeTest {
                 game.waitTicks(2);
                 var aligned=ImageIO.read(game.takeScreenshot("hoi-decisions-popup-checkboxes-"+width+"-gui2").toFile());
                 for(var popup:popups){double box=middle(aligned,(popup[0]+2)*2,(popup[0]+15)*2,popup[1]*2,(popup[1]+popup[2])*2,200),label=middle(aligned,(popup[0]+18)*2,(popup[0]+58)*2,popup[1]*2,(popup[1]+popup[2])*2,150);if(Math.abs(box-label)>1.5)throw new AssertionError("Popup checkbox must be centred on its label: box "+box+" label "+label);}
+                int touching=0;
+                for(int y=popups[0][1]*2;y<(popups[0][1]+popups[0][2])*2;y++)for(int x=(popups[1][0]-2)*2;x<popups[1][0]*2;x++){int rgb=aligned.getRGB(x,y);if(((rgb>>16&255)+(rgb>>8&255)+(rgb&255))/3>=150)touching++;}
+                if(touching>0)throw new AssertionError("The minor popup label must end before the event popup checkbox: "+touching);
             }
         } catch(java.io.IOException error){throw new AssertionError(error);}
     }
