@@ -1,12 +1,14 @@
 package dev.hoi.client.ui.hud;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.hoi.client.audio.AudioUiSounds;
 import dev.hoi.client.network.NetworkScreens;
 import dev.hoi.client.screen.decision.DecisionPreferences;
 import dev.hoi.client.screen.dialog.DialogCoordinator;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.ProtocolTooltip;
 import dev.hoi.protocol.country.CountryHud;
+import dev.hoi.protocol.hud.HudPayloads;
 import dev.hoi.protocol.menu.MenuTab;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -14,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -22,7 +25,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
 public final class HudAlertBar {
-    static final int NO_RESEARCH = 8, FREE_CIVILIAN_FACTORIES = 11, FREE_MILITARY_FACTORIES = 12, FREE_NAVAL_DOCKYARDS = 13, SELECT_FOCUS = 16, DECISION_NEW = 55, DECISION_TIMEOUT = 56;
+    static final int NO_RESEARCH = 8, FREE_CIVILIAN_FACTORIES = 11, FREE_MILITARY_FACTORIES = 12, FREE_NAVAL_DOCKYARDS = 13, SELECT_FOCUS = 16, LACK_OF_RESOURCES = 39,
+            DECISION_NEW = 55, DECISION_TIMEOUT = 56;
     static final int TOPBAR_LEFT = -4, TOPBAR_TOP = -1, START_X = 718, START_Y = 38, STEP_X = 48, STEP_Y = 44, END_X = 315, ICON_WIDTH = 47, ICON_HEIGHT = 43, SHEET_WIDTH = 3290;
     static final int[] FRAMES = {1, 1, 1, 1, 1, 1, 1, 1, 1, 4, 5, 6, 7, 8, 9, 10, 2, 14, 11, 1, 12, 13, 15, 16, 17, 18, 46, 47, 19, 20,
             21, 22, 23, 26, 24, 25, 27, 28, 29, 30, 31, 32, 33, 1, 34, 1, 1, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 3, 48,
@@ -123,12 +127,19 @@ public final class HudAlertBar {
         }
         g.pose().popMatrix();
     }
-    static void open(int index, boolean shift) {
-        switch (index) {
+    static void open(CountryHud.Alerts.Alert alert, boolean shift) {
+        switch (alert.index()) {
             case NO_RESEARCH -> { if (shift) NetworkScreens.openFreeResearchSlot(); else NetworkScreens.openMenu(MenuTab.RESEARCH); }
             case FREE_CIVILIAN_FACTORIES -> NetworkScreens.openMenu(MenuTab.CONSTRUCTION);
             case FREE_MILITARY_FACTORIES, FREE_NAVAL_DOCKYARDS -> NetworkScreens.openMenu(MenuTab.PRODUCTION);
             case SELECT_FOCUS -> NetworkScreens.openFocus();
+            case LACK_OF_RESOURCES -> {
+                if (!shift) NetworkScreens.openShortage(alert.targets());
+                else if (ClientPlayNetworking.canSend(HudPayloads.Alert.TYPE)) {
+                    ClientPlayNetworking.send(new HudPayloads.Alert(dev.hoi.client.ClientCampaignHud.country(), alert.index(), true));
+                    AudioUiSounds.play("ui.click");
+                }
+            }
             case DECISION_NEW, DECISION_TIMEOUT -> NetworkScreens.openMenu(MenuTab.DECISIONS);
             default -> {}
         }
@@ -156,7 +167,7 @@ public final class HudAlertBar {
                 if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) { hide(index); return true; }
                 if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
                 HudMenuBar.press(control(index));
-                open(index, event.hasShiftDown());
+                open(alerts.get(slot), event.hasShiftDown());
                 return true;
             }
         };

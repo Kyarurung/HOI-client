@@ -145,7 +145,20 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     public void open() { send(foreign() ? FOREIGN_LOGISTICS : OPEN, foreignTarget, "", 0); }
     public void design(String template) { requestedDesign = template; }
     public void designEquipment(String equipment) { requestedEquipment = equipment; }
+    public boolean trading() { return tab == MenuTab.TRADE && !foreign(); }
+    public void selectShortage(List<String> resources) {
+        requestedShortage = List.copyOf(resources);
+        if (view != null) { shortage(); rebuildWidgets(); }
+    }
+    private void shortage() {
+        if (requestedShortage.isEmpty()) return;
+        var order = view.resources().stream().map(IndustryView.Resource::id).toList();
+        int current = order.indexOf(resource);
+        resource = requestedShortage.stream().filter(id -> order.indexOf(id) > current).findFirst().orElse(requestedShortage.getFirst());
+        requestedShortage = List.of(); tradeTab = 1; scroll = 0;
+    }
     private String requestedDesign = "", requestedEquipment = "";
+    private List<String> requestedShortage = List.of();
     public void update(IndustryView next) {
         if (closed || !next.session().equals(token)) return;
         if (next.country().isEmpty() || view != null && !next.country().equals(view.country())) {
@@ -161,7 +174,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         if(next.tankDesigner()!=null&&!tankDesigner()) {tankName=next.tankDesigner().name();tankSlot="";tankScroll=0;}
         draggedProduction = "";
         autoImportBudget = -1; draggedImport = ""; importMoved = false;
-        view = next; pending = 0; indexView();
+        view = next; pending = 0; indexView(); shortage();
         if (!requestedDesign.isEmpty()) { String id = requestedDesign; requestedDesign = ""; if (templatesById.containsKey(id)) loadDesigner(id); }
         if (!requestedEquipment.isEmpty()) { String id = requestedEquipment; requestedEquipment = ""; view.equipment().stream().filter(row -> row.id().equals(id) && row.unlocked()).findFirst().ifPresent(this::openTank); }
         if (!tankDesigner() || view.tankDesigner().designTeam() == null) designerManufacturer = false;

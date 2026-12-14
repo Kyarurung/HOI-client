@@ -19,6 +19,8 @@ import dev.hoi.protocol.focus.FocusPayloads;
 import dev.hoi.protocol.hud.HudPayloads;
 import dev.hoi.protocol.industry.IndustryConstructionPayloads;
 import dev.hoi.protocol.industry.IndustryPayloads;
+import dev.hoi.protocol.industry.IndustryView;
+import dev.hoi.protocol.menu.MenuTab;
 import dev.hoi.protocol.menu.MenuView;
 import dev.hoi.protocol.research.ResearchPayloads;
 import dev.hoi.protocol.research.ResearchView;
@@ -69,6 +71,8 @@ public final class HudAlertBarTest {
             case 12 -> new CountryHud.Alerts.Alert(12, "§H여분의 군수공장§!", "§T군사 장비를 생산할 수 있는 여분의 군수공장이 있습니다.§!\n§G우클릭§!하여 무시", 0);
             case 55 -> new CountryHud.Alerts.Alert(55, "§H결정 사용 가능§!", "다음 결정을 내릴 수 있습니다:\n$LIST$§G우클릭§!으로 무시", 0);
             case 56 -> new CountryHud.Alerts.Alert(56, "§H사건이나 결정의 제한 시간§!", "다음 사건 또는 결정이 곧 만료됩니다:\n$LIST$§G우클릭§!으로 무시", 0);
+            case 39 -> new CountryHud.Alerts.Alert(39, "§H자원 부족§!", "필요: §Y석유 (3)§!, §Y강철 (12)§!.\n공장에 자원이 부족하면 장비 생산 §R속도가 감소§!합니다.\n"
+                    + "§GShift + 클릭§!하여 부족한 자원을 충당할 만큼의 민간공장을 배정해 자동 수입을 활성화합니다.\n§G우클릭§!하여 무시", 2, List.of("OIL", "IRON"));
             default -> new CountryHud.Alerts.Alert(index, "§H검증용 알림 " + index + "§!", "§T검증용 설명§!\n§G우클릭§!하여 무시", index == 39 || index == 23 ? 2 : index == 64 ? 1 : 0);
         };
     }
@@ -295,13 +299,64 @@ public final class HudAlertBarTest {
             game.waitTicks(3);
             check(requests.get("research").get() == open, "The open research view is reused without a new request");
             game.takeScreenshot("hoi-alert-bar-research-free-slot-1920x1080-gui2");
+            shortage(game, country, hud, requests.get("industry"));
         } finally {
             game.setScreen(() -> null);
             game.runOnClient(c -> {
-                for (var type : List.<CustomPacketPayload.Type<?>>of(DecisionPayloads.Request.TYPE, IndustryConstructionPayloads.Request.TYPE, IndustryPayloads.Request.TYPE, FocusPayloads.Request.TYPE, ResearchPayloads.Request.TYPE))
+                for (var type : List.<CustomPacketPayload.Type<?>>of(DecisionPayloads.Request.TYPE, IndustryConstructionPayloads.Request.TYPE, IndustryPayloads.Request.TYPE, FocusPayloads.Request.TYPE, ResearchPayloads.Request.TYPE,
+                        HudPayloads.Alert.TYPE))
                     ServerPlayNetworking.unregisterGlobalReceiver(type.id());
             });
         }
+    }
+    private static void shortage(ClientGameTestContext game, String country, CountryHud hud, AtomicInteger industry) {
+        var sent = new CopyOnWriteArrayList<HudPayloads.Alert>();
+        var heard = new CopyOnWriteArrayList<String>();
+        net.minecraft.client.sounds.SoundEventListener listener = (sound, event, range) -> { if (sound.getIdentifier().getNamespace().equals("hoi")) heard.add(sound.getIdentifier().getPath()); };
+        game.runOnClient(c -> {
+            check(ServerPlayNetworking.registerGlobalReceiver(HudPayloads.Alert.TYPE, (packet, context) -> sent.add(packet)), "The alert fixture must own its temporary alert receiver");
+            c.getSoundManager().addListener(listener);
+        });
+        game.waitTicks(4);
+        try {
+            check(game.computeOnClient(c -> ClientPlayNetworking.canSend(HudPayloads.Alert.TYPE)), "The temporary alert receiver was advertised");
+            var short39 = with(hud, 8, 39);
+            reset(game, country, short39);
+            int before = industry.get();
+            game.runOnClient(c -> check(click(39, 0), "The resource alert takes its click"));
+            game.waitFor(c -> DialogCoordinator.contentScreen() instanceof IndustryScreen screen && screen.trading());
+            game.waitTicks(3);
+            check(industry.get() > before, "The resource alert asks the server for the trade view");
+            IndustryView trade;
+            try (var input = HudAlertBarTest.class.getResourceAsStream("/industry-fixture.json")) {
+                trade = new IndustryPayloads.Response(new String(java.util.Objects.requireNonNull(input).readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)).view();
+            } catch (IOException failure) { throw new java.io.UncheckedIOException(failure); }
+            var view = trade;
+            game.setScreen(() -> new IndustryScreen(MenuTab.TRADE, view.session(), view, request -> {}));
+            game.waitTicks(2);
+            game.runOnClient(c -> {
+                check(tradeResource().equals("IRON"), "The trade view starts on its own resource");
+                for (String expected : List.of("OIL", "IRON", "OIL")) {
+                    check(click(39, 0), "The resource alert stays clickable over the trade view");
+                    check(DialogCoordinator.contentScreen() instanceof IndustryScreen && tradeResource().equals(expected), "Each click selects the next short resource after the shown one: " + tradeResource());
+                }
+            });
+            reset(game, country, short39);
+            heard.clear();
+            game.runOnClient(c -> check(click(39, InputConstants.MOD_SHIFT), "Shift-clicking the resource alert takes its click"));
+            game.waitFor(c -> !sent.isEmpty());
+            game.waitTicks(2);
+            check(sent.equals(List.of(new HudPayloads.Alert(country, 39, true))), "Shift-click asks the server once to cover the shortage with automatic import: " + sent);
+            game.runOnClient(c -> check(DialogCoordinator.contentScreen() instanceof AlertScreen && heard.contains("ui.click"), "Shift-click opens nothing and plays the original default click: " + heard));
+        } finally {
+            game.runOnClient(c -> c.getSoundManager().removeListener(listener));
+        }
+    }
+    private static String tradeResource() {
+        try {
+            var field = IndustryScreen.class.getDeclaredField("resource"); field.setAccessible(true);
+            return (String) field.get(DialogCoordinator.contentScreen());
+        } catch (ReflectiveOperationException failure) { throw new AssertionError(failure); }
     }
     private static <T extends CustomPacketPayload> void receive(CustomPacketPayload.Type<T> type, AtomicInteger requests) {
         check(ServerPlayNetworking.registerGlobalReceiver(type, (packet, context) -> requests.incrementAndGet()), "The alert fixture must own its temporary receiver: " + type.id());

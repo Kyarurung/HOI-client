@@ -18,7 +18,18 @@ public final class HudPayloads {
         if (registered) return;
         PayloadTypeRegistry.clientboundPlay().register(State.TYPE, State.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Clock.TYPE, Clock.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(Alert.TYPE, Alert.CODEC);
         registered = true;
+    }
+    public record Alert(String country, int index, boolean shift) implements CustomPacketPayload {
+        public Alert {
+            CountryView.tag(country);
+            if (index < 0 || index >= CountryHud.Alerts.COUNT) throw new IllegalArgumentException("Invalid alert click");
+        }
+        public static final Type<Alert> TYPE = new Type<>(Identifier.fromNamespaceAndPath("hoi", "hud_alert_v1"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Alert> CODEC = StreamCodec.of(
+                (b,p) -> { b.writeUtf(p.country,16); b.writeVarInt(p.index); b.writeBoolean(p.shift); }, b -> new Alert(b.readUtf(16),b.readVarInt(),b.readBoolean()));
+        @Override public Type<Alert> type() { return TYPE; }
     }
     public record Clock(String date, String speed, boolean control) implements CustomPacketPayload {
         public Clock {

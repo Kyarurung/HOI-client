@@ -292,6 +292,10 @@ public final class NetworkScreens {
         if (!ClientPlayNetworking.canSend(dev.hoi.protocol.industry.IndustryPayloads.Request.TYPE)) return;
         cancelOpen(); var screen = new IndustryScreen(tab); DialogCoordinator.setContent(screen); screen.open();
     }
+    public static void openShortage(java.util.List<String> resources) {
+        if (!(DialogCoordinator.contentScreen() instanceof IndustryScreen screen && screen.trading())) openMenu(dev.hoi.protocol.menu.MenuTab.TRADE);
+        if (DialogCoordinator.contentScreen() instanceof IndustryScreen screen && screen.trading()) screen.selectShortage(resources);
+    }
     public static void openDesigner(String template) {
         openIndustry(dev.hoi.protocol.menu.MenuTab.RECRUITMENT);
         if (DialogCoordinator.contentScreen() instanceof IndustryScreen screen) screen.design(template);
