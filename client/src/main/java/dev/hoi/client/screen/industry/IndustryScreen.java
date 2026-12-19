@@ -2432,7 +2432,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 UiAssets.draw(g,unfinished?"production/tank/unfinished":"production/picker/"+background+(selected?"_selected":""),x,y,w,h);
                 float scale=w/458f;
                 int imageWidth=Math.round((equipment.naval()?263:193)*scale);
-                if(!UiAssets.draw(g,equipment.texture()+"_"+view.country().toLowerCase(Locale.ROOT),x+3,y+3,imageWidth,h-6))UiAssets.draw(g,equipment.texture(),x+3,y+3,imageWidth,h-6);
+                UiAssets.draw(g,equipment.texture(),x+3,y+3,imageWidth,h-6);
                 int resourceX=x+Math.round(366*scale),resourceRight=x+Math.round(403*scale);
                 if(equipment.outdated())UiAssets.cover(g,"production/picker/outdated_overlay",x+3,y+3,resourceX-1-(x+3),h-6);
                 int labelX=x+Math.round((equipment.naval()?62:206)*scale),right=x+Math.round(337*scale)-3;
@@ -2894,10 +2894,8 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         }
         if(graphics!=null) {
             int imageX=px.applyAsInt(353),imageBottom=navy?py.applyAsInt(95)+size.applyAsInt(35):py.applyAsInt(124),imageWidth=size.applyAsInt(154),imageHeight=size.applyAsInt(60);
-            String national=d.texture()+"_"+view.country().toLowerCase(Locale.ROOT);
-            if(navy) {
-                if(!UiAssets.drawBottom(graphics,national,imageX,imageBottom-imageHeight,imageWidth,imageHeight))UiAssets.drawBottom(graphics,d.texture(),imageX,imageBottom-imageHeight,imageWidth,imageHeight);
-            } else if(!UiAssets.draw(graphics,national,imageX,imageBottom-imageHeight,imageWidth,imageHeight))UiAssets.draw(graphics,d.texture(),imageX,imageBottom-imageHeight,imageWidth,imageHeight);
+            if(navy)UiAssets.drawBottom(graphics,d.texture(),imageX,imageBottom-imageHeight,imageWidth,imageHeight);
+            else UiAssets.draw(graphics,d.texture(),imageX,imageBottom-imageHeight,imageWidth,imageHeight);
         }
         if(navy&&(!d.family().isEmpty()||equipment!=null)) {
             String family=d.family().isEmpty()?equipment.family():d.family();
