@@ -16,6 +16,7 @@ public final class DiplomacyActionsTest {
         targets(context);
         proposal(context);
         scrollbars(context);
+        DiplomacySubjectRelationTest.run(context);
         context.getInput().resizeWindow(2560, 1440);
         context.runOnClient(c -> c.options.guiScale().set(2));
         String session = UUID.randomUUID().toString();

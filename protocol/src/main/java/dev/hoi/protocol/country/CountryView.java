@@ -62,8 +62,9 @@ public record CountryView(String viewer, CountryHud hud, String target, String n
         if (reports.size() != 4 || new HashSet<>(reports.stream().map(Report::domain).toList()).size() != 4)
             throw new IllegalArgumentException("Missing intelligence domains");
     }
-    public record Relation(String name, String icon, List<Choice> countries, String detail) {
+    public record Relation(String name, String icon, List<Choice> countries, String detail, List<String> countryDetails) {
         public Relation(String name, String icon, List<Choice> countries) { this(name, icon, countries, ""); }
+        public Relation(String name, String icon, List<Choice> countries, String detail) { this(name, icon, countries, detail, List.of()); }
         public Relation {
             text(name, 128); text(icon, 160);
             detail = detail == null ? "" : detail;
@@ -71,6 +72,9 @@ public record CountryView(String viewer, CountryHud hud, String target, String n
             if (!icon.matches("[a-z0-9_/]+")) throw new IllegalArgumentException("Invalid relation icon");
             countries = bounded(countries, 64);
             if (countries.stream().map(Choice::tag).distinct().count() != countries.size()) throw new IllegalArgumentException("Duplicate relation country");
+            countryDetails = countryDetails == null ? List.of() : bounded(countryDetails, 64);
+            if (!countryDetails.isEmpty() && countryDetails.size() != countries.size()) throw new IllegalArgumentException("Relation details do not match its countries");
+            countryDetails.forEach(text -> text(text, 1000));
         }
     }
     public record Choice(String tag, String name, Listing listing) {

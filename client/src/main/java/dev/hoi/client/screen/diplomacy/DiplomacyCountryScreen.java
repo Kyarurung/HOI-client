@@ -220,8 +220,10 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
                 || x < 9 || x >= pane / 2 - 3 || y < bodyTop() || y >= height - 33) return "";
         int row = (int)(y - bodyTop() + scroll) / relationPitch();
         int rowY = bodyTop() + row * relationPitch() - scroll;
-        return row >= 0 && row < view.relations().size() && y < rowY + relationPitch() - 2
-                ? relationTooltip(view.relations().get(row)) : "";
+        if (row < 0 || row >= view.relations().size() || y >= rowY + relationPitch() - 2) return "";
+        var relation = view.relations().get(row);
+        int flag = relation.countryDetails().isEmpty() ? -1 : flagIndex(x, y);
+        return flag < 0 ? relationTooltip(relation) : relation.countryDetails().get(flag);
     }
     private int bodyTop() { return choosing ? DiplomacyHeader.tabs(top) + 25 : ledger ? DiplomacyHeader.tabs(top) + 75 : DiplomacyHeader.body(top, pane); }
     private int relationPitch() { return DiplomacyHeader.scaled(50, pane); }
@@ -388,20 +390,24 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
         } else art.leave();
     }
     CountryView.Choice flagAt(double x,double y) {
+        int index=flagIndex(x,y);
+        return index<0?null:view.relations().get((int)(y-bodyTop()+scroll)/relationPitch()).countries().get(index);
+    }
+    private int flagIndex(double x,double y) {
         if(view==null||ledger||choosing||detail!=null||confirmation!=null
-                ||x<9||x>=pane/2-3||y<bodyTop()||y>=height-33||view.relations().isEmpty())return null;
+                ||x<9||x>=pane/2-3||y<bodyTop()||y>=height-33||view.relations().isEmpty())return -1;
         int row=(int)(y-bodyTop()+scroll)/relationPitch();
-        if(row<0||row>=view.relations().size())return null;
+        if(row<0||row>=view.relations().size())return -1;
         var countries=view.relations().get(row).countries();
         int fw=DiplomacyHeader.scaled(47,pane),fh=DiplomacyHeader.scaled(32,pane);
         float ry=DiplomacyHeader.flagTop(bodyTop()+row*relationPitch()-scroll,pane);
-        if (x < 9 + DiplomacyHeader.scaled(40, pane) || x >= 9 + DiplomacyHeader.scaled(200, pane)) return null;
+        if (x < 9 + DiplomacyHeader.scaled(40, pane) || x >= 9 + DiplomacyHeader.scaled(200, pane)) return -1;
         for(int i=0;i<countries.size();i++) {
             int fx=dev.hoi.client.ui.country.CountryFlagStack.left(i,countries.size(),9+DiplomacyHeader.scaled(40,pane),DiplomacyHeader.scaled(160,pane),fw);
             int visible=dev.hoi.client.ui.country.CountryFlagStack.visibleWidth(i,countries.size(),9+DiplomacyHeader.scaled(40,pane),DiplomacyHeader.scaled(160,pane),fw);
-            if(x>=fx&&x<fx+visible&&y>=ry&&y<ry+fh)return countries.get(i);
+            if(x>=fx&&x<fx+visible&&y>=ry&&y<ry+fh)return i;
         }
-        return null;
+        return -1;
     }
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice) {
         if (intelLedger != null && detail == null && confirmation == null && event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
