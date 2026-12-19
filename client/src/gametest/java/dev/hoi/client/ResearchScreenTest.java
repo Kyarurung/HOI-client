@@ -1222,26 +1222,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
         });
     }
     private static void agency(ClientGameTestContext context) {
-        var create = new AgencyView.Item("create", "agents", "정보기관 설립", "민간공장 5개 · 30일", "", "agency/recruit", "설립", true, -1, List.of());
-        var before = new AgencyView("agency-create", 1, "KOR", "국가정보원", "미설립", List.of(create), "");
-        var creationRequests = new ArrayList<AgencyPayloads.Request>();
-        context.setScreen(() -> new AgencyScreen(null, before.session(), before, creationRequests::add)); context.waitTicks(2);
-        gui2Screenshot(context, "hoi-agency-before-creation");
-        context.runOnClient(client -> check(client.gui.screen().children().stream().anyMatch(c -> c instanceof Button b && b.getMessage().getString().equals("정보공동체") && !b.active), "Unestablished agency disables upgrades"));
-        click(context, "정보기관 창설");
-        context.runOnClient(client -> {
-            check(creationRequests.getLast().item().equals("create") && creationRequests.getLast().revision() == 1, "Creation uses issued action and revision");
-            var project = new AgencyView.Item("cancel_project", "upgrades", "기관 설립", "기관 설립 · 15일 남음", "", "agency/upgrade", "취소", true, .5, List.of());
-            ((AgencyScreen) client.gui.screen()).update(new AgencyView(before.session(), 2, "KOR", before.name(), "창설 중", List.of(project), ""));
-        });
-        context.waitTicks(2); gui2Screenshot(context, "hoi-agency-creation-progress");
-        context.getInput().setCursorPos(220, 155); context.waitTicks(3);
-        context.takeScreenshot("hoi-agency-creation-hover");
-        context.getInput().setCursorPos(520, 96); context.waitTicks(3);
-        context.takeScreenshot("hoi-agency-close-tooltip");
-        context.getInput().setCursorPos(1500, 800);
-        click(context, "기관 창설 취소");
-        context.runOnClient(client -> check(creationRequests.getLast().item().equals("cancel_project") && creationRequests.getLast().revision() == 2, "Creation cancellation uses latest revision"));
+        dev.hoi.client.screen.agency.AgencyScreenCreationTest.run(context);
         var items = new ArrayList<AgencyView.Item>();
         items.add(new AgencyView.Item("recruit", "agents", "첩보원 고용", "1 / 2", "새로운 요원을 고용합니다.", "agency/recruit", "고용", true, -1, List.of()));
         items.add(new AgencyView.Item("spy_master", "agents", "세력 첩보장", "", "", "agency/spy_master", "취임", false, -1, List.of()));
