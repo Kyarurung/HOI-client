@@ -9,13 +9,13 @@ public record CountryHud(Double armyExperience, Double navyExperience, Double ai
                          Alerts alerts) {
     public static final CountryHud UNKNOWN = new CountryHud(null, null, null, null, null, null, false, null);
     public record Alerts(java.util.List<Alert> active, java.util.Map<String, String> texts, int decisionLimit) {
-        public static final int COUNT = 82;
+        public static final int COUNT = 82, TEXT = 4000, CHARACTERS = 24_000;
         public record Alert(int index, String title, String text, int category, java.util.List<String> targets) {
-            public static final int HIGH = 2;
+            public static final int HIGH = 2, TARGETS = 64;
             public Alert {
                 targets = targets == null ? java.util.List.of() : targets;
-                if (index < 0 || index >= COUNT || title == null || title.length() > 400 || text == null || text.length() > 4000 || category < 0 || category > HIGH
-                        || targets.size() > 16 || targets.stream().anyMatch(target -> target == null || target.isEmpty() || target.length() > 64))
+                if (index < 0 || index >= COUNT || title == null || title.length() > 400 || text == null || text.length() > TEXT || category < 0 || category > HIGH
+                        || targets.size() > TARGETS || targets.stream().anyMatch(target -> target == null || target.isEmpty() || target.length() > 128))
                     throw new IllegalArgumentException("Invalid alert");
                 targets = java.util.List.copyOf(targets);
             }
@@ -33,7 +33,7 @@ public record CountryHud(Double armyExperience, Double navyExperience, Double ai
                 characters += alert.title().length() + alert.text().length();
             }
             for (var text : texts.values()) characters += text.length();
-            if (texts.size() > 8 || characters > 8000 || decisionLimit < 0 || decisionLimit > 128)
+            if (texts.size() > 8 || characters > CHARACTERS || decisionLimit < 0 || decisionLimit > 128)
                 throw new IllegalArgumentException("Alerts exceed budget");
         }
     }

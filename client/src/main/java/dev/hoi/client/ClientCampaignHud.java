@@ -37,6 +37,7 @@ public final class ClientCampaignHud {
             catch (IllegalArgumentException error) { accept(HudPayloads.State.HIDDEN); }
         });
         ClientPlayNetworking.registerGlobalReceiver(HudPayloads.Clock.TYPE, (packet, context) -> accept(packet));
+        ClientPlayNetworking.registerGlobalReceiver(HudPayloads.Selection.TYPE, (packet, context) -> dev.hoi.client.map.commander.CommanderHud.select(packet));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> accept(HudPayloads.State.HIDDEN)));
         HudElementRegistry.attachElementAfter(VanillaHudElements.BOSS_BAR, Identifier.fromNamespaceAndPath("hoi", "country_hud"), (g, delta) -> {
             var client = Minecraft.getInstance();

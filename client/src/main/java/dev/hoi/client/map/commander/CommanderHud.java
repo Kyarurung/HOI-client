@@ -112,6 +112,13 @@ public final class CommanderHud {
         if(dev.hoi.client.map.MapModeHud.request(tab.name().toLowerCase(Locale.ROOT),"",()->{var client=Minecraft.getInstance();if(view==null||client.level==null||!view.dimension().equals(client.level.dimension().identifier().toString()))return false;applyOverview(tab,id,additive);return true;}))return;
         applyOverview(tab,id,additive);
     }
+    public static void select(dev.hoi.protocol.hud.HudPayloads.Selection selection){
+        switch(CommanderOverviewPayloads.Tab.valueOf(selection.tab())) {
+            case ARMY -> CommanderUnitHud.selectDivisions(selection.ids(),false);
+            case NAVY -> CommanderPanels.selectForces(selection.ids());
+            case AIR -> CommanderPanels.showWings(selection.ids());
+        }
+    }
     private static void applyOverview(CommanderOverviewPayloads.Tab tab,String id,boolean additive){
         switch(tab) {
             case ARMY -> CommanderUnitHud.selectDivisions(List.of(id),additive);

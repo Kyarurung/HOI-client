@@ -4,8 +4,11 @@ import dev.hoi.protocol.ProtocolJsonCodec;
 import dev.hoi.protocol.country.CountryHud;
 import dev.hoi.protocol.country.CountryView;
 import com.google.gson.Gson;
+import java.util.List;
+import java.util.Set;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
@@ -18,6 +21,7 @@ public final class HudPayloads {
         if (registered) return;
         PayloadTypeRegistry.clientboundPlay().register(State.TYPE, State.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Clock.TYPE, Clock.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(Selection.TYPE, Selection.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(Alert.TYPE, Alert.CODEC);
         registered = true;
     }
@@ -30,6 +34,17 @@ public final class HudPayloads {
         public static final StreamCodec<RegistryFriendlyByteBuf, Alert> CODEC = StreamCodec.of(
                 (b,p) -> { b.writeUtf(p.country,16); b.writeVarInt(p.index); b.writeBoolean(p.shift); }, b -> new Alert(b.readUtf(16),b.readVarInt(),b.readBoolean()));
         @Override public Type<Alert> type() { return TYPE; }
+    }
+    public record Selection(String tab, List<String> ids) implements CustomPacketPayload {
+        private static final Set<String> TABS = Set.of("ARMY", "NAVY", "AIR");
+        public Selection {
+            ids = List.copyOf(ids);
+            if (!TABS.contains(tab) || ids.isEmpty() || ids.size() > 4096 || ids.stream().anyMatch(id -> id.isEmpty() || id.length() > 256)) throw new IllegalArgumentException("Invalid alert selection");
+        }
+        public static final Type<Selection> TYPE = new Type<>(Identifier.fromNamespaceAndPath("hoi", "hud_selection_v1"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Selection> CODEC = StreamCodec.composite(
+                ByteBufCodecs.stringUtf8(8), Selection::tab, ByteBufCodecs.stringUtf8(256).apply(ByteBufCodecs.list(4096)), Selection::ids, Selection::new);
+        @Override public Type<Selection> type() { return TYPE; }
     }
     public record Clock(String date, String speed, boolean control) implements CustomPacketPayload {
         public Clock {

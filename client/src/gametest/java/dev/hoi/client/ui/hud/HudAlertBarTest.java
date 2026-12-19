@@ -3,6 +3,7 @@ package dev.hoi.client.ui.hud;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.hoi.client.ClientCampaignHud;
+import dev.hoi.client.map.commander.CommanderHud;
 import dev.hoi.client.screen.decision.DecisionPreferences;
 import dev.hoi.client.screen.decision.DecisionScreen;
 import dev.hoi.client.screen.dialog.DialogCoordinator;
@@ -12,6 +13,7 @@ import dev.hoi.client.screen.industry.IndustryScreen;
 import dev.hoi.client.screen.map.MapDetail;
 import dev.hoi.client.screen.research.ResearchScreen;
 import dev.hoi.protocol.ProtocolTooltip;
+import dev.hoi.protocol.commander.CommanderOverviewPayloads;
 import dev.hoi.protocol.country.CountryHud;
 import dev.hoi.protocol.decision.DecisionPayloads;
 import dev.hoi.protocol.dialog.DialogView;
@@ -29,6 +31,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -73,9 +76,17 @@ public final class HudAlertBarTest {
             case 56 -> new CountryHud.Alerts.Alert(56, "§H사건이나 결정의 제한 시간§!", "다음 사건 또는 결정이 곧 만료됩니다:\n$LIST$§G우클릭§!으로 무시", 0);
             case 39 -> new CountryHud.Alerts.Alert(39, "§H자원 부족§!", "필요: §Y석유 (3)§!, §Y강철 (12)§!.\n공장에 자원이 부족하면 장비 생산 §R속도가 감소§!합니다.\n"
                     + "§GShift + 클릭§!하여 부족한 자원을 충당할 만큼의 민간공장을 배정해 자동 수입을 활성화합니다.\n§G우클릭§!하여 무시", 2, List.of("OIL", "IRON"));
+            case 52 -> unassigned(3);
             default -> new CountryHud.Alerts.Alert(index, "§H검증용 알림 " + index + "§!", "§T검증용 설명§!\n§G우클릭§!하여 무시", index == 39 || index == 23 ? 2 : index == 64 ? 1 : 0);
         };
     }
+    private static CountryHud.Alerts.Alert unassigned(int count) {
+        return new CountryHud.Alerts.Alert(52, "§H미지정 사단§!", "어느 지휘부에도 지정되지 않은 사단이 있습니다.\n\n§G클릭§!으로 다음 미지정 사단 선택\n§GShift+클릭§!으로 모든 미지정 사단 선택\n§G우클릭§!하여 무시", 0, List.of(Integer.toString(count)));
+    }
+    private static CountryHud.Alerts.Alert reserves(String... types) {
+        return new CountryHud.Alerts.Alert(30, "§H예비대에 사용 가능한 비행기가 있음§!", "예비대에 미사용 항공기가 있습니다.\n§G우클릭§!하여 무시", 0, List.of(types));
+    }
+    private static CountryHud of(CountryHud hud, CountryHud.Alerts.Alert... alerts) { return hud.withAlerts(new CountryHud.Alerts(List.of(alerts), TEXTS, 5)); }
     static CountryHud with(CountryHud hud, List<Integer> indices) {
         return hud.withAlerts(new CountryHud.Alerts(indices.stream().map(HudAlertBarTest::alert).toList(), TEXTS, 5));
     }
@@ -117,9 +128,14 @@ public final class HudAlertBarTest {
                     + "- §H검증용 시한 결정§!(§H5§!§H일 남음§!)\n- §H공적들의 움직임§!(§H20§!§H일 남음§!)\n§G우클릭§!으로 무시"), "The timeout alert lists events, tracked decisions and missions: " + HudAlertBar.tooltip(alert(56), listed, country));
             check(HudAlertBar.perRow(960) == 18 && HudAlertBar.perRow(1280) == 31 && HudAlertBar.x(18, 18) == LEFT && HudAlertBar.y(18, 18) == TOP + HudAlertBar.STEP_Y,
                     "Rows wrap like the original at 1920 and 2560 pixels");
-            HudAlertBar.hide(12);
+            HudAlertBar.hide(alert(12));
             check(!shown(country, listed).contains(12), "A hidden alert stays hidden while it is active");
             check(shown("JAP", listed).equals(List.of(8, 12, 55, 56)), "Switching country forgets hidden alerts");
+            check(shown(country, of(hud, reserves("a", "b"), unassigned(3))).equals(List.of(30, 52)), "Reserve aircraft and unassigned divisions take their slots");
+            HudAlertBar.hide(reserves("a", "b")); HudAlertBar.hide(unassigned(3));
+            check(shown(country, of(hud, reserves("b"), unassigned(2))).isEmpty() && shown(country, of(hud, reserves("b", "a"), unassigned(3))).isEmpty(), "Dismissed aircraft types and divisions stay hidden");
+            check(shown(country, of(hud, reserves("a", "c"), unassigned(3))).equals(List.of(30)), "A new aircraft type brings the reserve alert back");
+            check(shown(country, of(hud, reserves("a", "c"), unassigned(4))).equals(List.of(30, 52)), "One more unassigned division brings its alert back");
         });
     }
     private static boolean peak(List<Integer> indices) { return indices.stream().allMatch(index -> HudMenuBar.blend(HudAlertBar.control(index)) > .97f); }
@@ -189,18 +205,18 @@ public final class HudAlertBarTest {
             icon(hover, over, yellow, 11, LEFT + 2 * HudAlertBar.STEP_X, TOP, LEFT + 2 * HudAlertBar.STEP_X + 30, "hovered");
             int tooltip = changed(idle, hover, NATIVE.size());
             check(noise < 500 && tooltip > 3000, "Hovering an alert draws its tooltip: " + tooltip + " changed pixels, " + noise + " between idle frames");
-            game.getInput().setCursorPos(LEFT + HudAlertBar.STEP_X + 23, TOP + 21);
+            game.getInput().setCursorPos(LEFT + 6 * HudAlertBar.STEP_X + 23, TOP + 21);
             game.waitTicks(2);
             check(heard.stream().filter("ui.menu_over"::equals).count() == 2, "Moving to another alert plays the over sound again: " + heard);
             game.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
             game.waitTicks(2);
-            game.runOnClient(c -> check(HudMenuBar.suffix(HudAlertBar.control(10)).equals("_down") && DialogCoordinator.contentScreen() instanceof AlertScreen, "A held alert shows its pressed frame and an alert without a view opens nothing"));
+            game.runOnClient(c -> check(HudMenuBar.suffix(HudAlertBar.control(52)).equals("_down") && DialogCoordinator.contentScreen() instanceof AlertScreen, "A held alert shows its pressed frame and an alert without a view opens nothing"));
             synchronize(game, NATIVE);
             var pressed = HudMenuGlowTest.read(game, "hoi-alert-bar-press-1920x1080-gui2");
-            icon(pressed, down, yellow, 10, LEFT + HudAlertBar.STEP_X, TOP, LEFT + HudAlertBar.STEP_X + 30, "pressed");
+            icon(pressed, down, yellow, 52, LEFT + 6 * HudAlertBar.STEP_X, TOP, LEFT + 6 * HudAlertBar.STEP_X + 30, "pressed");
             game.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
             game.waitTicks(2);
-            check(game.computeOnClient(c -> HudMenuBar.suffix(HudAlertBar.control(10))).equals("_over"), "Releasing the alert returns it to its hover frame");
+            check(game.computeOnClient(c -> HudMenuBar.suffix(HudAlertBar.control(52))).equals("_over"), "Releasing the alert returns it to its hover frame");
             check(heard.stream().noneMatch(path -> !path.equals("ui.menu_over")), "Alert clicks have no click sound in the original: " + heard);
             game.getInput().setCursorPos(LEFT + 3 * HudAlertBar.STEP_X + 23, TOP + 21);
             game.waitTicks(2);
@@ -263,8 +279,10 @@ public final class HudAlertBarTest {
         try {
             game.runOnClient(c -> check(ClientPlayNetworking.canSend(DecisionPayloads.Request.TYPE) && ClientPlayNetworking.canSend(IndustryConstructionPayloads.Request.TYPE) && ClientPlayNetworking.canSend(IndustryPayloads.Request.TYPE)
                     && ClientPlayNetworking.canSend(FocusPayloads.Request.TYPE) && ClientPlayNetworking.canSend(ResearchPayloads.Request.TYPE), "Temporary receivers were advertised"));
-            var full = decisions(with(hud, 8, 10, 11, 12, 13, 16, 55, 56), 7, List.of(EVENT, TIMED, MISSION));
+            var full = decisions(with(hud, 8, 9, 10, 11, 12, 13, 14, 16, 23, 36, 47, 55, 56), 7, List.of(EVENT, TIMED, MISSION));
             for (var target : List.of(new Target(11, IndustryConstruction.class, "construction"), new Target(12, IndustryScreen.class, "industry"), new Target(13, IndustryScreen.class, "industry"),
+                    new Target(9, IndustryScreen.class, "industry"), new Target(10, IndustryScreen.class, "industry"), new Target(14, IndustryScreen.class, "industry"), new Target(36, IndustryScreen.class, "industry"),
+                    new Target(47, IndustryScreen.class, "industry"),
                     new Target(16, FocusScreen.class, "focus"), new Target(55, DecisionScreen.class, "decision"), new Target(56, DecisionScreen.class, "decision"), new Target(8, ResearchScreen.class, "research"))) {
                 reset(game, country, full);
                 int before = requests.get(target.request()).get();
@@ -272,12 +290,13 @@ public final class HudAlertBarTest {
                 game.waitFor(c -> target.screen().isInstance(DialogCoordinator.contentScreen()));
                 game.waitTicks(3);
                 check(requests.get(target.request()).get() > before, "Alert " + target.index() + " asks the server for its view");
+                if (target.screen() == IndustryScreen.class) check(game.computeOnClient(c -> tab()) == (target.index() == 9 || target.index() == 36 ? MenuTab.RECRUITMENT : MenuTab.PRODUCTION), "Alert " + target.index() + " opens its own tab");
             }
             check(game.computeOnClient(c -> DialogCoordinator.contentScreen() instanceof ResearchScreen screen && screen.allowsMovement()), "A plain click opens the research overview");
             reset(game, country, full);
             int opened = requests.get("research").get();
             game.runOnClient(c -> {
-                check(click(10, 0), "An alert without an original view still takes its click");
+                check(click(23, 0), "An alert without an original view still takes its click");
                 check(DialogCoordinator.contentScreen() instanceof AlertScreen, "An alert without an original view opens nothing");
                 check(click(8, InputConstants.MOD_SHIFT), "Shift-clicking the research alert takes its click");
             });
@@ -300,6 +319,7 @@ public final class HudAlertBarTest {
             check(requests.get("research").get() == open, "The open research view is reused without a new request");
             game.takeScreenshot("hoi-alert-bar-research-free-slot-1920x1080-gui2");
             shortage(game, country, hud, requests.get("industry"));
+            map(game, country, hud);
         } finally {
             game.setScreen(() -> null);
             game.runOnClient(c -> {
@@ -351,6 +371,30 @@ public final class HudAlertBarTest {
         } finally {
             game.runOnClient(c -> c.getSoundManager().removeListener(listener));
         }
+    }
+    private static void map(ClientGameTestContext game, String country, CountryHud hud) {
+        var sent = new CopyOnWriteArrayList<HudPayloads.Alert>();
+        game.runOnClient(c -> {
+            ServerPlayNetworking.unregisterGlobalReceiver(HudPayloads.Alert.TYPE.id());
+            check(ServerPlayNetworking.registerGlobalReceiver(HudPayloads.Alert.TYPE, (packet, context) -> {
+                sent.add(packet);
+                if (packet.index() == 52) ServerPlayNetworking.send(context.player(), new HudPayloads.Selection("ARMY", packet.shift() ? List.of("hoi-test-a", "hoi-test-b") : List.of("hoi-test-a")));
+            }), "The map alert fixture must own its temporary alert receiver");
+        });
+        game.waitTicks(4);
+        reset(game, country, with(hud, 30, 31, 52));
+        game.runOnClient(c -> check(click(30, 0) && click(31, 0) && click(52, 0), "The map alerts take their clicks"));
+        game.waitFor(c -> CommanderHud.overviewSelection(CommanderOverviewPayloads.Tab.ARMY).equals(Set.of("hoi-test-a")));
+        game.runOnClient(c -> check(click(52, InputConstants.MOD_SHIFT), "Shift-clicking the unassigned divisions takes its click"));
+        game.waitFor(c -> CommanderHud.overviewSelection(CommanderOverviewPayloads.Tab.ARMY).equals(Set.of("hoi-test-a", "hoi-test-b")));
+        check(sent.equals(List.of(new HudPayloads.Alert(country, 30, false), new HudPayloads.Alert(country, 52, false), new HudPayloads.Alert(country, 52, true))), "The map alerts ask the server which base or divisions to show: " + sent);
+        game.runOnClient(c -> CommanderHud.closeSelection());
+    }
+    private static MenuTab tab() {
+        try {
+            var field = IndustryScreen.class.getDeclaredField("tab"); field.setAccessible(true);
+            return (MenuTab) field.get(DialogCoordinator.contentScreen());
+        } catch (ReflectiveOperationException failure) { throw new AssertionError(failure); }
     }
     private static String tradeResource() {
         try {
