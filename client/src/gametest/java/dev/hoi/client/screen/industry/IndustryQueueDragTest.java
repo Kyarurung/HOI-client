@@ -101,7 +101,7 @@ public final class IndustryQueueDragTest {
             float top = screen.productionRowTop(i), days = top + (naval ? 52 : 47) * scale;
             if (arrows.size() != 2) throw new AssertionError("Expanded production rows need both priority arrows: " + line.id());
             var up = arrows.getFirst(); var down = arrows.getLast();
-            if (up.getY() < days + 1 || down.getY() != up.getBottom() || down.getHeight() != up.getHeight() || down.getBottom() > top + 106 * scale)
+            if (up.getY() < days + 1 || down.getY() != up.getBottom() || down.getHeight() != up.getHeight() || down.getBottom() > top + (naval ? 106 : 103) * scale)
                 throw new AssertionError("Priority arrows must start one GUI below the days bar and stay inside their row: " + line.id() + " days " + days + " up " + up.getY() + "-" + up.getBottom() + " down " + down.getY() + "-" + down.getBottom() + " row " + top);
             checked++;
         }

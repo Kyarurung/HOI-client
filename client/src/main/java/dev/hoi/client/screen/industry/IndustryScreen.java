@@ -639,7 +639,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         int infoX = x.applyAsInt(233);
         int demandOffset=Math.round(new dev.hoi.client.ui.UiUnits(width,height).length(1));
         int priorityWidth=Math.round(22*scale),priorityUpY=y+Math.max(Math.round((e.naval()?54:49)*scale),(int)Math.ceil((progressTop(e)+21)*scale)+1);
-        int priorityHeight=(dy.applyAsInt(105)-priorityUpY)/2,priorityDownY=priorityUpY+priorityHeight;
+        int priorityHeight=(dy.applyAsInt(e.naval()?105:103)-priorityUpY)/2,priorityDownY=priorityUpY+priorityHeight;
         var priorityUp = originalButton("생산 라인 한 칸 위로", "construction/ui/up", controlsX, priorityUpY, priorityWidth, priorityHeight, index > 0,
                 () -> send(UP, line.id(), "", dev.hoi.client.ui.UiPriorityControls.shifted() ? 1 : 0), "construction/ui/up_disabled");
         if (priorityUp != null) priorityUp.setTooltip(Tooltips.create(dev.hoi.client.ui.UiPriorityControls.summary(true)));
