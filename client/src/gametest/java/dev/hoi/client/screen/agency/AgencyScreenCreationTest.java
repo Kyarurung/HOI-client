@@ -2,6 +2,7 @@ package dev.hoi.client.screen.agency;
 
 import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.client.screen.commander.CommanderConfirmation;
+import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiMenuStyle;
 import dev.hoi.client.ui.UiPanelLayout;
 import dev.hoi.protocol.agency.*;
@@ -18,7 +19,7 @@ import static com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT;
 public final class AgencyScreenCreationTest {
     private static final String SESSION = UUID.randomUUID().toString(), CREATE = "정보기관 창설", CANCEL = "사업 취소";
     private static final AgencyView.Confirm CONFIRM = new AgencyView.Confirm("cancel_project", "정보기관 창설 취소", "정말로 정보기관 창설을 §R취소§!하시겠습니까?");
-    private record Expected(boolean spy, boolean purple, boolean cancel, boolean notice) {}
+    private record Expected(boolean spy, boolean purple, boolean cancel, boolean notice, boolean glow) {}
     public static void run(ClientGameTestContext context) {
         var previous = context.computeOnClient(client -> ClientCampaignHud.country().isEmpty() ? HudPayloads.State.HIDDEN : HudPayloads.State.of(ClientCampaignHud.country(), ClientCampaignHud.hud()));
         context.runOnClient(client -> ClientCampaignHud.accept(HudPayloads.State.of("KOR", ClientCampaignHud.hud())));
@@ -27,27 +28,28 @@ public final class AgencyScreenCreationTest {
         context.getInput().setCursorPos(1500, 800);
         try {
             var sent = new ArrayList<AgencyPayloads.Request>();
-            var before = view("미설립", List.of(), create("§G클릭§!하여 첩보기관 창설하기.", true));
+            var before = view("미설립", List.of(), counted(create("§G클릭§!하여 첩보기관 창설하기.", true)));
             var agency = new AgencyScreen[1];
             context.setScreen(() -> agency[0] = new AgencyScreen(null, before.session(), before, request -> {
                 if (request.kind() == AgencyPayloads.Kind.REFRESH) agency[0].update(next(agency[0].snapshot(), agency[0].snapshot())); else sent.add(request);
             }));
-            check(context, "hoi-agency-before-creation", new Expected(false, true, false, true));
+            check(context, "hoi-agency-before-creation", new Expected(false, true, false, true, true));
             context.runOnClient(client -> {
                 require(button(client.gui.screen(), CREATE).active && button(client.gui.screen(), CANCEL) == null, "Only the creation cell accepts clicks before creation");
                 branches(client.gui.screen(), false);
             });
             hover(context, 60, 80, "hoi-agency-creation-hover");
             hover(context, 526, 18, "hoi-agency-close-tooltip");
+            counters(context);
             click(context, 60, 80);
             require(sent.getLast().item().equals("create") && sent.getLast().revision() == agency[0].snapshot().revision(), "Creation uses the issued action and revision");
-            update(context, view("미설립", List.of(), create("민간공장이 부족합니다.", false)));
-            check(context, "hoi-agency-creation-unfunded", new Expected(false, false, false, true));
+            update(context, view("미설립", List.of(), counted(create("민간공장이 부족합니다.", false))));
+            check(context, "hoi-agency-creation-unfunded", new Expected(false, false, false, true, false));
             int requests = sent.size();
             click(context, 60, 80);
             require(sent.size() == requests, "A creation without factories cannot be sent");
-            update(context, view("창설 중", List.of(CONFIRM), item("cancel_project", "upgrades", "기관 설립 · 15일 남음", "정보기관 창설 취소", true, .5)));
-            check(context, "hoi-agency-creation-progress", new Expected(false, false, true, true));
+            update(context, view("창설 중", List.of(CONFIRM), counted(item("cancel_project", "upgrades", "기관 설립 · 15일 남음", "정보기관 창설 취소", true, .5))));
+            check(context, "hoi-agency-creation-progress", new Expected(false, false, true, true, false));
             context.runOnClient(client -> {
                 require(button(client.gui.screen(), CREATE) == null, "The creation cell does not accept clicks while creating");
                 branches(client.gui.screen(), false);
@@ -69,7 +71,7 @@ public final class AgencyScreenCreationTest {
             require(sent.getLast().item().equals("cancel_project") && sent.getLast().revision() == agency[0].snapshot().revision(), "Cancellation uses the latest revision");
             update(context, view("", List.of(), item("recruit", "agents", "0 / 1", "모집된 요원", false, -1),
                     item("counter_intelligence", "summary", "0.05", "", false, -1), item("cryptology_unlocked", "summary", "false", "", false, -1)));
-            check(context, "hoi-agency-established", new Expected(true, false, false, false));
+            check(context, "hoi-agency-established", new Expected(true, false, false, false, false));
             context.runOnClient(client -> {
                 require(button(client.gui.screen(), CREATE) == null && button(client.gui.screen(), CANCEL) == null && button(client.gui.screen(), "정보원 모집") != null, "An established agency drops the creation cells");
                 branches(client.gui.screen(), true);
@@ -92,6 +94,11 @@ public final class AgencyScreenCreationTest {
     private static AgencyView.Item item(String id, String group, String value, String detail, boolean enabled, double progress) {
         return new AgencyView.Item(id, group, id, value, detail, "agency/recruit", "", enabled, progress, List.of());
     }
+    private static AgencyView.Item[] counted(AgencyView.Item first) {
+        return new AgencyView.Item[]{first,
+                item("operative_count", "summary", "0 / 1", "모집된 요원: §60§r\n가능한 슬롯: §61§r\n  교섭꾼: §a+1§r\n\n§c아직 첩보기관이 창설되지 않았습니다.§r", false, -1),
+                item("captured_count", "summary", "0", "적에게 포획된 정보원", false, -1), item("killed_count", "summary", "0", "적에게 사살당한 정보원", false, -1)};
+    }
     private static void update(ClientGameTestContext context, AgencyView next) {
         context.runOnClient(client -> { var screen = (AgencyScreen)client.gui.screen(); screen.update(next(screen.snapshot(), next)); });
     }
@@ -103,19 +110,36 @@ public final class AgencyScreenCreationTest {
     }
     private static void measure(ClientGameTestContext context, String name, Expected expected) throws java.io.IOException {
         context.waitTicks(3);
-        var image = javax.imageio.ImageIO.read(context.takeScreenshot(name).toFile());
+        var image = pulse(context, name, false);
+        var lit = pulse(context, name + "-lit", true);
         var origin = origin(context);
+        int glow = mean(lit, origin, 45, 66, 200, 72, 8) - mean(image, origin, 45, 66, 200, 72, 8);
         int spy = brightest(image, origin, 225, 48, 325, 55), cross = brightest(image, origin, 497, 65, 521, 89), notice = brightest(image, origin, 295, 338, 500, 372);
         int tint = mean(image, origin, 150, 66, 220, 80, 0) - mean(image, origin, 150, 66, 220, 80, 8);
         int branches = mean(image, origin, 36, 165, 46, 183, 8), operations = mean(image, origin, 36, 295, 46, 313, 8);
         int text = brightest(image, origin, 180, 545, 400, 600), days = mean(image, origin, 421, 110, 444, 125, 16) - mean(image, origin, 421, 110, 444, 125, 0);
-        var actual = new Expected(spy > 100, tint > 12, !expected.spy() && cross > 200, !expected.spy() && notice > 180);
-        String measured = name + " spy=" + spy + " tint=" + tint + " cross=" + cross + " notice=" + notice + " headers=" + branches + "/" + operations + " text=" + text + " days=" + days;
+        var actual = new Expected(spy > 100, tint > 12, !expected.spy() && cross > 200, !expected.spy() && notice > 180, glow > 10);
+        String measured = name + " spy=" + spy + " tint=" + tint + " cross=" + cross + " notice=" + notice + " headers=" + branches + "/" + operations + " text=" + text + " days=" + days + " glow=" + glow;
         System.out.println("AGENCY_CREATION " + measured);
         require(actual.equals(expected), "The agency shows the cells of another state: " + measured);
+        require(expected.glow() || glow == 0, "The creation glow changes a cell that cannot be used: " + measured);
         require(Math.abs(branches - operations) <= 6, "The operations header is dimmed: " + measured);
         require(text > 180, "The empty operations list hides its notice: " + measured);
         require(expected.spy() || days > 12, "The remaining days lose their original colour: " + measured);
+    }
+    private static BufferedImage pulse(ClientGameTestContext context, String name, boolean lit) throws java.io.IOException {
+        context.waitFor(client -> lit ? UiAssets.pulse() > .9f : UiAssets.pulse() < .1f, ClientGameTestContext.NO_TIMEOUT);
+        return javax.imageio.ImageIO.read(context.takeScreenshot(name).toFile());
+    }
+    private static void counters(ClientGameTestContext context) throws java.io.IOException {
+        var plain = javax.imageio.ImageIO.read(context.takeScreenshot("hoi-agency-before-counters").toFile());
+        var origin = origin(context);
+        for (var counter : Map.of("operatives", 70, "captured", 147, "killed", 214).entrySet()) {
+            var hovered = hover(context, counter.getValue(), 355, "hoi-agency-before-counter-" + counter.getKey());
+            int changed = 0;
+            for (int y = 300; y < 450; y++) for (int x = 30; x < 540; x++) if (plain.getRGB(origin[0] + x, origin[1] + y) != hovered.getRGB(origin[0] + x, origin[1] + y)) changed++;
+            require(changed > 1500, "The " + counter.getKey() + " counter shows its original tooltip without an agency: " + changed);
+        }
     }
     private static int[] origin(ClientGameTestContext context) {
         return context.computeOnClient(client -> {
@@ -138,13 +162,14 @@ public final class AgencyScreenCreationTest {
         for (int y = top; y < bottom; y++) for (int x = left; x < right; x++) total += image.getRGB(origin[0] + x, origin[1] + y) >> shift & 255;
         return total / ((right - left) * (bottom - top));
     }
-    private static void hover(ClientGameTestContext context, int x, int y, String name) {
+    private static BufferedImage hover(ClientGameTestContext context, int x, int y, String name) throws java.io.IOException {
         var origin = origin(context);
         context.getInput().setCursorPos(origin[0] + x, origin[1] + y);
         context.waitTicks(3);
-        context.takeScreenshot(name);
+        var image = javax.imageio.ImageIO.read(context.takeScreenshot(name).toFile());
         context.getInput().setCursorPos(1500, 800);
         context.waitTicks(1);
+        return image;
     }
     private static void click(ClientGameTestContext context, int x, int y) {
         var origin = origin(context);

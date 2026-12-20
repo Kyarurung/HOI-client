@@ -377,7 +377,7 @@ public final class HudMenuBar {
         UiText.centered(g, font, Integer.toString(amount), x - 6, y, size + 12, size, color, false);
     }
     private static void glow(GuiGraphicsExtractor g, String kind, int x, int y) {
-        float phase = (System.currentTimeMillis() % 2000) / 1000f, blend = phase < 1 ? phase : 2 - phase;
+        float blend = UiAssets.pulse();
         UiAssets.drawExact(g, "menu/glow/" + kind + "/frame_0", x, y, TAB_WIDTH, TAB_HEIGHT, (Math.round(255 * (1 - blend)) << 24) | 0xFFFFFF);
         UiAssets.drawExact(g, "menu/glow/" + kind + "/frame_1", x, y, TAB_WIDTH, TAB_HEIGHT, (Math.round(255 * blend) << 24) | 0xFFFFFF);
     }

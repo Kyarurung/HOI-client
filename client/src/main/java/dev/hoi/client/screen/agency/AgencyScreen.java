@@ -684,7 +684,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         else if (mx >= frame.x(480) && mx < frame.x(529) && my >= frame.y(61) && my < frame.y(110)) sidebar = "spy_master";
         else if (mx >= frame.x(288) && mx < frame.x(511) && my >= frame.y(363) && my < frame.y(393)) sidebar = "recruit_days";
         else for (int i = 0; i < 3; i++) if (mx >= frame.x(COUNTERS[i][2]) && mx < frame.x(COUNTERS[i][2] + COUNTERS[i][3]) && my >= frame.y(COUNTERS[i][1]) && my < frame.y(389))
-            sidebar = i == 0 ? "recruit" : i == 1 ? "captured_count" : "killed_count";
+            sidebar = counter(i);
         if (sidebar != null) {
             String id = sidebar;
             view.items().stream().filter(i -> i.id().equals(id) && !i.detail().isBlank()).findFirst()
@@ -706,6 +706,9 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
             else if (group.equals("cryptology") && cryptologyLocked())
                 Tooltips.drawExact(g, font, "암호 해독을 활성화하려면 전자정보 업그레이드를\n완료하세요.", mx, my);
         }
+    }
+    private String counter(int index) {
+        return index == 1 ? "captured_count" : index == 2 ? "killed_count" : unestablished() ? "operative_count" : "recruit";
     }
     private boolean cryptologyLocked() {
         return unestablished() || view != null && view.items().stream().anyMatch(i -> i.id().equals("cryptology_unlocked") && i.value().equals("false"));
@@ -736,9 +739,8 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         frame.art(g, "agency/ui/operatives", 13, 322);
         frame.tile(g, AgencyOperation.sprite("GFX_tiled_paper_bg2"), 15, 450, 520, windowHeight() - 460, 64, UiMenuStyle.TILE);
         if(view == null)return;
-        String[] ids={"recruit","captured_count","killed_count"};
-        for(int i=0;i<ids.length;i++) {
-            String id=ids[i];
+        for(int i=0;i<COUNTERS.length;i++) {
+            String id=counter(i);
             String value=view.items().stream().filter(v->v.id().equals(id)).map(Item::value).findFirst().orElse(i==0?"0/0":"0");
             UiText.marquee(g,font,Component.literal(value.replace(" ","")),frame.x(COUNTERS[i][2]),UiText.centeredY(font,value,frame.y(379)-font.lineHeight/2f,font.lineHeight,1),frame.size(COUNTERS[i][3]),1,TEXT,true,0);
         }
@@ -773,6 +775,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         boolean available=view.items().stream().anyMatch(i->i.id().equals("create")&&i.enabled());
         frame.art(g,available?"agency/ui/create":"agency/ui/create_disabled",25,56);
         UiText.marquee(g,font,Tooltips.officerText(project==null?"기관 창설":"정보기관 창설 중...",true),frame.x(25),frame.y(105.5)-font.lineHeight/2f,frame.size(508),1,TEXT,true,0);
+        if(available)UiAssets.drawExact(g,"agency/ui/create_glow",frame.x(39),frame.y(65),frame.size(475),frame.size(78),Math.round(255*UiAssets.pulse())<<24|0xFFFFFF);
         frame.art(g,"construction/summary/civilian_factory",87,109,21.6,18.4);
         UiText.marquee(g,font,Component.literal("5"),frame.x(112),frame.y(118)-font.lineHeight/2f,frame.size(117),1,available||project!=null?0xFFE0E3DD:0xFF000000|Tooltips.BAD,true,-1);
         String days=project==null?"30":project.value().substring(project.value().lastIndexOf('·')+1).replace("일 남음", "").trim();
