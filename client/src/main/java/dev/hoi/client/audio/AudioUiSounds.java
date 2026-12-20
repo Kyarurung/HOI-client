@@ -62,5 +62,5 @@ public final class AudioUiSounds {
             }
         }
     }
-    public static void reset(){AudioKoreanMusic.reset();AudioStoryMusic.reset();AudioSuperEvent.reset();}
+    public static void reset(){eventPopup=null;AudioKoreanMusic.reset();AudioStoryMusic.reset();AudioSuperEvent.reset();}
 }

@@ -92,7 +92,7 @@ public final class AudioKoreanMusic {
         else PLAYBACK.togglePause();
     }
     public static void stop(){enabled=false;manuallyStopped=true;PLAYBACK.stop();}
-    public static void reset(){stop();manuallyStopped=false;selected=false;}
+    public static void reset(){stop();manuallyStopped=false;selected=false;packRequested=false;}
     public static void restorePause() {
         if (!PLAYBACK.paused() || sound == null) return;
         var engine = ((dev.hoi.client.mixin.audio.AudioManagerAccess)Minecraft.getInstance().getSoundManager()).hoiSoundEngine();
@@ -104,7 +104,7 @@ public final class AudioKoreanMusic {
     static SoundInstance playing(){return sound;}
     public static void tick() {
         var client = Minecraft.getInstance();
-        if(client.level==null){reset();packRequested=false;return;}
+        if(client.level==null){reset();return;}
         if(stationEnabled)requestPack();
         if(enabled&&!PLAYBACK.requested()&&!PLAYBACK.tracks().isEmpty())PLAYBACK.play(PLAYBACK.selected());
         boolean allowed = enabled && client.options.getSoundSourceVolume(SoundSource.MASTER) > 0 && !AudioSuperEvent.active() && !AudioStoryMusic.active() && packReady(client);

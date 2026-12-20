@@ -12,7 +12,6 @@ import dev.hoi.protocol.research.ResearchPayloads;
 import dev.hoi.protocol.menu.MenuPayloads;
 import dev.hoi.protocol.agency.AgencyPayloads;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 
@@ -154,14 +153,14 @@ public final class NetworkScreens {
             catch (IllegalArgumentException error) { LOGGER.warn("정보기관 데이터를 읽을 수 없습니다.", error); }
         });
         ClientPlayNetworking.registerGlobalReceiver(ResearchPayloads.Response.TYPE, (packet, context) -> receiveResearch(packet));
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
-            cancelOpen();
-            if (DialogCoordinator.contentScreen() instanceof dev.hoi.client.screen.raid.RaidScreen raid) raid.revoke();
-            if (DialogCoordinator.contentScreen() instanceof dev.hoi.client.screen.diplomacy.DiplomacyLease editor) editor.revoke();
-            if (DialogCoordinator.contentScreen() instanceof dev.hoi.client.screen.diplomacy.DiplomacyVolunteers editor) editor.revoke();
-            if (client.gui.screen() instanceof dev.hoi.client.screen.diplomacy.DiplomacyWorldTension) client.gui.setScreen(null);
-            if (client.gui.screen() instanceof dev.hoi.client.screen.focus.FocusScreen || client.gui.screen() instanceof dev.hoi.client.screen.decision.DecisionScreen || client.gui.screen() instanceof ResearchScreen || client.gui.screen() instanceof ScreenMenu || client.gui.screen() instanceof AgencyScreen || client.gui.screen() instanceof IndustryConstruction || client.gui.screen() instanceof DiplomacyCountryScreen || client.gui.screen() instanceof IndustryScreen || client.gui.screen() instanceof dev.hoi.client.screen.army.ArmyHeadquarters || client.gui.screen() instanceof dev.hoi.client.screen.commander.CommanderCaptivity) client.gui.setScreen(null);
-        }));
+    }
+    public static void reset(Minecraft client) {
+        cancelOpen();
+        if (DialogCoordinator.contentScreen() instanceof dev.hoi.client.screen.raid.RaidScreen raid) raid.revoke();
+        if (DialogCoordinator.contentScreen() instanceof dev.hoi.client.screen.diplomacy.DiplomacyLease editor) editor.revoke();
+        if (DialogCoordinator.contentScreen() instanceof dev.hoi.client.screen.diplomacy.DiplomacyVolunteers editor) editor.revoke();
+        if (client.gui.screen() instanceof dev.hoi.client.screen.diplomacy.DiplomacyWorldTension) client.gui.setScreen(null);
+        if (client.gui.screen() instanceof dev.hoi.client.screen.focus.FocusScreen || client.gui.screen() instanceof dev.hoi.client.screen.decision.DecisionScreen || client.gui.screen() instanceof ResearchScreen || client.gui.screen() instanceof ScreenMenu || client.gui.screen() instanceof AgencyScreen || client.gui.screen() instanceof IndustryConstruction || client.gui.screen() instanceof DiplomacyCountryScreen || client.gui.screen() instanceof IndustryScreen || client.gui.screen() instanceof dev.hoi.client.screen.army.ArmyHeadquarters || client.gui.screen() instanceof dev.hoi.client.screen.commander.CommanderCaptivity) client.gui.setScreen(null);
     }
     static void receiveResearch(ResearchPayloads.Response packet) {
             try {

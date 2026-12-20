@@ -12,7 +12,6 @@ import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.commander.CommanderBattlePayloads;
 import dev.hoi.protocol.commander.CommanderBattlePayloads.*;
 import java.util.*;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
@@ -36,7 +35,6 @@ public final class CommanderBattleMarkers {
     static void register() {
         CommanderBattlePayloads.registerPayloadTypes();
         ClientPlayNetworking.registerGlobalReceiver(Markers.TYPE, (packet, context) -> accept(packet));
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> { accept(null); CommanderBattleHud.reset(); }));
         HudElementRegistry.attachElementAfter(Identifier.parse("hoi:unit_hud"), Identifier.parse("hoi:battle_markers"), (g, delta) -> {
             if (Minecraft.getInstance().gui.screen() != null) return;
             draw(g, 0);

@@ -18,6 +18,7 @@ fabricApi {
         enableGameTests = false
         enableClientGameTests = true
         clearRunDirectory = false
+        eula = true
     }
 }
 

@@ -3,7 +3,6 @@ package dev.hoi.client;
 import dev.hoi.client.ui.hud.HudMenuBar;
 import dev.hoi.protocol.country.CountryHud;
 import dev.hoi.protocol.hud.HudPayloads;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
@@ -38,7 +37,6 @@ public final class ClientCampaignHud {
         });
         ClientPlayNetworking.registerGlobalReceiver(HudPayloads.Clock.TYPE, (packet, context) -> accept(packet));
         ClientPlayNetworking.registerGlobalReceiver(HudPayloads.Selection.TYPE, (packet, context) -> dev.hoi.client.map.commander.CommanderHud.select(packet));
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> accept(HudPayloads.State.HIDDEN)));
         HudElementRegistry.attachElementAfter(VanillaHudElements.BOSS_BAR, Identifier.fromNamespaceAndPath("hoi", "country_hud"), (g, delta) -> {
             var client = Minecraft.getInstance();
             if (visible() && client.level != null && client.gui.screen() == null)

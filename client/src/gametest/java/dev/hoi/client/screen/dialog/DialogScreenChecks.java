@@ -16,8 +16,6 @@ import java.util.*;
 
 public final class DialogScreenChecks {
     public static void disconnectThread(ClientGameTestContext context) {
-        var client = context.computeOnClient(c -> c);
-        var handler = context.computeOnClient(c -> c.getConnection());
         var hud = context.computeOnClient(c -> dev.hoi.client.ClientCampaignHud.visible() ? HudPayloads.State.of(dev.hoi.client.ClientCampaignHud.country(), dev.hoi.client.ClientCampaignHud.hud()) : HudPayloads.State.HIDDEN);
         var removedOnClient = new java.util.concurrent.atomic.AtomicReference<Boolean>();
         context.runOnClient(c -> {
@@ -26,8 +24,7 @@ public final class DialogScreenChecks {
             DialogCoordinator.receive(DialogPayloads.Show.of(detail, true));
             net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.remove(c.gui.screen()).register(screen -> removedOnClient.set(c.isSameThread()));
         });
-        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.invoker().onPlayDisconnect(handler, client);
-        context.waitTicks(1);
+        context.runOnClient(dev.hoi.client.ClientSessionReset::clear);
         context.runOnClient(c -> {
             if (!Boolean.TRUE.equals(removedOnClient.get()) || c.gui.screen() != null)
                 throw new AssertionError("Disconnect must remove the dialog on the client thread");

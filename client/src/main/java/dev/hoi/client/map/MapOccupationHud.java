@@ -37,7 +37,6 @@ public final class MapOccupationHud {
         OccupationPayloads.registerPayloadTypes();
         ClientPlayNetworking.registerGlobalReceiver(Response.TYPE,(p,c)->{if(c.client().gui.screen() instanceof OccupationScreen screen)screen.update(p.view());});
         ClientPlayNetworking.registerGlobalReceiver(MapResponse.TYPE,(p,c)->{accept(p.view());});
-        ClientPlayConnectionEvents.DISCONNECT.register((h,c)->c.execute(MapOccupationHud::reset));
         ClientTickEvents.END_CLIENT_TICK.register(c->{if(++age>60&&view!=null)reset();});
         HudElementRegistry.attachElementAfter(VanillaHudElements.BOSS_BAR,Identifier.parse("hoi:occupation_hud"),(g,d)->{if(Minecraft.getInstance().gui.screen()==null){draw(g,0);tooltip(g,g.guiWidth()/2,g.guiHeight()/2);}});
         ScreenEvents.AFTER_INIT.register((c,s,w,h)->{if(s instanceof InputSidebarMovement.InputMovementScreen sidebar){
@@ -47,7 +46,7 @@ public final class MapOccupationHud {
     }
     public static void open(){var screen=new OccupationScreen();Minecraft.getInstance().gui.setScreen(screen);screen.open();}
     private static int left(){return Minecraft.getInstance().gui.screen() instanceof InputSidebarMovement.InputMovementScreen s?s.unitHudLeft():Integer.MAX_VALUE;}
-    static void reset(){SceneRenderer.clearOccupation();view=null;hits=List.of();labels=List.of();age=0;}
+    public static void reset(){SceneRenderer.clearOccupation();view=null;hits=List.of();labels=List.of();age=0;}
     private static void draw(GuiGraphicsExtractor g,int left){
         hits=List.of();labels=List.of();var c=Minecraft.getInstance();
         if(view==null||c.level==null||c.gui.hud.isHidden()||!view.dimension().equals(c.level.dimension().identifier().toString()))return;

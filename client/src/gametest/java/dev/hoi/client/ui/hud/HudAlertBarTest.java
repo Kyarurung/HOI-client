@@ -97,7 +97,7 @@ public final class HudAlertBarTest {
     static CountryHud with(CountryHud hud, List<Integer> indices) {
         return hud.withAlerts(new CountryHud.Alerts(indices.stream().map(HudAlertBarTest::alert).toList(), TEXTS, 5));
     }
-    static CountryHud with(CountryHud hud, Integer... indices) { return with(hud, List.of(indices)); }
+    public static CountryHud with(CountryHud hud, Integer... indices) { return with(hud, List.of(indices)); }
     static CountryHud decisions(CountryHud hud, int tracked, List<CountryHud.DecisionAlerts.Item> timeouts) {
         var available = new ArrayList<CountryHud.DecisionAlerts.Item>();
         for (int i = 1; i <= tracked; i++) available.add(new CountryHud.DecisionAlerts.Item("hoi-test-alert-decision-" + i, "검증용 결정 " + i, 0));

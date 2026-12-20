@@ -37,6 +37,7 @@ public final class HudTimeControls {
         if (level > 0) resume = level;
         return resume;
     }
+    public static void reset() { resume = 1; }
     static int litSteps() { return (selected() + 1) / 2; }
     static boolean control() { return ClientCampaignHud.clock().control(); }
     static void select(int target) {

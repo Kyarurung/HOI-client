@@ -6,7 +6,6 @@ import dev.hoi.protocol.map.MapAtlasScene.Material;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
@@ -81,7 +80,6 @@ public final class SceneRenderer {
         ClientPlayNetworking.registerGlobalReceiver(dev.hoi.protocol.commander.CommanderHudPayloads.PlanOverlay.TYPE,(packet,context)->{
             receivePlans(packet.country(),packet.page(),packet.movement(),packet.air());
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(SceneRenderer::clear));
         LevelExtractionEvents.END_EXTRACTION.register(context -> {
             if(!planCountry.equals(dev.hoi.client.ClientCampaignHud.country()))clearPlans();
             var scene = active;

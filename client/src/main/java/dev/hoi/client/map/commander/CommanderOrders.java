@@ -8,7 +8,6 @@ import dev.hoi.client.map.naval.NavalInvasionOrders;
 import java.util.*;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 
@@ -37,7 +36,6 @@ public final class CommanderOrders {
         ClientPlayNetworking.registerGlobalReceiver(Context.TYPE,(packet,receiver)->accept(packet));
         ClientPlayNetworking.registerGlobalReceiver(Details.TYPE,(packet,receiver)->{try{acceptDetails(packet.page());}catch(IllegalArgumentException ignored){}});
         ClientTickEvents.END_CLIENT_TICK.register(client->{CommanderCardDrag.tick();if(context!=null&&!valid())reset();else selectionChanged();});
-        ClientPlayConnectionEvents.DISCONNECT.register((handler,client)->client.execute(()->{reset();retired.clear();}));
     }
     public static Context currentContext(){return context;}
     public static void accept(Context next){
@@ -59,6 +57,7 @@ public final class CommanderOrders {
     }
     public static boolean valid(){var client=Minecraft.getInstance();return context!=null&&client.level!=null&&context.country().equals(ClientCampaignHud.country())&&context.dimension().equals(client.level.dimension().identifier().toString());}
     static void scopeChanged(View previous,View next){generation++;if(context!=null&&(!context.country().equals(next.country())||!context.dimension().equals(next.dimension())||previous.dimension().equals(next.dimension())&&previous.branch()!=next.branch()))reset();}
+    public static void clear(){reset();retired.clear();}
     static void reset(){NavalInvasionOrders.reset();dev.hoi.client.map.air.AirParadropOverlay.reset();CommanderCardDrag.reset();CommanderAvailability.reset();heldAction="";heldOwned=false;heldClosing=false;afterHeld=null;heldMap=null;queuedMove=null;latched=null;resume=null;if(context!=null)retired.add(context.token());context=null;sequence=0;detailGeneration=-1;detailPages.clear();published=null;waitingRevision=-1;cancelQueued=false;generation++;}
     public static boolean ready(){return valid()&&waitingRevision<0;}
     public static String pending(){if(!valid())return "";if(heldAction.isEmpty())return context.pending();return heldOwned&&(context.pending().startsWith(heldAction+"/")||heldAction.equals("LAND/EDIT_PLAN")&&context.pending().equals("LAND/AREA_STATES"))?context.pending():heldAction;}

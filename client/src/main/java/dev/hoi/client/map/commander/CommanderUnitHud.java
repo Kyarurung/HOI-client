@@ -8,7 +8,6 @@ import dev.hoi.client.ui.UiUnits;
 import dev.hoi.protocol.unit.UnitHud;
 import dev.hoi.protocol.unit.UnitHud.*;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
@@ -37,7 +36,6 @@ public final class CommanderUnitHud {
     public static void register() {
         ClientPlayNetworking.registerGlobalReceiver(Snapshot.TYPE,(packet,context)->accept(packet));
         ClientTickEvents.END_CLIENT_TICK.register(client->tick());
-        ClientPlayConnectionEvents.DISCONNECT.register((handler,client)->client.execute(CommanderUnitHud::reset));
         HudElementRegistry.attachElementAfter(VanillaHudElements.BOSS_BAR,Identifier.parse("hoi:unit_hud"),(g,delta)-> {
             if(Minecraft.getInstance().gui.screen()==null) {
                 draw(g,0);tooltip(g,g.guiWidth()/2,g.guiHeight()/2);

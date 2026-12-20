@@ -277,6 +277,8 @@ HQ 설계 하단에는 원본 `GFX_button_221x34` 저장 단추만 둔다(x487/y
 
 국가·글로벌·슈퍼 이벤트와 연구·중점 완료는 서버가 발급한 수신 범위와 선택지만 표시합니다. 종료·권한 회수 후 도착한 응답으로 화면이나 HUD를 다시 열지 않습니다. 이미지 카탈로그 전체가 실행 가능한 이벤트나 정치 루트 전체를 의미하지 않습니다.
 
+서버가 보낸 상태를 비우는 곳은 `ClientSessionReset.clear` 하나다. 새 접속이 시작될 때(`ClientPlayConnectionEvents.INIT`. 프록시가 접속을 끊지 않고 서버만 바꿀 때도 온다)와 접속이 사라진 다음 클라이언트 틱에 실행한다. `ClientPlayConnectionEvents.DISCONNECT`는 네트워크 스레드에서 오고, 그때 `client.execute`로 예약한 작업을 `Minecraft.disconnect`의 `dropAllTasks`가 버릴 수 있으므로 초기화에 쓰지 않는다. 서버 값을 담는 static 필드를 새로 만들면 여기에서 비운다. `ClientSessionResetTest`(`-PhoiTestSuite=session`)는 전용 서버에 접속한 뒤 퇴장·강제 퇴장·연결 끊김·서버 전환·싱글플레이마다 `dev.hoi.client`의 모든 static 필드와 열린 화면·마우스·카메라·눌린 키를 HOI 값이 없던 첫 접속과 비교하므로, 빠뜨린 필드가 있으면 실패한다. 이미지·문구 캐시와 사용자 설정 파일만 예외 목록 `KEPT`에 둔다.
+
 ## 연구·건설·산업
 
 생산 이름 머리행과 건설 대기열의 이름·작업 영역을 왼쪽 버튼으로 드래그하면 놓은 행의 최종 목록 인덱스로 `MOVE` 요청을 한 번 보낸다. `item`은 서버 발급 행 ID, `amount`는 0부터 시작하는 인덱스이며 건설은 `projects`의 주·건물 묶음 순서다. 서버 응답 전 목록은 바꾸지 않는다. 클릭만 하거나 같은 행에 놓기, 영역 밖 놓기, Esc, 화면 닫기 및 새 revision 수신은 이동을 취소한다. 응답 대기 중 반복 요청을 막고 기존 위/아래/처음·끝 버튼은 유지한다. 화면 끝을 향한 드래그는 목록을 스크롤한다.
@@ -899,7 +901,7 @@ PRC 선택창 집중 검증은 `./gradlew.bat test runGameTest remapJar -PhoiTes
 
 ### 해군 함대 도구 막대 드롭다운
 
-함대 도구 막대의 항공모함 방어 태세(`STANCE`)·수리 우선순위(`REPAIR_PRIORITY`)·교전 수준(`AGGRESSIVENESS`)은 TFR `naviesview.gui`의 `defensive_stance_dropdown`·`repair_priority_dropdown`·`aggressiveness_dropdown`이다. 단추 그림은 선택한 기동부대 값의 최빈값 프레임이고(동률은 큰 값, hoi4.exe `0x141d899d0`), 값이 둘 이상 섞이면 `GFX_NV_btn_base_partial_toggle`의 둘째 프레임을 쓴다(`0x1418b4ec0`). 왼쪽 클릭은 펼침 창만 열고 닫으며 명령을 보내지 않는다. 오른쪽 클릭은 아무것도 하지 않는다. 다른 드롭다운을 열면 열린 창을 바꾸고, 창 밖 클릭·같은 단추 재클릭·Escape는 창만 닫는다. 선택은 유지한다.
+함대 도구 막대의 항공모함 방어 태세(`STANCE`)·수리 우선순위(`REPAIR_PRIORITY`)·교전 수준(`AGGRESSIVENESS`)은 TFR `naviesview.gui`의 `defensive_stance_dropdown`·`repair_priority_dropdown`·`aggressiveness_dropdown`이다. 단추 그림은 선택한 기동부대 값의 최빈값 프레임이고(동률은 큰 값, hoi4.exe `0x141d899d0`, 1.20.2.1에서는 `0x141d89aa0`), 값이 둘 이상 섞이면 `GFX_NV_btn_base_partial_toggle`의 둘째 프레임을 쓴다(`0x1418b4ec0`). 왼쪽 클릭은 펼침 창만 열고 닫으며 명령을 보내지 않는다. 오른쪽 클릭은 아무것도 하지 않는다. 다른 드롭다운을 열면 열린 창을 바꾸고, 창 밖 클릭·같은 단추 재클릭·Escape는 창만 닫는다. 선택은 유지한다.
 
 펼침 창은 단추 기준 (10,0)에서 (10,25)로 150ms 동안 내려오고(열기 감속·닫기 가속), 배경은 `GFX_tiled_window_1b_border`, 항목은 `GFX_mini_tooltip` 바탕의 한 열 목록이다. 방어 태세는 240×172 창·200×30 항목 5개(`GFX_defensive_stance_strip` (2,0), 이름 (30,5) 폭160), 수리 우선순위는 272×150 창·240×30 항목 4개(`GFX_NV_btn_repair_priority` (0,0), 이름 (30,5)), 교전 수준은 272×172 창·240×30 항목 5개(`GFX_NV_btn_aggressiveness_small` (5,0), 이름 (35,5) 폭200)다. 항목 이름은 `CARRIER_DEFENSIVE_STANCE_SELECTION_n`, `NAVY_DOCKYARD_REPAIR_POLICY_n`, `SHIP_ENGAGEMENT_BUTTON_AGGRESSIVENESS_n`이다.
 

@@ -16,7 +16,6 @@ import dev.hoi.protocol.agency.AgencyView;
 import dev.hoi.client.map.scene.SceneAssembler;
 import dev.hoi.client.map.scene.SceneMesh;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
@@ -62,7 +61,6 @@ public final class AgencyHud {
     }
     public static void register() {
         ClientTickEvents.END_CLIENT_TICK.register(client -> tick());
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> reset());
         HudElementRegistry.attachElementAfter(VanillaHudElements.BOSS_BAR, Identifier.parse("hoi:agency_hud"), (g, delta) -> {
             if (Minecraft.getInstance().gui.screen() == null) draw(g, 0, g.guiWidth() / 2, g.guiHeight() / 2);
         });

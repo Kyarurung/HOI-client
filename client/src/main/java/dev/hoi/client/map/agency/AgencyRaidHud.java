@@ -9,7 +9,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
@@ -28,7 +27,6 @@ public final class AgencyRaidHud {
     private AgencyRaidHud() {}
     public static void register() {
         ClientTickEvents.END_CLIENT_TICK.register(client -> tick());
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> { reset(); HIDDEN.clear(); });
         HudElementRegistry.attachElementAfter(Identifier.parse("hoi:agency_hud"), Identifier.parse("hoi:raid_hud"), (g, delta) -> {
             if (Minecraft.getInstance().gui.screen() == null) draw(g, g.guiWidth() / 2, g.guiHeight() / 2, 0);
         });
@@ -67,6 +65,7 @@ public final class AgencyRaidHud {
         if (screen != null) screen.removed();
         screen = null; country = "";
     }
+    public static void clear() { reset(); HIDDEN.clear(); }
     public static void accept(RaidView view) { if (current()) screen.update(view); }
     public static void accept(RaidPayloads.Highlight packet) { if (current()) screen.accept(packet); }
     public static List<RaidView.Category> categories() { return visible() && screen.snapshot() != null ? screen.snapshot().categories() : List.of(); }

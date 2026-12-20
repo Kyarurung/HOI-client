@@ -16,7 +16,6 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
@@ -90,7 +89,6 @@ public final class MapModeHud {
     public static void register(){
         MapModePayloads.registerPayloadTypes();
         ClientPlayNetworking.registerGlobalReceiver(MapModePayloads.State.TYPE,(packet,context)->accept(packet));
-        ClientPlayConnectionEvents.DISCONNECT.register((handler,client)->client.execute(MapModeHud::reset));
         ClientTickEvents.END_CLIENT_TICK.register(MapModeHud::tick);
         HudElementRegistry.attachElementAfter(VanillaHudElements.BOSS_BAR,Identifier.parse("hoi:map_mode_bar"),(g,delta)->{if(Minecraft.getInstance().gui.screen()==null)draw(g,-1,-1);});
         ScreenEvents.AFTER_INIT.register((client,screen,width,height)->{
