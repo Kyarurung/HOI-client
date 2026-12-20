@@ -138,7 +138,7 @@ public final class CommanderOrders {
         }
         if(clicksBorder()&&points.stream().allMatch(points.getFirst()::equals))points=List.of(points.getFirst());
         if(!heldAction.isEmpty()&&(!heldOwned||!context.pending().startsWith(heldAction)&&!context.pending().equals("LAND/AREA_STATES"))){var targets=heldAction.equals("LAND/ASSIGN_UNITS")?selected:CommanderPanels.armyIds();if(targets.isEmpty())return false;var queued=new HeldMap(heldAction,selected,points,context.revision());if(send(heldAction,targets,List.of())){heldOwned=true;heldMap=queued;return true;}return false;}
-        return send(pointEdit&&editsPoint()?"MAP/POINT":targetTool()?"MAP":unitAction(),selected,pointEdit&&editsPoint()?List.of(rays.getFirst(),rays.getLast()):points);
+        return send(pointEdit&&editsPoint()?"MAP/POINT":!targetTool()?unitAction():clicksBorder()&&CommanderPanels.shift()?"MAP/SHIFT":"MAP",selected,pointEdit&&editsPoint()?List.of(rays.getFirst(),rays.getLast()):points);
     }
     static String unitAction(){return CommanderPanels.control()?"MAP/CTRL":CommanderPanels.shift()?"MAP/SHIFT":"MAP";}
     static void land(String type,List<String> armies){if(pending().equals("LAND/"+type)||pending().startsWith("LAND/"+type+"/")){cancelTarget();return;}if(!CommanderAvailability.allow("LAND/"+type,armies))return;resume=null;latched=new ModeRequest("LAND/"+type,armies);if(!armies.isEmpty())send("LAND/"+type,armies,List.of());}
