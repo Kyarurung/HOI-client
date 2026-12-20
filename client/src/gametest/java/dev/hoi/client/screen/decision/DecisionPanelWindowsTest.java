@@ -23,7 +23,8 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 
 public final class DecisionPanelWindowsTest {
     private static final Gson JSON = new Gson();
-    private static final String PARTY = "KOR_plp_party_decision_gui", FOCUS = "KOR_plp_focus_GUI", SELECT = "KOR_plp_select_popup_window";
+    private static final String PARTY = "KOR_plp_party_decision_gui", FOCUS = "KOR_plp_focus_GUI", SELECT = "KOR_plp_select_popup_window",
+            MATERIALS = "KOR_special_strategic_materials_", CONTROL = MATERIALS + "control_room_gui", VARIANT = MATERIALS + "grouped_variant_configuration_gui", KEYPAD = MATERIALS + "keypad_gui";
     private final ClientGameTestContext context;
     private final CountryHud hud;
     private final JsonObject party;
@@ -42,7 +43,7 @@ public final class DecisionPanelWindowsTest {
             var state = value.getAsJsonObject();
             states.put(state.get("id").getAsString(), state.getAsJsonArray("windows").asList().stream().map(window -> JSON.fromJson(window, DecisionPanelView.class)).toList());
         }
-        require(List.copyOf(states.keySet()).equals(List.of("focus-active", "lead", "focus-ready", "select", "clear")), "Source window states changed: " + states.keySet());
+        require(List.copyOf(states.keySet()).equals(List.of("focus-active", "lead", "focus-ready", "select", "clear", "control", "variant", "variant-full", "keypad", "keypad-typed", "keypad-denied")), "Source window states changed: " + states.keySet());
     }
     public static void run(ClientGameTestContext context, CountryHud hud) {
         var original = context.computeOnClient(client -> new int[]{client.options.guiScale().get(), client.getWindow().getScreenWidth(), client.getWindow().getScreenHeight()});
@@ -56,6 +57,9 @@ public final class DecisionPanelWindowsTest {
                 test.scrolling(size);
                 test.answers();
                 test.moving(size);
+                test.stacking();
+                test.symptoms(size);
+                test.keypad(size);
             }
         } catch (IOException error) {
             throw new UncheckedIOException(error);
@@ -73,7 +77,15 @@ public final class DecisionPanelWindowsTest {
             require(windows.stream().map(DecisionPanelWindows.Window::id).toList().equals(states.get(state).stream().map(DecisionPanelView::scriptedGui).toList()), "Every open source window must be drawn: " + state);
             for (var window : windows) {
                 require(window.x() >= 0 && window.y() >= 0 && window.x() + window.width() <= size[0] / 2 && window.y() + window.height() <= size[1] / 2, "Window leaves the screen: " + window.id());
-                for (var hit : window.hits()) require(hit.x() >= window.x() - 1 && hit.x() + hit.width() <= window.x() + window.width() + 1, "Window control leaves its window: " + hit.id());
+                var root = states.get(state).stream().filter(view -> view.scriptedGui().equals(window.id())).findFirst().orElseThrow().elements().getFirst().layout();
+                double scale = window.width() / root.width().value();
+                require(Math.abs(window.height() - root.height().value() * scale) <= 2, "Window is larger than its source: " + window.id() + " " + window.height() + "/" + root.height().value() * scale);
+                for (var hit : window.hits()) {
+                    require(hit.x() >= window.x() - 1 && hit.x() + hit.width() <= window.x() + window.width() + 1, "Window control leaves its window: " + hit.id());
+                    var source = hit.source();
+                    require(hit.button().isEmpty() || source.width() == null || Math.abs(hit.width() - source.width().value() * scale) <= 1 && Math.abs(hit.height() - source.height().value() * scale) <= 1,
+                            "Window button lost its source size: " + hit);
+                }
             }
             if (windows.getFirst().id().equals(FOCUS)) require(List.of(275, 50, 429, 358).equals(List.of(windows.getFirst().x(), windows.getFirst().y(), windows.getFirst().width(), windows.getFirst().height())),
                     "The focus window must keep its source corner and size: " + windows.getFirst());
@@ -155,6 +167,87 @@ public final class DecisionPanelWindowsTest {
         require(requests.isEmpty() && folded == context.computeOnClient(client -> ((DecisionScreen)client.gui.screen()).collapsed(party.getAsJsonObject("category").get("id").getAsString())),
                 "Clicks on a window must not reach the list behind it");
         photo("moved", size);
+    }
+    private void stacking() {
+        var sounds = new ArrayList<String>();
+        net.minecraft.client.sounds.SoundEventListener listener = (sound, event, range) -> { if (sound.getIdentifier().getNamespace().equals("hoi")) sounds.add(sound.getIdentifier().getPath()); };
+        context.runOnClient(client -> client.getSoundManager().addListener(listener));
+        try {
+            open("control");
+            require(sounds.isEmpty(), "Windows that were already open must stay silent: " + sounds);
+            answer("variant");
+            answer("variant-full");
+            require(sounds.equals(List.of("ui.window_open")), "Only a newly opened window plays its source sound: " + sounds);
+            front(CONTROL, VARIANT);
+            var back = windows().getFirst();
+            cursor(back.x() + 20, back.y() + 12);
+            press(InputConstants.MOUSE_BUTTON_LEFT);
+            front(VARIANT, CONTROL);
+            answer("keypad");
+            front(VARIANT, CONTROL, KEYPAD);
+            require(sounds.equals(List.of("ui.window_open", "ui.window_open")), "The keypad plays its source sound once: " + sounds);
+            var keypad = windows().getLast();
+            drag(keypad.x() + 4, keypad.y() + 4, -80, 40);
+            require(windows().getLast().equals(keypad), "The keypad is not moveable in its source: " + keypad + " -> " + windows().getLast());
+            var room = windows().get(1);
+            drag(room.x() + 20, room.y() + 12, -60, 0);
+            front(VARIANT, KEYPAD, CONTROL);
+            require(windows().getLast().x() == room.x() - 60, "A raised window must still move");
+            answer("variant");
+            front(VARIANT, CONTROL);
+            require(requests.isEmpty(), "Raising windows must not issue requests");
+        } finally {
+            context.runOnClient(client -> client.getSoundManager().removeListener(listener));
+        }
+    }
+    private void front(String... order) {
+        var ids = windows().stream().map(DecisionPanelWindows.Window::id).toList();
+        require(ids.equals(List.of(order)), "Window order changed: " + ids);
+    }
+    private void symptoms(int[] size) {
+        open("variant");
+        move(control(VARIANT, MATERIALS + "group_one_cough_button"));
+        photo("symptom-hover", size);
+        click(control(VARIANT, MATERIALS + "group_four_unlock_button"));
+        sent(VARIANT + "/" + MATERIALS + "group_four_unlock_button");
+        open("variant-full");
+        var closed = control(VARIANT, MATERIALS + "group_one_vomiting_button");
+        require(!closed.enabled(), "A fourth symptom cannot be selected");
+        move(closed);
+        photo("symptom-full-hover", size);
+        press(InputConstants.MOUSE_BUTTON_LEFT);
+        require(requests.isEmpty(), "A disabled symptom must do nothing");
+        open("control");
+        move(control(CONTROL, MATERIALS + "control_room_factory_increase_button"));
+        photo("control-hover", size);
+    }
+    private void keypad(int[] size) {
+        open("keypad");
+        var keys = new ArrayList<DecisionPanel.Hit>();
+        for (String key : List.of("1", "2", "3", "4", "5", "6", "7", "8", "9", "star", "0", "hash")) keys.add(control(KEYPAD, MATERIALS + "keypad_" + key + "_button"));
+        for (int index = 0; index < keys.size(); index++) {
+            var key = keys.get(index);
+            if (index % 3 > 0) require(key.y() == keys.get(index - 1).y() && key.x() >= keys.get(index - 1).x() + keys.get(index - 1).width(), "Keypad keys overlap in a row: " + key);
+            if (index > 2) require(key.x() == keys.get(index - 3).x() && key.y() >= keys.get(index - 3).y() + keys.get(index - 3).height(), "Keypad keys overlap in a column: " + key);
+            if (!key.button().endsWith("hash_button")) {
+                open("keypad");
+                click(key);
+                sent(KEYPAD + "/" + key.button());
+            }
+        }
+        open("keypad");
+        click(control(KEYPAD, MATERIALS + "keypad_hash_button"));
+        require(requests.isEmpty(), "The check key needs four digits");
+        answer("keypad-typed");
+        click(control(KEYPAD, MATERIALS + "keypad_5_button"));
+        require(requests.isEmpty(), "A fifth digit must do nothing");
+        click(control(KEYPAD, MATERIALS + "keypad_hash_button"));
+        sent(KEYPAD + "/" + MATERIALS + "keypad_hash_button");
+        answer("keypad-denied");
+        move(control(KEYPAD, MATERIALS + "keypad_star_button"));
+        photo("keypad-star-hover", size);
+        key(InputConstants.KEY_ESCAPE);
+        sent(VARIANT + "/" + MATERIALS + "grouped_variant_close_button");
     }
     private void open(String state) {
         requests.clear();

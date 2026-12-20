@@ -34,4 +34,9 @@ class DecisionPanelPlacementTest {
         assertEquals("ui.click", hit(0, 0, 1, 1, "click_default").sound());
         assertEquals("ui.click", hit(0, 0, 1, 1, null).sound());
     }
+    @Test void openedWindowsPlayTheSoundNamedByTheirSource() {
+        assertEquals("ui.window_open", DecisionPanelWindows.openSound(new DecisionPanelView.Window(true, true, "menu_open_window")));
+        assertEquals("", DecisionPanelWindows.openSound(new DecisionPanelView.Window(true, false, null)));
+        assertEquals("", DecisionPanelWindows.openSound(null));
+    }
 }

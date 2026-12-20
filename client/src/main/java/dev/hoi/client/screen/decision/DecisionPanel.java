@@ -193,7 +193,8 @@ public final class DecisionPanel {
             } else if(element.kind().equals("background") && "GFX_tiled_window_transparent".equals(element.sprite())) {
                 UiAssets.nineSlice(graphics,draw.path(),0,0,Math.max(1,(int)Math.round(rectangle.width())),Math.max(1,(int)Math.round(rectangle.height())),32,3.0/95);
             } else if(!draw.path().isEmpty() && cornered.containsKey(element.sprite())) {
-                cornered(graphics,draw.path(),Math.max(1,(int)Math.round(rectangle.width())),Math.max(1,(int)Math.round(rectangle.height())),cornered.get(element.sprite()));
+                cornered(graphics,draw.path(),Math.max(1,(int)Math.round(rectangle.width())),Math.max(1,(int)Math.round(rectangle.height())),cornered.get(element.sprite()),
+                        element.kind().equals("button") && Boolean.FALSE.equals(element.enabled()));
             } else if(!draw.path().isEmpty()) {
                 int w=Math.max(1,(int)Math.round(rectangle.width())),h=Math.max(1,(int)Math.round(rectangle.height()));
                 if(element.kind().equals("button") && Boolean.FALSE.equals(element.enabled()))UiAssets.drawGrayscale(graphics,draw.path(),0,0,w,h);
@@ -330,9 +331,9 @@ public final class DecisionPanel {
         }
         return Arrays.copyOf(result,size);
     }
-    private void cornered(GuiGraphicsExtractor graphics,String path,int width,int height,Cornered tile) {
+    private void cornered(GuiGraphicsExtractor graphics,String path,int width,int height,Cornered tile,boolean disabled) {
         int[] size=dimensions.computeIfAbsent(path,DecisionPanel::dimensions);
-        var id=Identifier.tryParse("hoi:textures/gui/"+path+".png");
+        var id=disabled?UiAssets.grayscale(path):Identifier.tryParse("hoi:textures/gui/"+path+".png");
         if(id==null || size[0]<=0 || size[1]<=0)return;
         var columns=spans(width,size[0],tile.border(),tile.tiling());
         for(int[] row:spans(height,size[1],tile.borderY(),tile.tiling()))for(int[] column:columns)
@@ -436,12 +437,12 @@ public final class DecisionPanel {
         double ownScale=Objects.requireNonNullElse(layout.scale(),1.0);
         var metrics=fonts.getOrDefault(layout.font(),new FontMetrics(font.lineHeight,font.lineHeight+1));
         double fontScale=(metrics.size()+(element.name().equals("NatAsm_member_text")?2:0))/font.lineHeight;
-        boolean filled=element.kind().equals("background") && cornered.containsKey(element.sprite());
+        boolean tiled=cornered.containsKey(element.sprite()),filled=element.kind().equals("background") && tiled,fixedSprite=element.kind().equals("button") && !tiled;
         double defaultWidth=element.kind().equals("text") || filled?parent.width():size[0];
-        double width=measure(layout.width(),parent.width(),defaultWidth)*ownScale;
+        double width=measure(fixedSprite?null:layout.width(),parent.width(),defaultWidth)*ownScale;
         double defaultHeight=element.kind().equals("text") && element.text()!=null
                 ?text.lines(font,element.text().value(),Math.max(1,(int)(width/fontScale)),Objects.requireNonNullElse(layout.font(),"").endsWith("header")).size()*metrics.lineHeight():filled?parent.height():size[1];
-        double height=measure(layout.height(),parent.height(),defaultHeight)*ownScale;
+        double height=measure(fixedSprite?null:layout.height(),parent.height(),defaultHeight)*ownScale;
         if(coronavirus && element.kind().equals("text") && !Boolean.TRUE.equals(layout.fixedSize()))height=Math.max(height,defaultHeight*ownScale);
         boolean scrolled=window && Boolean.TRUE.equals(layout.scroll());
         var rectangle=root?parent:placed(layout,parent,width,height);

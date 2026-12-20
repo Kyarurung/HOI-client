@@ -12,17 +12,20 @@ import java.util.*;
 
 @JsonAdapter(DecisionPanelView.AdapterFactory.class)
 public record DecisionPanelView(String scriptedGui, String windowName, String source, Integer line,
-        List<Element> elements, List<String> unresolved) {
+        List<Element> elements, List<String> unresolved, Window window) {
     public static final int MAX_ELEMENTS = 128, MAX_DEPTH = 8, MAX_TEXT = 4_096, MAX_PANEL_TEXT = 32_768;
     public static final double MAX_COORDINATE = 16_384, MAX_SCALE = 16, MAX_FRAME = 1_000_000;
     private static final Set<String> KINDS = Set.of("container","icon","background","text","grid","radial","button");
     private static final Set<String> ORIENTATIONS = Set.of("upper_left","upper_right","lower_left","lower_right",
             "center","center_up","center_down","center_left","center_right");
     private static final Set<String> STRING_FIELDS = Set.of("scriptedGui","windowName","source","name","kind","orientation","origo",
-            "alignment","verticalAlignment","shortcut","clickSound","font","sprite","frameVariable","array","index","entryContainer");
+            "alignment","verticalAlignment","shortcut","clickSound","font","sprite","frameVariable","array","index","entryContainer","showSound");
     private static final Set<String> BOOLEAN_FIELDS = Set.of("relative","complete","visible","centerPosition","clipping",
-            "fixedSize","alwaysTransparent","addHorizontal","enabled","clickable","scroll");
+            "fixedSize","alwaysTransparent","addHorizontal","enabled","clickable","scroll","moveable","clickToFront");
     private static final Set<String> NUMBER_FIELDS = Set.of("line","x","y","scale","frame","maxSlotsVertical","top","bottom","left","right");
+    public DecisionPanelView(String scriptedGui, String windowName, String source, Integer line, List<Element> elements, List<String> unresolved) {
+        this(scriptedGui,windowName,source,line,elements,unresolved,null);
+    }
     public DecisionPanelView {
         identifier(scriptedGui); identifier(windowName); provenance(source,line);
         elements = copy(elements); unresolved = copy(unresolved);
@@ -36,6 +39,12 @@ public record DecisionPanelView(String scriptedGui, String windowName, String so
             unresolvedSize += item.length();
         }
         if (unresolvedSize > MAX_PANEL_TEXT) invalid();
+    }
+    public record Window(Boolean moveable, Boolean clickToFront, String showSound) {
+        public Window {
+            if (moveable == null || clickToFront == null) invalid();
+            if (showSound != null) identifier(showSound);
+        }
     }
     public record Measure(Double value, Boolean relative) {
         public Measure {

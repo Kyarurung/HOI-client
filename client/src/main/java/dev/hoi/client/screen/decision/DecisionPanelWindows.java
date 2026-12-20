@@ -26,11 +26,12 @@ final class DecisionPanelWindows {
     private final DecisionPanel panels;
     private final DecisionText text;
     private final Consumer<String> click;
+    private final LinkedHashMap<String,DecisionPanelView> stack=new LinkedHashMap<>();
     private final Map<String,double[]> moved=new HashMap<>();
     private final Map<String,Integer> scrolls=new HashMap<>();
     private List<Window> windows=List.of();
     private String held="";
-    private boolean scrolling;
+    private boolean scrolling,received;
     DecisionPanelWindows(DecisionPanel panels,DecisionText text,Consumer<String> click) { this.panels=panels;this.text=text;this.click=click; }
     List<Window> windows() { return windows; }
     boolean covers(double x,double y) { return at(x,y)!=null; }
@@ -40,11 +41,13 @@ final class DecisionPanelWindows {
     }
     void draw(GuiGraphicsExtractor g,Font font,Map<String,String> assets,List<DecisionPanelView> views,int width,int height,int mx,int my) {
         var names=views.stream().map(DecisionPanelView::scriptedGui).toList();
-        moved.keySet().retainAll(names);scrolls.keySet().retainAll(names);
+        stack.keySet().retainAll(names);moved.keySet().retainAll(names);scrolls.keySet().retainAll(names);
+        for(var view:views)if(stack.put(view.scriptedGui(),view)==null && received)AudioUiSounds.play(openSound(view.window()));
+        received=true;
         if(!names.contains(held))released();
         int top=HudMenuBar.height(width);
         var shown=new ArrayList<Window>();
-        for(var view:views) {
+        for(var view:stack.values()) {
             var root=view.elements().getFirst();var layout=root.layout();
             double sourceWidth=DecisionPanel.measure(layout.width(),0,0),sourceHeight=DecisionPanel.measure(layout.height(),0,0);
             if(sourceWidth<=0 || sourceHeight<=0)continue;
@@ -97,6 +100,8 @@ final class DecisionPanelWindows {
         var window=at(event.x(),event.y());
         if(window==null)return false;
         if(event.button()!=InputConstants.MOUSE_BUTTON_LEFT)return true;
+        var view=stack.get(window.id());
+        if(view.window()!=null && view.window().clickToFront())stack.putLast(window.id(),view);
         var bar=window.bar();
         if(bar!=null && bar.contains(event.x(),event.y())) {
             if(bar.arrow(event.y()))scrolls.put(window.id(),bar.step(event.y(),scrolls.getOrDefault(window.id(),0),WHEEL));
@@ -104,8 +109,8 @@ final class DecisionPanelWindows {
             return true;
         }
         var hit=window.hit(event.x(),event.y());
-        if(hit==null || hit.button().isEmpty()) {held=window.id();moved.putIfAbsent(held,new double[2]);}
-        else press(window,hit,ready);
+        if(hit!=null && !hit.button().isEmpty())press(window,hit,ready);
+        else if(view.window()==null || view.window().moveable()) {held=window.id();moved.putIfAbsent(held,new double[2]);}
         return true;
     }
     boolean dragged(MouseButtonEvent event,double dx,double dy) {
@@ -133,6 +138,7 @@ final class DecisionPanelWindows {
         }
         return false;
     }
+    static String openSound(DecisionPanelView.Window window) { return window!=null && "menu_open_window".equals(window.showSound())?"ui.window_open":""; }
     private void press(Window window,DecisionPanel.Hit hit,boolean ready) {
         if(!ready || !hit.enabled())return;
         AudioUiSounds.play(hit.sound());
