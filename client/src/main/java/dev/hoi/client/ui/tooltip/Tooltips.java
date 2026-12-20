@@ -183,7 +183,7 @@ public final class Tooltips {
         return result;
     }
     private static String officerCodes(String text) {
-        return text.replace("§g", "§#8893A5").replace("§G", "§a").replace("§R", "§4")
+        return TooltipText.outerColors(text).replace("§g", "§#8893A5").replace("§G", "§a").replace("§R", "§4")
                 .replace("§Y", "§e").replace("§H", "§e").replace("§W", "§f")
                 .replace("§B", "§9").replace("§C", "§b").replace("§O", "§6").replace("§L", "").replace("§!", "§r");
     }

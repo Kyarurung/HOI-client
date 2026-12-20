@@ -340,6 +340,7 @@ public final class HudAlertBarTest {
             diplomacy(game, country, hud, requests.get("industry"));
             progress(game, country, hud, requests.get("focus"));
             intelligence(game, country, hud);
+            raids(game, country, hud);
         } finally {
             game.setScreen(() -> null);
             game.runOnClient(c -> {
@@ -630,6 +631,47 @@ public final class HudAlertBarTest {
         game.waitFor(c -> DialogCoordinator.contentScreen() instanceof AgencyScreen screen && screen.snapshot() != null);
         game.waitTicks(3);
         check(game.computeOnClient(c -> agencyGroup().equals("operations") && c.gui.screen() instanceof AgencyScreen), "The menu button still opens the agency on its operations");
+    }
+    private static final List<CountryHud.Alerts.Alert> RAIDS = List.of(
+            new CountryHud.Alerts.Alert(73, "§Y습격 가능§!", "다음 습격 생성 가능:\n  §Y유전 폭격§!", 0, List.of("hoi:tfr/province/7144", "hoi:tfr/province/7792", "hoi:tfr/province/11843")),
+            new CountryHud.Alerts.Alert(74, "§Y습격 개시 준비됨§!", "다음 습격 준비 완료:\n  §Y£resources_strip|1  §H바인궈렁§! §H유전§!에 대한 유전 폭격§!", 0, List.of("hoi:tfr/province/7792")),
+            new CountryHud.Alerts.Alert(76, "§Y습격 완료§!", "£resources_strip|1  §H바인궈렁§! §H유전§!에 §H유전 폭격§!(을)를 완료했습니다. 습격은 제한적인 성공(으)로 끝났습니다.\n", 0, List.of("hoi:tfr/province/7792")),
+            new CountryHud.Alerts.Alert(77, "§Y적의 습격 실행§!", "£resources_strip|1  §H바인궈렁§! §H유전§!(이)가 §H유전 폭격§!(을)를 당했습니다. 습격은 제한적인 성공(으)로 끝났습니다.\n", 0, List.of("hoi:tfr/province/7792")));
+    private static void raids(ClientGameTestContext game, String country, CountryHud hud) {
+        var asked = new CopyOnWriteArrayList<HudPayloads.Alert>();
+        game.runOnClient(c -> {
+            ServerPlayNetworking.unregisterGlobalReceiver(HudPayloads.Alert.TYPE.id());
+            check(ServerPlayNetworking.registerGlobalReceiver(HudPayloads.Alert.TYPE, (packet, context) -> asked.add(packet)), "The raid alert fixture must own its temporary receiver");
+        });
+        game.waitTicks(4);
+        var full = of(hud, RAIDS.toArray(CountryHud.Alerts.Alert[]::new));
+        var order = RAIDS.stream().map(CountryHud.Alerts.Alert::index).toList();
+        for (var hovered : RAIDS) {
+            reset(game, country, full);
+            game.getInput().setCursorPos(960, 1000);
+            synchronize(game, order);
+            if (hovered == RAIDS.getFirst()) {
+                var shot = HudMenuGlowTest.read(game, "hoi-alert-bar-raids-1920x1080-gui2");
+                int[] icons = game.computeOnClient(c -> sheet(""));
+                int[][] yellow = game.computeOnClient(c -> glow("yellow"));
+                for (int slot = 0; slot < order.size(); slot++) icon(shot, icons, yellow, order.get(slot), LEFT + slot * HudAlertBar.STEP_X, TOP, Integer.MAX_VALUE, "raids");
+            }
+            game.getInput().setCursorPos(LEFT + order.indexOf(hovered.index()) * HudAlertBar.STEP_X + 23, TOP + 21);
+            game.waitTicks(25);
+            tooltip(game, "raids", hovered);
+        }
+        game.getInput().setCursorPos(960, 1000);
+        reset(game, country, full);
+        var targets = RAIDS.getFirst().targets();
+        game.runOnClient(c -> {
+            for (int press = 0; press < targets.size(); press++) check(click(73, 0), "The raid alert takes its click");
+            check(click(74, 0) && click(73, InputConstants.MOD_SHIFT) && click(76, 0) && click(77, 0), "Every raid alert takes its click");
+            check(DialogCoordinator.contentScreen() instanceof AlertScreen, "A raid alert opens no window");
+        });
+        game.waitTicks(4);
+        check(asked.equals(List.of(new HudPayloads.Alert(country, 73, false, targets.get(0)), new HudPayloads.Alert(country, 73, false, targets.get(1)), new HudPayloads.Alert(country, 73, false, targets.get(2)),
+                new HudPayloads.Alert(country, 74, false, targets.get(1)), new HudPayloads.Alert(country, 73, true, targets.get(0)), new HudPayloads.Alert(country, 76, false, targets.get(1)),
+                new HudPayloads.Alert(country, 77, false, targets.get(1)))), "Each raid alert walks through its own targets: " + asked);
     }
     private static AgencyView agency(String session, String country, boolean ready) {
         var candidate = new AgencyView.Candidate("hire:candidate/0", "검증 후보", "", 1, "신병", "모집할 요원을 선택", List.of());

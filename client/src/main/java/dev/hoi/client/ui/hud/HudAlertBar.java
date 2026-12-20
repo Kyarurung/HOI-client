@@ -36,7 +36,8 @@ public final class HudAlertBar {
             NO_EQUIPMENT_PRODUCTION = 14, PICK_NEW_IDEA = 15, SELECT_FOCUS = 16, UNFULFILLED_IMPORTS = 18, AVAILABLE_WARGOAL = 20, ENEMY_GENERATE_WARGOAL = 21, AIR_RESERVES_UNUSED = 30,
             AIR_WINGS_UNASSIGNED = 31, BLOCKED_FOCUS = 32, NOT_TRAINING = 36, LACK_OF_RESOURCES = 39, RESISTANCE = 40, PAUSED_ACTIONS = 42, OUTDATED_EQUIPMENT = 47, UNASSIGNED_DIVISIONS = 52,
             DECISION_NEW = 55, DECISION_TIMEOUT = 56, IS_AT_WAR = 58, ENEMY_CRYPTO_IS_BROKEN = 61, NO_CRYPTO_IS_BEING_DECRYPTED = 62, NOT_ENOUGH_GARRISON = 63,
-            OPERATIVE_READY_TO_RECRUIT = 64, DOCTRINE_UNLOCK = 65, OFFICER_CORPS = 66, LOSING_TRAINS = 67, ORGANIZATION_TRAITS = 69, OUT_OF_FUEL = 78;
+            OPERATIVE_READY_TO_RECRUIT = 64, DOCTRINE_UNLOCK = 65, OFFICER_CORPS = 66, LOSING_TRAINS = 67, ORGANIZATION_TRAITS = 69,
+            RAID_AVAILABLE = 73, RAID_LAUNCHABLE = 74, RAID_COMPLETED = 76, GOT_RAIDED = 77, OUT_OF_FUEL = 78;
     static final int TOPBAR_LEFT = -4, TOPBAR_TOP = -1, START_X = 718, START_Y = 38, STEP_X = 48, STEP_Y = 44, END_X = 315, ICON_WIDTH = 47, ICON_HEIGHT = 43, SHEET_WIDTH = 3290;
     static final int[] FRAMES = {1, 1, 1, 1, 1, 1, 1, 1, 1, 4, 5, 6, 7, 8, 9, 10, 2, 14, 11, 1, 12, 13, 15, 16, 17, 18, 46, 47, 19, 20,
             21, 22, 23, 26, 24, 25, 27, 28, 29, 30, 31, 32, 33, 1, 34, 1, 1, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 3, 48,
@@ -46,13 +47,14 @@ public final class HudAlertBar {
     private static final Map<String, Identifier> SHEETS = Map.of("", sheet(""), "_over", sheet("_over"), "_down", sheet("_down"));
     private static final List<Integer> shown = new ArrayList<>();
     private static final Map<Integer, List<String>> hidden = new HashMap<>();
-    private static String owner = "", state = "", organization = "";
+    private static final Map<Integer, String> visited = new HashMap<>();
+    private static String owner = "";
     private static int doctrine;
     private HudAlertBar() {}
     private static Identifier sheet(String suffix) { return Identifier.fromNamespaceAndPath("hoi", "textures/gui/alerts/global_alert_icons" + suffix + ".png"); }
     public static void clear() {
         shown.forEach(index -> HudMenuBar.showGlow(control(index), false));
-        shown.clear(); hidden.clear(); owner = ""; state = ""; organization = ""; doctrine = 0;
+        shown.clear(); hidden.clear(); visited.clear(); owner = ""; doctrine = 0;
     }
     static String control(int index) { return "alert/" + index; }
     static List<CountryHud.Alerts.Alert> update(CountryHud hud, String country) {
@@ -169,21 +171,14 @@ public final class HudAlertBar {
                 if (doctrine >= alert.targets().size()) doctrine = 0;
                 DoctrineScreen.open(null, alert.targets().get(doctrine++));
             }
-            case ORGANIZATION_TRAITS -> {
-                organization = next(alert.targets(), organization);
-                CommanderHud.open(new CommanderHudPayloads.Open(CommanderHudPayloads.Mode.ORGANIZATION, organization));
-            }
+            case ORGANIZATION_TRAITS -> CommanderHud.open(new CommanderHudPayloads.Open(CommanderHudPayloads.Mode.ORGANIZATION, next(alert)));
             case AVAILABLE_WARGOAL, PAUSED_ACTIONS -> {
                 String target = next(alert.targets(), DialogCoordinator.contentScreen() instanceof DiplomacyCountryScreen screen ? screen.target() : "");
                 NetworkScreens.openCountry(target);
                 if (alert.index() == AVAILABLE_WARGOAL) ask(alert.index(), shift, target);
             }
             case ENEMY_GENERATE_WARGOAL -> NetworkScreens.openCountry(dev.hoi.client.ClientCampaignHud.country());
-            case RESISTANCE -> {
-                if (alert.targets().isEmpty()) return;
-                state = next(alert.targets(), state);
-                ask(alert.index(), shift, state);
-            }
+            case RESISTANCE, RAID_AVAILABLE, RAID_LAUNCHABLE, RAID_COMPLETED, GOT_RAIDED -> { if (!alert.targets().isEmpty()) ask(alert.index(), shift, next(alert)); }
             case IS_AT_WAR -> NetworkScreens.openWorldTension(DiplomacyWorldTensionView.Sort.WARS);
             case NOT_ENOUGH_GARRISON -> MapOccupationHud.open();
             case ENEMY_CRYPTO_IS_BROKEN, NO_CRYPTO_IS_BEING_DECRYPTED -> NetworkScreens.openAgency("cryptology", "");
@@ -197,6 +192,11 @@ public final class HudAlertBar {
             case DECISION_NEW, DECISION_TIMEOUT -> NetworkScreens.openMenu(MenuTab.DECISIONS);
             default -> {}
         }
+    }
+    private static String next(CountryHud.Alerts.Alert alert) {
+        String target = next(alert.targets(), visited.getOrDefault(alert.index(), ""));
+        visited.put(alert.index(), target);
+        return target;
     }
     private static String next(List<String> targets, String current) { return targets.get((targets.indexOf(current) + 1) % targets.size()); }
     private static boolean ask(int index, boolean shift) { return ask(index, shift, ""); }

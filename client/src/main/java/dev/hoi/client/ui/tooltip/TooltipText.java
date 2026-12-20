@@ -44,6 +44,23 @@ public final class TooltipText {
         }
         return java.util.List.copyOf(lines);
     }
+    static String outerColors(String text) {
+        var codes=CODES.matcher(text).results().toList();
+        var closed=new java.util.BitSet();int closes=0;
+        for(int i=codes.size()-1;i>=0;i--) {
+            if(codes.get(i).group().equals("§!"))closes++;
+            else if(closes>0){closed.set(i);closes--;}
+        }
+        var open=new java.util.ArrayDeque<String>();var result=new StringBuilder();int end=0;
+        for(int i=0;i<codes.size();i++) {
+            String code=codes.get(i).group();
+            if(code.equals("§!")) {open.poll();if(!open.isEmpty())code=open.peek();}
+            else if(closed.get(i))open.push(code);
+            else open.clear();
+            result.append(text,end,codes.get(i).start()).append(code);end=codes.get(i).end();
+        }
+        return result.append(text,end,text.length()).toString();
+    }
     public static boolean blank(String line) { String plain=CODES.matcher(line).replaceAll("").replaceAll("(?U)\\s","");return plain.isEmpty()||SEPARATOR.matcher(plain).matches(); }
     public static boolean visible(String line) {
         String plain=CODES.matcher(line).replaceAll("").strip();
