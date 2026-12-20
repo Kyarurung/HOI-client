@@ -25,14 +25,15 @@ public final class HudPayloads {
         PayloadTypeRegistry.serverboundPlay().register(Alert.TYPE, Alert.CODEC);
         registered = true;
     }
-    public record Alert(String country, int index, boolean shift) implements CustomPacketPayload {
+    public record Alert(String country, int index, boolean shift, String target) implements CustomPacketPayload {
         public Alert {
             CountryView.tag(country);
-            if (index < 0 || index >= CountryHud.Alerts.COUNT) throw new IllegalArgumentException("Invalid alert click");
+            if (index < 0 || index >= CountryHud.Alerts.COUNT || target.length() > 128) throw new IllegalArgumentException("Invalid alert click");
         }
+        public Alert(String country, int index, boolean shift) { this(country, index, shift, ""); }
         public static final Type<Alert> TYPE = new Type<>(Identifier.fromNamespaceAndPath("hoi", "hud_alert_v1"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Alert> CODEC = StreamCodec.of(
-                (b,p) -> { b.writeUtf(p.country,16); b.writeVarInt(p.index); b.writeBoolean(p.shift); }, b -> new Alert(b.readUtf(16),b.readVarInt(),b.readBoolean()));
+                (b,p) -> { b.writeUtf(p.country,16); b.writeVarInt(p.index); b.writeBoolean(p.shift); b.writeUtf(p.target,128); }, b -> new Alert(b.readUtf(16),b.readVarInt(),b.readBoolean(),b.readUtf(128)));
         @Override public Type<Alert> type() { return TYPE; }
     }
     public record Selection(String tab, List<String> ids) implements CustomPacketPayload {

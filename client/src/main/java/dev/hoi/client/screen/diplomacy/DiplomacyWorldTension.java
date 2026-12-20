@@ -41,7 +41,7 @@ public final class DiplomacyWorldTension extends Screen {
     private final boolean fixture;
     private final List<Hit> hits = new ArrayList<>();
     private final Set<String> collapsed = new HashSet<>();
-    public DiplomacyWorldTension() { super(Component.literal(label("THREAT_WINDOW_NAME", "세계 긴장도 이력"))); fixture = false; }
+    public DiplomacyWorldTension(DiplomacyWorldTensionView.Sort sort) { super(Component.literal(label("THREAT_WINDOW_NAME", "세계 긴장도 이력"))); this.sort = sort; fixture = false; }
     public DiplomacyWorldTension(DiplomacyWorldTensionView view) { super(Component.literal(label("THREAT_WINDOW_NAME", "세계 긴장도 이력"))); this.view = view; fixture = true; pending = false; }
     private static String label(String key, String fallback) { return UiCommandLabels.text(key, fallback); }
     String token() { return token; }

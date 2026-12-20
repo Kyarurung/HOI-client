@@ -3,12 +3,15 @@ package dev.hoi.client.ui.hud;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.hoi.client.audio.AudioUiSounds;
 import dev.hoi.client.map.MapModeHud;
+import dev.hoi.client.map.MapOccupationHud;
 import dev.hoi.client.network.NetworkScreens;
 import dev.hoi.client.screen.decision.DecisionPreferences;
 import dev.hoi.client.screen.dialog.DialogCoordinator;
+import dev.hoi.client.screen.diplomacy.DiplomacyCountryScreen;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.ProtocolTooltip;
 import dev.hoi.protocol.country.CountryHud;
+import dev.hoi.protocol.diplomacy.DiplomacyWorldTensionView;
 import dev.hoi.protocol.hud.HudPayloads;
 import dev.hoi.protocol.menu.MenuTab;
 import java.util.ArrayList;
@@ -27,8 +30,9 @@ import net.minecraft.resources.Identifier;
 
 public final class HudAlertBar {
     static final int NO_RESEARCH = 8, DEPLOYMENT_READY = 9, PRODUCTION_WITHOUT_TEMPLATE = 10, FREE_CIVILIAN_FACTORIES = 11, FREE_MILITARY_FACTORIES = 12, FREE_NAVAL_DOCKYARDS = 13,
-            NO_EQUIPMENT_PRODUCTION = 14, SELECT_FOCUS = 16, AIR_RESERVES_UNUSED = 30, AIR_WINGS_UNASSIGNED = 31, NOT_TRAINING = 36, LACK_OF_RESOURCES = 39, OUTDATED_EQUIPMENT = 47,
-            UNASSIGNED_DIVISIONS = 52, DECISION_NEW = 55, DECISION_TIMEOUT = 56;
+            NO_EQUIPMENT_PRODUCTION = 14, SELECT_FOCUS = 16, UNFULFILLED_IMPORTS = 18, AVAILABLE_WARGOAL = 20, ENEMY_GENERATE_WARGOAL = 21, AIR_RESERVES_UNUSED = 30, AIR_WINGS_UNASSIGNED = 31,
+            NOT_TRAINING = 36, LACK_OF_RESOURCES = 39, RESISTANCE = 40, PAUSED_ACTIONS = 42, OUTDATED_EQUIPMENT = 47, UNASSIGNED_DIVISIONS = 52, DECISION_NEW = 55, DECISION_TIMEOUT = 56, IS_AT_WAR = 58,
+            NOT_ENOUGH_GARRISON = 63;
     static final int TOPBAR_LEFT = -4, TOPBAR_TOP = -1, START_X = 718, START_Y = 38, STEP_X = 48, STEP_Y = 44, END_X = 315, ICON_WIDTH = 47, ICON_HEIGHT = 43, SHEET_WIDTH = 3290;
     static final int[] FRAMES = {1, 1, 1, 1, 1, 1, 1, 1, 1, 4, 5, 6, 7, 8, 9, 10, 2, 14, 11, 1, 12, 13, 15, 16, 17, 18, 46, 47, 19, 20,
             21, 22, 23, 26, 24, 25, 27, 28, 29, 30, 31, 32, 33, 1, 34, 1, 1, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 3, 48,
@@ -38,12 +42,12 @@ public final class HudAlertBar {
     private static final Map<String, Identifier> SHEETS = Map.of("", sheet(""), "_over", sheet("_over"), "_down", sheet("_down"));
     private static final List<Integer> shown = new ArrayList<>();
     private static final Map<Integer, List<String>> hidden = new HashMap<>();
-    private static String owner = "";
+    private static String owner = "", state = "";
     private HudAlertBar() {}
     private static Identifier sheet(String suffix) { return Identifier.fromNamespaceAndPath("hoi", "textures/gui/alerts/global_alert_icons" + suffix + ".png"); }
     public static void clear() {
         shown.forEach(index -> HudMenuBar.showGlow(control(index), false));
-        shown.clear(); hidden.clear(); owner = "";
+        shown.clear(); hidden.clear(); owner = ""; state = "";
     }
     static String control(int index) { return "alert/" + index; }
     static List<CountryHud.Alerts.Alert> update(CountryHud hud, String country) {
@@ -144,6 +148,20 @@ public final class HudAlertBar {
             case AIR_RESERVES_UNUSED -> onMap("air", alert.index(), shift);
             case UNASSIGNED_DIVISIONS -> onMap("army", alert.index(), shift);
             case SELECT_FOCUS -> NetworkScreens.openFocus();
+            case UNFULFILLED_IMPORTS -> NetworkScreens.openMenu(MenuTab.TRADE);
+            case AVAILABLE_WARGOAL, PAUSED_ACTIONS -> {
+                String target = next(alert.targets(), DialogCoordinator.contentScreen() instanceof DiplomacyCountryScreen screen ? screen.target() : "");
+                NetworkScreens.openCountry(target);
+                if (alert.index() == AVAILABLE_WARGOAL) ask(alert.index(), shift, target);
+            }
+            case ENEMY_GENERATE_WARGOAL -> NetworkScreens.openCountry(dev.hoi.client.ClientCampaignHud.country());
+            case RESISTANCE -> {
+                if (alert.targets().isEmpty()) return;
+                state = next(alert.targets(), state);
+                ask(alert.index(), shift, state);
+            }
+            case IS_AT_WAR -> NetworkScreens.openWorldTension(DiplomacyWorldTensionView.Sort.WARS);
+            case NOT_ENOUGH_GARRISON -> MapOccupationHud.open();
             case LACK_OF_RESOURCES -> {
                 if (!shift) NetworkScreens.openShortage(alert.targets());
                 else if (ask(alert.index(), true)) AudioUiSounds.play("ui.click");
@@ -152,9 +170,11 @@ public final class HudAlertBar {
             default -> {}
         }
     }
-    private static boolean ask(int index, boolean shift) {
+    private static String next(List<String> targets, String current) { return targets.get((targets.indexOf(current) + 1) % targets.size()); }
+    private static boolean ask(int index, boolean shift) { return ask(index, shift, ""); }
+    private static boolean ask(int index, boolean shift, String target) {
         if (!ClientPlayNetworking.canSend(HudPayloads.Alert.TYPE)) return false;
-        ClientPlayNetworking.send(new HudPayloads.Alert(dev.hoi.client.ClientCampaignHud.country(), index, shift));
+        ClientPlayNetworking.send(new HudPayloads.Alert(dev.hoi.client.ClientCampaignHud.country(), index, shift, target));
         return true;
     }
     private static void onMap(String mode, int index, boolean shift) {
@@ -180,7 +200,7 @@ public final class HudAlertBar {
                 int slot = slotAt(screenWidth, alerts.size(), event.x(), event.y());
                 if (slot < 0) return false;
                 var alert = alerts.get(slot);
-                if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) { hide(alert); return true; }
+                if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) { if (alert.index() != IS_AT_WAR) hide(alert); return true; }
                 if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
                 HudMenuBar.press(control(alert.index()));
                 open(alert, event.hasShiftDown());

@@ -7,16 +7,22 @@ import dev.hoi.client.map.commander.CommanderHud;
 import dev.hoi.client.screen.decision.DecisionPreferences;
 import dev.hoi.client.screen.decision.DecisionScreen;
 import dev.hoi.client.screen.dialog.DialogCoordinator;
+import dev.hoi.client.screen.diplomacy.DiplomacyCountryScreen;
+import dev.hoi.client.screen.diplomacy.DiplomacyWorldTension;
 import dev.hoi.client.screen.focus.FocusScreen;
 import dev.hoi.client.screen.industry.IndustryConstruction;
 import dev.hoi.client.screen.industry.IndustryScreen;
 import dev.hoi.client.screen.map.MapDetail;
+import dev.hoi.client.screen.occupation.OccupationScreen;
 import dev.hoi.client.screen.research.ResearchScreen;
 import dev.hoi.protocol.ProtocolTooltip;
 import dev.hoi.protocol.commander.CommanderOverviewPayloads;
 import dev.hoi.protocol.country.CountryHud;
+import dev.hoi.protocol.country.CountryPayloads;
 import dev.hoi.protocol.decision.DecisionPayloads;
 import dev.hoi.protocol.dialog.DialogView;
+import dev.hoi.protocol.diplomacy.DiplomacyWorldTensionPayloads;
+import dev.hoi.protocol.diplomacy.DiplomacyWorldTensionView;
 import dev.hoi.protocol.focus.FocusPayloads;
 import dev.hoi.protocol.hud.HudPayloads;
 import dev.hoi.protocol.industry.IndustryConstructionPayloads;
@@ -24,6 +30,7 @@ import dev.hoi.protocol.industry.IndustryPayloads;
 import dev.hoi.protocol.industry.IndustryView;
 import dev.hoi.protocol.menu.MenuTab;
 import dev.hoi.protocol.menu.MenuView;
+import dev.hoi.protocol.occupation.OccupationPayloads;
 import dev.hoi.protocol.research.ResearchPayloads;
 import dev.hoi.protocol.research.ResearchView;
 import java.awt.image.BufferedImage;
@@ -320,11 +327,12 @@ public final class HudAlertBarTest {
             game.takeScreenshot("hoi-alert-bar-research-free-slot-1920x1080-gui2");
             shortage(game, country, hud, requests.get("industry"));
             map(game, country, hud);
+            diplomacy(game, country, hud, requests.get("industry"));
         } finally {
             game.setScreen(() -> null);
             game.runOnClient(c -> {
                 for (var type : List.<CustomPacketPayload.Type<?>>of(DecisionPayloads.Request.TYPE, IndustryConstructionPayloads.Request.TYPE, IndustryPayloads.Request.TYPE, FocusPayloads.Request.TYPE, ResearchPayloads.Request.TYPE,
-                        HudPayloads.Alert.TYPE))
+                        HudPayloads.Alert.TYPE, CountryPayloads.Request.TYPE, DiplomacyWorldTensionPayloads.Request.TYPE, OccupationPayloads.Request.TYPE))
                     ServerPlayNetworking.unregisterGlobalReceiver(type.id());
             });
         }
@@ -390,6 +398,65 @@ public final class HudAlertBarTest {
         check(sent.equals(List.of(new HudPayloads.Alert(country, 30, false), new HudPayloads.Alert(country, 52, false), new HudPayloads.Alert(country, 52, true))), "The map alerts ask the server which base or divisions to show: " + sent);
         game.runOnClient(c -> CommanderHud.closeSelection());
     }
+    private static void diplomacy(ClientGameTestContext game, String country, CountryHud hud, AtomicInteger industry) {
+        var sent = new CopyOnWriteArrayList<HudPayloads.Alert>();
+        var countries = new CopyOnWriteArrayList<String>();
+        var sorts = new CopyOnWriteArrayList<DiplomacyWorldTensionView.Sort>();
+        var occupations = new AtomicInteger();
+        game.runOnClient(c -> {
+            CountryPayloads.registerPayloadTypes(); DiplomacyWorldTensionPayloads.registerPayloadTypes(); OccupationPayloads.registerPayloadTypes();
+            ServerPlayNetworking.unregisterGlobalReceiver(HudPayloads.Alert.TYPE.id());
+            check(ServerPlayNetworking.registerGlobalReceiver(HudPayloads.Alert.TYPE, (packet, context) -> sent.add(packet))
+                    && ServerPlayNetworking.registerGlobalReceiver(CountryPayloads.Request.TYPE, (packet, context) -> countries.add(packet.target()))
+                    && ServerPlayNetworking.registerGlobalReceiver(DiplomacyWorldTensionPayloads.Request.TYPE, (packet, context) -> sorts.add(packet.sort())), "The diplomacy alert fixture must own its temporary receivers");
+            receive(OccupationPayloads.Request.TYPE, occupations);
+        });
+        game.waitTicks(4);
+        var goals = new CountryHud.Alerts.Alert(20, "§H사용 가능한 전쟁 명분§!", "검증용\n§G우클릭§!하여 무시", 0, List.of("JAP", "PRK"));
+        var paused = new CountryHud.Alerts.Alert(42, "§H외교적 행동을 진행할 수 없음§!", "검증용", 0, List.of("AST", "JAP"));
+        var resistance = new CountryHud.Alerts.Alert(40, "§H점령에 대한 저항!§!", "검증용\n§G우클릭§!하여 무시", 2, List.of("hoi:tfr/state/1", "hoi:tfr/state/2"));
+        var countriesOnly = new CountryHud.Alerts.Alert(40, resistance.title(), resistance.text(), 2);
+        var full = of(hud, alert(18), goals, alert(21), alert(24), resistance, paused, alert(58), alert(63));
+        reset(game, country, full);
+        for (String expected : List.of("JAP", "PRK", "JAP")) country(game, 20, expected);
+        check(sent.equals(List.of(new HudPayloads.Alert(country, 20, false, "JAP"), new HudPayloads.Alert(country, 20, false, "PRK"), new HudPayloads.Alert(country, 20, false, "JAP"))), "Each war goal click also shows the capital of its target: " + sent);
+        reset(game, country, full);
+        for (String expected : List.of("AST", "JAP", "AST")) country(game, 42, expected);
+        reset(game, country, full);
+        country(game, 21, country);
+        game.waitTicks(3);
+        check(sent.size() == 3 && countries.containsAll(List.of("JAP", "PRK", "AST", country)), "The country views ask for their own country without moving the camera: " + sent + countries);
+        reset(game, country, full);
+        game.runOnClient(c -> {
+            check(click(24, 0) && DialogCoordinator.contentScreen() instanceof AlertScreen, "A faction member's war goal opens nothing as in the original");
+            check(click(40, 0) && click(40, 0) && click(40, 0), "The resistance alert takes its clicks");
+        });
+        game.waitTicks(3);
+        check(sent.subList(3, sent.size()).stream().map(HudPayloads.Alert::target).toList().equals(List.of("hoi:tfr/state/1", "hoi:tfr/state/2", "hoi:tfr/state/1")), "Resistance clicks walk through the listed states: " + sent);
+        reset(game, country, of(hud, countriesOnly));
+        game.runOnClient(c -> check(click(40, 0), "A resistance alert without a listed state still takes its click"));
+        game.waitTicks(3);
+        check(sent.size() == 6, "Without a listed state nothing is shown: " + sent);
+        for (var target : List.of(new Target(18, IndustryScreen.class, ""), new Target(58, DiplomacyWorldTension.class, ""), new Target(63, OccupationScreen.class, ""))) {
+            reset(game, country, full);
+            game.runOnClient(c -> check(click(target.index(), 0), "Alert " + target.index() + " takes its click"));
+            game.waitFor(c -> target.screen().isInstance(DialogCoordinator.contentScreen()));
+            game.waitTicks(3);
+            if (target.index() == 18) check(game.computeOnClient(c -> tab()) == MenuTab.TRADE && industry.get() > 0, "Unfulfilled imports open the trade view");
+        }
+        reset(game, country, full);
+        game.runOnClient(c -> {
+            check(click(58, 0, InputConstants.MOUSE_BUTTON_RIGHT) && click(42, 0, InputConstants.MOUSE_BUTTON_RIGHT), "Both alerts take the right click");
+            check(shown(country, full).equals(List.of(18, 20, 21, 24, 58, 63, 40)), "Only the war alert ignores the right click: " + shown(country, full));
+        });
+        check(!sorts.isEmpty() && sorts.stream().allMatch(DiplomacyWorldTensionView.Sort.WARS::equals), "The war alert opens the list of wars: " + sorts);
+        check(occupations.get() > 0, "The garrison alert asks for the occupied territories");
+    }
+    private static void country(ClientGameTestContext game, int index, String expected) {
+        game.runOnClient(c -> check(click(index, 0), "Alert " + index + " takes its click"));
+        game.waitTicks(3);
+        check(game.computeOnClient(c -> DialogCoordinator.contentScreen() instanceof DiplomacyCountryScreen screen && screen.target().equals(expected)), "Alert " + index + " shows the diplomacy view of " + expected);
+    }
     private static MenuTab tab() {
         try {
             var field = IndustryScreen.class.getDeclaredField("tab"); field.setAccessible(true);
@@ -411,13 +478,14 @@ public final class HudAlertBarTest {
         game.setScreen(() -> new AlertScreen(country));
         game.waitTicks(2);
     }
-    private static boolean click(int index, int modifiers) {
+    private static boolean click(int index, int modifiers) { return click(index, modifiers, InputConstants.MOUSE_BUTTON_LEFT); }
+    private static boolean click(int index, int modifiers, int button) {
         var screen = Minecraft.getInstance().gui.screen();
         var shown = HudAlertBar.update(ClientCampaignHud.hud(), ClientCampaignHud.country()).stream().map(CountryHud.Alerts.Alert::index).toList();
         int slot = shown.indexOf(index), perRow = HudAlertBar.perRow(screen.width);
         check(slot >= 0, "Alert " + index + " is shown: " + shown);
         float k = HudMenuBar.scale(screen.width) / 2;
-        var event = new MouseButtonEvent((HudAlertBar.x(slot, perRow) + HudAlertBar.ICON_WIDTH / 2.0) * k, (HudAlertBar.y(slot, perRow) + HudAlertBar.ICON_HEIGHT / 2.0) * k, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, modifiers));
+        var event = new MouseButtonEvent((HudAlertBar.x(slot, perRow) + HudAlertBar.ICON_WIDTH / 2.0) * k, (HudAlertBar.y(slot, perRow) + HudAlertBar.ICON_HEIGHT / 2.0) * k, new MouseButtonInfo(button, modifiers));
         boolean handled = screen.mouseClicked(event, false);
         screen.mouseReleased(event);
         return handled;

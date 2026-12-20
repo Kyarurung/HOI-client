@@ -280,9 +280,10 @@ public final class NetworkScreens {
         if (!ClientPlayNetworking.canSend(dev.hoi.protocol.industry.IndustryPayloads.Request.TYPE)) return;
         cancelOpen(); var screen = new IndustryScreen(target); DialogCoordinator.setContent(screen); screen.open();
     }
-    public static void openWorldTension() {
+    public static void openWorldTension() { openWorldTension(dev.hoi.protocol.diplomacy.DiplomacyWorldTensionView.Sort.DATE); }
+    public static void openWorldTension(dev.hoi.protocol.diplomacy.DiplomacyWorldTensionView.Sort sort) {
         if (!ClientPlayNetworking.canSend(dev.hoi.protocol.diplomacy.DiplomacyWorldTensionPayloads.Request.TYPE)) return;
-        cancelOpen(); DialogCoordinator.setContent(new dev.hoi.client.screen.diplomacy.DiplomacyWorldTension());
+        cancelOpen(); DialogCoordinator.setContent(new dev.hoi.client.screen.diplomacy.DiplomacyWorldTension(sort));
     }
     public static void openConstruction() {
         if (!ClientPlayNetworking.canSend(dev.hoi.protocol.industry.IndustryConstructionPayloads.Request.TYPE)) return;
