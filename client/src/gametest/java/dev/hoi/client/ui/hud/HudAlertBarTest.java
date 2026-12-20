@@ -51,6 +51,8 @@ import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -341,6 +343,7 @@ public final class HudAlertBarTest {
             progress(game, country, hud, requests.get("focus"));
             intelligence(game, country, hud);
             raids(game, country, hud);
+            naval(game, country, hud);
         } finally {
             game.setScreen(() -> null);
             game.runOnClient(c -> {
@@ -672,6 +675,114 @@ public final class HudAlertBarTest {
         check(asked.equals(List.of(new HudPayloads.Alert(country, 73, false, targets.get(0)), new HudPayloads.Alert(country, 73, false, targets.get(1)), new HudPayloads.Alert(country, 73, false, targets.get(2)),
                 new HudPayloads.Alert(country, 74, false, targets.get(1)), new HudPayloads.Alert(country, 73, true, targets.get(0)), new HudPayloads.Alert(country, 76, false, targets.get(1)),
                 new HudPayloads.Alert(country, 77, false, targets.get(1)))), "Each raid alert walks through its own targets: " + asked);
+    }
+    private static CountryHud.Alerts.Alert combats(String... targets) {
+        return new CountryHud.Alerts.Alert(22, "§R해상 전투§!\n\n중요 함대로 표시한 함대에 $NUM|H$개의 새로운 해상 전투가 있습니다.", "§G클릭§!으로 전투 전환\n§G우클릭§!으로 현재 전투 무시", 2, List.of(targets));
+    }
+    private static CountryHud.Alerts.Alert spotted(String... targets) {
+        return new CountryHud.Alerts.Alert(60, "§R적 해군 발견§!\n\n중요 함대로 표시한 함대 옆 지역에 $NUM|H$개의 새로운 탐지가 있습니다.", "§G클릭§!으로 탐지 전환\n§G우클릭§!으로 현재 탐지 무시", 2, List.of(targets));
+    }
+    private static CountryHud.Alerts.Alert results(int index, int count) {
+        String kind = index == 33 ? "해상 전투" : index == 41 ? "수송선 습격 전투" : "항구 타격", icon = index == 33 ? "mapicon_naval_battle_result_text" : index == 41 ? "topbar_convoys" : "mapicon_port_strike_result_text";
+        String list = IntStream.range(0, Math.min(count, 10)).mapToObj(i -> (i % 2 == 0 ? "§G(승리)§!" : "§R(패배)§!") + (index == 44 ? " 나진 항구 공격" : " 동해 전투") + ": £flag_KOR " + (6 - i % 3) + " - £flag_PRK " + i % 4).collect(Collectors.joining("\n"));
+        return new CountryHud.Alerts.Alert(index, "§H읽지 않은 " + kind + " 결과§!", "읽지 않은 " + kind + " 결과가 있습니다:\n" + list + (count > 10 ? "\n그 외 §Y" + (count - 10) + "§!개의 보고서 더 있음" : "")
+                + "\n\n§G클릭§!하여 다음 결과를 중앙에 표시합니다.\n지역의 £" + icon + " 아이콘을 §G클릭§!하여 보고서를 읽습니다.\n무시하려면 §G우클릭§!하십시오. 동일한 유형의 읽지 않은 지도상의 보고가 모두 무시됩니다.",
+                0, IntStream.range(0, count).mapToObj(i -> "result-" + i).toList());
+    }
+    private static final List<CountryHud.Alerts.Alert> NAVAL = List.of(
+            new CountryHud.Alerts.Alert(17, "§H이송 중인 의용군§!", "§H1§!개 사단을 §H조선민주주의인민공화국§!(으)로 파견하는 중.\n (예상 도착일: 5 1월, 2020)\n§H2§!개 사단을 §H대한민국§!(으)로 돌려보내는 중.\n (예상 도착일: 9 1월, 2020)\n", 0),
+            results(33, 12), results(41, 2), results(44, 2), combats("sea_1|force-1", "sea_1|force-2", "sea_2|force-3"),
+            new CountryHud.Alerts.Alert(28, "§H대형함의 §R내구도 낮음§!§!", "§H제1기동부대§! 소속 대형함 §R2§!척의 내구도가 낮습니다.\n§G우클릭§!하여 무시", 2, List.of("force-1")),
+            spotted("patrol-1|enemy-1", "patrol-2|enemy-2"));
+    private static CountryHud.Alerts.Alert listed(int index) {
+        return HudAlertBar.update(ClientCampaignHud.hud(), ClientCampaignHud.country()).stream().filter(alert -> alert.index() == index).findFirst().orElse(null);
+    }
+    private static void receive(ClientGameTestContext game, String country, CountryHud hud) { game.runOnClient(c -> ClientCampaignHud.accept(HudPayloads.State.of(country, hud))); }
+    private static void naval(ClientGameTestContext game, String country, CountryHud hud) {
+        var asked = new CopyOnWriteArrayList<HudPayloads.Alert>();
+        game.runOnClient(c -> {
+            ServerPlayNetworking.unregisterGlobalReceiver(HudPayloads.Alert.TYPE.id());
+            check(ServerPlayNetworking.registerGlobalReceiver(HudPayloads.Alert.TYPE, (packet, context) -> {
+                asked.add(packet);
+                if (packet.index() == 28) ServerPlayNetworking.send(context.player(), new HudPayloads.Selection("NAVY", List.of("force-1")));
+            }), "The naval alert fixture must own its temporary receiver");
+        });
+        game.waitTicks(4);
+        var full = of(hud, NAVAL.toArray(CountryHud.Alerts.Alert[]::new));
+        var order = NAVAL.stream().map(CountryHud.Alerts.Alert::index).toList();
+        for (var hovered : NAVAL) {
+            reset(game, country, full);
+            game.getInput().setCursorPos(960, 1000);
+            synchronize(game, order);
+            check(game.computeOnClient(c -> shown(country, full)).equals(order), "The naval alerts keep the original category order");
+            if (hovered == NAVAL.getFirst()) {
+                var shot = HudMenuGlowTest.read(game, "hoi-alert-bar-naval-1920x1080-gui2");
+                int[] icons = game.computeOnClient(c -> sheet(""));
+                for (int slot = 0; slot < order.size(); slot++) {
+                    String color = NAVAL.get(slot).category() == CountryHud.Alerts.Alert.HIGH ? "red" : "yellow";
+                    icon(shot, icons, game.computeOnClient(c -> glow(color)), order.get(slot), LEFT + slot * HudAlertBar.STEP_X, TOP, Integer.MAX_VALUE, "naval");
+                }
+            }
+            game.getInput().setCursorPos(LEFT + order.indexOf(hovered.index()) * HudAlertBar.STEP_X + 23, TOP + 21);
+            game.waitTicks(25);
+            tooltip(game, "naval", game.computeOnClient(c -> listed(hovered.index())));
+        }
+        game.getInput().setCursorPos(960, 1000);
+        reset(game, country, full);
+        game.runOnClient(c -> {
+            check(listed(22).title().contains("함대에 §H3§!개") && listed(60).title().contains("지역에 §H2§!개"), "The naval titles count the remaining entries");
+            check(click(17, 0) && click(17, 0, InputConstants.MOUSE_BUTTON_RIGHT) && listed(17) != null, "The volunteer alert has no click and cannot be dismissed");
+            for (int press = 0; press < 4; press++) check(click(22, 0), "The naval combat alert takes its click");
+            check(click(22, 0, InputConstants.MOUSE_BUTTON_RIGHT) && listed(22) == null, "A right click dismisses the current combats");
+            check(click(60, 0) && click(60, InputConstants.MOD_SHIFT) && click(60, 0, InputConstants.MOUSE_BUTTON_RIGHT) && listed(60) == null, "A right click dismisses the current contacts");
+        });
+        receive(game, country, of(hud, combats("sea_1|force-1", "sea_3|force-4"), spotted("patrol-2|enemy-2")));
+        game.runOnClient(c -> {
+            check(listed(22).targets().equals(List.of("sea_3|force-4")) && listed(22).title().contains("함대에 §H1§!개"), "Only a new combat brings the alert back");
+            check(listed(60) == null, "A dismissed contact stays dismissed while it lasts");
+        });
+        receive(game, country, of(hud, spotted("patrol-1|enemy-1", "patrol-2|enemy-2")));
+        game.runOnClient(c -> check(listed(60).targets().equals(List.of("patrol-1|enemy-1")), "A contact that was lost is reported again"));
+        game.waitTicks(4);
+        check(asked.equals(List.of(new HudPayloads.Alert(country, 22, false, "sea_1|force-1"), new HudPayloads.Alert(country, 22, false, "sea_1|force-2"), new HudPayloads.Alert(country, 22, false, "sea_2|force-3"),
+                new HudPayloads.Alert(country, 22, false, "sea_1|force-1"), new HudPayloads.Alert(country, 60, false, "patrol-1|enemy-1"), new HudPayloads.Alert(country, 60, true, "patrol-2|enemy-2"))),
+                "The combat and contact alerts walk through their entries: " + asked);
+        asked.clear();
+        reset(game, country, full);
+        game.runOnClient(c -> {
+            check(click(33, 0) && click(33, 0) && click(41, 0) && click(44, 0), "The result alerts take their clicks");
+            var lines = HudAlertBar.tooltip(listed(33), ClientCampaignHud.hud(), country).split("\n");
+            int first = IntStream.range(0, lines.length).filter(i -> lines[i].contains("£flag_KOR")).findFirst().orElseThrow();
+            check(lines[first].startsWith("§H§G(승리)§!") && lines[first + 1].endsWith("£flag_PRK 1§!") && !lines[first + 2].contains("§H"), "The visited results are highlighted: " + lines[first] + " / " + lines[first + 1]);
+        });
+        game.getInput().setCursorPos(LEFT + order.indexOf(33) * HudAlertBar.STEP_X + 23, TOP + 21);
+        game.waitTicks(25);
+        game.takeScreenshot("hoi-alert-bar-naval-33-visited-1920x1080-gui2");
+        game.getInput().setCursorPos(960, 1000);
+        receive(game, country, of(hud, results(33, 13)));
+        game.runOnClient(c -> {
+            check(HudAlertBar.tooltip(listed(33), ClientCampaignHud.hud(), country).contains("\n§G(승리)§! 동해 전투"), "A new result starts the list over");
+            check(click(33, 0) && click(33, 0, InputConstants.MOUSE_BUTTON_RIGHT) && listed(33) == null, "A right click dismisses every unread result of its type");
+        });
+        receive(game, country, of(hud, results(33, 13)));
+        game.runOnClient(c -> check(listed(33) == null, "The dismissed results stay hidden until the server has read them"));
+        receive(game, country, of(hud, results(33, 14)));
+        game.runOnClient(c -> check(listed(33) != null, "An unread result that arrived later brings the alert back"));
+        game.waitTicks(4);
+        check(asked.equals(List.of(new HudPayloads.Alert(country, 33, false, "result-0"), new HudPayloads.Alert(country, 33, false, "result-1"), new HudPayloads.Alert(country, 41, false, "result-0"),
+                new HudPayloads.Alert(country, 44, false, "result-0"), new HudPayloads.Alert(country, 33, false, "result-0"), new HudPayloads.Alert(country, 33, false))), "The results are visited in order and read together: " + asked);
+        game.runOnClient(c -> {
+            check(!CommanderHud.arrived(), "The naval view has not arrived yet");
+            var force = new CommanderHudPayloads.Member("force-1", "제1기동부대", "대기 중", "unit_hud/navy_destroyer", "", 1, new CommanderHudPayloads.Open(CommanderHudPayloads.Mode.NAVAL_MISSION, "force-1"));
+            var fleet = new CommanderHudPayloads.Card("fleet-1", "함대", "", "politics/empty/leader", "", "", 1, 10, "", CommanderHudPayloads.Mode.NAVY_FLEET, new CommanderHudPayloads.Panel("", "", null, List.of(force), 1, List.of()));
+            CommanderHud.accept(new CommanderHudPayloads.View(country, c.level.dimension().identifier().toString(), CommanderHudPayloads.Mode.NAVY_HQ, List.of(fleet)));
+            check(CommanderHud.arrived(), "The naval view has arrived");
+        });
+        reset(game, country, full);
+        game.runOnClient(c -> check(click(28, 0), "The damaged capital ship alert takes its click"));
+        game.waitFor(c -> CommanderHud.overviewSelection(CommanderOverviewPayloads.Tab.NAVY).equals(Set.of("force-1")));
+        check(asked.getLast().equals(new HudPayloads.Alert(country, 28, false)), "The damaged capital ship alert asks for the next task force: " + asked);
+        game.runOnClient(c -> CommanderHud.reset());
     }
     private static AgencyView agency(String session, String country, boolean ready) {
         var candidate = new AgencyView.Candidate("hire:candidate/0", "검증 후보", "", 1, "신병", "모집할 요원을 선택", List.of());
