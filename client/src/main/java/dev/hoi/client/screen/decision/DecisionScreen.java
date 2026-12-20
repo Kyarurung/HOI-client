@@ -41,6 +41,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
     private final DecisionSnapshot snapshot;
     private final DecisionText text = new DecisionText();
     private final DecisionPanel panels = new DecisionPanel();
+    private final DecisionPanelWindows windows = new DecisionPanelWindows(panels,text,this::click);
     private Map<String,String> assets = Map.of();
     private static final UiMenuStyle.Window WINDOW=UiMenuStyle.window(MenuTab.DECISIONS);
     private UiMenuStyle.Frame frame;
@@ -419,8 +420,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
             if(widgets)for(var hit:result.hits().reversed()) {
                 if(!hit.button().isEmpty()) {
                     String click=category.panel().scriptedGui()+"/"+hit.button();
-                    control(hit.button(),hit.x(),hit.y(),hit.width(),hit.height(),hit.enabled() && !pending() && !snapshot.loading(),"ui.click",
-                            () -> {request(DecisionPayloads.Action.PANEL_CLICK,click,0);rebuildWidgets();});
+                    control(hit.button(),hit.x(),hit.y(),hit.width(),hit.height(),hit.enabled() && ready(),hit.sound(),() -> click(click));
                 }
             }
             y+=Math.round(result.height()/scale);
@@ -433,6 +433,8 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
         return category.panel()!=null && !mark.isEmpty() && mark.length()<=2 && rows.get(last-1).getString().isBlank() && rows.get(last-2).getString().isBlank()
                 && category.panel().elements().stream().anyMatch(DecisionScreen::negativePanel)?last:-1;
     }
+    private boolean ready() { return !pending() && !snapshot.loading(); }
+    private void click(String target) { request(DecisionPayloads.Action.PANEL_CLICK,target,0);rebuildWidgets(); }
     private static boolean negativePanel(DecisionPanelView.Element element) {
         return element.layout().y()!=null && element.layout().y()<0 || element.children().stream().anyMatch(DecisionScreen::negativePanel);
     }
@@ -572,6 +574,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta) {
         var events = dialogs() == null ? List.<DialogView>of() : dialogs().events();
         if (!events.equals(eventRows)) rebuildWidgets();
+        if(windows.covers(mx,my)) {mx=-1;my=-1;}
         var view=snapshot.view();
         HudMenuBar.draw(g,width,view==null?CountryHud.UNKNOWN:view.hud(),mx,my,0);
         UiMenuStyle.window(g,WINDOW,frame,height);
@@ -627,6 +630,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
         scroll=Math.clamp(value,0,maximumScroll());rebuildWidgets();
     }
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice) {
+        if(windows.clicked(event,ready()))return true;
         var bar=scrollbar();
         if(bar.contains(event.x(),event.y())) {
             if(event.button()!=com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)return true;
@@ -637,18 +641,21 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
         return super.mouseClicked(event,twice);
     }
     @Override public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event,double dx,double dy) {
+        if(windows.dragged(event,dx,dy))return true;
         if(draggingScroll && event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) {
             scrollTo(scrollbar().offset(event.y()));return true;
         }
         return super.mouseDragged(event,dx,dy);
     }
     @Override public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
+        if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT && windows.released())return true;
         if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT && draggingScroll) {
             draggingScroll=false;return true;
         }
         return super.mouseReleased(event);
     }
     @Override public boolean mouseScrolled(double x,double y,double horizontal,double vertical) {
+        if(windows.scrolled(x,y,vertical))return true;
         boolean overTooltip=tooltipBounds!=null && tooltipBounds.contains(x,y);
         boolean overSource=x>=listLeft() && x<frame.ix(SCROLL_X) && hits.stream().anyMatch(hit->hit.id().equals(hover) && y>=hit.y() && y<hit.y()+hit.height());
         if(tooltipBounds!=null && tooltipBounds.maxScroll()>0 && !hover.isEmpty() && (overTooltip || overSource)) {
@@ -658,6 +665,12 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
             scrollTo(scroll-(int)(vertical*WHEEL));return true;
         }
         return super.mouseScrolled(x,y,horizontal,vertical);
+    }
+    @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event) { return windows.key(event,ready()) || super.keyPressed(event); }
+    @Override public boolean covers(double x,double y) { return windows.covers(x,y); }
+    @Override public void drawOver(GuiGraphicsExtractor g,int mx,int my) {
+        var view=snapshot.view();
+        windows.draw(g,font,assets,view==null?List.of():view.windows(),width,height,mx,my);
     }
     @Override public void onClose() { DialogCoordinator.setContent(null); }
     @Override public void removed() { draggingScroll=false;clearMap();panels.close();super.removed(); }

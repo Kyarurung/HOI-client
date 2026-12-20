@@ -19,9 +19,9 @@ public record DecisionPanelView(String scriptedGui, String windowName, String so
     private static final Set<String> ORIENTATIONS = Set.of("upper_left","upper_right","lower_left","lower_right",
             "center","center_up","center_down","center_left","center_right");
     private static final Set<String> STRING_FIELDS = Set.of("scriptedGui","windowName","source","name","kind","orientation","origo",
-            "alignment","font","sprite","frameVariable","array","index","entryContainer");
+            "alignment","verticalAlignment","shortcut","clickSound","font","sprite","frameVariable","array","index","entryContainer");
     private static final Set<String> BOOLEAN_FIELDS = Set.of("relative","complete","visible","centerPosition","clipping",
-            "fixedSize","alwaysTransparent","addHorizontal","enabled","clickable");
+            "fixedSize","alwaysTransparent","addHorizontal","enabled","clickable","scroll");
     private static final Set<String> NUMBER_FIELDS = Set.of("line","x","y","scale","frame","maxSlotsVertical","top","bottom","left","right");
     public DecisionPanelView {
         identifier(scriptedGui); identifier(windowName); provenance(source,line);
@@ -50,21 +50,29 @@ public record DecisionPanelView(String scriptedGui, String windowName, String so
         }
     }
     public record Layout(Double x, Double y, Measure width, Measure height, String orientation, Boolean centerPosition,
-            Double scale, String alignment, String font, Boolean clipping, Boolean fixedSize, Boolean alwaysTransparent, String origo, Margin margin) {
+            Double scale, String alignment, String font, Boolean clipping, Boolean fixedSize, Boolean alwaysTransparent, String origo, Margin margin, Boolean scroll,
+            String shortcut, String clickSound, String verticalAlignment) {
         public Layout(Double x, Double y, Measure width, Measure height, String orientation, Boolean centerPosition,
                 Double scale, String alignment, String font, Boolean clipping, Boolean fixedSize, Boolean alwaysTransparent) {
-            this(x,y,width,height,orientation,centerPosition,scale,alignment,font,clipping,fixedSize,alwaysTransparent,null,null);
+            this(x,y,width,height,orientation,centerPosition,scale,alignment,font,clipping,fixedSize,alwaysTransparent,null);
         }
         public Layout(Double x, Double y, Measure width, Measure height, String orientation, Boolean centerPosition,
                 Double scale, String alignment, String font, Boolean clipping, Boolean fixedSize, Boolean alwaysTransparent, String origo) {
             this(x,y,width,height,orientation,centerPosition,scale,alignment,font,clipping,fixedSize,alwaysTransparent,origo,null);
         }
+        public Layout(Double x, Double y, Measure width, Measure height, String orientation, Boolean centerPosition,
+                Double scale, String alignment, String font, Boolean clipping, Boolean fixedSize, Boolean alwaysTransparent, String origo, Margin margin) {
+            this(x,y,width,height,orientation,centerPosition,scale,alignment,font,clipping,fixedSize,alwaysTransparent,origo,margin,null,null,null,null);
+        }
         public Layout {
             number(x,-MAX_COORDINATE,MAX_COORDINATE); number(y,-MAX_COORDINATE,MAX_COORDINATE);
             number(scale,0,MAX_SCALE);
             if (scale != null && scale == 0 || orientation != null && !ORIENTATIONS.contains(orientation) || origo != null && !ORIENTATIONS.contains(origo)
-                    || alignment != null && !Set.of("left","center","right").contains(alignment)) invalid();
+                    || alignment != null && !Set.of("left","center","right").contains(alignment)
+                    || verticalAlignment != null && !Set.of("top","center","bottom").contains(verticalAlignment)) invalid();
             if (font != null) identifier(font);
+            if (shortcut != null) identifier(shortcut);
+            if (clickSound != null) identifier(clickSound);
         }
     }
     public record Text(String value, Boolean complete) {

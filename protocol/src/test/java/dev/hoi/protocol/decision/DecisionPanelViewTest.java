@@ -61,6 +61,17 @@ class DecisionPanelViewTest {
         assertFalse(actual.elements().getFirst().children().get(1).visible());
         assertNull(response(null).view().categories().getFirst().panel());
     }
+    @Test void windowControlsKeepTheirShortcutSoundScrollAndVerticalAlignment() {
+        var controls = new DecisionPanelView.Layout(1.0,2.0,null,null,null,null,null,null,null,null,null,null,null,null,true,"ESCAPE","click_close","center");
+        var button = new DecisionPanelView.Element("plp_focus_close","button",SOURCE,2,controls,"GFX_closebutton",null,null,null,null,true,null,List.of(),true,true);
+        var actual = response(panel(List.of(button))).view().categories().getFirst().panel().elements().getFirst();
+        assertEquals(button,actual); assertEquals(controls,actual.layout());
+        assertNull(sample().elements().getFirst().layout().shortcut()); assertNull(sample().elements().getFirst().layout().scroll());
+        rejects(json -> element(json).getAsJsonObject("layout").addProperty("verticalAlignment","middle"));
+        rejects(json -> element(json).getAsJsonObject("layout").addProperty("scroll","yes"));
+        rejects(json -> element(json).getAsJsonObject("layout").addProperty("shortcut","ESCAPE;RETURN"));
+        rejects(json -> element(json).getAsJsonObject("layout").addProperty("clickSound","../click"));
+    }
     @Test void gridKeepsRelativeSlotsAndUnresolvedArrayWithoutInventingChildren() {
         var repeat = new DecisionPanelView.Repeat("KOR_NatAsm_factions","KOR_NatAsm_faction_idx","KOR_NatAsm_faction","NatAsm_member_entry");
         var grid = new DecisionPanelView.Grid(new DecisionPanelView.Measure(200.0,false),new DecisionPanelView.Measure(25.0,false),10,false,repeat);

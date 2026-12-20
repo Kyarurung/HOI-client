@@ -113,6 +113,25 @@ class DecisionPayloadsTest {
         for (String malformed : List.of("null","[]","{"))
             assertThrows(IllegalArgumentException.class,() -> new DecisionPayloads.Response(TOKEN,malformed).view());
     }
+    private static DecisionPanelView window(String gui) {
+        var layout = new DecisionPanelView.Layout(550.0,100.0,null,null,null,null,null,null,null,null,null,null);
+        return new DecisionPanelView(gui,gui + "_window","korea/common/scripted_guis/TFR_scripted_guis_KOR.txt",628,List.of(new DecisionPanelView.Element(
+                gui + "_window","container","korea/interface/TFRKP/TFRKP_plp.gui",1,layout,null,null,null,null,null,true,null,List.of())),List.of());
+    }
+    @Test void openWindowsTravelOnlyOnTheFirstPageInOrderWithoutDuplicates() {
+        var windows = new ArrayList<>(List.of(window("KOR_plp_focus_GUI"),window("KOR_plp_select_popup_window")));
+        var view = new DecisionPayloads.View("KOR",SESSION,0,"",0,0,CountryHud.UNKNOWN,List.of(),List.of(),2,windows);
+        assertEquals(view,DecisionPayloads.Response.of(TOKEN,view).view());
+        assertEquals(List.of("KOR_plp_focus_GUI","KOR_plp_select_popup_window"),DecisionPayloads.Response.of(TOKEN,view).view().windows().stream().map(DecisionPanelView::scriptedGui).toList());
+        windows.clear(); assertEquals(2,view.windows().size());
+        assertThrows(UnsupportedOperationException.class,() -> view.windows().clear());
+        var legacy = JsonParser.parseString(DecisionPayloads.Response.of(TOKEN,view).json()).getAsJsonObject(); legacy.remove("windows");
+        assertEquals(List.of(),new DecisionPayloads.Response(TOKEN,legacy.toString()).view().windows());
+        assertThrows(IllegalArgumentException.class,() -> new DecisionPayloads.View("KOR",SESSION,0,"",1,0,CountryHud.UNKNOWN,List.of(),List.of(),2,List.of(window("gui"))));
+        assertThrows(IllegalArgumentException.class,() -> new DecisionPayloads.View("KOR",SESSION,0,"",0,0,CountryHud.UNKNOWN,List.of(),List.of(),1,List.of(window("gui"),window("gui"))));
+        var many = java.util.stream.IntStream.rangeClosed(0,DecisionPayloads.MAX_WINDOWS).mapToObj(index -> window("gui" + index)).toList();
+        assertThrows(IllegalArgumentException.class,() -> new DecisionPayloads.View("KOR",SESSION,0,"",0,0,CountryHud.UNKNOWN,List.of(),List.of(),1,many));
+    }
     @Test void viewCopiesMutableCollectionsAndRejectsOversizedPages() {
         var rows = new ArrayList<>(List.of(row()));
         var categories = new ArrayList<>(List.of(new DecisionPayloads.Category("category","","","","","",true)));
