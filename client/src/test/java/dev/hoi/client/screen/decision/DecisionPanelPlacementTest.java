@@ -20,7 +20,7 @@ class DecisionPanelPlacementTest {
         assertEquals(new DecisionPanel.Rect(-5, -10, 10, 20), DecisionPanel.placed(layout(0.0, 0.0, null, null, true, null), SCREEN, 10, 20));
     }
     @Test void rowsCutByTheScrollAreaKeepOnlyTheirVisiblePart() {
-        var area = new DecisionPanel.Area(null, 10, 20, 100, 60);
+        var area = new DecisionPanel.Area(null, 10, 20, 100, 60, 10, 20);
         var half = DecisionPanelWindows.inside(hit(30, 10, 40, 20, null), area);
         assertEquals(java.util.List.of(30, 20, 40, 10), java.util.List.of(half.x(), half.y(), half.width(), half.height()));
         assertEquals("plp_focus_select_button@1", half.button());
@@ -33,10 +33,25 @@ class DecisionPanelPlacementTest {
         assertEquals("ui.close", hit(0, 0, 1, 1, "click_close").sound());
         assertEquals("ui.click", hit(0, 0, 1, 1, "click_default").sound());
         assertEquals("ui.click", hit(0, 0, 1, 1, null).sound());
+        assertEquals("ui.page_flip", hit(0, 0, 1, 1, "tno_page_flip").sound());
+    }
+    @Test void delayedPartsFollowTheEngineSeparatorAfterTheDelay() {
+        var layout = layout(0.0, 0.0, null, null, null, null);
+        String mark = dev.hoi.protocol.ProtocolTooltip.DELAYED;
+        assertEquals("요약" + mark + "\n--------------\n이유", new DecisionPanel.Hit("a", "요약", "이유", 0, 0, 1, 1, "", false, layout).tooltip());
+        assertEquals(mark + "이유", new DecisionPanel.Hit("a", "", "이유", 0, 0, 1, 1, "", false, layout).tooltip());
+        assertEquals("요약", new DecisionPanel.Hit("a", "요약", "", 0, 0, 1, 1, "", false, layout).tooltip());
+    }
+    @Test void buttonLabelsScrollWhenTheirCentredTextLeavesTheVisiblePart() {
+        assertFalse(DecisionPanel.hidden(315, 12, 303, 223));
+        assertTrue(DecisionPanel.hidden(315, 12, 303, 300));
+        assertTrue(DecisionPanel.hidden(315, 12, 303, 338));
+        assertFalse(DecisionPanel.hidden(315, 0, 315, 315));
+        assertTrue(DecisionPanel.hidden(315, 0, 315, 316));
     }
     @Test void openedWindowsPlayTheSoundNamedByTheirSource() {
-        assertEquals("ui.window_open", DecisionPanelWindows.openSound(new DecisionPanelView.Window(true, true, "menu_open_window")));
-        assertEquals("", DecisionPanelWindows.openSound(new DecisionPanelView.Window(true, false, null)));
+        assertEquals("ui.window_open", DecisionPanelWindows.openSound(new DecisionPanelView.Window(true, true, "menu_open_window", null)));
+        assertEquals("", DecisionPanelWindows.openSound(new DecisionPanelView.Window(true, false, null, "event_header")));
         assertEquals("", DecisionPanelWindows.openSound(null));
     }
 }

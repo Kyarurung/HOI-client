@@ -81,22 +81,20 @@ public final class DecisionPanelTest {
                         require(field(screen, "hover").equals(expected == null ? "" : "panel/" + fixture.id() + "/" + expected.id()), "Source panel hover missing: " + hit.id());
                         if (expected == null || expected != hit) return;
                             require(field(screen, "tooltipBounds") != null, "Source panel tooltip not rendered: " + hit.id());
-                            verifyTooltipSpacing(client.font,(DecisionText)field(screen,"text"),hit.immediate()+hit.delayed());
+                            verifyTooltipSpacing(client.font,(DecisionText)field(screen,"text"),dev.hoi.client.ui.tooltip.TooltipDelay.full(hit.tooltip()));
                             if(fixture.id().equals("ldp")) {
-                                var blocks=((DecisionText)field(screen,"text")).blocks(client.font,hit.immediate()+hit.delayed(),150);
+                                var blocks=((DecisionText)field(screen,"text")).blocks(client.font,dev.hoi.client.ui.tooltip.TooltipDelay.full(hit.tooltip()),150);
                                 var banner=blocks.stream().filter(block->block.image()!=null).findFirst().orElseThrow();
                                 require(banner.width()==150&&banner.height()==64,"LDP banner must retain half scale while excluding its 108 transparent source rows");
                             }
-                            var imageToken=java.util.regex.Pattern.compile("£([A-Za-z0-9_]+)£?").matcher(hit.immediate()+hit.delayed());
-                            int imageWidth=0;
-                            while(imageToken.find()) {
-                                var image=assets.root().getAsJsonObject("textImages").getAsJsonObject(imageToken.group(1));
-                                if(image!=null)imageWidth=Math.max(imageWidth,(int)Math.round(image.get("width").getAsInt()/2d));
-                            }
-                            if(imageWidth>0)require(((dev.hoi.client.ui.tooltip.Tooltips.ScrolledTooltip)field(screen,"tooltipBounds")).width()==Math.min(imageWidth,screen.width-20),"Image tooltip must wrap to its configured image width: "+hit.id());
+                            if(!dev.hoi.client.ui.tooltip.TooltipDelay.delayed(hit.tooltip()))imageWrap(screen,assets,hit.tooltip(),hit.id());
                         });
                         String hoverImage=screenshot(context, "hoi-decision-panel-hover-" + hit.id().toLowerCase(java.util.Locale.ROOT) + "-" + hitIndex + "-" + suffix, size);
                         screenshots.put(hit.id() + "/" + hitIndex,hoverImage);
+                        if(dev.hoi.client.ui.tooltip.TooltipDelay.delayed(hit.tooltip()) && hit.tooltip().contains("£")) {
+                            context.waitTicks(22);
+                            context.runOnClient(client -> imageWrap((DecisionScreen)client.gui.screen(),assets,dev.hoi.client.ui.tooltip.TooltipDelay.full(hit.tooltip()),hit.id()));
+                        }
                         if(fixture.id().equals("national_assembly")&&hit.id().equals("NatAsm_logo"))speakerNameplate(context,hoverImage);
                     }
                     context.getInput().setCursorPos(2, 2);
@@ -342,6 +340,15 @@ public final class DecisionPanelTest {
                 : new DecisionPayloads.Category(source.get("id").getAsString(), source.get("name").getAsString(), source.get("description").getAsString(),
                         source.get("icon").getAsString(), source.get("picture").getAsString(), panel.scriptedGui(), true, panel);
         return new DecisionPayloads.View(fixture.country(), session, revision, "", 0, 0, hud, List.of(), List.of(category), 1);
+    }
+    private static void imageWrap(DecisionScreen screen, Assets assets, String shown, String id) {
+        var imageToken = java.util.regex.Pattern.compile("£([A-Za-z0-9_]+)£?").matcher(shown);
+        int imageWidth = 0;
+        while (imageToken.find()) {
+            var image = assets.root().getAsJsonObject("textImages").getAsJsonObject(imageToken.group(1));
+            if (image != null) imageWidth = Math.max(imageWidth, (int)Math.round(image.get("width").getAsInt() / 2d));
+        }
+        if (imageWidth > 0) require(((dev.hoi.client.ui.tooltip.Tooltips.ScrolledTooltip)field(screen, "tooltipBounds")).width() == Math.min(imageWidth, screen.width - 20), "Image tooltip must wrap to its configured image width: " + id);
     }
     private static Assets assets(Minecraft client) {
         var resource = client.getResourceManager().getResource(Identifier.parse("hoi:ui/decision_assets.json")).orElseThrow();

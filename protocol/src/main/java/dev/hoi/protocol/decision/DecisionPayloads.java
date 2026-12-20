@@ -13,7 +13,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
 public final class DecisionPayloads {
-    public static final int PAGE_SIZE = 48, MAX_JSON = 160_000, MAX_PAGES = 257, MAX_ROWS = 12_288, MAX_WINDOWS = 8;
+    public static final int PAGE_SIZE = 48, MAX_JSON = 160_000, MAX_PAGES = 257, MAX_ROWS = 12_288, MAX_WINDOWS = 32;
     public static final int MAX_DESCRIPTION = 16_000, MAX_TOOLTIP = 24_000, MAX_COST_TEXT = 4_000;
     private static final Gson JSON = new Gson();
     private static boolean registered;
@@ -35,7 +35,7 @@ public final class DecisionPayloads {
             if (revision < 0 || page < 0 || page > 256) throw new IllegalArgumentException("Invalid decision request");
             if ((action == Action.HIGHLIGHT || action == Action.GOTO) && (session.isEmpty() || id.isEmpty() || page != 0))
                 throw new IllegalArgumentException("Invalid decision map request");
-            if (action == Action.PANEL_CLICK && (session.isEmpty() || page != 0 || !id.matches("[A-Za-z0-9_][A-Za-z0-9_.:@-]{0,127}/[A-Za-z0-9_][A-Za-z0-9_.:@-]{0,127}")))
+            if (action == Action.PANEL_CLICK && (session.isEmpty() || page != 0 || !id.matches("[A-Za-z0-9_][A-Za-z0-9_.:@-]{0,127}/[A-Za-z0-9_][A-Za-z0-9_.:@-]{0,127}(?:/control)?")))
                 throw new IllegalArgumentException("Invalid decision panel click");
         }
         public static final Type<Request> TYPE = new Type<>(Identifier.parse("hoi:decision_request_v1"));

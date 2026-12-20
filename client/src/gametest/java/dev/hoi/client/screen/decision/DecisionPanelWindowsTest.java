@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.hoi.client.ui.hud.HudMenuBar;
 import dev.hoi.protocol.country.CountryHud;
 import dev.hoi.protocol.decision.DecisionPanelView;
 import dev.hoi.protocol.decision.DecisionPayloads;
@@ -14,6 +15,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,15 +24,19 @@ import java.util.UUID;
 import java.util.function.Predicate;
 import javax.imageio.ImageIO;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
 
 public final class DecisionPanelWindowsTest {
     private static final Gson JSON = new Gson();
     private static final String PARTY = "KOR_plp_party_decision_gui", FOCUS = "KOR_plp_focus_GUI", SELECT = "KOR_plp_select_popup_window",
-            MATERIALS = "KOR_special_strategic_materials_", CONTROL = MATERIALS + "control_room_gui", VARIANT = MATERIALS + "grouped_variant_configuration_gui", KEYPAD = MATERIALS + "keypad_gui";
+            MATERIALS = "KOR_special_strategic_materials_", CONTROL = MATERIALS + "control_room_gui", VARIANT = MATERIALS + "grouped_variant_configuration_gui", KEYPAD = MATERIALS + "keypad_gui",
+            BUTTON = "TFR_Documents_Button_GUI", LIST = "TFR_Documents_GUI", NUCLEAR = "TFR_KOR_Army_Nuclear_Program", FUNDING = "KOR_army_nuclear_funding_slider_";
     private final ClientGameTestContext context;
     private final CountryHud hud;
     private final JsonObject party;
     private final Map<String, List<DecisionPanelView>> states;
+    private final Map<String, Path> shots = new HashMap<>();
     private final List<DecisionPayloads.Request> requests = new ArrayList<>();
     private String session;
     private long revision;
@@ -44,7 +51,8 @@ public final class DecisionPanelWindowsTest {
             var state = value.getAsJsonObject();
             states.put(state.get("id").getAsString(), state.getAsJsonArray("windows").asList().stream().map(window -> JSON.fromJson(window, DecisionPanelView.class)).toList());
         }
-        require(List.copyOf(states.keySet()).equals(List.of("focus-active", "lead", "focus-ready", "select", "clear", "control", "variant", "variant-full", "keypad", "keypad-typed", "keypad-denied")), "Source window states changed: " + states.keySet());
+        require(List.copyOf(states.keySet()).equals(List.of("focus-active", "lead", "focus-ready", "select", "clear", "control", "variant", "variant-full", "keypad", "keypad-typed", "keypad-denied",
+                "documents-locked", "documents-alert", "documents-list", "documents-plan", "documents-nuclear", "documents-nuclear-ready")), "Source window states changed: " + states.keySet());
     }
     public static void run(ClientGameTestContext context, CountryHud hud) {
         var original = context.computeOnClient(client -> new int[]{client.options.guiScale().get(), client.getWindow().getScreenWidth(), client.getWindow().getScreenHeight()});
@@ -61,6 +69,7 @@ public final class DecisionPanelWindowsTest {
                 test.stacking();
                 test.symptoms(size);
                 test.keypad(size);
+                test.documents(size);
             }
         } catch (IOException error) {
             throw new UncheckedIOException(error);
@@ -75,9 +84,11 @@ public final class DecisionPanelWindowsTest {
         for (String state : states.keySet()) {
             open(state);
             var windows = windows();
-            require(windows.stream().map(DecisionPanelWindows.Window::id).toList().equals(states.get(state).stream().map(DecisionPanelView::scriptedGui).toList()), "Every open source window must be drawn: " + state);
+            require(windows.stream().map(DecisionPanelWindows.Window::id).toList().equals(states.get(state).stream().sorted(Comparator.comparingInt(DecisionPanelWindowsTest::rank)).map(DecisionPanelView::scriptedGui).toList()),
+                    "Every open source window must be drawn: " + state);
             for (var window : windows) {
                 require(window.x() >= 0 && window.y() >= 0 && window.x() + window.width() <= size[0] / 2 && window.y() + window.height() <= size[1] / 2, "Window leaves the screen: " + window.id());
+                if (!window.solid()) continue;
                 var root = states.get(state).stream().filter(view -> view.scriptedGui().equals(window.id())).findFirst().orElseThrow().elements().getFirst().layout();
                 double scale = window.width() / root.width().value();
                 require(Math.abs(window.height() - root.height().value() * scale) <= 2, "Window is larger than its source: " + window.id() + " " + window.height() + "/" + root.height().value() * scale);
@@ -91,6 +102,7 @@ public final class DecisionPanelWindowsTest {
             if (windows.getFirst().id().equals(FOCUS)) require(List.of(275, 50, 429, 358).equals(List.of(windows.getFirst().x(), windows.getFirst().y(), windows.getFirst().width(), windows.getFirst().height())),
                     "The focus window must keep its source corner and size: " + windows.getFirst());
             var path = photo(state, size);
+            shots.put(state, path);
             if (windows.stream().anyMatch(window -> window.id().equals(VARIANT))) variantHead(state, path, size);
             if (state.equals("focus-active")) require(ink(path, 575, 228, 760, 238) > 20, "The third condition line must be drawn to its bottom");
         }
@@ -276,6 +288,157 @@ public final class DecisionPanelWindowsTest {
         key(InputConstants.KEY_ESCAPE);
         sent(VARIANT + "/" + MATERIALS + "grouped_variant_close_button");
     }
+    private void documents(int[] size) {
+        var sounds = new ArrayList<String>();
+        net.minecraft.client.sounds.SoundEventListener listener = (sound, event, range) -> { if (sound.getIdentifier().getNamespace().equals("hoi")) sounds.add(sound.getIdentifier().getPath()); };
+        context.runOnClient(client -> client.getSoundManager().addListener(listener));
+        try {
+            open("documents-locked");
+            int top = context.computeOnClient(client -> ((DecisionScreen)client.gui.screen()).contentTop());
+            var locked = control(BUTTON, "documents_button");
+            require(locked.x() == 221 && locked.y() == top + 6 && !locked.enabled(), "The documents button must sit on the event header at its source offset: " + locked + " under " + top);
+            move(locked);
+            int summary = red(photo("documents-locked-summary", size));
+            hold(1100);
+            int full = red(photo("documents-locked-hover", size));
+            require(full > summary + 50, "The disabled reason is the delayed part of the source tooltip: " + summary + " -> " + full);
+            press(InputConstants.MOUSE_BUTTON_LEFT);
+            require(requests.isEmpty() && sounds.isEmpty(), "The locked documents button must do nothing: " + sounds);
+            open("documents-alert");
+            String ring = "Documents_Button_GUI/gui_alert/GFX_gui_alert";
+            long started = clock(ring, -1);
+            answer("documents-alert");
+            require(clock(ring, -1) == started, "A server update must not restart a shown animation");
+            var button = control(BUTTON, "documents_button");
+            clock(ring, 120);
+            var first = image(photo("documents-alert-frame-1", size));
+            clock(ring, 420);
+            var fourth = image(photo("documents-alert-frame-4", size));
+            require(changed(first, fourth, button.x() - 5, button.y() - 6, button.x() + button.width() + 5, button.y() + button.height()) > 20, "The alert ring must play its source frames");
+            move(button);
+            photo("documents-button-hover", size);
+            press(InputConstants.MOUSE_BUTTON_LEFT);
+            sent(BUTTON + "/documents_button");
+            require(sounds.equals(List.of("ui.page_flip")), "The documents button plays its source page flip: " + sounds);
+            answer("documents-list");
+            var list = windows().stream().filter(window -> window.id().equals(LIST)).findFirst().orElseThrow();
+            require(list.x() == 269 && list.y() == (int)Math.floor(HudMenuBar.windowTop(size[0] / 2) + 19.5), "The document list must open at its source offset on the decisions view: " + list);
+            var row = control(LIST, "list_button@0");
+            move(row);
+            var rows = image(photo("documents-list-hover", size));
+            int black = 0;
+            for (int y = (row.y() + 5) * 2; y < (row.y() + 17) * 2; y++) for (int x = row.x() * 2; x < (row.x() + row.width()) * 2; x++) {
+                int color = rows.getRGB(x, y);
+                if (Math.max(color >> 16 & 255, Math.max(color >> 8 & 255, color & 255)) < 70) black++;
+            }
+            require(black > 150, "Prototype glyphs have no colour of their own, so the source draws the document names black: " + black);
+            sounds.clear();
+            press(InputConstants.MOUSE_BUTTON_LEFT);
+            sent(LIST + "/list_button@0");
+            require(sounds.equals(List.of("ui.page_flip")), "A document row plays its source page flip: " + sounds);
+            sounds.clear();
+            answer("documents-plan");
+            require(sounds.isEmpty(), "The secret plan has no source open sound: " + sounds);
+            answer("documents-nuclear");
+            require(sounds.equals(List.of("ui.window_open")), "The nuclear program plays its source open sound: " + sounds);
+            move(control(NUCLEAR, "progress_pie"));
+            photo("documents-nuclear-progress-hover", size);
+            var slice = control(NUCLEAR, FUNDING + "slice@3");
+            move(slice);
+            photo("documents-nuclear-slice-hover", size);
+            sounds.clear();
+            press(InputConstants.MOUSE_BUTTON_LEFT);
+            sent(NUCLEAR + "/" + FUNDING + "slice@3");
+            require(sounds.equals(List.of("ui.click")), "A budget slice plays the default click: " + sounds);
+            answer("documents-nuclear");
+            modified(control(NUCLEAR, FUNDING + "increase"), InputConstants.MOD_CONTROL);
+            sent(NUCLEAR + "/" + FUNDING + "increase/control");
+            answer("documents-nuclear");
+            modified(control(NUCLEAR, FUNDING + "increase"), InputConstants.MOD_CONTROL | InputConstants.MOD_SHIFT);
+            sent(NUCLEAR + "/" + FUNDING + "increase");
+            answer("documents-nuclear");
+            click(control(NUCLEAR, FUNDING + "decrease"));
+            sent(NUCLEAR + "/" + FUNDING + "decrease");
+            var zero = control(NUCLEAR, FUNDING + "slice@0");
+            int last = control(NUCLEAR, FUNDING + "slice@10").x();
+            answer("documents-nuclear-ready");
+            String thumb = "TFR_KOR_Army_Nuclear_Program_container/" + FUNDING + "thumb";
+            require(Double.isFinite(slide(thumb, -1)), "The thumb must slide when the server moves the budget");
+            slide(thumb, 0);
+            var start = image(photo("documents-nuclear-slide-start", size));
+            slide(thumb, 1000);
+            var end = image(photo("documents-nuclear-slide-end", size));
+            int left = zero.x() - 12, high = zero.y() - 4, right = last + 15, low = zero.y() + zero.height() + 10;
+            require(changed(start, end, left, high, right, low) > 20 && changed(end, image(shots.get("documents-nuclear-ready")), left, high, right, low) == 0,
+                    "The thumb must start at the previous budget and settle on the new one");
+            var complete = control(NUCLEAR, "progress_complete_button");
+            move(complete);
+            photo("documents-nuclear-complete-hover", size);
+            press(InputConstants.MOUSE_BUTTON_LEFT);
+            sent(NUCLEAR + "/progress_complete_button");
+        } finally {
+            context.runOnClient(client -> client.getSoundManager().removeListener(listener));
+        }
+    }
+    private void modified(DecisionPanel.Hit hit, int modifiers) {
+        move(hit);
+        context.runOnClient(client -> {
+            var event = new MouseButtonEvent(hit.x() + hit.width() / 2., hit.y() + hit.height() / 2., new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, modifiers));
+            require(client.gui.screen().mouseClicked(event, false), "A modified click must reach the window");
+            client.gui.screen().mouseReleased(event);
+        });
+        context.waitTicks(2);
+    }
+    private void hold(long millis) {
+        long start = net.minecraft.util.Util.getMillis();
+        while (net.minecraft.util.Util.getMillis() - start < millis) context.waitTicks(1);
+    }
+    @SuppressWarnings("unchecked")
+    private long clock(String key, long ago) {
+        return context.computeOnClient(client -> {
+            var clock = ((Map<String, long[]>)state(client, "clocks")).get(key);
+            require(clock != null, "The animated source sprite was not drawn: " + key);
+            long start = clock[0], now = System.nanoTime() / 1_000_000;
+            if (ago >= 0) {
+                clock[0] = now - ago;
+                clock[1] = now;
+            }
+            return start;
+        });
+    }
+    @SuppressWarnings("unchecked")
+    private double slide(String key, double ago) {
+        return context.computeOnClient(client -> {
+            var slide = ((Map<String, double[]>)state(client, "slid")).get(key);
+            require(slide != null, "The sliding source sprite was not drawn: " + key);
+            double changed = slide[1], now = System.nanoTime() / 1_000_000;
+            if (ago >= 0) {
+                slide[1] = now - ago;
+                slide[2] = now;
+            }
+            return changed;
+        });
+    }
+    private static Object state(net.minecraft.client.Minecraft client, String name) {
+        try {
+            var panels = DecisionScreen.class.getDeclaredField("panels");
+            panels.setAccessible(true);
+            var field = DecisionPanel.class.getDeclaredField(name);
+            field.setAccessible(true);
+            return field.get(panels.get(client.gui.screen()));
+        } catch (ReflectiveOperationException error) {
+            throw new AssertionError("Missing decision panel state " + name, error);
+        }
+    }
+    private static int changed(BufferedImage before, BufferedImage after, int left, int top, int right, int bottom) {
+        int count = 0;
+        for (int y = top * 2; y < bottom * 2; y++) for (int x = left * 2; x < right * 2; x++) if (before.getRGB(x, y) != after.getRGB(x, y)) count++;
+        return count;
+    }
+    private static int rank(DecisionPanelView view) {
+        String parent = view.window() == null ? null : view.window().parent();
+        return DecisionPanelWindows.HEADER.equals(parent) ? 0 : DecisionPanelWindows.DECISIONS.equals(parent) ? 1 : 2;
+    }
     private void open(String state) { open(state, states.get(state)); }
     private void open(String state, List<DecisionPanelView> views) {
         requests.clear();
@@ -321,7 +484,7 @@ public final class DecisionPanelWindowsTest {
         });
     }
     private DecisionPanel.Hit control(String gui, String button) {
-        Predicate<DecisionPanel.Hit> named = hit -> hit.button().equals(button);
+        Predicate<DecisionPanel.Hit> named = hit -> hit.button().equals(button) || hit.button().isEmpty() && hit.id().equals(button);
         return windows().stream().filter(window -> window.id().equals(gui)).flatMap(window -> window.hits().stream()).filter(named).findFirst()
                 .orElseThrow(() -> new AssertionError("Missing window control " + gui + "/" + button));
     }
@@ -365,6 +528,15 @@ public final class DecisionPanelWindowsTest {
         return count;
     }
     private static int light(int color) { return ((color >> 16 & 255) + (color >> 8 & 255) + (color & 255)) / 3; }
+    private static int red(Path path) {
+        var image = image(path);
+        int count = 0;
+        for (int y = 0; y < image.getHeight(); y++) for (int x = 0; x < image.getWidth(); x++) {
+            int color = image.getRGB(x, y);
+            if ((color >> 16 & 255) > 200 && (color >> 8 & 255) < 90 && (color & 255) < 90) count++;
+        }
+        return count;
+    }
     private static BufferedImage image(Path path) {
         try {
             return ImageIO.read(path.toFile());

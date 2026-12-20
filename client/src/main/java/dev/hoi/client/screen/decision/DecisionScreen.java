@@ -414,7 +414,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
             y-=reserved;
             var result=panels.render(g,font,category.panel(),assets,text,frame.ix(TEXT_X),frame.iy(y),frame.len(PANEL_WIDTH));
             if(widgets)for(var hit:result.hits()) {
-                String tooltip=dev.hoi.protocol.ProtocolTooltip.delayed(hit.immediate(),"",hit.delayed());
+                String tooltip=hit.tooltip();
                 if(!tooltip.isEmpty())hits.add(new DecisionHit("panel/"+category.id()+"/"+hit.id(),tooltip,hit.x(),hit.y(),hit.width(),hit.height()));
             }
             if(widgets)for(var hit:result.hits().reversed()) {
@@ -580,7 +580,10 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
         UiMenuStyle.window(g,WINDOW,frame,height);
         UiMenuStyle.title(g,font,WINDOW,frame,"사건과 결정");
         frame.tile(g,"decision/ui/list_frame",LIST_X,LIST_Y,LIST_WIDTH,listBottom()-LIST_Y,64,UiMenuStyle.TILE);
-        g.enableScissor(listLeft(),contentTop(),listRight(),contentBottom());layout(g,false);g.disableScissor();
+        g.enableScissor(listLeft(),contentTop(),listRight(),contentBottom());layout(g,false);
+        if(view!=null)windows.header(g,font,assets,view.windows(),frame.x(GRID_X),frame.y(LIST_Y-scroll),frame.scale(),
+                new DecisionPanel.Area(null,listLeft(),contentTop(),listRight()-listLeft(),contentBottom()-contentTop(),listLeft(),contentTop()));
+        g.disableScissor();
         scrollbar().draw(g,scroll);
         if(view!=null && categories().isEmpty())g.text(font,"선택 가능한 결정 없음",frame.ix(TEXT_X),contentTop()+48,UiMenuStyle.MUTED);
         super.extractRenderState(g,mx,my,delta);
@@ -589,7 +592,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
             for(var hit:hits)if(mx>=hit.x() && (long)mx<hit.x()+(long)hit.width() && my>=hit.y() && my<hit.y()+hit.height())selected=hit;
         String id=selected==null?"":selected.id();
         if(!id.equals(hover)) {hover=id;tooltipScroll=0;}
-        tooltipBounds=selected==null?null:text.tooltip(g,font,detailText(selected),mx,my,width,height,tooltipScroll);
+        tooltipBounds=selected==null?null:text.tooltip(g,font,dev.hoi.client.ui.tooltip.TooltipDelay.visible(id,detailText(selected)),mx,my,width,height,tooltipScroll);
         if(tooltipBounds!=null)tooltipScroll=tooltipBounds.scroll();
     }
     private String detailText(DecisionHit hit) {
@@ -670,7 +673,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
     @Override public boolean covers(double x,double y) { return windows.covers(x,y); }
     @Override public void drawOver(GuiGraphicsExtractor g,int mx,int my) {
         var view=snapshot.view();
-        if(view!=null)windows.draw(g,font,assets,view.windows(),width,height,mx,my);
+        if(view!=null)windows.draw(g,font,assets,view.windows(),width,height,mx,my,frame.x(0),frame.y(0),frame.scale());
     }
     @Override public void onClose() { DialogCoordinator.setContent(null); }
     @Override public void removed() { draggingScroll=false;clearMap();panels.close();super.removed(); }

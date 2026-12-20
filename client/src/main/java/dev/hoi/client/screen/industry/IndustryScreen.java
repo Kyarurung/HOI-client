@@ -1541,7 +1541,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             if (hovered == null && !(hit.immediate() + hit.delayed()).isEmpty() && mouseX >= x0 && mouseX < x1 && mouseY >= y0 && mouseY < y1) hovered = hit;
         }
         if (graphics != null && !background && hovered != null)
-            economyText.tooltip(graphics, font, dev.hoi.client.ui.tooltip.TooltipDelay.visible(dev.hoi.protocol.ProtocolTooltip.delayed(hovered.immediate(), "", hovered.delayed())), mouseX, mouseY, width, height, 0);
+            economyText.tooltip(graphics, font, dev.hoi.client.ui.tooltip.TooltipDelay.visible(hovered.tooltip()), mouseX, mouseY, width, height, 0);
     }
     private void tradeValue(Component value,int x,int y,int width,int height,int color) {
         if(graphics==null)return;

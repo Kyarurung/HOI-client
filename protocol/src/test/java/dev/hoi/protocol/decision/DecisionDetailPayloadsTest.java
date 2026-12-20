@@ -132,7 +132,8 @@ class DecisionDetailPayloadsTest {
         assertDoesNotThrow(()->{registerPayloadTypes();registerPayloadTypes();});
         String token=java.util.UUID.randomUUID().toString(),session=java.util.UUID.randomUUID().toString();
         assertDoesNotThrow(()->new DecisionPayloads.Request(DecisionPayloads.Action.PANEL_CLICK,token,session,3,"KOR_riot_suppression_gui/KOR_riot_busan_button_reds",0));
-        for(String id:List.of("KOR_riot_suppression_gui","/KOR_riot_busan_button_reds","KOR_riot_suppression_gui/a/b","KOR riot/x"))
+        assertDoesNotThrow(()->new DecisionPayloads.Request(DecisionPayloads.Action.PANEL_CLICK,token,session,3,"TFR_KOR_Army_Nuclear_Program/KOR_army_nuclear_funding_slider_increase/control",0));
+        for(String id:List.of("KOR_riot_suppression_gui","/KOR_riot_busan_button_reds","KOR_riot_suppression_gui/a/b","KOR_riot_suppression_gui/a/control/control","KOR riot/x"))
             assertThrows(IllegalArgumentException.class,()->new DecisionPayloads.Request(DecisionPayloads.Action.PANEL_CLICK,token,session,3,id,0),id);
         assertThrows(IllegalArgumentException.class,()->new DecisionPayloads.Request(DecisionPayloads.Action.PANEL_CLICK,token,"",3,"KOR_riot_suppression_gui/KOR_riot_busan_button_reds",0));
     }

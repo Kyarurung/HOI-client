@@ -19,7 +19,7 @@ public record DecisionPanelView(String scriptedGui, String windowName, String so
     private static final Set<String> ORIENTATIONS = Set.of("upper_left","upper_right","lower_left","lower_right",
             "center","center_up","center_down","center_left","center_right");
     private static final Set<String> STRING_FIELDS = Set.of("scriptedGui","windowName","source","name","kind","orientation","origo",
-            "alignment","verticalAlignment","shortcut","clickSound","font","sprite","frameVariable","array","index","entryContainer","showSound");
+            "alignment","verticalAlignment","shortcut","clickSound","font","sprite","frameVariable","array","index","entryContainer","showSound","parent");
     private static final Set<String> BOOLEAN_FIELDS = Set.of("relative","complete","visible","centerPosition","clipping",
             "fixedSize","alwaysTransparent","addHorizontal","enabled","clickable","scroll","moveable","clickToFront");
     private static final Set<String> NUMBER_FIELDS = Set.of("line","x","y","scale","frame","maxSlotsVertical","top","bottom","left","right");
@@ -40,10 +40,11 @@ public record DecisionPanelView(String scriptedGui, String windowName, String so
         }
         if (unresolvedSize > MAX_PANEL_TEXT) invalid();
     }
-    public record Window(Boolean moveable, Boolean clickToFront, String showSound) {
+    public record Window(Boolean moveable, Boolean clickToFront, String showSound, String parent) {
         public Window {
             if (moveable == null || clickToFront == null) invalid();
             if (showSound != null) identifier(showSound);
+            if (parent != null) identifier(parent);
         }
     }
     public record Measure(Double value, Boolean relative) {

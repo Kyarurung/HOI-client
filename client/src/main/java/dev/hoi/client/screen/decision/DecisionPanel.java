@@ -14,9 +14,10 @@ import net.minecraft.util.FormattedCharSequence;
 
 public final class DecisionPanel {
     public record Hit(String id,String immediate,String delayed,int x,int y,int width,int height,String button,boolean enabled,DecisionPanelView.Layout source) {
-        String sound() { return "click_close".equals(source.clickSound())?"ui.close":"ui.click"; }
+        String sound() { return switch(Objects.requireNonNullElse(source.clickSound(),"")) {case "click_close" -> "ui.close";case "tno_page_flip" -> "ui.page_flip";default -> "ui.click";}; }
+        public String tooltip() { return dev.hoi.protocol.ProtocolTooltip.delayed(immediate,immediate.isEmpty()?"":"\n--------------\n",delayed); }
     }
-    record Area(DecisionPanelView.Element element,int x,int y,int width,int height) {}
+    record Area(DecisionPanelView.Element element,int x,int y,int width,int height,double left,double top) {}
     public record Result(int height,List<Hit> hits,List<Area> areas) {}
     record Rect(double x,double y,double width,double height) {
         Rect intersect(Rect other) {
@@ -40,7 +41,7 @@ public final class DecisionPanel {
     private static final double HANGUL_TOP=1,HANGUL_MIDDLE=4.5,HANGUL_BOTTOM=8;
     private static final Rect MIDDLE_LINE_HEAD=new Rect(0,32,560,31),MIDDLE_LINE_BAND=new Rect(0,77,560,26);
     private static final int WINDOW_BLEED=16;
-    private record FontMetrics(double size,double lineHeight) {}
+    private record FontMetrics(double size,double lineHeight,int color) {}
     private final Map<String,int[]> dimensions=new HashMap<>();
     private final Map<String,FontMetrics> fonts=new HashMap<>();
     private record Progress(String foreground,String background,int width,int height,boolean horizontal,double scale,String effect) {}
@@ -48,6 +49,13 @@ public final class DecisionPanel {
     private final Map<String,int[]> lineRuns=new HashMap<>();
     private record Cornered(int border,int borderY,boolean tiling) {}
     private final Map<String,Cornered> cornered=new HashMap<>();
+    private record Animation(int frames,double fps,boolean looping) {}
+    private final Map<String,Animation> animations=new HashMap<>();
+    private final Map<String,long[]> clocks=new HashMap<>();
+    private record Slide(double step,double seconds) {}
+    private final Map<String,Slide> slides=new HashMap<>();
+    private final Map<String,double[]> slid=new HashMap<>();
+    private String owner="";
     private final DecisionRadial radial=new DecisionRadial();
     public static Map<String,String> sprites(com.google.gson.JsonObject root) {
         var result=new HashMap<String,String>();
@@ -58,7 +66,15 @@ public final class DecisionPanel {
         return Map.copyOf(result);
     }
     public void assets(com.google.gson.JsonObject root) {
-        radial.configure(root);dimensions.clear();fonts.clear();progress.clear();lineRuns.clear();cornered.clear();
+        radial.configure(root);dimensions.clear();fonts.clear();progress.clear();lineRuns.clear();cornered.clear();animations.clear();slides.clear();
+        if(root.get("animations") instanceof com.google.gson.JsonObject entries)for(var entry:entries.entrySet()) {
+            var value=entry.getValue().getAsJsonObject();int frames=value.get("frames").getAsInt();double fps=value.get("fps").getAsDouble();
+            if(frames>1 && frames<=256 && Double.isFinite(fps) && fps>0 && fps<=240)animations.put(entry.getKey(),new Animation(frames,fps,value.get("looping").getAsBoolean()));
+        }
+        if(root.get("slides") instanceof com.google.gson.JsonObject entries)for(var entry:entries.entrySet()) {
+            var value=entry.getValue().getAsJsonObject();double step=value.get("step").getAsDouble(),seconds=value.get("seconds").getAsDouble();
+            if(Double.isFinite(step) && Math.abs(step)<=1024 && Double.isFinite(seconds) && seconds>0 && seconds<=60)slides.put(entry.getKey(),new Slide(step,seconds));
+        }
         if(root.get("cornered") instanceof com.google.gson.JsonObject tiles)for(var entry:tiles.entrySet()) {
             var value=entry.getValue().getAsJsonObject();int border=value.get("border").getAsInt(),borderY=value.has("borderY")?value.get("borderY").getAsInt():border;
             if(border>0 && border<=1024 && borderY>0 && borderY<=1024)cornered.put(entry.getKey(),new Cornered(border,borderY,value.has("tilingCenter") && value.get("tilingCenter").getAsBoolean()));
@@ -70,34 +86,37 @@ public final class DecisionPanel {
             double scale=value.get("scale").getAsDouble();
             String effect=value.has("effect")?value.get("effect").getAsString():"";
             if(foreground.matches("[a-z0-9_/]+") && background.matches("[a-z0-9_/]+") && width>0 && height>0 && width<=4096 && height<=4096 && Double.isFinite(scale) && scale>0
-                    && Set.of("progress","top_down","line_graph").contains(effect) && (effect.equals("progress") || value.get("horizontal").getAsBoolean()))
+                    && Set.of("progress","top_down","line_graph","radial_gap").contains(effect) && (effect.equals("progress") || value.get("horizontal").getAsBoolean()))
                 progress.put(entry.getKey(),new Progress(foreground,background,width,height,value.get("horizontal").getAsBoolean(),scale,effect));
         }
         if(root.get("fonts") instanceof com.google.gson.JsonObject entries)for(var entry:entries.entrySet()) {
             var value=entry.getValue().getAsJsonObject();
             double size=value.get("size").getAsDouble(),lineHeight=value.get("lineHeight").getAsDouble();
+            String color=value.has("color")?value.get("color").getAsString():"";
             if(Double.isFinite(size) && Double.isFinite(lineHeight) && size>=1 && size<=128 && lineHeight>=1 && lineHeight<=256)
-                fonts.put(entry.getKey(),new FontMetrics(size,lineHeight));
+                fonts.put(entry.getKey(),new FontMetrics(size,lineHeight,color.matches("[0-9A-Fa-f]{6}")?Integer.parseInt(color,16):-1));
         }
     }
     public void clear() { dimensions.clear();lineRuns.clear(); }
-    public void close() { radial.close();dimensions.clear();fonts.clear();progress.clear();lineRuns.clear();cornered.clear(); }
+    public void close() { radial.close();dimensions.clear();fonts.clear();progress.clear();lineRuns.clear();cornered.clear();animations.clear();clocks.clear();slides.clear();slid.clear(); }
     public Result render(GuiGraphicsExtractor graphics,Font font,DecisionPanelView panel,Map<String,String> assets,
             DecisionText text,int x,int y,int width) {
         if(panel==null || panel.elements().isEmpty())return new Result(0,List.of(),List.of());
         return render(graphics,font,panel.elements().getFirst(),panel.scriptedGui().equals("TFR_KOR_coronavirus"),assets,text,x,y,width,0);
     }
-    Result window(GuiGraphicsExtractor graphics,Font font,DecisionPanelView.Element root,Map<String,String> assets,DecisionText text,int x,int y,double scale) {
+    Result window(GuiGraphicsExtractor graphics,Font font,DecisionPanelView.Element root,Map<String,String> assets,DecisionText text,double x,double y,double scale) {
         return render(graphics,font,root,false,assets,text,x,y,0,scale);
     }
     private Result render(GuiGraphicsExtractor graphics,Font font,DecisionPanelView.Element root,boolean coronavirus,Map<String,String> assets,
-            DecisionText text,int x,int y,int width,double fixed) {
+            DecisionText text,double x,double y,int width,double fixed) {
         boolean window=fixed>0;
         double sourceWidth=measure(root.layout().width(),width,0),sourceHeight=measure(root.layout().height(),width,0);
+        boolean sized=window && sourceWidth>0 && sourceHeight>0;
         var bounds=new Rect(0,0,sourceWidth,sourceHeight);
         var draws=new ArrayList<Draw>();
+        owner=root.name();
         layout(root,bounds,new Rect(-1048576,-1048576,2097152,2097152),true,window,assets,font,text,draws,coronavirus);
-        var canvas=window?bounds:canvas(draws,bounds,font,text,coronavirus);
+        var canvas=sized?bounds:canvas(draws,bounds,font,text,coronavirus);
         if(canvas.width()<=0 || canvas.height()<=0)return new Result(0,List.of(),List.of());
         double scale=window?fixed:width/canvas.width();
         var flowed=reflow(draws,draw->ink(draw,font,text,scale,window?draws:null));
@@ -105,7 +124,7 @@ public final class DecisionPanel {
         if(window)for(var draw:flowed)if(Set.of("text","button").contains(draw.element().kind()) && draw.element().text()!=null && !draw.element().text().value().isEmpty())
             rows.put(draw,rows(draw,font,text,scale,flowed));
         var frame=flowed.isEmpty()?bounds:flowed.getFirst().bounds();
-        var vertical=window?frame:canvas(flowed,frame,font,text,coronavirus);
+        var vertical=sized?frame:canvas(flowed,frame,font,text,coronavirus);
         double top=vertical.y(),bottom=top+vertical.height();
         for(var draw:flowed) {
             var element=draw.element();
@@ -115,6 +134,7 @@ public final class DecisionPanel {
                     :window?0:lines(draw,font,text,crisp,draw.box()).size()*draw.lineHeight()*crisp/draw.fontScale()));
         }
         canvas=new Rect(canvas.x(),top,canvas.width(),bottom-top);
+        double ox=window && !sized?0:canvas.x(),oy=window && !sized?0:canvas.y();
         var painted=window?new Rect(canvas.x()-WINDOW_BLEED,canvas.y()-WINDOW_BLEED,canvas.width()+2*WINDOW_BLEED,canvas.height()+2*WINDOW_BLEED):canvas;
         var hits=new ArrayList<Hit>();
         var areas=new ArrayList<Area>();
@@ -130,9 +150,9 @@ public final class DecisionPanel {
             var drawClip=draw.visible(enlarged,lift);
             var clipped=rectangle.intersect(drawClip).intersect(canvas);
             if(clipped.width()<=0 || clipped.height()<=0)continue;
-            int left=x+(int)Math.floor((clipped.x()-canvas.x())*scale),start=y+(int)Math.floor((clipped.y()-canvas.y())*scale);
+            int left=(int)Math.floor(x+(clipped.x()-ox)*scale),start=(int)Math.floor(y+(clipped.y()-oy)*scale);
             int wide=Math.max(1,(int)Math.ceil(clipped.width()*scale)),high=Math.max(1,(int)Math.ceil(clipped.height()*scale));
-            if(window && Boolean.TRUE.equals(element.layout().scroll()))areas.add(new Area(element,left,start,wide,high));
+            if(window && Boolean.TRUE.equals(element.layout().scroll()))areas.add(new Area(element,left,start,wide,high,x+(rectangle.x()-ox)*scale,y+(rectangle.y()-oy)*scale));
             var tooltip=element.tooltip();
             boolean button=element.kind().equals("button") && Boolean.TRUE.equals(element.clickable());
             if((tooltip!=null || button) && !Boolean.TRUE.equals(element.layout().alwaysTransparent())) {
@@ -145,12 +165,13 @@ public final class DecisionPanel {
             }
             if(graphics==null)continue;
             var clip=drawClip.intersect(new Rect(painted.x(),painted.y()+lift,painted.width(),painted.height()-lift));
-            graphics.enableScissor(x+(int)Math.floor((clip.x()-canvas.x())*scale),y+(int)Math.floor((clip.y()-canvas.y())*scale),
-                    x+(int)Math.ceil((clip.x()+clip.width()-canvas.x())*scale),y+(int)Math.ceil((clip.y()+clip.height()-canvas.y())*scale));
+            graphics.enableScissor((int)Math.floor(x+(clip.x()-ox)*scale),(int)Math.floor(y+(clip.y()-oy)*scale),
+                    (int)Math.ceil(x+(clip.x()+clip.width()-ox)*scale),(int)Math.ceil(y+(clip.y()+clip.height()-oy)*scale));
             graphics.pose().pushMatrix();
-            graphics.pose().translate((float)(x+(rectangle.x()-canvas.x())*scale),(float)(y+(rectangle.y()-canvas.y())*scale));
+            graphics.pose().translate((float)(x+(rectangle.x()-ox)*scale),(float)(y+(rectangle.y()-oy)*scale));
             graphics.pose().scale((float)scale);
-            if(element.kind().equals("text") && fixedRows!=null)draw(graphics,font,text,fixedRows,rectangle.width(),crisp,Objects.requireNonNullElse(element.layout().alignment(),"left"),draw.box()!=null);
+            int tint=fonts.containsKey(element.layout().font())?fonts.get(element.layout().font()).color():-1;
+            if(element.kind().equals("text") && fixedRows!=null)draw(graphics,font,text,fixedRows,rectangle.width(),crisp,Objects.requireNonNullElse(element.layout().alignment(),"left"),draw.box()!=null,tint);
             else if(element.kind().equals("text") && element.text()!=null && !window) {
                 var lines=lines(draw,font,text,crisp,draw.box());
                 graphics.pose().scale((float)crisp);
@@ -161,8 +182,8 @@ public final class DecisionPanel {
                     graphics.pose().translate(0,(float)(middle(cell.bounds().y()-rectangle.y(),cell.bounds().height(),1,0,crisp)/crisp));
                 int available=Math.max(1,(int)Math.floor(rectangle.width()/crisp));
                 for(int row=0;row<lines.size();row++)
-                    text.draw(graphics,font,lines.get(row),left(font,lines.get(row),rectangle.width()/crisp,available,Objects.requireNonNullElse(element.layout().alignment(),"left"),draw.box()!=null),
-                            (int)Math.round(row*draw.lineHeight()/draw.fontScale()),UiMenuStyle.TEXT,true);
+                    text.draw(graphics,font,inked(lines.get(row),tint),left(font,lines.get(row),rectangle.width()/crisp,available,Objects.requireNonNullElse(element.layout().alignment(),"left"),draw.box()!=null),
+                            (int)Math.round(row*draw.lineHeight()/draw.fontScale()),tint<0?UiMenuStyle.TEXT:0xFF000000|tint,tint<0);
             } else if(progress.containsKey(element.sprite()) && !progress.get(element.sprite()).effect().equals("progress")) {
                 var bar=progress.get(element.sprite());
                 if(element.frame()==null)graphics.text(font,"?",((int)Math.round(rectangle.width())-font.width("?"))/2,((int)Math.round(rectangle.height())-font.lineHeight)/2,UiMenuStyle.MUTED);
@@ -171,6 +192,17 @@ public final class DecisionPanel {
                     int fill=(int)Math.round(h*Math.clamp(element.frame()/bar.scale(),0,1));
                     if(fill>0)graphics.blit(Identifier.parse("hoi:textures/gui/"+bar.foreground()+".png"),0,0,w,fill,0,1,0,(float)fill/h);
                     if(fill<h)graphics.blit(Identifier.parse("hoi:textures/gui/"+bar.background()+".png"),0,fill,w,h,0,1,(float)fill/h,1);
+                } else if(bar.effect().equals("radial_gap")) {
+                    graphics.pose().pushMatrix();
+                    graphics.pose().scale((float)(rectangle.width()/bar.width()),(float)(rectangle.height()/bar.height()));
+                    var on=Identifier.parse("hoi:textures/gui/"+bar.foreground()+".png");var off=Identifier.parse("hoi:textures/gui/"+bar.background()+".png");
+                    int[] runs=gapRuns(bar,element.frame());
+                    for(int index=0;index<runs.length;index+=4) {
+                        int column=runs[index],y0=runs[index+1],y1=runs[index+2];
+                        if(runs[index+3]==2)graphics.fill(column,y0,column+1,y1,0xFF000000);
+                        else graphics.blit(runs[index+3]==0?on:off,column,y0,column+1,y1,(float)column/bar.width(),(float)(column+1)/bar.width(),(float)y0/bar.height(),(float)y1/bar.height());
+                    }
+                    graphics.pose().popMatrix();
                 } else {
                     graphics.pose().pushMatrix();
                     graphics.pose().scale((float)(rectangle.width()/bar.width()),(float)(rectangle.height()/bar.height()));
@@ -214,10 +246,11 @@ public final class DecisionPanel {
                 graphics.text(font,"?",Math.max(0,(int)(rectangle.width()-font.width("?"))/2),Math.max(0,(int)(rectangle.height()-font.lineHeight)/2),UiMenuStyle.MUTED);
             }
             if(element.kind().equals("button") && fixedRows!=null) {
-                boolean scrolling=fixedRows.text().stream().anyMatch(line->font.width(line)>rectangle.width()/crisp+1e-6);
+                double from=clipped.x()-rectangle.x(),room=clipped.width();
+                boolean scrolling=fixedRows.text().stream().anyMatch(line->hidden(rectangle.width(),from,room,font.width(line)*crisp));
                 double first=fixedRows.tops()[0],last=fixedRows.tops()[fixedRows.tops().length-1]+font.lineHeight*crisp;
-                if(scrolling)graphics.enableScissor(0,(int)Math.floor(Math.min(0,first)),Math.max(1,(int)Math.round(rectangle.width())),(int)Math.ceil(Math.max(rectangle.height(),last)));
-                draw(graphics,font,text,fixedRows,rectangle.width(),crisp,"center",true);
+                if(scrolling) {graphics.pose().translate((float)from,0);graphics.enableScissor(0,(int)Math.floor(Math.min(0,first)),Math.max(1,(int)Math.round(room)),(int)Math.ceil(Math.max(rectangle.height(),last)));}
+                draw(graphics,font,text,fixedRows,scrolling?room:rectangle.width(),crisp,"center",true,tint);
                 if(scrolling)graphics.disableScissor();
             } else if(element.kind().equals("button") && element.text()!=null && !element.text().value().isEmpty()) {
                 int available=Math.max(1,(int)Math.floor(rectangle.width()/crisp));
@@ -227,7 +260,7 @@ public final class DecisionPanel {
                 if(scrolling)graphics.enableScissor(0,(int)Math.floor(Math.min(0,textTop*crisp)),Math.max(1,(int)Math.round(rectangle.width())),(int)Math.ceil(Math.max(rectangle.height(),(textTop+block)*crisp)));
                 graphics.pose().scale((float)crisp);
                 for(int row=0;row<lines.size();row++)
-                    text.draw(graphics,font,lines.get(row),left(font,lines.get(row),rectangle.width()/crisp,available,"center",true),(int)Math.round(textTop+row*draw.lineHeight()/draw.fontScale()),UiMenuStyle.TEXT,true);
+                    text.draw(graphics,font,inked(lines.get(row),tint),left(font,lines.get(row),rectangle.width()/crisp,available,"center",true),(int)Math.round(textTop+row*draw.lineHeight()/draw.fontScale()),tint<0?UiMenuStyle.TEXT:0xFF000000|tint,tint<0);
                 if(scrolling)graphics.disableScissor();
             }
             graphics.pose().popMatrix();
@@ -261,14 +294,17 @@ public final class DecisionPanel {
         }
         return new Rect(left,top,right-left,bottom-top);
     }
-    private static void draw(GuiGraphicsExtractor graphics,Font font,DecisionText text,Lines lines,double width,double crisp,String alignment,boolean scroll) {
+    static FormattedCharSequence inked(FormattedCharSequence line,int tint) {
+        return tint<0?line:sink->line.accept((index,style,codepoint)->sink.accept(index,style.withColor(tint),codepoint));
+    }
+    private static void draw(GuiGraphicsExtractor graphics,Font font,DecisionText text,Lines lines,double width,double crisp,String alignment,boolean scroll,int tint) {
         int available=Math.max(1,(int)Math.floor(width/crisp));
         graphics.pose().scale((float)crisp);
         for(int row=0;row<lines.tops().length;row++) {
             var line=lines.text().get(row);
             graphics.pose().pushMatrix();
             graphics.pose().translate(0,(float)(lines.tops()[row]/crisp));
-            text.draw(graphics,font,line,left(font,line,width/crisp,available,alignment,scroll),0,UiMenuStyle.TEXT,true);
+            text.draw(graphics,font,inked(line,tint),left(font,line,width/crisp,available,alignment,scroll),0,tint<0?UiMenuStyle.TEXT:0xFF000000|tint,tint<0);
             graphics.pose().popMatrix();
         }
     }
@@ -434,6 +470,31 @@ public final class DecisionPanel {
         if(length>last)spans.add(new int[]{last,length,texture-(length-last),texture});
         return spans;
     }
+    private int[] gapRuns(Progress bar,double frame) {
+        if(lineRuns.size()>4096)lineRuns.clear();
+        return lineRuns.computeIfAbsent("gap/"+bar.width()+"x"+bar.height()+"/"+Double.doubleToLongBits(frame/bar.scale()),
+                ignored -> gapRuns(bar.width(),bar.height(),(float)(frame/bar.scale())));
+    }
+    static int[] gapRuns(int width,int height,float state) {
+        float fill=Math.clamp(state-.1f,0f,1f);
+        var runs=new ArrayList<Integer>();
+        for(int column=0;column<width;column++) {
+            float u=(column+.5f)/width;int start=0,kind=-1;
+            for(int row=0;row<=height;row++) {
+                int next=row==height?-1:fill<=.0001f?1:gap(u,1f-(row+.5f)/height,fill);
+                if(next==kind)continue;
+                if(kind>=0) {runs.add(column);runs.add(start);runs.add(row);runs.add(kind);}
+                kind=next;start=row;
+            }
+        }
+        return runs.stream().mapToInt(Integer::intValue).toArray();
+    }
+    static int gap(float u,float v,float fill) {
+        float sweep=fill*2f*(float)Math.PI,lerp=angle(u,v,0,0)-sweep;
+        if(lerp>=0 && (angle(u,v,0,1/400f)-sweep<=0 || angle(u,v,0,-1/400f)-sweep<=0 || angle(u,v,1/400f,0)-sweep<=0 || angle(u,v,-1/400f,0)-sweep<=0))return 2;
+        return lerp>0?1:0;
+    }
+    private static float angle(float u,float v,float dx,float dy) { return DecisionRadial.atan2Tno(.5f-u-dx,.5f-v-dy)+(float)Math.PI; }
     private int[] lineRuns(Progress bar,double frame) {
         if(lineRuns.size()>4096)lineRuns.clear();
         return lineRuns.computeIfAbsent(bar.foreground()+"/"+bar.width()+"x"+bar.height()+"/"+Double.doubleToLongBits(frame/bar.scale()),
@@ -469,6 +530,10 @@ public final class DecisionPanel {
     static double lift(double lineHeight,double cell,double pixel) {
         return Math.min(0,Math.floor((lineHeight-cell)/2*pixel+1e-6))/pixel;
     }
+    static boolean hidden(double width,double from,double room,double ink) {
+        double left=(width-ink)/2;
+        return left<from-1e-6 || left+ink>from+room+1e-6;
+    }
     static double physical(double size,double gui,String font) {
         return Math.max(gui,"VCR02_20".equals(font)?Math.round(size):Math.ceil(size-1e-6));
     }
@@ -500,14 +565,14 @@ public final class DecisionPanel {
             Font font,DecisionText text,List<Draw> draws,boolean coronavirus) {
         if(!Boolean.TRUE.equals(element.visible()))return;
         var layout=element.layout();
-        String path=path(element,assets);
+        String path=slides.containsKey(element.sprite())?assets.getOrDefault(element.sprite(),""):animated(element,path(element,assets));
         var bar=progress.get(element.sprite());
         int[] size=bar!=null?new int[]{bar.width(),bar.height()}:element.kind().equals("radial")?radial.dimensions(element.sprite()):dimensions.computeIfAbsent(
                 path.isEmpty() && element.sprite()!=null?assets.getOrDefault(element.sprite(),""):path,DecisionPanel::dimensions);
         double ownScale=Objects.requireNonNullElse(layout.scale(),1.0);
-        var metrics=fonts.getOrDefault(layout.font(),new FontMetrics(font.lineHeight,font.lineHeight+1));
+        var metrics=fonts.getOrDefault(layout.font(),new FontMetrics(font.lineHeight,font.lineHeight+1,-1));
         double fontScale=(metrics.size()+(element.name().equals("NatAsm_member_text")?2:0))/font.lineHeight;
-        boolean tiled=cornered.containsKey(element.sprite()),filled=element.kind().equals("background") && tiled,fixedSprite=element.kind().equals("button") && !tiled;
+        boolean tiled=cornered.containsKey(element.sprite()),filled=element.kind().equals("background") && tiled,fixedSprite=element.kind().equals("button") && !tiled && !"GFX_tiled_window_transparent".equals(element.sprite());
         double defaultWidth=element.kind().equals("text") || filled?parent.width():size[0];
         double width=measure(fixedSprite?null:layout.width(),parent.width(),defaultWidth)*ownScale;
         double defaultHeight=element.kind().equals("text") && element.text()!=null
@@ -516,6 +581,8 @@ public final class DecisionPanel {
         if(coronavirus && element.kind().equals("text") && !Boolean.TRUE.equals(layout.fixedSize()))height=Math.max(height,defaultHeight*ownScale);
         boolean scrolled=window && Boolean.TRUE.equals(layout.scroll());
         var rectangle=root?parent:placed(layout,parent,width,height);
+        double shift=root?0:slide(element);
+        if(shift!=0)rectangle=new Rect(rectangle.x()+shift,rectangle.y(),rectangle.width(),rectangle.height());
         if(scrolled)rectangle=new Rect(rectangle.x(),rectangle.y(),rectangle.width(),Math.min(rectangle.height(),parent.y()+parent.height()-rectangle.y()));
         double left=rectangle.x(),top=rectangle.y();
         width=rectangle.width();height=rectangle.height();
@@ -547,6 +614,35 @@ public final class DecisionPanel {
         if(Set.of("center","center_left","center_right").contains(origo))top-=height/2;
         else if(origo.contains("down") || origo.contains("lower"))top-=height;
         return new Rect(left,top,width,height);
+    }
+    private String animated(DecisionPanelView.Element element,String path) {
+        var animation=animations.get(element.sprite());
+        if(animation==null || element.frame()!=null || !path.endsWith("/frame_0"))return path;
+        long now=System.nanoTime()/1_000_000;
+        var clock=clocks.computeIfAbsent(owner+"/"+element.name()+"/"+element.sprite(),key -> new long[]{now,now});
+        if(now-clock[1]>250)clock[0]=now;
+        clock[1]=now;
+        return path.substring(0,path.length()-1)+frame(animation.frames(),animation.fps(),animation.looping(),now-clock[0]);
+    }
+    static long frame(int frames,double fps,boolean looping,long millis) {
+        long index=(long)Math.floor(Math.max(0,millis)*fps/1000);
+        return looping?index%frames:Math.min(index,frames-1);
+    }
+    private double slide(DecisionPanelView.Element element) {
+        var slide=slides.get(element.sprite());
+        if(slide==null || element.frame()==null)return 0;
+        long now=System.nanoTime()/1_000_000;
+        var state=slid.get(owner+"/"+element.name());
+        if(state==null || now-state[2]>250) {slid.put(owner+"/"+element.name(),new double[]{element.frame(),Double.NEGATIVE_INFINITY,now});return 0;}
+        state[2]=now;
+        if(state[0]!=element.frame()) {state[0]=element.frame();state[1]=now;}
+        return slide(element.frame(),slide.step(),slide.seconds(),(now-state[1])/1000);
+    }
+    static double slide(double frame,double step,double seconds,double elapsed) {
+        long packed=Math.round(frame)-1;
+        if(packed<0 || !Double.isFinite(elapsed))return 0;
+        double phase=2*Math.clamp(elapsed,0,seconds)/seconds-1;
+        return (packed/1000-packed%1000)*step*(1-Math.sin(phase*Math.PI/2))/2;
     }
     private static String path(DecisionPanelView.Element element,Map<String,String> assets) {
         if(element.sprite()==null || element.kind().equals("radial"))return "";
