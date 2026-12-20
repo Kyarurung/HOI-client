@@ -266,7 +266,7 @@ public final class Tooltips {
         UiAssets.nineSlice(graphics,"production/tooltip",x-PADDING,y-PADDING,width+2*PADDING,height+2*PADDING,2*PADDING,.5);
     }
     public static void drawExact(GuiGraphicsExtractor graphics,Font font,String text,int x,int y) {
-        graphics.setTooltipForNextFrame(font,formattedLines(font,TooltipDelay.visible(text),width(graphics.guiWidth())+24,true,false,true),x,y);
+        graphics.setTooltipForNextFrame(font,formattedLines(font,officerCodes(TooltipDelay.visible(text)),width(graphics.guiWidth())+24,true,false,true),x,y);
     }
     public static int wideWidth(int viewportWidth) {
         return Math.max(1, Math.min(MAX_WIDTH, viewportWidth - 10 - 2 * PADDING));
