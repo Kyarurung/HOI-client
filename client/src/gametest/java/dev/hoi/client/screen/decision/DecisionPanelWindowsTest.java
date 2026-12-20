@@ -7,6 +7,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.hoi.protocol.country.CountryHud;
 import dev.hoi.protocol.decision.DecisionPanelView;
 import dev.hoi.protocol.decision.DecisionPayloads;
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -90,6 +91,7 @@ public final class DecisionPanelWindowsTest {
             if (windows.getFirst().id().equals(FOCUS)) require(List.of(275, 50, 429, 358).equals(List.of(windows.getFirst().x(), windows.getFirst().y(), windows.getFirst().width(), windows.getFirst().height())),
                     "The focus window must keep its source corner and size: " + windows.getFirst());
             var path = photo(state, size);
+            if (windows.stream().anyMatch(window -> window.id().equals(VARIANT))) variantHead(state, path, size);
             if (state.equals("focus-active")) require(ink(path, 575, 228, 760, 238) > 20, "The third condition line must be drawn to its bottom");
         }
         open("focus-active");
@@ -101,6 +103,31 @@ public final class DecisionPanelWindowsTest {
         photo("disabled-hover", size);
         press(InputConstants.MOUSE_BUTTON_LEFT);
         require(requests.isEmpty() && windows().size() == 1, "A disabled source button must do nothing");
+    }
+    private void variantHead(String state, Path path, int[] size) {
+        var window = windows().stream().filter(open -> open.id().equals(VARIANT)).findFirst().orElseThrow();
+        int button = control(VARIANT, MATERIALS + "grouped_variant_close_button").x() * 2, left = window.x() * 2, top = window.y() * 2, width = window.width() * 2;
+        open(state, states.get(state).stream().map(DecisionPanelWindowsTest::withoutText).toList());
+        var full = image(path);
+        var bare = image(photo(state + "-bare", size));
+        var rows = new ArrayList<Integer>();
+        int band = 0, line = 0;
+        for (int y = 33; y < 110 && line == 0; y++) {
+            boolean ink = false;
+            for (int x = 0; x < width; x++) if (full.getRGB(left + x, top + y) != bare.getRGB(left + x, top + y)) {
+                require(left + x < button, "The variant description must stay beside the close button: " + state + " " + x + "," + y);
+                ink |= light(full.getRGB(left + x, top + y)) > 110;
+                require(light(bare.getRGB(left + width / 2, top + y)) > 3, "The variant description must not cross a divider: " + state + " " + x + "," + y);
+            }
+            int light = light(bare.getRGB(left + width / 2, top + y));
+            if (ink) rows.add(y);
+            if (y > 70 && band == 0 && light <= 3) band = y;
+            if (band > 0 && light > 60) line = y;
+        }
+        int first = rows.stream().filter(y -> y > 70).findFirst().orElseThrow(), above = first - band, below = 102 - rows.getLast();
+        require(rows.equals(List.of(33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96)) && band == 77 && line == (state.startsWith("keypad") ? 0 : 103),
+                "Variant description rows changed: " + state + " band " + band + "-" + line + " text " + rows);
+        require(Math.abs(above - below) <= 1, "The selected count must sit in the middle of the black band: " + above + " above, " + below + " below");
     }
     private void scrolling(int[] size) {
         open("focus-ready");
@@ -249,18 +276,19 @@ public final class DecisionPanelWindowsTest {
         key(InputConstants.KEY_ESCAPE);
         sent(VARIANT + "/" + MATERIALS + "grouped_variant_close_button");
     }
-    private void open(String state) {
+    private void open(String state) { open(state, states.get(state)); }
+    private void open(String state, List<DecisionPanelView> views) {
         requests.clear();
         session = UUID.randomUUID().toString();
         revision = 1;
-        var view = view(state);
+        var view = view(views);
         context.setScreen(() -> new DecisionScreen(view, requests::add));
         cursor(2, 2);
         context.waitTicks(3);
     }
     private void answer(String state) {
         revision++;
-        var view = view(state);
+        var view = view(states.get(state));
         context.runOnClient(client -> {
             var screen = (DecisionScreen)client.gui.screen();
             screen.update(DecisionPayloads.Response.of(screen.token(), view));
@@ -268,11 +296,18 @@ public final class DecisionPanelWindowsTest {
         cursor(2, 2);
         context.waitTicks(2);
     }
-    private DecisionPayloads.View view(String state) {
+    private DecisionPayloads.View view(List<DecisionPanelView> views) {
         var source = party.getAsJsonObject("category");
         var category = new DecisionPayloads.Category(source.get("id").getAsString(), source.get("name").getAsString(), source.get("description").getAsString(),
                 source.get("icon").getAsString(), source.get("picture").getAsString(), PARTY, true, JSON.fromJson(party.get("panel"), DecisionPanelView.class));
-        return new DecisionPayloads.View("KOR", session, revision, "", 0, 0, hud, List.of(), List.of(category), 1, states.get(state));
+        return new DecisionPayloads.View("KOR", session, revision, "", 0, 0, hud, List.of(), List.of(category), 1, views);
+    }
+    private static DecisionPanelView withoutText(DecisionPanelView view) {
+        return new DecisionPanelView(view.scriptedGui(), view.windowName(), view.source(), view.line(), view.elements().stream().map(DecisionPanelWindowsTest::withoutText).toList(), view.unresolved(), view.window());
+    }
+    private static DecisionPanelView.Element withoutText(DecisionPanelView.Element e) {
+        return new DecisionPanelView.Element(e.name(), e.kind(), e.source(), e.line(), e.layout(), e.sprite(), e.frame(), e.frameVariable(), e.kind().equals("text") ? e.text() : null, e.tooltip(),
+                Boolean.TRUE.equals(e.visible()) && !e.kind().equals("text"), e.grid(), e.children().stream().map(DecisionPanelWindowsTest::withoutText).toList(), e.enabled(), e.clickable());
     }
     private List<DecisionPanelWindows.Window> windows() {
         return context.computeOnClient(client -> {
@@ -324,14 +359,15 @@ public final class DecisionPanelWindowsTest {
         context.waitTicks(2);
     }
     private static int ink(Path path, int left, int top, int right, int bottom) {
+        var image = image(path);
+        int count = 0;
+        for (int y = top; y < bottom; y++) for (int x = left; x < right; x++) if (light(image.getRGB(x, y)) > 110) count++;
+        return count;
+    }
+    private static int light(int color) { return ((color >> 16 & 255) + (color >> 8 & 255) + (color & 255)) / 3; }
+    private static BufferedImage image(Path path) {
         try {
-            var image = ImageIO.read(path.toFile());
-            int count = 0;
-            for (int y = top; y < bottom; y++) for (int x = left; x < right; x++) {
-                int color = image.getRGB(x, y);
-                if ((color >> 16 & 255) + (color >> 8 & 255) + (color & 255) > 330) count++;
-            }
-            return count;
+            return ImageIO.read(path.toFile());
         } catch (IOException error) {
             throw new UncheckedIOException(error);
         }
