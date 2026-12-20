@@ -8,11 +8,11 @@ import static org.junit.jupiter.api.Assertions.*;
 class CommanderNavalBatchTest {
     private static Member force(String id,Integer policy,Boolean reinforce){return new Member(id,id,"","","",1,new Open(Mode.NAVAL_MISSION,id),"",null,Map.of("unit_hud/navy_destroyer",3),"","HOLD",new MemberData("","",3,null,new NavalData(policy,false,reinforce,"LOW",Map.of("unit_hud/navy_destroyer",5)),null,null));}
     private static Member carrier(String id,Integer stance){return new Member(id,id,"","","",1,new Open(Mode.NAVAL_MISSION,id),"",null,Map.of(),"","HOLD",new MemberData("","",1,null,new NavalData(0,false,false,"LOW",Map.of(),null,null,"","",false,"",1,null,false,null,"",Map.of(),Map.of(),stance,Map.of()),null,null));}
-    @Test void carrierStanceUsesMajorityAndFirstSelectionForTiesWithoutDroppingNonCarriers(){
+    @Test void carrierStanceUsesMajorityAndTheHigherValueForTiesWithoutDroppingNonCarriers(){
         var first=carrier("first",3);var second=carrier("second",2);var third=carrier("third",2);var ordinary=carrier("ordinary",null);
         assertNull(CommanderPanels.navalStance(List.of(ordinary)));
         assertEquals(3,CommanderPanels.navalStance(List.of(ordinary,first,second)));
-        assertEquals(2,CommanderPanels.navalStance(List.of(second,first)));
+        assertEquals(3,CommanderPanels.navalStance(List.of(second,first)));
         assertEquals(2,CommanderPanels.navalStance(List.of(first,ordinary,second,third)));
         assertEquals(List.of("ordinary","0/stance/none","first","1/stance/3","second","2/stance/2"),CommanderPanels.navalBatch(List.of(ordinary,first,second),"STANCE_PREVIOUS"));
     }
