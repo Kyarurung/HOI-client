@@ -96,8 +96,14 @@ public final class AgencyScreenCreationTest {
         context.runOnClient(client -> { var screen = (AgencyScreen)client.gui.screen(); screen.update(next(screen.snapshot(), next)); });
     }
     private static void check(ClientGameTestContext context, String name, Expected expected) throws java.io.IOException {
+        for (int[] window : new int[][]{{1920, 1080}, {2560, 1440}}) {
+            context.getInput().resizeWindow(window[0], window[1]);
+            measure(context, name + "-" + window[0] + "-gui2", expected);
+        }
+    }
+    private static void measure(ClientGameTestContext context, String name, Expected expected) throws java.io.IOException {
         context.waitTicks(3);
-        var image = javax.imageio.ImageIO.read(context.takeScreenshot(name + "-gui2").toFile());
+        var image = javax.imageio.ImageIO.read(context.takeScreenshot(name).toFile());
         var origin = origin(context);
         int spy = brightest(image, origin, 225, 48, 325, 55), cross = brightest(image, origin, 497, 65, 521, 89), notice = brightest(image, origin, 295, 338, 500, 372);
         int tint = mean(image, origin, 150, 66, 220, 80, 0) - mean(image, origin, 150, 66, 220, 80, 8);
