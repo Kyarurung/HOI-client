@@ -299,6 +299,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
                 if (System.getProperty("hoi.testSuite", "all").equals("asset-preparation")) dev.hoi.client.ui.country.CountryDisplaysRenderTest.run(context, fixtureMenu());
                 dev.hoi.client.screen.research.ResearchBackgroundTest.run(context);
                 dev.hoi.client.map.scene.SceneTransportModelTest.run(context, world.getServer()::runCommand);
+                if(System.getProperty("hoi.testSuite","all").equals("all"))dev.hoi.client.map.scene.SceneNuclearBlastTest.run(context,world.getServer()::runCommand);
                 if(System.getProperty("hoi.testSuite","all").equals("all"))dev.hoi.client.map.commander.CommanderSeaTransferTest.run(context,world.getServer()::runCommand);
             }
             if (System.getProperty("hoi.testSuite", "all").equals("asset-preparation")) return;
@@ -408,6 +409,10 @@ public final class ResearchScreenTest implements FabricClientGameTest {
         }
         if(System.getProperty("hoi.testSuite","all").equals("navy-layout")){
             try(var world=context.worldBuilder().create()){dev.hoi.client.map.commander.CommanderNavyLayoutTest.run(context,fixtureMenu());}
+            return;
+        }
+        if(System.getProperty("hoi.testSuite","all").equals("nuclear-blast")){
+            try(var world=context.worldBuilder().create()){dev.hoi.client.map.scene.SceneNuclearBlastTest.run(context,world.getServer()::runCommand);}
             return;
         }
         if(System.getProperty("hoi.testSuite","all").equals("combat-log")){
