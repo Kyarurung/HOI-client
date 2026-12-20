@@ -305,7 +305,7 @@ public final class DecisionText {
                 }
                 result.add(new Block(caption,image,imageWidth,imageHeight,captionOffset));
             } else {
-                var lines=TooltipWrap.split(font,TooltipKeywordIcons.decorateLines(row,false),width);
+                var lines=TooltipWrap.split(font,TooltipKeywordIcons.decorateLines(Tooltips.operations(row),false),width);
                 if(lines.isEmpty())result.add(new Block(FormattedCharSequence.EMPTY,null,0,font.lineHeight+1,0));
                 else for(var line:lines)result.add(new Block(line,null,font.width(line),font.lineHeight+1,0));
             }

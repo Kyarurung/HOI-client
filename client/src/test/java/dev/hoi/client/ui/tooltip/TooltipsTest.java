@@ -1,5 +1,7 @@
 package dev.hoi.client.ui.tooltip;
 
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -85,5 +87,31 @@ class TooltipsTest {
         assertFalse(tip.contains(100, 60 - P - 1));
         assertFalse(tip.contains(150 + P, 80));
         assertFalse(tip.contains(100, 100 + P));
+    }
+    @Test void operationWordsAreTheTooltipGreen() {
+        assertEquals("[9f03]클릭[-]하여 군수 현황 보기", colours("클릭하여 군수 현황 보기"));
+        assertEquals("[9f03]클릭[-]하여 펼치기", colours("§a클릭§r하여 펼치기"));
+        assertEquals("[ff3232]이 대기열을 지우려면 [9f03]Shift + 우클릭[ff3232]하십시오", colours("§c이 대기열을 지우려면 Shift + 우클릭하십시오§r"));
+        assertEquals("[9f03]Shift + 클릭[-]하면 [ffbd00]10[-]개 추가", colours("§eShift§r + §e클릭§r하면 §e10§r개 추가"));
+        assertEquals("[9f03]좌클릭[-]: 배치\n[9f03]Ctrl+우클릭[-]: 취소\n[9f03]드래그[-]하여 옮기고 [9f03]더블 클릭[-]하여 닫기", colours("좌클릭: 배치\nCtrl+우클릭: 취소\n드래그하여 옮기고 더블 클릭하여 닫기"));
+        assertEquals("[9f03]Shift를 길게 누르며 클릭[-]하십시오", colours("Shift를 길게 누르며 클릭하십시오"));
+        assertEquals("[9f03]Shift[-]를 누르고 해군 훈련을 [9f03]클릭[-]하면", colours("Shift를 누르고 해군 훈련을 클릭하면"));
+        for (String text : java.util.List.of("그는 링크를 클릭했다", "데드 드롭", "알렉산드롭스키", "조선소 작업을 추가합니다.")) assertEquals("[-]" + text, colours(text));
+        assertEquals("[-]클릭하여 열기", colours(Tooltips.officerText("클릭하여 열기")));
+    }
+    private static String colours(String text) {
+        return colours(Tooltips.styled(Component.literal(text), false));
+    }
+    private static String colours(Component text) {
+        var result = new StringBuilder();
+        var previous = new String[1];
+        text.visit((style, part) -> {
+            String color = style.getColor() == null ? "-" : Integer.toHexString(style.getColor().getValue());
+            if (!color.equals(previous[0])) result.append('[').append(color).append(']');
+            previous[0] = color;
+            result.append(part);
+            return java.util.Optional.empty();
+        }, Style.EMPTY);
+        return result.toString();
     }
 }

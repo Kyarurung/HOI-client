@@ -760,7 +760,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 g.pose().pushMatrix();g.pose().translate(productionLeft(),lineY);g.pose().scale(scale);
                 IndustryProductionRender.startEnd(g,"production/line/progress_fill","production/line/progress_bg",barX,barY,118,21,line.progress());
                 g.pose().popMatrix();
-                if(line.refit()!=null)IndustryProductionRender.text(g,font,line.refit().name(),productionLeft()+325*scale,lineY+83*scale,131*scale,23*scale,TEXT,false);
+                if(line.refit()!=null)IndustryProductionRender.text(g,font,line.refit().name(),productionLeft()+324*scale,lineY+77*scale,133*scale,22*scale,TEXT,false);
                 IndustryProductionRender.text(g,font,waiting?dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("PRODUCTION_NAVAL_DEPLOYMENT_NOT_DEPLOYABLE"):IndustryProductionIndicators.speed(line,equipment.naval()),productionLeft()+160*scale,lineY+barY*scale,115*scale,21*scale,!waiting&&line.daily()>0?TEXT:BAD,true);
             }
         };
@@ -1797,7 +1797,6 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     private dev.hoi.client.ui.UiMenuButton textureButton(String name, String label, String background, int x, int y, int w, int h, boolean enabled, Runnable action) {
         if (graphics != null) return null;
         var control = new dev.hoi.client.ui.UiMenuButton(name, x, y, w, h, action).caption(label).background(background);
-        if (name.startsWith("클릭하여")) control.setTooltip(dev.hoi.client.ui.tooltip.Tooltips.create(Component.literal("클릭").withStyle(net.minecraft.ChatFormatting.GREEN).append(Component.literal(name.substring(2)).withStyle(net.minecraft.ChatFormatting.WHITE))));
         if (background.equals("recruitment/delete_template")) control.setTooltip(dev.hoi.client.ui.tooltip.Tooltips.create(Component.literal("편제를 목록에서 ").withStyle(net.minecraft.ChatFormatting.WHITE)
                 .append(Component.literal("삭제").withStyle(net.minecraft.ChatFormatting.DARK_RED)).append(Component.literal("합니다.").withStyle(net.minecraft.ChatFormatting.WHITE))));
         if (name.contains("우선순위") || name.contains("연속 훈련 횟수")) control.setTooltip(null);
@@ -3197,15 +3196,16 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                             return super.mouseClicked(event,twice);
                         }
                         @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float delta) {
+                            float unit=getWidth()/400f,textY=py+5*unit,textHeight=22*unit;
                             UiAssets.draw(g,"production/picker/"+(expandedRepairPorts.contains(port.id())?"repair_port":"repair_port_collapsed"),getX(),py,getWidth(),getHeight());
                             int column=(mx-getX())*400/Math.max(1,getWidth());
                             setTooltip(column>=35&&column<60?policyTip:column>=200&&column<270?shipsTip:column>=270?capacityTip:listTip);
                             UiAssets.draw(g,"production/picker/repair_state"+(port.disabled()?"_disabled":port.priority()==0?"_low":port.priority()==2?"_high":""),getX()+Math.round(getWidth()*35f/400),py+2,Math.round(getWidth()*22f/400),getHeight()-4);
-                            UiText.marquee(g,font,Tooltips.officerText(port.name()),getX()+Math.round(getWidth()*60f/400),py+4,getWidth()*140f/400,UiText.scale(font),TEXT,true,-1);
+                            UiText.marqueeCell(g,font,Tooltips.officerText(port.name()),getX()+Math.round(60*unit),textY,140*unit,textHeight,TEXT,true,-1);
                             UiAssets.draw(g,"production/picker/ships",getX()+getWidth()/2,py+3,15,10);
-                            IndustryProductionRender.text(g,font,Long.toString(waiting),getX()+getWidth()*59/100,py,w*9/100,row-2,TEXT);
+                            IndustryProductionRender.text(g,font,Long.toString(waiting),getX()+getWidth()*59/100,textY+unit,w*9/100,textHeight,TEXT,false);
                             UiAssets.draw(g,"production/summary/dockyard_icon",getX()+getWidth()*68/100,py+2,12,12);
-                            IndustryProductionRender.text(g,font,port.capacity()==0?"—":port.activeShips()+" / "+port.capacity(),getX()+getWidth()*75/100,py,w*18/100,row-2,TEXT);
+                            IndustryProductionRender.text(g,font,port.capacity()==0?"—":port.activeShips()+" / "+port.capacity(),getX()+getWidth()*75/100,textY+unit,w*18/100,textHeight,TEXT,false);
                         }
                     };
                     button.setTooltip(listTip);addRenderableWidget(button);
@@ -3218,8 +3218,8 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 art("production/picker/repair_ship",sx,sy,sw,shipHeight);
                 String family=navalFamilyByTexture.getOrDefault(ship.texture(),ship.texture().substring(ship.texture().lastIndexOf('/')+1));
                 art(navalSilhouette(family),sx+Math.round(sw*24f/401),sy+Math.round(sw*8f/401),Math.round(sw*112f/401),Math.round(sw*18f/401));
-                leftText(ship.name(),label,sy+2,labelWidth,TEXT);
-                leftText(repairState(ship),label,sy+shipHeight-9,labelWidth,repairState(ship).equals("수리 중")?GOOD:MUTED);
+                leftText(ship.name(),label,sy+Math.round(11f*sw/401-4.5f),labelWidth,TEXT);
+                leftText(repairState(ship),label,sy+Math.round(29f*sw/401-4.5f),labelWidth,repairState(ship).equals("수리 중")?GOOD:MUTED);
                 int gaugeHeight=Math.round(sw*28f/401),gaugeWidth=Math.max(2,Math.round(sw*6f/401));
                 int gaugeY=sy+Math.round(sw*2f/401),orgX=sx+Math.round(sw*6f/401),hpX=sx+Math.round(sw*14f/401);
                 repairStat("repair_org",orgX,gaugeY,gaugeWidth,gaugeHeight,ship.organization()==null?0:ship.organization()/ship.maxOrganization());
