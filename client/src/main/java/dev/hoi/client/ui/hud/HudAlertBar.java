@@ -35,13 +35,14 @@ public final class HudAlertBar {
     static final int NO_RESEARCH = 8, DEPLOYMENT_READY = 9, PRODUCTION_WITHOUT_TEMPLATE = 10, FREE_CIVILIAN_FACTORIES = 11, FREE_MILITARY_FACTORIES = 12, FREE_NAVAL_DOCKYARDS = 13,
             NO_EQUIPMENT_PRODUCTION = 14, PICK_NEW_IDEA = 15, SELECT_FOCUS = 16, UNFULFILLED_IMPORTS = 18, AVAILABLE_WARGOAL = 20, ENEMY_GENERATE_WARGOAL = 21, AIR_RESERVES_UNUSED = 30,
             AIR_WINGS_UNASSIGNED = 31, BLOCKED_FOCUS = 32, NOT_TRAINING = 36, LACK_OF_RESOURCES = 39, RESISTANCE = 40, PAUSED_ACTIONS = 42, OUTDATED_EQUIPMENT = 47, UNASSIGNED_DIVISIONS = 52,
-            DECISION_NEW = 55, DECISION_TIMEOUT = 56, IS_AT_WAR = 58, NOT_ENOUGH_GARRISON = 63, DOCTRINE_UNLOCK = 65, OFFICER_CORPS = 66, LOSING_TRAINS = 67, ORGANIZATION_TRAITS = 69, OUT_OF_FUEL = 78;
+            DECISION_NEW = 55, DECISION_TIMEOUT = 56, IS_AT_WAR = 58, ENEMY_CRYPTO_IS_BROKEN = 61, NO_CRYPTO_IS_BEING_DECRYPTED = 62, NOT_ENOUGH_GARRISON = 63,
+            OPERATIVE_READY_TO_RECRUIT = 64, DOCTRINE_UNLOCK = 65, OFFICER_CORPS = 66, LOSING_TRAINS = 67, ORGANIZATION_TRAITS = 69, OUT_OF_FUEL = 78;
     static final int TOPBAR_LEFT = -4, TOPBAR_TOP = -1, START_X = 718, START_Y = 38, STEP_X = 48, STEP_Y = 44, END_X = 315, ICON_WIDTH = 47, ICON_HEIGHT = 43, SHEET_WIDTH = 3290;
     static final int[] FRAMES = {1, 1, 1, 1, 1, 1, 1, 1, 1, 4, 5, 6, 7, 8, 9, 10, 2, 14, 11, 1, 12, 13, 15, 16, 17, 18, 46, 47, 19, 20,
             21, 22, 23, 26, 24, 25, 27, 28, 29, 30, 31, 32, 33, 1, 34, 1, 1, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 3, 48,
             49, 51, 50, 52, 53, 54, 55, 56, 57, 58, 59, 60, 64, 61, 62, 63, 65, 66, 67, 68, 69, 70};
     static final Set<Integer> LOCATED = Set.of(0, 1, 2, 3, 4, 5, 6, 7, 19, 43, 45, 46);
-    private static final Set<Integer> RENEWED = Set.of(AIR_RESERVES_UNUSED);
+    private static final Set<Integer> RENEWED = Set.of(AIR_RESERVES_UNUSED, ENEMY_CRYPTO_IS_BROKEN);
     private static final Map<String, Identifier> SHEETS = Map.of("", sheet(""), "_over", sheet("_over"), "_down", sheet("_down"));
     private static final List<Integer> shown = new ArrayList<>();
     private static final Map<Integer, List<String>> hidden = new HashMap<>();
@@ -185,6 +186,10 @@ public final class HudAlertBar {
             }
             case IS_AT_WAR -> NetworkScreens.openWorldTension(DiplomacyWorldTensionView.Sort.WARS);
             case NOT_ENOUGH_GARRISON -> MapOccupationHud.open();
+            case ENEMY_CRYPTO_IS_BROKEN, NO_CRYPTO_IS_BEING_DECRYPTED -> NetworkScreens.openAgency("cryptology", "");
+            case OPERATIVE_READY_TO_RECRUIT -> {
+                if (!MapModeHud.request("operatives", "", () -> { NetworkScreens.openAgency("operations", "recruit"); return true; })) NetworkScreens.openAgency("operations", "recruit");
+            }
             case LACK_OF_RESOURCES -> {
                 if (!shift) NetworkScreens.openShortage(alert.targets());
                 else if (ask(alert.index(), true)) AudioUiSounds.play("ui.click");

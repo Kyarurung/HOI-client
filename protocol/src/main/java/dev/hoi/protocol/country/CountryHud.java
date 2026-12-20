@@ -14,7 +14,7 @@ public record CountryHud(Double armyExperience, Double navyExperience, Double ai
             public static final int HIGH = 2, TARGETS = 64;
             public Alert {
                 targets = targets == null ? java.util.List.of() : targets;
-                if (index < 0 || index >= COUNT || title == null || title.length() > 400 || text == null || text.length() > TEXT || category < 0 || category > HIGH
+                if (index < 0 || index >= COUNT || title == null || title.length() > TEXT || text == null || text.length() > TEXT || category < 0 || category > HIGH
                         || targets.size() > TARGETS || targets.stream().anyMatch(target -> target == null || target.isEmpty() || target.length() > 128))
                     throw new IllegalArgumentException("Invalid alert");
                 targets = java.util.List.copyOf(targets);

@@ -46,7 +46,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
     private String searchText = "";
     private EditBox search;
     private AgencyPayloads.Kind pendingKind;
-    private String queuedUpgrade;
+    private String queuedUpgrade, queuedGroup = "", queuedItem = "";
     private final AgencyCapitalMap capitalMap = new AgencyCapitalMap();
     private final dev.hoi.client.map.agency.AgencyOperations operationMap = new dev.hoi.client.map.agency.AgencyOperations();
     List<AgencyCapitalMap.Hit> capitalHits() { return capitalMap.hits(); }
@@ -104,7 +104,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
             }
         } else selectItem(item);
     }
-    public void open() { send(AgencyPayloads.Kind.OPEN, "", List.of()); }
+    public void open(String tab, String item) { queuedGroup = tab; queuedItem = item; send(AgencyPayloads.Kind.OPEN, "", List.of()); }
     public void update(AgencyView next) {
         if (!next.session().equals(token)) return;
         if (next.country().isEmpty() || view != null && !next.country().equals(view.country())) { minecraft.gui.setScreen(null); return; }
@@ -113,6 +113,8 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         operationMap.clear();
         boolean confirmsChanged = view != null && !view.confirms().equals(next.confirms());
         view = next;
+        if (!queuedGroup.isEmpty()) group = queuedGroup;
+        queuedGroup = "";
         if (confirmsChanged && minecraft.gui.screen() instanceof CommanderConfirmation confirmation && confirmation.backdrop() == this) closeDismissal();
         pendingTicks = 0;
         pendingKind = null;
@@ -128,6 +130,9 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         if (queued != null && view.items().stream().anyMatch(i -> i.id().equals(queued) && i.enabled() && i.parameters().isEmpty())) {
             send(AgencyPayloads.Kind.CALL, queued, List.of());
         } else rebuildWidgets();
+        String opened = queuedItem;
+        queuedItem = "";
+        if (!opened.isEmpty() && minecraft.gui.screen() == this) showMapItem(opened);
     }
     private void normalizeArguments(Item item) {
         while (arguments.size() > item.parameters().size()) arguments.removeLast();

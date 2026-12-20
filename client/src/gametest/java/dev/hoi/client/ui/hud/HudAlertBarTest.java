@@ -5,6 +5,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.client.map.commander.CommanderHud;
 import dev.hoi.client.network.NetworkScreens;
+import dev.hoi.client.screen.agency.AgencyScreen;
 import dev.hoi.client.screen.decision.DecisionPreferences;
 import dev.hoi.client.screen.decision.DecisionScreen;
 import dev.hoi.client.screen.dialog.DialogCoordinator;
@@ -17,7 +18,10 @@ import dev.hoi.client.screen.industry.IndustryScreen;
 import dev.hoi.client.screen.map.MapDetail;
 import dev.hoi.client.screen.occupation.OccupationScreen;
 import dev.hoi.client.screen.research.ResearchScreen;
+import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.ProtocolTooltip;
+import dev.hoi.protocol.agency.AgencyPayloads;
+import dev.hoi.protocol.agency.AgencyView;
 import dev.hoi.protocol.commander.CommanderHudPayloads;
 import dev.hoi.protocol.commander.CommanderOverviewPayloads;
 import dev.hoi.protocol.country.CountryHud;
@@ -45,6 +49,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -334,11 +339,12 @@ public final class HudAlertBarTest {
             map(game, country, hud);
             diplomacy(game, country, hud, requests.get("industry"));
             progress(game, country, hud, requests.get("focus"));
+            intelligence(game, country, hud);
         } finally {
             game.setScreen(() -> null);
             game.runOnClient(c -> {
                 for (var type : List.<CustomPacketPayload.Type<?>>of(DecisionPayloads.Request.TYPE, IndustryConstructionPayloads.Request.TYPE, IndustryPayloads.Request.TYPE, FocusPayloads.Request.TYPE, ResearchPayloads.Request.TYPE,
-                        HudPayloads.Alert.TYPE, CountryPayloads.Request.TYPE, DiplomacyWorldTensionPayloads.Request.TYPE, OccupationPayloads.Request.TYPE, CommanderHudPayloads.Open.TYPE, MenuPayloads.Refresh.TYPE))
+                        HudPayloads.Alert.TYPE, CountryPayloads.Request.TYPE, DiplomacyWorldTensionPayloads.Request.TYPE, OccupationPayloads.Request.TYPE, CommanderHudPayloads.Open.TYPE, MenuPayloads.Refresh.TYPE, AgencyPayloads.Request.TYPE))
                     ServerPlayNetworking.unregisterGlobalReceiver(type.id());
             });
         }
@@ -522,7 +528,7 @@ public final class HudAlertBarTest {
             }
             game.getInput().setCursorPos(LEFT + order.indexOf(hovered) * HudAlertBar.STEP_X + 23, TOP + 21);
             game.waitTicks(25);
-            game.takeScreenshot("hoi-alert-bar-progress-" + hovered + "-1920x1080-gui2");
+            tooltip(game, "progress", PROGRESS.get(order.indexOf(hovered)));
         }
         game.getInput().setCursorPos(960, 1000);
         for (var target : Map.of(15, MenuTab.POLITICS, 66, MenuTab.OFFICER_CORPS).entrySet()) {
@@ -554,6 +560,92 @@ public final class HudAlertBarTest {
         game.runOnClient(c -> check(click(78, 0), "The fuel alert takes its click"));
         game.waitFor(c -> DialogCoordinator.contentScreen() instanceof IndustryScreen);
         check(game.computeOnClient(c -> tab()) == MenuTab.TRADE, "The fuel alert opens the trade view");
+    }
+    private static final List<CountryHud.Alerts.Alert> INTELLIGENCE = List.of(
+            new CountryHud.Alerts.Alert(61, "다음 국가의 암호를 해독하는 데 성공했습니다:\n\n§H중화인민공화국§!\n§H조선민주주의인민공화국§!\n", "§G클릭§!하여 암호부 창 열기", 0, List.of("PRC", "PRK")),
+            new CountryHud.Alerts.Alert(62, "§R현재 해독 중인 적 암호가 없습니다.§!", "§G클릭§!하여 암호부 창 열기", 0),
+            new CountryHud.Alerts.Alert(64, "공작원을 모집할 수 있습니다", "§G클릭§!하여 모집 창 열기\n§G우클릭§!하여 무시", 1));
+    private static void intelligence(ClientGameTestContext game, String country, CountryHud hud) {
+        var opened = new AtomicInteger();
+        var ready = new AtomicBoolean(true);
+        game.runOnClient(c -> {
+            check(ServerPlayNetworking.registerGlobalReceiver(AgencyPayloads.Request.TYPE, (packet, context) -> {
+                if (packet.kind() != AgencyPayloads.Kind.OPEN) return;
+                opened.incrementAndGet();
+                ServerPlayNetworking.send(context.player(), AgencyPayloads.Response.of(agency(packet.session(), country, ready.get())));
+            }), "The intelligence alert fixture must own its temporary receiver");
+        });
+        game.waitTicks(4);
+        var full = of(hud, INTELLIGENCE.toArray(CountryHud.Alerts.Alert[]::new));
+        var order = INTELLIGENCE.stream().map(CountryHud.Alerts.Alert::index).toList();
+        game.runOnClient(c -> {
+            HudMenuBar.clear();
+            check(shown(country, full).equals(order), "Intelligence alerts follow their categories: " + shown(country, full));
+            INTELLIGENCE.forEach(HudAlertBar::hide);
+            check(shown(country, full).isEmpty(), "Dismissed intelligence alerts stay hidden: " + shown(country, full));
+            var broken = INTELLIGENCE.getFirst();
+            var fewer = new CountryHud.Alerts.Alert(61, broken.title(), broken.text(), 0, List.of("PRK"));
+            check(shown(country, of(hud, fewer, INTELLIGENCE.get(1), INTELLIGENCE.get(2))).isEmpty(), "A dismissed cipher alert ignores the countries it already listed");
+            var more = new CountryHud.Alerts.Alert(61, broken.title(), broken.text(), 0, List.of("JAP", "PRC", "PRK"));
+            check(shown(country, of(hud, more, INTELLIGENCE.get(1), INTELLIGENCE.get(2))).equals(List.of(61)), "A newly broken cipher brings only its own alert back");
+        });
+        for (int hovered : order) {
+            reset(game, country, full);
+            game.getInput().setCursorPos(960, 1000);
+            synchronize(game, order);
+            if (hovered == 61) {
+                var shot = HudMenuGlowTest.read(game, "hoi-alert-bar-intelligence-1920x1080-gui2");
+                int[] icons = game.computeOnClient(c -> sheet(""));
+                int[][] yellow = game.computeOnClient(c -> glow("yellow"));
+                for (int slot = 0; slot < order.size(); slot++) icon(shot, icons, yellow, order.get(slot), LEFT + slot * HudAlertBar.STEP_X, TOP, Integer.MAX_VALUE, "intelligence");
+            }
+            game.getInput().setCursorPos(LEFT + order.indexOf(hovered) * HudAlertBar.STEP_X + 23, TOP + 21);
+            game.waitTicks(25);
+            tooltip(game, "intelligence", INTELLIGENCE.get(order.indexOf(hovered)));
+        }
+        game.getInput().setCursorPos(960, 1000);
+        for (int index : List.of(61, 62)) {
+            reset(game, country, full);
+            int before = opened.get();
+            game.runOnClient(c -> check(click(index, 0), "Alert " + index + " takes its click"));
+            game.waitFor(c -> DialogCoordinator.contentScreen() instanceof AgencyScreen screen && screen.snapshot() != null);
+            game.waitTicks(3);
+            check(opened.get() == before + 1 && game.computeOnClient(c -> agencyGroup()).equals("cryptology"), "Alert " + index + " opens the cryptology department");
+            check(game.computeOnClient(c -> c.gui.screen() == DialogCoordinator.contentScreen()), "Alert " + index + " opens no further window");
+            if (index == 61) game.takeScreenshot("hoi-alert-bar-intelligence-cryptology-1920x1080-gui2");
+        }
+        for (boolean open : List.of(true, false)) {
+            reset(game, country, full);
+            ready.set(open);
+            game.runOnClient(c -> check(click(64, 0), "The recruitment alert takes its click"));
+            game.waitFor(c -> DialogCoordinator.contentScreen() instanceof AgencyScreen screen && screen.snapshot() != null);
+            game.waitTicks(3);
+            String window = game.computeOnClient(c -> c.gui.screen().getClass().getSimpleName());
+            check(window.equals(open ? "AgencyCandidates" : "AgencyScreen"), "The recruitment window opens only while an operative can be hired: " + window);
+            if (open) game.takeScreenshot("hoi-alert-bar-intelligence-recruit-1920x1080-gui2");
+        }
+        ready.set(true);
+        game.setScreen(() -> null);
+        game.runOnClient(c -> NetworkScreens.openAgency());
+        game.waitFor(c -> DialogCoordinator.contentScreen() instanceof AgencyScreen screen && screen.snapshot() != null);
+        game.waitTicks(3);
+        check(game.computeOnClient(c -> agencyGroup().equals("operations") && c.gui.screen() instanceof AgencyScreen), "The menu button still opens the agency on its operations");
+    }
+    private static AgencyView agency(String session, String country, boolean ready) {
+        var candidate = new AgencyView.Candidate("hire:candidate/0", "검증 후보", "", 1, "신병", "모집할 요원을 선택", List.of());
+        var items = List.of(new AgencyView.Item("recruit", "agents", "첩보원 고용", "0 / 1", "", "agency/recruit", "고용", ready, -1, List.of()),
+                new AgencyView.Item(candidate.item(), "agents", candidate.name(), "", "", "", "고용", ready, -1, List.of()));
+        var ciphers = List.of(cipher("PRK", "조선민주주의인민공화국", "done", 1), cipher("JAP", "일본", "paused", .25));
+        return new AgencyView(session, 1, country, "국가정보원", "", items, "", List.of(candidate), List.of(), List.of(), List.of(), List.of(), List.of(), null, List.of(), ciphers);
+    }
+    private static AgencyView.Cipher cipher(String country, String name, String state, double progress) {
+        return new AgencyView.Cipher(country, name, state, progress, "", "", "", "", "", false, "", "", "", false, "");
+    }
+    private static String agencyGroup() {
+        try {
+            var field = AgencyScreen.class.getDeclaredField("group"); field.setAccessible(true);
+            return (String) field.get(DialogCoordinator.contentScreen());
+        } catch (ReflectiveOperationException failure) { throw new AssertionError(failure); }
     }
     private static MenuTab pendingTab() {
         try {
@@ -634,6 +726,16 @@ public final class HudAlertBarTest {
             }
         }
         return frames;
+    }
+    private static void tooltip(ClientGameTestContext game, String batch, CountryHud.Alerts.Alert alert) {
+        var shot = HudMenuGlowTest.read(game, "hoi-alert-bar-" + batch + "-" + alert.index() + "-1920x1080-gui2");
+        String text = alert.title() + alert.text();
+        for (var color : Map.of(Tooltips.GOLD, List.of("§H", "§Y"), Tooltips.GOOD, List.of("§G"), Tooltips.BAD, List.of("§R")).entrySet()) {
+            int pixels = 0;
+            for (int y = TOP + HudAlertBar.ICON_HEIGHT; y < shot.getHeight(); y++) for (int x = 0; x < shot.getWidth(); x++) if ((shot.getRGB(x, y) & 0xFFFFFF) == color.getKey()) pixels++;
+            boolean expected = color.getValue().stream().anyMatch(text::contains);
+            check(expected ? pixels >= 20 : pixels == 0, "Alert " + alert.index() + " draws its text in the original colours: " + Integer.toHexString(color.getKey()) + " covers " + pixels + " pixels");
+        }
     }
     private static void icon(BufferedImage shot, int[] sheet, int[][] glow, int index, int left, int top, int right, String label) {
         int frame = HudAlertBar.FRAMES[index] - 1, exact = 0, exactWrong = 0, ring = 0, ringWrong = 0;

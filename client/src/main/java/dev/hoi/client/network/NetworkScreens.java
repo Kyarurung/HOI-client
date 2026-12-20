@@ -304,10 +304,11 @@ public final class NetworkScreens {
         openIndustry(dev.hoi.protocol.menu.MenuTab.PRODUCTION);
         if (DialogCoordinator.contentScreen() instanceof IndustryScreen screen) screen.designEquipment(equipment);
     }
-    public static void openAgency() {
+    public static void openAgency() { openAgency("operations", ""); }
+    public static void openAgency(String group, String item) {
         dev.hoi.client.map.agency.AgencyHud.reset();
         if (!ClientPlayNetworking.canSend(AgencyPayloads.Request.TYPE)) return;
-        cancelOpen(); var screen = new AgencyScreen(null); DialogCoordinator.setContent(screen); screen.open();
+        cancelOpen(); var screen = new AgencyScreen(null); DialogCoordinator.setContent(screen); screen.open(group, item);
     }
     public static void openMenu(dev.hoi.protocol.menu.MenuTab tab) {
         if (!ClientCampaignHud.visible()) return;
