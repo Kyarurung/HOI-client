@@ -4,11 +4,13 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.client.map.commander.CommanderHud;
+import dev.hoi.client.network.NetworkScreens;
 import dev.hoi.client.screen.decision.DecisionPreferences;
 import dev.hoi.client.screen.decision.DecisionScreen;
 import dev.hoi.client.screen.dialog.DialogCoordinator;
 import dev.hoi.client.screen.diplomacy.DiplomacyCountryScreen;
 import dev.hoi.client.screen.diplomacy.DiplomacyWorldTension;
+import dev.hoi.client.screen.doctrine.DoctrineScreen;
 import dev.hoi.client.screen.focus.FocusScreen;
 import dev.hoi.client.screen.industry.IndustryConstruction;
 import dev.hoi.client.screen.industry.IndustryScreen;
@@ -16,6 +18,7 @@ import dev.hoi.client.screen.map.MapDetail;
 import dev.hoi.client.screen.occupation.OccupationScreen;
 import dev.hoi.client.screen.research.ResearchScreen;
 import dev.hoi.protocol.ProtocolTooltip;
+import dev.hoi.protocol.commander.CommanderHudPayloads;
 import dev.hoi.protocol.commander.CommanderOverviewPayloads;
 import dev.hoi.protocol.country.CountryHud;
 import dev.hoi.protocol.country.CountryPayloads;
@@ -23,11 +26,13 @@ import dev.hoi.protocol.decision.DecisionPayloads;
 import dev.hoi.protocol.dialog.DialogView;
 import dev.hoi.protocol.diplomacy.DiplomacyWorldTensionPayloads;
 import dev.hoi.protocol.diplomacy.DiplomacyWorldTensionView;
+import dev.hoi.protocol.doctrine.DoctrinePayloads;
 import dev.hoi.protocol.focus.FocusPayloads;
 import dev.hoi.protocol.hud.HudPayloads;
 import dev.hoi.protocol.industry.IndustryConstructionPayloads;
 import dev.hoi.protocol.industry.IndustryPayloads;
 import dev.hoi.protocol.industry.IndustryView;
+import dev.hoi.protocol.menu.MenuPayloads;
 import dev.hoi.protocol.menu.MenuTab;
 import dev.hoi.protocol.menu.MenuView;
 import dev.hoi.protocol.occupation.OccupationPayloads;
@@ -328,11 +333,12 @@ public final class HudAlertBarTest {
             shortage(game, country, hud, requests.get("industry"));
             map(game, country, hud);
             diplomacy(game, country, hud, requests.get("industry"));
+            progress(game, country, hud, requests.get("focus"));
         } finally {
             game.setScreen(() -> null);
             game.runOnClient(c -> {
                 for (var type : List.<CustomPacketPayload.Type<?>>of(DecisionPayloads.Request.TYPE, IndustryConstructionPayloads.Request.TYPE, IndustryPayloads.Request.TYPE, FocusPayloads.Request.TYPE, ResearchPayloads.Request.TYPE,
-                        HudPayloads.Alert.TYPE, CountryPayloads.Request.TYPE, DiplomacyWorldTensionPayloads.Request.TYPE, OccupationPayloads.Request.TYPE))
+                        HudPayloads.Alert.TYPE, CountryPayloads.Request.TYPE, DiplomacyWorldTensionPayloads.Request.TYPE, OccupationPayloads.Request.TYPE, CommanderHudPayloads.Open.TYPE, MenuPayloads.Refresh.TYPE))
                     ServerPlayNetworking.unregisterGlobalReceiver(type.id());
             });
         }
@@ -451,6 +457,109 @@ public final class HudAlertBarTest {
         });
         check(!sorts.isEmpty() && sorts.stream().allMatch(DiplomacyWorldTensionView.Sort.WARS::equals), "The war alert opens the list of wars: " + sorts);
         check(occupations.get() > 0, "The garrison alert asks for the occupied territories");
+    }
+    private static final List<CountryHud.Alerts.Alert> PROGRESS = List.of(
+            new CountryHud.Alerts.Alert(15, "§H정부 설정§!", "§T다음 변경 가능:§!\n - §H조세법§!\n\n§T권력의 균형:§!\n$LIST$\n§G우클릭§!하여 무시", 0, List.of("ideas", "hoi-test-alert-decision-2")),
+            new CountryHud.Alerts.Alert(32, "§H국가중점이 진행되지 않고 있습니다!§!", "조건이 충족되지 않아 §Y국가중점§! 진행이 멈췄습니다.\n§G우클릭§!하여 무시", 0),
+            new CountryHud.Alerts.Alert(65, "§Y교리 사용 가능§!", "새로운 교리를 잠금 해제할 수 있습니다: \n특수부대 - §H대교리§!\n보병 - §H하위 교리§!\n야포 - §H하위 교리§!\n잠수함 - §H하위 교리§!\n§G우클릭§!하여 무시", 0,
+                    List.of("special_forces", "land", "land", "naval")),
+            new CountryHud.Alerts.Alert(66, "§Y장교단 설정§!", "고문:\n다음을 선택할 수 있습니다:\n§Y육군참모총장\n최고사령부§!\n육군 정신:\n다음을 선택할 수 있습니다:\n§Y공군의 정신\n육군의 정신§!\n§G우클릭§!하여 무시", 0),
+            new CountryHud.Alerts.Alert(69, "§H군수 산업체 특성 잠금 해제§!", "다음 군수 산업체의 특성을 잠금 해제할 수 있습니다:\n검증용 산업체 가\n검증용 산업체 나\n§G우클릭§!으로 무시", 0,
+                    List.of("organization_a", "organization_b")),
+            new CountryHud.Alerts.Alert(78, "§H연료 고갈§!", "필요 자원: §Y석유(0)§!\n석유는 차량, 항공기, 함선을 효과적으로 운용하는 데 필요합니다.\n\n"
+                    + "§Y육군§!\n연료 보유량이 §Y25.0%§! 이하가 되면 전투 능력치가 떨어지기 시작합니다.\n연료 §Y0%§! 시:\n속도: §R-60.0%§!\n전투 능력치(연료 소모 장비): §R-90.0%§!\n훈련 경험치 획득량: 매일 §R0.0%§!\n\n"
+                    + "§Y공군§!\n연료 고갈 시:\n임무 효율: §R-75.0%§!\n\n§Y해군§!\n연료 고갈 시:\n속도: §R-75.0%§!\n공격: §R-50.0%§!\n잠수함 어뢰 공격: §R-80.0%§!\n\n§G우클릭§!하여 무시", 0, List.of("low")),
+            new CountryHud.Alerts.Alert(67, "적의 군수 공습으로 인해 열차를 잃고 있습니다!", "§G우클릭§!하여 무시", 2, List.of("north")));
+    private static void progress(ClientGameTestContext game, String country, CountryHud hud, AtomicInteger focus) {
+        var sent = new CopyOnWriteArrayList<HudPayloads.Alert>();
+        var opened = new CopyOnWriteArrayList<CommanderHudPayloads.Open>();
+        var menus = new AtomicInteger();
+        game.runOnClient(c -> {
+            CommanderHudPayloads.registerPayloadTypes(); DoctrinePayloads.registerPayloadTypes();
+            ServerPlayNetworking.unregisterGlobalReceiver(HudPayloads.Alert.TYPE.id());
+            check(ServerPlayNetworking.registerGlobalReceiver(HudPayloads.Alert.TYPE, (packet, context) -> sent.add(packet))
+                    && ServerPlayNetworking.registerGlobalReceiver(CommanderHudPayloads.Open.TYPE, (packet, context) -> opened.add(packet)), "The progress alert fixture must own its temporary receivers");
+            receive(MenuPayloads.Refresh.TYPE, menus);
+        });
+        game.waitTicks(4);
+        var full = decisions(of(hud, PROGRESS.toArray(CountryHud.Alerts.Alert[]::new)), 3, List.of());
+        var government = PROGRESS.getFirst();
+        var order = PROGRESS.stream().map(CountryHud.Alerts.Alert::index).toList();
+        game.runOnClient(c -> {
+            HudMenuBar.clear();
+            var made = new CountryHud.Alerts.Alert(55, alert(55).title(), alert(55).text(), 0, List.of("hoi-test-alert-decision-2"));
+            var both = decisions(of(hud, government, made), 3, List.of());
+            check(shown(country, both).equals(List.of(15, 55)), "Government and ordinary decision alerts show together");
+            String delayed = ProtocolTooltip.DELAYED + "\n", open = "§H정부 설정§!" + delayed + "§T다음 변경 가능:§!\n - §H조세법§!\n\n";
+            check(HudAlertBar.tooltip(government, both, country).equals(open + "§T권력의 균형:§!\n - 검증용 결정 2\n\n§G우클릭§!하여 무시"), "Balance of power decisions are listed below the open laws: " + HudAlertBar.tooltip(government, both, country));
+            check(HudAlertBar.tooltip(made, both, country).equals("§H결정 사용 가능§!" + delayed + "다음 결정을 내릴 수 있습니다:\n - 검증용 결정 1\n - 검증용 결정 3\n§G우클릭§!으로 무시"),
+                    "The decision alert leaves balance of power decisions out: " + HudAlertBar.tooltip(made, both, country));
+            var lawsOnly = decisions(of(hud, government), 1, List.of());
+            check(shown(country, lawsOnly).equals(List.of(15)) && HudAlertBar.tooltip(government, lawsOnly, country).equals(open + "§G우클릭§!하여 무시"),
+                    "Without a tracked balance decision only the open laws remain: " + HudAlertBar.tooltip(government, lawsOnly, country));
+            var muted = new CountryHud.Alerts.Alert(15, government.title(), "§T권력의 균형:§!\n$LIST$\n§G우클릭§!하여 무시", 0, List.of(MUTED.id()));
+            check(shown(country, decisions(of(hud, muted), 1, List.of())).isEmpty(), "A muted balance decision raises no alert");
+            check(shown(country, decisions(of(hud, new CountryHud.Alerts.Alert(55, made.title(), made.text(), 0, List.of("hoi-test-alert-decision-1"))), 1, List.of())).isEmpty(), "Balance decisions alone raise no ordinary decision alert");
+            var low = PROGRESS.get(5);
+            var refilling = new CountryHud.Alerts.Alert(78, low.title(), low.text(), 0);
+            check(shown(country, of(hud, refilling)).isEmpty(), "Fuel above the penalty level raises no alert");
+            check(shown(country, of(hud, low)).equals(List.of(78)) && shown(country, of(hud, refilling)).equals(List.of(78)), "The fuel alert stays until the server reports a filled buffer");
+            check(shown(country, of(hud)).isEmpty() && shown(country, of(hud, refilling)).isEmpty(), "A finished fuel alert needs fuel below the penalty level to return");
+            check(shown(country, of(hud, low)).equals(List.of(78)), "Fuel below the penalty level raises the alert again");
+            HudAlertBar.hide(low);
+            check(shown(country, of(hud, refilling)).isEmpty() && shown(country, of(hud, low)).isEmpty(), "A dismissed fuel alert stays hidden while the server keeps it");
+        });
+        for (int hovered : List.of(15, 65, 66, 78)) {
+            reset(game, country, full);
+            game.getInput().setCursorPos(960, 1000);
+            synchronize(game, order);
+            if (hovered == 15) {
+                var shot = HudMenuGlowTest.read(game, "hoi-alert-bar-progress-1920x1080-gui2");
+                int[] icons = game.computeOnClient(c -> sheet(""));
+                int[][] red = game.computeOnClient(c -> glow("red")), yellow = game.computeOnClient(c -> glow("yellow"));
+                for (int slot = 0; slot < order.size(); slot++)
+                    icon(shot, icons, order.get(slot) == 67 ? red : yellow, order.get(slot), LEFT + slot * HudAlertBar.STEP_X, TOP, Integer.MAX_VALUE, "progress");
+            }
+            game.getInput().setCursorPos(LEFT + order.indexOf(hovered) * HudAlertBar.STEP_X + 23, TOP + 21);
+            game.waitTicks(25);
+            game.takeScreenshot("hoi-alert-bar-progress-" + hovered + "-1920x1080-gui2");
+        }
+        game.getInput().setCursorPos(960, 1000);
+        for (var target : Map.of(15, MenuTab.POLITICS, 66, MenuTab.OFFICER_CORPS).entrySet()) {
+            reset(game, country, full);
+            int before = menus.get();
+            game.runOnClient(c -> check(click(target.getKey(), 0) && pendingTab() == target.getValue(), "Alert " + target.getKey() + " asks for its own menu tab: " + pendingTab()));
+            game.waitTicks(3);
+            check(menus.get() > before, "Alert " + target.getKey() + " asks the server for its menu");
+            game.runOnClient(c -> NetworkScreens.cancelOpen());
+        }
+        reset(game, country, full);
+        int before = focus.get();
+        game.runOnClient(c -> check(click(32, 0), "The stopped focus alert takes its click"));
+        game.waitFor(c -> DialogCoordinator.contentScreen() instanceof FocusScreen);
+        game.waitTicks(3);
+        check(focus.get() > before, "The stopped focus alert asks the server for the focus tree");
+        reset(game, country, full);
+        for (String folder : List.of("special_forces", "land", "land", "naval", "special_forces")) {
+            game.runOnClient(c -> check(click(65, 0) && DialogCoordinator.contentScreen() instanceof DoctrineScreen screen && screen.folder().equals(folder), "Each doctrine click opens the folder of the next listed line: " + folder));
+            game.waitTicks(1);
+        }
+        reset(game, country, full);
+        game.runOnClient(c -> check(click(67, 0) && click(69, 0) && click(69, 0) && click(69, 0), "The train and organization alerts take their clicks"));
+        game.waitFor(c -> opened.size() == 3 && !sent.isEmpty());
+        check(sent.equals(List.of(new HudPayloads.Alert(country, 67, false, "north"))), "The train alert shows the raided region: " + sent);
+        check(opened.equals(java.util.stream.Stream.of("organization_a", "organization_b", "organization_a").map(id -> new CommanderHudPayloads.Open(CommanderHudPayloads.Mode.ORGANIZATION, id)).toList()),
+                "Organization clicks walk through the listed organizations: " + opened);
+        reset(game, country, full);
+        game.runOnClient(c -> check(click(78, 0), "The fuel alert takes its click"));
+        game.waitFor(c -> DialogCoordinator.contentScreen() instanceof IndustryScreen);
+        check(game.computeOnClient(c -> tab()) == MenuTab.TRADE, "The fuel alert opens the trade view");
+    }
+    private static MenuTab pendingTab() {
+        try {
+            var field = NetworkScreens.class.getDeclaredField("pendingTab"); field.setAccessible(true);
+            return (MenuTab) field.get(null);
+        } catch (ReflectiveOperationException failure) { throw new AssertionError(failure); }
     }
     private static void country(ClientGameTestContext game, int index, String expected) {
         game.runOnClient(c -> check(click(index, 0), "Alert " + index + " takes its click"));
