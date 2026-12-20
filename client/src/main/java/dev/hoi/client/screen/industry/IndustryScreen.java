@@ -638,10 +638,9 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         int controlsX = productionEquipment(line, e, x.applyAsInt(3), dy.applyAsInt(30), dy.applyAsInt(104), scale);
         int infoX = x.applyAsInt(233);
         int demandOffset=Math.round(new dev.hoi.client.ui.UiUnits(width,height).length(1));
-        int priorityWidth=Math.round(22*scale),priorityBaseHeight=Math.round(28*scale);
-        int priorityDownY=dy.applyAsInt(76);
-        int priorityHeight=dy.applyAsInt(104)-priorityDownY;
-        var priorityUp = originalButton("생산 라인 한 칸 위로", "construction/ui/up", controlsX, priorityDownY-priorityBaseHeight, priorityWidth, priorityBaseHeight, index > 0,
+        int priorityWidth=Math.round(22*scale),priorityUpY=y+Math.max(Math.round((e.naval()?54:49)*scale),(int)Math.ceil((progressTop(e)+21)*scale)+1);
+        int priorityHeight=(dy.applyAsInt(105)-priorityUpY)/2,priorityDownY=priorityUpY+priorityHeight;
+        var priorityUp = originalButton("생산 라인 한 칸 위로", "construction/ui/up", controlsX, priorityUpY, priorityWidth, priorityHeight, index > 0,
                 () -> send(UP, line.id(), "", dev.hoi.client.ui.UiPriorityControls.shifted() ? 1 : 0), "construction/ui/up_disabled");
         if (priorityUp != null) priorityUp.setTooltip(Tooltips.create(dev.hoi.client.ui.UiPriorityControls.summary(true)));
         var priorityDown = originalButton("생산 라인 한 칸 아래로", "construction/ui/down", controlsX, priorityDownY, priorityWidth, priorityHeight, index < view.lines().size() - 1,
@@ -734,6 +733,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         UiAssets.draw(graphics,texture,x+Math.round(5*scale),y+Math.round(4*scale),size,size);
         IndustryProductionRender.text(graphics,font,value,x+Math.round(18*scale),y+Math.round(5*scale),Math.round(30*scale),Math.round(17*scale),color);
     }
+    private static int progressTop(Equipment equipment) { return equipment.naval()?31:26; }
     private int productionEquipment(Line line, Equipment equipment, int slotX, int y, int bottom, float scale) {
         int slotWidth=Math.round(201*scale);
         var units=new dev.hoi.client.ui.UiUnits(width,height);
@@ -756,7 +756,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 if(equipment.outdated())UiAssets.draw(g,"production/outdated_overlay",x,y+down,w,h);
                 g.fill(x,labelY,x+w,bottom,0x88000000);
                 IndustryProductionRender.text(g,font,familyName(equipment),x+2,labelY,w-4,bottom-labelY,TEXT);
-                int lineY=y-Math.round(30*scale),barX=equipment.naval()?158:157,barY=equipment.naval()?31:26;
+                int lineY=y-Math.round(30*scale),barX=equipment.naval()?158:157,barY=progressTop(equipment);
                 g.pose().pushMatrix();g.pose().translate(productionLeft(),lineY);g.pose().scale(scale);
                 IndustryProductionRender.startEnd(g,"production/line/progress_fill","production/line/progress_bg",barX,barY,118,21,line.progress());
                 g.pose().popMatrix();
@@ -3718,7 +3718,6 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 String path=!active&&disabledTexture!=null?disabledTexture:texture;
                 g.pose().pushMatrix();
                 g.pose().translate(0,buttonY-y);
-                if(texture.equals("construction/ui/down"))g.pose().translate(0,-1f/minecraft.getWindow().getGuiScale());
                 if(texture.equals("production/design/division/expand")) {
                     g.pose().translate(x,y); g.pose().scale(0.5f);
                     UiAssets.draw(g,path,0,0,19,22);

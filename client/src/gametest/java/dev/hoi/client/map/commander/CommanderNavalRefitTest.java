@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.client.screen.commander.CommanderConfirmation;
 import dev.hoi.client.screen.dialog.DialogCoordinator;
+import dev.hoi.client.screen.industry.IndustryQueueDragTest;
 import dev.hoi.client.screen.industry.IndustryScreen;
 import dev.hoi.client.screen.map.MapCursor;
 import dev.hoi.client.ui.UiCommandLabels;
@@ -173,7 +174,7 @@ final class CommanderNavalRefitTest {
                         filters.remove("refit");if(!(boolean)shown.invoke(screen,line))throw new AssertionError("Refit line must return when the filter is shown");
                     }catch(ReflectiveOperationException e){throw new AssertionError(e);}
                 });
-                var remove=game.computeOnClient(c->deleteButton(screen,line.id()));
+                var remove=game.computeOnClient(c->deleteButton(screen,line.id()));game.runOnClient(c->IndustryQueueDragTest.prioritySpacing(screen));
                 game.runOnClient(c->sameTooltip(remove,Tooltips.createExact(line.refit().tooltip()),"Refit line delete button"));
                 hover(game,remove);game.waitTicks(3);game.takeScreenshot("hoi-industry-refit-line-"+size[0]+"x"+size[1]+"-gui2");
                 game.runOnClient(c->{
