@@ -112,7 +112,7 @@ ext.hoiRendererFixtureGroups = [
             'dev.hoi.fabric.air.AirAdministrationOffersTest', 'dev.hoi.fabric.air.AirDeterminateStateTest',
             'dev.hoi.fabric.army.ArmyCohesionRowTest', 'dev.hoi.fabric.naval.NavalConvoyTargetOffersTest',
             'dev.hoi.fabric.air.AirArmyFollowingTest', 'dev.hoi.fabric.commander.CommanderOrderSessionsTest',
-            'dev.hoi.fabric.army.ArmyAbilityOffersTest', 'dev.hoi.fabric.naval.NavalHudTest',
+            'dev.hoi.fabric.army.ArmyAbilityOffersTest', 'dev.hoi.fabric.naval.NavalHudTest', 'dev.hoi.fabric.naval.NavalRefitOffersTest',
             'dev.hoi.fabric.naval.NavalAirTheatersTest', 'dev.hoi.fabric.commander.CommanderMissionWaitingFixturesTest', 'dev.hoi.fabric.naval.NavalRightClickTest',
             'dev.hoi.fabric.commander.CommanderShipSnapshotsTest', 'dev.hoi.fabric.commander.CommanderUnitOfficerOffersTest',
             'dev.hoi.fabric.commander.CommanderCombatLogTest', 'dev.hoi.fabric.commander.CommanderLandBattleTest', 'dev.hoi.fabric.commander.CommanderNavalBattleTest', 'dev.hoi.map.unit.UnitAirDetailsTest'
@@ -122,7 +122,7 @@ ext.hoiRendererFixtureGroups = [
             'kor-promote-confirm', 'kor-army-appointment-advisors', 'kor-army-group-marshal', 'kor-navy-admirals-source',
             'kor-air-mission-waiting-context', 'kor-air-mission-waiting-hud', 'kor-air-mission-waiting-availability', 'kor-air-mission-region-hud',
             'kor-navy-mission-waiting-context', 'kor-navy-mission-waiting-hud', 'kor-navy-mission-waiting-availability', 'kor-navy-mission-region-hud',
-            'kor-command-panel-army', 'kor-command-panel-navy', 'kor-command-panel-navy-patrol-reserve', 'kor-navy-assessment', 'kor-navy-assessment-carrier', 'kor-sea-tooltips', 'kor-command-panel-air', 'kor-command-panel-area',
+            'kor-command-panel-army', 'kor-command-panel-navy', 'kor-command-panel-navy-patrol-reserve', 'kor-navy-assessment', 'kor-navy-assessment-carrier', 'kor-ship-force-refit', 'kor-ship-force-refitting', 'kor-navy-refit-confirm-dialog', 'kor-navy-refit-remove-dialog', 'kor-navy-refit-abort-dialog', 'kor-industry-refit', 'kor-sea-tooltips', 'kor-command-panel-air', 'kor-command-panel-area',
             'kor-command-panel-navy-theaters', 'kor-command-panel-air-theaters', 'kor-command-panel-navy-ten-forces',
             'kor-command-panel-army-assigned', 'kor-command-panel-army-group-assigned', 'kor-command-panel-army-group-hq',
             'kor-command-panel-army-two-theaters', 'kor-command-panel-air-army-theaters',

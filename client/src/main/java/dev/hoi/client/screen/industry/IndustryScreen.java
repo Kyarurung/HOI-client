@@ -360,7 +360,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             case "capital_ships" -> e.naval() && CAPITAL_SHIPS.contains(e.family());
             case "screen_ships" -> e.naval() && SCREEN_SHIPS.contains(e.family());
             case "other_ships" -> e.naval() && !CAPITAL_SHIPS.contains(e.family()) && !SCREEN_SHIPS.contains(e.family());
-            case "refit" -> e.naval() && line.conversion() != null;
+            case "refit" -> e.naval() && (line.conversion() != null || line.refit() != null);
             case "resources" -> line.missingResources() == null || line.missingResources().isEmpty();
             case "outdated" -> !e.outdated();
             case "stockpiling" -> Objects.equals(line.needState(), 0);
@@ -626,7 +626,11 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         var add = originalButton("공장 늘리기", "production/line/plus", x.applyAsInt(453) + 1, y + 2, header, header, line.factories() < limit,
                 () -> send(ASSIGN, line.id(), "", Math.min(limit, line.factories() + factoryStep())));
         if (add != null) add.setTooltip(Tooltips.create(Component.literal(dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip(e.naval() ? "PRODUCTION_ADD_NAVAL_FACTORIES_CLICK" : "PRODUCTION_ADD_FACTORIES_CLICK"))));
-        originalButton("생산 라인 삭제", "production/line/delete", x.applyAsInt(481), y + 2, header, header, true, () -> send(REMOVE, line.id(), "", 0));
+        var remove = originalButton("생산 라인 삭제", "production/line/delete", x.applyAsInt(481), y + 2, header, header, true, () -> {
+            if (line.refit() == null) send(REMOVE, line.id(), "", 0);
+            else dev.hoi.client.map.commander.CommanderHud.open(new dev.hoi.protocol.commander.CommanderHudPayloads.Open(dev.hoi.protocol.commander.CommanderHudPayloads.Mode.NAVAL_ORGANIZE, "REFIT_REMOVE", java.util.List.of("line/" + line.id())));
+        });
+        if (remove != null && line.refit() != null) remove.setTooltip(Tooltips.createExact(line.refit().tooltip()));
         if (collapsed) {
             productionCollapsed(line, e, y, scale);
             return;
@@ -756,10 +760,11 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 g.pose().pushMatrix();g.pose().translate(productionLeft(),lineY);g.pose().scale(scale);
                 IndustryProductionRender.startEnd(g,"production/line/progress_fill","production/line/progress_bg",barX,barY,118,21,line.progress());
                 g.pose().popMatrix();
+                if(line.refit()!=null)IndustryProductionRender.text(g,font,line.refit().name(),productionLeft()+325*scale,lineY+83*scale,131*scale,23*scale,TEXT,false);
                 IndustryProductionRender.text(g,font,waiting?dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("PRODUCTION_NAVAL_DEPLOYMENT_NOT_DEPLOYABLE"):IndustryProductionIndicators.speed(line,equipment.naval()),productionLeft()+160*scale,lineY+barY*scale,115*scale,21*scale,!waiting&&line.daily()>0?TEXT:BAD,true);
             }
         };
-        button.active=pending==0;button.setTooltip(Tooltips.createExact(waiting?IndustryProductionTooltips.navalWaiting(view,line):IndustryProductionTooltips.equipment(view,line,equipment,IndustryProductionTooltips.shortage(line))));addRenderableWidget(button);
+        button.active=pending==0&&line.refit()==null;button.setTooltip(Tooltips.createExact(waiting?IndustryProductionTooltips.navalWaiting(view,line):IndustryProductionTooltips.equipment(view,line,equipment,IndustryProductionTooltips.shortage(line))));addRenderableWidget(button);
         return x+w;
     }
     static int productionFactoryState(int start,int step,int normal,int damaged,int reserved,int assigned,int preview) {

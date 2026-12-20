@@ -29,7 +29,7 @@ public final class CommanderConfirmation extends DialogScreen implements dev.hoi
     public CommanderConfirmation(DialogView view){super(view);}
     public CommanderConfirmation(DialogView view,BiConsumer<DialogView,String> send){super(view,send);}
     static boolean division(DialogView view){return view.image().isEmpty()&&view.tiles().isEmpty()&&List.of("CONFIRMDELETEUNIT","CONFIRMDELETEUNITS","CONFIRMDELETESHIP","CONFIRMCHANGE_UNIT_TEMPLATE").stream().anyMatch(key->view.title().equals(UiCommandLabels.text(key,"")));}
-    public static boolean matches(DialogView view){return view.kind()==DialogView.Kind.COMMANDER&&(division(view)||Set.of("commander/advisor-confirm","commander/advisor-promote","commander/medal-confirm").contains(view.image())||view.tiles().size()==1&&view.tiles().getFirst().section().equals("promote")&&view.choices().stream().anyMatch(c->c.id().equals("cancel")));}
+    public static boolean matches(DialogView view){return view.kind()==DialogView.Kind.COMMANDER&&(division(view)||Set.of("commander/advisor-confirm","commander/advisor-promote","commander/medal-confirm","navy/refit-confirm").contains(view.image())||view.tiles().size()==1&&view.tiles().getFirst().section().equals("promote")&&view.choices().stream().anyMatch(c->c.id().equals("cancel")));}
     public AbstractWidget choiceButton(String id){return buttons.get(id);}
     @Override public net.minecraft.network.chat.Component bodyText(){return TooltipKeywordIcons.decorateLines(Tooltips.sourceSpacing(parent instanceof AgencyScreen?Tooltips.officerText(view().body(),false):confirmationText(view().body())),false);}
     private net.minecraft.network.chat.Component confirmationText(String text){
@@ -45,8 +45,8 @@ public final class CommanderConfirmation extends DialogScreen implements dev.hoi
         buttons.clear();pane=Math.min(agency?250:240,width-16);lines=font.split(bodyText(),agency?pane-50:Math.min(215,pane-25));panelHeight=Math.min(height-16,agency?130:161);left=Math.clamp((width-pane)/2+offsetX,0,width-pane);top=Math.clamp((height-panelHeight)/2+offsetY,0,height-panelHeight);
         scroll=Math.clamp(scroll,0,Math.max(0,lines.size()*10-bodyHeight()));
         for(var choice:view().choices()){
-            boolean cancel=choice.id().equals("cancel");var button=new UiMenuButton(cancel?choice.label():"OK",left+(cancel?45:130),agency?top+panelHeight-28:top+Math.min(125,panelHeight-36),74,17,()->choose(choice.id())).background("commander/commands/button_148x34/frame_0").textShadow(true).sound(cancel?"ui.close":"ui.click");
-            button.caption("");button.active=!pending;button.setTooltip(Tooltips.createOfficer(choice.tooltip()));buttons.put(choice.id(),button);addRenderableWidget(button);
+            boolean cancel=choice.id().equals("cancel");String label=cancel||view().image().equals("navy/refit-confirm")?choice.label():"OK";var button=new UiMenuButton(label,left+(cancel?45:130),agency?top+panelHeight-28:top+Math.min(125,panelHeight-36),74,17,()->choose(choice.id())).background("commander/commands/button_148x34/frame_0").textShadow(true).sound(cancel?"ui.close":"ui.click");
+            button.caption("");button.setMessage(Tooltips.officerText(label,false));button.active=!pending;button.setTooltip(choice.tooltip().isBlank()?null:Tooltips.createOfficer(choice.tooltip()));buttons.put(choice.id(),button);addRenderableWidget(button);
         }
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta){
