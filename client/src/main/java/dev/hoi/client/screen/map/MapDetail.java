@@ -334,7 +334,7 @@ public final class MapDetail extends DialogScreen implements InputSidebarMovemen
     }
     String flagAt(double px,double py) {
         for(var hover:hovers)if(px>=hover.x()&&px<hover.x()+hover.w()&&py>=hover.y()&&py<hover.y()+hover.h()
-                &&hover.tile().icon().matches("country/[a-z]{3}/flag"))
+                &&hover.tile().icon().matches("country/[a-z0-9]{3}/flag"))
             return hover.tile().icon().substring(8,11).toUpperCase(Locale.ROOT);
         return "";
     }

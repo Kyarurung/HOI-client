@@ -18,7 +18,7 @@ public final class CountryDisplay {
     }
     public record Entry(String tag, String name, String flag) {
         public Entry {
-            if (tag == null || !tag.matches("[A-Z][A-Z0-9]{2}") || name == null || name.isBlank() || name.length() > 128
+            if (tag == null || !tag.matches("[A-Z][A-Z0-9]{2}") || name == null || name.length() > 128
                     || flag == null || !flag.matches("[A-Za-z0-9_]{1,128}")) throw new IllegalArgumentException("Invalid country display");
         }
     }

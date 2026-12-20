@@ -55,7 +55,7 @@ public record CountryView(String viewer, CountryHud hud, String target, String n
     }
     public CountryView {
         tag(viewer); tag(target); text(name, 128); Objects.requireNonNull(hud);
-        countries = bounded(countries, 64); diplomacy = bounded(diplomacy, 64); focuses = bounded(focuses, 64); reports = bounded(reports, 4);
+        countries = bounded(countries, 128); diplomacy = bounded(diplomacy, 64); focuses = bounded(focuses, 64); reports = bounded(reports, 4);
         relations = relations == null ? List.of() : bounded(relations, 24);
         art = art == null ? List.of() : bounded(art, 8);
         player = player == null ? "" : player; text(player, 64);
@@ -69,7 +69,7 @@ public record CountryView(String viewer, CountryHud hud, String target, String n
             detail = detail == null ? "" : detail;
             text(detail, 1000);
             if (!icon.matches("[a-z0-9_/]+")) throw new IllegalArgumentException("Invalid relation icon");
-            countries = bounded(countries, 64);
+            countries = bounded(countries, 128);
             if (countries.stream().map(Choice::tag).distinct().count() != countries.size()) throw new IllegalArgumentException("Duplicate relation country");
         }
     }

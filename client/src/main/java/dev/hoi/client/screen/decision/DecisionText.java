@@ -25,7 +25,7 @@ public final class DecisionText {
             Map.entry('3',0x518FDC),Map.entry('4',0x5ABEE7),Map.entry('5',0x3FB5C2),Map.entry('6',0x77CCBA),
             Map.entry('7',0x99D199),Map.entry('8',0xCCA333),Map.entry('9',0xFCA97D),Map.entry('t',0xFF4C4D));
     public record Run(String text,Integer color) {}
-    private static final Pattern TOKENS = Pattern.compile("£([A-Za-z0-9_]+(?:\\|[0-9]+)?)£?|\\[([A-Z]{3})\\.GetFlag\\]");
+    private static final Pattern TOKENS = Pattern.compile("£([A-Za-z0-9_]+(?:\\|[0-9]+)?)£?|\\[([A-Z][A-Z0-9]{2})\\.GetFlag\\]");
     private static final FontDescription FLAG_FONT = new FontDescription.Resource(Identifier.parse("hoi:decision_flags"));
     private Map<String,String> flags=Map.of();
     private Map<Integer,String> flagCountries=Map.of();
@@ -41,7 +41,7 @@ public final class DecisionText {
         if(root.has("version") && root.get("version").getAsInt()==1 && root.get("flags") instanceof JsonObject entries
                 && entries.size()<=1024)for(var entry:entries.entrySet()) {
             String glyph=entry.getValue().getAsString();
-            if(entry.getKey().matches("[A-Z]{3}") && glyph.length()==1 && glyph.charAt(0)>=0xe000 && glyph.charAt(0)<=0xf8ff)
+            if(entry.getKey().matches("[A-Z][A-Z0-9]{2}") && glyph.length()==1 && glyph.charAt(0)>=0xe000 && glyph.charAt(0)<=0xf8ff)
                 next.put(entry.getKey(),glyph);
         }
         flags=Map.copyOf(next);
