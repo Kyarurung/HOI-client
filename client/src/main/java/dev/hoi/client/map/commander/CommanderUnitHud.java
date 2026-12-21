@@ -25,7 +25,8 @@ import java.util.*;
 public final class CommanderUnitHud {
     private static int width(Counter counter){return counter.navy()?37:33;}
     private static int height(Counter counter){return counter.navy()?18:14;}
-    private static List<List<Counter>> groups=List.of();
+    private static int columnWidth(UiUnits units,List<Counter> rows){return rows.stream().mapToInt(row->units.size(width(row))).max().orElse(0);}
+    private static List<List<List<Counter>>> groups=List.of();
     private static String dimension="";
     private static int age;
     private static final Set<String> selected=new LinkedHashSet<>();
@@ -64,9 +65,9 @@ public final class CommanderUnitHud {
         snapshot.counters().stream().filter(c->previous.contains(c.key())&&selectable(c,snapshot.dimension())&&own(c)).forEach(c->selected.add(c.key()));
         previous.stream().filter(key->key.startsWith("unit/")).forEach(selected::add);
         dimension=snapshot.dimension();
-        var grouped=new LinkedHashMap<String,List<Counter>>();
-        for(var counter:snapshot.counters())grouped.computeIfAbsent(counter.country()+"|"+counter.x()+"|"+counter.y()+"|"+counter.z(),key->new ArrayList<>()).add(counter);
-        groups=grouped.values().stream().map(List::copyOf).toList();CommanderPanels.counterSelectionRefreshed();CommanderOrders.selectionChanged();
+        var grouped=new LinkedHashMap<String,LinkedHashMap<String,List<Counter>>>();
+        for(var counter:snapshot.counters())grouped.computeIfAbsent(counter.x()+"|"+counter.y()+"|"+counter.z(),key->new LinkedHashMap<>()).computeIfAbsent(counter.country(),key->new ArrayList<>()).add(counter);
+        groups=grouped.values().stream().map(countries->countries.values().stream().map(List::copyOf).toList()).toList();CommanderPanels.counterSelectionRefreshed();CommanderOrders.selectionChanged();
     }
     public static void reset(){groups=List.of();boxes=List.of();dimension="";age=0;selected.clear();}
     public static boolean selectAt(double x,double y) {
@@ -126,22 +127,27 @@ public final class CommanderUnitHud {
         var units=new UiUnits(g.guiWidth(),g.guiHeight());
         int top=HudMenuBar.height(g.guiWidth())+4;
         g.enableScissor(left,top,g.guiWidth(),g.guiHeight());
-        for(var rows:groups) {
-            var c=rows.getFirst();
+        for(var countries:groups) {
+            var c=countries.getFirst().getFirst();
             if(c.distanceSquared(client.player.getX(),client.player.getY(),client.player.getZ())>UnitHud.RANGE*UnitHud.RANGE)continue;
             var relative=new Vec3(c.x(),c.y()+3.1,c.z()).subtract(camera.position());
             if(relative.x*forward.x()+relative.y*forward.y()+relative.z*forward.z()<=0)continue;
             var projected=matrix.transformProject(relative.toVector3f());
             if(!projected.isFinite()||Math.abs(projected.x)>1||Math.abs(projected.y)>1)continue;
             int centerX=Math.round((projected.x+1)*g.guiWidth()/2);
-            int y=Math.round((1-projected.y)*g.guiHeight()/2)-rows.stream().mapToInt(row->units.size(height(row))).sum()/2;
-            for(var row:rows) {
-                int rowWidth=units.size(width(row)),rowHeight=units.size(height(row));
-                int x=centerX-rowWidth/2;
-                if(x>=left&&x+rowWidth<=g.guiWidth()&&y>=top&&y+rowHeight<=g.guiHeight()) {
-                    var box=new CommanderHudBox(row,x,y,rowWidth,rowHeight,units.scale());result.add(box);counter(g,box);
+            int column=centerX-countries.stream().mapToInt(rows->columnWidth(units,rows)).sum()/2;
+            for(var rows:countries) {
+                int columnWidth=columnWidth(units,rows);
+                int y=Math.round((1-projected.y)*g.guiHeight()/2)-rows.stream().mapToInt(row->units.size(height(row))).sum()/2;
+                for(var row:rows) {
+                    int rowWidth=units.size(width(row)),rowHeight=units.size(height(row));
+                    int x=column+columnWidth/2-rowWidth/2;
+                    if(x>=left&&x+rowWidth<=g.guiWidth()&&y>=top&&y+rowHeight<=g.guiHeight()) {
+                        var box=new CommanderHudBox(row,x,y,rowWidth,rowHeight,units.scale());result.add(box);counter(g,box);
+                    }
+                    y+=rowHeight;
                 }
-                y+=rowHeight;
+                column+=columnWidth;
             }
         }
         g.disableScissor();boxes=List.copyOf(result);
