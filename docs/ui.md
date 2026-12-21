@@ -925,6 +925,8 @@ PRC 선택창 집중 검증은 `./gradlew.bat test runGameTest remapJar -PhoiTes
 
 기지 연료 아이콘은 원본 위치와 이미지를 사용하며 툴팁은 현재 국가의 권위 연료 정보를 표시한다. 기지별 연료 탱크를 별도로 계산한 것으로 표시하지 않는다. `CommanderAirBasePanelsTest`의 실제 GUI2 입력 검사는 비행단별 시간대·정책·상세 요청과 같은 기지 및 다른 기지의 선택 보존을 포함한다. 육해공 하단 키 안내와 전용 단축키는 표시·연결하지 않으며 스킬·명령·군 카드·액션 버튼은 유지하며 전략 지도 차원의 일반 핫바는 아래 지도 HUD 규칙에 따라 숨긴다. 원본 기지 관계 아이콘의 프레임 의미, 비행단 공격 성향·에이스 조작은 확인·구현이 남아 있다.
 
+발사 기지(서버 기지 ID `hoi:tfr/state/…`)의 배회형 탄약 무인기 비행단은 기지 머리 줄 수용량 툴팁에 원본 `ROCKETBASE_ROCKETS_KNOWN`만 쓰고 비행장 설명 문단을 붙이지 않는다. 보충 정책 툴팁은 `ROCKET_REINFORCE_ANY`·`ROCKET_REINFORCE_ONLY_SAME`을 쓰고, 고른 비행단이 모두 무인기일 때 대기 단추는 `HOLD_ROCKET_WINGS`를 쓴다. 역할 아이콘은 팩의 `unit_hud/air_missile`이다. `CommanderAirBasePanelsTest`는 서버 `CommanderRocketSitesTest`가 만든 실제 발사 기지 입력 `kor-command-panel-air-rockets`로 GUI2 1920×1080·2560×1440에서 세 문구, 수용량 호버의 실제 툴팁·화면 경계·요청 없음을 검사하고 `hoi-air-rocket-site-<폭>x<높이>-gui2`·`hoi-air-rocket-site-tooltip-<폭>x<높이>-gui2`를 남긴다(`-PhoiTestSuite=missions`). 운영 접속과 AI의 무인기 운용은 이 검사로 확인하지 않는다.
+
 명령·임무·스킬 툴팁은 원본 문장 뒤에 구현 해설이나 일괄 지도 입력 안내를 덧붙이지 않는다. 상시 하단 목표 지정 안내도 표시하지 않는다. 서버가 거절한 이유와 일시적인 연결·선택 오류는 유지하며 권한 검증이나 기능 제한을 숨기지 않는다. 해군 직접 배치 코어와 기존 회귀 16개가 불변 의존성 스냅샷에서 통과했고, 서버 입력·상태 회귀 18개는 2026-10-09 14:03:34 UTC 전체 코어 체크포인트로 재검증했다. 클라이언트 명령 코드 3개와 관련 GUI 회귀 소스 3개는 컴파일을 통과했다. 실제 GUI2 렌더·조작과 최신 전체 합본 gate는 별도로 수행해야 한다.
 
 의용군 파견·귀환 수송 중인 사단은 `divisionPresent` 판정에 따라 지도 모델·카운터·지도 선택키·시야 기여에서 제외한다. 사단 자체와 군 편성·목록은 유지하며, 도착 후 ACTIVE 상태에서는 기존 소유국의 지도 선택과 시야를 복원한다. `UnitVolunteerPresenceTest`는 저장형 상태를 복원하여 이 경계와 타국 선택 거절을 검사한다. 수송 중인 상세행은 원본 `alert_volunteer_transfer_instant`의 “§H이송 중인 의용군§!”을 표시하고 대기·임무 미배정 접미문구를 붙이지 않는다. `CommanderVolunteerStatusTest`는 파견·귀환·도착 상태의 실제 HUD 응답과 프로토콜 왕복을 검사한다. 실제 지도 모델 렌더 실행은 별도 검증한다.

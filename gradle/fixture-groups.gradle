@@ -115,7 +115,8 @@ ext.hoiRendererFixtureGroups = [
             'dev.hoi.fabric.army.ArmyAbilityOffersTest', 'dev.hoi.fabric.naval.NavalHudTest', 'dev.hoi.fabric.naval.NavalRefitOffersTest',
             'dev.hoi.fabric.naval.NavalAirTheatersTest', 'dev.hoi.fabric.commander.CommanderMissionWaitingFixturesTest', 'dev.hoi.fabric.naval.NavalRightClickTest',
             'dev.hoi.fabric.commander.CommanderShipSnapshotsTest', 'dev.hoi.fabric.commander.CommanderUnitOfficerOffersTest',
-            'dev.hoi.fabric.commander.CommanderCombatLogTest', 'dev.hoi.fabric.commander.CommanderLandBattleTest', 'dev.hoi.fabric.commander.CommanderNavalBattleTest', 'dev.hoi.map.unit.UnitAirDetailsTest'
+            'dev.hoi.fabric.commander.CommanderCombatLogTest', 'dev.hoi.fabric.commander.CommanderLandBattleTest', 'dev.hoi.fabric.commander.CommanderNavalBattleTest', 'dev.hoi.map.unit.UnitAirDetailsTest',
+            'dev.hoi.fabric.commander.CommanderRocketSitesTest'
         ],
         fixtures: [
             'kor-ship', 'kor-ship-submarine', 'kor-ship-force', 'kor-ship-captain-promote', 'kor-combat-log', 'kor-land-battle', 'third-land-battle', 'third-land-marker', 'kor-naval-battle', 'third-naval-battle', 'kor-naval-battle-day', 'kor-naval-escort', 'kor-naval-pride', 'kor-air-mission', 'kor-naval-result', 'kor-strike-result', 'kor-air-region', 'kor-air-region-details',
@@ -129,7 +130,7 @@ ext.hoiRendererFixtureGroups = [
             'kor-command-panel-army-trait-skills', 'kor-command-panel-army-probing-active',
             'kor-appointment-army-mixed', 'kor-appointment-army-group-mixed',
             'kor-command-panel-air-attached', 'kor-command-panel-air-detached', 'kor-command-panel-army-air-attached',
-            'kor-command-panel-air-groups', 'kor-command-panel-air-diagnostics', 'kor-command-panel-army-immobile',
+            'kor-command-panel-air-groups', 'kor-command-panel-air-diagnostics', 'kor-command-panel-army-immobile', 'kor-command-panel-air-rockets',
             'kor-command-panel-navy-convoy-excluded', 'naval-areas-source-kor-dialog', 'naval-reinforcement-source-kor-dialog',
             'kor-command-panel-air-following-following', 'kor-command-panel-air-following-blocked',
             'kor-command-panel-air-following-multiple_bases', 'kor-selected-skill-rejections',
