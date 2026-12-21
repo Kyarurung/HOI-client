@@ -2,9 +2,13 @@ package dev.hoi.protocol.menu;
 
 import dev.hoi.protocol.ProtocolCampaignStyle;
 import dev.hoi.protocol.country.CountryHud;
+import dev.hoi.protocol.country.CountryView;
 import java.util.List;
 
-public record MenuView(String country, String countryName, String date, String speed, List<Page> pages, CountryHud hud, List<Manufacturer> manufacturers, Balance balance) {
+public record MenuView(String country, String countryName, String date, String speed, List<Page> pages, CountryHud hud, List<Manufacturer> manufacturers, Balance balance, List<CountryView.Art> art) {
+    public MenuView(String country, String countryName, String date, String speed, List<Page> pages, CountryHud hud, List<Manufacturer> manufacturers, Balance balance) {
+        this(country, countryName, date, speed, pages, hud, manufacturers, balance, List.of());
+    }
     public MenuView(String country, String countryName, String date, String speed, List<Page> pages, CountryHud hud) {
         this(country, countryName, date, speed, pages, hud, List.of());
     }
@@ -32,6 +36,7 @@ public record MenuView(String country, String countryName, String date, String s
         manufacturers = manufacturers == null ? List.of() : List.copyOf(manufacturers);
         if (manufacturers.size() > 64 || manufacturers.stream().map(Manufacturer::id).distinct().count() != manufacturers.size())
             throw new IllegalArgumentException("Invalid manufacturer list");
+        art = art == null ? List.of() : CountryView.bounded(art, 8);
         bounded(country, 64); bounded(countryName, 128); bounded(date, 64); bounded(speed, 16); ProtocolCampaignStyle.requireSpeed(speed);
         pages = List.copyOf(pages);
         if (country.isBlank() || pages.size() != MenuTab.ORDER.size()) throw new IllegalArgumentException("Invalid menu pages");

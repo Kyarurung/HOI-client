@@ -611,7 +611,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             return;
         }
         if (System.getProperty("hoi.testSuite", "all").equals("politics")) {
-            try (var world = context.worldBuilder().create()) { DiplomacyCountryScreenChecks.authoritativePoliticsTooltips(context); dev.hoi.client.screen.ScreenAlertGlowTest.run(context, fixtureMenu()); dev.hoi.client.screen.ScreenOfficerSpiritTest.run(context, fixtureMenu()); }
+            try (var world = context.worldBuilder().create()) { DiplomacyCountryScreenChecks.authoritativePoliticsTooltips(context); dev.hoi.client.screen.diplomacy.DiplomacyArtTest.politics(context); dev.hoi.client.screen.ScreenAlertGlowTest.run(context, fixtureMenu()); dev.hoi.client.screen.ScreenOfficerSpiritTest.run(context, fixtureMenu()); }
             return;
         }
         if (System.getProperty("hoi.testSuite", "all").equals("power-balance")) {
@@ -842,6 +842,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             context.runOnClient(c -> check(c.gui.screen().children().stream().noneMatch(child -> child instanceof Button b && b.getMessage().getString().equals("권력의 균형")), "Revoked power balance closes its controls"));
             DiplomacyCountryScreenChecks.adviserFrames(context);
             DiplomacyCountryScreenChecks.authoritativePoliticsTooltips(context);
+            dev.hoi.client.screen.diplomacy.DiplomacyArtTest.politics(context);
             DiplomacyCountryScreenChecks.politicsHover(context, menu);
             click(context, "정부 선택 0 · 미지정"); context.waitTicks(2); context.takeScreenshot("hoi-politics-slot-detail");
             context.runOnClient(client -> client.gui.screen().keyPressed(ESCAPE));

@@ -21,6 +21,12 @@ ext.hoiRendererFixtureGroups = [
                    'intelligence-ready', 'intelligence-poor', 'defense-ready', 'defense-poor'],
         suites: ['all', 'politics-choice', 'politics-choice-missing']
     ],
+    politicsArt: [
+        environment: 'HOI_POLITICS_ART_PREVIEW', property: 'hoiPoliticsArtPreview',
+        producers: ['dev.hoi.fabric.diplomacy.DiplomacyCountryArtTest'],
+        fixtures: ['prk-menu', 'kor-cabinet-menu'],
+        suites: ['all', 'politics']
+    ],
     decisions: [
         environment: 'HOI_DECISION_PREVIEW', property: 'hoiDecisionPreview',
         producers: ['dev.hoi.fabric.decision.DecisionPresentationTest'],

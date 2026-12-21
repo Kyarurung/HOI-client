@@ -43,7 +43,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
     private int[] captivityCounts;
     public void captivityCounts(int missing,int held){captivityCounts=new int[]{missing,held};}
     private void openCaptivity(boolean ours){var screen=new CommanderCaptivity(this,ours);DialogCoordinator.setContent(screen);screen.open();}
-    @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice){if(politicsWindows()&&balanceWindow.windowClicked(event))return true;if(balanceOpen&&selected==MenuTab.POLITICS&&view.balance()!=null&&balanceWindow.contains(balanceFrame(),event.x(),event.y())){if(super.mouseClicked(event,twice))return true;if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)balanceWindow.click(event.x(),event.y());return true;}if(manufacturerGroup!=null&&detail==null&&event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&manufacturerScrollbar().contains(event.x(),event.y())){if(manufacturerScrollbar().arrow(event.y())){manufacturerScroll=manufacturerScrollbar().step(event.y(),manufacturerScroll,IndustryOrganizationList.ENTRY_HEIGHT);rebuildWidgets();}else{manufacturerDragging=true;dragManufacturer(event.y());}return true;}if(!selectionPreview&&selected==MenuTab.OFFICER_CORPS&&capturedButton!=null&&capturedButton.active&&capturedButton.isMouseOver(event.x(),event.y())&&event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT){AudioUiSounds.play("ui.click");openCaptivity(false);return true;}if(!selectionPreview&&detail==null&&(selected==MenuTab.POLITICS||selected==MenuTab.OFFICER_CORPS)&&listScrollbar().contains(event.x(),event.y())){if(event.button()!=com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)return true;var bar=listScrollbar();if(bar.arrow(event.y()))scroll=bar.step(event.y(),scroll,40);else{listDragging=true;scroll=bar.offset(event.y());}rebuildWidgets();return true;}return super.mouseClicked(event,twice);}
+    @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice){if(politicsWindows()&&balanceWindow.windowClicked(event))return true;if(overArt(event.x(),event.y()))return true;if(balanceOpen&&selected==MenuTab.POLITICS&&view.balance()!=null&&balanceWindow.contains(balanceFrame(),event.x(),event.y())){if(super.mouseClicked(event,twice))return true;if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)balanceWindow.click(event.x(),event.y());return true;}if(manufacturerGroup!=null&&detail==null&&event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&manufacturerScrollbar().contains(event.x(),event.y())){if(manufacturerScrollbar().arrow(event.y())){manufacturerScroll=manufacturerScrollbar().step(event.y(),manufacturerScroll,IndustryOrganizationList.ENTRY_HEIGHT);rebuildWidgets();}else{manufacturerDragging=true;dragManufacturer(event.y());}return true;}if(!selectionPreview&&selected==MenuTab.OFFICER_CORPS&&capturedButton!=null&&capturedButton.active&&capturedButton.isMouseOver(event.x(),event.y())&&event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT){AudioUiSounds.play("ui.click");openCaptivity(false);return true;}if(!selectionPreview&&detail==null&&(selected==MenuTab.POLITICS||selected==MenuTab.OFFICER_CORPS)&&listScrollbar().contains(event.x(),event.y())){if(event.button()!=com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)return true;var bar=listScrollbar();if(bar.arrow(event.y()))scroll=bar.step(event.y(),scroll,40);else{listDragging=true;scroll=bar.offset(event.y());}rebuildWidgets();return true;}return super.mouseClicked(event,twice);}
     private MenuView view;
     private boolean selectionPreview;
     private final Runnable researchOpen;
@@ -64,6 +64,9 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
     private boolean balanceOpen;
     private final dev.hoi.client.screen.decision.DecisionBalanceWindow balanceWindow = new dev.hoi.client.screen.decision.DecisionBalanceWindow();
     public dev.hoi.client.screen.decision.DecisionBalanceWindow balanceWindow() { return balanceWindow; }
+    private final dev.hoi.client.screen.diplomacy.DiplomacyArt art = new dev.hoi.client.screen.diplomacy.DiplomacyArt();
+    public float[] artBounds(dev.hoi.protocol.country.CountryView.Art shown) { return dev.hoi.client.screen.diplomacy.DiplomacyArt.politics(shown, politicsLayout()); }
+    private boolean overArt(double x, double y) { return politicsWindows() && dev.hoi.client.screen.diplomacy.DiplomacyArt.at(view.art(), this::artBounds, x, y) != null; }
     public boolean decisionResponse(dev.hoi.protocol.decision.DecisionPayloads.Response packet) { return balanceWindow.update(packet); }
     private boolean politicsWindows() { return !selectionPreview && selected == MenuTab.POLITICS; }
     private String balanceCategory() { return view.balance() == null ? "" : view.balance().category(); }
@@ -669,7 +672,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         balanceWindow.tick();
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-        boolean covered = politicsWindows() && balanceWindow.covers(mouseX, mouseY);
+        boolean covered = covers(mouseX, mouseY);
         int mx = covered ? -1 : mouseX, my = covered ? -1 : mouseY;
         if (selectionPreview) {
             g.pose().pushMatrix();
@@ -861,6 +864,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
     }
     @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
         if (politicsWindows() && balanceWindow.windowScrolled(x, y, vertical)) return true;
+        if (overArt(x, y)) return art.scroll(view.art(), this::artBounds, x, y, vertical);
         if (balanceOpen && selected == MenuTab.POLITICS && view.balance() != null && balanceWindow.scroll(balanceFrame(), x, y, vertical)) return true;
         final double hoverX = x, hoverY = y;
         if (selected == MenuTab.OFFICER_CORPS && officerTooltips.keySet().stream().anyMatch(widget -> widget.isMouseOver(hoverX, hoverY))
@@ -912,8 +916,13 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         return super.keyReleased(event);
     }
     @Override public void removed() { InputSidebarMovement.release(minecraft); if (!DialogCoordinator.suspending()) { HoiClient.cancelOpen(); balanceWindow.close(); } }
-    @Override public boolean covers(double x, double y) { return politicsWindows() && balanceWindow.covers(x, y); }
-    @Override public void drawOver(GuiGraphicsExtractor g, int mx, int my) { if (politicsWindows()) balanceWindow.drawWindows(g, font, politicsLayout(), width, height, mx, my); }
+    @Override public boolean covers(double x, double y) { return politicsWindows() && balanceWindow.covers(x, y) || overArt(x, y); }
+    @Override public void drawOver(GuiGraphicsExtractor g, int mx, int my) {
+        if (!politicsWindows()) { art.leave(); return; }
+        art.draw(g, view.art(), this::artBounds);
+        balanceWindow.drawWindows(g, font, politicsLayout(), width, height, mx, my);
+        if (balanceWindow.covers(mx, my)) art.leave(); else art.tooltip(g, font, view.art(), this::artBounds, mx, my);
+    }
     @Override public boolean isPauseScreen() { return false; }
     @Override public boolean isInGameUi() { return true; }
     private String texture(String icon) {
