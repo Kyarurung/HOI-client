@@ -22,4 +22,13 @@ class CommanderNavalInvasionTest {
         assertThrows(IllegalArgumentException.class,()->new CommanderNavalInvasion.View(UUID.randomUUID().toString(),0,"KOR","x",java.util.stream.IntStream.range(0,129).mapToObj(i->plan("plan/"+i)).toList()));
         assertThrows(IllegalArgumentException.class,()->new CommanderNavalInvasion.Snapshot("한".repeat(90000)));
     }
+    @Test void extraLandingPointsRoundTripAndOldPlansWithoutThemStayValid(){
+        var base=plan("plan");var landings=List.of(new CommanderNavalInvasion.Point(5,6),new CommanderNavalInvasion.Point(7,8));
+        var multi=new CommanderNavalInvasion.Plan(base.id(),base.army(),base.configuration(),base.phase(),base.departure(),base.target(),base.actions(),base.ready(),base.detail(),landings);
+        var view=new CommanderNavalInvasion.View(UUID.randomUUID().toString(),3,"KOR","hoi:atlas_army_kor",List.of(multi));assertEquals(view,CommanderNavalInvasion.Snapshot.of(view).view());assertEquals(landings,CommanderNavalInvasion.Snapshot.of(view).view().plans().getFirst().landings());
+        var json=new Gson().toJsonTree(new CommanderNavalInvasion.View(UUID.randomUUID().toString(),0,"KOR","hoi:atlas_army_kor",List.of(base))).getAsJsonObject();json.getAsJsonArray("plans").get(0).getAsJsonObject().remove("landings");
+        assertEquals(List.of(),new CommanderNavalInvasion.Snapshot(json.toString()).view().plans().getFirst().landings());
+        var many=java.util.stream.IntStream.range(0,64).mapToObj(i->new CommanderNavalInvasion.Point(i,i)).toList();
+        assertThrows(IllegalArgumentException.class,()->new CommanderNavalInvasion.Plan(base.id(),base.army(),base.configuration(),base.phase(),base.departure(),base.target(),base.actions(),base.ready(),base.detail(),many));
+    }
 }

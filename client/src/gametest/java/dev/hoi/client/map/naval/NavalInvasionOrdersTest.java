@@ -17,9 +17,9 @@ import net.minecraft.client.input.MouseButtonInfo;
 public final class NavalInvasionOrdersTest {
     private static String army;
     private NavalInvasionOrdersTest() {}
-    private static CommanderNavalInvasion.Plan plan(String id,String phase,boolean ready,double x){
+    private static CommanderNavalInvasion.Plan plan(String id,String phase,boolean ready,double x,CommanderNavalInvasion.Point... landings){
         var actions=switch(phase){case "DRAFT"->List.of(CommanderNavalInvasion.Action.RESERVE);case "RESERVED"->List.of(CommanderNavalInvasion.Action.LAUNCH,CommanderNavalInvasion.Action.UNRESERVE);default->List.of(CommanderNavalInvasion.Action.ABORT);};
-        return new CommanderNavalInvasion.Plan(id,army,"a".repeat(64),phase,new CommanderNavalInvasion.Point(x,8),new CommanderNavalInvasion.Point(x+3,18),actions,ready,dev.hoi.client.ui.UiCommandLabels.text("UNITS_VIEW_BTN_EXECUTE_POINT_OUT",""));
+        return new CommanderNavalInvasion.Plan(id,army,"a".repeat(64),phase,new CommanderNavalInvasion.Point(x,8),new CommanderNavalInvasion.Point(x+3,18),actions,ready,dev.hoi.client.ui.UiCommandLabels.text("UNITS_VIEW_BTN_EXECUTE_POINT_OUT",""),List.of(landings));
     }
     public static void run(ClientGameTestContext game,MenuView menu,java.util.function.Consumer<String> serverCommand){
         CommanderHudPayloads.View source;
@@ -41,10 +41,12 @@ public final class NavalInvasionOrdersTest {
                     String dimension=client.level.dimension().identifier().toString();
                     CommanderHud.accept(new CommanderHudPayloads.View("KOR",dimension,CommanderHudPayloads.Mode.ARMY,source.cards(),source.wings()));
                     CommanderOrders.accept(new CommanderOrderPayloads.Context(token,10,"KOR",dimension,""));
-                    NavalInvasionOrders.accept(new CommanderNavalInvasion.View(token,10,"KOR",dimension,List.of(plan("plan_first","DRAFT",false,-4),plan("plan_second","DRAFT",false,4))));
+                    NavalInvasionOrders.accept(new CommanderNavalInvasion.View(token,10,"KOR",dimension,List.of(plan("plan_first","DRAFT",false,-4,new CommanderNavalInvasion.Point(-7,18)),plan("plan_second","DRAFT",false,4))));
                 });
                 game.setScreen(MapCursor::new);game.waitTicks(5);
-                if(!before)game.runOnClient(client->{if(NavalInvasionOverlay.texture()==null||NavalInvasionOverlay.hits().isEmpty())throw new AssertionError("Original invasion arrow must render before input");});
+                if(!before)game.runOnClient(client->{if(NavalInvasionOverlay.texture()==null||NavalInvasionOverlay.hits().isEmpty())throw new AssertionError("Original invasion arrow must render before input");
+                    var ends=NavalInvasionOverlay.extract().stream().filter(m->m.plan().id().equals("plan_first")).map(m->{var v=m.tile().vertices();double main=Double.MAX_VALUE,extra=Double.MAX_VALUE;for(int i=0;i<v.length;i+=8){main=Math.min(main,Math.hypot(v[i]+1,v[i+2]-18));extra=Math.min(extra,Math.hypot(v[i]+7,v[i+2]-18));}return main<1.5?"main":extra<1.5?"extra":"none";}).sorted().toList();
+                    if(!ends.equals(List.of("extra","main")))throw new AssertionError("Every landing point of a plan gets its own arrow from the departure port: "+ends);});
                 game.takeScreenshot("hoi-invasion-map-synthetic-"+size[0]+"-gui2");
                 if(before){game.setScreen(()->null);continue;}
                 game.getInput().holdKey(InputConstants.KEY_LSHIFT);game.waitTicks(2);

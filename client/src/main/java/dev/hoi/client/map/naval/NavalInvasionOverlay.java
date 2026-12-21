@@ -62,29 +62,32 @@ public final class NavalInvasionOverlay {
         if(client.level==null||client.gui.hud.isHidden()||AgencyHud.active())return List.of();
         for(var plan:NavalInvasionOrders.plans()){
             if(Set.of("COMPLETED","CANCELLED").contains(plan.phase()))continue;
-            var area=new AABB(Math.min(plan.departure().x(),plan.target().x()),-64,Math.min(plan.departure().z(),plan.target().z()),Math.max(plan.departure().x(),plan.target().x()),512,Math.max(plan.departure().z(),plan.target().z()));
-            if(area.distanceToSqr(client.gameRenderer.mainCamera().position())>dev.hoi.protocol.map.MapAtlasVisibility.BOUNDARY_RANGE*dev.hoi.protocol.map.MapAtlasVisibility.BOUNDARY_RANGE)continue;
-            double dx=plan.target().x()-plan.departure().x(),dz=plan.target().z()-plan.departure().z(),length=Math.hypot(dx,dz);
-            if(length<.0001)continue;
-            double scale=Math.clamp(length*4/50,.2,1),width=8.5/4*scale,head=Math.min(length,9./4*scale),body=length-head;
-            var vertices=new FloatArrayList();
-            strip(vertices,plan,0,body/length,.001,.499,.295,.705,width,length);
-            strip(vertices,plan,body/length,1,.501,.998,.001,.998,width,length);
-            if(vertices.isEmpty())continue;
-            var v=vertices.toFloatArray();var bounds=new AABB(v[0],v[1],v[2],v[0],v[1],v[2]);
-            for(int i=8;i<v.length;i+=8)bounds=bounds.minmax(new AABB(v[i],v[i+1],v[i+2],v[i],v[i+1],v[i+2]));
-            result.add(new Mesh(new SceneMesh.SceneTile(Material.DEPLOYMENT,bounds.inflate(.01),v,List.of()),plan));
+            var targets=new ArrayList<>(List.of(plan.target()));targets.addAll(plan.landings());var from=plan.departure();
+            for(var to:targets){
+                var area=new AABB(Math.min(from.x(),to.x()),-64,Math.min(from.z(),to.z()),Math.max(from.x(),to.x()),512,Math.max(from.z(),to.z()));
+                if(area.distanceToSqr(client.gameRenderer.mainCamera().position())>dev.hoi.protocol.map.MapAtlasVisibility.BOUNDARY_RANGE*dev.hoi.protocol.map.MapAtlasVisibility.BOUNDARY_RANGE)continue;
+                double dx=to.x()-from.x(),dz=to.z()-from.z(),length=Math.hypot(dx,dz);
+                if(length<.0001)continue;
+                double scale=Math.clamp(length*4/50,.2,1),width=8.5/4*scale,head=Math.min(length,9./4*scale),body=length-head;
+                var vertices=new FloatArrayList();
+                strip(vertices,from,to,0,body/length,.001,.499,.295,.705,width,length);
+                strip(vertices,from,to,body/length,1,.501,.998,.001,.998,width,length);
+                if(vertices.isEmpty())continue;
+                var v=vertices.toFloatArray();var bounds=new AABB(v[0],v[1],v[2],v[0],v[1],v[2]);
+                for(int i=8;i<v.length;i+=8)bounds=bounds.minmax(new AABB(v[i],v[i+1],v[i+2],v[i],v[i+1],v[i+2]));
+                result.add(new Mesh(new SceneMesh.SceneTile(Material.DEPLOYMENT,bounds.inflate(.01),v,List.of()),plan));
+            }
         }
         return List.copyOf(result);
     }
-    private static void strip(FloatArrayList vertices,CommanderNavalInvasion.Plan plan,double start,double end,double u0,double u1,double v0,double v1,double width,double length){
+    private static void strip(FloatArrayList vertices,CommanderNavalInvasion.Point from,CommanderNavalInvasion.Point to,double start,double end,double u0,double u1,double v0,double v1,double width,double length){
         int segments=Math.clamp((int)Math.ceil((end-start)*length),1,128);var level=Minecraft.getInstance().level;
         for(int i=0;i<segments;i++){
             double a=start+(end-start)*i/segments,b=start+(end-start)*(i+1)/segments;
             var corners=new double[4][3];boolean loaded=true;
             for(int corner=0;corner<4;corner++){
-                double t=corner>=2?b:a,side=(corner==1||corner==2?1:-1)*width/2,dx=plan.target().x()-plan.departure().x(),dz=plan.target().z()-plan.departure().z();
-                double x=plan.departure().x()+dx*t-dz/length*side,z=plan.departure().z()+dz*t+dx/length*side;
+                double t=corner>=2?b:a,side=(corner==1||corner==2?1:-1)*width/2,dx=to.x()-from.x(),dz=to.z()-from.z();
+                double x=from.x()+dx*t-dz/length*side,z=from.z()+dz*t+dx/length*side;
                 int bx=(int)Math.floor(x),bz=(int)Math.floor(z);if(!level.hasChunk(bx>>4,bz>>4)){loaded=false;break;}
                 corners[corner]=new double[]{x,level.getHeight(Heightmap.Types.WORLD_SURFACE,bx,bz)+.04,z};
             }

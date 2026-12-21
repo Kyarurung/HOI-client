@@ -23,8 +23,8 @@ public final class NavalSeaHover {
     public static void reset(){ray=null;origin=null;scope="";text="";selection=List.of();awaiting=-1;delay=0;}
     public static void update(View view,int x,int y,int width,int height,boolean available){
         var selected=CommanderPanels.commandSelection();boolean air=!selected.isEmpty()&&selected.stream().allMatch(id->id.startsWith("air/"));
-        boolean paradrop=view!=null&&view.branch()==Mode.ARMY&&dev.hoi.client.map.commander.CommanderOrders.pending().startsWith("LAND/PARADROP");
-        boolean land=view!=null&&view.branch()==Mode.ARMY&&land(selected)&&dev.hoi.client.map.commander.CommanderOrders.pending().isEmpty();
+        String order=dev.hoi.client.map.commander.CommanderOrders.pending();boolean paradrop=view!=null&&view.branch()==Mode.ARMY&&(order.startsWith("LAND/PARADROP")||order.startsWith("LAND/INVASION"));
+        boolean land=view!=null&&view.branch()==Mode.ARMY&&land(selected)&&order.isEmpty();
         var client=Minecraft.getInstance();if(!available||view==null||!(view.branch()==Mode.NAVY_HQ||paradrop||land||air&&(view.branch()==Mode.AIR||view.branch()==Mode.ARMY))||client.level==null||!client.options.getCameraType().isFirstPerson()||!view.country().equals(ClientCampaignHud.country())||!view.dimension().equals(client.level.dimension().identifier().toString())){reset();return;}
         var matrix=client.gameRenderer.mainCamera().getViewRotationProjectionMatrix(new org.joml.Matrix4f()).invert();var vector=matrix.transformProject(new org.joml.Vector3f((float)(x/(double)width*2-1),(float)(1-y/(double)height*2),1)).normalize();
         try{point(new Ray(vector.x,vector.y,vector.z),client.gameRenderer.mainCamera().position(),view.country()+"/"+view.dimension()+"/"+view.branch());}catch(IllegalArgumentException sky){reset();}
