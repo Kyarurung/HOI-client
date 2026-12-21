@@ -342,6 +342,16 @@ public final class DiplomacyActionsTest {
                 var icon=context.computeOnClient(c->{var row=button((DiplomacyCountryScreen)c.gui.screen(),access.name());float s=(row.getWidth()-1)/228f;return new int[]{Math.round(row.getX()+214*s),Math.round(row.getY()+14.5f*s)};});
                 context.getInput().setCursorPos(icon[0]*2,icon[1]*2);context.waitTicks(15);context.takeScreenshot("hoi-diplomacy-source-PRK-access-acceptance-"+size[0]+"x"+size[1]+"-gui2");
             }
+            var north=new CountryPayloads.Response(UUID.randomUUID().toString(),java.nio.file.Files.readString(java.nio.file.Path.of(directory,"prk-diplomacy-KOR.json"))).view();
+            var request=north.actions().entries().stream().filter(action->action.id().equals("access")).findFirst().orElseThrow();
+            if(!north.viewer().equals("PRK")||!north.target().equals("KOR")||!request.declined()||request.human()||!request.prediction().contains("중립을 유지할 전략적 이유가 있습니다:§c-110§r"))throw new AssertionError("Actual PRK to KOR access must carry the source strategic line");
+            for(int[] size:List.of(new int[]{2560,1440},new int[]{1920,1080},new int[]{1280,720})) {
+                context.getInput().resizeWindow(size[0],size[1]);context.runOnClient(c->{c.options.guiScale().set(2);dev.hoi.client.ClientCampaignHud.accept(HudPayloads.State.of(north.viewer(),north.hud()));});
+                context.setScreen(()->new DiplomacyCountryScreen(north,a->{}));context.getInput().setCursorPos(size[0]-5,80);context.waitTicks(3);
+                context.takeScreenshot("hoi-diplomacy-source-KOR-"+size[0]+"x"+size[1]+"-gui2");
+                var icon=context.computeOnClient(c->{var row=button((DiplomacyCountryScreen)c.gui.screen(),request.name());float s=(row.getWidth()-1)/228f;return new int[]{Math.round(row.getX()+214*s),Math.round(row.getY()+14.5f*s)};});
+                context.getInput().setCursorPos(icon[0]*2,icon[1]*2);context.waitTicks(15);context.takeScreenshot("hoi-diplomacy-source-KOR-access-acceptance-"+size[0]+"x"+size[1]+"-gui2");
+            }
             for(int[] size:List.of(new int[]{2560,1440},new int[]{1280,720})) {
                 context.getInput().resizeWindow(size[0],size[1]);context.runOnClient(c->{c.options.guiScale().set(2);dev.hoi.client.ClientCampaignHud.accept(HudPayloads.State.of(view.viewer(),view.hud()));if(dev.hoi.client.ui.UiAssets.imageHeight(spirit.icon(),30)<=0)throw new AssertionError("Actual self-reliance spirit must resolve to its original image");});
                 context.setScreen(()->new DiplomacyCountryScreen(view,a->{}));context.getInput().setCursorPos(size[0]-5,80);context.waitTicks(3);context.takeScreenshot("hoi-diplomacy-source-PRK-"+size[0]+"x"+size[1]+"-gui2");
