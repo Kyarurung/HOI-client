@@ -205,9 +205,29 @@ public final class Tooltips {
         return result;
     }
     private static String officerCodes(String text) {
-        return text.replace("§g", "§#8893A5").replace("§G", "§a").replace("§R", "§4")
+        return nestedResets(text).replace("§g", "§#8893A5").replace("§G", "§a").replace("§R", "§4")
                 .replace("§Y", "§e").replace("§H", "§e").replace("§W", "§f")
                 .replace("§B", "§9").replace("§C", "§b").replace("§O", "§6").replace("§L", "").replace("§!", "§r");
+    }
+    public static String nestedResets(String text) {
+        if(!text.contains("§!"))return text;
+        var starts=new ArrayList<Integer>();
+        for(int i=0;i<text.length();){int length=sourceCode(text,i);if(length>0){starts.add(i);i+=length;}else i++;}
+        var balanced=new java.util.BitSet();int resets=0;
+        for(int k=starts.size()-1;k>=0;k--){if(text.charAt(starts.get(k)+1)=='!')resets++;else if(resets>0){balanced.set(k);resets--;}}
+        var result=new StringBuilder(text.length());var parents=new ArrayList<String>();String color=null;boolean scoped=false;int copied=0;
+        for(int k=0;k<starts.size();k++){
+            int at=starts.get(k),end=at+sourceCode(text,at);result.append(text,copied,at);copied=end;
+            if(text.charAt(at+1)=='!'){color=parents.isEmpty()?null:parents.removeLast();scoped=!parents.isEmpty();result.append(color==null?"§!":color);}
+            else{if(balanced.get(k))parents.add(scoped?color:null);else parents.clear();scoped=balanced.get(k);color=text.substring(at,end);result.append(color);}
+        }
+        return result.append(text,copied,text.length()).toString();
+    }
+    private static int sourceCode(String text,int index) {
+        if(text.charAt(index)!='§'||index+1>=text.length())return 0;
+        char code=text.charAt(index+1);
+        if("!gGRYHWBCO".indexOf(code)>=0)return 2;
+        return code=='#'&&index+8<=text.length()&&text.substring(index+2,index+8).matches("[0-9a-fA-F]{6}")?8:0;
     }
     public static Component productionText(Component text) {
         return TooltipKeywordIcons.decorateLines(sentences(text));

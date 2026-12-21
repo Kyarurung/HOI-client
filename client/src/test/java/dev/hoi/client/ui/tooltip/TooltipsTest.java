@@ -67,6 +67,16 @@ class TooltipsTest {
         assertEquals("§#3659D9더불어민주당§r.\n§e끝§r", Tooltips.sentences("§#3659D9더불어민주당§r. §e끝§r"));
         for (String text : java.util.List.of("§Y이름§! 다음", "§R주의§! 표시", "문장 끝. §!", "문장 끝.§! ", "§e집권 정당: §#3659D9더불어민주당§r")) assertEquals(text, Tooltips.sentences(text), text);
     }
+    @Test void anInnerColourEndReturnsToTheOuterColourLikeTheSource() {
+        assertEquals("\n§R다음 지역에서 £GFX_naval_dominance_texticon£§Y해상 지배§R 부족:§!\n", Tooltips.nestedResets("\n§R다음 지역에서 £GFX_naval_dominance_texticon£§Y해상 지배§! 부족:§!\n"));
+        assertEquals("§G가 §#3659D9나§G 다§!", Tooltips.nestedResets("§G가 §#3659D9나§! 다§!"));
+        for (String text : java.util.List.of("§Ra §Yb§! c", "§Y안정도§!가 오릅니다.§! §G다음§! 문장", "§H세계 긴장도\n§! 현재 값: §e12.0%§!", "§L가 §Y나§! 다§!", "색 없음")) assertEquals(text, Tooltips.nestedResets(text), text);
+        var colours = new java.util.LinkedHashMap<String, net.minecraft.network.chat.TextColor>();
+        Tooltips.officerText("§R다음 §Y해상 지배§! 부족:§! 끝").visit((style, part) -> { colours.put(part.strip(), style.getColor()); return java.util.Optional.empty(); }, Style.EMPTY);
+        assertEquals(colours.get("다음"), colours.get("부족:"));
+        assertNotEquals(colours.get("다음"), colours.get("해상 지배"));
+        assertNotEquals(colours.get("다음"), colours.get("끝"));
+    }
     @Test void numbersInitialsAndEllipsesDoNotEndASentence() {
         for (String text : java.util.List.of("1. 마음을 진정시키는 의식", "2020. 1. 14. 발표", "Ⅰ. 계획의 성격과 기본목표", "Mk. II 전차", "No. 5 공장", "리암 J. 콜린스", "워싱턴 D.C. 정부", "어쨌든... 우리는 모두 미국인이다", "잠깐… 다시", "안정도: +0.30%", "'프랑스의 NATO 탈퇴!' 사건 발생", "(최대 5회.) 그리고", "문장 끝.", "문장 끝. ", "첫 줄.\n둘째 줄.", "첫 줄. \n둘째 줄.", ". 앞이 빈 마침표")) assertEquals(text, Tooltips.sentences(text), text);
     }

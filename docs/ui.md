@@ -2132,6 +2132,10 @@ TFR `interface/core.gui`의 `ToolTip` 선언은 `maxWidth=400`, `borderSize={18,
 
 검사는 단위 시험 `TooltipsTest`(문장 끝·괄호 예외)·`TooltipWrapTest`(비용 등급, 붙여 둘 자리, 폭 120~200GUI에서 `남은`·`일수:` 뒤 줄바꿈 없음)와 `runGameTest -PhoiTestSuite=tooltip-width`·`focus-detail`·`hud-tooltips`·`event-tooltips`다.
 
+### 툴팁 색 부호 겹침
+
+원작은 색 부호를 겹쳐 쓰고, 안쪽 `§!`는 바깥 색으로 돌아간다. 상륙 화살표 툴팁 원본 `20261221233637_1.jpg`의 `NAVAL_INVASION_CAN_NOT_TRANSFER_THROUGH_TITLE`(`§R다음 지역에서 …§Y해상 지배§! 부족:§!`)에서 `부족:`은 빨강이다. 툴팁 공용 경로(`Tooltips.officerCodes`)는 Minecraft 색으로 바꾸기 전에 `Tooltips.nestedResets`로 짝이 있는 안쪽 `§!`를 바깥 색 부호로 바꾼다. 짝 판정과 되돌릴 색은 결정 창 `DecisionText.sourceRuns`와 같다. 짝이 없는 색 부호는 겹치지 않고, 바깥이 없거나 짝 없는 부호 뒤의 `§!`는 기본색으로 돌아간다. 대상 부호는 이 경로가 바꾸는 `§g`·`§G`·`§R`·`§Y`·`§H`·`§W`·`§B`·`§C`·`§O`와 `§#RRGGBB`다. 이 경로가 색을 주지 않는 `§L`·`§T`와 Minecraft 소문자 부호는 겹침에 넣지 않는다. `DiplomacyArt`·`IndustryEquipmentDesigns`처럼 `§!`를 먼저 `§r`·`§f`로 바꾸는 화면별 변환은 이 규칙을 쓰지 않는다. 검사는 `TooltipsTest.anInnerColourEndReturnsToTheOuterColourLikeTheSource`다. 서버가 Minecraft 색 부호로 바꿔 보내는 글은 서버 공용 변환 `CountryStateFeatures.colors`가 같은 규칙으로 겹침을 남긴다.
+
 ### 툴팁 공통 여백
 
 모드가 그리는 모든 툴팁은 테두리 안쪽 네 방향에 같은 여백을 둔다(사용자 2026-12-09 요청). 값은 TFR `interface/core.gui` `ToolTip` 선언의 `borderSize={18,18}`에서 가져온 원본 18px(GUI2의 9GUI)이며 `Tooltips.PADDING` 한 곳에 둔다. 원작 2560×1440 사진 `20261202114115_1.jpg`(중점 툴팁)에서 글자와 테두리 안쪽 사이는 왼쪽 18·위 19·아래 20px이고, 오른쪽 26px은 최장 행 뒤에 남은 폭이 더해진 값이다.
