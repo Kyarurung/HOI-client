@@ -1,10 +1,16 @@
 package dev.hoi.client.map.commander;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.hoi.client.ClientCampaignHud;
+import dev.hoi.protocol.ProtocolTooltip;
 import dev.hoi.protocol.commander.CommanderHudPayloads.*;
 import dev.hoi.protocol.commander.CommanderOrderPayloads;
+import dev.hoi.protocol.country.CountryHud;
+import dev.hoi.protocol.hud.HudPayloads;
 import java.util.*;
+import java.util.concurrent.CopyOnWriteArrayList;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 final class CommanderTheatersRenderTest {
     private static final String TEMPLATE_ONE="§H편제 하나§!\n\n§GShift + 클릭§!하여 선택 전환\n보병: 3";
@@ -42,6 +48,61 @@ final class CommanderTheatersRenderTest {
         game.runOnClient(client->CommanderHud.accept(new View(view.country(),view.dimension(),view.branch(),view.cards(),view.wings(),true,many)));game.waitTicks(2);
         game.runOnClient(client->{var row=hit("theater_assign","전구 1");for(int n=0;n<200;n++)if(!CommanderHud.scrollAt(row.x()+row.w()/2.,row.y()+row.h()/2.,-1))throw new AssertionError("Theater scroll must consume the original panel region");});game.waitTicks(2);
         game.runOnClient(client->{hit("theater_assign","전구 32");if(CommanderPanels.hits().stream().anyMatch(h->h.icon().equals("theater_assign")&&h.tip().equals("전구 1")))throw new AssertionError("Clipped theater must not retain an active hit target");});game.getInput().setCursorPos(size[0]-20,size[1]/2.);game.takeScreenshot("hoi-theaters-last-page-contract-"+size[0]+"x"+size[1]+"-gui2");
+    }
+    private static final String TIPS="현 상황을 해결하는 데 다음 조치가 도움이 될 수 있습니다:\n - 부대를 산개하거나 재배치하여 지역 내 소비량을 줄입니다.\n\n - 더 높은 레벨의 기반시설을 건설하고 수도와 연결되는 철도에 병목 현상이 없게 합니다.\n\n - 트럭 수가 충분하면 수송을 차량화시켜 보급 수용량 및 최대 거리를 증가시킬 수 있습니다.\n\n구역의 보급이 바다를 건너 전달되는 경우 다음을 고려하십시오:\n - 선적지와 하역지에 더 높은 레벨의 해군기지를 건설합니다.\n\n - 충분한 수의 수송선을 건조합니다.\n\n - '수송선 호위' 해상 임무로 수송선을 호위합니다. 수송선이 격침당하면 운송 효율이 떨어질 수 있습니다.";
+    private static final String PIN_DESC="지역 또는 전구를 고정하면 선택하지 않아도 화면에 계속 표시되므로 빠르게 접근할 수 있습니다.";
+    private static final String ALLOWED="이용 단계: §G허용§!\n - 평소처럼 이 지역을 우리 §H함대§!와 §H상선§!의 경로로 사용할 것입니다.",AVOID="이용 단계: §H회피§!\n - 다른 경로가 있다면, 이 전역을 우리 §H함대§!와 §H상선§!의 경로로 사용하는 것을 §H피할§! 것입니다.";
+    static void regions(ClientGameTestContext game,int[] size,View source,CountryHud base){
+        String country=source.country(),yellow="hoi:tfr/region/10",east="hoi:tfr/region/20",land="hoi:tfr/region/30",south="hoi:tfr/region/40";int left=InputConstants.MOUSE_BUTTON_LEFT,right=InputConstants.MOUSE_BUTTON_RIGHT;
+        var supply=new CountryHud.Alerts.Alert(4,"§R심각한 보급 부족§!","부대의 보급품이 바닥났습니다.\n"+TIPS+"\n§G우클릭§!하여 무시",2,List.of("theater/1"));
+        var absent=new CountryHud.Alerts.Alert(3,"§R보급 부족§!","부대의 보급이 부족합니다.\n"+TIPS+"\n§G우클릭§!하여 무시",1,List.of("theater/2"));
+        var invasion=new CountryHud.Alerts.Alert(1,"§R상륙§!","§T다음 주에 상륙을 시도하는 적이 있습니다:§!\n§H원산§!",2,List.of());
+        var threat=new CountryHud.Alerts.Alert(45,"§R위협적인 상륙§!","§T현재 다음 주에 적이 상륙을 감행했습니다:§!\n§H원산§!",2,List.of());
+        var allied=new CountryHud.Alerts.Alert(46,"§R위협적인 상륙§!","§T현재 다음 주에 적이 상륙을 감행했습니다:§!\n§H부산§!",0,List.of());
+        var air=new CountryHud.Alerts.Alert(7,"§R적군이 공중 우세 보유§!","적군이 우리의 전략 지역 중 하나에서 공중 우세를 가졌습니다.\n해당 지역에서 전투할 때 가혹한 불이익을 받게 됩니다.\n그 지역에 항공기를 더 많이 배치하는 걸 고려하십시오.\n§G우클릭§!하여 무시",2,List.of());
+        var combat=new CountryHud.Alerts.Alert(22,"§R해상 전투§!\n\n이 지역에는 $NUM|H$개의 새로운 해상 전투가 있습니다.","§G클릭§!으로 전투 전환\n§G우클릭§!으로 현재 전투 무시",2,List.of("hoi-region-c1-"+size[0]+"|f1","hoi-region-c2-"+size[0]+"|f2"));
+        var hud=base.withAlerts(new CountryHud.Alerts(List.of(absent,supply),Map.of("THEATRE_PIN_AREA","지역 고정","THEATRE_PIN_AREA_DESC",PIN_DESC,"NAVAL_ACCESS_0",ALLOWED,"NAVAL_ACCESS_1",AVOID),5,
+                List.of(new CountryHud.Alerts.Region(yellow,"황해",true,0,true,List.of()),new CountryHud.Alerts.Region(land,"강원",false,-1,false,List.of(invasion,threat)),new CountryHud.Alerts.Region(east,"동해",true,1,false,List.of(air,combat)),new CountryHud.Alerts.Region(south,"경남",false,-1,false,List.of(allied)))));
+        var controls=List.of(new Control("THEATER_ASSIGN","","§G클릭§!하여 전구 선택\n§G우클릭§!하여 배정",true,new Open(Mode.ARMY_TOOLBAR,"THEATER_ASSIGN")),new Control("THEATER_CREATE","","새로운 전구",true,new Open(Mode.ARMY_TOOLBAR,"THEATER_CREATE")));
+        var view=new View(country,source.dimension(),source.branch(),source.cards(),source.wings(),true,List.of(new Theater("theater/1","한국 전구 1",4,List.of("G1","G2"),List.of("A","B","C"),Map.of(),controls)));
+        var sent=new CopyOnWriteArrayList<Object>();
+        try{
+            game.runOnClient(client->{ServerPlayNetworking.unregisterGlobalReceiver(HudPayloads.Alert.TYPE.id());ServerPlayNetworking.unregisterGlobalReceiver(HudPayloads.Region.TYPE.id());if(!ServerPlayNetworking.registerGlobalReceiver(HudPayloads.Alert.TYPE,(packet,context)->sent.add(packet))||!ServerPlayNetworking.registerGlobalReceiver(HudPayloads.Region.TYPE,(packet,context)->sent.add(packet)))throw new AssertionError("The region fixture must own its temporary receivers");ClientCampaignHud.accept(HudPayloads.State.of(country,hud));CommanderHud.accept(view);CommanderPanels.select("A",false);});game.waitTicks(4);
+            game.runOnClient(client->{var create=hit("theater_create",null);if(order(yellow,land,east,south).getFirst().y()<create.y()+create.h())throw new AssertionError("Region rows must follow the new theater button");});
+            game.getInput().setCursorPos(size[0]-20,size[1]/2.);game.waitTicks(2);game.takeScreenshot("hoi-theater-regions-create-"+size[0]+"x"+size[1]+"-gui2");
+            game.runOnClient(client->CommanderUnitHud.selectDivisions(List.of(),false));game.waitTicks(2);
+            game.runOnClient(client->{
+                if(CommanderPanels.hits().stream().anyMatch(h->h.icon().equals("theater_create")))throw new AssertionError("New theater control must hide without selected formations");
+                var assign=hit("theater_assign",null);if(order(yellow,land,east,south).getFirst().y()<assign.y()+assign.h())throw new AssertionError("Region rows must follow the theaters");
+                var icon=hit("alert/4/theater/1",ProtocolTooltip.delayed(supply.title(),"\n",supply.text()));if(icon.x()+icon.w()>assign.x())throw new AssertionError("Theater supply alerts sit left of the theater row");
+                if(CommanderPanels.hits().stream().anyMatch(h->h.icon().startsWith("alert/3/")))throw new AssertionError("Supply alerts of absent theaters must not draw");
+                if(hit("alert/45/"+land,ProtocolTooltip.delayed(threat.title(),"\n",threat.text())).x()>=hit("alert/1/"+land,ProtocolTooltip.delayed(invasion.title(),"\n",invasion.text())).x()||hit("alert/22/"+east,null).x()>=hit("alert/7/"+east,ProtocolTooltip.delayed(air.title(),"\n",air.text())).x())throw new AssertionError("The highest alert index must sit leftmost");
+                hit("alert/22/"+east,ProtocolTooltip.delayed("§R해상 전투§!\n\n이 지역에는 §H2§!개의 새로운 해상 전투가 있습니다.","\n",combat.text()));hit("alert/46/"+south,ProtocolTooltip.delayed(allied.title(),"\n",allied.text()));
+                hit("region_pin/"+yellow,ProtocolTooltip.delayed("지역 고정","\n",PIN_DESC));hit("region_access/"+yellow,ALLOWED);hit("region_access/"+east,AVOID);
+                if(CommanderPanels.hits().stream().anyMatch(h->h.icon().equals("region_access/"+land)||h.icon().equals("region_access/"+south)))throw new AssertionError("Land regions have no naval access button");
+            });
+            game.getInput().setCursorPos(size[0]-20,size[1]/2.);game.waitTicks(2);game.takeScreenshot("hoi-theater-regions-"+size[0]+"x"+size[1]+"-gui2");
+            if(size[0]==2560){
+                game.getInput().resizeWindow(1920,1080);game.waitTicks(3);game.getInput().setCursorPos(1900,540);game.waitTicks(2);game.takeScreenshot("hoi-theater-regions-1920x1080-gui2");
+                for(var icon:List.of("alert/4/theater/1","alert/45/"+land,"alert/22/"+east,"alert/46/"+south,"region_pin/"+yellow,"region_access/"+east)){var h=game.computeOnClient(client->hit(icon,null));game.getInput().setCursorPos((h.x()+h.w()/2.)*2,(h.y()+h.h()/2.)*2);game.waitTicks(2);game.takeScreenshot("hoi-theater-regions-"+icon.substring(0,icon.indexOf('/'))+"-"+icon.substring(icon.indexOf('/')+1).replaceAll("[^a-z0-9]+","-")+"-1920x1080-gui2");}
+                game.getInput().resizeWindow(size[0],size[1]);game.waitTicks(3);
+            }
+            game.runOnClient(client->{click(hit("region_pin/"+yellow,null),left);click(hit("region_access/"+east,null),left);click(hit("alert/7/"+east,null),left);var background=hit("region/"+land,null);click(background,right);click(background,left);click(hit("region/"+east,null),left);click(hit("alert/45/"+land,null),left);click(hit("alert/46/"+south,null),left);var combats=hit("alert/22/"+east,null);click(combats,left);click(combats,left);click(hit("alert/4/theater/1",null),left);});
+            var expected=List.<Object>of(new HudPayloads.Region(country,yellow,HudPayloads.Region.PIN),new HudPayloads.Region(country,east,HudPayloads.Region.ACCESS),new HudPayloads.Region(country,east,HudPayloads.Region.ACCESS),new HudPayloads.Region(country,land,HudPayloads.Region.FOCUS),new HudPayloads.Alert(country,22,false,"hoi-region-c1-"+size[0]+"|f1"),new HudPayloads.Alert(country,22,false,"hoi-region-c2-"+size[0]+"|f2"),new HudPayloads.Alert(country,4,false,"theater/1"));
+            game.waitFor(client->sent.size()>=expected.size());game.waitTicks(2);if(!sent.equals(expected))throw new AssertionError("Region rows must send exactly the original actions: "+sent);
+            game.runOnClient(client->click(hit("alert/1/"+land,null),right));game.waitTicks(2);
+            game.runOnClient(client->{order(yellow,east,land,south);click(hit("alert/22/"+east,null),right);});game.waitTicks(2);
+            game.runOnClient(client->{if(CommanderPanels.hits().stream().anyMatch(h->h.icon().equals("alert/22/"+east)))throw new AssertionError("Dismissed combats must leave the region row");order(yellow,east,land,south);click(hit("alert/7/"+east,null),right);});game.waitTicks(2);
+            game.runOnClient(client->{order(yellow,land,south);click(hit("alert/45/"+land,null),right);click(hit("alert/4/theater/1",null),right);});game.waitTicks(2);
+            game.runOnClient(client->{order(yellow,south);if(CommanderPanels.hits().stream().anyMatch(h->h.icon().startsWith("alert/4/")))throw new AssertionError("A dismissed theater alert must hide");});
+            game.waitTicks(2);if(!sent.equals(expected))throw new AssertionError("Right clicks must stay local: "+sent);
+        }finally{game.runOnClient(client->{ServerPlayNetworking.unregisterGlobalReceiver(HudPayloads.Alert.TYPE.id());ServerPlayNetworking.unregisterGlobalReceiver(HudPayloads.Region.TYPE.id());ClientCampaignHud.accept(HudPayloads.State.of(country,base));});game.getInput().resizeWindow(size[0],size[1]);game.waitTicks(2);}
+    }
+    private static List<CommanderPanels.Hit> order(String... regions){
+        var rows=CommanderPanels.hits().stream().filter(h->h.icon().startsWith("region/")).toList();
+        if(!rows.stream().map(CommanderPanels.Hit::icon).toList().equals(Arrays.stream(regions).map(region->"region/"+region).toList()))throw new AssertionError("Region rows out of the original order: "+rows.stream().map(CommanderPanels.Hit::icon).toList());
+        for(int n=1;n<rows.size();n++)if(rows.get(n).y()<=rows.get(n-1).y())throw new AssertionError("Region rows must stack downwards");
+        return rows;
     }
     private static CommanderPanels.Hit hit(String icon,String tip){return CommanderPanels.hits().stream().filter(h->h.icon().equals(icon)&&(tip==null||h.tip().equals(tip))).findFirst().orElseThrow(()->new AssertionError("Missing control: "+icon));}
     private static void click(CommanderPanels.Hit hit,int button){double x=hit.x()+hit.w()/2.,y=hit.y()+hit.h()/2.;if(!CommanderHud.clickAt(x,y,button,false))throw new AssertionError("Control input was not consumed: "+hit.icon());}

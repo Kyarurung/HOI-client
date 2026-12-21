@@ -23,7 +23,19 @@ public final class HudPayloads {
         PayloadTypeRegistry.clientboundPlay().register(Clock.TYPE, Clock.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Selection.TYPE, Selection.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(Alert.TYPE, Alert.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(Region.TYPE, Region.CODEC);
         registered = true;
+    }
+    public record Region(String country, String region, int action) implements CustomPacketPayload {
+        public static final int FOCUS = 0, PIN = 1, ACCESS = 2, SELECT = 3;
+        public Region {
+            CountryView.tag(country);
+            if (region == null || region.isEmpty() || region.length() > 128 || action < FOCUS || action > SELECT) throw new IllegalArgumentException("Invalid alert region click");
+        }
+        public static final Type<Region> TYPE = new Type<>(Identifier.fromNamespaceAndPath("hoi", "hud_region_v1"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Region> CODEC = StreamCodec.of(
+                (b,p) -> { b.writeUtf(p.country,16); b.writeUtf(p.region,128); b.writeVarInt(p.action); }, b -> new Region(b.readUtf(16),b.readUtf(128),b.readVarInt()));
+        @Override public Type<Region> type() { return TYPE; }
     }
     public record Alert(String country, int index, boolean shift, String target) implements CustomPacketPayload {
         public Alert {

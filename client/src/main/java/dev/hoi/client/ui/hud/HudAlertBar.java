@@ -61,11 +61,15 @@ public final class HudAlertBar {
     public static void clear() {
         shown.forEach(index -> HudMenuBar.showGlow(control(index), false));
         shown.clear(); hidden.clear(); visited.clear(); results.clear(); dismissedCombats.clear(); dismissedSpotters.clear(); owner = ""; doctrine = 0;
+        HudAlertRegions.clear();
     }
     static String control(int index) { return "alert/" + index; }
     static List<CountryHud.Alerts.Alert> update(CountryHud hud, String country) {
         if (!owner.equals(dev.hoi.client.ClientCampaignHud.country())) { clear(); owner = dev.hoi.client.ClientCampaignHud.country(); }
         var active = new TreeMap<Integer, CountryHud.Alerts.Alert>();
+        if (hud.alerts() != null) dismissedSpotters.retainAll(java.util.stream.Stream.concat(hud.alerts().active().stream(), hud.alerts().regions().stream().flatMap(region -> region.alerts().stream()))
+                .filter(alert -> alert.index() == IS_SPOTTING).flatMap(alert -> alert.targets().stream()).collect(java.util.stream.Collectors.toSet()));
+        HudAlertRegions.prune(hud.alerts());
         if (hud.alerts() != null)
             for (var received : hud.alerts().active()) {
                 var alert = remaining(received);
@@ -91,9 +95,8 @@ public final class HudAlertBar {
         }
         return shown.stream().map(active::get).toList();
     }
-    private static CountryHud.Alerts.Alert remaining(CountryHud.Alerts.Alert alert) {
+    static CountryHud.Alerts.Alert remaining(CountryHud.Alerts.Alert alert) {
         if (alert.index() != NAVAL_COMBAT && alert.index() != IS_SPOTTING) return alert;
-        if (alert.index() == IS_SPOTTING) dismissedSpotters.retainAll(alert.targets());
         var targets = alert.targets().stream().filter(target -> alert.index() == NAVAL_COMBAT ? !dismissedCombats.contains(combat(target)) : !dismissedSpotters.contains(target)).toList();
         return new CountryHud.Alerts.Alert(alert.index(), HudMenuBar.fill(alert.title(), Map.of("NUM", Integer.toString(targets.size()))), alert.text(), alert.category(), targets);
     }
@@ -233,14 +236,14 @@ public final class HudAlertBar {
         visited.put(alert.index(), target);
         return target;
     }
-    private static String next(List<String> targets, String current) { return targets.get((targets.indexOf(current) + 1) % targets.size()); }
+    static String next(List<String> targets, String current) { return targets.get((targets.indexOf(current) + 1) % targets.size()); }
     private static boolean ask(int index, boolean shift) { return ask(index, shift, ""); }
-    private static boolean ask(int index, boolean shift, String target) {
+    static boolean ask(int index, boolean shift, String target) {
         if (!ClientPlayNetworking.canSend(HudPayloads.Alert.TYPE)) return false;
         ClientPlayNetworking.send(new HudPayloads.Alert(dev.hoi.client.ClientCampaignHud.country(), index, shift, target));
         return true;
     }
-    private static void onMap(String mode, int index, boolean shift, String target) {
+    static void onMap(String mode, int index, boolean shift, String target) {
         if (!MapModeHud.request(mode, "", () -> CommanderHud.arrived() && ask(index, shift, target))) ask(index, shift, target);
     }
     static Button button(int screenWidth, String country) {

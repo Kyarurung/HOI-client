@@ -89,6 +89,7 @@ final class CommanderGroupsRenderTest {
             CommanderDragSelectionTest.selectionPaths(game,size,source[0],source[0].cards().stream().filter(c->c.role()==Mode.ASSIGN_ARMY).toList());
             CommanderArmySourceReviewTest.run(game,size);
             unassignedSelectionPaths(game,size,appearanceView(source[0]));
+            CommanderTheatersRenderTest.regions(game,size,source[0],menu.hud());
         }}finally{game.runOnClient(client->{CommanderHud.requestObserver=null;CommanderOrders.commandObserver=null;CommanderOrders.selectionObserver=null;CommanderHud.reset();CommanderUnitHud.reset();});}
     }
     private static void unassignedSelectionPaths(ClientGameTestContext game,int[] size,View source){

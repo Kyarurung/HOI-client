@@ -8,8 +8,8 @@ public record CountryHud(Double armyExperience, Double navyExperience, Double ai
                          java.util.Map<String, HudDetail> details, Integer availableDecisions, DecisionAlerts decisionAlerts, Integer unlockedEquipment,
                          Alerts alerts) {
     public static final CountryHud UNKNOWN = new CountryHud(null, null, null, null, null, null, false, null);
-    public record Alerts(java.util.List<Alert> active, java.util.Map<String, String> texts, int decisionLimit) {
-        public static final int COUNT = 82, TEXT = 4000, CHARACTERS = 24_000;
+    public record Alerts(java.util.List<Alert> active, java.util.Map<String, String> texts, int decisionLimit, java.util.List<Region> regions) {
+        public static final int COUNT = 82, TEXT = 4000, CHARACTERS = 24_000, REGIONS = 64;
         public record Alert(int index, String title, String text, int category, java.util.List<String> targets) {
             public static final int HIGH = 2, TARGETS = 64;
             public Alert {
@@ -23,9 +23,21 @@ public record CountryHud(Double armyExperience, Double navyExperience, Double ai
                 this(index, title, text, category, java.util.List.of());
             }
         }
+        public record Region(String id, String name, boolean deep, int access, boolean pinned, java.util.List<Alert> alerts) {
+            public Region {
+                alerts = alerts == null ? java.util.List.of() : java.util.List.copyOf(alerts);
+                if (id == null || id.isEmpty() || id.length() > 128 || name == null || name.length() > 200 || access < -1 || access > 2
+                        || alerts.stream().map(Alert::index).distinct().count() != alerts.size())
+                    throw new IllegalArgumentException("Invalid alert region");
+            }
+        }
+        public Alerts(java.util.List<Alert> active, java.util.Map<String, String> texts, int decisionLimit) {
+            this(active, texts, decisionLimit, java.util.List.of());
+        }
         public Alerts {
             active = active == null ? java.util.List.of() : java.util.List.copyOf(active);
             texts = texts == null ? java.util.Map.of() : java.util.Map.copyOf(texts);
+            regions = regions == null ? java.util.List.of() : java.util.List.copyOf(regions);
             var indices = new java.util.HashSet<Integer>();
             int characters = 0;
             for (var alert : active) {
@@ -33,7 +45,13 @@ public record CountryHud(Double armyExperience, Double navyExperience, Double ai
                 characters += alert.title().length() + alert.text().length();
             }
             for (var text : texts.values()) characters += text.length();
-            if (texts.size() > 8 || characters > CHARACTERS || decisionLimit < 0 || decisionLimit > 128)
+            var ids = new java.util.HashSet<String>();
+            for (var region : regions) {
+                if (!ids.add(region.id())) throw new IllegalArgumentException("Duplicate alert region");
+                characters += region.name().length();
+                for (var alert : region.alerts()) characters += alert.title().length() + alert.text().length();
+            }
+            if (texts.size() > 8 || regions.size() > REGIONS || characters > CHARACTERS || decisionLimit < 0 || decisionLimit > 128)
                 throw new IllegalArgumentException("Alerts exceed budget");
         }
     }
