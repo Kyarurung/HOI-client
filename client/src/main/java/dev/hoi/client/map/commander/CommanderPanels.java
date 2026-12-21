@@ -274,7 +274,7 @@ public final class CommanderPanels {
         String reason=CommanderAvailability.reason("LAND/"+type);if(!reason.isEmpty())return reason;
         var armies=selectedArmies();var controls=armies.stream().flatMap(c->c.panel().controls().stream()).filter(c->c.id().equals(type)).toList();
         if(armies.isEmpty()||controls.size()!=armies.size()||controls.stream().anyMatch(c->!c.enabled()))return "선택한 군 중 이 명령을 지정할 수 없는 군이 있습니다.";
-        return type.equals("INVASION")&&armies.size()!=1?"상륙 계획 초안을 편집할 군 하나를 선택하세요.":type.equals("PARADROP")&&armies.size()!=1?"공수 계획을 지정할 군 하나를 선택하세요.":"";
+        return (type.equals("INVASION")||type.equals("INVASION_HARBOR"))&&armies.size()!=1?"상륙 계획 초안을 편집할 군 하나를 선택하세요.":type.equals("PARADROP")&&armies.size()!=1?"공수 계획을 지정할 군 하나를 선택하세요.":"";
     }
     private static void openArmyControl(String type){if(!armyControlReason(type).isEmpty())return;var armies=selectedArmies();CommanderOrders.land(type,armies.stream().map(Card::id).toList());}
     private static String source(String id){return "commander/commands/"+id+"/frame_0";}
@@ -684,6 +684,12 @@ public final class CommanderPanels {
     }
     private static void pager(GuiGraphicsExtractor g,UiUnits u,List<Hit> out,int x,int y,int w,boolean previous,boolean next,int step){if(!previous&&!next)return;int bottom=CommanderHud.boxes().stream().mapToInt(CommanderHud.Box::y).min().orElse(u.height()),height=Math.min(u.size(17),bottom-y);if(height<Minecraft.getInstance().font.lineHeight)return;if(previous)button(g,out,"‹","",x,y,u.size(20),height,"이전",()->scroll=Math.max(0,scroll-step));if(next)button(g,out,"›","",x+w-u.size(20),y,u.size(20),height,"다음",()->scroll+=step);}
     private static void commandIcon(GuiGraphicsExtractor g,UiUnits u,String icon,int x,int y,int w,int h){int inset=Math.max(1,u.size(1));if(icon.equals(source("bpt_order_draw_naval_inv_with_harbor_btn"))){int width=Math.max(1,w-2*inset),height=Math.min(Math.max(1,h-2*inset),Math.max(1,(int)Math.round(width*32/35.5)));g.blit(net.minecraft.resources.Identifier.parse("hoi:textures/gui/commander/commands/bpt_order_draw_naval_inv_with_harbor_btn/atlas.png"),x+inset,y+(h-height)/2,x+inset+width,y+(h-height)/2+height,0,.5f,0,1);return;}UiAssets.drawContent(g,icon,x+inset,y+inset,Math.max(1,w-2*inset),Math.max(1,h-2*inset));}
+    private static void serverArmyButton(GuiGraphicsExtractor g,UiUnits u,List<Hit> out,List<Control> controls,String type,int x,int y,int slot,String icon,String key){
+        var matching=controls.stream().filter(c->c.id().equals(type)).toList();var cell=CommanderLayout.armyCell(u,x,y,slot);
+        if(matching.isEmpty()){commandIcon(g,u,source(icon),cell.x(),cell.y(),cell.width(),cell.height());out.add(new Hit(cell.x(),cell.y(),cell.width(),cell.height(),UiCommandLabels.text(key,"")+"\n\n명령을 지정할 군을 선택하세요.",()->{}));return;}
+        var blocked=matching.stream().filter(c->!c.enabled()).findFirst().orElse(null);var shown=blocked==null?matching.getFirst():blocked;commandIcon(g,u,shown.icon(),cell.x(),cell.y(),cell.width(),cell.height());
+        out.add(new Hit(cell.x(),cell.y(),cell.width(),cell.height(),blocked!=null?UiCommandLabels.withoutShortcuts(blocked.tooltip()):CommanderAvailability.explain(UiCommandLabels.withoutShortcuts(shown.tooltip()),armyControlReason(type)),()->{if(blocked==null)openArmyControl(type);},null,"ui.battleplan"));
+    }
     private static void armyButton(GuiGraphicsExtractor g,UiUnits u,List<Hit> out,String icon,int x,int y,int slot,String tip,Runnable action){
         String command=switch(icon){case "bpt_order_unassign_units_btn"->"ARMY/UNASSIGN_UNITS";case "bpt_order_assign_units_btn"->"LAND/ASSIGN_UNITS";case "bpt_order_reshape_btn"->"LAND/EDIT_PLAN";case "exercise_icon"->"ARMY/"+(selectedArmies().stream().flatMap(c->c.panel().controls().stream()).anyMatch(c->c.id().equals("STOP_EXERCISE"))?"STOP_EXERCISE":shift()?"EXERCISE_UNTIL_TRAINED":"EXERCISE");default->"";};
         var cell=CommanderLayout.armyCell(u,x,y,slot);commandIcon(g,u,source(icon).replace("frame_0",icon.startsWith("bpt_execute_")||icon.startsWith("bpt_cohesion_")?"frame_1":"frame_0"),cell.x(),cell.y(),cell.width(),cell.height());
@@ -711,11 +717,8 @@ public final class CommanderPanels {
                 String reason=armyControlReason(type);
                 out.add(new Hit(cell.x(),cell.y(),cell.width(),cell.height(),CommanderAvailability.explain(UiCommandLabels.withoutShortcuts(type.equals("FRONT")&&cards.stream().anyMatch(c->c.role()==Mode.ARMY_GROUP)?UiCommandLabels.text("UNITS_VIEW_BTN_DRAW_DEFENCE_ARMY_GROUP",first.tooltip()):first.tooltip()),reason),()->{openArmyControl(type);},null,"ui.battleplan"));bx+=u.size(21);
             }
-            var paradrop=controls.stream().filter(c->c.id().equals("PARADROP")).toList();var airborne=CommanderLayout.armyCell(u,x,y,4);
-            if(paradrop.isEmpty()){commandIcon(g,u,source("bpt_order_draw_paradrop_btn"),airborne.x(),airborne.y(),airborne.width(),airborne.height());out.add(new Hit(airborne.x(),airborne.y(),airborne.width(),airborne.height(),UiCommandLabels.text("UNITS_VIEW_BTN_DRAW_PARADROP","")+"\n\n명령을 지정할 군을 선택하세요.",()->{}));}
-            else {var blocked=paradrop.stream().filter(c->!c.enabled()).findFirst().orElse(null);var shown=blocked==null?paradrop.getFirst():blocked;commandIcon(g,u,shown.icon(),airborne.x(),airborne.y(),airborne.width(),airborne.height());
-                out.add(new Hit(airborne.x(),airborne.y(),airborne.width(),airborne.height(),blocked!=null?UiCommandLabels.withoutShortcuts(blocked.tooltip()):CommanderAvailability.explain(UiCommandLabels.withoutShortcuts(shown.tooltip()),armyControlReason("PARADROP")),()->{if(blocked==null)openArmyControl("PARADROP");},null,"ui.battleplan"));}
-            var harbor=CommanderLayout.armyCell(u,x,y,6);commandIcon(g,u,source("bpt_order_draw_naval_inv_with_harbor_btn"),harbor.x(),harbor.y(),harbor.width(),harbor.height());out.add(new Hit(harbor.x(),harbor.y(),harbor.width(),harbor.height(),UiCommandLabels.text("UNITS_VIEW_BTN_DRAW_NAVAL_INV_WITH_HARBOR","")+"\n"+UiCommandLabels.text("UNITS_VIEW_BTN_DRAW_NAVAL_INV_WITH_HARBOR_NO_HARBOR",""),()->{}));
+            serverArmyButton(g,u,out,controls,"PARADROP",x,y,4,"bpt_order_draw_paradrop_btn","UNITS_VIEW_BTN_DRAW_PARADROP");
+            serverArmyButton(g,u,out,controls,"INVASION_HARBOR",x,y,6,"bpt_order_draw_naval_inv_with_harbor_btn","UNITS_VIEW_BTN_DRAW_NAVAL_INV_WITH_HARBOR");
             armyButton(g,u,out,"bpt_order_unassign_units_btn",x,y,13,UiCommandLabels.text("UNITS_VIEW_BTN_UNITS_UNASSIGN",""),()->landSettings("UNASSIGN_UNITS"));
             armyButton(g,u,out,"bpt_order_assign_units_btn",x,y,12,UiCommandLabels.text("UNITS_VIEW_BTN_UNITS_ASSIGN", "사단 배정 모드"),CommanderOrders::assignSelected);
             var armies=current.cards().stream().filter(c->c.panel()!=null&&c.role()!=Mode.ARMY_GROUP&&cards.stream().anyMatch(chosen->chosen.id().equals(c.id())||chosen.id().equals(c.panel().parent()))).map(Card::id).distinct().toList();
