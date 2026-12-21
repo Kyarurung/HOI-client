@@ -15,7 +15,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 
 final class DecisionPanelWindows {
-    static final String HEADER="event_header",DECISIONS="countrydecisionview";
+    static final String HEADER="event_header",DECISIONS="countrydecisionview",POLITICS="politics_tab";
     static final int HEADER_WIDTH=3,HEADER_HEIGHT=65,DECISIONS_WIDTH=550;
     private static final double SCALE=.5;
     private static final int WHEEL=40,BAR_WIDTH=9;
@@ -48,7 +48,7 @@ final class DecisionPanelWindows {
         for(var view:views)if(under(view,HEADER))shown.add(attached(g,font,assets,view,x,y,HEADER_WIDTH,HEADER_HEIGHT,scale,clip));
         header=List.copyOf(shown);
     }
-    void draw(GuiGraphicsExtractor g,Font font,Map<String,String> assets,List<DecisionPanelView> views,int width,int height,int mx,int my,double x,double y,double scale) {
+    void draw(GuiGraphicsExtractor g,Font font,Map<String,String> assets,List<DecisionPanelView> views,int width,int height,int mx,int my,double x,double y,double scale,String parent,double parentWidth) {
         var names=views.stream().map(DecisionPanelView::scriptedGui).toList();
         stack.keySet().retainAll(names);moved.keySet().retainAll(names);scrolls.keySet().retainAll(names);
         for(var view:views)if(stack.put(view.scriptedGui(),view)==null && received)AudioUiSounds.play(openSound(view.window()));
@@ -56,9 +56,9 @@ final class DecisionPanelWindows {
         if(!names.contains(held))released();
         int top=HudMenuBar.height(width);
         var shown=new ArrayList<>(header);
-        for(var view:views)if(under(view,DECISIONS)) {
+        for(var view:views)if(under(view,parent)) {
             g.nextStratum();
-            shown.add(attached(g,font,assets,view,x,y,DECISIONS_WIDTH,(height-y)/scale,scale,null));
+            shown.add(attached(g,font,assets,view,x,y,parentWidth,(height-y)/scale,scale,null));
         }
         for(var view:stack.values()) {
             if(view.window()!=null && view.window().parent()!=null)continue;
@@ -66,7 +66,7 @@ final class DecisionPanelWindows {
             double sourceWidth=DecisionPanel.measure(layout.width(),0,0),sourceHeight=DecisionPanel.measure(layout.height(),0,0);
             if(sourceWidth<=0 || sourceHeight<=0)continue;
             double free=Math.min(SCALE,Math.min(width/sourceWidth,(height-top)/sourceHeight));
-            int high=panels.window(null,font,root,assets,text,0,0,free).height(),wide=(int)Math.ceil(sourceWidth*free);
+            int high=panels.window(null,font,root,assets,text,0,0,free,0).height(),wide=(int)Math.ceil(sourceWidth*free);
             var place=DecisionPanel.placed(layout,new DecisionPanel.Rect(0,0,width/free,height/free),sourceWidth,sourceHeight);
             var offset=moved.getOrDefault(view.scriptedGui(),new double[2]);
             double left=Math.clamp(place.x()*free+offset[0],0,Math.max(0,width-wide)),start=Math.clamp(place.y()*free+offset[1],top,Math.max(top,height-high));
@@ -92,7 +92,7 @@ final class DecisionPanelWindows {
     }
     private Window window(GuiGraphicsExtractor g,Font font,Map<String,String> assets,DecisionPanelView view,double x,double y,int width,double scale,boolean solid,DecisionPanel.Area clip) {
         String id=view.scriptedGui();
-        var frame=panels.window(g,font,view.elements().getFirst(),assets,text,x,y,scale);
+        var frame=panels.window(g,font,view.elements().getFirst(),assets,text,x,y,scale,scrolls.getOrDefault(id,0));
         var hits=new ArrayList<DecisionPanel.Hit>();
         for(var hit:frame.hits()) {
             var inside=clip==null?hit:inside(hit,clip);
@@ -110,7 +110,7 @@ final class DecisionPanelWindows {
                 if(line!=null && rowY!=line) {growth+=lineGrowth;lineGrowth=0;}
                 line=rowY;
                 double rowTop=gridY+rowY*scale+growth;
-                var result=panels.window(g,font,row,assets,text,gridX+value(row.layout().x())*scale,rowTop-offset,scale);
+                var result=panels.window(g,font,row,assets,text,gridX+value(row.layout().x())*scale,rowTop-offset,scale,0);
                 for(var hit:result.hits()) {
                     var inside=inside(hit,area);
                     if(inside!=null && clip!=null)inside=inside(inside,clip);

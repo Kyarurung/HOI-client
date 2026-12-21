@@ -673,7 +673,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
     @Override public boolean covers(double x,double y) { return windows.covers(x,y); }
     @Override public void drawOver(GuiGraphicsExtractor g,int mx,int my) {
         var view=snapshot.view();
-        if(view!=null)windows.draw(g,font,assets,view.windows(),width,height,mx,my,frame.x(0),frame.y(0),frame.scale());
+        if(view!=null)windows.draw(g,font,assets,view.windows(),width,height,mx,my,frame.x(0),frame.y(0),frame.scale(),DecisionPanelWindows.DECISIONS,DecisionPanelWindows.DECISIONS_WIDTH);
     }
     @Override public void onClose() { DialogCoordinator.setContent(null); }
     @Override public void removed() { draggingScroll=false;clearMap();panels.close();super.removed(); }

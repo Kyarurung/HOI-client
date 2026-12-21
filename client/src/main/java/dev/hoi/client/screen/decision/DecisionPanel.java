@@ -56,6 +56,7 @@ public final class DecisionPanel {
     private final Map<String,Slide> slides=new HashMap<>();
     private final Map<String,double[]> slid=new HashMap<>();
     private String owner="";
+    private double scrollTop;
     private final DecisionRadial radial=new DecisionRadial();
     public static Map<String,String> sprites(com.google.gson.JsonObject root) {
         var result=new HashMap<String,String>();
@@ -104,7 +105,8 @@ public final class DecisionPanel {
         if(panel==null || panel.elements().isEmpty())return new Result(0,List.of(),List.of());
         return render(graphics,font,panel.elements().getFirst(),panel.scriptedGui().equals("TFR_KOR_coronavirus"),assets,text,x,y,width,0);
     }
-    Result window(GuiGraphicsExtractor graphics,Font font,DecisionPanelView.Element root,Map<String,String> assets,DecisionText text,double x,double y,double scale) {
+    Result window(GuiGraphicsExtractor graphics,Font font,DecisionPanelView.Element root,Map<String,String> assets,DecisionText text,double x,double y,double scale,double offset) {
+        scrollTop=offset/scale;
         return render(graphics,font,root,false,assets,text,x,y,0,scale);
     }
     private Result render(GuiGraphicsExtractor graphics,Font font,DecisionPanelView.Element root,boolean coronavirus,Map<String,String> assets,
@@ -595,8 +597,10 @@ public final class DecisionPanel {
         var content=margin==null?rectangle:new Rect(left+Objects.requireNonNullElse(margin.left(),0.0),top+Objects.requireNonNullElse(margin.top(),0.0),
                 Math.max(0,width-Objects.requireNonNullElse(margin.left(),0.0)-Objects.requireNonNullElse(margin.right(),0.0)),
                 Math.max(0,height-Objects.requireNonNullElse(margin.top(),0.0)-Objects.requireNonNullElse(margin.bottom(),0.0)));
-        for(var child:element.children())if(!scrolled || child.kind().equals("background"))
-            layout(child,child.kind().equals("background")?rectangle:content,clip,false,window,assets,font,text,draws,coronavirus);
+        for(var child:element.children().stream().sorted(Comparator.comparing(child->!child.kind().equals("background"))).toList())if(!scrolled || !child.kind().equals("grid")) {
+            boolean behind=child.kind().equals("background");
+            layout(child,behind?rectangle:scrolled?new Rect(content.x(),content.y()-scrollTop,content.width(),content.height()):content,scrolled && !behind?clip.intersect(rectangle):clip,false,window,assets,font,text,draws,coronavirus);
+        }
     }
     static double boxHeight(boolean fixed,double height,double line,double source) { return Math.max(height,fixed?line:Math.max(line,source)); }
     static Rect placed(DecisionPanelView.Layout layout,Rect parent,double width,double height) {

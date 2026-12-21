@@ -1561,7 +1561,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
         context.setScreen(() -> new ScreenMenu(new MenuView(menu.country(), menu.countryName(), menu.date(), menu.speed(), menu.pages(), menu.hud(), menu.manufacturers(), balance)));
         click(context, "권력의 균형"); context.waitTicks(2);
         check(balanceRequests.size() == 1 && balanceRequests.getFirst().action() == dev.hoi.protocol.decision.DecisionPayloads.Action.OPEN
-                && balanceRequests.getFirst().id().equals("category:PRC_balance_of_power_category"), "Opening the balance asks for its decision category");
+                && balanceRequests.getFirst().id().equals("politics:PRC_balance_of_power_category"), "The politics tab asks once for its balance category and its windows");
         var balanceRows = new ArrayList<dev.hoi.protocol.decision.DecisionPayloads.Row>();
         String[][] decisions = {{"사교육 금지","50"},{"특허학교 확대","50"},{"CEO 통제","75"},{"정부 고용 계획","100"},{"금융 투기 규제","75"},{"알타이 석유 계약","90"},{"호탄 석유 계약","90"},{"카슈가르 석유 계약","50"},{"신장 석유 계약","40"}};
         for (int i = 0; i < decisions.length; i++) balanceRows.add(new dev.hoi.protocol.decision.DecisionPayloads.Row("PRC_bop_decision_" + i, "PRC_balance_of_power_category", "", "",

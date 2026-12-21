@@ -4,10 +4,14 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.hoi.client.screen.ScreenMenu;
+import dev.hoi.client.screen.diplomacy.DiplomacyCountryScreenChecks;
 import dev.hoi.client.ui.hud.HudMenuBar;
 import dev.hoi.protocol.country.CountryHud;
 import dev.hoi.protocol.decision.DecisionPanelView;
 import dev.hoi.protocol.decision.DecisionPayloads;
+import dev.hoi.protocol.menu.MenuTab;
+import dev.hoi.protocol.menu.MenuView;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -31,14 +35,17 @@ public final class DecisionPanelWindowsTest {
     private static final Gson JSON = new Gson();
     private static final String PARTY = "KOR_plp_party_decision_gui", FOCUS = "KOR_plp_focus_GUI", SELECT = "KOR_plp_select_popup_window",
             MATERIALS = "KOR_special_strategic_materials_", CONTROL = MATERIALS + "control_room_gui", VARIANT = MATERIALS + "grouped_variant_configuration_gui", KEYPAD = MATERIALS + "keypad_gui",
-            BUTTON = "TFR_Documents_Button_GUI", LIST = "TFR_Documents_GUI", NUCLEAR = "TFR_KOR_Army_Nuclear_Program", FUNDING = "KOR_army_nuclear_funding_slider_";
+            BUTTON = "TFR_Documents_Button_GUI", LIST = "TFR_Documents_GUI", NUCLEAR = "TFR_KOR_Army_Nuclear_Program", FUNDING = "KOR_army_nuclear_funding_slider_",
+            SHOW = "TFRKP_GAW_show_button", MAIN = "TFRKP_GAW_main_window", ONGOING = "TFRKP_GAW_plan_ongoing_window", CARDS = "TFRKP_GAW_card_select_window",
+            EXPERIENCE = "TFRKP_GAW_exp_select_popup", END = "TFRKP_GAW_plan_set_end_popup";
     private final ClientGameTestContext context;
     private final CountryHud hud;
     private final JsonObject party;
-    private final Map<String, List<DecisionPanelView>> states;
+    private final Map<String, List<DecisionPanelView>> states, politics;
+    private final MenuView menu;
     private final Map<String, Path> shots = new HashMap<>();
     private final List<DecisionPayloads.Request> requests = new ArrayList<>();
-    private String session;
+    private String session, token;
     private long revision;
     private DecisionPanelWindowsTest(ClientGameTestContext context, CountryHud hud) throws IOException {
         this.context = context;
@@ -46,13 +53,22 @@ public final class DecisionPanelWindowsTest {
         Path directory = Path.of(System.getenv("HOI_DECISION_PREVIEW"));
         party = read(directory.resolve("decision-kor-panels.json")).getAsJsonArray("panels").asList().stream().map(value -> value.getAsJsonObject())
                 .filter(panel -> panel.get("id").getAsString().equals(PARTY)).findFirst().orElseThrow();
-        states = new LinkedHashMap<>();
-        for (var value : read(directory.resolve("decision-windows.json")).getAsJsonArray("states")) {
+        var fixture = read(directory.resolve("decision-windows.json"));
+        states = states(fixture, "states");
+        politics = states(fixture, "politics");
+        menu = new MenuView("KOR", "대한민국", "2020년 1월 1일 00시", "PAUSED", MenuTab.ORDER.stream().map(tab -> new MenuView.Page(tab, tab == MenuTab.POLITICS ? DiplomacyCountryScreenChecks.politics()
+                : List.of(new MenuView.Section(tab.label(), tab.id(), List.of(new MenuView.Entry("진행 현황", "12", "검증용 데이터")))))).toList(), hud);
+        require(List.copyOf(states.keySet()).equals(List.of("focus-active", "lead", "focus-ready", "select", "clear", "control", "variant", "variant-full", "keypad", "keypad-typed", "keypad-denied",
+                "documents-locked", "documents-alert", "documents-list", "documents-plan", "documents-nuclear", "documents-nuclear-ready")), "Source window states changed: " + states.keySet());
+        require(List.copyOf(politics.keySet()).equals(List.of("gaw-button", "gaw-main", "gaw-ongoing", "gaw-cards", "gaw-experience", "gaw-end")), "Politics window states changed: " + politics.keySet());
+    }
+    private static Map<String, List<DecisionPanelView>> states(JsonObject fixture, String key) {
+        var states = new LinkedHashMap<String, List<DecisionPanelView>>();
+        for (var value : fixture.getAsJsonArray(key)) {
             var state = value.getAsJsonObject();
             states.put(state.get("id").getAsString(), state.getAsJsonArray("windows").asList().stream().map(window -> JSON.fromJson(window, DecisionPanelView.class)).toList());
         }
-        require(List.copyOf(states.keySet()).equals(List.of("focus-active", "lead", "focus-ready", "select", "clear", "control", "variant", "variant-full", "keypad", "keypad-typed", "keypad-denied",
-                "documents-locked", "documents-alert", "documents-list", "documents-plan", "documents-nuclear", "documents-nuclear-ready")), "Source window states changed: " + states.keySet());
+        return states;
     }
     public static void run(ClientGameTestContext context, CountryHud hud) {
         var original = context.computeOnClient(client -> new int[]{client.options.guiScale().get(), client.getWindow().getScreenWidth(), client.getWindow().getScreenHeight()});
@@ -70,6 +86,7 @@ public final class DecisionPanelWindowsTest {
                 test.symptoms(size);
                 test.keypad(size);
                 test.documents(size);
+                test.politics(size);
             }
         } catch (IOException error) {
             throw new UncheckedIOException(error);
@@ -380,6 +397,116 @@ public final class DecisionPanelWindowsTest {
             context.runOnClient(client -> client.getSoundManager().removeListener(listener));
         }
     }
+    private void politics(int[] size) {
+        var sounds = new ArrayList<String>();
+        net.minecraft.client.sounds.SoundEventListener listener = (sound, event, range) -> { if (sound.getIdentifier().getNamespace().equals("hoi")) sounds.add(sound.getIdentifier().getPath()); };
+        context.runOnClient(client -> client.getSoundManager().addListener(listener));
+        DecisionBalanceWindow.requestObserver = requests::add;
+        try {
+            requests.clear();
+            session = UUID.randomUUID().toString();
+            revision = 1;
+            context.setScreen(() -> new ScreenMenu(menu));
+            rest(size);
+            require(requests.size() == 1 && requests.getFirst().action() == DecisionPayloads.Action.OPEN && requests.getFirst().id().equals("politics:"), "The politics tab opens one window session: " + requests);
+            token = requests.getFirst().token();
+            requests.clear();
+            tab("gaw-button", size);
+            var layout = context.computeOnClient(client -> ((ScreenMenu)client.gui.screen()).politicsLayout());
+            var show = window(SHOW);
+            require(Math.abs(show.x() - layout.x(715)) <= 1 && Math.abs(show.y() - layout.y(2)) <= 1 && Math.abs(show.width() - 95 * layout.scale()) <= 1,
+                    "The mobilisation button sits on the politics tab at its source offset: " + show + " " + layout);
+            var view = control(SHOW, "view");
+            require(Math.abs(view.x() - layout.x(722)) <= 1 && Math.abs(view.y() - layout.y(12)) <= 1 && Math.abs(view.width() - 80 * layout.scale()) <= 1 && Math.abs(view.height() - 75 * layout.scale()) <= 1
+                    && view.tooltip().isEmpty(), "The show button keeps its source offset, empty tooltip and the 80x75 sprite size the engine uses instead of size 60x60: " + view);
+            hover(SHOW, "view", "gaw-button", size);
+            press(InputConstants.MOUSE_BUTTON_LEFT);
+            sent(SHOW + "/view");
+            require(sounds.equals(List.of("ui.click")), "The show button plays the default click: " + sounds);
+            sounds.clear();
+            tab("gaw-main", size);
+            require(sounds.equals(List.of("ui.window_open")) && !control(SHOW, "view").enabled(), "The plan window plays its source open sound and disables the show button: " + sounds);
+            var main = window(MAIN);
+            require(context.computeOnClient(client -> ((ScreenMenu)client.gui.screen()).covers(main.x() + 5, main.y() + 5)), "The plan window takes the input above the politics tab");
+            hover(MAIN, "GAW_manchuria_button", "gaw-main", size);
+            press(InputConstants.MOUSE_BUTTON_RIGHT);
+            require(requests.isEmpty(), "A right click on a source window does nothing: " + requests);
+            drag(main.x() + 5, main.y() + 5, 30, 20);
+            var moved = window(MAIN);
+            require(moved.x() == main.x() + 30 && moved.y() == main.y() + 20 && requests.isEmpty(), "The plan window moves with its background: " + main + " -> " + moved);
+            drag(moved.x() + 5, moved.y() + 5, -30, -20);
+            sounds.clear();
+            click(control(MAIN, "GAW_ongoing_oplan_button"));
+            sent(MAIN + "/GAW_ongoing_oplan_button");
+            tab("gaw-ongoing", size);
+            require(sounds.equals(List.of("ui.click", "ui.window_open")), "The plan list opens with the default click and its source open sound: " + sounds);
+            double scale = window(ONGOING).width() / 1000.;
+            var tiled = control(ONGOING, "GAW_draw_card_button");
+            require(Math.abs(tiled.width() - tiled.source().width().value() * scale) <= 1 && Math.abs(tiled.height() - tiled.source().height().value() * scale) <= 1, "The tiled draw button keeps its source size: " + tiled);
+            var ongoing = window(ONGOING);
+            var plan = image(shots.get("gaw-ongoing"));
+            int lit = 0;
+            for (int y = (int)Math.ceil((ongoing.y() + 370 * scale) * 2); y < (ongoing.y() + 394 * scale) * 2; y++)
+                for (int x = (int)Math.ceil((ongoing.x() + 109 * scale) * 2); x < (ongoing.x() + 389 * scale) * 2; x++) if (light(plan.getRGB(x, y)) > 150) lit++;
+            require(lit > 20, "A container background declared after its texts stays behind them like the engine draws it: " + lit);
+            sounds.clear();
+            click(control(ONGOING, "GAW_chip_4"));
+            require(requests.isEmpty() && sounds.isEmpty(), "A chip the country cannot pay for does nothing: " + sounds);
+            hover(ONGOING, "GAW_draw_card_button", "gaw-ongoing", size);
+            press(InputConstants.MOUSE_BUTTON_LEFT);
+            sent(ONGOING + "/GAW_draw_card_button");
+            sounds.clear();
+            tab("gaw-cards", size);
+            require(sounds.isEmpty(), "The card window has no source open sound: " + sounds);
+            var random = control(CARDS, "GAW_random_probability");
+            require(!random.tooltip().isEmpty() && random.y() >= window(CARDS).y(), "Icons inside the scrolled card list are drawn with their tooltip: " + random);
+            hover(CARDS, "GAW_card_button@0", "gaw-cards", size);
+            click(control(CARDS, "GAW_card_close"));
+            sent(CARDS + "/GAW_card_close");
+            require(sounds.equals(List.of("ui.close")), "The card window closes with its source sound: " + sounds);
+            tab("gaw-experience", size);
+            var popup = window(EXPERIENCE);
+            require(Math.abs(popup.x() * 2 + popup.width() - size[0] / 2) <= 2 && Math.abs(popup.y() * 2 + popup.height() - size[1] / 2) <= 2, "The experience popup opens at the screen centre: " + popup);
+            hover(EXPERIENCE, "GAW_exp_army_button", "gaw-experience", size);
+            sounds.clear();
+            key(InputConstants.KEY_ESCAPE);
+            sent(EXPERIENCE + "/decline_button");
+            require(sounds.equals(List.of("ui.close")) && context.computeOnClient(client -> client.gui.screen() instanceof ScreenMenu), "Escape answers the topmost source popup and keeps the politics tab: " + sounds);
+            tab("gaw-end", size);
+            hover(END, "accept_button", "gaw-end", size);
+            sounds.clear();
+            key(InputConstants.KEY_RETURN);
+            sent(END + "/accept_button");
+            require(sounds.equals(List.of("ui.click")), "Enter accepts the plan with the default click: " + sounds);
+        } finally {
+            DecisionBalanceWindow.requestObserver = null;
+            context.runOnClient(client -> client.getSoundManager().removeListener(listener));
+        }
+    }
+    private void tab(String state, int[] size) {
+        revision++;
+        var view = new DecisionPayloads.View("KOR", session, revision, "", 0, 0, hud, List.of(), List.of(), 1, politics.get(state));
+        context.runOnClient(client -> require(((ScreenMenu)client.gui.screen()).decisionResponse(DecisionPayloads.Response.of(token, view)), "The politics tab accepts its window response: " + state));
+        rest(size);
+        var windows = windows();
+        require(windows.stream().map(DecisionPanelWindows.Window::id).toList().equals(politics.get(state).stream().map(DecisionPanelView::scriptedGui).toList()), "Every open politics window must be drawn: " + state + " " + windows);
+        for (var window : windows) {
+            require(window.x() >= 0 && window.y() >= 0 && window.x() + window.width() <= size[0] / 2 && window.y() + window.height() <= size[1] / 2, "Window leaves the screen: " + window);
+            var root = politics.get(state).stream().filter(open -> open.scriptedGui().equals(window.id())).findFirst().orElseThrow().elements().getFirst().layout();
+            double scale = window.width() / root.width().value();
+            require(Math.abs(window.height() - root.height().value() * scale) <= 2, "Window is larger than its source: " + window.id() + " " + window.height() + "/" + root.height().value() * scale);
+        }
+        shots.put(state, photo(state, size));
+    }
+    private void hover(String gui, String button, String state, int[] size) {
+        var hit = control(gui, button);
+        move(hit);
+        if (!hit.delayed().isEmpty()) hold(1100);
+        var shot = image(photo(state + "-hover", size));
+        if (!hit.tooltip().isEmpty()) require(changed(image(shots.get(state)), shot, 0, 0, size[0] / 2, size[1] / 2) - hit.width() * hit.height() * 4 > 400, "The source tooltip must be drawn: " + gui + "/" + button);
+    }
+    private void rest(int[] size) { cursor(size[0] / 2 - 2, size[1] / 2 - 2); }
+    private DecisionPanelWindows.Window window(String gui) { return windows().stream().filter(window -> window.id().equals(gui)).findFirst().orElseThrow(() -> new AssertionError("Missing window " + gui)); }
     private void modified(DecisionPanel.Hit hit, int modifiers) {
         move(hit);
         context.runOnClient(client -> {
@@ -421,14 +548,16 @@ public final class DecisionPanelWindowsTest {
     }
     private static Object state(net.minecraft.client.Minecraft client, String name) {
         try {
-            var panels = DecisionScreen.class.getDeclaredField("panels");
-            panels.setAccessible(true);
-            var field = DecisionPanel.class.getDeclaredField(name);
-            field.setAccessible(true);
-            return field.get(panels.get(client.gui.screen()));
+            return field(field(owner(client), "panels"), name);
         } catch (ReflectiveOperationException error) {
             throw new AssertionError("Missing decision panel state " + name, error);
         }
+    }
+    private static Object owner(net.minecraft.client.Minecraft client) { return client.gui.screen() instanceof ScreenMenu screen ? screen.balanceWindow() : client.gui.screen(); }
+    private static Object field(Object owner, String name) throws ReflectiveOperationException {
+        var field = owner.getClass().getDeclaredField(name);
+        field.setAccessible(true);
+        return field.get(owner);
     }
     private static int changed(BufferedImage before, BufferedImage after, int left, int top, int right, int bottom) {
         int count = 0;
@@ -475,9 +604,7 @@ public final class DecisionPanelWindowsTest {
     private List<DecisionPanelWindows.Window> windows() {
         return context.computeOnClient(client -> {
             try {
-                var field = DecisionScreen.class.getDeclaredField("windows");
-                field.setAccessible(true);
-                return ((DecisionPanelWindows)field.get(client.gui.screen())).windows();
+                return ((DecisionPanelWindows)field(owner(client), "windows")).windows();
             } catch (ReflectiveOperationException error) {
                 throw new AssertionError("Missing decision windows", error);
             }
