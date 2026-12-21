@@ -52,6 +52,12 @@ public final class TooltipKeywordIcons {
                 continue;
             }
             String token=matcher.group(1).replaceFirst("^GFX_","");
+            if(token.matches("flag_[A-Z][A-Z0-9]{2}.*")) {
+                String flag=flags.get(token.substring(5,8));
+                if(flag!=null)result.append(Component.literal(flag).withStyle(s->s.withFont(FLAGS).withColor(0xFFFFFF).withBold(false).withItalic(false)));
+                start=token.length()>8?matcher.start(1)+8:matcher.end();
+                continue;
+            }
             String glyph=tokens.get(token.equals("pol_power_icon")?"pol_power":token);
             if(glyph!=null)result.append(Component.literal(glyph).withStyle(s->s.withFont(FONT).withColor(0xFFFFFF).withBold(false).withItalic(false)));
             start=matcher.end();

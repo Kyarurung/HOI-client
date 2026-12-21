@@ -41,6 +41,12 @@ ext.hoiRendererFixtureGroups = [
         fixtures: ['kor-diplomacy-PRK', 'kor-diplomacy-JAP'],
         suites: ['all', 'diplomacy', 'diplomacy-actions']
     ],
+    peaceConference: [
+        environment: 'HOI_PEACE_PREVIEW', property: 'hoiPeacePreview',
+        producers: ['dev.hoi.fabric.peace.PeaceSnapshotsTest'],
+        fixtures: ['peace-take', 'peace-puppet', 'peace-loser', 'peace-waiting', 'peace-contest'],
+        suites: ['all', 'diplomacy', 'peace']
+    ],
     diplomacyLease: [
         environment: 'HOI_LEASE_PREVIEW', property: 'hoiLeasePreview',
         producers: ['dev.hoi.fabric.diplomacy.DiplomacyLeaseRenderFixtureTest'],

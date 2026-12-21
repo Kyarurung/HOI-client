@@ -26,6 +26,7 @@ public final class HoiClient implements ClientModInitializer {
         dev.hoi.client.map.commander.CommanderHud.register();
         dev.hoi.client.map.agency.AgencyHud.register();
         dev.hoi.client.map.agency.AgencyRaidHud.register();
+        dev.hoi.client.screen.peace.PeaceScreen.register();
         dev.hoi.client.map.commander.CommanderUnitHud.register();
         dev.hoi.client.map.MapOccupationHud.register();
         InputSidebarMovement.register();
