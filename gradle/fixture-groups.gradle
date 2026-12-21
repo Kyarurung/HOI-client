@@ -141,7 +141,7 @@ ext.hoiRendererFixtureGroups = [
             'army-ability-makeshift_bridges-source-kor-dialog', 'army-ability-requisition_winter_gear-source-kor-dialog',
             'army-ability-tactic_gas_bombardment-source-kor-dialog', 'army-ability-ALL-source-kor-dialog'
         ],
-        suites: ['missions', 'movement-controls', 'direct-movement', 'army-layout', 'navy-layout']
+        suites: ['missions', 'movement-controls', 'direct-movement', 'army-layout', 'navy-layout', 'air-scales']
     ],
     hudTooltipFields: [
         environment: 'HOI_HUD_TOOLTIP_FIELDS', property: 'hoi.commandFixtureOutput',
