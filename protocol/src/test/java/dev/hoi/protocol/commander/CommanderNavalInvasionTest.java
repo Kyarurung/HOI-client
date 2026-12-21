@@ -31,4 +31,21 @@ class CommanderNavalInvasionTest {
         var many=java.util.stream.IntStream.range(0,64).mapToObj(i->new CommanderNavalInvasion.Point(i,i)).toList();
         assertThrows(IllegalArgumentException.class,()->new CommanderNavalInvasion.Plan(base.id(),base.army(),base.configuration(),base.phase(),base.departure(),base.target(),base.actions(),base.ready(),base.detail(),many));
     }
+    @Test void arrowLabelRoundTripsAndOlderPlansWithoutItStayValid(){
+        var base=plan("plan");var labelled=new CommanderNavalInvasion.Plan(base.id(),base.army(),base.configuration(),base.phase(),base.departure(),base.target(),base.actions(),base.ready(),base.detail(),List.of(),"후쿠오카 - 2개 사단 - 1 군");
+        var view=new CommanderNavalInvasion.View(UUID.randomUUID().toString(),3,"KOR","hoi:atlas_army_kor",List.of(labelled));
+        assertEquals("후쿠오카 - 2개 사단 - 1 군",CommanderNavalInvasion.Snapshot.of(view).view().plans().getFirst().label());
+        var json=new Gson().toJsonTree(view).getAsJsonObject();json.getAsJsonArray("plans").get(0).getAsJsonObject().remove("label");
+        assertEquals("",new CommanderNavalInvasion.Snapshot(json.toString()).view().plans().getFirst().label());
+        assertEquals("",base.label());
+        assertThrows(IllegalArgumentException.class,()->new CommanderNavalInvasion.Plan(base.id(),base.army(),base.configuration(),base.phase(),base.departure(),base.target(),base.actions(),base.ready(),base.detail(),List.of(),"가".repeat(257)));
+    }
+    @Test void editedDraftFlagRoundTripsOnlyForDrafts(){
+        var base=plan("plan");var edited=new CommanderNavalInvasion.Plan(base.id(),base.army(),base.configuration(),base.phase(),base.departure(),base.target(),base.actions(),base.ready(),base.detail(),List.of(),"후쿠오카 - 2개 사단 - 1 군",true);
+        var view=new CommanderNavalInvasion.View(UUID.randomUUID().toString(),3,"KOR","hoi:atlas_army_kor",List.of(edited));
+        assertTrue(CommanderNavalInvasion.Snapshot.of(view).view().plans().getFirst().editing());assertFalse(base.editing());
+        var json=new Gson().toJsonTree(view).getAsJsonObject();json.getAsJsonArray("plans").get(0).getAsJsonObject().remove("editing");
+        assertFalse(new CommanderNavalInvasion.Snapshot(json.toString()).view().plans().getFirst().editing());
+        assertThrows(IllegalArgumentException.class,()->new CommanderNavalInvasion.Plan(base.id(),base.army(),base.configuration(),"RESERVED",base.departure(),base.target(),List.of(CommanderNavalInvasion.Action.LAUNCH,CommanderNavalInvasion.Action.UNRESERVE),base.ready(),base.detail(),List.of(),"",true));
+    }
 }

@@ -37,7 +37,9 @@ public final class AirParadropOverlayTest {
             game.setScreen(MapCursor::new);game.waitTicks(5);
             game.runOnClient(client->{
                 if(AirParadropOverlay.plans().size()!=1)throw new AssertionError("Issued paradrop plan must be visible");
-                if(AirParadropOverlay.labels.size()!=1||!AirParadropOverlay.labels.getFirst().text().equals(label))throw new AssertionError("Paradrop arrow keeps the original label");
+                var drawn=new StringBuilder();for(var glyph:AirParadropOverlay.labels)glyph.text().accept((index,style,code)->{drawn.appendCodePoint(code);return true;});
+                if(!drawn.toString().equals(label))throw new AssertionError("Paradrop arrow keeps the original label: "+drawn);
+                if(Math.abs(AirParadropOverlay.labels.getFirst().angle()-AirParadropOverlay.labels.getLast().angle())<.02f)throw new AssertionError("Paradrop label follows the arc");
                 var hit=AirParadropOverlay.hits.stream().findFirst().orElseThrow(()->new AssertionError("Paradrop arc must render visible geometry"));
                 float x=(hit.corners()[0]+hit.corners()[2]+hit.corners()[4]+hit.corners()[6])/4,y=(hit.corners()[1]+hit.corners()[3]+hit.corners()[5]+hit.corners()[7])/4;
                 if(!AirParadropOverlay.tooltip(x,y).equals(label+"\n"+detail))throw new AssertionError("Paradrop arc tooltip shows the label and the readiness line");

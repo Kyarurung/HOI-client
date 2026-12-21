@@ -58,7 +58,7 @@ public final class SceneTransportModelTest {
             });
         }
     }
-    static com.google.gson.JsonObject atlas(ClientGameTestContext context,Consumer<String> command) {
+    public static com.google.gson.JsonObject atlas(ClientGameTestContext context,Consumer<String> command) {
         try(var input=SceneTransportModelTest.class.getResourceAsStream("/atlas-client-scene.json")) {
             if(input==null)throw new AssertionError("Production Korean atlas fixture missing");
             var scene=com.google.gson.JsonParser.parseString(new String(input.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();

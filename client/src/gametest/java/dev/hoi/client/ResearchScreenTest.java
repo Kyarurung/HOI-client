@@ -110,11 +110,11 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             if (System.getProperty("hoi.testSuite", "all").equals("overview")) return;
         }
         if(Set.of("all","naval-invasion-map").contains(System.getProperty("hoi.testSuite","all"))){
-            try(var world=context.worldBuilder().create()){dev.hoi.client.map.naval.NavalInvasionOrdersTest.run(context,fixtureMenu(),world.getServer()::runCommand);}
+            try(var world=context.worldBuilder().create()){dev.hoi.client.map.naval.NavalInvasionOrdersTest.run(context,fixtureMenu(),world.getServer()::runCommand);dev.hoi.client.map.naval.NavalInvasionSourceTest.run(context,fixtureMenu(),world.getServer()::runCommand);}
             if(System.getProperty("hoi.testSuite","all").equals("naval-invasion-map"))return;
         }
         if(Set.of("all","paradrop-map").contains(System.getProperty("hoi.testSuite","all"))){
-            try(var world=context.worldBuilder().create()){dev.hoi.client.map.air.AirParadropOverlayTest.run(context,fixtureMenu(),world.getServer()::runCommand);}
+            try(var world=context.worldBuilder().create()){dev.hoi.client.map.air.AirParadropOverlayTest.run(context,fixtureMenu(),world.getServer()::runCommand);dev.hoi.client.map.air.AirParadropSourceTest.run(context,fixtureMenu(),world.getServer()::runCommand);}
             if(System.getProperty("hoi.testSuite","all").equals("paradrop-map"))return;
         }
         if (Set.of("all", "campaign-source").contains(System.getProperty("hoi.testSuite", "all")) && System.getenv("HOI_CAMPAIGN_PREVIEW") != null) {

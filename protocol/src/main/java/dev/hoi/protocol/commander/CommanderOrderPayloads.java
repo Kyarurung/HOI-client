@@ -11,10 +11,11 @@ import net.minecraft.resources.Identifier;
 public final class CommanderOrderPayloads {
     private static boolean registered;
     private CommanderOrderPayloads() {}
-    public record Context(String token,long revision,String country,String dimension,String pending) implements CustomPacketPayload {
-        public Context {UUID.fromString(token);if(revision<0||!country.matches("[A-Z0-9]{3}")||dimension.length()>128||pending.length()>160)throw new IllegalArgumentException("Invalid command context");}
+    public record Context(String token,long revision,String country,String dimension,String pending,String hint,String operation) implements CustomPacketPayload {
+        public Context(String token,long revision,String country,String dimension,String pending){this(token,revision,country,dimension,pending,"","");}
+        public Context {hint=hint==null?"":hint;operation=operation==null?"":operation;UUID.fromString(token);if(revision<0||!country.matches("[A-Z0-9]{3}")||dimension.length()>128||pending.length()>160||hint.length()>160||operation.length()>160||(hint+operation).chars().anyMatch(Character::isISOControl))throw new IllegalArgumentException("Invalid command context");}
         public static final Type<Context> TYPE=new Type<>(Identifier.parse("hoi:commander_context_v1"));
-        public static final StreamCodec<RegistryFriendlyByteBuf,Context> CODEC=StreamCodec.of((b,p)->{b.writeUtf(p.token,36);b.writeVarLong(p.revision);b.writeUtf(p.country,3);b.writeUtf(p.dimension,128);b.writeUtf(p.pending,160);},b->new Context(b.readUtf(36),b.readVarLong(),b.readUtf(3),b.readUtf(128),b.readUtf(160)));
+        public static final StreamCodec<RegistryFriendlyByteBuf,Context> CODEC=StreamCodec.of((b,p)->{b.writeUtf(p.token,36);b.writeVarLong(p.revision);b.writeUtf(p.country,3);b.writeUtf(p.dimension,128);b.writeUtf(p.pending,160);if(!p.hint.isEmpty()||!p.operation.isEmpty()){b.writeUtf(p.hint,160);b.writeUtf(p.operation,160);}},b->{String token=b.readUtf(36);long revision=b.readVarLong();String country=b.readUtf(3),dimension=b.readUtf(128),pending=b.readUtf(160);return b.isReadable()?new Context(token,revision,country,dimension,pending,b.readUtf(160),b.readUtf(160)):new Context(token,revision,country,dimension,pending);});
         @Override public Type<Context> type(){return TYPE;}
     }
     public record Command(String token,long revision,String action,List<String> selection,List<CommanderHudPayloads.Ray> rays,String text) implements CustomPacketPayload {

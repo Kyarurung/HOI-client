@@ -17,7 +17,8 @@ public final class CommanderParadrop {
     public record Point(double x,double z) {
         public Point {if(!Double.isFinite(x)||!Double.isFinite(z)||Math.abs(x)>65536||Math.abs(z)>65536)throw new IllegalArgumentException("Invalid paradrop point");}
     }
-    public record Plan(String id,String army,String label,Point source,Point target,boolean active,boolean flying,String detail) {
+    public record Plan(String id,String army,String label,Point source,Point target,boolean active,boolean flying,String detail,boolean editing) {
+        public Plan(String id,String army,String label,Point source,Point target,boolean active,boolean flying,String detail){this(id,army,label,source,target,active,flying,detail,false);}
         public Plan {
             key(id);key(army);Objects.requireNonNull(source);Objects.requireNonNull(target);
             if(label==null||label.length()>256||detail==null||detail.length()>4000)throw new IllegalArgumentException("Invalid paradrop presentation");
