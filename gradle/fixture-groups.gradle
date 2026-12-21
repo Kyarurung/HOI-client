@@ -152,7 +152,7 @@ ext.hoiRendererFixtureGroups = [
         environment: 'HOI_COMMANDER_PREVIEW', property: 'hoi.commandFixtureOutput',
         producers: ['dev.hoi.fabric.commander.CommanderHudDetailsTest', 'dev.hoi.fabric.commander.CommanderOrderSessionsTest'],
         fixtures: ['kor-command-panel-army', 'kor-command-panel-navy', 'kor-command-panel-air', 'kor-land-hover'],
-        suites: ['map-orders', 'air-range', 'naval-invasion-map']
+        suites: ['map-orders', 'air-range', 'naval-invasion-map', 'paradrop-map']
     ],
     missionOverlay: [
         environment: 'HOI_MISSION_OVERLAY_FIXTURES', property: 'hoi.missionOverlayFixtureOutput',
