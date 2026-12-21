@@ -538,10 +538,10 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
                 String icon = cost.icon().equals("command_power") ? "keywords/modifier_command_power_gain" : "politics/choice/political_power/frame_0";
                 int[] size = UiAssets.imageSize(icon);
                 float end = costX - 9 * s, start = end - (font.width(cost.amount()) - 1) * digit;
-                dev.hoi.client.ui.UiText.sourceNumber(g, font, cost.amount(), end - (font.width(cost.amount()) / 2f - 1) * digit, y + 6 * s, s,
+                dev.hoi.client.ui.UiText.sourceNumber(g, font, cost.amount(), end - (font.width(cost.amount()) / 2f - 1) * digit, dev.hoi.client.ui.UiText.centeredY(font, cost.amount(), y, ah, digit), s,
                         0xFF000000 | (cost.lacking() ? dev.hoi.client.ui.tooltip.Tooltips.BAD : dev.hoi.client.ui.tooltip.Tooltips.GOLD));
                 costX = start - (9 + size[0]) * s;
-                UiAssets.drawExact(g, icon, costX, y + (2 + (18 - size[1]) / 2f) * s, size[0] * s, size[1] * s);
+                UiAssets.drawExact(g, icon, costX, y + (ah - size[1] * s) / 2, size[0] * s, size[1] * s);
             }
             int textLeft = x + Math.round(6 * s), textRight = definition.costs().isEmpty() ? right : (int)Math.floor(costX) - 2;
             dev.hoi.client.ui.UiText.scrollingCell(g, font, getMessage(), textLeft, y, Math.max(1, textRight - textLeft), h, 0xFFFFFFFF, false);
