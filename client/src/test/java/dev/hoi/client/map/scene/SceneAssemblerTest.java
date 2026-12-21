@@ -42,5 +42,13 @@ class SceneAssemblerTest {
         assertNull(assembler.accept(new MapAtlasScene.Page(id,"hoi:air",1,2,List.of()),List.of(),List.of()));
         assertTrue(assembler.accept(new MapAtlasScene.Page(UUID.randomUUID(),"hoi:air",0,1,List.of()),List.of(),List.of()).air().isEmpty());
     }
+    @Test void planPresentationsPublishFromTheFirstPageOnly(){
+        var assembler=new SceneAssembler();var id=UUID.randomUUID();var plan=new dev.hoi.protocol.commander.CommanderHudPayloads.PlanPresentation("hoi:plan/a","hoi:army/a","FALLBACK",true,"BALANCED",1,"",List.of(new dev.hoi.protocol.commander.CommanderHudPayloads.PlanPoint(1,65,1)),List.of());
+        assertNull(assembler.accept(new MapAtlasScene.Page(id,"hoi:army",0,2,List.of()),List.of(),List.of(),List.of(plan)));
+        assertEquals(List.of(plan),assembler.accept(new MapAtlasScene.Page(id,"hoi:army",1,2,List.of()),List.of(),List.of(),List.of()).plans());
+        assertNull(assembler.accept(new MapAtlasScene.Page(id,"hoi:army",0,2,List.of()),List.of(),List.of(),List.of()));
+        assertNull(assembler.accept(new MapAtlasScene.Page(id,"hoi:army",1,2,List.of()),List.of(),List.of(),List.of(plan)));
+        assertTrue(assembler.accept(new MapAtlasScene.Page(UUID.randomUUID(),"hoi:army",0,1,List.of()),List.of(),List.of(),List.of()).plans().isEmpty());
+    }
 
 }

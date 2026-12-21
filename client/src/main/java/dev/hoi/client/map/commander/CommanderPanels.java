@@ -268,6 +268,7 @@ public final class CommanderPanels {
     private static void landSettings(String action){if(!CommanderAvailability.allow("ARMY/"+action))return;var ids=selectedDivisions();if(!ids.isEmpty())CommanderHud.open(new Open(Mode.ARMY_TOOLBAR,action,ids));}
     private static void haltSelected(){if(!CommanderAvailability.allow("ARMY/HALT_UNITS"))return;var ids=selectedDivisions();if(!ids.isEmpty())CommanderHud.open(new Open(Mode.ARMY_TOOLBAR,"HALT_UNITS",ids));}
     private static List<Card> selectedArmies(){return current==null?List.of():current.cards().stream().filter(c->c.panel()!=null&&c.role()!=Mode.ARMY_GROUP&&(selected.contains(c.id())||selected.contains(c.panel().parent()))).toList();}
+    public static Integer selectedArmyColor(){return selectedArmies().stream().map(c->c.panel().armyColor()).filter(Objects::nonNull).findFirst().orElse(null);}
     static void openPlans(String army){if(current!=null&&current.cards().stream().anyMatch(c->c.id().equals(army)&&(c.role()==Mode.ASSIGN_ARMY||c.role()==Mode.ARMY_GROUP)))select(army,false);}
     private static void deletePlan(){if(!CommanderAvailability.allow("LAND/DELETE_PLAN"))return;CommanderOrders.land("DELETE_PLAN",selectedArmies().stream().map(Card::id).toList());}
     private static String armyControlReason(String type) {

@@ -1,7 +1,6 @@
 package dev.hoi.client.map.naval;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.platform.NativeImage;
 import dev.hoi.protocol.map.MapAtlasScene.Material;
 import dev.hoi.protocol.commander.CommanderNavalInvasion;
 import dev.hoi.client.map.agency.AgencyHud;
@@ -14,7 +13,6 @@ import java.io.IOException;
 import java.util.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.AABB;
 
@@ -34,21 +32,7 @@ public final class NavalInvasionOverlay {
     private NavalInvasionOverlay() {}
     public static Identifier texture(){
         if(texture!=null||missing)return texture;
-        var client=Minecraft.getInstance();
-        try(var input=client.getResourceManager().open(Identifier.parse("hoi:textures/gui/map/invasion_mask_0.png"));var mask=NativeImage.read(input);
-                var patternInput=client.getResourceManager().open(Identifier.parse("hoi:textures/gui/map/invasion_pattern_0.png"))){
-            var pattern=NativeImage.read(patternInput);
-            try{
-                if(pattern.getWidth()!=mask.getWidth()||pattern.getHeight()!=mask.getHeight())throw new IOException("Invasion source texture dimensions differ");
-                for(int y=0;y<pattern.getHeight();y++)for(int x=0;x<pattern.getWidth();x++){
-                    int pixel=pattern.getPixel(x,y),m=mask.getPixel(x,y),alpha=(pixel>>>24)*(m>>>24)/255*Math.min(255,(m>>16&255)+(m>>8&255))/255;
-                    pattern.setPixel(x,y,alpha<<24|pixel&0xffffff);
-                }
-                var dynamic=new DynamicTexture(()->"HOI original invasion mask and pattern",pattern);var id=Identifier.parse("hoi:map/invasion_masked");
-                try{client.getTextureManager().register(id,dynamic);}catch(RuntimeException|Error failure){dynamic.close();throw failure;}
-                texture=id;
-            }catch(IOException|RuntimeException|Error failure){pattern.close();throw failure;}
-        }catch(IOException failure){missing=true;}
+        try{texture=SceneArrowMesh.masked(Identifier.parse("hoi:textures/gui/map/invasion_mask_0.png"),Identifier.parse("hoi:textures/gui/map/invasion_pattern_0.png"),Identifier.parse("hoi:map/invasion_masked"));}catch(IOException failure){missing=true;}
         return texture;
     }
     public static void clear(){if(texture!=null)Minecraft.getInstance().getTextureManager().release(texture);texture=null;missing=false;clearHits();}

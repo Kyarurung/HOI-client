@@ -1,14 +1,18 @@
 package dev.hoi.client.map.scene;
 
+import com.mojang.blaze3d.platform.NativeImage;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.map.MapAtlasScene.Material;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.locale.Language;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
@@ -65,6 +69,22 @@ public final class SceneArrowMesh {
             }
             if(corners==null)continue;
             for(var c:corners){out.add((float)c[0]);out.add((float)c[1]);out.add((float)c[2]);out.add((float)c[3]);out.add((float)c[4]);out.add(0);out.add(1);out.add(0);}
+        }
+    }
+    public static Identifier masked(Identifier maskId,Identifier patternId,Identifier id) throws IOException {
+        var client=Minecraft.getInstance();
+        try(var input=client.getResourceManager().open(maskId);var mask=NativeImage.read(input);var patternInput=client.getResourceManager().open(patternId)){
+            var pattern=NativeImage.read(patternInput);
+            try{
+                if(pattern.getWidth()!=mask.getWidth()||pattern.getHeight()!=mask.getHeight())throw new IOException("Map arrow source texture dimensions differ");
+                for(int y=0;y<pattern.getHeight();y++)for(int x=0;x<pattern.getWidth();x++){
+                    int pixel=pattern.getPixel(x,y),m=mask.getPixel(x,y),alpha=(pixel>>>24)*(m>>>24)/255*Math.min(255,(m>>16&255)+(m>>8&255))/255;
+                    pattern.setPixel(x,y,alpha<<24|pixel&0xffffff);
+                }
+                var dynamic=new DynamicTexture(()->"HOI original map arrow mask and pattern "+id,pattern);
+                try{client.getTextureManager().register(id,dynamic);}catch(RuntimeException|Error failure){dynamic.close();throw failure;}
+                return id;
+            }catch(IOException|RuntimeException|Error failure){pattern.close();throw failure;}
         }
     }
     public static SceneMesh.SceneTile tile(float[] v){
