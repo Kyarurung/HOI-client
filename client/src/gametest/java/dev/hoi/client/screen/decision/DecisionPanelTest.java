@@ -200,6 +200,7 @@ public final class DecisionPanelTest {
                     screenshot(context, name + "-end", size);
                 }
                 if (size[2] == 2 && size[0] >= 1920 && fixture.id().equalsIgnoreCase("TFR_KOR_LJS_blue_marble")) middleTitle(context, fixture, category, hud, name, shot, size);
+                if (size[2] == 2 && size[0] >= 1920 && fixture.id().equals("kimminseok_korea_war_ui_v3")) eastSeaZones(context, name, size);
                 require(requests.isEmpty(), "Panel rendering must not issue gameplay requests: " + fixture.id());
                 context.setScreen(() -> null);
             }
@@ -233,6 +234,37 @@ public final class DecisionPanelTest {
         Files.writeString(Path.of(shot).resolveSibling("hoi-blue-marble-title-middle.txt"), name + " header " + first + "-" + last + " text " + top + "-" + bottom
                 + " above " + above + " below " + below + System.lineSeparator(), StandardCharsets.UTF_8, java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
         require(last >= 0 && Math.abs(above - below) <= 1, "Blue marble title must sit on the header's vertical middle: " + above + " above, " + below + " below");
+    }
+    private static void eastSeaZones(ClientGameTestContext context, String name, int[] size) throws IOException {
+        String prefix = "panel/kimminseok_korea_war_confrontation/";
+        int[][] points = context.computeOnClient(client -> {
+            DecisionPanel.Hit north = null, east = null;
+            for (var hit : (List<?>)field(client.gui.screen(), "hits")) {
+                if (field(hit, "id").equals(prefix + "kmsw3_zone_north")) north = (DecisionPanel.Hit)field(hit, "panel");
+                if (field(hit, "id").equals(prefix + "kmsw3_zone_eastsea")) east = (DecisionPanel.Hit)field(hit, "panel");
+            }
+            require(north != null && east != null && north.pierce() != null && east.pierce() != null, "The East Sea zones carry their source transparency masks");
+            int[] through = null, above = null;
+            for (int y = east.y(); y < east.y() + east.height(); y++) for (int x = east.x(); x < east.x() + east.width(); x++) {
+                if (x < north.x() || x >= north.x() + north.width() || y < north.y() || y >= north.y() + north.height() || !north.contains(x, y)) continue;
+                if (through == null && !east.contains(x, y)) through = new int[]{x, y};
+                if (above == null && east.contains(x, y)) above = new int[]{x, y};
+            }
+            require(through != null && above != null, "The East Sea rectangle covers both see-through and opaque parts of North Korea");
+            return new int[][]{through, above};
+        });
+        String[] expected = {"kmsw3_zone_north", "kmsw3_zone_eastsea"}, photos = {"-north-through-eastsea", "-eastsea-tooltip"};
+        for (int index = 0; index < 2; index++) {
+            int[] point = points[index];
+            context.getInput().setCursorPos(point[0] * 2, point[1] * 2);
+            context.waitTicks(3);
+            String want = prefix + expected[index];
+            context.runOnClient(client -> require(field(client.gui.screen(), "hover").equals(want) && field(client.gui.screen(), "tooltipBounds") != null,
+                    "The source transparency check picks " + want + " at " + point[0] + "," + point[1] + " but got " + field(client.gui.screen(), "hover")));
+            screenshot(context, name + photos[index], size);
+        }
+        context.getInput().setCursorPos(2, 2);
+        context.waitTicks(2);
     }
     private static List<DecisionPanelView.Element> hide(List<DecisionPanelView.Element> elements, String parent, String name) {
         var result = new ArrayList<DecisionPanelView.Element>();
@@ -458,7 +490,7 @@ public final class DecisionPanelTest {
         DecisionPanel.Hit found = null;
         int x = point[0], y = hit.y() + Math.min(hit.height() / 2, 8);
         for (var value : probe.result().hits())
-            if (!(value.immediate() + value.delayed()).isEmpty() && x >= value.x() && x < value.x() + value.width() && y >= value.y() && y < value.y() + value.height()) found = value;
+            if (!(value.immediate() + value.delayed()).isEmpty() && value.contains(x, y)) found = value;
         return found;
     }
     private static int[] clickPoint(DecisionScreen screen, Probe probe, DecisionPanel.Hit hit) {
@@ -467,7 +499,7 @@ public final class DecisionPanelTest {
             int x = hit.x() + dx, y = hit.y() + dy;
             DecisionPanel.Hit top = null;
             for (var value : probe.result().hits())
-                if (!value.button().isEmpty() && x >= value.x() && x < value.x() + value.width() && y >= value.y() && y < value.y() + value.height()) top = value;
+                if (!value.button().isEmpty() && value.contains(x, y)) top = value;
             if (top != hit) continue;
             for (int step = 0; y - screen.scrollOffset() > screen.height - 20 && step < 30; step++) {
                 int before = screen.scrollOffset();

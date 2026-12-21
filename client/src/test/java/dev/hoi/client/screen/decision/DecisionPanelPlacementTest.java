@@ -10,7 +10,7 @@ class DecisionPanelPlacementTest {
         return new DecisionPanelView.Layout(x, y, null, null, orientation, center, null, null, null, null, null, null, origo, null, null, null, sound, null);
     }
     private static DecisionPanel.Hit hit(int x, int y, int width, int height, String sound) {
-        return new DecisionPanel.Hit("plp_focus_select_button", "", "", x, y, width, height, "plp_focus_select_button@1", true, layout(0.0, 0.0, null, null, null, sound));
+        return new DecisionPanel.Hit("plp_focus_select_button", "", "", x, y, width, height, "plp_focus_select_button@1", true, layout(0.0, 0.0, null, null, null, sound), null);
     }
     @Test void windowsUseTheirSourceCornerOrTheScreenMiddle() {
         assertEquals(new DecisionPanel.Rect(550, 100, 857, 715), DecisionPanel.placed(layout(550.0, 100.0, null, null, null, null), SCREEN, 857, 715));
@@ -38,9 +38,21 @@ class DecisionPanelPlacementTest {
     @Test void delayedPartsFollowTheEngineSeparatorAfterTheDelay() {
         var layout = layout(0.0, 0.0, null, null, null, null);
         String mark = dev.hoi.protocol.ProtocolTooltip.DELAYED;
-        assertEquals("요약" + mark + "\n--------------\n이유", new DecisionPanel.Hit("a", "요약", "이유", 0, 0, 1, 1, "", false, layout).tooltip());
-        assertEquals(mark + "이유", new DecisionPanel.Hit("a", "", "이유", 0, 0, 1, 1, "", false, layout).tooltip());
-        assertEquals("요약", new DecisionPanel.Hit("a", "요약", "", 0, 0, 1, 1, "", false, layout).tooltip());
+        assertEquals("요약" + mark + "\n--------------\n이유", new DecisionPanel.Hit("a", "요약", "이유", 0, 0, 1, 1, "", false, layout, null).tooltip());
+        assertEquals(mark + "이유", new DecisionPanel.Hit("a", "", "이유", 0, 0, 1, 1, "", false, layout, null).tooltip());
+        assertEquals("요약", new DecisionPanel.Hit("a", "요약", "", 0, 0, 1, 1, "", false, layout, null).tooltip());
+    }
+    @Test void transparentPixelsOfACheckedSpriteLetThePointerThroughInTheShownFrame() {
+        var clear = new java.util.BitSet();
+        clear.set(3);
+        var mask = new DecisionPanel.Mask(6, 1, clear);
+        var first = new DecisionPanel.Hit("a", "", "", 10, 20, 4, 2, "", true, null, new DecisionPanel.Pierce(mask, 10, 20, 4, 2, 0, 2));
+        var second = new DecisionPanel.Hit("a", "", "", 10, 20, 4, 2, "", true, null, new DecisionPanel.Pierce(mask, 10, 20, 4, 2, 2, 2));
+        assertTrue(first.contains(12.5, 21));
+        assertTrue(second.contains(10.5, 21));
+        assertFalse(second.contains(12.5, 21));
+        assertFalse(second.contains(14, 21));
+        assertTrue(new DecisionPanel.Hit("a", "", "", 10, 20, 4, 2, "", true, null, null).contains(12.5, 21));
     }
     @Test void buttonLabelsScrollWhenTheirCentredTextLeavesTheVisiblePart() {
         assertFalse(DecisionPanel.hidden(315, 12, 303, 223));

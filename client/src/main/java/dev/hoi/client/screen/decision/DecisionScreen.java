@@ -54,7 +54,8 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
     private int legacyPage;
     private String hover = "";
     private Tooltips.ScrolledTooltip tooltipBounds;
-    private record DecisionHit(String id,String tooltip,int x,int y,int width,int height) {
+    private record DecisionHit(String id,String tooltip,int x,int y,int width,int height,DecisionPanel.Hit panel) {
+        DecisionHit(String id,String tooltip,int x,int y,int width,int height) { this(id,tooltip,x,y,width,height,null); }
         DecisionHit(String id,String tooltip,int y,int height) { this(id,tooltip,7,y,Integer.MAX_VALUE,height); }
     }
     private final List<DecisionHit> hits = new ArrayList<>();
@@ -415,12 +416,12 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
             var result=panels.render(g,font,category.panel(),assets,text,frame.ix(TEXT_X),frame.iy(y),frame.len(PANEL_WIDTH));
             if(widgets)for(var hit:result.hits()) {
                 String tooltip=hit.tooltip();
-                if(!tooltip.isEmpty())hits.add(new DecisionHit("panel/"+category.id()+"/"+hit.id(),tooltip,hit.x(),hit.y(),hit.width(),hit.height()));
+                if(!tooltip.isEmpty())hits.add(new DecisionHit("panel/"+category.id()+"/"+hit.id(),tooltip,hit.x(),hit.y(),hit.width(),hit.height(),hit));
             }
             if(widgets)for(var hit:result.hits().reversed()) {
                 if(!hit.button().isEmpty()) {
                     String click=category.panel().scriptedGui()+"/"+hit.button();
-                    control(hit.button(),hit.x(),hit.y(),hit.width(),hit.height(),hit.enabled() && ready(),hit.sound(),() -> click(click));
+                    control(hit.button(),hit.x(),hit.y(),hit.width(),hit.height(),hit.enabled() && ready(),hit.sound(),() -> click(click),hit);
                 }
             }
             y+=Math.round(result.height()/scale);
@@ -551,9 +552,11 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
     static String rowName(DecisionPayloads.Row row) {
         return row.target()==null?row.name():row.name()+" ("+row.target().name()+")";
     }
-    private void control(String name,int x,int y,int width,int height,boolean enabled,String sound,Runnable action) {
+    private void control(String name,int x,int y,int width,int height,boolean enabled,String sound,Runnable action) { control(name,x,y,width,height,enabled,sound,action,null); }
+    private void control(String name,int x,int y,int width,int height,boolean enabled,String sound,Runnable action,DecisionPanel.Hit hit) {
         var button=new Button(x,y,width,height,text.component(name),b -> action.run(),message -> message.get()) {
             @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float delta) {}
+            @Override public boolean isMouseOver(double mouseX,double mouseY) { return super.isMouseOver(mouseX,mouseY) && (hit==null || hit.contains(mouseX,mouseY)); }
             @Override public void playDownSound(net.minecraft.client.sounds.SoundManager manager) {
                 if(sound.equals("ui.decision.tab")) {
                     if(tabSound!=null)manager.stop(tabSound);
@@ -589,7 +592,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
         super.extractRenderState(g,mx,my,delta);
         DecisionHit selected=null;
         if(mx>=listLeft() && mx<frame.ix(SCROLL_X) && my>=contentTop() && my<contentBottom())
-            for(var hit:hits)if(mx>=hit.x() && (long)mx<hit.x()+(long)hit.width() && my>=hit.y() && my<hit.y()+hit.height())selected=hit;
+            for(var hit:hits)if(mx>=hit.x() && (long)mx<hit.x()+(long)hit.width() && my>=hit.y() && my<hit.y()+hit.height() && (hit.panel()==null || hit.panel().contains(mx,my)))selected=hit;
         String id=selected==null?"":selected.id();
         if(!id.equals(hover)) {hover=id;tooltipScroll=0;}
         tooltipBounds=selected==null?null:text.tooltip(g,font,dev.hoi.client.ui.tooltip.TooltipDelay.visible(id,detailText(selected)),mx,my,width,height,tooltipScroll);

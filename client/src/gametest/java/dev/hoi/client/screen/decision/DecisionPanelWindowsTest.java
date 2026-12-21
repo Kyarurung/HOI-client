@@ -624,7 +624,15 @@ public final class DecisionPanelWindowsTest {
         context.getInput().setCursorPos(x * 2, y * 2);
         context.waitTicks(2);
     }
-    private void move(DecisionPanel.Hit hit) { cursor(hit.x() + hit.width() / 2, hit.y() + hit.height() / 2); }
+    private void move(DecisionPanel.Hit hit) {
+        int centerX = hit.x() + hit.width() / 2, centerY = hit.y() + hit.height() / 2, bestX = centerX, bestY = centerY;
+        long best = Long.MAX_VALUE;
+        for (int y = hit.y(); y < hit.y() + hit.height(); y++) for (int x = hit.x(); x < hit.x() + hit.width(); x++) {
+            long distance = (long)(x - centerX) * (x - centerX) + (long)(y - centerY) * (y - centerY);
+            if (distance < best && hit.contains(x, y)) {best = distance; bestX = x; bestY = y;}
+        }
+        cursor(bestX, bestY);
+    }
     private void press(int button) {
         context.getInput().holdMouse(button);
         context.waitTicks(1);

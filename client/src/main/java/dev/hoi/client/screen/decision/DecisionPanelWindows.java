@@ -22,7 +22,7 @@ final class DecisionPanelWindows {
     record Window(String id,int x,int y,int width,int height,List<DecisionPanel.Hit> hits,UiScrollBar bar,boolean solid) {
         boolean contains(double mouseX,double mouseY) { return solid?mouseX>=x && mouseX<x+width && mouseY>=y && mouseY<y+height:hit(mouseX,mouseY)!=null; }
         DecisionPanel.Hit hit(double mouseX,double mouseY) {
-            for(var hit:hits.reversed())if(mouseX>=hit.x() && mouseX<hit.x()+hit.width() && mouseY>=hit.y() && mouseY<hit.y()+hit.height())return hit;
+            for(var hit:hits.reversed())if(hit.contains(mouseX,mouseY))return hit;
             return null;
         }
     }
@@ -130,7 +130,7 @@ final class DecisionPanelWindows {
     static DecisionPanel.Hit inside(DecisionPanel.Hit hit,DecisionPanel.Area area) {
         int left=Math.max(hit.x(),area.x()),top=Math.max(hit.y(),area.y());
         int right=Math.min(hit.x()+hit.width(),area.x()+area.width()),bottom=Math.min(hit.y()+hit.height(),area.y()+area.height());
-        return right<=left || bottom<=top?null:new DecisionPanel.Hit(hit.id(),hit.immediate(),hit.delayed(),left,top,right-left,bottom-top,hit.button(),hit.enabled(),hit.source());
+        return right<=left || bottom<=top?null:new DecisionPanel.Hit(hit.id(),hit.immediate(),hit.delayed(),left,top,right-left,bottom-top,hit.button(),hit.enabled(),hit.source(),hit.pierce());
     }
     boolean clicked(MouseButtonEvent event,boolean ready) {
         var window=at(event.x(),event.y());
