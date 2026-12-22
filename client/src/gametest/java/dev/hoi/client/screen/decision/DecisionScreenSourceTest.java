@@ -100,7 +100,7 @@ public final class DecisionScreenSourceTest {
                     if(lines.stream().anyMatch(line->client.font.width(line)>22) || lines.stream().noneMatch(line->line==net.minecraft.util.FormattedCharSequence.EMPTY))
                         throw new AssertionError("Flag wrapping must preserve paragraph breaks and bounded width");
                 }
-                if(!text.component("[ZZX.GetFlag]").getString().equals("[ZZX.GetFlag]"))
+                if(!text.component("[QQQ.GetFlag]").getString().equals("[QQQ.GetFlag]"))
                     throw new AssertionError("Unmapped flags must retain the source token");
             });
             for (int[] size : List.of(new int[]{2560, 1440}, new int[]{1280, 720})) {
