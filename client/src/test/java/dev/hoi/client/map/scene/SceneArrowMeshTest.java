@@ -30,8 +30,9 @@ class SceneArrowMeshTest {
         assertEquals(.25+11/3.,end,1e-4);
     }
     @Test void labelsTryTheLongestStraightRunsAcrossTheMapFirst() {
-        var routes=SceneArrowMesh.straight(line(0,0,2,0,2,7,5,7,5,8,6,8),(x,z)->64+z);
+        var stairs=line(0,0,2,0,2,7,5,7,5,8,6,8);var routes=SceneArrowMesh.straight(stairs,Integer.MAX_VALUE,(x,z)->64+z);
         assertArrayEquals(new double[]{3,2,1,7,1},routes.stream().mapToDouble(Path::length).toArray(),1e-9);assertArrayEquals(new double[]{71,71},routes.getFirst().y());
+        assertArrayEquals(new double[]{3,2,7,1},SceneArrowMesh.straight(stairs,2,(x,z)->64).stream().mapToDouble(Path::length).toArray(),1e-9);
     }
     @Test void linesTurnRightAnglesWithoutAGapOrAnOverlap() {
         for(double[] turn:new double[][]{{0,0,4.5,0,4.5,4.5},{4.5,4.5,4.5,0,0,0}}){

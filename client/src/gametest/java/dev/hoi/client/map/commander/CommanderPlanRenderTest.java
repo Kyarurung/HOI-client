@@ -11,6 +11,7 @@ import dev.hoi.protocol.commander.CommanderOrderPayloads.*;
 import dev.hoi.protocol.hud.HudPayloads;
 import dev.hoi.protocol.map.MapAtlasScene;
 import dev.hoi.protocol.menu.MenuView;
+import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.nio.file.*;
 import java.util.*;
@@ -29,6 +30,7 @@ public final class CommanderPlanRenderTest {
     }
     private record Shot(String scene,String tool,double x,double z,double height) {}
     private static final int SURFACE=64;
+    private static final Set<PlanStyle> LINES=EnumSet.complementOf(EnumSet.of(PlanStyle.MOVE,PlanStyle.GROUP_MOVE,PlanStyle.BLITZ_MOVE));
     private static final double PITCH=72;
     private static final Map<Character,String> GROUND=Map.of('.',"blue_terracotta",'A',"light_gray_concrete",'B',"smooth_stone",'C',"andesite",'D',"red_terracotta",'E',"brown_terracotta",'F',"granite",'G',"green_terracotta",'H',"moss_block",'I',"green_concrete");
     private static final List<Shot> SHOTS=List.of(
@@ -49,13 +51,14 @@ public final class CommanderPlanRenderTest {
         game.waitFor(client->client.level.hasChunk(map.x()>>4,map.z()>>4)&&client.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE,map.x()+map.ground().getFirst().length()-1,map.z()+map.ground().size()-1)==SURFACE);
         var commands=new ArrayList<Command>();var drafts=new ArrayDeque<Scene>();
         try{
+            covered(game,menu,map,server,armies,commands,drafts);
             for(int[] size:List.of(new int[]{2560,1440},new int[]{1280,720})){
                 game.getInput().resizeWindow(size[0],size[1]);String suffix="-"+size[0]+"x"+size[1]+"-gui2";
                 for(var shot:SHOTS){
                     var scene=map.scene(shot.scene());if(size[0]<2560&&!Set.of("front-drawing","offensive","group-offensive").contains(scene.name()))continue;
                     look(game,server,shot);prepare(game,menu,map,shot.scene().startsWith("group")?groups:armies,scene,shot.tool(),commands,drafts);
                     var empty=read(game.takeScreenshot("hoi-plan-"+scene.name()+"-empty"+suffix));game.runOnClient(client->show(client.level.dimension().identifier().toString(),scene.boxes(),scene.plans()));game.waitTicks(3);
-                    if(scene.drafts().isEmpty()){picture(empty,game,scene.name()+suffix);continue;}
+                    if(scene.drafts().isEmpty()){picture(empty,game,scene.name()+suffix);if(Set.of("front","offensive","spearhead","group-front","group-offensive").contains(scene.name()))straight(game,scene,size[0]==2560);continue;}
                     var line=scene.drafts().getFirst().lines().getFirst().points();var path=new ArrayList<double[]>();for(int i=0;i<=8;i++)path.add(screen(game,line.get(i*(line.size()-1)/8)));
                     game.runOnClient(client->{var screen=client.gui.screen();if(!screen.mouseClicked(right(path.getFirst()),false)||!CommanderPlanDraft.active())throw new AssertionError("A right press starts the "+scene.name()+" line: "+CommanderOrders.gestureContext()+" "+CommanderOrders.ready()+" "+commands+" "+Arrays.toString(path.getFirst())+" "+CommanderPanels.hits().stream().filter(hit->hit.contains(path.getFirst()[0],path.getFirst()[1])).toList());for(var at:path)screen.mouseDragged(right(at),0,0);if(!CommanderPlanDraft.active()||!CommanderPlanDraft.plans().stream().map(PlanPresentation::id).toList().equals(List.of("magnet")))throw new AssertionError("The cursor line shows until the server line arrives: "+CommanderPlanDraft.plans());});
                     game.getInput().setCursorPos(path.getLast()[0]*2,path.getLast()[1]*2);game.waitTicks(8);
@@ -69,6 +72,40 @@ public final class CommanderPlanRenderTest {
             }
             pointed(game,menu,map,server,armies,commands,drafts);
         }finally{game.runOnClient(client->{CommanderPlanDraft.draftObserver=null;CommanderOrders.commandObserver=null;CommanderOrders.selectionObserver=null;CommanderHud.reset();SceneRenderer.clear();});game.setScreen(()->null);}
+    }
+    private static void covered(ClientGameTestContext game,MenuView menu,Fixture map,TestServerContext server,View armies,List<Command> commands,Deque<Scene> drafts){
+        game.getInput().resizeWindow(2560,1440);var scene=map.scene("front");look(game,server,new Shot("front","",262.5,93,10));prepare(game,menu,map,armies,scene,"",commands,drafts);
+        var button=game.computeOnClient(client->CommanderPanels.hits().stream().filter(hit->hit.icon().equals("bpt_order_reshape_btn")).findFirst().orElseThrow(()->new AssertionError("The selected army shows its tool bar")));
+        game.getInput().setCursorPos(button.x()*2+button.w(),button.y()*2+button.h());game.waitTicks(4);
+        var places=game.computeOnClient(client->{
+            var hits=CommanderPanels.hits();var portrait=hits.stream().filter(hit->hit.icon().equals("army_portrait")).findFirst().orElseThrow();var tip=CommanderHud.tooltipBounds();var result=new LinkedHashMap<String,Rectangle>();
+            result.put("resource bar",new Rectangle(client.getWindow().getGuiScaledWidth()/4,0,120,16));
+            result.put("army window",new Rectangle(portrait.x(),portrait.y(),portrait.w()*4,portrait.h()));
+            result.put("tool bar",hits.stream().filter(hit->hit.icon().startsWith("bpt_order_")).map(hit->new Rectangle(hit.x(),hit.y(),hit.w(),hit.h())).reduce(Rectangle::union).orElseThrow());
+            result.put("army cards",CommanderHud.boxes().stream().filter(box->box.height()>40).map(box->new Rectangle(box.x(),box.y(),box.width(),box.height())).reduce(Rectangle::union).orElseThrow());
+            result.put("tooltip",new Rectangle(tip.x(),tip.y(),tip.width(),tip.height()));return result;
+        });
+        var sample=scene.plans().getFirst();var line=sample.lines().getFirst();var plans=new ArrayList<PlanPresentation>();
+        for(var area:places.values()){
+            var at=game.computeOnClient(client->CommanderPlanDraft.ground(CommanderPlanDraft.ray(area.getCenterX(),area.getCenterY(),client.getWindow().getGuiScaledWidth(),client.getWindow().getGuiScaledHeight())));
+            plans.add(new PlanPresentation("covered_"+plans.size(),sample.owner(),"",sample.divisions(),false,false,List.of(new PlanLine(PlanStyle.FRONT,line.label(),line.brief(),line.samples(),List.of(new PlanSpot((float)at.x-3,(float)at.z),new PlanSpot((float)at.x+3,(float)at.z))))));
+        }
+        game.runOnClient(client->show(client.level.dimension().identifier().toString(),List.of(),labelled(plans,Set.of())));game.waitTicks(3);var bare=read(game.takeScreenshot("hoi-plan-covered-bare-2560x1440-gui2"));
+        game.runOnClient(client->show(client.level.dimension().identifier().toString(),List.of(),plans));game.waitTicks(3);var shown=read(game.takeScreenshot("hoi-plan-covered-2560x1440-gui2"));var glyphs=game.computeOnClient(client->CommanderPlanOverlay.glyphs());
+        server.runCommand("time set midnight");game.runOnClient(client->SceneRenderer.clear());game.waitTicks(30);var night=read(game.takeScreenshot("hoi-plan-covered-night-2560x1440-gui2"));server.runCommand("time set noon");game.waitTicks(30);
+        for(var place:places.entrySet()){
+            int solid=0,changed=0;
+            for(var glyph:glyphs)if(place.getValue().contains(glyph.x(),glyph.y()))for(int y=Math.max(0,Math.round(glyph.y()*2)-8);y<Math.round(glyph.y()*2)+8;y++)for(int x=Math.max(0,Math.round((glyph.x()-glyph.width()/2)*2));x<Math.round((glyph.x()+glyph.width()/2)*2);x++)if(difference(bare,night,x,y)<=16){solid++;if(difference(bare,shown,x,y)>32)changed++;}
+            if(solid<200||changed>solid/50)throw new AssertionError("Plan labels stay below the "+place.getKey()+": "+changed+" of "+solid+" covered pixels changed "+place.getValue()+" "+glyphs.size());
+        }
+    }
+    private static int difference(BufferedImage first,BufferedImage second,int x,int y){int a=first.getRGB(x,y),b=second.getRGB(x,y);return Math.max(Math.abs((a>>16&255)-(b>>16&255)),Math.max(Math.abs((a>>8&255)-(b>>8&255)),Math.abs((a&255)-(b&255))));}
+    private static List<PlanPresentation> labelled(List<PlanPresentation> plans,Set<PlanStyle> styles){
+        return plans.stream().map(plan->new PlanPresentation(plan.id(),plan.owner(),plan.parent(),plan.divisions(),plan.active(),plan.marked(),plan.lines().stream().map(line->styles.contains(line.style())?line:new PlanLine(line.style(),"","",line.samples(),line.points())).toList())).toList();
+    }
+    private static void straight(ClientGameTestContext game,Scene scene,boolean visible){
+        game.runOnClient(client->show(client.level.dimension().identifier().toString(),scene.boxes(),labelled(scene.plans(),LINES)));game.waitTicks(3);var glyphs=game.computeOnClient(client->CommanderPlanOverlay.glyphs());
+        if(visible&&glyphs.isEmpty()||glyphs.stream().anyMatch(glyph->Math.abs(glyph.angle())>.01&&Math.abs(glyph.angle())<1.1))throw new AssertionError("Front and offensive labels lie on one straight run in "+scene.name()+": "+glyphs);
     }
     private static void pointed(ClientGameTestContext game,MenuView menu,Fixture map,TestServerContext server,View armies,List<Command> commands,Deque<Scene> drafts){
         game.getInput().resizeWindow(2560,1440);var scene=map.scene("offensive");var shot=new Shot("offensive","",262.5,91.5,14);look(game,server,shot);

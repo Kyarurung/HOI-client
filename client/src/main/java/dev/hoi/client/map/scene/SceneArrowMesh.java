@@ -200,9 +200,9 @@ public final class SceneArrowMesh {
         var point=projection.transformProject(relative.toVector3f());if(!point.isFinite())return null;
         return new float[]{(point.x+1)*width/2,(1-point.y)*height/2};
     }
-    public static List<Path> straight(Path path,DoubleBinaryOperator surface){
+    public static List<Path> straight(Path path,int limit,DoubleBinaryOperator surface){
         var x=path.x();var z=path.z();var routes=new ArrayList<Path>();
-        for(boolean upright:new boolean[]{false,true})IntStream.range(0,x.length-1).filter(i->Math.abs(z[i+1]-z[i])>Math.abs(x[i+1]-x[i])==upright).boxed().sorted(Comparator.comparingDouble(i->path.lengths()[i]-path.lengths()[i+1])).limit(3).forEach(i->{
+        for(boolean upright:new boolean[]{false,true})IntStream.range(0,x.length-1).filter(i->Math.abs(z[i+1]-z[i])>Math.abs(x[i+1]-x[i])==upright).boxed().sorted(Comparator.comparingDouble(i->path.lengths()[i]-path.lengths()[i+1])).limit(limit).forEach(i->{
             double y=surface.applyAsDouble((x[i]+x[i+1])/2,(z[i]+z[i+1])/2);routes.add(Path.of(new double[]{x[i],x[i+1]},new double[]{y,y},new double[]{z[i],z[i+1]}));
         });
         return routes;
@@ -233,18 +233,22 @@ public final class SceneArrowMesh {
     }
     private static int size(IntArrayList starts,int run){return run<0||run>=starts.size()-1?0:starts.getInt(run+1)-starts.getInt(run);}
     public static List<Glyph> label(View view,List<Path> routes,boolean curved,double offset,double spread,List<String> texts,List<Glyph> placed){
-        for(String text:texts)for(var route:routes){
-            var glyphs=label(view,route,curved,offset,spread,text);if(!glyphs.isEmpty()&&glyphs.stream().noneMatch(glyph->placed.stream().anyMatch(other->Math.hypot(glyph.x()-other.x(),glyph.y()-other.y())<UiText.MIN_HEIGHT)))return glyphs;
-        }
+        for(String text:texts){var letters=Letters.of(text);for(var route:routes){
+            var glyphs=label(view,route,curved,offset,spread,letters);if(!glyphs.isEmpty()&&glyphs.stream().noneMatch(glyph->placed.stream().anyMatch(other->Math.hypot(glyph.x()-other.x(),glyph.y()-other.y())<UiText.MIN_HEIGHT)))return glyphs;
+        }}
         return List.of();
     }
-    private static List<Glyph> label(View view,Path route,boolean curved,double offset,double spread,String text){
-        if(text.isEmpty()||route.length()==0)return List.of();
-        double middle=route.length()/2,near=Math.min(LABEL_STEP*2,middle);var before=view.point(route,middle-near);var after=view.point(route,middle+near);if(before==null||after==null)return List.of();
+    private record Letters(List<FormattedCharSequence> glyphs,List<Float> advances,double half) {
+        static Letters of(String text){
+            var font=Minecraft.getInstance().font;float scale=UiText.scale(font);var glyphs=new ArrayList<FormattedCharSequence>();var advances=new ArrayList<Float>();
+            Language.getInstance().getVisualOrder(Tooltips.officerText(text)).accept((index,style,code)->{FormattedCharSequence glyph=sink->sink.accept(0,style,code);glyphs.add(glyph);advances.add(font.width(glyph)*scale);return true;});
+            return new Letters(glyphs,advances,advances.stream().mapToDouble(Float::doubleValue).sum()/2);
+        }
+    }
+    private static List<Glyph> label(View view,Path route,boolean curved,double offset,double spread,Letters letters){
+        double half=letters.half();if(half==0||route.length()==0)return List.of();
+        double middle=route.length()/2,near=Math.min(LABEL_STEP*2,middle);var before=view.point(route,middle-near);var after=view.point(route,middle+near);if(before==null||after==null||Math.hypot(after[0]-before[0],after[1]-before[1])*middle<near*half)return List.of();
         boolean reversed=Math.abs(after[0]-before[0])*3<Math.abs(after[1]-before[1])?after[1]>before[1]:after[0]<before[0];double anchor=middle+(reversed?-offset:offset);if(anchor<0||anchor>route.length())return List.of();
-        var font=Minecraft.getInstance().font;float scale=UiText.scale(font);var glyphs=new ArrayList<FormattedCharSequence>();var advances=new ArrayList<Float>();
-        Language.getInstance().getVisualOrder(Tooltips.officerText(text)).accept((index,style,code)->{FormattedCharSequence glyph=sink->sink.accept(0,style,code);glyphs.add(glyph);advances.add(font.width(glyph)*scale);return true;});
-        double half=0;for(float advance:advances)half+=advance/2;
         var line=new ArrayDeque<float[]>();double behind=0,taken=0;
         for(int side=-1;side<=1;side+=2){
             double s=anchor,covered=0;var last=view.point(route,anchor);if(last==null)return List.of();if(side<0)line.add(last);
@@ -261,9 +265,9 @@ public final class SceneArrowMesh {
             var from=along(points,cumulative,s);var to=along(points,cumulative,s+half*2);double size=Math.hypot(to[0]-from[0],to[1]-from[1]),dx=(to[0]-from[0])/size*half,dy=(to[1]-from[1])/size*half;float cx=(from[0]+to[0])/2,cy=(from[1]+to[1])/2;
             points=List.of(new float[]{(float)(cx-dx),(float)(cy-dy)},new float[]{(float)(cx+dx),(float)(cy+dy)});cumulative=new double[]{0,half*2};s=0;
         }
-        for(int i=0;i<glyphs.size();i++){
-            float advance=advances.get(i);var from=along(points,cumulative,s);var to=along(points,cumulative,s+advance);var at=along(points,cumulative,s+advance/2);s+=advance;
-            result.add(new Glyph(glyphs.get(i),at[0],at[1],(float)Math.atan2(to[1]-from[1],to[0]-from[0]),advance));
+        for(int i=0;i<letters.glyphs().size();i++){
+            float advance=letters.advances().get(i);var from=along(points,cumulative,s);var to=along(points,cumulative,s+advance);var at=along(points,cumulative,s+advance/2);s+=advance;
+            result.add(new Glyph(letters.glyphs().get(i),at[0],at[1],(float)Math.atan2(to[1]-from[1],to[0]-from[0]),advance));
         }
         return List.copyOf(result);
     }

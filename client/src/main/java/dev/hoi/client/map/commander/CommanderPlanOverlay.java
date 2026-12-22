@@ -97,9 +97,12 @@ public final class CommanderPlanOverlay {
     private static void label(){
         var view=SceneArrowMesh.View.current();var glyphs=new ArrayList<Glyph>();
         for(boolean arrow:new boolean[]{true,false})for(var track:shown)if(track.style().arrow()==arrow&&!track.line().label().isEmpty()){
-            String label=track.line().label(),brief=track.line().brief();var path=track.path();var routes=track.text();
-            if(routes.isEmpty()){routes.addAll(SceneArrowMesh.text(path,arrow?0:LABEL_RADIUS,SceneArrowMesh::surface));if(!arrow)routes.addAll(SceneArrowMesh.straight(path,SceneArrowMesh::surface));}
-            if(arrow){glyphs.addAll(SceneArrowMesh.label(view,routes,true,ARROW_LABEL_OFFSET,0,List.of(label,brief),glyphs));continue;}
+            String label=track.line().label(),brief=track.line().brief();var path=track.path();var routes=track.text();boolean centres=track.line().style()==PlanStyle.FALLBACK;
+            if(routes.isEmpty()){
+                if(arrow||centres)routes.addAll(SceneArrowMesh.text(path,arrow?0:LABEL_RADIUS,SceneArrowMesh::surface));
+                if(!arrow)routes.addAll(SceneArrowMesh.straight(path,centres?3:Integer.MAX_VALUE,SceneArrowMesh::surface));
+            }
+            if(arrow||!centres){glyphs.addAll(SceneArrowMesh.label(view,routes,arrow,arrow?ARROW_LABEL_OFFSET:0,0,List.of(label,brief),glyphs));continue;}
             var slant=routes.subList(0,1);var straight=routes.subList(1,routes.size());var placed=SceneArrowMesh.label(view,straight,false,0,0,List.of(label),glyphs);
             if(placed.isEmpty())placed=SceneArrowMesh.label(view,slant,false,0,LABEL_SPREAD,List.of(label),glyphs);
             if(placed.isEmpty())placed=SceneArrowMesh.label(view,straight,false,0,0,List.of(brief),glyphs);
@@ -108,6 +111,7 @@ public final class CommanderPlanOverlay {
         }
         labels=List.copyOf(glyphs);
     }
+    static List<Glyph> glyphs(){return labels;}
     static void labels(GuiGraphicsExtractor g){SceneArrowMesh.draw(g,labels);}
     static void pointer(double x,double y,int width,int height,boolean open,String hoveredCard){
         card=hoveredCard;hovered="";String tool=CommanderOrders.pending();boolean front=tool.equals("LAND/FRONT");
