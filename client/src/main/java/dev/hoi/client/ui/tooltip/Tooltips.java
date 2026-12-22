@@ -99,18 +99,18 @@ public final class Tooltips {
     }
     public static net.minecraft.client.gui.components.Tooltip create(Component text) {
         String plain = text.getString();
-        if (TooltipDelay.delayed(plain)) return TooltipDelay.pair(create(Component.literal(TooltipDelay.summary(plain))), create(Component.literal(TooltipDelay.full(plain))));
+        if (TooltipDelay.delayed(plain)) return TooltipDelay.pair(plain, create(Component.literal(TooltipDelay.summary(plain))), create(Component.literal(TooltipDelay.full(plain))));
         return net.minecraft.client.gui.components.Tooltip.create(TooltipKeywordIcons.decorateLines(styled(format(sourceSpacing(text,true)),true)));
     }
     public static net.minecraft.client.gui.components.Tooltip createExact(String text) {
-        if (TooltipDelay.delayed(text)) return TooltipDelay.pair(createExact(TooltipDelay.summary(text)), createExact(TooltipDelay.full(text)));
+        if (TooltipDelay.delayed(text)) return TooltipDelay.pair(text, createExact(TooltipDelay.summary(text)), createExact(TooltipDelay.full(text)));
         return net.minecraft.client.gui.components.Tooltip.create(TooltipKeywordIcons.decorateLines(styled(sourceSpacing(Component.literal(text),true),true),false));
     }
     public static net.minecraft.client.gui.components.Tooltip createOfficer(String text) {
         return createExact(officerCodes(text));
     }
     public static net.minecraft.client.gui.components.Tooltip delayed(Component summary, Component full) {
-        return TooltipDelay.pair(create(summary), create(full));
+        return TooltipDelay.pair(full.getString(), create(summary), create(full));
     }
     public static int width(int viewportWidth) {
         return Math.max(1, Math.min(MAX_WIDTH, viewportWidth - 10) - 2 * PADDING);

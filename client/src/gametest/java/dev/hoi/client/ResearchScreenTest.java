@@ -105,6 +105,10 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             try (var world = context.worldBuilder().create()) { dev.hoi.client.ui.hud.HudMenuGlowTest.run(context, fixtureMenu()); }
             if (System.getProperty("hoi.testSuite", "all").equals("hud-glow")) return;
         }
+        if (Set.of("all", "hud-menu-tooltips").contains(System.getProperty("hoi.testSuite", "all"))) {
+            try (var world = context.worldBuilder().create()) { dev.hoi.client.ui.hud.HudMenuTooltipTest.run(context, fixtureMenu()); }
+            if (System.getProperty("hoi.testSuite", "all").equals("hud-menu-tooltips")) return;
+        }
         if (Set.of("all", "hud-alerts").contains(System.getProperty("hoi.testSuite", "all"))) {
             try (var world = context.worldBuilder().create()) { dev.hoi.client.ui.hud.HudAlertBarTest.run(context, fixtureMenu(), fixtureResearch()); }
             if (System.getProperty("hoi.testSuite", "all").equals("hud-alerts")) return;
@@ -822,8 +826,10 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             context.runOnClient(client -> {
                 ClientCampaignHud.accept(dev.hoi.protocol.hud.HudPayloads.State.of(menu.country(), alerted));
                 HudMenuBar.clear();
-                check(HudMenuBar.decisionTooltip(alerted, menu.country()).equals("§Y결정§!\n결정을 내리고 국가에 일어나는 사건에 대응합니다.\n\n§Y사건 혹은 결정의 시간제한§! (§R1§!)\n공적들의 움직임 (§R20§!일 남음)\n§Y내릴 수 있는 결정§! (§G2§!)\n가 결정\n나 결정\n\n§G우클릭§!하여 현재 내릴 수 있는 모든 결정의 알림을 끕니다"),
-                        "Decisions tooltip follows the original sections, red timeout values and one blank line per separator");
+                check(HudMenuBar.decisionTooltip(alerted, menu.country()).equals("§Y결정§!\n\n§Y사건 혹은 결정의 시간제한§! (§R1§!)\n공적들의 움직임 (§R20§!일 남음)\n§Y내릴 수 있는 결정§! (§G2§!)\n가 결정\n나 결정\n" + dev.hoi.protocol.ProtocolTooltip.DELAYED + "\n결정을 내리고 국가에 일어나는 사건에 대응합니다.\n\n§G우클릭§!하여 현재 내릴 수 있는 모든 결정의 알림을 끕니다"),
+                        "Decisions tooltip shows the name and the lists first and delays the description and the click hint");
+                check(HudMenuBar.decisionTooltip(alerted.withDecisionAlerts(0, new CountryHud.DecisionAlerts(List.of(), List.of(), texts)), menu.country()).equals("§Y결정§!" + dev.hoi.protocol.ProtocolTooltip.DELAYED + "\n결정을 내리고 국가에 일어나는 사건에 대응합니다.\n\n§G우클릭§!하여 현재 내릴 수 있는 모든 결정의 알림을 끕니다"),
+                        "Without any listed decision the name stands alone before the delayed description");
                 for (String asset : List.of("decisions_over", "decisions_down", "decisions_selected_over", "decisions_selected_down", "officer_corps_over", "officer_corps_selected_down", "glow/decisions/frame_1", "glow/production/frame_1"))
                     check(client.getResourceManager().getResource(net.minecraft.resources.Identifier.parse("hoi:textures/gui/menu/" + asset + ".png")).isPresent(), "Original top bar button state " + asset);
                 check(!HudMenuBar.added(MenuTab.PRODUCTION, alerted), "The first unlocked-equipment count is the seen baseline");
@@ -1364,7 +1370,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
                 && HudMenuBar.tensionX(screen.width) > HudMenuBar.dockWidth(screen.width), "Original tension plate stays at the far right");
         check(tabs.getLast().getRight() <= dev.hoi.client.ui.hud.HudTimeControls.left(screen.width), "The time controls never cover a menu tab");
         String flag = HudMenuBar.flagTooltip("대한민국");
-        check(flag.startsWith("대한민국\n") && flag.contains("정치") && flag.contains("외교") && !flag.contains("단축키") && !flag.contains("TOPBAR_"), "The flag tooltip uses TOPBAR_FLAG_DESC without the shortcut line: " + flag);
+        check(flag.startsWith("대한민국" + dev.hoi.protocol.ProtocolTooltip.DELAYED + "\n") && flag.contains("정치") && flag.contains("외교") && !flag.contains("단축키") && !flag.contains("TOPBAR_"), "The flag tooltip uses TOPBAR_FLAG_DESC without the shortcut line: " + flag);
     }
     private static ScreenMenu fixtureMainMenu(MenuView menu, MenuTab selected, ResearchView research, List<ResearchPayloads.Request> requests) {
         return new ScreenMenu(menu, selected, () -> net.minecraft.client.Minecraft.getInstance().gui.setScreen(
@@ -1454,6 +1460,14 @@ public final class ResearchScreenTest implements FabricClientGameTest {
         context.getInput().resizeWindow(1600,1000);
         context.waitTicks(3);
     }
+    private static void checkHudBody(net.minecraft.client.gui.Font font, String key, List<net.minecraft.util.FormattedCharSequence> body, String shown) {
+        check(body.stream().allMatch(line -> font.width(line) + 2 * dev.hoi.client.ui.tooltip.Tooltips.PADDING <= dev.hoi.client.ui.tooltip.Tooltips.MAX_WIDTH), "HUD tooltip keeps the common maximum width: " + key);
+        long expected = shown.strip().lines().filter(dev.hoi.client.ui.tooltip.TooltipText::blank).count();
+        check(body.stream().filter(line -> line == net.minecraft.util.FormattedCharSequence.EMPTY).count() == expected, "Original HUD paragraph breaks survive rendering: " + key);
+        var last = new StringBuilder();
+        body.getLast().accept((index, style, character) -> { last.appendCodePoint(character); return true; });
+        check(shown.replaceAll("§.|£\\w+(?:\\|\\d+\\.?)?|\\s", "").endsWith(last.toString().replaceAll("[\\s\\uE000-\\uF8FF]", "")), "HUD tooltip ends with the expected paragraph: " + key + " / " + last);
+    }
     private static void hudHover(ClientGameTestContext context, MenuView menu) {
         context.runOnClient(client->{
             var rows=List.of(new dev.hoi.protocol.hud.HudDetail.Row("증감", "+0.125", dev.hoi.protocol.hud.HudDetail.Tone.GOOD),new dev.hoi.protocol.hud.HudDetail.Row("---", "", dev.hoi.protocol.hud.HudDetail.Tone.NORMAL),new dev.hoi.protocol.hud.HudDetail.Row("영점", "0.00", dev.hoi.protocol.hud.HudDetail.Tone.NORMAL),new dev.hoi.protocol.hud.HudDetail.Row("---", "", dev.hoi.protocol.hud.HudDetail.Tone.NORMAL));
@@ -1509,9 +1523,17 @@ public final class ResearchScreenTest implements FabricClientGameTest {
                 context.runOnClient(client -> {
                     var indicator = HudMenuBar.indicators(original).stream().filter(i -> i.icon().equals(key)).findFirst().orElseThrow();
                     var body = dev.hoi.client.ui.hud.HudTooltip.body(client.font,1280,original,indicator);
-                    check(body.stream().allMatch(line -> client.font.width(line) + 2 * dev.hoi.client.ui.tooltip.Tooltips.PADDING <= dev.hoi.client.ui.tooltip.Tooltips.MAX_WIDTH), "HUD tooltip keeps the common maximum width: " + key);
-                    long expected = original.details().get(key).sourceText().strip().lines().filter(String::isEmpty).count();
-                    check(body.stream().filter(line -> line == net.minecraft.util.FormattedCharSequence.EMPTY).count() == expected,"Original HUD paragraph breaks survive rendering: " + key);
+                    checkHudBody(client.font, key, body, dev.hoi.client.ui.tooltip.TooltipDelay.summary(original.details().get(key).sourceText()));
+                });
+                int point=HudMenuBar.statsLeft(1280)+HudMenuBar.indicators(original).stream().takeWhile(i->!i.icon().equals(key)).mapToInt(HudMenuBar.HudIndicator::width).sum()+20;
+                if (List.of("gdp", "debt").contains(key)) point += Math.max(0, HudMenuBar.statsRight(1280) - HudMenuBar.statsLeft(1280) - HudMenuBar.indicators(original).stream().mapToInt(HudMenuBar.HudIndicator::width).sum() - 3);
+                context.getInput().setCursorPos(point*2,12); context.waitTicks(3);
+                context.takeScreenshot("hoi-source-"+key+"-tooltip-first-gui2");
+                context.waitTicks(25);
+                context.runOnClient(client -> {
+                    var indicator = HudMenuBar.indicators(original).stream().filter(i -> i.icon().equals(key)).findFirst().orElseThrow();
+                    var body = dev.hoi.client.ui.hud.HudTooltip.body(client.font,1280,original,indicator);
+                    checkHudBody(client.font, key, body, dev.hoi.client.ui.tooltip.TooltipDelay.full(original.details().get(key).sourceText()));
                     var text = new StringBuilder();
                     boolean[] white = {false}, gold = {false}, icon = {false};
                     for (var line : body) line.accept((index,style,character) -> {
@@ -1525,9 +1547,6 @@ public final class ResearchScreenTest implements FabricClientGameTest {
                     check(white[0] && (gold[0] || key.equals("party_support")),"Source descriptions stay white with gold highlights: " + key);
                     if (original.details().get(key).sourceText().contains("£pol_idea")) check(icon[0],"Yellow political icon is rendered: " + key);
                 });
-                int point=HudMenuBar.statsLeft(1280)+HudMenuBar.indicators(original).stream().takeWhile(i->!i.icon().equals(key)).mapToInt(HudMenuBar.HudIndicator::width).sum()+20;
-                if (List.of("gdp", "debt").contains(key)) point += Math.max(0, HudMenuBar.statsRight(1280) - HudMenuBar.statsLeft(1280) - HudMenuBar.indicators(original).stream().mapToInt(HudMenuBar.HudIndicator::width).sum() - 3);
-                context.getInput().setCursorPos(point*2,12); context.waitTicks(3);
                 context.takeScreenshot("hoi-source-"+key+"-tooltip-gui2");
             }
             dev.hoi.client.ui.hud.HudTooltipTest.run(context, sourceMenu);

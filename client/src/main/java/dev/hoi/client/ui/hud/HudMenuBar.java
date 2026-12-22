@@ -2,10 +2,12 @@ package dev.hoi.client.ui.hud;
 
 import dev.hoi.client.audio.AudioUiSounds;
 import dev.hoi.protocol.ProtocolNumberBounds;
+import dev.hoi.protocol.ProtocolTooltip;
 import dev.hoi.protocol.menu.MenuTab;
 import dev.hoi.protocol.country.CountryHud;
 import dev.hoi.client.ui.*;
 import dev.hoi.client.ui.country.CountryDisplays;
+import dev.hoi.client.ui.industry.IndustryEquipmentDesigns;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -302,7 +304,7 @@ public final class HudMenuBar {
         private HudTabButton(MenuTab tab, String country, boolean selected, int screenWidth, int[] bounds, Runnable action) {
             super(bounds[0], bounds[1], bounds[2], bounds[3], Component.literal(tab.label() + " 메뉴"), b -> action.run(), DEFAULT_NARRATION);
             this.tab = tab; this.country = country; this.selected = selected; this.screenWidth = screenWidth;
-            if (tab != MenuTab.POLITICS && tab != MenuTab.DECISIONS) setTooltip(dev.hoi.client.ui.tooltip.Tooltips.create(Component.literal(tab.label())));
+            if (tab != MenuTab.POLITICS && tab != MenuTab.DECISIONS) setTooltip(Tooltips.createOfficer(topbarTooltip("TOPBAR_" + topbarKey(tab))));
         }
         @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
             boolean hovered = Tooltips.contains(this, mx, my);
@@ -326,8 +328,16 @@ public final class HudMenuBar {
             return super.mouseClicked(event, doubleClick);
         }
     }
+    private static String topbarKey(MenuTab tab) {
+        return switch (tab) {
+            case RESEARCH -> "TECHNOLOGY"; case RECRUITMENT -> "DEPLOYMENT"; case OFFICER_CORPS -> "OFFICER_CORP"; default -> tab.name();
+        };
+    }
+    static String topbarTooltip(String key) {
+        return ProtocolTooltip.delayed("§Y" + IndustryEquipmentDesigns.tooltip(key) + "§!", "\n", IndustryEquipmentDesigns.tooltip(key + "_DESC"));
+    }
     public static String flagTooltip(String name) {
-        return name + "\n" + dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("TOPBAR_FLAG_DESC");
+        return ProtocolTooltip.delayed(name, "\n", IndustryEquipmentDesigns.tooltip("TOPBAR_FLAG_DESC"));
     }
     public static void toggleOwnDiplomacy(String country) {
         if (country == null || country.isBlank()) return;
@@ -489,7 +499,7 @@ public final class HudMenuBar {
         var alerts = hud.decisionAlerts();
         if (alerts == null) return MenuTab.DECISIONS.label();
         var texts = alerts.texts();
-        var text = new StringBuilder("§Y").append(texts.getOrDefault("TOPBAR_DECISIONVIEW", MenuTab.DECISIONS.label())).append("§!\n").append(texts.getOrDefault("TOPBAR_DECISIONVIEW_DESC", ""));
+        var text = new StringBuilder("§Y").append(texts.getOrDefault("TOPBAR_DECISIONVIEW", MenuTab.DECISIONS.label())).append("§!");
         var sections = new StringBuilder();
         if (!alerts.timeouts().isEmpty()) {
             var list = alerts.timeouts().stream().map(item -> fill(texts.getOrDefault("TOPBAR_TIMEOUT_ITEM_LOC", "$NAME$"), java.util.Map.of("NAME", item.name(), "DAYS", Integer.toString(item.days())))).toList();
@@ -498,10 +508,8 @@ public final class HudMenuBar {
         var tracked = trackedDecisions(alerts, country);
         if (!tracked.isEmpty())
             sections.append(fill(texts.getOrDefault("TOPBAR_DECISIONS_CAN_TAKE_DESC", ""), java.util.Map.of("AMOUNT", Integer.toString(tracked.size()), "LIST", String.join("\n", tracked.stream().map(CountryHud.DecisionAlerts.Item::name).toList()))));
-        if (!sections.isEmpty()) text.append('\n').append(sections);
-        String hint = texts.getOrDefault("TOPBAR_DECISIONS_DESC", "");
-        if (!hint.isEmpty()) text.append('\n').append(hint);
-        return text.toString().replaceAll("\\n+$", "");
+        if (!sections.isEmpty()) text.append("\n\n").append(sections);
+        return ProtocolTooltip.delayed(text.toString(), "\n", (texts.getOrDefault("TOPBAR_DECISIONVIEW_DESC", "") + "\n" + texts.getOrDefault("TOPBAR_DECISIONS_DESC", "")).strip());
     }
     private static void muteDecisions(CountryHud hud, String country) {
         var alerts = hud.decisionAlerts();

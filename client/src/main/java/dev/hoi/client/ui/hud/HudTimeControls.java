@@ -118,7 +118,7 @@ public final class HudTimeControls {
         for (var branch : BRANCHES) {
             var button = new HudTimeButton(width, branch.x(), 46, 38, 38, IndustryEquipmentDesigns.tooltip(branch.label() + "_DESC"), "hud/topbar/" + branch.sprite() + "_button", "ui.close", "ui.menu_over", () -> true,
                     b -> CommanderHud.toggleOverview(branch.tab()));
-            button.setTooltip(Tooltips.createOfficer("§Y" + IndustryEquipmentDesigns.tooltip(branch.label()) + "§!\n" + IndustryEquipmentDesigns.tooltip(branch.label() + "_DESC")));
+            button.setTooltip(Tooltips.createOfficer(HudMenuBar.topbarTooltip(branch.label())));
             result.add(button);
         }
         return result;

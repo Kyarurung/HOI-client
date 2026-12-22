@@ -51,7 +51,7 @@ import net.minecraft.server.network.ServerConfigurationPacketListenerImpl;
 public final class ClientSessionResetTest {
     private static final Set<String> KEPT = Set.of("map.MapOccupationHud.age", "map.commander.CommanderOrders.generation", "screen.decision.DecisionPreferences.current", "ui.UiAssets.DIMENSIONS",
             "ui.UiAssets.eventImageSizes", "ui.UiCommandLabels.labels", "ui.UiStoryAssets.assets", "ui.UiText.marqueeScreen", "ui.industry.IndustryEquipmentDesigns.TOOLTIPS",
-            "ui.industry.IndustryEquipmentDesigns.details", "ui.tooltip.TooltipDelay.FULL", "ui.tooltip.TooltipKeywordIcons.bindings", "ui.tooltip.TooltipKeywordIcons.tokens");
+            "ui.industry.IndustryEquipmentDesigns.details", "ui.tooltip.TooltipDelay.FULL", "ui.tooltip.TooltipDelay.HOVERS", "ui.tooltip.TooltipKeywordIcons.bindings", "ui.tooltip.TooltipKeywordIcons.flags", "ui.tooltip.TooltipKeywordIcons.tokens");
     private static final List<Class<?>> TYPES = types();
     private static final List<String> FAILURES = new ArrayList<>();
     private static volatile Map<String, String> joined;

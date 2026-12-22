@@ -44,7 +44,7 @@ public final class HudTooltip {
     }
     public static List<FormattedCharSequence> body(Font font, int width, CountryHud hud, HudMenuBar.HudIndicator item) {
         var original = hud.details().get(item.icon());
-        String source = original == null || original.sourceText() == null ? null : TooltipDelay.visible(original.sourceText());
+        String source = original == null || original.sourceText() == null ? null : TooltipDelay.visible("hud/" + item.icon(), original.sourceText());
         if (font == cachedFont && hud == cachedHud && item.equals(cachedItem) && width == cachedWidth && java.util.Objects.equals(source, cachedSource)) return cachedBody;
         int wrap = wrap(width, item);
         var lines = new ArrayList<FormattedCharSequence>();

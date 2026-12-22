@@ -15,11 +15,17 @@ import net.minecraft.network.chat.Component;
 
 public final class TooltipDelayTest extends Screen {
     private static final String TEXT = ProtocolTooltip.delayed("요약 설명", "\n\n", "상세 설명");
+    private String text = TEXT;
     private TooltipDelayTest() {super(Component.literal("Tooltip delay regression"));}
     @Override protected void init() {
         var button = new UiMenuButton("Delay", 40, 60, 180, 70, () -> {});
-        button.setTooltip(Tooltips.createExact(TEXT));
+        button.setTooltip(Tooltips.createExact(text));
         addRenderableWidget(button);
+    }
+    private int refresh(String text) {
+        this.text = text;
+        rebuildWidgets();
+        return lines(this);
     }
     public static void run(ClientGameTestContext context) {
         if (!TooltipDelay.summary(TEXT).equals("요약 설명") || !TooltipDelay.full(TEXT).equals("요약 설명\n\n상세 설명"))
@@ -38,6 +44,15 @@ public final class TooltipDelayTest extends Screen {
         context.runOnClient(client -> {
             if (!TooltipDelay.visible(TEXT).equals("요약 설명")) throw new AssertionError("A new hover must restart the delayed tooltip from the summary");
         });
+        for (int i = 0; i < 12; i++) {
+            int amount = i;
+            pause(100);
+            context.runOnClient(client -> TooltipDelay.visible(ProtocolTooltip.delayed("§a+" + amount + ".5%§f 증가", "\n", "설명")));
+        }
+        context.runOnClient(client -> {
+            if (!TooltipDelay.visible(ProtocolTooltip.delayed("§c-1,200§f 증가", "\n", "설명")).equals("§c-1,200§f 증가\n설명")) throw new AssertionError("A server update that only changes numbers and their colour must not restart the delay");
+            if (!TooltipDelay.visible(ProtocolTooltip.delayed("§c-1,200§f 감소", "\n", "설명")).equals("§c-1,200§f 감소")) throw new AssertionError("Another tooltip must start from its own summary");
+        });
         context.getInput().resizeWindow(1280, 720);
         context.runOnClient(client -> client.options.guiScale().set(2));
         context.setScreen(TooltipDelayTest::new);
@@ -47,10 +62,17 @@ public final class TooltipDelayTest extends Screen {
             int lines = lines((Screen) client.gui.screen());
             if (lines != 1) throw new AssertionError("Widget tooltip must start with the one-line summary: " + lines);
         });
-        pause(1100);
+        for (int i = 0; i < 12; i++) {
+            int amount = i;
+            pause(100);
+            context.runOnClient(client -> ((TooltipDelayTest) client.gui.screen()).refresh(ProtocolTooltip.delayed("요약 " + amount, "\n\n", "상세 설명")));
+        }
         context.runOnClient(client -> {
-            int lines = lines((Screen) client.gui.screen());
-            if (lines < 2) throw new AssertionError("Widget tooltip must expand to the detail after one second of hover: " + lines);
+            var screen = (TooltipDelayTest) client.gui.screen();
+            int lines = lines(screen);
+            if (lines != 3) throw new AssertionError("Widget tooltip must expand to the detail after one second of hover even when each refresh rebuilds the widget: " + lines);
+            lines = screen.refresh(ProtocolTooltip.delayed("다른 요약", "\n\n", "상세 설명"));
+            if (lines != 1) throw new AssertionError("A widget that now holds another tooltip must start from its summary: " + lines);
         });
         context.setScreen(() -> null);
     }
