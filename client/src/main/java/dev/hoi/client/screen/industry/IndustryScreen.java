@@ -2668,9 +2668,11 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 int controlX=px.applyAsInt(bx),controlY=py.applyAsInt(460),controlWidth=size.applyAsInt(93),buttonSize=size.applyAsInt(33);
                 cellText(Integer.toString(u.level()),controlX+buttonSize,controlY,controlWidth-2*buttonSize,buttonSize,TEXT,false);
                 String requirements=String.join("\n",u.requirements()),maximum="§f"+dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("EQUIPMENT_UPGRADE_CURRENT_MAX_LEVEL").replace("$LEVEL|H0$","§e"+u.maximum());
+                String levels=dev.hoi.protocol.ProtocolTooltip.delayed(dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("EQUIPMENT_UPGRADE_EACH_LEVEL_STAT_HEADER")+"\n"+tankUpgradeChanges(u,1),"\n\n",maximum+(requirements.isEmpty()?"":"\n"+requirements));
                 tankUpgradeButton(u,false,controlX,controlY,buttonSize);
                 tankUpgradeButton(u,true,controlX+controlWidth-buttonSize,controlY,buttonSize);
-                productionTip(dev.hoi.protocol.ProtocolTooltip.delayed(dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("EQUIPMENT_UPGRADE_EACH_LEVEL_STAT_HEADER")+"\n"+tankUpgradeChanges(u,1)+(requirements.isEmpty()?"":"\n\n"+requirements),"\n\n",maximum),controlX+buttonSize,controlY,controlWidth-2*buttonSize,buttonSize);
+                productionTip(levels,px.applyAsInt(bx+1),py.applyAsInt(446),size.applyAsInt(90),controlY-py.applyAsInt(446));
+                productionTip(levels,controlX+buttonSize,controlY,controlWidth-2*buttonSize,buttonSize);
             }
             }
             String upgradeTexture=navy?"production/design/controls/upgrade":"production/tank/refit";

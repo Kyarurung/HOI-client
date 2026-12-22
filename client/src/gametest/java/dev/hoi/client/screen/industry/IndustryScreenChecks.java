@@ -258,6 +258,18 @@ public final class IndustryScreenChecks {
         context.takeScreenshot("hoi-tank-engine-upgrade-tooltip-gui2");
         context.getInput().setCursorPos((enginePoint[0]-enginePoint[2])*2,enginePoint[1]*2);context.waitTicks(5);
         context.takeScreenshot("hoi-tank-engine-level-tooltip-gui2");
+        String engineName=ready.tankDesigner().upgrades().getFirst().name();
+        int[] level=context.computeOnClient(client->{var screen=(IndustryScreen)client.gui.screen();var minus=button(screen,engineName+" 감소");var plus=button(screen,engineName+" 증가");return new int[]{(minus.getX()+plus.getRight())/2,plus.getY()+plus.getHeight()/2,plus.getY()-3};});
+        for(int levelY:new int[]{level[1],level[2]}) {
+            context.getInput().setCursorPos(2400,1300);context.waitTicks(10);
+            context.getInput().setCursorPos(level[0]*2,levelY*2);context.waitTicks(3);
+            var early=context.computeOnClient(client->dev.hoi.client.ui.tooltip.TooltipProbe.at(client,level[0],levelY));
+            check(early.size()==1&&early.getFirst().startsWith("레벨마다 획득:")&&!early.getFirst().contains("레벨 이상")&&!early.getFirst().contains("최대 레벨"),"The upgrade name and level show only the change per level at once: "+early);
+            context.waitTicks(32);
+            var late=context.computeOnClient(client->dev.hoi.client.ui.tooltip.TooltipProbe.at(client,level[0],levelY));
+            check(late.size()==1&&late.getFirst().startsWith(early.getFirst())&&late.getFirst().contains("\n현재 최대 레벨: 14\n")&&late.getFirst().indexOf("5 레벨 이상:")>late.getFirst().indexOf("최대 레벨"),"The highest level and its requirements follow after one second: "+late);
+        }
+        context.takeScreenshot("hoi-tank-engine-level-tooltip-late-gui2");
         var armorPoint=context.computeOnClient(client->{
             var plus=button((IndustryScreen)client.gui.screen(),ready.tankDesigner().upgrades().getLast().name()+" 증가");
             return new double[]{plus.getX()+plus.getWidth()/2.0,plus.getY()+plus.getHeight()/2.0,plus.getWidth()*37.5/29};
