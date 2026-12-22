@@ -635,6 +635,10 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             }
             return;
         }
+        if (System.getProperty("hoi.testSuite", "all").equals("politics-parties")) {
+            try (var world = context.worldBuilder().create()) { dev.hoi.client.screen.politics.PoliticsPartyRowsTest.run(context); }
+            return;
+        }
         if (System.getProperty("hoi.testSuite", "all").equals("politics")) {
             try (var world = context.worldBuilder().create()) { DiplomacyCountryScreenChecks.authoritativePoliticsTooltips(context); dev.hoi.client.screen.diplomacy.DiplomacyArtTest.politics(context); dev.hoi.client.screen.ScreenAlertGlowTest.run(context, fixtureMenu()); dev.hoi.client.screen.ScreenOfficerSpiritTest.run(context, fixtureMenu()); }
             return;

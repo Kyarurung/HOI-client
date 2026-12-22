@@ -19,7 +19,7 @@ ext.hoiRendererFixtureGroups = [
                    'law-ready', 'law-poor', 'minister-ready', 'minister-poor', 'foreign-ready', 'foreign-poor',
                    'finance-ready', 'finance-poor', 'interior-ready', 'interior-poor',
                    'intelligence-ready', 'intelligence-poor', 'defense-ready', 'defense-poor'],
-        suites: ['all', 'politics-choice', 'politics-choice-missing']
+        suites: ['all', 'politics-choice', 'politics-choice-missing', 'politics-parties']
     ],
     politicsArt: [
         environment: 'HOI_POLITICS_ART_PREVIEW', property: 'hoiPoliticsArtPreview',
