@@ -13,7 +13,7 @@ import java.util.*;
 @JsonAdapter(DecisionPanelView.AdapterFactory.class)
 public record DecisionPanelView(String scriptedGui, String windowName, String source, Integer line,
         List<Element> elements, List<String> unresolved) {
-    public static final int MAX_ELEMENTS = 128, MAX_DEPTH = 8, MAX_TEXT = 4_096, MAX_PANEL_TEXT = 32_768;
+    public static final int MAX_ELEMENTS = 256, MAX_DEPTH = 8, MAX_TEXT = 4_096, MAX_PANEL_TEXT = 32_768;
     public static final double MAX_COORDINATE = 16_384, MAX_SCALE = 16, MAX_FRAME = 1_000_000;
     private static final Set<String> KINDS = Set.of("container","icon","background","text","grid","radial","button");
     private static final Set<String> ORIENTATIONS = Set.of("upper_left","upper_right","lower_left","lower_right",
