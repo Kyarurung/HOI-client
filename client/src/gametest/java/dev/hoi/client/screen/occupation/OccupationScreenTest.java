@@ -73,6 +73,10 @@ public final class OccupationScreenTest {
         var civilian=context.computeOnClient(client->{var b=(Button)client.gui.screen().children().stream().filter(w->w instanceof Button button&&button.getMessage().getString().equals("민간 감독")).findFirst().orElseThrow();double scale=client.getWindow().getGuiScale();return new double[]{(b.getX()+b.getWidth()/2.0)*scale,(b.getY()+b.getHeight()/2.0)*scale};});
         context.getInput().setCursorPos(civilian[0],civilian[1]);context.waitTicks(12);context.takeScreenshot("hoi-occupation-civilian-oversight-tooltip-gui2");
         context.runOnClient(client->{
+            var screen=(OccupationScreen)client.gui.screen();String hint=labels.get("OCCUPATION_POLICY_HOLD_CONTROL_TO_SHOW_DELTAS"),tip=screen.lawTooltip(null,"CIVILIAN_OVERSIGHT");
+            if(hint==null||dev.hoi.client.ui.tooltip.TooltipDelay.summary(tip).contains(hint)||!dev.hoi.client.ui.tooltip.TooltipDelay.full(tip).endsWith("\n\n"+hint)||screen.currentLawTooltip(null,"CIVILIAN_OVERSIGHT").contains(hint))throw new AssertionError("The Ctrl hint follows the law effects after one second and stays off the current law: "+tip);
+        });
+        context.runOnClient(client->{
             press((OccupationScreen)client.gui.screen(),"지역 자치");
             if(requests.size()!=1||requests.getFirst().action()!=Action.LAW||!requests.getFirst().state().equals("*"))throw new AssertionError("Default law selection must use the authenticated session");
             ((OccupationScreen)client.gui.screen()).update(new View(token,5,"JAP",rows,templates,laws,"infantry","LOCAL_AUTONOMY","",labels));

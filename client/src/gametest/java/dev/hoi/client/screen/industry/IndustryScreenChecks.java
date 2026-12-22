@@ -418,6 +418,7 @@ public final class IndustryScreenChecks {
             check(stats.contains("§e1.5")&&stats.contains("§a+10.0%")&&stats.contains("§c-0.5%"),"Installed naval modules distinguish base values and signed modifiers");
             check(!stats.contains("kn")&&!stats.contains("km/h"),"Multipliers never include speed units");
             String category=dev.hoi.client.ui.industry.IndustryEquipmentDesigns.shipCategoryTooltip("screen");
+            check(!dev.hoi.client.ui.tooltip.TooltipDelay.summary(category).contains("장비 모듈 선택은")&&dev.hoi.client.ui.tooltip.TooltipDelay.summary(category).contains("§e보조함§f"),"Screen ship tooltip starts with its first paragraph");
             check(category.split("\n\n").length==3&&category.contains("§e보조함§f")&&category.contains("\n\n§e장비 모듈 선택은"),"Screen ship tooltip retains all three source paragraphs and yellow emphasis");
             String personnel=dev.hoi.client.ui.industry.IndustryEquipmentDesigns.statTooltip(new IndustryTankDesigner.Stat("manpower","인력",250,false));
             check(!personnel.contains("\n")&&personnel.startsWith("§f"),"Personnel tooltip is the original white caption only");
@@ -582,8 +583,8 @@ public final class IndustryScreenChecks {
         context.runOnClient(client->{
             String retired=dev.hoi.client.ui.industry.IndustryEquipmentDesigns.productionObsoleteTooltip(false);
             String restored=dev.hoi.client.ui.industry.IndustryEquipmentDesigns.productionObsoleteTooltip(true);
-            check(retired.startsWith("퇴역\n\n§a클릭§f"),"Retirement preserves source title, blank line and green click instruction");
-            check(restored.startsWith("재취역\n\n§a클릭§f"),"Recommission preserves source title, blank line and green click instruction");
+            check(dev.hoi.client.ui.tooltip.TooltipDelay.summary(retired).equals("퇴역")&&dev.hoi.client.ui.tooltip.TooltipDelay.full(retired).startsWith("퇴역\n\n§a클릭§f"),"Retirement shows its source title at once and the green click instruction after the delay");
+            check(dev.hoi.client.ui.tooltip.TooltipDelay.summary(restored).equals("재취역")&&dev.hoi.client.ui.tooltip.TooltipDelay.full(restored).startsWith("재취역\n\n§a클릭§f"),"Recommission shows its source title at once and the green click instruction after the delay");
             check(dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("PRODUCTION_CREATE_VARIANT").equals("§e파생형 제작§f"),"Variant title uses source gold");
         });
         for(String category:List.of("보병 및 포병 장비 제작","기갑 차량 제작","항공기 제작","함선 건조")) {
@@ -597,6 +598,7 @@ public final class IndustryScreenChecks {
                 });
                 context.getInput().setCursorPos(point[0],point[1]);context.waitTicks(5);
                 context.takeScreenshot("hoi-production-"+category+"-"+(obsolete?"retire":"variant")+"-gui2");
+                if(obsolete){context.waitTicks(28);context.takeScreenshot("hoi-production-"+category+"-retire-late-gui2");}
             }
             if(category.equals("함선 건조")) {
                 var models=new LinkedHashMap<String,IndustryView.Equipment>();
@@ -691,7 +693,8 @@ public final class IndustryScreenChecks {
             int column = col;
             var point = context.computeOnClient(client -> {
                 var screen = (IndustryScreen) client.gui.screen();
-                String tooltip = IndustryLogisticsTooltips.header(column);
+                String heading = IndustryLogisticsTooltips.header(column), tooltip = dev.hoi.client.ui.tooltip.TooltipDelay.full(heading);
+                check(!dev.hoi.client.ui.tooltip.TooltipDelay.summary(heading).contains("\n\n") && dev.hoi.client.ui.tooltip.TooltipDelay.delayed(heading), "Logistics headers start with their title " + column);
                 check(tooltip.startsWith("§e") && !tooltip.contains("LOGISTICS_"), "Original gold logistics title " + column);
                 check(tooltip.contains("§f\n\n") && (column == 2) != tooltip.contains("정렬"), "Original logistics blank line and sort hint " + column);
                 double[][] header = {{18, 53, 24, 21}, {48, 55, 125, 20}, {174, 53, 32, 21}, {201, 55, 70, 20}, {272, 56, 27, 16}, {313, 52, 30, 23}, {373, 52, 24, 23}, {423, 55, 100, 20}};
@@ -1140,8 +1143,12 @@ public final class IndustryScreenChecks {
             String equipmentTip=IndustryProductionTooltips.equipment(issued,lines.getFirst(),sourceGun);
             check(!equipmentTip.contains("원본 기본 능력치")&&equipmentTip.contains("§e1.5§r")&&equipmentTip.contains("§e0.40§r"),"Equipment reference stats retain source precision");
             check(equipmentTip.contains("일일 생산량")&&equipmentTip.contains("공장당 자원 사용:"),"Equipment tooltip uses actual production and resources");
+            String change=dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("PRODUCTION_LINE_CHANGE");
+            check(!change.isBlank()&&!dev.hoi.client.ui.tooltip.TooltipDelay.summary(equipmentTip).contains(change)&&dev.hoi.client.ui.tooltip.TooltipDelay.full(equipmentTip).endsWith(change),"The line change hint follows after one second");
+            check(dev.hoi.client.ui.tooltip.TooltipDelay.summary(equipmentTip).contains("일일 생산량")&&!dev.hoi.client.ui.tooltip.TooltipDelay.summary(equipmentTip).contains("생산 비용")&&dev.hoi.client.ui.tooltip.TooltipDelay.full(equipmentTip).contains("생산 비용"),"Equipment stats, cost and resources follow after one second");
             String gauge=IndustryProductionTooltips.efficiency(issued,lines.getFirst());
             check(gauge.contains("96.38%")&&gauge.contains("0.00%")&&!gauge.contains("0.003%"),"Gauge precision is two decimal places");
+            check(dev.hoi.client.ui.tooltip.TooltipDelay.summary(gauge).endsWith("%§r")&&!dev.hoi.client.ui.tooltip.TooltipDelay.summary(gauge).contains("효율 획득 속도 변동치")&&dev.hoi.client.ui.tooltip.TooltipDelay.full(gauge).contains("§r\n\n기본 한도: §e50.00%"),"The gauge starts with the efficiency and its cap");
             check(gauge.contains("매일 기본 획득량: §e0.01%")&&gauge.contains("자원 부족: §c-64.53%"),"Gauge includes server base gain and shortage with two decimals");
             for(double efficiency:new double[]{.9674,.9674-1e-15,.98}) {
                 var capped=new IndustryView.Line("military",gun.id(),15,150,efficiency,10,.2,.8,null,10,2,0.0,0.0,.6453);

@@ -209,7 +209,7 @@ public final class AgencyPresentationTest {
                     var hit = overlay.hits().getFirst();
                     if (!source.operations().getFirst().detail().isEmpty() && !hit.tooltip().equals(source.operations().getFirst().detail())) throw new AssertionError("Server operation detail must be preserved exactly");
                     if (!hit.item().equals(source.operations().getFirst().item())) throw new AssertionError("Operation icon lost issued id");
-                    if (!hit.tooltip().equals("§Y" + source.operations().getFirst().name() + "§!\n작전이 §H" + source.operations().getFirst().completes() + "§!에 완료될 것입니다\n\n세부사항을 보려면 §G클릭§!.")) throw new AssertionError("Original operation tooltip or authoritative completion date changed");
+                    if (!hit.tooltip().equals("§Y" + source.operations().getFirst().name() + "§!\n작전이 §H" + source.operations().getFirst().completes() + "§!에 완료될 것입니다" + dev.hoi.protocol.ProtocolTooltip.DELAYED + "\n\n세부사항을 보려면 §G클릭§!.")) throw new AssertionError("Original operation tooltip or authoritative completion date changed");
                     var screen = (AgencyScreen)client.gui.screen();
                     var right = new net.minecraft.client.input.MouseButtonEvent(hit.x(), hit.y(), new net.minecraft.client.input.MouseButtonInfo(InputConstants.MOUSE_BUTTON_RIGHT, 0));
                     screen.mouseClicked(right, false);

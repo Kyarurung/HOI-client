@@ -562,13 +562,14 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
             var t = hovered.tech();
             var child=subTechnologyAt(mx,my);
             if(child!=null)t=child;
-            g.setTooltipForNextFrame(font, hoverLines(t), mx, my);
+            g.setTooltipForNextFrame(font, hoverLines(t, dev.hoi.client.ui.tooltip.TooltipDelay.ready("research/" + t.id())), mx, my);
         }
     }
-    List<net.minecraft.util.FormattedCharSequence> hoverLines(Tech tech) {
+    List<net.minecraft.util.FormattedCharSequence> hoverLines(Tech tech) { return hoverLines(tech, true); }
+    List<net.minecraft.util.FormattedCharSequence> hoverLines(Tech tech, boolean detailed) {
         var source = tooltipLines(tech); int instructions = source.size() - interactionTooltip(tech).size();
         var lines = new ArrayList<net.minecraft.util.FormattedCharSequence>();
-        for (int i = 0; i < source.size(); i++) {
+        for (int i = 0; i < (detailed ? source.size() : instructions - 1); i++) {
             var line = i < instructions ? Tooltips.format(source.get(i)) : source.get(i);
             if (line.getString().isBlank()) lines.add(net.minecraft.util.FormattedCharSequence.EMPTY);
             else lines.addAll(Tooltips.wrap(font, Tooltips.sentences(ResearchText.decorateEffect(line)), Tooltips.width(width)));

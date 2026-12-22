@@ -439,7 +439,7 @@ public final class AgencyOperation extends Screen {
         rewardBar().draw(g, rewardScroll);
         super.extractRenderState(g, mx, my, delta);
         if (!outlook.isEmpty() && mx >= x + 9 && mx < x + 129 && my >= outlookY && my < outlookY + 18) {
-            g.setTooltipForNextFrame(font, Tooltips.tooltipLines(font, outlook, g.guiWidth()), mx, my);
+            g.setTooltipForNextFrame(font, Tooltips.tooltipLines(font, dev.hoi.client.ui.tooltip.TooltipDelay.visible(outlook), g.guiWidth()), mx, my);
         }
         if (!preparation.detail().isEmpty() && mx >= x + 9 && mx < x + 129 && my >= preparationY && my < preparationY + 20)
             g.setTooltipForNextFrame(font, Tooltips.tooltipLines(font, preparation.detail(), g.guiWidth()), mx, my);

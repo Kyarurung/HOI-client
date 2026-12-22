@@ -267,21 +267,22 @@ public final class OccupationScreen extends Screen implements InputSidebarMoveme
         }
         return false;
     }
-    private String currentLawTooltip(Entry entry,String id){
-        return lawTooltip(entry,id).replace("\n\n"+label("OCCUPATION_POLICY_HOLD_CONTROL_TO_SHOW_DELTAS"),"");
+    String currentLawTooltip(Entry entry,String id){
+        return dev.hoi.client.ui.tooltip.TooltipDelay.summary(lawTooltip(entry,id));
     }
     private Entry targetEntry(){return target==null||target.equals("*")?null:entries.stream().filter(e->e.row().state().equals(target)).findFirst().orElse(null);}
     private String label(String key){return view.labels().getOrDefault(key,"");}
     private String format(String key,Map<String,String> values){return java.util.regex.Pattern.compile("\\$([A-Z_]+)(?:\\|([^$]*))?\\$").matcher(label(key)).replaceAll(m->java.util.regex.Matcher.quoteReplacement(m.group(2)!=null&&m.group(2).contains("H")?"§e"+values.getOrDefault(m.group(1),"—")+"§r":values.getOrDefault(m.group(1),"—")));}
     private static String decimal(double n,int places){return String.format(Locale.ROOT,"%."+places+"f",n);}
     private String templateTooltip(Entry entry){return format("OCCUPATION_CHANGE_GARRISON_"+(entry==null?"DEFAULT":entry.country()?"COUNTRY":"STATE")+"_TEMPLATE_TOOLTIP",Map.of("SELECTED_TEMPLATE",templateName(entry==null?view.defaultTemplate():entry.row().template()),"OCCUPIED_COUNTRY",entry==null?"":entry.row().countryName(),"OCCUPIED_STATE",entry==null?"":entry.row().name()));}
-    private String lawTooltip(Entry entry,String id){
-        var text=new StringBuilder(view.laws().stream().filter(o->o.id().equals(id)).map(Option::tooltip).findFirst().orElse(""));
+    String lawTooltip(Entry entry,String id){
+        String deltas="\n\n"+label("OCCUPATION_POLICY_HOLD_CONTROL_TO_SHOW_DELTAS"),option=view.laws().stream().filter(o->o.id().equals(id)).map(Option::tooltip).findFirst().orElse("");
+        var text=new StringBuilder(option.replace(deltas,""));
         var rows=view.rows().stream().filter(r->entry==null||entry.country()&&r.country().equals(entry.row().country())||r.state().equals(entry.row().state())).toList();
         if(rows.stream().anyMatch(r->r.details()!=null&&r.details().coverage()<1))text.append("\n\n").append(label("LAW_BONUS_SCALED"));
         var overrides=rows.stream().filter(r->r.details()!=null&&r.details().lawOverride()&&!r.law().equals(id)).toList();
         if(entry==null||entry.country())if(!overrides.isEmpty()){text.append("\n\n").append(label("LAW_IS_OVERRIDDEN_TOOLTIP"));for(var row:overrides)text.append("\n§e").append(row.name()).append("§r: ").append(law(row.law()));}
-        return text.toString();
+        return option.contains(deltas)?text.append(dev.hoi.protocol.ProtocolTooltip.DELAYED).append(deltas).toString():text.toString();
     }
     private void drawDetailsTooltip(GuiGraphicsExtractor g,Entry entry,int y,int mx,int my){
         var row=entry.row();var details=row.details();String tooltip=null;

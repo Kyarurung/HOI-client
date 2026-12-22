@@ -2,6 +2,7 @@ package dev.hoi.client.map.commander;
 
 import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.client.screen.map.MapCursor;
+import dev.hoi.client.ui.tooltip.TooltipDelay;
 import dev.hoi.protocol.commander.CommanderHudPayloads.*;
 import dev.hoi.protocol.dialog.*;
 import dev.hoi.protocol.hud.*;
@@ -48,8 +49,10 @@ final class CommanderSourceStateTest {
                         for(int y=(hit.y()+3)*2;y<(hit.y()+hit.h()-3)*2;y++)for(int x=(hit.x()+3)*2;x<(hit.x()+hit.w()-3)*2;x++){int rgb=pixels.getRGB(x,y),r=rgb>>16&255,g=rgb>>8&255,b=rgb&255;if(Math.max(r,Math.max(g,b))-Math.min(r,Math.min(g,b))>4)throw new AssertionError("Unsupported source skill must be grayscale");}
                     }
                     if(id.equals("mil_2")) {
-                        var hit=traits.get(1);game.getInput().setCursorPos((hit.x()+hit.w()/2.)*2,(hit.y()+hit.h()/2.)*2);game.waitTicks(16);
-                        game.runOnClient(c->{if(!CommanderHud.renderedTooltip().equals(hit.tip()))throw new AssertionError("Inactive source hover lost the warning");});
+                        var hit=traits.get(1);game.getInput().setCursorPos((hit.x()+hit.w()/2.)*2,(hit.y()+hit.h()/2.)*2);game.waitTicks(3);
+                        game.runOnClient(c->{if(!CommanderHud.renderedTooltip().equals(TooltipDelay.summary(hit.tip())))throw new AssertionError("Inactive source hover lost the warning");});
+                        game.waitTicks(32);
+                        game.runOnClient(c->{if(!CommanderHud.renderedTooltip().equals(TooltipDelay.full(hit.tip())))throw new AssertionError("Long hover must add the trait description");});
                         game.takeScreenshot("hoi-commander-source-inactive-tooltip-"+size[0]+"x"+size[1]+"-gui2");
                     }
                     game.runOnClient(c->{String tip=CommanderHud.cardTooltip(card);if(!tip.endsWith(card.tooltip())||tip.contains("\n\n\n")||!card.tooltip().startsWith("\n")||!card.tooltip().split("\n",-1)[1].startsWith("기술:"))throw new AssertionError("Card must preserve exactly one blank separator before authoritative skill text");});
@@ -64,8 +67,10 @@ final class CommanderSourceStateTest {
                 }
                 var hit=game.computeOnClient(c->CommanderPanels.hits().stream().filter(h->h.icon().equals("ability_probing_attack")).findFirst().orElseThrow());
                 if(!probing.enabled()||!hit.tip().equals(probing.tooltip())||!hit.tip().replaceAll("§.","").startsWith("취소: 탐색 공격"))throw new AssertionError("Active source skill must retain its cancel title");
-                game.getInput().setCursorPos((hit.x()+hit.w()/2.)*2,(hit.y()+hit.h()/2.)*2);game.waitTicks(16);
-                game.runOnClient(c->{if(!CommanderHud.renderedTooltip().equals(probing.tooltip()))throw new AssertionError("Source cancel tooltip changed");});
+                game.getInput().setCursorPos((hit.x()+hit.w()/2.)*2,(hit.y()+hit.h()/2.)*2);game.waitTicks(3);
+                game.runOnClient(c->{if(!CommanderHud.renderedTooltip().equals(TooltipDelay.summary(probing.tooltip())))throw new AssertionError("Source cancel tooltip changed");});
+                game.waitTicks(32);
+                game.runOnClient(c->{if(!CommanderHud.renderedTooltip().equals(TooltipDelay.full(probing.tooltip())))throw new AssertionError("Long hover must add the cancel description");});
                 game.takeScreenshot("hoi-commander-source-probing-active-"+size[0]+"x"+size[1]+"-gui2");
             }
         } finally {game.runOnClient(c->{CommanderHud.reset();CommanderUnitHud.reset();c.options.guiScale().set(previous);});}

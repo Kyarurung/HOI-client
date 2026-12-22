@@ -806,7 +806,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         UiAssets.draw(g, detail.icon().isEmpty() ? texture(detailIcon) : detail.icon(), x + 12, top + 36, 34, 26);
         dev.hoi.client.ui.UiText.marquee(g, font, dev.hoi.client.ui.tooltip.Tooltips.officerText(detail.value()), x + 55, top + 44, w - 64, dev.hoi.client.ui.UiText.scale(font), TEXT, true, -1);
         g.horizontalLine(x + 10, x + w - 10, top + 74, 0xFF4E4F52);
-        var lines = Tooltips.split(font,Component.literal(detail.detail().isBlank() ? "추가 정보 없음" : detail.detail()), w - 28);
+        var lines = Tooltips.split(font,Component.literal(detail.detail().isBlank() ? "추가 정보 없음" : dev.hoi.client.ui.tooltip.TooltipDelay.full(detail.detail())), w - 28);
         int visible = Math.max(1, height - top - 128);
         detailScroll = Math.clamp(detailScroll, 0, Math.max(0, lines.size() * 13 - visible));
         g.enableScissor(x + 10, top + 84, x + w - 10, height - 44);
@@ -857,7 +857,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
             if (g != null) IndustryOrganizationRow.draw(g,entry.icon(),manufacturer.size(),entry.name(),manufacturer.type(),manufacturer.equipment(),x+8,y,IndustryOrganizationList.ENTRY_WIDTH);
             if (widgets && y >= start && y + entryHeight <= end) {
                 var hover=new dev.hoi.client.ui.UiHoverRegion(entry.name(),x+8,y,IndustryOrganizationList.ENTRY_WIDTH,entryHeight);manufacturerTooltips.put(hover,entry.detail());
-                addRenderableWidget(IndustryOrganizationList.details(font,manufacturer.id(),x+8,y));addRenderableWidget(hover);
+                addRenderableWidget(IndustryOrganizationList.details(font,manufacturer.id(),entry.name(),manufacturer.points(),x+8,y));addRenderableWidget(hover);
             }
             y += entryHeight;
         }

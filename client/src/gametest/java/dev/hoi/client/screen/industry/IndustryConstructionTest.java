@@ -97,7 +97,7 @@ public final class IndustryConstructionTest {
         context.runOnClient(client->{
             var old=buildings.stream().filter(b->b.id().equals("refinery")).findFirst().orElseThrow();
             int index=buildings.indexOf(old);
-            buildings.set(index,new IndustryConstructionView.Building(old.id(),old.name(),old.texture(),true,old.reason(),"§e합성 정제소§r\n클릭하여 건설을 시작하십시오."));
+            buildings.set(index,new IndustryConstructionView.Building(old.id(),old.name(),old.texture(),true,old.reason(),"§e합성 정제소§r"+dev.hoi.protocol.ProtocolTooltip.DELAYED+"\n\n클릭하여 건설을 시작하십시오."));
             ref.get().update(new IndustryConstructionView(token,2,"KOR",hud,"civilian_factory",summary,buildings,projects,""));
             if(!buildingButton(ref.get(),"refinery").active)throw new AssertionError("Research unlock activates the existing palette button");
         });
@@ -209,6 +209,7 @@ public final class IndustryConstructionTest {
             if(!screen.repairWindowOpen())throw new AssertionError("The repair order button opens the repair order window");
         });
         context.waitTicks(3);ResearchScreenTest.gui2Screenshot(context,"hoi-construction-repair-order");
+        context.getInput().setCursorPos(cursor[0]*2,cursor[1]*2);context.waitTicks(28);context.takeScreenshot("hoi-construction-repair-palette-tooltip-gui2");context.getInput().setCursorPos(800,500);context.waitTicks(2);
         context.runOnClient(client->{
             var screen=ref.get();requests.clear();
             buildingButton(screen,"air_base").onPress(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN,0,0));

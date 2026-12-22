@@ -2,6 +2,7 @@ package dev.hoi.client.ui.industry;
 
 import dev.hoi.client.ui.*;
 import dev.hoi.client.ui.tooltip.Tooltips;
+import dev.hoi.protocol.ProtocolTooltip;
 import dev.hoi.protocol.commander.CommanderHudPayloads;
 import java.util.List;
 import net.minecraft.client.gui.Font;
@@ -22,11 +23,14 @@ public final class IndustryOrganizationList {
     public static UiMenuButton close(int x, int y, int width, Runnable action) {
         return new UiMenuButton("×", x + width - 19, y + 2, 16, 17, action).caption("").background(IndustryOrganizationRow.art("closebutton")).sound("ui.close");
     }
-    public static UiMenuButton details(Font font, String organization, int x, int y) {
+    public static UiMenuButton details(Font font, String organization, int x, int y) { return details(font, organization, "", 0, x, y); }
+    public static UiMenuButton details(Font font, String organization, String name, int points, int x, int y) {
         var button = new UiMenuButton(UiCommandLabels.text("INDUSTRIAL_ORG_OPEN_DETAILS_WINDOW", "세부 사항"), x + 200, y + 25, 46, 16,
                 () -> dev.hoi.client.map.commander.CommanderHud.open(new CommanderHudPayloads.Open(CommanderHudPayloads.Mode.ORGANIZATION, organization, List.of())))
                 .background(IndustryOrganizationRow.art("leader_selection_button"));
         button.textScale(1f - 1f / font.lineHeight);
+        button.setTooltip(Tooltips.createOfficer(ProtocolTooltip.delayed(UiCommandLabels.text("INDUSTRIAL_ORG_OPEN_DETAILS_WINDOW_TOOLTIP", "군수산업체 세부 사항 열기."), "\n\n", points == 0 ? "" :
+                UiCommandLabels.text("INDUSTRIAL_ORG_OPEN_DETAILS_WINDOW_TOOLTIP_DELAYED", "").replace("$NAME|Y$", "§Y" + name + "§!").replace("$NUMBER|Y0$", "§Y" + points + "§!"))));
         return button;
     }
 }

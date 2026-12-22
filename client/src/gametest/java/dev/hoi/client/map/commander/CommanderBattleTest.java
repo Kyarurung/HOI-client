@@ -192,7 +192,7 @@ public final class CommanderBattleTest {
                 var side = land.side(attacker); var first = side.committed().getFirst(); double x = attacker ? 20 : 284;
                 tip(landWindow(), side.countryTooltip(), attacker ? 110 : 456, 124); tip(landWindow(), side.leaderTooltip(), attacker ? 45 : 515, 160);
                 tip(landWindow(), side.tactic().tooltip(), attacker ? 140 : 420, 205); tip(landWindow(), side.committedTooltip(), attacker ? 140 : 420, 320);
-                tip(landWindow(), land.label("COMBAT_RESERVES"), attacker ? 150 : 420, 506); tip(landWindow(), land.label("COMBAT_USED_COMBAT_WIDTH"), attacker ? 120 : 408, 295);
+                tip(landWindow(), land.label(attacker ? "COMBAT_RESERVES/ATTACK" : "COMBAT_RESERVES/DEFENCE"), attacker ? 150 : 420, 506); tip(landWindow(), land.label("COMBAT_USED_COMBAT_WIDTH"), attacker ? 120 : 408, 295);
                 tip(landWindow(), first.tooltip("row"), x + 110, 333); tip(landWindow(), first.tooltip("organization"), x + (attacker ? 20 : 229), 329 + 42); tip(landWindow(), first.tooltip("strength"), x + (attacker ? 27 : 236), 329 + 42);
                 tip(landWindow(), first.tooltip("soft"), x + (attacker ? 215 : 30), 329 + 10); tip(landWindow(), first.tooltip("hard"), x + (attacker ? 215 : 30), 329 + 27); tip(landWindow(), first.tooltip("guard"), x + (attacker ? 215 : 30), 329 + 45);
                 if (!first.modifiers().isEmpty()) tip(landWindow(), first.modifiers().getFirst().tooltip(), x + (attacker ? 45 + 9 : 219 - 10), 329 + 40);
@@ -314,7 +314,7 @@ public final class CommanderBattleTest {
             var naval = navalWindow().naval(); var frame = navalWindow().frame();
             onScreen(client, frame, CommanderNavalBattleWindow.WIDTH, CommanderNavalBattleWindow.HEIGHT);
             check(!CommanderBattleHud.covers(frame.x(40), frame.y(60)) && CommanderBattleHud.covers(frame.x(40), frame.y(400)) && CommanderBattleHud.covers(frame.x(400), frame.y(60)), "Only the drawn parts of the naval window cover the map");
-            tip(navalWindow(), naval.conditions(), 560, 80); tip(navalWindow(), naval.conditions(), 716, 27); tip(navalWindow(), naval.label("CLOSE"), 743, 27); tip(navalWindow(), naval.label("COMBAT_PROGRESS_DESC"), 527, 141); tip(navalWindow(), naval.disengageTooltip(), 527, 170);
+            tip(navalWindow(), naval.conditions(), 560, 80); tip(navalWindow(), naval.conditions(), 716, 27); tip(navalWindow(), naval.label("CLOSE"), 743, 27); tip(navalWindow(), dev.hoi.protocol.ProtocolTooltip.DELAYED + naval.label("COMBAT_PROGRESS_DESC"), 527, 141); tip(navalWindow(), naval.disengageTooltip(), 527, 170);
             for (boolean attacker : new boolean[]{true, false}) {
                 var fleet = naval.fleet(attacker);
                 tip(navalWindow(), fleet.statTooltips().get("carrierPenalty"), attacker ? 419 : 639, 211);

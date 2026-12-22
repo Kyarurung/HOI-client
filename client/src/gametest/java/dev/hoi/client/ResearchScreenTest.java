@@ -697,6 +697,10 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             }
             return;
         }
+        if (System.getProperty("hoi.testSuite", "all").equals("map-detail")) {
+            try (var world = context.worldBuilder().create()) { dev.hoi.client.screen.map.MapDetailChecks.run(context); }
+            return;
+        }
         if (System.getProperty("hoi.testSuite", "all").equals("maps")) {
             SceneSurfaceRenderChecks.run(context);
             return;

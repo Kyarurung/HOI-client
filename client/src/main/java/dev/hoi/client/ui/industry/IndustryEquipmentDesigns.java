@@ -2,6 +2,7 @@ package dev.hoi.client.ui.industry;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.hoi.protocol.ProtocolTooltip;
 import dev.hoi.protocol.industry.IndustryTankDesigner;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.tooltip.TooltipText;
@@ -122,7 +123,7 @@ public final class IndustryEquipmentDesigns {
     }
     public static String productionObsoleteTooltip(boolean outdated) {
         String key="PRODUCTION_VARIANT_OBSOLETE_"+(outdated?"YES":"NO");
-        return TooltipText.sections(tooltip(key),tooltip(key+"_DESC"));
+        return ProtocolTooltip.delayed(tooltip(key),"\n\n",tooltip(key+"_DESC"));
     }
     public static String role(IndustryTankDesigner design) {
         String selected=design.slots().stream().filter(s->s.id().equals("fixed_main_weapon_slot")).map(IndustryTankDesigner.Slot::selected).findFirst().orElse("");
@@ -206,7 +207,7 @@ public final class IndustryEquipmentDesigns {
     }
     public static String shipCategoryTooltip(String category) {
         String key="EQUIPMENT_DESIGNER_IS_"+category.toUpperCase(java.util.Locale.ROOT)+"_SHIP";
-        return category.equals("submarine")?"잠수함":TooltipText.sections(tooltip(key+"_TOOLTIP"),tooltip(key+"_EFFECTS_TOOLTIP"),tooltip("EQUIPMENT_DESIGNER_VARIABLE_CATEGORY_TOOLTIP"));
+        return category.equals("submarine")?"잠수함":ProtocolTooltip.delayed(tooltip(key+"_TOOLTIP").strip(),"\n\n",TooltipText.sections(tooltip(key+"_EFFECTS_TOOLTIP"),tooltip("EQUIPMENT_DESIGNER_VARIABLE_CATEGORY_TOOLTIP")));
     }
     private static String moduleModifier(String id,double value) {
         return (beneficial(id,value)?"§a":"§c")+(value>0?"+":"")+number(value*100,1)+"%§f";

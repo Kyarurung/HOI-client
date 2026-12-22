@@ -242,8 +242,10 @@ public final class DecisionText {
         cache.put(key,lines);
         return lines;
     }
-    public Tooltips.ScrolledTooltip tooltip(GuiGraphicsExtractor graphics,Font font,String text,int mouseX,int mouseY,
+    public Tooltips.ScrolledTooltip tooltip(GuiGraphicsExtractor graphics,Font font,String source,int mouseX,int mouseY,
             int viewportWidth,int viewportHeight,int scroll) {
+        String text=TooltipDelay.visible(source);
+        if(text.isEmpty())return null;
         String prose=Tooltips.sentences(text);
         int imageWidth=0;
         for(var row:sourceRows(prose)) {

@@ -147,7 +147,7 @@ public final class Tooltips {
         scroll = Math.clamp(scroll, 0, maxScroll);
         var position = position(viewportWidth, viewportHeight, mouseX, mouseY, width, height);
         int x = position.x(), y = position.y(), offset = scroll;
-        if(TooltipLayer.defer(graphics,()->drawLinesScrollable(graphics,font,lines,mouseX,mouseY,viewportWidth,viewportHeight,offset)))return new ScrolledTooltip(x,y,width,height,scroll,maxScroll);
+        if(lines.isEmpty()||TooltipLayer.defer(graphics,()->drawLinesScrollable(graphics,font,lines,mouseX,mouseY,viewportWidth,viewportHeight,offset)))return new ScrolledTooltip(x,y,width,height,scroll,maxScroll);
         graphics.nextStratum();
         frame(graphics, x, y, width, height);
         graphics.enableScissor(x, y, x + width, y + height);

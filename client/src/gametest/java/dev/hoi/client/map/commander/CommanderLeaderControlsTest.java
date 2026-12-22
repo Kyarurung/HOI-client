@@ -3,6 +3,7 @@ package dev.hoi.client.map.commander;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.client.screen.map.MapCursor;
+import dev.hoi.client.ui.tooltip.TooltipDelay;
 import dev.hoi.protocol.commander.CommanderHudPayloads.*;
 import dev.hoi.protocol.hud.*;
 import dev.hoi.protocol.menu.*;
@@ -38,7 +39,7 @@ public final class CommanderLeaderControlsTest {
                             var hit=CommanderHud.boxes().stream().filter(b->b.action()!=null&&b.tip().equals(control.tooltip())&&b.x()>=portrait.x()&&b.x()<portrait.x()+portrait.width()).findFirst().orElseThrow();if(!branch.equals("navy")){boolean group=card.role()==Mode.ARMY_GROUP;var u=CommanderLayout.units(client.getWindow().getGuiScaledWidth(),client.getWindow().getGuiScaledHeight());int left=portrait.x()+u.size(group?5:4.5),bottom=portrait.y()+u.size(group?6:5)+u.size(group?42.5:41.5),right=left+u.size(group?35:30.5);if(hit.y()+hit.height()!=bottom||(id.equals("LEADER_TRAITS")?hit.x()!=left:hit.x()+hit.width()!=right))throw new AssertionError("Card leader controls must align with the portrait bottom corners");}return new int[]{hit.x()+hit.width()/2,hit.y()+hit.height()/2};
                         });
                         game.getInput().setCursorPos(point[0]*2,point[1]*2);game.waitTicks(3);
-                        game.runOnClient(client->{if(!CommanderHud.renderedTooltip().equals(expectedTooltip))throw new AssertionError("Control must retain hover even when disabled");sent.clear();click(client.gui.screen(),point,InputConstants.MOUSE_BUTTON_RIGHT);if(!sent.isEmpty())throw new AssertionError("Right-click must not appoint an advisor");click(client.gui.screen(),point,InputConstants.MOUSE_BUTTON_LEFT);var expected=control.enabled()?List.of(control.request()):List.<Open>of();if(!sent.equals(expected))throw new AssertionError("Portrait control must send only its authoritative request: "+sent);});
+                        game.runOnClient(client->{if(!CommanderHud.renderedTooltip().equals(TooltipDelay.summary(expectedTooltip)))throw new AssertionError("Control must retain hover even when disabled");sent.clear();click(client.gui.screen(),point,InputConstants.MOUSE_BUTTON_RIGHT);if(!sent.isEmpty())throw new AssertionError("Right-click must not appoint an advisor");click(client.gui.screen(),point,InputConstants.MOUSE_BUTTON_LEFT);var expected=control.enabled()?List.of(control.request()):List.<Open>of();if(!sent.equals(expected))throw new AssertionError("Portrait control must send only its authoritative request: "+sent);});
                         game.takeScreenshot("hoi-leader-control-"+branch+"-"+id+"-"+(panel?"panel":"card")+"-"+size[0]+"x"+size[1]+"-gui2");
                     }
                 }

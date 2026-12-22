@@ -92,7 +92,7 @@ public final class DecisionPanelTest {
                         String hoverImage=screenshot(context, "hoi-decision-panel-hover-" + hit.id().toLowerCase(java.util.Locale.ROOT) + "-" + hitIndex + "-" + suffix, size);
                         screenshots.put(hit.id() + "/" + hitIndex,hoverImage);
                         if(dev.hoi.client.ui.tooltip.TooltipDelay.delayed(hit.tooltip()) && hit.tooltip().contains("£")) {
-                            context.waitTicks(22);
+                            context.waitTicks(32);
                             context.runOnClient(client -> imageWrap((DecisionScreen)client.gui.screen(),assets,dev.hoi.client.ui.tooltip.TooltipDelay.full(hit.tooltip()),hit.id()));
                         }
                         if(fixture.id().equals("national_assembly")&&hit.id().equals("NatAsm_logo"))speakerNameplate(context,hoverImage);

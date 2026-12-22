@@ -25,7 +25,7 @@ public final class TooltipDelay {
     public static String visible(String text) { return delayed(text) ? visible(key(text), text) : text; }
     public static String visible(String key, String text) { return !delayed(text) ? text : ready(key) ? full(text) : summary(text); }
     private static String key(String text) { return CHANGING.matcher(text).replaceAll(""); }
-    private static boolean ready(String key) {
+    public static boolean ready(String key) {
         long now = Util.getMillis();
         HOVERS.values().removeIf(hover -> now - hover[1] > 250);
         var hover = HOVERS.computeIfAbsent(key, id -> new long[]{now, now});

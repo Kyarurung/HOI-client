@@ -47,10 +47,7 @@ final class IndustryLogisticsTooltips {
         String title = "§e" + text(key + "_LABEL") + "§f";
         String description = column == 1 ? "" : text(key + (column == 2 ? "_LABEL_DESC" : "_DESC"));
         String sort = column == 2 ? "" : text(key + "_SORT_BY");
-        var parts = new ArrayList<String>();parts.add(title);
-        if (!description.isBlank()) parts.add(description);
-        String head = String.join("\n\n", parts);
-        return sort.isBlank() ? head : head + "\n\n" + sort;
+        return dev.hoi.protocol.ProtocolTooltip.delayed(title, "\n\n", dev.hoi.client.ui.tooltip.TooltipText.sections(description, sort));
     }
     static String row(IndustryLogisticsRows.IndustryLogisticsRow row, int column, List<IndustryView.Line> lines) {
         String name = row.name();
@@ -105,10 +102,11 @@ final class IndustryLogisticsTooltips {
         parts.add(strip(head));
         if (row.demand() > 0) parts.add(strip(format("LOGISTICS_STOCK_REQUEST", Map.of("COUNT", row.demand()))));
         double balance = row.balance();
-        if (row.daily() <= 0) parts.add(format("LOGISTICS_ESTIMATED_NO_PRODUCTION", Map.of("EQUIPMENT", name)));
+        String estimate = "";
+        if (row.daily() <= 0) estimate = format("LOGISTICS_ESTIMATED_NO_PRODUCTION", Map.of("EQUIPMENT", name));
         else if (stock > 0 && balance < 0) parts.add(format("LOGISTICS_ESTIMATED_EMPTY", Map.of("EQUIPMENT", name, "DAYS", (long) Math.floor(stock / -balance))));
-        else if (stock < 0 && balance > 0) parts.add(format("LOGISTICS_ESTIMATED_NO_SHORTAGE", Map.of("EQUIPMENT", name, "DAYS", (long) Math.ceil(-stock / balance))));
-        return String.join("\n", parts);
+        else if (stock < 0 && balance > 0) estimate = format("LOGISTICS_ESTIMATED_NO_SHORTAGE", Map.of("EQUIPMENT", name, "DAYS", (long) Math.ceil(-stock / balance)));
+        return dev.hoi.protocol.ProtocolTooltip.delayed(String.join("\n", parts), "\n", estimate);
     }
     private static String strip(String text) { return text.replaceAll("^\\n+|\\n+$", ""); }
     static String resource(IndustryLogisticsRows.IndustryLogisticsRow row, String resource, String resourceName, List<IndustryView.Line> lines, Map<String, IndustryView.Equipment> equipment) {
@@ -143,7 +141,7 @@ final class IndustryLogisticsTooltips {
         double weekly = producing.stream().mapToDouble(IndustryView.Line::daily).sum() * 7;
         var text = new StringBuilder("§e").append(equipment.name()).append("§f");
         IndustryProductionTooltips.appendStats(text, equipment);
-        text.append("\n\n").append(format("LOGISTICS_AMOUNT_PRODUCTION_LINES", Map.of("NUMBER", (long) producing.size(), "AMOUNT", weekly)));
+        text.append(dev.hoi.protocol.ProtocolTooltip.DELAYED).append("\n\n").append(format("LOGISTICS_AMOUNT_PRODUCTION_LINES", Map.of("NUMBER", (long) producing.size(), "AMOUNT", weekly)));
         return text.toString();
     }
     static String deleteTitle() { return text("LOGISTICS_DELETE_EQUIPMENT_CONFIRM_TITLE"); }

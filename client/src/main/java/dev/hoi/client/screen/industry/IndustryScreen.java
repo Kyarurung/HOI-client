@@ -473,8 +473,8 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             productionTip(factoryDesc, frame.ix(row[0]), frame.iy(row[1]) - offset, frame.len(size[0]), frame.len(size[1]));
             if (i == 0) productionTip(factoryDesc, frame.ix(row[2]), frame.iy(137) - offset, frame.len(row[3]), frame.len(20));
             if (i == 1) productionTip(IndustryEquipmentDesigns.sourceText(UiCommandLabels.text("dockyard_desc", "이 건물은 §R조선소 유지비§!를 대가로 새 함선을 건조하기 위한 산업력을 제공합니다.")), frame.ix(row[2]), frame.iy(137) - offset, frame.len(row[3]), frame.len(20));
-            String working = i == 1 ? UiCommandLabels.text("PRODUCTION_WORKING_FACTORIES", "현재 생산 라인 중 하나에서 작업 중인 공장의 수입니다.") : i == 2 ? UiCommandLabels.text("PRODUCTION_WORKING_DOCKYARDS_FOR_REPAIRS", "현재 함선 수리용으로 사용 중인 조선소의 수입니다.") : null;
-            if (working != null) productionTip(IndustryEquipmentDesigns.sourceText(working), frame.ix(row[4]), frame.iy(137) - offset, frame.len(70), frame.len(20));
+            String working = i == 0 ? UiCommandLabels.text("PRODUCTION_WORKING_FACTORIES", "현재 생산 라인 중 하나에서 작업 중인 공장의 수입니다.") : i == 1 ? UiCommandLabels.text("PRODUCTION_WORKING_DOCKYARDS", "현재 생산 라인 중 하나에서 작업 중인 조선소의 수입니다.") : dev.hoi.protocol.ProtocolTooltip.DELAYED + UiCommandLabels.text("PRODUCTION_WORKING_DOCKYARDS_FOR_REPAIRS", "현재 함선 수리용으로 사용 중인 조선소의 수입니다.");
+            productionTip(IndustryEquipmentDesigns.sourceText(working), frame.ix(row[4]), frame.iy(137) - offset, frame.len(70), frame.len(20));
         }
         if (!compact() || frame.iy(166) - offset >= frame.iy(44)) productionActions(offset);
         productionFilters(offset);
@@ -1433,7 +1433,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 if (row.detail() != null && mouseY >= visibleTop && mouseY < visibleBottom) {
                     var detail = row.detail(); String law = p.detail().law(); int h = visibleBottom - visibleTop;
                     productionTip(detail.status() + "\n\n" + p.detail().influence() + (law.isBlank() ? "" : "\n\n" + law) + blocked, list.ix(15), visibleTop, list.ix(249) - list.ix(15), h);
-                    productionTip(detail.exports() + blocked, list.ix(249), visibleTop, list.ix(342) - list.ix(249), h);
+                    productionTip(detail.exports().contains(dev.hoi.protocol.ProtocolTooltip.DELAYED) ? detail.exports().replace(dev.hoi.protocol.ProtocolTooltip.DELAYED, blocked + dev.hoi.protocol.ProtocolTooltip.DELAYED) : detail.exports() + blocked, list.ix(249), visibleTop, list.ix(342) - list.ix(249), h);
                     productionTip(detail.transported() + blocked, list.ix(342), visibleTop, list.ix(458) - list.ix(342), h);
                     productionTip(detail.convoys() + blocked, list.ix(458), visibleTop, list.ix(591) - list.ix(458), h);
                 }
@@ -1800,7 +1800,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     private static String priorityTexture(int priority, boolean selected) {return "recruitment/priority" + (selected ? switch(priority) {case 0 -> "_low"; case 1 -> "_normal"; default -> "_high";} : "");}
     private void textureButton(String name, String label, String background, int x, int y, int w, int h, boolean enabled, Runnable action, String tooltip) {
         var control = textureButton(name, label, background, x, y, w, h, enabled, action);
-        if (control != null) control.setTooltip(Tooltips.create(Tooltips.officerText(tooltip)));
+        if (control != null) control.setTooltip(Tooltips.delayed(Tooltips.officerText(dev.hoi.client.ui.tooltip.TooltipDelay.summary(tooltip)), Tooltips.officerText(dev.hoi.client.ui.tooltip.TooltipDelay.full(tooltip))));
     }
     private dev.hoi.client.ui.UiMenuButton textureButton(String name, String label, String background, int x, int y, int w, int h, boolean enabled, Runnable action) {
         if (graphics != null) return null;
@@ -1912,7 +1912,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 int chipWidth = new int[]{49, 42, 42, 57}[i];
                 if (graphics != null) UiAssets.nineSlice(graphics, "commander/commands/generic_background/frame_0", bx, y + 96, chipWidth, 14, 4, 0.5);
                 iconText(IndustryEquipmentDesigns.divisionStatField(id, "texture"), value, bx + 2, y + 97, chipWidth - 4, 12, 10, GOLD);
-                productionTip(stat == null ? id : stat.name() + ": " + value + "\n\n" + IndustryEquipmentDesigns.divisionStatField(id, "description"), bx, y + 96, chipWidth, 14);
+                productionTip(stat == null ? id : stat.name() + ": " + value + (id.equals("HARDNESS") ? ProtocolTooltip.DELAYED : "") + "\n\n" + IndustryEquipmentDesigns.divisionStatField(id, "description"), bx, y + 96, chipWidth, 14);
             }
             var combatWidth = t.stats().stream().filter(stat -> "COMBAT_WIDTH".equals(stat.id())).findFirst().orElse(null);
             cellText(combatWidth == null ? "—" : integer(combatWidth.value()), x + 145, y + 116, 20, 20, TEXT, false);
@@ -2656,10 +2656,10 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 cellText(u.name(),px.applyAsInt(bx+1),py.applyAsInt(446),size.applyAsInt(90),size.applyAsInt(20),TEXT,false);
                 int controlX=px.applyAsInt(bx),controlY=py.applyAsInt(460),controlWidth=size.applyAsInt(93),buttonSize=size.applyAsInt(33);
                 cellText(Integer.toString(u.level()),controlX+buttonSize,controlY,controlWidth-2*buttonSize,buttonSize,TEXT,false);
-                String requirements="§f"+dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("EQUIPMENT_UPGRADE_CURRENT_MAX_LEVEL").replace("$LEVEL|H0$","§e"+u.maximum())+"\n"+String.join("\n",u.requirements());
+                String requirements=String.join("\n",u.requirements()),maximum="§f"+dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("EQUIPMENT_UPGRADE_CURRENT_MAX_LEVEL").replace("$LEVEL|H0$","§e"+u.maximum());
                 tankUpgradeButton(u,false,controlX,controlY,buttonSize);
                 tankUpgradeButton(u,true,controlX+controlWidth-buttonSize,controlY,buttonSize);
-                productionTip(dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("EQUIPMENT_UPGRADE_EACH_LEVEL_STAT_HEADER")+"\n"+tankUpgradeChanges(u,1)+"\n\n"+requirements,controlX+buttonSize,controlY,controlWidth-2*buttonSize,buttonSize);
+                productionTip(dev.hoi.protocol.ProtocolTooltip.delayed(dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("EQUIPMENT_UPGRADE_EACH_LEVEL_STAT_HEADER")+"\n"+tankUpgradeChanges(u,1)+(requirements.isEmpty()?"":"\n\n"+requirements),"\n\n",maximum),controlX+buttonSize,controlY,controlWidth-2*buttonSize,buttonSize);
             }
             }
             String upgradeTexture=navy?"production/design/controls/upgrade":"production/tank/refit";
@@ -2820,8 +2820,8 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             };
             save.sound("ui.designer."+(navy?"ship":"tank")+".save");
             save.active=pending==0&&d.errors().isEmpty()&&experience!=null&&experience>=d.experience();
-            String saveTip=dev.hoi.client.ui.tooltip.TooltipText.sections(
-                    dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("EQUIPMENT_DESIGNER_SAVE_DESC").replace("$XPICON$",branch+"_experience").replace("$XPCOST|Y0$","§e"+d.experience()+"§f"),
+            String saveTip=dev.hoi.protocol.ProtocolTooltip.delayed(
+                    dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("EQUIPMENT_DESIGNER_SAVE_DESC").replace("$XPICON$",branch+"_experience").replace("$XPCOST|Y0$","§e"+d.experience()+"§f"),"\n\n",
                     dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("EQUIPMENT_DESIGNER_SAVE_DESC_NO_CHANGE_TO_PARENT"));
             if(!d.errors().isEmpty())saveTip=tankErrors(d);
             else if(experience==null||experience<d.experience())saveTip=dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("EQUIPMENT_DESIGNER_NOT_ENOUGH_XP");
@@ -3045,7 +3045,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         if(!effects.isEmpty())label+="\n\n"+effects;
         String resources=moduleResourceTooltip(slot.selected());
         if(!resources.isEmpty())label+="\n\n"+resources;
-        label+="\n\n"+dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("EQUIPMENT_DESIGNER_SLOT_ALLOWED_CATEGORIES_TOOLTIP")+"\n§f"+dev.hoi.client.ui.industry.IndustryEquipmentDesigns.slotCategories(view.tankDesigner().chassis(),slot.id());
+        label+=dev.hoi.protocol.ProtocolTooltip.DELAYED+"\n\n"+dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("EQUIPMENT_DESIGNER_SLOT_ALLOWED_CATEGORIES_TOOLTIP")+"\n§f"+dev.hoi.client.ui.industry.IndustryEquipmentDesigns.slotCategories(view.tankDesigner().chassis(),slot.id());
         if(slot.required())label+="\n\n"+(slot.selected().isEmpty()?"§c":"§f")+dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("EQUIPMENT_DESIGNER_SLOT_REQUIRED_TOOLTIP");
         if(graphics!=null)return;
         String accessible=slot.name()+(slot.required()?" · 필수":"")+selected.map(part->"\n"+part.name()).orElse("");

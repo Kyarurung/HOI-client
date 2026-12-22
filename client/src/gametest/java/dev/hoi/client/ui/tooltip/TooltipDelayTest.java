@@ -25,6 +25,8 @@ public final class TooltipDelayTest extends Screen {
     private int refresh(String text) {
         this.text = text;
         rebuildWidgets();
+        lines(this);
+        pause(2);
         return lines(this);
     }
     public static void run(ClientGameTestContext context) {
@@ -74,7 +76,17 @@ public final class TooltipDelayTest extends Screen {
             lines = screen.refresh(ProtocolTooltip.delayed("다른 요약", "\n\n", "상세 설명"));
             if (lines != 1) throw new AssertionError("A widget that now holds another tooltip must start from its summary: " + lines);
         });
+        context.runOnClient(client -> { if (late() != null) throw new AssertionError("A tooltip without an immediate part shows no box during the first second"); });
+        for (int i = 0; i < 12; i++) {
+            pause(100);
+            context.runOnClient(client -> late());
+        }
+        context.runOnClient(client -> { if (late() == null) throw new AssertionError("The late part appears on its own after one second"); });
         context.setScreen(() -> null);
+    }
+    private static Object late() {
+        var client = Minecraft.getInstance();
+        return new dev.hoi.client.screen.decision.DecisionText().tooltip(new GuiGraphicsExtractor(client, new GuiRenderState(), 70, 80), client.font, ProtocolTooltip.DELAYED + "늦은 글", 70, 80, 640, 360, 0);
     }
     private static void pause(long millis) {
         try { Thread.sleep(millis); } catch (InterruptedException e) { Thread.currentThread().interrupt(); throw new AssertionError(e); }
