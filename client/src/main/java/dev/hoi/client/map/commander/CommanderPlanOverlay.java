@@ -78,7 +78,7 @@ public final class CommanderPlanOverlay {
             var tiles=new ArrayList<SceneTile>();var parts=uncovered.get(track);boolean close=parts!=null;
             for(var part:parts==null?List.of(track):parts)for(int i=0;i<part.areas().length;i++)if(part.areas()[i].distanceToSqr(position)<=range){close=true;if(visible.test(part.areas()[i]))part.piece(i).ifPresent(tiles::add);}
             if(close)near.add(track);if(tiles.isEmpty())continue;
-            var style=track.style();boolean draft=drafted.contains(track.plan());int own=CommanderPanels.planColor(track.plan().owner()),order=style.arrow()?draft?5:4:draft?3:track.plan().owner().isEmpty()?1:2;var tone=draft?new Tone(own,1,false):tone(track.plan(),track.line().style(),own,state);
+            var style=track.style();boolean draft=drafted.contains(track.plan());int own=CommanderPanels.planColor(track.plan().owner()),order=style.arrow()?draft?7:6:draft?5:track.plan().owner().isEmpty()?3:4;var tone=draft?new Tone(own,1,false):tone(track.plan(),track.line().style(),own,state);
             int color=style.arrow()?SceneArrowColor.arrow(tone.rgb(),tone.emphasis()):SceneArrowColor.line(tone.rgb(),tone.emphasis()),phase=track.plan().active()&&style.speed()>0?SceneArrowMesh.phase(seconds,style.speed()):-1;
             if(tone.blink()){add(result,track,tiles,Part.OUTLINE,-1,color,order);add(result,track,tiles,Part.INNER,phase,SceneArrowColor.faded(color,SceneArrowColor.blink(seconds)),order);}
             else add(result,track,tiles,Part.WHOLE,phase,color,order);

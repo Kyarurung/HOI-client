@@ -10,7 +10,10 @@ import java.util.*;
 public final class MapAtlasScene {
     public static final int PAGE_SIZE = 1024;
     public static final int MAX_PAGES = 256;
-    public enum Material { BLACK, RED, WATER, FOREST, JUNGLE, MARSH, DESERT, CITY, NAVY_RIVER, AIR_RIVER, GRAY, DMZ, STRIPES }
+    public enum Material {
+        BLACK, RED, WATER, FOREST, JUNGLE, MARSH, DESERT, CITY, NAVY_RIVER, AIR_RIVER, GRAY, DMZ, STRIPES, RUINS;
+        public boolean striped() { return this == STRIPES || this == RUINS; }
+    }
     public record Box(float x, float y, float z, float sx, float sy, float sz, float yaw, Material material, int color) {
         public Box(float x, float y, float z, float sx, float sy, float sz, float yaw, Material material) { this(x, y, z, sx, sy, sz, yaw, material, 0); }
         public Box {
@@ -19,16 +22,16 @@ public final class MapAtlasScene {
             for (float extent : new float[]{sx, sy, sz})
                 if (!Float.isFinite(extent) || extent <= 0 || extent > 8192) throw new IllegalArgumentException("Invalid atlas extent");
             Objects.requireNonNull(material);
-            if (material == Material.STRIPES ? color >>> 24 == 0 : color != 0) throw new IllegalArgumentException("Invalid atlas colour");
+            if (material.striped() ? color >>> 24 == 0 : color != 0) throw new IllegalArgumentException("Invalid atlas colour");
         }
         private void write(RegistryFriendlyByteBuf b) {
             b.writeFloat(x); b.writeFloat(y); b.writeFloat(z); b.writeFloat(sx); b.writeFloat(sy); b.writeFloat(sz); b.writeFloat(yaw); b.writeEnum(material);
-            if (material == Material.STRIPES) b.writeInt(color);
+            if (material.striped()) b.writeInt(color);
         }
         private static Box read(RegistryFriendlyByteBuf b) {
             float x = b.readFloat(), y = b.readFloat(), z = b.readFloat(), sx = b.readFloat(), sy = b.readFloat(), sz = b.readFloat(), yaw = b.readFloat();
             Material material = b.readEnum(Material.class);
-            return new Box(x, y, z, sx, sy, sz, yaw, material, material == Material.STRIPES ? b.readInt() : 0);
+            return new Box(x, y, z, sx, sy, sz, yaw, material, material.striped() ? b.readInt() : 0);
         }
     }
     public record Page(UUID scene, String dimension, int index, int count, List<Box> boxes) implements CustomPacketPayload {

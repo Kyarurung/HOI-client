@@ -448,7 +448,7 @@ public final class SceneSurfaceRenderChecks {
             var boxes=new java.util.ArrayList<dev.hoi.protocol.map.MapAtlasScene.Box>();
             int index=0;
             for(var material:dev.hoi.protocol.map.MapAtlasScene.Material.values()) {
-                boxes.add(new dev.hoi.protocol.map.MapAtlasScene.Box(4+index++*2,70,8,1,1,1,0,material,material==dev.hoi.protocol.map.MapAtlasScene.Material.STRIPES?0xffffffff:0));
+                boxes.add(new dev.hoi.protocol.map.MapAtlasScene.Box(4+index++*2,70,8,1,1,1,0,material,material.striped()?0xffffffff:0));
             }
             for(int i=0;i<256;i++)boxes.add(new dev.hoi.protocol.map.MapAtlasScene.Box(
                     512+(i%16)*32,70,512+(i/16)*32,1,1,1,0,dev.hoi.protocol.map.MapAtlasScene.Material.BLACK));

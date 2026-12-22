@@ -49,7 +49,7 @@ public final class SceneRenderer {
     private static final SceneAssembler DEPLOYMENT = new SceneAssembler();
     private static final SceneAssembler LAYER = new SceneAssembler();
     private static ItemStackRenderState city;
-    private static Identifier stripes;
+    private static final Map<Material,Identifier> STRIPES=new EnumMap<>(Material.class);
     private static Map<Material, TextureAtlasSprite> sprites;
     private static int visibleTiles, examinedTiles;
     private static final Map<Material, Identifier> TEXTURES = Map.ofEntries(
@@ -162,22 +162,23 @@ public final class SceneRenderer {
     }
     public static void clearPlans(){air=List.of();presentations=List.of();plans=null;planCountry="";PLANS.clear();}
     public static void clear() { clearDeployment(); layer=null; LAYER.clear(); clearPlans(); decision=null;active = null; resourcesReloaded(); visibleTiles=0;examinedTiles=0;ASSEMBLER.clear(); }
-    private static Identifier stripes() {
-        if(stripes!=null)return stripes;
-        var image=new NativeImage(SceneMesh.STRIPE_TEXELS,SceneMesh.STRIPE_TEXELS,false);
-        for(int row=0;row<SceneMesh.STRIPE_TEXELS;row++)for(int column=0;column<SceneMesh.STRIPE_TEXELS;column++)image.setPixel(column,row,SceneMesh.stripeAlpha(column,row)<<24|0xffffff);
-        var texture=new DynamicTexture(()->"HOI original map stripes",image);var id=Identifier.parse("hoi:map/stripes");
+    private static Identifier stripes(Material material) {
+        var known=STRIPES.get(material);if(known!=null)return known;
+        boolean ruins=material==Material.RUINS;int width=ruins?SceneMesh.RUIN_TEXELS:SceneMesh.STRIPE_TEXELS,height=ruins?1:width;
+        var image=new NativeImage(width,height,false);
+        for(int row=0;row<height;row++)for(int column=0;column<width;column++)image.setPixel(column,row,(ruins?SceneMesh.ruinAlpha(column):SceneMesh.stripeAlpha(column,row))<<24|0xffffff);
+        var texture=new DynamicTexture(()->"HOI original map "+(ruins?"ruins":"stripes"),image);var id=Identifier.parse("hoi:map/"+(ruins?"ruins":"stripes"));
         try{Minecraft.getInstance().getTextureManager().register(id,texture);}catch(RuntimeException|Error failure){texture.close();throw failure;}
-        return stripes=id;
+        STRIPES.put(material,id);return id;
     }
-    public static void resourcesReloaded() { if(stripes!=null)Minecraft.getInstance().getTextureManager().release(stripes);stripes=null;city = null; sprites = null; AirRangeOverlay.clear(); AirArrowOverlay.clear(); AgencyNetworks.clear(); SceneArrowMesh.clear(); NavalInvasionOverlay.clear(); CommanderPlanOverlay.clear(); }
+    public static void resourcesReloaded() { STRIPES.values().forEach(Minecraft.getInstance().getTextureManager()::release);STRIPES.clear();city = null; sprites = null; AirRangeOverlay.clear(); AirArrowOverlay.clear(); AgencyNetworks.clear(); SceneArrowMesh.clear(); NavalInvasionOverlay.clear(); CommanderPlanOverlay.clear(); }
     static int tileCount() { return active == null ? 0 : active.tiles().size(); }
     public static int visibleTileCount() { return visibleTiles; }
     static int examinedTileCount() { return examinedTiles; }
     private static void draw(LevelRenderContext context) {
         var frame = context.levelState().getData(FRAME); if (frame == null) return;
         var camera = context.levelState().cameraRenderState.pos;
-        var pose = context.poseStack(); pose.pushPose(); pose.translate(-camera.x, -camera.y, -camera.z);
+        var pose = context.poseStack(); pose.pushPose(); pose.translate(-camera.x, -camera.y, -camera.z);long now=net.minecraft.util.Util.getMillis();
         for(var tile:frame.ranges().fill())if(context.levelState().cameraRenderState.cullFrustum.isVisible(tile.bounds()))context.submitNodeCollector().submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(Identifier.parse("minecraft:textures/atlas/blocks.png")),(matrix,consumer)->emit(tile,frame.sprites().get(Material.DMZ),matrix,consumer,0x20ffffff));
         for(var tile:frame.ranges().outline())if(context.levelState().cameraRenderState.cullFrustum.isVisible(tile.bounds()))context.submitNodeCollector().submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(Identifier.parse("hoi:textures/gui/map/air_range.png")),(matrix,consumer)->emit(tile,null,matrix,consumer,frame.ranges().color()));
         for (var tile : frame.tiles()) {
@@ -190,7 +191,11 @@ public final class SceneRenderer {
                 }
                 continue;
             }
-            if(tile.movement()||tile.material()==Material.STRIPES){context.submitNodeCollector().submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(tile.movement()?movementTexture(tile.arrow()):stripes()),(matrix,consumer)->emit(tile,null,matrix,consumer,tile.color()));continue;}
+            if(tile.movement()||tile.material().striped()) {
+                boolean ruins=tile.material()==Material.RUINS;int color=ruins?SceneMesh.ruinColor(tile.color(),now):tile.color();float shift=ruins?SceneMesh.ruinShift(now):0;
+                context.submitNodeCollector().order(tile.movement()?2:ruins?1:0).submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(tile.movement()?movementTexture(tile.arrow()):stripes(tile.material())),(matrix,consumer)->emit(tile,null,matrix,consumer,color,shift));
+                continue;
+            }
             var sprite = frame.sprites().get(tile.material());
             var type = tile.material() == Material.DMZ ? RenderTypes.entityTranslucentEmissive(Identifier.parse("minecraft:textures/atlas/blocks.png")) : tile.material() == Material.FOREST || tile.material() == Material.JUNGLE ? RenderTypes.cutoutMovingBlock() : RenderTypes.solidMovingBlock();
             context.submitNodeCollector().submitCustomGeometry(pose, type, (matrix, consumer) -> emit(tile, sprite, matrix, consumer));
@@ -211,10 +216,11 @@ public final class SceneRenderer {
         int color = tile.material() == Material.DMZ ? 0xfeff0000 : tile.material() == Material.WATER ? 0xff3f76e4 : 0xffffffff;
         emit(tile,sprite,pose,consumer,color);
     }
-    private static void emit(SceneTile tile,TextureAtlasSprite sprite,PoseStack.Pose pose,VertexConsumer consumer,int color) {
+    private static void emit(SceneTile tile,TextureAtlasSprite sprite,PoseStack.Pose pose,VertexConsumer consumer,int color) {emit(tile,sprite,pose,consumer,color,0);}
+    private static void emit(SceneTile tile,TextureAtlasSprite sprite,PoseStack.Pose pose,VertexConsumer consumer,int color,float shift) {
         var v = tile.vertices();
         for (int i=0;i<v.length;i+=8) consumer.addVertex(pose,v[i],v[i+1],v[i+2]).setColor(color)
-                .setUv(sprite==null?v[i+3]:sprite.getU(v[i+3]),sprite==null?v[i+4]:sprite.getV(v[i+4])).setLight(15728880).setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setNormal(pose,v[i+5],v[i+6],v[i+7]);
+                .setUv(sprite==null?v[i+3]+shift:sprite.getU(v[i+3]),sprite==null?v[i+4]:sprite.getV(v[i+4])).setLight(15728880).setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setNormal(pose,v[i+5],v[i+6],v[i+7]);
     }
     private SceneRenderer() {}
 }

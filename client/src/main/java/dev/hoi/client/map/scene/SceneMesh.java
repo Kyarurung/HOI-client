@@ -79,10 +79,21 @@ public record SceneMesh(String dimension, List<SceneMesh.SceneTile> tiles, Map<L
             {{0,1,0},{0,0,0},{0,0,1},{0,1,1}},
             {{1,1,1},{1,0,1},{1,0,0},{1,1,0}}
     };
-    static final int STRIPE_TILE = 24, STRIPE_TEXELS = 768;
+    static final int STRIPE_TILE = 24, STRIPE_TEXELS = 768, RUIN_TEXELS = 1024;
     static int stripeAlpha(int column,int row) {
         double mask=Math.clamp(1.7*Math.cos(2*Math.PI*(15*(column+.5)+17*(row+.5))/STRIPE_TEXELS),0,1);
         return (int)Math.round(255*mask*mask*(3-2*mask));
+    }
+    static float ruinPhase(float x,float z) {return .18453f*x+.29297f*z;}
+    static int ruinAlpha(int column) {
+        double phase=(column+.5)/RUIN_TEXELS,edge=Math.clamp((Math.min(phase,1-phase)-.15)/.01,0,1);
+        return (int)Math.round(255*(1-edge*edge*(3-2*edge)));
+    }
+    static float ruinShift(long millis) {return (float)-(millis*.0012%1);}
+    static int ruinColor(int color,long millis) {return (int)((color>>>24)*(.9+.1*Math.sin(millis*.003)))<<24|color&0xffffff;}
+    private static void ruins(FloatArrayList output,Box box) {
+        float y=box.y()+box.sy(),endX=box.x()+box.sx(),endZ=box.z()+box.sz();
+        for(var corner:new float[][]{{box.x(),box.z()},{box.x(),endZ},{endX,endZ},{endX,box.z()}}){output.add(corner[0]);output.add(y);output.add(corner[1]);output.add(ruinPhase(corner[0],corner[1]));output.add(.5f);output.add(0);output.add(1);output.add(0);}
     }
     private static void area(FloatArrayList output,Box box) {
         float y=box.y()+box.sy(),endX=box.x()+box.sx(),endZ=box.z()+box.sz();
@@ -98,6 +109,7 @@ public record SceneMesh(String dimension, List<SceneMesh.SceneTile> tiles, Map<L
     }
     private static void append(FloatArrayList output, Box box) {
         if (box.material() == Material.STRIPES) {area(output, box);return;}
+        if (box.material() == Material.RUINS) {ruins(output, box);return;}
         float sin = (float)Math.sin(box.yaw()), cos = (float)Math.cos(box.yaw());
         if (box.material() == Material.FOREST || box.material() == Material.JUNGLE) {
             face(output, box, FACES[0], 0,0,1, sin, cos);

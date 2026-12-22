@@ -60,6 +60,18 @@ class SceneMeshTest {
         assertEquals(Math.round(cyclesX*SceneMesh.STRIPE_TILE),alongX);assertEquals(Math.round(cyclesZ*SceneMesh.STRIPE_TILE),alongZ);
         assertEquals(.5,lit/(double)(size*size),.02);assertEquals(255,max);assertEquals(0,min);
     }
+    @Test void ruinsFollowTheMovingRedStripesOfTheKoreanMapShader() {
+        var tile=SceneMesh.build("hoi:army",List.of(new Box(100,64.03f,50,30,.015f,1,0,Material.RUINS,0xd8f20c0c))).tiles().getFirst();var vertices=tile.vertices();
+        assertEquals(0xd8f20c0c,tile.color());assertEquals(32,vertices.length);
+        for(int i=0;i<32;i+=8) {
+            double u=4*vertices[i]/5632d,v=-4*vertices[i+2]/2048d,angle=Math.toRadians(-30);
+            assertEquals(300*(u*Math.cos(angle)+v*Math.sin(angle)),vertices[i+3],5e-3);
+        }
+        int lit=0;for(int column=0;column<SceneMesh.RUIN_TEXELS;column++)if(SceneMesh.ruinAlpha(column)>127)lit++;
+        assertEquals(.31,lit/(double)SceneMesh.RUIN_TEXELS,.002);assertEquals(255,SceneMesh.ruinAlpha(0));assertEquals(0,SceneMesh.ruinAlpha(SceneMesh.RUIN_TEXELS/2));
+        assertEquals(0,SceneMesh.ruinShift(0),1e-6);assertEquals(-300*.004*.25,SceneMesh.ruinShift(250),1e-4);assertEquals(SceneMesh.ruinShift(250),SceneMesh.ruinShift(2750),1e-4);
+        assertEquals(0xc2f20c0c,SceneMesh.ruinColor(0xd8f20c0c,0));assertEquals(0xd7f20c0c,SceneMesh.ruinColor(0xd8f20c0c,524));assertEquals(0xacf20c0c,SceneMesh.ruinColor(0xd8f20c0c,1571));
+    }
     @Test void indexedSelectionMatchesFullScanIncludingLargeRotatedAndNegativeTiles() {
         var boxes=new ArrayList<Box>();
         for(int i=-100;i<=100;i++)boxes.add(new Box(i*32,70,i%3*32,2,3,4,i*.1f,Material.BLACK));
