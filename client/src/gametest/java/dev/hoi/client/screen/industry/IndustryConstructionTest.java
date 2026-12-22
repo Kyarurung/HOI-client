@@ -253,7 +253,22 @@ public final class IndustryConstructionTest {
         context.runOnClient(client->{
             var screen=ref.get();press(screen,"확장");
             if(screen.minimized()||screen.panelRight()!=screen.panelWidth())throw new AssertionError("Expand restores the construction queue");
+            screen.update(new IndustryConstructionView(token,2010,"KOR",hud,"civilian_factory",new IndustryConstructionView.Summary(43,7,2,30,0,4,0,1.31,10,21.8625,2),buildings,projects,""));
         });
+        context.getInput().resizeWindow(2560,1440);context.waitTicks(3);
+        for(String name:List.of("↑","−")) {
+            var position=context.computeOnClient(client->{
+                var button=(Button)ref.get().children().stream().filter(w->w instanceof Button b&&b.getMessage().getString().equals(name)).findFirst().orElseThrow();
+                if(button.active)throw new AssertionError("The first project cannot move up and an empty repair priority cannot shrink");
+                return new int[]{button.getX()+button.getWidth()/2,button.getY()+button.getHeight()/2};
+            });
+            context.getInput().setCursorPos(position[0]*2,position[1]*2);context.waitTicks(3);
+            context.takeScreenshot("hoi-construction-"+(name.equals("↑")?"priority":"repair")+"-disabled-gui2");
+            context.runOnClient(client->{
+                var shown=dev.hoi.client.ui.tooltip.TooltipProbe.at(client,position[0],position[1]);
+                if(shown.isEmpty()||!shown.getFirst().startsWith(name.equals("↑")?"우선순위를 높이려면":"클릭하여 1 감소"))throw new AssertionError("A disabled button shows its own tooltip instead of the hint behind it: "+shown);
+            });
+        }
         context.runOnClient(client->{
             ref.get().update(new IndustryConstructionView(token,0,"",null,"",null,List.of(),List.of(),"권한 만료"));
             if(client.gui.screen()!=null)throw new AssertionError("Revoked construction must close");

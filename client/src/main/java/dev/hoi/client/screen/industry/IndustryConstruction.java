@@ -325,7 +325,7 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
         art(g,frame,"construction/ui/number_box",365,13,80,26,0,0xFFFFFFFF);
         art(g,frame,"construction/summary/civilian_factory_repair",333,14,27,23,0,0xFFFFFFFF);
         label(g,Integer.toString(s.repairPriority()),frame.x(380),frame.y(26),frame.size(50),UiMenuStyle.TEXT,0);
-        if(hover(mx,my,frame,333,13,112,26,0)&&children().stream().noneMatch(c->c instanceof Button b&&b.isMouseOver(mx,my)))
+        if(hover(mx,my,frame,333,13,112,26,0)&&children().stream().noneMatch(c->c instanceof Button b&&Tooltips.contains(b,mx,my)))
             Tooltips.drawExact(g,font,source("REPAIR_ASSIGNMENT_INFO_FACTORIES","건설보다 건물 수리를 우선하는 §H공장§! 숫자입니다."),mx,my);
         art(g,frame,"construction/summary/civilian_factory",17,55,27,23,0,0xFFFFFFFF);
         int assigned=s.used()+s.repair()+s.consumer()+s.reserved();
@@ -450,7 +450,7 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
                 progress(g,x,y,p.cost()==0?0:p.progress()/p.cost());
                 if(mx>=rx.applyAsDouble(172)&&mx<rx.applyAsDouble(214)&&my>=ry.applyAsDouble(5)&&my<ry.applyAsDouble(50)&&p.taskTooltip()!=null)Tooltips.drawExact(g,font,p.taskTooltip(),mx,my);
                 else if(mx>=rx.applyAsDouble(249)&&mx<rx.applyAsDouble(311)&&my>=y&&my<ry.applyAsDouble(ROW)&&p.tooltip()!=null)Tooltips.drawExact(g,font,p.tooltip(),mx,my);
-                else if(mx>=x&&mx<rx.applyAsDouble(402)&&my>=y&&my<ry.applyAsDouble(ROW)&&children().stream().noneMatch(child->child instanceof net.minecraft.client.gui.components.AbstractWidget widget&&widget.isMouseOver(mx,my)))
+                else if(mx>=x&&mx<rx.applyAsDouble(402)&&my>=y&&my<ry.applyAsDouble(ROW)&&children().stream().noneMatch(child->child instanceof net.minecraft.client.gui.components.AbstractWidget widget&&Tooltips.contains(widget,mx,my)))
                     Tooltips.drawExact(g,font,source("PRODUCTION_DRAG_N_DROP","§G드래그 앤 드롭§!으로 §Y우선순위§!를 변경할 수 있습니다."),mx,my);
             }
         }
@@ -505,7 +505,7 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
         UiAssets.drawExact(g,icon,at.x(90),at.y(base+11)-repairScroll,at.size(32.2),at.size(32.2),0xFFFFFFFF);
         String name=type.equals("railway_gun")?UiCommandLabels.text("REPAIR_ORDER_RAILWAY_GUN","열차포"):view.buildings().stream().filter(b->b.id().equals(type)).map(Building::name).findFirst().orElse(type);
         label(g,name,at.x(132),at.y(base+27)-repairScroll,at.size(130),UiMenuStyle.TEXT,-1);
-        if(mx>=at.x(12)&&mx<at.x(272)&&my>=at.y(base)-repairScroll&&my<at.y(base+REPAIR_ENTRY)-repairScroll&&children().stream().noneMatch(c->c instanceof Button b&&b.isMouseOver(mx,my)))
+        if(mx>=at.x(12)&&mx<at.x(272)&&my>=at.y(base)-repairScroll&&my<at.y(base+REPAIR_ENTRY)-repairScroll&&children().stream().noneMatch(c->c instanceof Button b&&Tooltips.contains(b,mx,my)))
             Tooltips.drawExact(g,font,source("PRODUCTION_DRAG_N_DROP","§G드래그 앤 드롭§!으로 §Y우선순위§!를 변경할 수 있습니다."),mx,my);
     }
     private boolean insideRepairWindow(double x,double y) {

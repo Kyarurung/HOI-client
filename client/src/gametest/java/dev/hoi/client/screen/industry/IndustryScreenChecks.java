@@ -923,6 +923,7 @@ public final class IndustryScreenChecks {
             context.runOnClient(client -> check(client.gui.screen().width == size[0] / 2 && client.gui.screen().height == size[1] / 2, "Reference captures require effective GUI scale 2"));
             context.takeScreenshot("hoi-recruitment-multiple-lines-" + size[0] + "-gui2");
             context.runOnClient(client -> checkBounds((IndustryScreen)client.gui.screen()));
+            templateRowTooltips(context, v.templates().getFirst().name(), size[0]);
             click(context, "클릭하여 접기");
             context.waitTicks(2); context.takeScreenshot("hoi-recruitment-collapsed-" + size[0] + "-gui2");
             context.runOnClient(client -> {
@@ -1169,6 +1170,13 @@ public final class IndustryScreenChecks {
         var gaugePoint=context.computeOnClient(client->{var screen=(IndustryScreen)client.gui.screen();double scale=client.getWindow().getGuiScale();return new double[]{(screen.productionLeft()+Math.round(297*screen.productionScale()))*scale,(screen.productionRowTop(0)+Math.round(12*screen.productionScale()))*scale};});
         context.getInput().setCursorPos(gaugePoint[0],gaugePoint[1]);context.waitTicks(2);
         context.takeScreenshot("hoi-production-efficiency-tooltip-gui2");
+        context.runOnClient(client->{
+            var screen=(IndustryScreen)client.gui.screen();float scale=screen.productionScale();int left=screen.productionLeft(),top=screen.productionRowTop(0);
+            var gauge=dev.hoi.client.ui.tooltip.TooltipProbe.at(client,left+Math.round(297*scale),top+Math.round(12*scale));
+            var row=dev.hoi.client.ui.tooltip.TooltipProbe.at(client,left+Math.round(500*scale),top+Math.round(100*scale));
+            check(gauge.getFirst().contains("생산 효율:"),"The efficiency gauge shows its own tooltip instead of the drag hint of its row: "+gauge);
+            check(row.getFirst().startsWith("드래그 앤 드롭"),"The rest of the row keeps the drag hint: "+row);
+        });
         var equipmentPoint=context.computeOnClient(client->{var b=button((IndustryScreen)client.gui.screen(),gun.name()+" · 장비 교체");double scale=client.getWindow().getGuiScale();return new double[]{(b.getX()+b.getWidth()/2.0)*scale,(b.getY()+b.getHeight()/2.0)*scale};});
         context.getInput().setCursorPos(equipmentPoint[0],equipmentPoint[1]);context.waitTicks(3);
         context.takeScreenshot("hoi-production-equipment-tooltip-gui2");
@@ -1349,6 +1357,20 @@ public final class IndustryScreenChecks {
             check(requests.getLast().action() == IndustryPayloads.Action.RECRUIT && requests.getLast().item().equals(copy.id()), "A click outside the open dropdown still reaches the template list");
             check(screen.children().stream().noneMatch(w -> w instanceof Button b && b.getMessage().getString().equals("북한")), "A click outside closes the dropdown");
         });
+    }
+    private static void templateRowTooltips(ClientGameTestContext context, String template, int width) {
+        for (String[] row : new String[][]{{" 훈련", "train", "클릭하여 배치 대기열에 추가"}, {" 편제", "edit", "클릭하여 사단 편제 편집"}, {" 편제를 목록에서 삭제", "retire", "퇴역"}}) {
+            var at = context.computeOnClient(client -> { var b = button((IndustryScreen)client.gui.screen(), template + row[0]); return new int[]{b.getX(), b.getY(), b.getWidth()}; });
+            context.getInput().setCursorPos(at[0] * 2 + at[2], at[1] * 2); context.waitTicks(3);
+            context.takeScreenshot("hoi-recruitment-template-" + row[1] + "-" + width + "-gui2");
+            context.runOnClient(client -> {
+                var shown = dev.hoi.client.ui.tooltip.TooltipProbe.at(client, at[0] + at[2] / 2, at[1]);
+                check(shown.size() == 1 && shown.getFirst().startsWith(row[2]), "A button in a template row shows its own tooltip instead of the row tooltip: " + shown);
+                var above = dev.hoi.client.ui.tooltip.TooltipProbe.at(client, at[0] + at[2] / 2, at[1] - 6);
+                check(above.size() == 1 && above.getFirst().startsWith(template), "The template name above the button keeps the row tooltip: " + above);
+            });
+        }
+        context.getInput().setCursorPos(1500, 1000); context.waitTicks(2);
     }
     private static void click(ClientGameTestContext context, String name) {
         context.runOnClient(client -> { var b = button((IndustryScreen)client.gui.screen(), name); check(b.active, "Enabled control: " + name); b.onPress(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, 0, 0)); });

@@ -58,7 +58,10 @@ public final class IndustryProductionOfferTest {
                         screen.update(offer);
                     });
                     game.getInput().setCursorPos(size[0] - 2, size[1] - 2); game.waitTicks(3);
-                    if (action.equals("assign")) game.takeScreenshot("hoi-production-offer-" + size[0] + "-gui2");
+                    if (action.equals("assign")) {
+                        game.takeScreenshot("hoi-production-offer-" + size[0] + "-gui2"); offerTooltips(game, screen, size[0]);
+                        game.getInput().setCursorPos(size[0] - 2, size[1] - 2); game.waitTicks(3);
+                    }
                     game.runOnClient(c -> {
                         int beforeSort=requests.size();
                         click(screen,named(screen,"규모 정렬"),InputConstants.MOUSE_BUTTON_LEFT);
@@ -95,6 +98,36 @@ public final class IndustryProductionOfferTest {
             }
         } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
         finally { game.setScreen(() -> null); game.runOnClient(c -> c.options.guiScale().set(previous)); }
+    }
+    private static void offerTooltips(ClientGameTestContext game, IndustryScreen screen, int width) {
+        for (String name : List.of("석유 사용 장비 표시", "세부 사항")) {
+            var at = game.computeOnClient(c -> screen.children().stream().filter(w -> w instanceof AbstractWidget b && (b.getMessage().getString().equals(name) || b.getMessage().getString().endsWith("  " + name))).map(w -> (AbstractWidget)w).findFirst()
+                    .map(w -> new int[]{w.getX() + w.getWidth() / 2, w.getY() + w.getHeight() / 2}).orElseThrow(() -> new AssertionError("Missing " + name)));
+            game.getInput().setCursorPos(at[0] * 2 + 1, at[1] * 2 + 1); game.waitTicks(3);
+            game.runOnClient(c -> {
+                var shown = dev.hoi.client.ui.tooltip.TooltipProbe.at(c, at[0], at[1]);
+                if (shown.isEmpty() || !shown.getFirst().endsWith(name.equals("세부 사항") ? "군수산업체 세부 사항 열기." : name)) throw new AssertionError("A control of the offer windows shows its own tooltip first: " + name + " " + shown);
+            });
+        }
+        var shot = game.takeScreenshot("hoi-production-offer-details-" + width + "-gui2");
+        if (width == 1280) rowsStayBehind(game, screen, shot);
+        game.runOnClient(c -> {
+            for (var widgets : ((Map<?, ?>)field(screen, "productionWidgets")).values()) for (var child : (List<?>)widgets)
+                if (child instanceof AbstractWidget widget && screen.children().contains(widget) && screen.coveredByOverlay(widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight())) throw new AssertionError("A production line control under the offer windows must not take the mouse: " + widget.getMessage().getString());
+        });
+    }
+    private static void rowsStayBehind(ClientGameTestContext game, IndustryScreen screen, Path shot) {
+        var list = game.computeOnClient(c -> { int x = 0, y = 300; while (!screen.coveredByOverlay(x, y, 1, 1)) x++; while (screen.coveredByOverlay(x, y, 1, 1)) y++; return new int[]{x * 2, y * 2}; });
+        game.runOnClient(c -> { screen.mouseScrolled(50, 300, 0, -2); if ((int)field(screen, "scroll") <= 0) throw new AssertionError("Rows beside the equipment list must scroll"); });
+        game.waitTicks(3);
+        try {
+            var before = javax.imageio.ImageIO.read(shot.toFile());
+            var after = javax.imageio.ImageIO.read(game.takeScreenshot("hoi-production-offer-rows-scrolled-1280-gui2").toFile());
+            int left = list[0] + 8, bottom = list[1] - 8;
+            for (int y = 200; y < bottom; y++) for (int x = left; x < left + 52; x++)
+                if (before.getRGB(x, y) != after.getRGB(x, y)) throw new AssertionError("Production rows must stay behind the equipment list: " + x + "," + y);
+        } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
+        game.runOnClient(c -> screen.mouseScrolled(50, 300, 0, 2));
     }
     private static void directProduction(ClientGameTestContext game, IndustryView view, IndustryView.Equipment offered, int width) {
         for (boolean switching : List.of(false, true)) {

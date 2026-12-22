@@ -21,6 +21,7 @@ public final class OccupationScreenTest {
         var laws=laws();
         var labels=labels();
         var view=new View(token,1,"JAP",rows,templates,laws,"infantry","CIVILIAN_OVERSIGHT","",labels);
+        coreCount(context,token,view);
         context.setScreen(()->new OccupationScreen(token,view,requests::add));context.waitTicks(2);
         context.getInput().setCursorPos(1500,900); ResearchScreenTest.gui2Screenshot(context,"hoi-occupation");
         for(int[] size:List.of(new int[]{2560,1440},new int[]{1280,720})){
@@ -171,6 +172,19 @@ public final class OccupationScreenTest {
             var values=new com.google.gson.Gson().fromJson(new java.io.InputStreamReader(Objects.requireNonNull(input),java.nio.charset.StandardCharsets.UTF_8),Economy[].class);
             return values[Integer.parseInt(id.substring(1))-1];
         }catch(java.io.IOException error){throw new java.io.UncheckedIOException(error);}
+    }
+    private static void coreCount(ClientGameTestContext context,String token,View view) {
+        context.runOnClient(client->client.options.guiScale().set(2));
+        for(int[] size:List.of(new int[]{2560,1440},new int[]{1280,720})) {
+            context.getInput().resizeWindow(size[0],size[1]);context.setScreen(()->new OccupationScreen(token,view,request->{}));context.waitTicks(3);
+            var count=context.computeOnClient(client->{var button=(Button)client.gui.screen().children().stream().filter(w->w instanceof Button b&&b.getMessage().getString().equals("대한민국")).findFirst().orElseThrow();double unit=button.getWidth()/282.0;return new int[]{(int)(unit*113),(int)(button.getY()+unit*31)};});
+            double scale=context.computeOnClient(client->(double)client.getWindow().getGuiScale());
+            context.getInput().setCursorPos(count[0]*scale,count[1]*scale);context.waitTicks(12);context.takeScreenshot("hoi-occupation-core-count-tooltip-"+size[0]+"x"+size[1]+"-gui2");
+            context.runOnClient(client->{
+                var shown=dev.hoi.client.ui.tooltip.TooltipProbe.at(client,count[0],count[1]);
+                if(shown.size()!=2||!shown.getFirst().startsWith("이 국가에는 총")||!shown.getLast().startsWith("클릭하여 점령한 주로"))throw new AssertionError("The number of core states keeps its own tooltip in front of the zoom hint: "+shown);
+            });
+        }
     }
     private static void press(OccupationScreen screen,String name) {
         ((Button)screen.children().stream().filter(w->w instanceof Button b&&b.active&&b.getMessage().getString().equals(name)).findFirst().orElseThrow()).onPress(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN,0,0));

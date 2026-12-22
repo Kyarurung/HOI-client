@@ -99,6 +99,8 @@ public final class IndustryTradeTest {
             check(Math.abs(at.x(0) - screen.tradeFrame().x(768)) < 1, "The priority window opens at its original position beside the trade window");
             var plus = button(screen, view.resources().getFirst().name() + " 허용 부족량 증가");
             check(plus.getX() == at.ix(240), "The accepted shortage increase button keeps the original column");
+            var shortage = dev.hoi.client.ui.tooltip.TooltipProbe.at(client, plus.getX() - at.len(17), plus.getY() + plus.getHeight() / 2);
+            check(shortage.getFirst().startsWith("허용 부족량"), "The accepted shortage shows its own tooltip instead of the drag hint of its row: " + shortage);
             plus.onPress(new KeyEvent(InputConstants.KEY_RETURN, 0, 0));
             check(last(requests).action() == IndustryPayloads.Action.AUTO_IMPORT_SHORTAGE && last(requests).item().equals("OIL") && last(requests).amount() == 4, "The increase button adds one accepted shortage");
         });

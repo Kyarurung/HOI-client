@@ -203,10 +203,11 @@ public final class OccupationScreen extends Screen implements InputSidebarMoveme
             if(target!=null)drawOptions(g);
         }
         if(returnTarget!=null)drawReturn(g);
+        if(view!=null&&target==null&&returnTarget==null)for(var entry:entries){int y=rowY(entry);if(visible(entry,y)&&entry.country()&&entry.row().details()!=null&&mx>=s(69)&&mx<s(158)&&my>=y+s(21)&&my<y+s(42))Tooltips.drawExact(g,font,format("OCCUPIED_COUNTRY_CORE_COUNT_TOOLTIP",Map.of("NUM_CONTROLLED_CORES",Integer.toString(entry.count()),"NUM_CORES",Integer.toString(entry.row().details().totalStates()))),mx,my);}
         super.extractRenderState(g,mx,my,delta);
         if(view!=null&&target==null&&returnTarget==null){
             if(mx>=s(288)&&mx<s(408)&&my>=headerControlsY()&&my<headerControlsY()+s(31))Tooltips.drawExact(g,font,label("FOREIGN_SUPPORT_TOOLTIP"),mx,my);
-            for(var entry:entries){int y=rowY(entry);if(!visible(entry,y))continue;if(entry.country()&&entry.row().details()!=null&&mx>=s(69)&&mx<s(158)&&my>=y+s(21)&&my<y+s(42))Tooltips.drawExact(g,font,format("OCCUPIED_COUNTRY_CORE_COUNT_TOOLTIP",Map.of("NUM_CONTROLLED_CORES",Integer.toString(entry.count()),"NUM_CORES",Integer.toString(entry.row().details().totalStates()))),mx,my);if(!entry.row().hasResistance())continue;drawDetailsTooltip(g,entry,y,mx,my);if(drawResistanceEffectTooltip(g,entry,y,mx,my))continue;int bx=s(entry.country()?292:280),by=y+s(entry.country()?8:35);if(mx>=bx&&mx<s(516)&&my>=by&&my<by+s(entry.country()?70:25)){boolean comp=entry.country()?my>=by+s(35):mx>=s(397);Tooltips.drawExact(g,font,comp?entry.row().complianceTooltip():entry.row().resistanceTooltip(),mx,my);}}
+            for(var entry:entries){int y=rowY(entry);if(!visible(entry,y)||!entry.row().hasResistance())continue;drawDetailsTooltip(g,entry,y,mx,my);if(drawResistanceEffectTooltip(g,entry,y,mx,my))continue;int bx=s(entry.country()?292:280),by=y+s(entry.country()?8:35);if(mx>=bx&&mx<s(516)&&my>=by&&my<by+s(entry.country()?70:25)){boolean comp=entry.country()?my>=by+s(35):mx>=s(397);Tooltips.drawExact(g,font,comp?entry.row().complianceTooltip():entry.row().resistanceTooltip(),mx,my);}}
         }
     }
     private void drawRow(GuiGraphicsExtractor g,Entry entry,int y){

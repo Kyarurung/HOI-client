@@ -49,7 +49,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     private boolean foreign() { return !foreignTarget.isEmpty() || view != null && view.viewing() != null; }
     private IndustryView view;
     private final List<net.minecraft.client.gui.components.Renderable> passiveWidgets = new ArrayList<>();
-    private final List<net.minecraft.client.gui.components.AbstractWidget> pendingBackground = new ArrayList<>();
+    private final List<net.minecraft.client.gui.components.AbstractWidget> pendingBackground = new ArrayList<>(), behindWidgets = new ArrayList<>();
     private final List<int[]> overlays = new ArrayList<>();
     private final Map<String,Equipment> equipmentById=new HashMap<>();
     private final Map<String,Equipment> equipmentBySource=new HashMap<>();
@@ -224,7 +224,11 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     private int rightWidth() { return Math.min(Math.max(176, width * 380 / 2560), width - pane - 8); }
     private boolean modal() { return tankDesigner() || designer || !picker.isEmpty() || !partner.isEmpty(); }
     private int productionPickerWidth() { return Math.min(width-16,Math.round(pane*(picker.equals("repairs")?444f:picker.equals("naval_ports")?375f:495f)/550)); }
-    private boolean dockedProductionPicker() { return !tankDesigner() && tab==MenuTab.PRODUCTION && (picker.equals("equipment")||picker.equals("repairs")||picker.equals("naval_ports")) && width-pane>=productionPickerWidth()+4; }
+    private boolean dockedProductionPicker() { return !tankDesigner() && tab==MenuTab.PRODUCTION && (picker.equals("equipment")||picker.equals("repairs")||picker.equals("naval_ports")) && width-pane>=productionPickerWidth()+(manufacturerEquipment.isEmpty()?4:280); }
+    private boolean overDivisionPicker(int x, int y) {
+        var bar = divisionPickerBar;
+        return designer && !divisionPicker.isEmpty() && bar != null && x >= bar.x() - 106 && x < bar.x() + 9 && y >= bar.top() - 2 && y < bar.bottom() + 3;
+    }
     @Override protected void rebuildWidgets() {
         var focused = getFocused();
         super.rebuildWidgets();
@@ -232,7 +236,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     }
     @Override protected void init() {
         confirming = false;
-        passiveWidgets.clear(); pendingBackground.clear(); overlays.clear(); foreignWindow = null; foreignScrollbar = null;
+        passiveWidgets.clear(); pendingBackground.clear(); behindWidgets.clear(); overlays.clear(); foreignWindow = null; foreignScrollbar = null;
         productionScrollbar = null;
         productionPickerScrollbar = null;
         listScrollbar = null;
@@ -270,6 +274,8 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             HudMenuBar.drawPassive(g, width, view.hud(), view.country());
             return;
         }
+        int pointerX = mx, pointerY = my;
+        if (overDivisionPicker(mx, my)) mx = my = -1;
         graphics = g; mouseX = mx; mouseY = my;
         UiMenuStyle.window(g, UiMenuStyle.window(tab), frame, height);
         if (tab == MenuTab.TRADE) {
@@ -286,6 +292,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             background = modal() && !dockedProductionPicker();
             layout();
             if (background) for (var widget : passiveWidgets) widget.extractRenderState(g, -1, -1, delta);
+            for (var widget : behindWidgets) widget.extractRenderState(g, mx, my, delta);
             background = false;
             if (tankDesigner()) layoutEquipmentDesigner();
             else if (designer) layoutDesigner();
@@ -320,7 +327,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             int w = Math.min(600, width), h = Math.min(360, height);
             g.nextStratum();
             layoutDivisionPicker((width - w) / 2, (height - h) / 2, h, view.draft());
-            for (var widget : divisionOptions) widget.extractRenderState(g, mx, my, delta);
+            for (var widget : divisionOptions) widget.extractRenderState(g, pointerX, pointerY, delta);
         }
         graphics = null;
     }
@@ -343,7 +350,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     public boolean coveredByOverlay(int x, int y, int w, int h) { return !overlays.isEmpty() && !outsideOverlays(x, y, w, h); }
     private void settleBackground() {
         for (var widget : pendingBackground) {
-            if (!overlays.isEmpty() && outsideOverlays(widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight())) super.addRenderableWidget(widget);
+            if (!overlays.isEmpty() && outsideOverlays(widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight())) { addWidget(widget); behindWidgets.add(widget); }
             else { widget.active = false; widget.setTooltip(null); passiveWidgets.add(widget); }
         }
         pendingBackground.clear();
@@ -416,6 +423,8 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             if(graphics==null||!moving) {
                 int first=children().size();
                 productionLine(line, equipment(line.equipment()), view.lines().indexOf(line), y);
+                if (!overWidget())
+                    productionTip(IndustryEquipmentDesigns.tooltip("PRODUCTION_DRAG_N_DROP"),productionLeft(),y,frame.len(511),h);
                 if(graphics==null)productionWidgets.put(line.id(),children().subList(first,children().size()).stream().filter(child->child instanceof net.minecraft.client.gui.components.AbstractWidget).map(child->(net.minecraft.client.gui.components.AbstractWidget)child).toList());
             }
         }
@@ -571,8 +580,6 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             var name = net.minecraft.locale.Language.getInstance().getVisualOrder(Tooltips.officerText(e.name()));
             UiText.marquee(graphics, font, name, productionLeft() + 40 * scale, UiText.centeredY(font, name, y + 4 * scale, 19 * scale, UiText.scale(font)), 154 * scale, UiText.scale(font), TEXT, true, -1);
         }
-        if (children().stream().noneMatch(child -> child instanceof net.minecraft.client.gui.components.AbstractWidget widget && widget.isMouseOver(mouseX, mouseY)))
-            productionTip(IndustryEquipmentDesigns.tooltip("PRODUCTION_DRAG_N_DROP"),productionLeft(),y,Math.round(511*scale),lineHeight);
         var expand = originalButton(collapsed ? "생산 라인 펼치기" : "생산 라인 접기", "commander/commands/division_list_column_button/frame_" + (collapsed ? 1 : 7),
                 x.applyAsInt(20), dy.applyAsInt(8), Math.round(19 * 1.4f * scale), Math.round(21 * 1.4f * scale), true, () -> toggleProduction(line));
         if (expand != null) {
@@ -781,7 +788,11 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         return damaged>0?2:normal>0?0:reserved>0?3:-1;
     }
     private void factoryCell(Line line, Equipment e, int cell, int step, int limit, int lineY, int x, int y, int w, int h) {
-        if (graphics != null) return;
+        boolean enabled = pending == 0 && cell * step < limit;
+        if (graphics != null) {
+            if (!enabled) productionTip(IndustryEquipmentDesigns.tooltip("PRODUCTION_DRAG_N_DROP"), x, y, w, h);
+            return;
+        }
         int start = cell * step, target = Math.min((cell + 1) * step, limit);
         int used = Math.clamp(line.factories() - start, 0, step);
         int normal = Math.clamp(line.operatingFactories() - start, 0, step);
@@ -806,7 +817,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             }
         };
         button.sound("ui.scroll");
-        button.active = pending == 0 && start < limit;
+        button.active = enabled;
         button.setTooltip(null);
         addRenderableWidget(button);
     }
@@ -1493,8 +1504,8 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             tradeText(graphics, at, Component.literal(name), 84, sy + 26.5, 82, TEXT, -1);
             tradeText(graphics, at, Component.literal(Integer.toString(shortage)), 205, sy + 26.5, 35, TEXT, 0);
         }
-        sourceTip(UiCommandLabels.text("PRODUCTION_DRAG_N_DROP", "§G드래그 앤 드롭§!으로 §Y우선순위§!를 변경할 수 있습니다."), at.ix(12), at.iy(sy), at.len(260), at.len(53), true);
         sourceTip(IndustryTradeTexts.text("TRADE_AUTO_IMPORT_ACCEPTED_SHORTAGE_DESC"), at.ix(205), at.iy(sy + 16.5), at.len(35), at.len(20), true);
+        sourceTip(UiCommandLabels.text("PRODUCTION_DRAG_N_DROP", "§G드래그 앤 드롭§!으로 §Y우선순위§!를 변경할 수 있습니다."), at.ix(12), at.iy(sy), at.len(260), at.len(53), true);
         var minus = sourceButton(name + " 허용 부족량 감소", at, 180, sy + 14, 25, 25, () -> send(AUTO_IMPORT_SHORTAGE, id, "", Math.max(0, shortage - factoryStep())),
                 (g, b) -> at.art(g, "production/line/minus", 180, sy + 14));
         if (minus != null) { minus.active &= shortage > 0; minus.setTooltip(Tooltips.createOfficer(IndustryTradeTexts.text("TRADE_AUTO_IMPORT_ACCEPTED_SHORTAGE_SUB_DESC"))); }
@@ -1737,11 +1748,11 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 art("production/design/division/deployment_priority_" + t.priority(), secondX + 5 + (int)(60 * cardScale), y + (int)(16 * cardScale), Math.max(1, (int)(16 * cardScale)), Math.max(1, (int)(52 * cardScale)));
                 centeredCompactText(t.name(), nameX, y + (int)(32 * cardScale) - 5, nameWidth, TEXT);
                 int buttonY = y + (int)(49 * cardScale);
-                textureButton(t.name() + " 훈련", "훈련", "recruitment/button", secondX + 5 + (int)(158 * cardScale), buttonY, buttonWidth, buttonHeight, !retired.contains(t.id()), () -> send(RECRUIT, t.id(), "", 0));
-                textureButton(t.name() + " 편제", "편제", "recruitment/button", secondX + 5 + (int)(229 * cardScale), buttonY, buttonWidth, buttonHeight, true, () -> loadDesigner(t.id()));
-                if (retired.contains(t.id())) textureButton(t.name() + " 편제 재취역", "", "recruitment/delete_template", secondX + 5 + (int)(300 * cardScale), y + (int)(48 * cardScale), (int)(26 * cardScale), (int)(26 * cardScale), true, () -> send(RETIRE_TEMPLATE, t.id(), "", 0), UiCommandLabels.text("DECOMMISSION_TEMPLATE_TOGGLE_OFF_DESC", "§G클릭§!하여 해당 사단 편제를 재취역시킵니다"));
-                else textureButton(t.name() + " 편제를 목록에서 삭제", "", "recruitment/delete_template", secondX + 5 + (int)(300 * cardScale), y + (int)(48 * cardScale), (int)(26 * cardScale), (int)(26 * cardScale), true, () -> send(RETIRE_TEMPLATE, t.id(), "", 1));
-                tip(t.name() + " · " + manpower(t.manpower()) + "명 · " + integer(t.days()) + "일\n" + equipmentList(t.equipment(), Map.of()), nameX, y, nameWidth, th - 14);
+                textureButton(t.name() + " 훈련", "훈련", "recruitment/button", secondX + 5 + (int)(158 * cardScale), buttonY, buttonWidth, buttonHeight, !retired.contains(t.id()), () -> send(RECRUIT, t.id(), "", 0), UiCommandLabels.text("DEPLOYMENT_TEMPLATE_ITEM_ADD", "§G클릭§!하여 배치 대기열에 추가"));
+                textureButton(t.name() + " 편제", "편제", "recruitment/button", secondX + 5 + (int)(229 * cardScale), buttonY, buttonWidth, buttonHeight, true, () -> loadDesigner(t.id()), UiCommandLabels.text("DEPLOYMENT_TEMPLATE_ITEM_EDIT", "§G클릭§!하여 사단 편제 편집"));
+                if (retired.contains(t.id())) textureButton(t.name() + " 편제 재취역", "", "recruitment/delete_template", secondX + 5 + (int)(300 * cardScale), y + (int)(48 * cardScale), (int)(26 * cardScale), (int)(26 * cardScale), true, () -> send(RETIRE_TEMPLATE, t.id(), "", 0), dev.hoi.protocol.ProtocolTooltip.delayed(UiCommandLabels.text("DECOMMISSION_TEMPLATE_TOGGLE_OFF", "재취역"), "\n\n", UiCommandLabels.text("DECOMMISSION_TEMPLATE_TOGGLE_OFF_DESC", "§G클릭§!하여 해당 사단 편제를 재취역시킵니다")));
+                else textureButton(t.name() + " 편제를 목록에서 삭제", "", "recruitment/delete_template", secondX + 5 + (int)(300 * cardScale), y + (int)(48 * cardScale), (int)(26 * cardScale), (int)(26 * cardScale), true, () -> send(RETIRE_TEMPLATE, t.id(), "", 1), dev.hoi.protocol.ProtocolTooltip.delayed(UiCommandLabels.text("DECOMMISSION_TEMPLATE_TOGGLE_ON", "퇴역"), "\n\n", UiCommandLabels.text("DECOMMISSION_TEMPLATE_TOGGLE_ON_DESC", "§G클릭§!하여 해당 사단 편제를 퇴역시킵니다")));
+                if (!overWidget()) tip(t.name() + " · " + manpower(t.manpower()) + "명 · " + integer(t.days()) + "일\n" + equipmentList(t.equipment(), Map.of()), nameX, y, nameWidth, th - 14);
             }
         }
         if (foreignTemplatesOpen) foreignTemplateWindow(head, subjects);
@@ -2246,11 +2257,11 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             if (graphics != null) IndustryOrganizationRow.draw(graphics, row.icon(), row.size(), row.name(), row.type(), row.equipment(), x + 8, ry, entryWidth);
             if (graphics == null) {
                 var details = IndustryOrganizationList.details(font, row.id(), x + 8, ry);
-                details.active = pending == 0; addWidget(details);
+                details.active = pending == 0; addRenderableWidget(details);
                 var select = new UiPanelButton(row.name(), x + 8, ry, entryWidth, entry, () -> selectManufacturer(row.id())) {
                     @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {}
                 };
-                select.active = pending == 0; select.setTooltip(Tooltips.createExact(row.tooltip())); addRenderableWidget(select); addRenderableOnly(details);
+                select.active = pending == 0; select.setTooltip(Tooltips.createExact(row.tooltip())); addRenderableWidget(select);
             }
         }
         if (graphics == null) {
@@ -3691,6 +3702,9 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     private void productionTip(String value,int x,int y,int w,int h) {
         if(graphics!=null&&!background&&!designerManufacturer&&mouseX>=x&&mouseX<x+w&&mouseY>=y&&mouseY<y+h&&!insideAutoImport(mouseX,mouseY))
             Tooltips.drawExact(graphics,font,value,mouseX,mouseY);
+    }
+    private boolean overWidget() {
+        return children().stream().anyMatch(child -> child instanceof net.minecraft.client.gui.components.AbstractWidget widget && Tooltips.contains(widget, mouseX, mouseY));
     }
     private void tip(String value, int x, int y, int w, int h) {
         if (graphics != null && !background && !designerManufacturer && mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h)
