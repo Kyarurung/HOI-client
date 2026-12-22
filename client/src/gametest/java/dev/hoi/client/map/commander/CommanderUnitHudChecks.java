@@ -184,7 +184,13 @@ public final class CommanderUnitHudChecks {
         });
         context.waitTicks(2);
         context.runOnClient(client->{
-            if(!CommanderUnitHud.boxes().isEmpty()||!CommanderUnitHud.selectedKeys().equals(delayedSelection))throw new AssertionError("Delayed snapshot must hide stale counters and preserve the exact selection");
+            if(CommanderUnitHud.boxes().size()!=6||!CommanderUnitHud.selectedKeys().equals(delayedSelection))throw new AssertionError("A delayed snapshot keeps the last counters and the exact selection while the campaign HUD is visible");
+            dev.hoi.client.ClientCampaignHud.accept(dev.hoi.protocol.hud.HudPayloads.State.HIDDEN);for(int i=0;i<40;i++)CommanderUnitHud.tick();
+        });
+        context.waitTicks(2);
+        context.runOnClient(client->{
+            if(!CommanderUnitHud.boxes().isEmpty()||!CommanderUnitHud.selectedKeys().equals(delayedSelection))throw new AssertionError("Without a campaign HUD a delayed snapshot must hide stale counters and preserve the exact selection");
+            dev.hoi.client.ClientCampaignHud.accept(dev.hoi.protocol.hud.HudPayloads.State.of("KOR",dev.hoi.protocol.country.CountryHud.UNKNOWN));
             CommanderUnitHud.accept(fixture(client));if(!CommanderUnitHud.selectedKeys().equals(delayedSelection))throw new AssertionError("A delayed authoritative refresh must retain the surviving selection");
             CommanderUnitHud.accept(new Snapshot("hoi:elsewhere",List.of()));
             if(!CommanderUnitHud.boxes().isEmpty()||!CommanderUnitHud.selectedKeys().isEmpty())throw new AssertionError("Dimension change must clear both private HUD and selection");
