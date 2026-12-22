@@ -106,15 +106,22 @@ public final class DecisionText {
         });
         if(!parts.isEmpty())graphics.text(font,FormattedCharSequence.composite(parts),left[0],y,color,shadow);
     }
-    void scrollingCell(GuiGraphicsExtractor graphics,Font font,Component value,int x,int y,int width,int height,int color,boolean centered,long elapsedMillis) {
+    void line(GuiGraphicsExtractor graphics,Font font,UiMenuStyle.Frame at,FormattedCharSequence line,int x,double center,int color) {
+        graphics.pose().pushMatrix();graphics.pose().translate(0,at.y(center-font.lineHeight/2.0/at.scale()));
+        draw(graphics,font,line,x,0,color,false);
+        graphics.pose().popMatrix();
+    }
+    void scrollingCell(GuiGraphicsExtractor graphics,Font font,UiMenuStyle.Frame at,Component value,double x,double center,double width,int color,boolean centered,long elapsedMillis) {
+        if(width<=0)return;
         value=TooltipKeywordIcons.decorateLines(value,false);
         var sequence=value.getVisualOrderText();
         var bounds=font.prepareText(sequence,0,0,color,false,false,0).bounds();
         int inset=bounds==null?0:Math.min(0,bounds.left());
-        int textWidth=Math.max(font.width(value),bounds==null?0:bounds.right())-inset,overflow=Math.max(0,textWidth-width);
-        int left=overflow>0?x-UiText.scrollingOffset(overflow,elapsedMillis):centered?x+(width-textWidth)/2:x;
-        graphics.enableScissor(x,y,x+width,y+height);
-        draw(graphics,font,sequence,left-inset,Math.round(UiText.centeredY(font,sequence,y,height,1)),color,false);
+        int cell=at.ix(x),room=Math.max(1,at.ix(x+width)-cell),middle=at.iy(center);
+        int textWidth=Math.max(font.width(value),bounds==null?0:bounds.right())-inset,overflow=Math.max(0,textWidth-room);
+        int left=overflow>0?cell-UiText.scrollingOffset(overflow,elapsedMillis):centered?cell+(room-textWidth)/2:cell;
+        graphics.enableScissor(cell,middle-font.lineHeight,cell+room,middle+font.lineHeight);
+        line(graphics,font,at,sequence,left-inset,center,color);
         graphics.disableScissor();
     }
     private Component sourceComponent(String text,boolean preserveImages) {

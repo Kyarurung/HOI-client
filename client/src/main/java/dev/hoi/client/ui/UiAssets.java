@@ -20,10 +20,12 @@ import java.io.IOException;
 public final class UiAssets {
     private static final Map<Identifier, int[]> DIMENSIONS = new HashMap<>();
     private static final Map<Identifier, int[]> CONTENT_BOUNDS = new HashMap<>();
+    private static final Map<Identifier, Double> VISIBLE_CENTERS = new HashMap<>();
+    private static final int VISIBLE_ALPHA = 32;
     private static final java.util.Set<Identifier> SHADED = new java.util.HashSet<>();
     private static com.google.gson.JsonObject eventImageSizes;
     private UiAssets() {}
-    public static void clear() { SHADED.forEach(id -> Minecraft.getInstance().getTextureManager().release(id)); SHADED.clear(); dev.hoi.client.ui.country.CountryFlags.clear(); eventImageSizes = null; UiStoryAssets.clear(); UiCommandLabels.clear(); DIMENSIONS.clear(); CONTENT_BOUNDS.clear(); ResearchDetails.clear(); TooltipKeywordIcons.clear(); HudMenuBar.clear(); IndustryEquipmentDesigns.clear(); Tooltips.clear(); dev.hoi.client.screen.decision.DecisionScreen.resourcesReloaded(); dev.hoi.client.screen.focus.FocusScreen.resourcesReloaded(); UiDiplomacyAssets.resourcesReloaded(); }
+    public static void clear() { SHADED.forEach(id -> Minecraft.getInstance().getTextureManager().release(id)); SHADED.clear(); dev.hoi.client.ui.country.CountryFlags.clear(); eventImageSizes = null; UiStoryAssets.clear(); UiCommandLabels.clear(); DIMENSIONS.clear(); CONTENT_BOUNDS.clear(); VISIBLE_CENTERS.clear(); ResearchDetails.clear(); TooltipKeywordIcons.clear(); HudMenuBar.clear(); IndustryEquipmentDesigns.clear(); Tooltips.clear(); dev.hoi.client.screen.decision.DecisionScreen.resourcesReloaded(); dev.hoi.client.screen.focus.FocusScreen.resourcesReloaded(); UiDiplomacyAssets.resourcesReloaded(); }
     public static int[] eventImageSize(String path) {
         if (eventImageSizes == null) {
             eventImageSizes = new com.google.gson.JsonObject();
@@ -217,14 +219,22 @@ public final class UiAssets {
         g.pose().popMatrix();
         return true;
     }
-    private static int[] contentBounds(Identifier id) {
+    public static double visibleCenter(String path) {
+        var id = Identifier.parse("hoi:textures/gui/" + CountryDisplays.texture(path) + ".png");
+        return VISIBLE_CENTERS.computeIfAbsent(id, key -> {
+            int[] bounds = contentBounds(key, VISIBLE_ALPHA);
+            return bounds.length == 0 ? dimensions(key)[1] / 2.0 : (bounds[3] + bounds[5]) / 2.0;
+        });
+    }
+    private static int[] contentBounds(Identifier id) { return contentBounds(id, 1); }
+    private static int[] contentBounds(Identifier id, int alpha) {
         var resource = Minecraft.getInstance().getResourceManager().getResource(id);
         if (resource.isPresent()) try (var input = resource.get().open()) {
             var image = javax.imageio.ImageIO.read(input);
             if (image == null) return new int[0];
             int width = image.getWidth(), height = image.getHeight(), left = width, top = height, right = 0, bottom = 0;
             for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) {
-                if ((image.getRGB(x, y) >>> 24) == 0) continue;
+                if ((image.getRGB(x, y) >>> 24) < alpha) continue;
                 left = Math.min(left, x); top = Math.min(top, y); right = Math.max(right, x + 1); bottom = Math.max(bottom, y + 1);
             }
             return right > left && bottom > top ? new int[]{width, height, left, top, right, bottom} : new int[0];

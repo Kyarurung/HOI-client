@@ -4,7 +4,6 @@ import dev.hoi.client.audio.AudioUiSounds;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiCommandLabels;
 import dev.hoi.client.ui.UiMenuStyle;
-import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.politics.PoliticsLayout;
 import dev.hoi.client.ui.tooltip.TooltipKeywordIcons;
 import dev.hoi.client.ui.tooltip.Tooltips;
@@ -150,9 +149,9 @@ public final class DecisionBalanceWindow {
             int rowTop = Math.max(top, at.iy(y)), rowBottom = Math.min(bottom, at.iy(y + 39));
             if (rowBottom <= rowTop) continue;
             if (row.remainingHours() <= 0) {
-                hits.add(new DecisionBalanceHit(UiCommandLabels.text(tracking(row) ? "DECISION_KEEP_NOTIFIED" : "DECISION_NOT_KEEP_NOTIFIED", ""), at.ix(ROW_X + 437), at.iy(y + 7), at.len(23), at.len(23), "ui.decision.tab",
+                hits.add(new DecisionBalanceHit(UiCommandLabels.text(tracking(row) ? "DECISION_KEEP_NOTIFIED" : "DECISION_NOT_KEEP_NOTIFIED", ""), at.ix(ROW_X + 437), at.iy(DecisionRowAlignment.top(DecisionRowAlignment.TRACK + 0, DecisionRowAlignment.row(row, y))), at.len(23), at.len(23), "ui.decision.tab",
                         () -> { var view = snapshot.view(); if (preferences != null && view != null) preferences.tracking(DecisionPreferences.server(), view.country(), row.id(), !tracking(row)); }));
-                hits.add(new DecisionBalanceHit(DecisionScreen.tooltip(text, row), at.ix(ROW_X + 465), at.iy(y + 6), at.len(40), at.len(28), active ? "ui.decision.take" : "", active ? () -> request(DecisionPayloads.Action.TAKE, row.id(), 0) : null));
+                hits.add(new DecisionBalanceHit(DecisionScreen.tooltip(text, row), at.ix(ROW_X + 465), at.iy(DecisionRowAlignment.top(DecisionRowAlignment.SELECT + 0, DecisionRowAlignment.row(row, y))), at.len(40), at.len(28), active ? "ui.decision.take" : "", active ? () -> request(DecisionPayloads.Action.TAKE, row.id(), 0) : null));
             }
             hits.add(new DecisionBalanceHit(DecisionScreen.tooltip(text, row), at.ix(ROW_X), rowTop, at.len(row.remainingHours() > 0 ? 512 : 437), rowBottom - rowTop, active ? "ui.decision.take" : "", active ? () -> request(DecisionPayloads.Action.TAKE, row.id(), 0) : null));
         }
@@ -160,22 +159,22 @@ public final class DecisionBalanceWindow {
     }
     private void drawRow(GuiGraphicsExtractor g, Font font, UiMenuStyle.Frame at, DecisionPayloads.Row row, int y) {
         boolean counting = row.remainingHours() > 0;
+        double center = DecisionRowAlignment.row(row, y);
         at.art(g, "decision/ui/row/frame_" + (row.phase().equals("ACTIVE") ? 0 : 1), ROW_X, y);
         String image = DecisionScreen.asset(assets, row.icon(), "icon");
         if (UiAssets.imageHeight(image, 20) <= 0) image = DecisionScreen.asset(assets, "GFX_decision_unknown", "icon");
         int[] size = UiAssets.imageSize(image);
         double nameX = ROW_X + 55;
         if (size[0] > 0 && size[1] > 0) {
-            double x = ROW_X + 30 - size[0] / 2.0; at.art(g, image, x, y + 19 - size[1] / 2.0); nameX = Math.max(nameX, x + size[0] + 2);
+            double x = ROW_X + 30 - size[0] / 2.0; DecisionRowAlignment.art(g, at, image, x, center); nameX = Math.max(nameX, x + size[0] + 2);
         }
         double right = ROW_X + 432, costWidth = 0;
         int costColor = Boolean.FALSE.equals(row.costMet()) ? Tooltips.BAD : Tooltips.GOLD;
         if (counting) {
             String days = (row.remainingHours() + 23) / 24 + "일";
-            int[] timer = UiAssets.imageSize("decision/timer");
-            at.art(g, "decision/timer", ROW_X + 492 - timer[0] * .95 / 2, y + 15 - timer[1] * .95 / 2, timer[0] * .95, timer[1] * .95);
+            DecisionRowAlignment.timer(g, at, ROW_X + 492, center, .95);
             var sequence = Component.literal(days).withStyle(style -> style.withColor(Tooltips.GOLD)).getVisualOrderText();
-            text.draw(g, font, sequence, at.ix(ROW_X + 475) - font.width(days), Math.round(UiText.centeredY(font, sequence, at.y(y + 19.5) - font.lineHeight / 2f, font.lineHeight, 1)), 0xFFFFFFFF, false);
+            text.line(g, font, at, sequence, at.ix(ROW_X + 475) - font.width(days), center, 0xFFFFFFFF);
             right = ROW_X + 475 - font.width(days) / at.scale();
         } else {
             var cost = Component.empty();
@@ -183,19 +182,16 @@ public final class DecisionBalanceWindow {
                 part.codePoints().forEach(c -> cost.append(Component.literal(new String(Character.toChars(c))).withStyle(Character.isDigit(c) || ".,%+-".indexOf(c) >= 0 ? style.withColor(costColor) : style)));
                 return Optional.empty();
             }, net.minecraft.network.chat.Style.EMPTY);
-            var sequence = cost.getVisualOrderText();
-            text.draw(g, font, sequence, at.ix(right) - font.width(cost), Math.round(UiText.centeredY(font, sequence, at.y(y + 18) - font.lineHeight / 2f, font.lineHeight + 1, 1)), 0xFFFFFFFF, false);
+            text.line(g, font, at, cost.getVisualOrderText(), at.ix(right) - font.width(cost), center, 0xFFFFFFFF);
             costWidth = font.width(cost) / at.scale();
-            at.art(g, "decision/ui/track_decision/frame_" + (tracking(row) ? 1 : 0), ROW_X + 437, y + 7);
-            at.art(g, "decision/ui/select/frame_" + (row.enabled() && pendingRevision < 0 && !snapshot.loading() ? 1 : 0), ROW_X + 465, y + 6);
+            DecisionRowAlignment.art(g, at, DecisionRowAlignment.TRACK + (tracking(row) ? 1 : 0), ROW_X + 437, center);
+            DecisionRowAlignment.art(g, at, DecisionRowAlignment.SELECT + (row.enabled() && pendingRevision < 0 && !snapshot.loading() ? 1 : 0), ROW_X + 465, center);
         }
         double nameRight = Math.min(nameX + 330, (counting ? right : right - costWidth) - 6);
-        cell(g, font, at, TooltipKeywordIcons.decorateLines(text.component(DecisionScreen.rowName(row)), false), nameX, y + 16.5, nameRight - nameX, false);
+        cell(g, font, at, TooltipKeywordIcons.decorateLines(text.component(DecisionScreen.rowName(row)), false), nameX, center, nameRight - nameX, false);
     }
     private void cell(GuiGraphicsExtractor g, Font font, UiMenuStyle.Frame at, Component value, double x, double center, double width, boolean centered) {
-        if (width <= 0) return;
-        int left = at.ix(x), right = at.ix(x + width), top = Math.round(at.y(center) - font.lineHeight / 2f);
-        text.scrollingCell(g, font, value, left, top, Math.max(1, right - left), font.lineHeight, 0xFFFFFFFF, centered, marqueeTicks * 50);
+        text.scrollingCell(g, font, at, value, x, center, width, 0xFFFFFFFF, centered, marqueeTicks * 50);
     }
     public boolean click(double mx, double my) {
         DecisionBalanceHit chosen = null;

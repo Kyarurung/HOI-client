@@ -52,6 +52,7 @@ public final class DecisionScreenChecks {
         DecisionPanelWindowsTest.run(context,hud);
         DecisionScreenTargetTest.run(context,hud);
         DecisionScreenStateTest.run(context,hud);
+        DecisionRowAlignmentTest.run(context,hud);
         DecisionScreenSourceTest.run(context);
     }
     private static Button button(DecisionScreen screen,String name) {

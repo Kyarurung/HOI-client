@@ -15,6 +15,7 @@ public final class TooltipKeywordIcons {
     private static Map<String,String> tokens=Map.of(),flags;
     private static final java.util.regex.Pattern TOKENS = java.util.regex.Pattern.compile("£([A-Za-z0-9_]+(?:\\|[0-9]+)?)(?:(?<=\\|[0-9]{1,4})\\.+)?£?|\\[([A-Z][A-Z0-9]{2})\\.GetFlag\\]");
     private TooltipKeywordIcons() {}
+    public static boolean picture(FontDescription font) { return FONT.equals(font) || FLAGS.equals(font); }
     public static void clear() { bindings = null; tokens=Map.of(); flags=null; }
     public static String plain(String text) { return TOKENS.matcher(text).replaceAll("").replaceAll("^\\s+", ""); }
     public static Component decorateLines(Component text) {

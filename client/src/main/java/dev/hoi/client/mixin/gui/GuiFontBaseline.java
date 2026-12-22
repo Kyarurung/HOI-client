@@ -1,5 +1,6 @@
 package dev.hoi.client.mixin.gui;
 
+import dev.hoi.client.ui.tooltip.TooltipKeywordIcons;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.FontDescription;
 import net.minecraft.network.chat.Style;
@@ -20,8 +21,9 @@ public abstract class GuiFontBaseline {
         var screen = client.gui.screen();
         boolean active = screen == null ? dev.hoi.client.ClientCampaignHud.visible()
                 : screen.getClass().getPackageName().startsWith("dev.hoi.client.");
-        hoiBaselineOffset = active && codePoint >= 33 && codePoint <= 126
-                && style.getFont().equals(FontDescription.DEFAULT) && !client.options.forceUnicodeFont().get() ? 1 : 0;
+        hoiBaselineOffset = active && (codePoint >= 33 && codePoint <= 126
+                && style.getFont().equals(FontDescription.DEFAULT) && !client.options.forceUnicodeFont().get()
+                || codePoint >= 0xE000 && codePoint <= 0xF8FF && TooltipKeywordIcons.picture(style.getFont())) ? 1 : 0;
         y += hoiBaselineOffset;
     }
     @Inject(method = "accept(ILnet/minecraft/network/chat/Style;I)Z", at = @At("RETURN"))

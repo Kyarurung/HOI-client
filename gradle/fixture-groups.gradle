@@ -39,7 +39,7 @@ ext.hoiRendererFixtureGroups = [
             'kor-scene-ownership-lost-pages', 'kor-scene-ownership-lost-metadata', 'kor-scene-mission-timeout-pages',
             'kor-scene-mission-timeout-metadata', 'kor-scene-target-active-pages', 'kor-scene-target-active-metadata'
         ],
-        suites: ['all', 'decisions', 'decision-windows', 'trade']
+        suites: ['all', 'decisions', 'decision-alignment', 'decision-windows', 'trade']
     ],
     diplomacyActions: [
         environment: 'HOI_DIPLOMACY_ACTION_PREVIEW', property: 'hoi.commandFixtureOutput',
