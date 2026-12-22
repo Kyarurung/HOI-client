@@ -131,7 +131,7 @@ public final class DecisionPayloads {
             UUID.fromString(token); UUID.fromString(session); CountryView.text(row,256); Objects.requireNonNull(page);
             if (revision < 0 || row.isEmpty()) throw new IllegalArgumentException("Invalid decision highlight");
         }
-        public static final Type<Highlight> TYPE = new Type<>(Identifier.parse("hoi:decision_highlight_v1"));
+        public static final Type<Highlight> TYPE = new Type<>(Identifier.parse("hoi:decision_highlight_v2"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Highlight> CODEC = StreamCodec.of(
                 (b,p) -> { b.writeUtf(p.token,36); b.writeUtf(p.session,36); b.writeVarLong(p.revision); b.writeUtf(p.row,256); MapAtlasScene.Page.CODEC.encode(b,p.page); },
                 b -> new Highlight(b.readUtf(36),b.readUtf(36),b.readVarLong(),b.readUtf(256),MapAtlasScene.Page.CODEC.decode(b)));

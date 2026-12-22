@@ -165,7 +165,7 @@ public final class SceneArrowMesh {
     public static SceneMesh.SceneTile tile(float[] v){
         if(v.length==0)return null;var bounds=new AABB(v[0],v[1],v[2],v[0],v[1],v[2]);
         for(int i=8;i<v.length;i+=8)bounds=bounds.minmax(new AABB(v[i],v[i+1],v[i+2],v[i],v[i+1],v[i+2]));
-        return new SceneMesh.SceneTile(Material.DEPLOYMENT,bounds.inflate(.01),v,List.of());
+        return new SceneMesh.SceneTile(Material.GRAY,bounds.inflate(.01),v,List.of());
     }
     static double stripe(double along,double v,double phase){
         double mask=Math.clamp(1.7*Math.cos((1-along*5+phase*PERIOD+Math.min(v,1-v))*STRIPES),0,1);return 1-mask*mask*(3-2*mask);

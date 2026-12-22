@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class CommanderLandPlanOverlayTest {
     @Test void privatePagedGeometryRoundTripsAndRejectsInvalidCountryOrCoordinates() {
-        var gson=new Gson();var page=new MapAtlasScene.Page(UUID.randomUUID(),"hoi:atlas_army_1",0,1,List.of(new MapAtlasScene.Box(1,65,2,.18f,.035f,5,.25f,MapAtlasScene.Material.DEPLOYMENT)));
+        var gson=new Gson();var page=new MapAtlasScene.Page(UUID.randomUUID(),"hoi:atlas_army_1",0,1,List.of(new MapAtlasScene.Box(1,65,2,.18f,.035f,5,.25f,MapAtlasScene.Material.STRIPES,0x23ffff00)));
         var overlay=new CommanderHudPayloads.PlanOverlay("KOR",page);assertEquals(overlay,gson.fromJson(gson.toJson(overlay),CommanderHudPayloads.PlanOverlay.class));
         assertThrows(IllegalArgumentException.class,()->new CommanderHudPayloads.PlanOverlay("KOR/PRK",page));assertThrows(NullPointerException.class,()->new CommanderHudPayloads.PlanOverlay("KOR",null));
         var invalid=gson.toJsonTree(overlay).getAsJsonObject();invalid.getAsJsonObject("page").getAsJsonArray("boxes").get(0).getAsJsonObject().addProperty("sx",0);
@@ -21,7 +21,7 @@ class CommanderLandPlanOverlayTest {
     }
 
     @Test void movementGeometryRoundTripsThroughTheActualBoundedWireCodec(){
-        var q=new CommanderHudPayloads.MovementQuad(-12,66,7,.9f,4,.4f,.125f,.5f,.8f,1);var page=new MapAtlasScene.Page(UUID.randomUUID(),"hoi:army",0,1,List.of(new MapAtlasScene.Box(1,65,2,1,.1f,4,0,MapAtlasScene.Material.DEPLOYMENT)));var packet=new CommanderHudPayloads.PlanOverlay("KOR",page,Collections.nCopies(1024,q));var buffer=new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(),net.minecraft.core.RegistryAccess.EMPTY);
+        var q=new CommanderHudPayloads.MovementQuad(-12,66,7,.9f,4,.4f,.125f,.5f,.8f,1);var page=new MapAtlasScene.Page(UUID.randomUUID(),"hoi:army",0,1,List.of(new MapAtlasScene.Box(1,65,2,1,.1f,4,0,MapAtlasScene.Material.STRIPES,0x23ffff00)));var packet=new CommanderHudPayloads.PlanOverlay("KOR",page,Collections.nCopies(1024,q));var buffer=new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(),net.minecraft.core.RegistryAccess.EMPTY);
         try{CommanderHudPayloads.PlanOverlay.CODEC.encode(buffer,packet);assertEquals(packet,CommanderHudPayloads.PlanOverlay.CODEC.decode(buffer));assertEquals(0,buffer.readableBytes());}finally{buffer.release();}
     }
 

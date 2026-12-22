@@ -36,13 +36,20 @@ class SceneMeshTest {
                 assertArrayEquals(normal, Arrays.copyOfRange(vertices, (face * 4 + vertex) * 8 + 5, (face * 4 + vertex) * 8 + 8));
         }
     }
-    @Test void planAreaDrawsOnlyUpwardQuadsSplitAtStripeTilesWithTileUvs() {
-        var vertices=SceneMesh.build("hoi:army",List.of(new Box(-3,64.03f,5,12,.015f,1,0,Material.PLAN_AREA))).tiles().getFirst().vertices();
+    @Test void stripesDrawOnlyUpwardQuadsSplitAtStripeTilesWithTileUvs() {
+        var vertices=SceneMesh.build("hoi:army",List.of(new Box(-3,64.03f,5,12,.015f,1,0,Material.STRIPES,0x23ffff00))).tiles().getFirst().vertices();
         float y=64.03f+.015f;
         assertArrayEquals(new float[]{-3,y,5,.875f,5/24f,0,1,0,-3,y,6,.875f,.25f,0,1,0,0,y,6,1,.25f,0,1,0,0,y,5,1,5/24f,0,1,0,
                 0,y,5,0,5/24f,0,1,0,0,y,6,0,.25f,0,1,0,9,y,6,.375f,.25f,0,1,0,9,y,5,.375f,5/24f,0,1,0},vertices,1e-5f);
     }
-    @Test void planAreaStripesFollowTheOriginalOccupationMaskAtFourMapPixelsPerBlock() {
+    @Test void stripesOfDifferentColoursInOneCellKeepTheirOwnTileAndColour() {
+        var tiles=SceneMesh.build("hoi:navy",List.of(new Box(1,64.03f,1,2,.015f,1,0,Material.STRIPES,0x59ffff00),new Box(4,64.03f,1,2,.015f,1,0,Material.STRIPES,0x72ff0000),
+                new Box(1,64.03f,3,2,.015f,1,0,Material.STRIPES,0x59ffff00),new Box(6,64.03f,3,2,.015f,1,0,Material.BLACK))).tiles();
+        assertEquals(Map.of(0x59ffff00,64,0x72ff0000,32,0,24*8),tiles.stream().collect(java.util.stream.Collectors.toMap(SceneMesh.SceneTile::color,tile->tile.vertices().length)));
+        var highlighted=tiles.getFirst().colored(0xffffffff);
+        assertEquals(0xffffffff,highlighted.color());assertSame(tiles.getFirst().vertices(),highlighted.vertices());
+    }
+    @Test void stripesFollowTheOriginalOccupationMaskAtFourMapPixelsPerBlock() {
         double cyclesX=4*Math.cos(Math.PI/8)*6000/5632/(2*Math.PI),cyclesZ=4*Math.sin(Math.PI/8)*6000/2048/(2*Math.PI);
         int size=SceneMesh.STRIPE_TEXELS,alongX=0,alongZ=0,lit=0,max=0,min=255;
         for(int i=0;i<size;i++){

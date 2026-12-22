@@ -107,7 +107,7 @@ public final class AgencyNetworks {
             float[] points = vertices.toFloatArray();
             var bounds = new AABB(points[0], points[1], points[2], points[0], points[1], points[2]);
             for (int i = 8; i < points.length; i += 8) bounds = bounds.minmax(new AABB(points[i], points[i + 1], points[i + 2], points[i], points[i + 1], points[i + 2]));
-            result.add(new SceneMesh.SceneTile(Material.DEPLOYMENT, bounds.inflate(.01), points, List.of()));
+            result.add(new SceneMesh.SceneTile(Material.GRAY, bounds.inflate(.01), points, List.of()));
         }
         cached = view; cachedTick = tick; meshes = List.copyOf(result); return meshes;
     }

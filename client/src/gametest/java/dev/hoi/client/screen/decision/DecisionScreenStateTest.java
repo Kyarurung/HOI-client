@@ -48,7 +48,7 @@ public final class DecisionScreenStateTest {
                     for(int i=0;i<12;i++)screen.mapTick();
                     if(sent.size()!=1 || sent.getFirst().action()!=DecisionPayloads.Action.HIGHLIGHT || !sent.getFirst().id().equals(row.id())
                             || !sent.getFirst().session().equals(session))throw new AssertionError("Hover must send one authenticated highlight request per revision");
-                    var page=new MapAtlasScene.Page(UUID.randomUUID(),screen.mapDimension(),0,1,List.of(new MapAtlasScene.Box((float)client.player.getX()-8,(float)client.player.getY()+.02f,(float)client.player.getZ()-8,16,.01f,16,0,MapAtlasScene.Material.DEPLOYMENT)));
+                    var page=new MapAtlasScene.Page(UUID.randomUUID(),screen.mapDimension(),0,1,List.of(new MapAtlasScene.Box((float)client.player.getX()-8,(float)client.player.getY()+.02f,(float)client.player.getZ()-8,16,.01f,16,0,MapAtlasScene.Material.STRIPES,0xffffffff)));
                     geometry[0]=page;
                     screen.update(new DecisionPayloads.Highlight(UUID.randomUUID().toString(),session,1,row.id(),page));
                     if(overlayTiles()!=0)throw new AssertionError("A foreign token must not draw private geometry");

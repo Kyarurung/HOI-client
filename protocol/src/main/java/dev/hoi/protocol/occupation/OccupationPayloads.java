@@ -1,7 +1,6 @@
 package dev.hoi.protocol.occupation;
 
 import dev.hoi.protocol.ProtocolJsonCodec;
-import dev.hoi.protocol.map.MapAtlasScene;
 import com.google.gson.Gson;
 import java.util.*;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -15,12 +14,6 @@ public final class OccupationPayloads {
     private static boolean registered;
     private OccupationPayloads() {}
     public static final int RESISTANCE_COLOR=0xFFDED331,COMPLIANCE_COLOR=0xFF55AAC9;
-    public record Overlay(MapAtlasScene.Page page) implements CustomPacketPayload {
-        public Overlay {Objects.requireNonNull(page);}
-        public static final Type<Overlay> TYPE=new Type<>(Identifier.parse("hoi:occupation_overlay_v1"));
-        public static final StreamCodec<RegistryFriendlyByteBuf,Overlay> CODEC=StreamCodec.of((b,p)->MapAtlasScene.Page.CODEC.encode(b,p.page()),b->new Overlay(MapAtlasScene.Page.CODEC.decode(b)));
-        @Override public Type<Overlay> type(){return TYPE;}
-    }
     public record Effect(String id,String name,String icon,double threshold,boolean active,String tooltip) {
         public Effect {text(id,80);text(name,160);text(icon,180);text(tooltip,4000);ratio(threshold);}
     }
@@ -99,7 +92,6 @@ public final class OccupationPayloads {
         PayloadTypeRegistry.serverboundPlay().register(Request.TYPE,Request.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Response.TYPE,Response.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(MapResponse.TYPE,MapResponse.CODEC);
-        PayloadTypeRegistry.clientboundPlay().register(Overlay.TYPE,Overlay.CODEC);
         registered=true;
     }
     private static void ratio(double n){if(!Double.isFinite(n)||n<0||n>1)throw new IllegalArgumentException("Invalid occupation ratio");}

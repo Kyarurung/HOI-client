@@ -83,8 +83,8 @@ public final class CommanderOrders {
     static boolean attaches(){return pending().matches("LAND/(OFFENSIVE|SPEARHEAD)/OBJECTIVE");}
     public static boolean clicksBorder(){return pending().equals("LAND/FRONT");}
     public static boolean editsPoint(){return pending().startsWith("LAND/EDIT_PLAN/");}
-    public static boolean confirmDraft(){return CommanderPanels.armyCommandVisible()&&pending().equals("LAND/INVASION/MORE")&&send("CONFIRM",List.of(),List.of());}
-    public static boolean escape(){return NavalInvasionOrders.cancel()||(pending().equals("LAND/INVASION/MORE")&&ready()?send("DISCARD",List.of(),List.of()):cancelTarget());}
+    public static boolean confirmDraft(){return CommanderPanels.armyCommandVisible()&&pending().endsWith("/MORE")&&send("CONFIRM",List.of(),List.of());}
+    public static boolean escape(){return NavalInvasionOrders.cancel()||(pending().endsWith("/MORE")&&ready()?send("DISCARD",List.of(),List.of()):cancelTarget());}
     public static boolean drawsPlanLine(){return pending().startsWith("LAND/")&&!pointMode();}
     public static boolean targetTool(){return pending().startsWith("LAND/")||pending().startsWith("NAVAL_AREAS/");}
     public static String gestureContext(){return valid()?context.token()+"/"+(targetTool()?context.revision():"")+"/"+generation+"/"+context.pending():"";}

@@ -9,12 +9,15 @@ import net.minecraft.world.phys.Vec3;
 import java.util.*;
 
 public record SceneMesh(String dimension, List<SceneMesh.SceneTile> tiles, Map<Long,List<Integer>> cells, List<Integer> large) {
-    public record SceneTile(Material material, AABB bounds, float[] vertices, List<Box> cities,boolean movement,dev.hoi.protocol.commander.CommanderHudPayloads.Arrow arrow) {public SceneTile(Material material,AABB bounds,float[] vertices,List<Box> cities){this(material,bounds,vertices,cities,false,dev.hoi.protocol.commander.CommanderHudPayloads.Arrow.MOVE);}}
+    public record SceneTile(Material material, AABB bounds, float[] vertices, List<Box> cities,boolean movement,dev.hoi.protocol.commander.CommanderHudPayloads.Arrow arrow,int color) {
+        public SceneTile(Material material,AABB bounds,float[] vertices,List<Box> cities){this(material,bounds,vertices,cities,false,dev.hoi.protocol.commander.CommanderHudPayloads.Arrow.MOVE,0);}
+        SceneTile colored(int color) {return new SceneTile(material,bounds,vertices,cities,movement,arrow,color);}
+    }
     private record MovementCellKey(long cell,dev.hoi.protocol.commander.CommanderHudPayloads.Arrow arrow) {}
-    private record SceneCellKey(int x, int z, Material material) {}
+    private record SceneCellKey(int x, int z, Material material,int color) {}
     public static SceneMesh build(String dimension, List<Box> boxes) {
         var groups = new LinkedHashMap<SceneCellKey, List<Box>>();
-        for (var box : boxes) groups.computeIfAbsent(new SceneCellKey((int)Math.floor(box.x()/16), (int)Math.floor(box.z()/16), box.material()), unused -> new ArrayList<>()).add(box);
+        for (var box : boxes) groups.computeIfAbsent(new SceneCellKey((int)Math.floor(box.x()/16), (int)Math.floor(box.z()/16), box.material(),box.color()), unused -> new ArrayList<>()).add(box);
         var tiles = new ArrayList<SceneTile>();
         groups.forEach((key, group) -> {
             var vertices = new FloatArrayList();
@@ -25,7 +28,7 @@ public record SceneMesh(String dimension, List<SceneMesh.SceneTile> tiles, Map<L
                 bounds = bounds == null ? extent : bounds.minmax(extent);
                 if (box.material() != Material.CITY) append(vertices, box);
             }
-            tiles.add(new SceneTile(key.material(), bounds, vertices.toFloatArray(), key.material() == Material.CITY ? List.copyOf(group) : List.of()));
+            tiles.add(new SceneTile(key.material(), bounds, vertices.toFloatArray(), key.material() == Material.CITY ? List.copyOf(group) : List.of()).colored(key.color()));
         });
         return assemble(dimension,tiles);
     }
@@ -34,7 +37,7 @@ public record SceneMesh(String dimension, List<SceneMesh.SceneTile> tiles, Map<L
         for(var group:groups.values()){
             var vertices=new FloatArrayList();AABB bounds=null;
             for(var q:group){float sin=(float)Math.sin(q.yaw()),cos=(float)Math.cos(q.yaw());double radius=Math.hypot(q.width(),q.length());var extent=new AABB(q.x()-radius,q.y(),q.z()-radius,q.x()+radius,q.y()+.01,q.z()+radius);bounds=bounds==null?extent:bounds.minmax(extent);float[][] points={{0,0},{0,1},{1,1},{1,0}};for(var point:points){float x=point[0]*q.width(),z=point[1]*q.length();vertices.add(q.x()+x*cos+z*sin);vertices.add(q.y());vertices.add(q.z()-x*sin+z*cos);vertices.add(q.u0()+point[1]*(q.u1()-q.u0()));vertices.add(q.v0()+point[0]*(q.v1()-q.v0()));vertices.add(0);vertices.add(1);vertices.add(0);}}
-            tiles.add(new SceneTile(Material.DEPLOYMENT,bounds,vertices.toFloatArray(),List.of(),true,group.getFirst().arrow()));
+            tiles.add(new SceneTile(Material.GRAY,bounds,vertices.toFloatArray(),List.of(),true,group.getFirst().arrow(),0xbfffffff));
         }
         return assemble(dimension,tiles);
     }
@@ -77,7 +80,6 @@ public record SceneMesh(String dimension, List<SceneMesh.SceneTile> tiles, Map<L
             {{1,1,1},{1,0,1},{1,0,0},{1,1,0}}
     };
     static final int STRIPE_TILE = 24, STRIPE_TEXELS = 768;
-    static boolean striped(Material material) {return switch(material) {case PLAN_AREA, DEFENSE_AREA, DEFENSE_EDITED, DEFENSE_USED -> true;default -> false;};}
     static int stripeAlpha(int column,int row) {
         double mask=Math.clamp(1.7*Math.cos(2*Math.PI*(15*(column+.5)+17*(row+.5))/STRIPE_TEXELS),0,1);
         return (int)Math.round(255*mask*mask*(3-2*mask));
@@ -95,7 +97,7 @@ public record SceneMesh(String dimension, List<SceneMesh.SceneTile> tiles, Map<L
         }
     }
     private static void append(FloatArrayList output, Box box) {
-        if (striped(box.material())) {area(output, box);return;}
+        if (box.material() == Material.STRIPES) {area(output, box);return;}
         float sin = (float)Math.sin(box.yaw()), cos = (float)Math.cos(box.yaw());
         if (box.material() == Material.FOREST || box.material() == Material.JUNGLE) {
             face(output, box, FACES[0], 0,0,1, sin, cos);

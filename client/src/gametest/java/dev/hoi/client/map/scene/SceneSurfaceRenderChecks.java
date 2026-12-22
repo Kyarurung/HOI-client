@@ -135,20 +135,15 @@ public final class SceneSurfaceRenderChecks {
             });
             command.accept("time set midnight"); context.waitTicks(5); context.takeScreenshot("hoi-dmz-emissive-night");
             context.runOnClient(client -> SceneRenderer.clear()); command.accept("time set noon");
-            for(var material:java.util.List.of(dev.hoi.protocol.map.MapAtlasScene.Material.RESISTANCE,dev.hoi.protocol.map.MapAtlasScene.Material.COMPLIANCE)) {
-                context.runOnClient(client->{
-                    var stripes=new java.util.ArrayList<dev.hoi.protocol.map.MapAtlasScene.Box>();
-                    for(int z=0;z<16;z++)for(int x=0;x<16;x++)if((x+z)%8<3)
-                        stripes.add(new dev.hoi.protocol.map.MapAtlasScene.Box(x,70.03f,z,1,.015f,1,0,material));
-                    SceneRenderer.receiveOccupation(new dev.hoi.protocol.map.MapAtlasScene.Page(java.util.UUID.randomUUID(),"minecraft:overworld",0,1,stripes));
-                });
+            for(int color:new int[]{0x4cffffff,0x59ffff00,0x72ff0000,0xffffd800}) {
+                context.runOnClient(client->SceneRenderer.receiveStripes(new dev.hoi.protocol.map.MapAtlasScene.Page(java.util.UUID.randomUUID(),"minecraft:overworld",0,1,java.util.List.of(
+                        new dev.hoi.protocol.map.MapAtlasScene.Box(0,70.03f,0,16,.015f,16,0,dev.hoi.protocol.map.MapAtlasScene.Material.STRIPES,color)))));
                 command.accept("tp @a 8 90 8 0 90");
                 context.waitFor(client->SceneRenderer.visibleTileCount()>0);
-                context.takeScreenshot("hoi-occupation-stripes-"+material.name().toLowerCase(java.util.Locale.ROOT));
-                context.runOnClient(client->SceneRenderer.receiveOccupation(new dev.hoi.protocol.map.MapAtlasScene.Page(java.util.UUID.randomUUID(),"minecraft:overworld",0,1,java.util.List.of())));
+                context.takeScreenshot("hoi-map-stripes-"+Integer.toHexString(color));
+                context.runOnClient(client->SceneRenderer.receiveStripes(new dev.hoi.protocol.map.MapAtlasScene.Page(java.util.UUID.randomUUID(),"minecraft:overworld",0,1,java.util.List.of())));
                 context.waitFor(client->SceneRenderer.visibleTileCount()==0);
             }
-            context.runOnClient(client->SceneRenderer.clearOccupation());
             JsonObject scene;
             try(var input=SceneSurfaceRenderChecks.class.getResourceAsStream("/atlas-client-scene.json")) {
                 if(input==null)throw new AssertionError("Production atlas geometry fixture missing");
@@ -453,7 +448,7 @@ public final class SceneSurfaceRenderChecks {
             var boxes=new java.util.ArrayList<dev.hoi.protocol.map.MapAtlasScene.Box>();
             int index=0;
             for(var material:dev.hoi.protocol.map.MapAtlasScene.Material.values()) {
-                boxes.add(new dev.hoi.protocol.map.MapAtlasScene.Box(4+index++*2,70,8,1,1,1,0,material));
+                boxes.add(new dev.hoi.protocol.map.MapAtlasScene.Box(4+index++*2,70,8,1,1,1,0,material,material==dev.hoi.protocol.map.MapAtlasScene.Material.STRIPES?0xffffffff:0));
             }
             for(int i=0;i<256;i++)boxes.add(new dev.hoi.protocol.map.MapAtlasScene.Box(
                     512+(i%16)*32,70,512+(i/16)*32,1,1,1,0,dev.hoi.protocol.map.MapAtlasScene.Material.BLACK));

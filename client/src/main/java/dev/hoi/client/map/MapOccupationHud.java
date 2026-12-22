@@ -5,7 +5,6 @@ import dev.hoi.client.screen.occupation.OccupationScreen;
 import dev.hoi.client.ui.*;
 import dev.hoi.protocol.occupation.OccupationPayloads;
 import dev.hoi.protocol.occupation.OccupationPayloads.*;
-import dev.hoi.client.map.scene.SceneRenderer;
 import dev.hoi.client.ui.hud.*;
 import dev.hoi.client.ui.tooltip.*;
 import net.fabricmc.fabric.api.client.networking.v1.*;
@@ -28,7 +27,7 @@ public final class MapOccupationHud {
     static String percentage(double fraction) {
         return java.math.BigDecimal.valueOf(fraction).movePointRight(2).setScale(2,java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()+"%";
     }
-    static void accept(MapView next) {view=next;age=0;hits=List.of();labels=List.of();if(next.rows().isEmpty())SceneRenderer.clearOccupation();}
+    static void accept(MapView next) {view=next;age=0;hits=List.of();labels=List.of();}
     private static MapView view;
     private static List<Hit> hits=List.of();
     private static int age;
@@ -47,7 +46,7 @@ public final class MapOccupationHud {
     }
     public static void open(){var screen=new OccupationScreen();Minecraft.getInstance().gui.setScreen(screen);screen.open();}
     private static int left(){return Minecraft.getInstance().gui.screen() instanceof InputSidebarMovement.InputMovementScreen s?s.unitHudLeft():Integer.MAX_VALUE;}
-    static void reset(){SceneRenderer.clearOccupation();view=null;hits=List.of();labels=List.of();age=0;}
+    static void reset(){view=null;hits=List.of();labels=List.of();age=0;}
     private static void draw(GuiGraphicsExtractor g,int left){
         hits=List.of();labels=List.of();var c=Minecraft.getInstance();
         if(view==null||c.level==null||c.gui.hud.isHidden()||!view.dimension().equals(c.level.dimension().identifier().toString()))return;

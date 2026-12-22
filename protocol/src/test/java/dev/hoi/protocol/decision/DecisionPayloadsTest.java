@@ -73,7 +73,7 @@ class DecisionPayloadsTest {
         assertThrows(IllegalArgumentException.class,() -> new DecisionPayloads.Request(DecisionPayloads.Action.GOTO,TOKEN,"",0,"x",0));
         assertThrows(IllegalArgumentException.class,() -> new DecisionPayloads.Request(DecisionPayloads.Action.HIGHLIGHT,TOKEN,SESSION,0,"",0));
         assertThrows(IllegalArgumentException.class,() -> new DecisionPayloads.Request(DecisionPayloads.Action.HIGHLIGHT,TOKEN,SESSION,0,"x",1));
-        var page = new MapAtlasScene.Page(UUID.randomUUID(),"hoi:atlas_army",0,1,List.of(new MapAtlasScene.Box(1,2,3,1,.015f,1,0,MapAtlasScene.Material.DEPLOYMENT)));
+        var page = new MapAtlasScene.Page(UUID.randomUUID(),"hoi:atlas_army",0,1,List.of(new MapAtlasScene.Box(1,2,3,1,.015f,1,0,MapAtlasScene.Material.STRIPES,0xffffffff)));
         var highlight = new DecisionPayloads.Highlight(TOKEN,SESSION,1,"KOR_arms_factory_ulsan",page);
         assertEquals("KOR_arms_factory_ulsan",highlight.row());
         assertThrows(IllegalArgumentException.class,() -> new DecisionPayloads.Highlight(TOKEN,SESSION,1,"",page));
