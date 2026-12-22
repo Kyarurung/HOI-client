@@ -14,6 +14,8 @@ import java.util.*;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 public final class DecisionBalanceWindow {
@@ -25,29 +27,33 @@ public final class DecisionBalanceWindow {
     }
     private final DecisionText text = new DecisionText();
     private final List<DecisionBalanceHit> hits = new ArrayList<>();
+    private final DecisionPanel panels = new DecisionPanel();
+    private final DecisionPanelWindows windows = new DecisionPanelWindows(panels, text, target -> request(DecisionPayloads.Action.PANEL_CLICK, target, 0));
     private DecisionSnapshot snapshot = new DecisionSnapshot(null);
     private Map<String,String> assets = Map.of();
     private DecisionPreferences preferences;
     private String token = UUID.randomUUID().toString(), category = "";
     private long pendingRevision = -1, marqueeTicks;
     private int ticks, scroll;
+    private boolean live;
     public static UiMenuStyle.Frame frame(PoliticsLayout layout, int screenWidth) {
         float scale = (float)layout.scale();
         return new UiMenuStyle.Frame(Math.max(0, Math.min(layout.x(717), screenWidth - WIDTH * scale)), layout.y(2), scale);
     }
     public String category() { return category; }
+    public boolean active() { return live; }
     public List<DecisionPayloads.Row> rows() { return snapshot.rows(); }
     public void open(String nextCategory, net.minecraft.server.packs.resources.ResourceManager resources) {
-        category = nextCategory == null ? "" : nextCategory; token = UUID.randomUUID().toString(); snapshot = new DecisionSnapshot(null);
+        live = true; category = nextCategory == null ? "" : nextCategory; token = UUID.randomUUID().toString(); snapshot = new DecisionSnapshot(null);
         pendingRevision = -1; scroll = 0; ticks = 0; text.clear();
         var root = resources == null ? null : text.load(resources);
-        try { assets = root == null ? Map.of() : DecisionPanel.sprites(root); } catch (Exception invalid) { assets = Map.of(); }
+        try { if (root != null) panels.assets(root); assets = root == null ? Map.of() : DecisionPanel.sprites(root); } catch (Exception invalid) { assets = Map.of(); }
         preferences = DecisionPreferences.current();
-        if (!category.isEmpty()) request(DecisionPayloads.Action.OPEN, "category:" + category, 0);
+        request(DecisionPayloads.Action.OPEN, "politics:" + category, 0);
     }
-    public void close() { category = ""; snapshot = new DecisionSnapshot(null); hits.clear(); }
+    public void close() { live = false; category = ""; snapshot = new DecisionSnapshot(null); hits.clear(); panels.close(); }
     public boolean update(DecisionPayloads.Response packet) {
-        if (category.isEmpty() || !packet.token().equals(token)) return false;
+        if (!live || !packet.token().equals(token)) return false;
         if (packet.json().isEmpty()) { snapshot = new DecisionSnapshot(null); return true; }
         DecisionPayloads.View next;
         try { next = packet.view(); } catch (IllegalArgumentException invalid) { return true; }
@@ -59,7 +65,7 @@ public final class DecisionBalanceWindow {
     }
     private void request(DecisionPayloads.Action action, String id, int page) {
         var authority = snapshot.authority();
-        if (action == DecisionPayloads.Action.TAKE) {
+        if (action == DecisionPayloads.Action.TAKE || action == DecisionPayloads.Action.PANEL_CLICK) {
             if (pendingRevision >= 0 || snapshot.loading() || authority == null) return;
             pendingRevision = authority.revision();
         }
@@ -70,12 +76,23 @@ public final class DecisionBalanceWindow {
     }
     public void tick() {
         marqueeTicks++;
-        if (category.isEmpty()) return;
+        if (!live) return;
         if (++ticks >= (snapshot.loading() ? 20 : 80)) {
             boolean open = snapshot.authority() == null;
-            request(open ? DecisionPayloads.Action.OPEN : DecisionPayloads.Action.REFRESH, open ? "category:" + category : "", open ? 0 : snapshot.nextPage());
+            request(open ? DecisionPayloads.Action.OPEN : DecisionPayloads.Action.REFRESH, open ? "politics:" + category : "", open ? 0 : snapshot.nextPage());
         }
     }
+    private boolean shown() { return live && snapshot.view() != null; }
+    private boolean ready() { return pendingRevision < 0 && !snapshot.loading(); }
+    public void drawWindows(GuiGraphicsExtractor g, Font font, PoliticsLayout layout, int width, int height, int mx, int my) {
+        if (shown()) windows.draw(g, font, assets, snapshot.view().windows(), width, height, mx, my, layout.x(0), layout.y(0), layout.scale(), DecisionPanelWindows.POLITICS, PoliticsLayout.WIDTH);
+    }
+    public boolean covers(double x, double y) { return shown() && windows.covers(x, y); }
+    public boolean windowClicked(MouseButtonEvent event) { return shown() && windows.clicked(event, ready()); }
+    public boolean windowDragged(MouseButtonEvent event, double dx, double dy) { return windows.dragged(event, dx, dy); }
+    public boolean windowReleased() { return windows.released(); }
+    public boolean windowScrolled(double x, double y, double vertical) { return shown() && windows.scrolled(x, y, vertical); }
+    public boolean windowKey(KeyEvent event) { return shown() && windows.key(event, ready()); }
     private boolean tracking(DecisionPayloads.Row row) {
         var view = snapshot.view();
         return preferences != null && view != null && preferences.tracking(DecisionPreferences.server(), view.country(), row.id());

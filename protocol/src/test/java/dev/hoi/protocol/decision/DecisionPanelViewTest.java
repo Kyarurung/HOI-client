@@ -61,6 +61,33 @@ class DecisionPanelViewTest {
         assertFalse(actual.elements().getFirst().children().get(1).visible());
         assertNull(response(null).view().categories().getFirst().panel());
     }
+    @Test void windowControlsKeepTheirShortcutSoundScrollAndVerticalAlignment() {
+        var controls = new DecisionPanelView.Layout(1.0,2.0,null,null,null,null,null,null,null,null,null,null,null,null,true,"ESCAPE","click_close","center");
+        var button = new DecisionPanelView.Element("plp_focus_close","button",SOURCE,2,controls,"GFX_closebutton",null,null,null,null,true,null,List.of(),true,true);
+        var actual = response(panel(List.of(button))).view().categories().getFirst().panel().elements().getFirst();
+        assertEquals(button,actual); assertEquals(controls,actual.layout());
+        assertNull(sample().elements().getFirst().layout().shortcut()); assertNull(sample().elements().getFirst().layout().scroll());
+        rejects(json -> element(json).getAsJsonObject("layout").addProperty("verticalAlignment","middle"));
+        rejects(json -> element(json).getAsJsonObject("layout").addProperty("scroll","yes"));
+        rejects(json -> element(json).getAsJsonObject("layout").addProperty("shortcut","ESCAPE;RETURN"));
+        rejects(json -> element(json).getAsJsonObject("layout").addProperty("clickSound","../click"));
+    }
+    @Test void windowsKeepTheirMoveableFrontAndShowSoundSettings() {
+        var settings = new DecisionPanelView.Window(false,true,"menu_open_window","politics_tab");
+        var keypad = new DecisionPanelView("KOR_special_strategic_materials_keypad_gui","KOR_special_strategic_materials_keypad_window",
+                "korea/common/scripted_guis/TFR_scripted_guis_KOR.txt",2578,sample().elements(),List.of(),settings);
+        assertEquals(keypad,response(keypad).view().categories().getFirst().panel());
+        assertEquals(settings,response(keypad).view().categories().getFirst().panel().window());
+        var silent = new DecisionPanelView("gui","window","korea/common/scripted_guis/panel.txt",1,sample().elements(),List.of(),new DecisionPanelView.Window(true,false,null,null));
+        assertEquals(silent,response(silent).view().categories().getFirst().panel());
+        assertNull(response(sample()).view().categories().getFirst().panel().window());
+        for (var bad : Map.<String,Consumer<JsonObject>>of("moveable",window -> window.addProperty("moveable","yes"),"clickToFront",window -> window.remove("clickToFront"),
+                "showSound",window -> window.addProperty("showSound","../open"),"parent",window -> window.addProperty("parent","../header")).entrySet())
+            assertThrows(IllegalArgumentException.class,() -> {
+                var json = json(keypad); bad.getValue().accept(panel(json).getAsJsonObject("window"));
+                new DecisionPayloads.Response(TOKEN,json.toString()).view();
+            },bad.getKey());
+    }
     @Test void gridKeepsRelativeSlotsAndUnresolvedArrayWithoutInventingChildren() {
         var repeat = new DecisionPanelView.Repeat("KOR_NatAsm_factions","KOR_NatAsm_faction_idx","KOR_NatAsm_faction","NatAsm_member_entry");
         var grid = new DecisionPanelView.Grid(new DecisionPanelView.Measure(200.0,false),new DecisionPanelView.Measure(25.0,false),10,false,repeat);

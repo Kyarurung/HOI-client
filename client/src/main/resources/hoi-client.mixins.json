@@ -17,7 +17,7 @@
     "audio.AudioEngineAccess",
     "audio.AudioSoundResume",
     "audio.AudioLevelSounds",
-    "atlas.AtlasCountryNameWater",
+    "atlas.AtlasCountryNameGlyphs",
     "atlas.AtlasCountryNameDistance",
     "atlas.AtlasCountryNameChunk",
     "atlas.AtlasProjection",

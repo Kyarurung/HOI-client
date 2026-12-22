@@ -131,6 +131,10 @@ public final class UiAssets {
         g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,id,left,top,trimLeft,0,fitW,fitH,sourceW,size[1],size[0],size[1],tint);
         return true;
     }
+    public static Identifier grayscale(String path) {
+        var id = Identifier.tryParse("hoi:textures/gui/" + path + ".png");
+        return id == null ? null : shaded(id, UiDiplomacyAssets.Effect.BUTTON_STATE, UiDiplomacyAssets.State.DISABLED);
+    }
     private static Identifier shaded(Identifier source, UiDiplomacyAssets.Effect effect, UiDiplomacyAssets.State state) {
         var id = Identifier.fromNamespaceAndPath("hoi", (state == UiDiplomacyAssets.State.DISABLED ? "grayscale" : effect.name().toLowerCase(Locale.ROOT) + "_" + state.name().toLowerCase(Locale.ROOT)) + "/" + source.getPath());
         if (SHADED.contains(id)) return id;

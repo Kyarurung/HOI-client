@@ -21,6 +21,12 @@ ext.hoiRendererFixtureGroups = [
                    'intelligence-ready', 'intelligence-poor', 'defense-ready', 'defense-poor'],
         suites: ['all', 'politics-choice', 'politics-choice-missing']
     ],
+    politicsArt: [
+        environment: 'HOI_POLITICS_ART_PREVIEW', property: 'hoiPoliticsArtPreview',
+        producers: ['dev.hoi.fabric.diplomacy.DiplomacyCountryArtTest'],
+        fixtures: ['prk-menu', 'kor-cabinet-menu'],
+        suites: ['all', 'politics']
+    ],
     decisions: [
         environment: 'HOI_DECISION_PREVIEW', property: 'hoiDecisionPreview',
         producers: ['dev.hoi.fabric.decision.DecisionPresentationTest'],
@@ -29,11 +35,11 @@ ext.hoiRendererFixtureGroups = [
             'prc-pages', 'prc-metadata', 'prc-active-pages', 'prc-active-metadata',
             'prc-restored-pages', 'prc-restored-metadata', 'prc-completed-pages', 'prc-completed-metadata',
             'kor-kfxx-pages', 'kor-kfxx-metadata', 'prc-eadi-pages', 'prc-eadi-metadata',
-            'decision-panels', 'decision-economy-panel', 'decision-kor-panels', 'kor-scene-pages', 'kor-scene-metadata', 'kor-scene-details', 'kor-scene-active-pages', 'kor-scene-active-metadata',
+            'decision-panels', 'decision-windows', 'decision-economy-panel', 'decision-kor-panels', 'kor-scene-pages', 'kor-scene-metadata', 'kor-scene-details', 'kor-scene-active-pages', 'kor-scene-active-metadata',
             'kor-scene-ownership-lost-pages', 'kor-scene-ownership-lost-metadata', 'kor-scene-mission-timeout-pages',
             'kor-scene-mission-timeout-metadata', 'kor-scene-target-active-pages', 'kor-scene-target-active-metadata'
         ],
-        suites: ['all', 'decisions', 'trade']
+        suites: ['all', 'decisions', 'decision-windows', 'trade']
     ],
     diplomacyActions: [
         environment: 'HOI_DIPLOMACY_ACTION_PREVIEW', property: 'hoi.commandFixtureOutput',

@@ -13,7 +13,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
 public final class DecisionPayloads {
-    public static final int PAGE_SIZE = 48, MAX_JSON = 160_000, MAX_PAGES = 257, MAX_ROWS = 12_288;
+    public static final int PAGE_SIZE = 48, MAX_JSON = 160_000, MAX_PAGES = 257, MAX_ROWS = 12_288, MAX_WINDOWS = 32;
     public static final int MAX_DESCRIPTION = 16_000, MAX_TOOLTIP = 24_000, MAX_COST_TEXT = 4_000;
     private static final Gson JSON = new Gson();
     private static boolean registered;
@@ -35,7 +35,7 @@ public final class DecisionPayloads {
             if (revision < 0 || page < 0 || page > 256) throw new IllegalArgumentException("Invalid decision request");
             if ((action == Action.HIGHLIGHT || action == Action.GOTO) && (session.isEmpty() || id.isEmpty() || page != 0))
                 throw new IllegalArgumentException("Invalid decision map request");
-            if (action == Action.PANEL_CLICK && (session.isEmpty() || page != 0 || !id.matches("[A-Za-z0-9_][A-Za-z0-9_.:@-]{0,127}/[A-Za-z0-9_][A-Za-z0-9_.:@-]{0,127}")))
+            if (action == Action.PANEL_CLICK && (session.isEmpty() || page != 0 || !id.matches("[A-Za-z0-9_][A-Za-z0-9_.:@-]{0,127}/[A-Za-z0-9_][A-Za-z0-9_.:@-]{0,127}(?:/control)?")))
                 throw new IllegalArgumentException("Invalid decision panel click");
         }
         public static final Type<Request> TYPE = new Type<>(Identifier.parse("hoi:decision_request_v1"));
@@ -110,20 +110,27 @@ public final class DecisionPayloads {
         }
     }
     public record View(String country, String session, long revision, String message, int page, int total,
-            CountryHud hud, List<Row> rows, List<Category> categories, int pageCount) {
+            CountryHud hud, List<Row> rows, List<Category> categories, int pageCount, List<DecisionPanelView> windows) {
         public View(String country, String session, long revision, String message, int page, int total, CountryHud hud, List<Row> rows) {
             this(country,session,revision,message,page,total,hud,rows,List.of(),0);
+        }
+        public View(String country, String session, long revision, String message, int page, int total, CountryHud hud, List<Row> rows,
+                List<Category> categories, int pageCount) {
+            this(country,session,revision,message,page,total,hud,rows,categories,pageCount,List.of());
         }
         public View {
             CountryView.tag(country); UUID.fromString(session); CountryView.text(message,512); Objects.requireNonNull(hud);
             rows = List.copyOf(rows);
             categories = categories == null ? List.of() : List.copyOf(categories);
+            windows = windows == null ? List.of() : List.copyOf(windows);
             if (pageCount == 0) pageCount = Math.max(1,(total + PAGE_SIZE - 1) / PAGE_SIZE);
             if (revision < 0 || page < 0 || pageCount < 1 || pageCount > MAX_PAGES || page >= pageCount
                     || total < 0 || total > MAX_ROWS || rows.size() > PAGE_SIZE || rows.size() > total || categories.size() > PAGE_SIZE)
                 throw new IllegalArgumentException("Invalid decision view");
             if (rows.stream().map(Row::id).distinct().count() != rows.size()) throw new IllegalArgumentException("Duplicate decision row");
             if (categories.stream().map(Category::id).distinct().count() != categories.size()) throw new IllegalArgumentException("Duplicate decision category");
+            if (windows.size() > MAX_WINDOWS || page > 0 && !windows.isEmpty() || windows.stream().map(DecisionPanelView::scriptedGui).distinct().count() != windows.size())
+                throw new IllegalArgumentException("Invalid decision windows");
         }
     }
     public record Highlight(String token, String session, long revision, String row, MapAtlasScene.Page page) implements CustomPacketPayload {

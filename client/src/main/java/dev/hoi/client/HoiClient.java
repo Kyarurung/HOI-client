@@ -27,8 +27,9 @@ public final class HoiClient implements ClientModInitializer {
         dev.hoi.client.map.agency.AgencyRaidHud.register();
         dev.hoi.client.map.commander.CommanderUnitHud.register();
         dev.hoi.client.map.MapOccupationHud.register();
-        InputSidebarMovement.register();
         dev.hoi.client.map.MapModeHud.register();
+        InputSidebarMovement.register();
+        dev.hoi.client.map.MapCountryNameRender.register();
         DialogCoordinator.register();
         dev.hoi.protocol.audio.AudioPayloads.registerPayloadTypes();
         ClientPlayNetworking.registerGlobalReceiver(dev.hoi.protocol.audio.AudioPayloads.Signal.TYPE, (packet, context) -> AudioUiSounds.receive(packet.cue()));

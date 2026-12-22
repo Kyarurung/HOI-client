@@ -12,17 +12,20 @@ import java.util.*;
 
 @JsonAdapter(DecisionPanelView.AdapterFactory.class)
 public record DecisionPanelView(String scriptedGui, String windowName, String source, Integer line,
-        List<Element> elements, List<String> unresolved) {
+        List<Element> elements, List<String> unresolved, Window window) {
     public static final int MAX_ELEMENTS = 128, MAX_DEPTH = 8, MAX_TEXT = 4_096, MAX_PANEL_TEXT = 32_768;
     public static final double MAX_COORDINATE = 16_384, MAX_SCALE = 16, MAX_FRAME = 1_000_000;
     private static final Set<String> KINDS = Set.of("container","icon","background","text","grid","radial","button");
     private static final Set<String> ORIENTATIONS = Set.of("upper_left","upper_right","lower_left","lower_right",
             "center","center_up","center_down","center_left","center_right");
     private static final Set<String> STRING_FIELDS = Set.of("scriptedGui","windowName","source","name","kind","orientation","origo",
-            "alignment","font","sprite","frameVariable","array","index","entryContainer");
+            "alignment","verticalAlignment","shortcut","clickSound","font","sprite","frameVariable","array","index","entryContainer","showSound","parent");
     private static final Set<String> BOOLEAN_FIELDS = Set.of("relative","complete","visible","centerPosition","clipping",
-            "fixedSize","alwaysTransparent","addHorizontal","enabled","clickable");
+            "fixedSize","alwaysTransparent","addHorizontal","enabled","clickable","scroll","moveable","clickToFront");
     private static final Set<String> NUMBER_FIELDS = Set.of("line","x","y","scale","frame","maxSlotsVertical","top","bottom","left","right");
+    public DecisionPanelView(String scriptedGui, String windowName, String source, Integer line, List<Element> elements, List<String> unresolved) {
+        this(scriptedGui,windowName,source,line,elements,unresolved,null);
+    }
     public DecisionPanelView {
         identifier(scriptedGui); identifier(windowName); provenance(source,line);
         elements = copy(elements); unresolved = copy(unresolved);
@@ -37,6 +40,13 @@ public record DecisionPanelView(String scriptedGui, String windowName, String so
         }
         if (unresolvedSize > MAX_PANEL_TEXT) invalid();
     }
+    public record Window(Boolean moveable, Boolean clickToFront, String showSound, String parent) {
+        public Window {
+            if (moveable == null || clickToFront == null) invalid();
+            if (showSound != null) identifier(showSound);
+            if (parent != null) identifier(parent);
+        }
+    }
     public record Measure(Double value, Boolean relative) {
         public Measure {
             if (relative == null || value == null) invalid();
@@ -50,21 +60,29 @@ public record DecisionPanelView(String scriptedGui, String windowName, String so
         }
     }
     public record Layout(Double x, Double y, Measure width, Measure height, String orientation, Boolean centerPosition,
-            Double scale, String alignment, String font, Boolean clipping, Boolean fixedSize, Boolean alwaysTransparent, String origo, Margin margin) {
+            Double scale, String alignment, String font, Boolean clipping, Boolean fixedSize, Boolean alwaysTransparent, String origo, Margin margin, Boolean scroll,
+            String shortcut, String clickSound, String verticalAlignment) {
         public Layout(Double x, Double y, Measure width, Measure height, String orientation, Boolean centerPosition,
                 Double scale, String alignment, String font, Boolean clipping, Boolean fixedSize, Boolean alwaysTransparent) {
-            this(x,y,width,height,orientation,centerPosition,scale,alignment,font,clipping,fixedSize,alwaysTransparent,null,null);
+            this(x,y,width,height,orientation,centerPosition,scale,alignment,font,clipping,fixedSize,alwaysTransparent,null);
         }
         public Layout(Double x, Double y, Measure width, Measure height, String orientation, Boolean centerPosition,
                 Double scale, String alignment, String font, Boolean clipping, Boolean fixedSize, Boolean alwaysTransparent, String origo) {
             this(x,y,width,height,orientation,centerPosition,scale,alignment,font,clipping,fixedSize,alwaysTransparent,origo,null);
         }
+        public Layout(Double x, Double y, Measure width, Measure height, String orientation, Boolean centerPosition,
+                Double scale, String alignment, String font, Boolean clipping, Boolean fixedSize, Boolean alwaysTransparent, String origo, Margin margin) {
+            this(x,y,width,height,orientation,centerPosition,scale,alignment,font,clipping,fixedSize,alwaysTransparent,origo,margin,null,null,null,null);
+        }
         public Layout {
             number(x,-MAX_COORDINATE,MAX_COORDINATE); number(y,-MAX_COORDINATE,MAX_COORDINATE);
             number(scale,0,MAX_SCALE);
             if (scale != null && scale == 0 || orientation != null && !ORIENTATIONS.contains(orientation) || origo != null && !ORIENTATIONS.contains(origo)
-                    || alignment != null && !Set.of("left","center","right").contains(alignment)) invalid();
+                    || alignment != null && !Set.of("left","center","right").contains(alignment)
+                    || verticalAlignment != null && !Set.of("top","center","bottom").contains(verticalAlignment)) invalid();
             if (font != null) identifier(font);
+            if (shortcut != null) identifier(shortcut);
+            if (clickSound != null) identifier(clickSound);
         }
     }
     public record Text(String value, Boolean complete) {

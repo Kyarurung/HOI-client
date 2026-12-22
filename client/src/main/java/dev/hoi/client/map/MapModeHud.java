@@ -94,8 +94,8 @@ public final class MapModeHud {
         ScreenEvents.AFTER_INIT.register((client,screen,width,height)->{
             if(!(screen instanceof InputSidebarMovement.InputMovementScreen sidebar))return;
             var buttons=buttons(width,height);
-            ScreenEvents.afterExtract(screen).register((current,g,mx,my,delta)->{if(sidebar.allowsMovement()){draw(g,mx,my);extract(buttons,g,mx,my,delta);}});
-            ScreenMouseEvents.allowMouseClick(screen).register((current,event)->!sidebar.allowsMovement()||!click(buttons,event,current.width,current.height));
+            ScreenEvents.afterExtract(screen).register((current,g,mx,my,delta)->{if(sidebar.allowsMovement()){boolean covered=sidebar.covers(mx,my);int x=covered?-1:mx,y=covered?-1:my;draw(g,x,y);extract(buttons,g,x,y,delta);}});
+            ScreenMouseEvents.allowMouseClick(screen).register((current,event)->!sidebar.allowsMovement()||sidebar.covers(event.x(),event.y())||!click(buttons,event,current.width,current.height));
         });
     }
     public static boolean request(String mode,String sound,BooleanSupplier after){
