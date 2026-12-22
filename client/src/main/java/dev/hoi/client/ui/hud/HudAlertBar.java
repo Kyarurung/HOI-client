@@ -249,7 +249,7 @@ public final class HudAlertBar {
     static Button button(int screenWidth, String country) {
         float k = HudMenuBar.scale(screenWidth) / 2;
         int left = (int)Math.floor((TOPBAR_LEFT + START_X) * k), top = (int)Math.floor((TOPBAR_TOP + START_Y) * k);
-        return new Button(left, top, Math.max(1, screenWidth - left), Math.max(1, (int)Math.ceil(ICON_HEIGHT * k)), Component.literal("알림"), button -> {}, message -> message.get()) {
+        return new Button(left, top, Math.min((int)Math.ceil(perRow(screenWidth) * STEP_X * k), HudMusicButton.x(screenWidth) - left), Math.max(1, (int)Math.ceil(ICON_HEIGHT * k)), Component.literal("알림"), button -> {}, message -> message.get()) {
             @Override public boolean isMouseOver(double mx, double my) { return active && visible && slotAt(screenWidth, shown.size(), mx, my) >= 0; }
             @Override public void playDownSound(net.minecraft.client.sounds.SoundManager manager) {}
             @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
