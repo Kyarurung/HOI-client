@@ -36,6 +36,23 @@ class SceneMeshTest {
                 assertArrayEquals(normal, Arrays.copyOfRange(vertices, (face * 4 + vertex) * 8 + 5, (face * 4 + vertex) * 8 + 8));
         }
     }
+    @Test void planAreaDrawsOnlyUpwardQuadsSplitAtStripeTilesWithTileUvs() {
+        var vertices=SceneMesh.build("hoi:army",List.of(new Box(-3,64.03f,5,12,.015f,1,0,Material.PLAN_AREA))).tiles().getFirst().vertices();
+        float y=64.03f+.015f;
+        assertArrayEquals(new float[]{-3,y,5,.875f,5/24f,0,1,0,-3,y,6,.875f,.25f,0,1,0,0,y,6,1,.25f,0,1,0,0,y,5,1,5/24f,0,1,0,
+                0,y,5,0,5/24f,0,1,0,0,y,6,0,.25f,0,1,0,9,y,6,.375f,.25f,0,1,0,9,y,5,.375f,5/24f,0,1,0},vertices,1e-5f);
+    }
+    @Test void planAreaStripesFollowTheOriginalOccupationMaskAtFourMapPixelsPerBlock() {
+        double cyclesX=4*Math.cos(Math.PI/8)*6000/5632/(2*Math.PI),cyclesZ=4*Math.sin(Math.PI/8)*6000/2048/(2*Math.PI);
+        int size=SceneMesh.STRIPE_TEXELS,alongX=0,alongZ=0,lit=0,max=0,min=255;
+        for(int i=0;i<size;i++){
+            if(SceneMesh.stripeAlpha(i,0)>0&&SceneMesh.stripeAlpha(Math.floorMod(i-1,size),0)==0)alongX++;
+            if(SceneMesh.stripeAlpha(0,i)>0&&SceneMesh.stripeAlpha(0,Math.floorMod(i-1,size))==0)alongZ++;
+            for(int j=0;j<size;j++){int alpha=SceneMesh.stripeAlpha(i,j);if(alpha>0)lit++;max=Math.max(max,alpha);min=Math.min(min,alpha);if(i+17<size&&j>=15)assertEquals(alpha,SceneMesh.stripeAlpha(i+17,j-15));}
+        }
+        assertEquals(Math.round(cyclesX*SceneMesh.STRIPE_TILE),alongX);assertEquals(Math.round(cyclesZ*SceneMesh.STRIPE_TILE),alongZ);
+        assertEquals(.5,lit/(double)(size*size),.02);assertEquals(255,max);assertEquals(0,min);
+    }
     @Test void indexedSelectionMatchesFullScanIncludingLargeRotatedAndNegativeTiles() {
         var boxes=new ArrayList<Box>();
         for(int i=-100;i<=100;i++)boxes.add(new Box(i*32,70,i%3*32,2,3,4,i*.1f,Material.BLACK));

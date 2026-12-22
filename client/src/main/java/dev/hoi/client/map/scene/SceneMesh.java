@@ -76,7 +76,25 @@ public record SceneMesh(String dimension, List<SceneMesh.SceneTile> tiles, Map<L
             {{0,1,0},{0,0,0},{0,0,1},{0,1,1}},
             {{1,1,1},{1,0,1},{1,0,0},{1,1,0}}
     };
+    static final int STRIPE_TILE = 24, STRIPE_TEXELS = 768;
+    static int stripeAlpha(int column,int row) {
+        double mask=Math.clamp(1.7*Math.cos(2*Math.PI*(15*(column+.5)+17*(row+.5))/STRIPE_TEXELS),0,1);
+        return (int)Math.round(255*mask*mask*(3-2*mask));
+    }
+    private static void area(FloatArrayList output,Box box) {
+        float y=box.y()+box.sy(),endX=box.x()+box.sx(),endZ=box.z()+box.sz();
+        for(float x0=box.x();x0<endX;) {
+            float tileX=(float)Math.floor(x0/STRIPE_TILE)*STRIPE_TILE,x1=Math.min(endX,tileX+STRIPE_TILE);
+            for(float z0=box.z();z0<endZ;) {
+                float tileZ=(float)Math.floor(z0/STRIPE_TILE)*STRIPE_TILE,z1=Math.min(endZ,tileZ+STRIPE_TILE);
+                for(var corner:new float[][]{{x0,z0},{x0,z1},{x1,z1},{x1,z0}}){output.add(corner[0]);output.add(y);output.add(corner[1]);output.add((corner[0]-tileX)/STRIPE_TILE);output.add((corner[1]-tileZ)/STRIPE_TILE);output.add(0);output.add(1);output.add(0);}
+                z0=z1;
+            }
+            x0=x1;
+        }
+    }
     private static void append(FloatArrayList output, Box box) {
+        if (box.material() == Material.PLAN_AREA) {area(output, box);return;}
         float sin = (float)Math.sin(box.yaw()), cos = (float)Math.cos(box.yaw());
         if (box.material() == Material.FOREST || box.material() == Material.JUNGLE) {
             face(output, box, FACES[0], 0,0,1, sin, cos);
