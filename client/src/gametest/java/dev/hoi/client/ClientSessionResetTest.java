@@ -2,6 +2,8 @@ package dev.hoi.client;
 
 import dev.hoi.client.screen.map.MapCursor;
 import dev.hoi.client.ui.hud.HudAlertBarTest;
+import dev.hoi.client.ui.hud.HudFrameChecks;
+import dev.hoi.client.ui.hud.HudVisibility;
 import dev.hoi.protocol.audio.AudioPayloads;
 import dev.hoi.protocol.commander.CommanderBattlePayloads;
 import dev.hoi.protocol.commander.CommanderHudPayloads;
@@ -65,16 +67,18 @@ public final class ClientSessionResetTest {
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> { if (watched) joined = state(); });
         watched = true;
         game.runOnClient(c -> state());
+        HudFrameChecks.server(false);
         try (var server = game.worldBuilder().createServer(properties())) {
-            server.connect();
+            connect(game, server, "plain server", false);
             joining = joined;
             game.waitTicks(20);
             playing = game.computeOnClient(c -> view(c));
             photo(game, "plain-server");
             leave(game);
             for (int i = 0; i < 4; i++) {
-                server.connect();
+                connect(game, server, "HOI server " + i, true);
                 play(game, server, "KOR", alerts, false);
+                hotbar(game, "HOI server " + i, false);
                 if (i == 0) photo(game, "hoi-server");
                 leave(game);
                 other(game, server, "leave " + i);
@@ -82,7 +86,7 @@ public final class ClientSessionResetTest {
                 play(game, server, "PRK", hud, false);
                 leave(game);
             }
-            server.connect();
+            connect(game, server, "HOI server, kick", true);
             play(game, server, "KOR", alerts, true);
             game.setScreen(MapCursor::new);
             server.runOnServer(s -> player(s).connection.disconnect(Component.literal("kick")));
@@ -90,13 +94,14 @@ public final class ClientSessionResetTest {
             other(game, server, "kick");
             photo(game, "other-after-kick");
             leave(game);
-            server.connect();
+            connect(game, server, "HOI server, lost connection", true);
             play(game, server, "KOR", alerts, true);
             server.runOnServer(s -> s.getConnection().getConnections().getFirst().disconnect(Component.literal("lost")));
             game.waitFor(c -> c.level == null);
             other(game, server, "lost connection");
             play(game, server, "KOR", alerts, false);
             joined = null;
+            HudFrameChecks.server(false);
             server.runOnServer(s -> player(s).connection.switchToConfig());
             server.waitFor(s -> configuration(s) != null);
             server.runOnServer(s -> configuration(s).startConfiguration());
@@ -104,6 +109,7 @@ public final class ClientSessionResetTest {
             compare("server switch, joining", joining, joined);
             game.waitTicks(20);
             compare("server switch, playing", playing, game.computeOnClient(c -> view(c)));
+            hotbar(game, "server switch", true);
             photo(game, "switched-server");
             play(game, server, "PRK", hud, false);
             leave(game);
@@ -113,9 +119,11 @@ public final class ClientSessionResetTest {
             compare("singleplayer, joining", joining, joined);
             game.waitTicks(20);
             compare("singleplayer, playing", playing, game.computeOnClient(c -> view(c)));
+            hotbar(game, "singleplayer", true);
             photo(game, "singleplayer");
         }
         watched = false;
+        HudFrameChecks.server(true);
         game.getInput().resizeWindow(1600, 1000);
         if (!FAILURES.isEmpty()) throw new AssertionError("Left over from the previous server:\n" + String.join("\n", FAILURES));
     }
@@ -123,10 +131,27 @@ public final class ClientSessionResetTest {
         game.waitTicks(3);
         compare(name + ", left", joining, game.computeOnClient(c -> state()));
         joined = null;
-        server.connect();
+        connect(game, server, name, false);
         compare(name + ", joining", joining, joined);
         game.waitTicks(20);
         compare(name + ", playing", playing, game.computeOnClient(c -> view(c)));
+    }
+    private static void connect(ClientGameTestContext game, TestDedicatedServerContext server, String name, boolean hoi) {
+        HudFrameChecks.server(hoi);
+        game.runOnClient(c -> HudFrameChecks.start());
+        server.connect();
+        hud(name + ", first frames", game.computeOnClient(c -> HudFrameChecks.stop()), !hoi);
+        hotbar(game, name, !hoi);
+    }
+    private static void hotbar(ClientGameTestContext game, String name, boolean shown) {
+        game.runOnClient(c -> HudFrameChecks.start());
+        game.waitTicks(2);
+        var frames = game.computeOnClient(c -> HudFrameChecks.stop());
+        hud(name, frames, shown);
+        if (shown && !frames.getLast().art().contains(HudFrameChecks.HOTBAR)) FAILURES.add(name + ": the hotbar must be shown");
+    }
+    private static void hud(String name, List<HudFrameChecks.Frame> frames, boolean other) {
+        frames.stream().flatMap(frame -> frame.art().stream()).filter(art -> art.startsWith("vanilla:") != other).distinct().forEach(art -> FAILURES.add(name + ": " + art + " must not be shown"));
     }
     private static void photo(ClientGameTestContext game, String name) {
         game.runOnClient(c -> c.gui.toastManager().clear());
@@ -198,6 +223,7 @@ public final class ClientSessionResetTest {
     }
     private static Map<String, String> view(Minecraft client) {
         var values = state();
+        values.put("HOI server", String.valueOf(HudVisibility.connected()));
         values.put("screen", client.gui.screen() == null ? "none" : client.gui.screen().getClass().getSimpleName());
         values.put("mouse", client.mouseHandler.isMouseGrabbed() + " " + client.mouseHandler.isLeftPressed() + " " + client.mouseHandler.isRightPressed());
         values.put("camera", client.options.getCameraType().name());

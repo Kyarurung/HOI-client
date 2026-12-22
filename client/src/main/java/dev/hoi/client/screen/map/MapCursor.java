@@ -44,7 +44,7 @@ public final class MapCursor extends Screen implements InputSidebarMovement.Inpu
         HudMenuBar.draw(graphics, width, ClientCampaignHud.hud(), mouseX, mouseY, hudScroll);
         for (var child : children()) if (child instanceof Renderable renderable)
             renderable.extractRenderState(graphics, mouseX, mouseY, delta);
-        dev.hoi.client.map.supply.SupplyHubHover.update(minecraft, mouseX, mouseY, width, height, !selecting && mouseY >= HudMenuBar.height(width) && !covers(mouseX, mouseY));
+        dev.hoi.client.map.supply.SupplyHubHover.update(minecraft, mouseX, mouseY, width, height, !selecting && mouseY >= HudMenuBar.height(width) && !covers(mouseX, mouseY) && !dev.hoi.client.map.commander.CommanderHud.covers(mouseX, mouseY) && !dev.hoi.client.map.MapModeHud.covers(mouseX, mouseY));
         dev.hoi.client.map.supply.SupplyHubHover.draw(graphics, font, mouseX, mouseY, width, height);
     }
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean twice) {

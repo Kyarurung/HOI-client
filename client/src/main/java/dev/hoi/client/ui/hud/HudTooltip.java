@@ -108,7 +108,7 @@ public final class HudTooltip {
     }
     static boolean sourceTitled(String icon, String label, dev.hoi.protocol.hud.HudDetail detail) {
         if (detail == null || detail.sourceText() == null) return false;
-        if (List.of("gdp", "debt").contains(icon)) return true;
+        if (List.of("gdp", "debt", "world_tension").contains(icon)) return true;
         String first = detail.sourceText().split("\\R", 2)[0].replaceAll("§(?:#[0-9a-fA-F]{6}|.)", "").strip();
         return first.equals(label.strip());
     }

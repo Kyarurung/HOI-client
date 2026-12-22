@@ -4,12 +4,14 @@ import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.client.screen.map.MapCursor;
 import dev.hoi.client.ui.country.CountryDisplays;
 import dev.hoi.client.ui.tooltip.TooltipLayer;
+import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.ProtocolTooltip;
 import dev.hoi.protocol.country.CountryDisplay;
 import dev.hoi.protocol.country.CountryHud;
 import dev.hoi.protocol.hud.HudDetail;
 import dev.hoi.protocol.hud.HudPayloads;
 import dev.hoi.protocol.menu.MenuView;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -40,7 +42,12 @@ public final class HudMenuTooltipTest {
             new Hover("army", "사단의 개요를 확인합니다.", "육군", "사단의 개요를 확인합니다."),
             new Hover("navy", "함대의 개요를 확인합니다.", "해군", "함대의 개요를 확인합니다."),
             new Hover("air", "공군의 개요를 확인합니다.", "공군", "공군의 개요를 확인합니다."),
-            new Hover("world-tension", "데프콘", "세계 긴장도\n현재 값: 62.5%\n\n우리는 3.0%(을)를 유발함\n가장 많은 세계 긴장도를 유발한 국가: 북한 (59.5%)", "\n현재 긴장도 발생 원인 없음\n\n이력을 열려면 클릭하십시오"));
+            new Hover("world-tension", "데프콘", "우리는 2.5%(을)를 유발함\n가장 많은 세계 긴장도를 유발한 국가: 조선민주주의인민공화국 (7.5%)",
+                    "\n최근 변화:\n- 조선민주주의인민공화국\n7.5% - 선전포고 (2020-01-01)\n- 대한민국\n2.5% - 선전포고 (2020-01-01)\n\n이력을 열려면 클릭하십시오"));
+    private static final String TENSION = "우리는 2.5%(을)를 유발함\n가장 많은 세계 긴장도를 유발한 국가: §e조선민주주의인민공화국§f (7.5%)" + ProtocolTooltip.DELAYED
+            + "\n\n§e최근 변화:§f\n§e- §f§e조선민주주의인민공화국§f\n     7.5% - 선전포고 (2020-01-01)\n§e- §f§e대한민국§f\n     2.5% - 선전포고 (2020-01-01)\n\n이력을 열려면 §a클릭§f하십시오";
+    private static final String TENSION_WITHOUT_SOURCE = ProtocolTooltip.DELAYED + "\n\n§e현재 긴장도 발생 원인 없음§f\n\n이력을 열려면 §a클릭§f하십시오";
+    private record Shown(String text, String green) {}
     private HudMenuTooltipTest() {}
     public static void run(ClientGameTestContext game, MenuView menu) {
         var previous = game.computeOnClient(c -> ClientCampaignHud.visible() ? HudPayloads.State.of(ClientCampaignHud.country(), ClientCampaignHud.hud()) : HudPayloads.State.HIDDEN);
@@ -51,20 +58,23 @@ public final class HudMenuTooltipTest {
                 game.runOnClient(c -> {
                     c.options.guiScale().set(2); HudMenuBar.clear();
                     CountryDisplays.accept(new CountryDisplay.Table(List.of(new CountryDisplay.Entry(menu.country(), "대한민국", menu.country()))));
-                    ClientCampaignHud.accept(HudPayloads.State.of(menu.country(), tension(hud)));
+                    ClientCampaignHud.accept(HudPayloads.State.of(menu.country(), tension(hud, TENSION)));
                 });
                 game.setScreen(MapCursor::new);
                 game.getInput().setCursorPos(size[0] / 2.0, size[1] - 40); game.waitTicks(3);
                 for (var hover : HOVERS) hover(game, hover, size[0] + "x" + size[1] + "-gui2");
+                game.getInput().setCursorPos(size[0] / 2.0, size[1] - 40); game.waitTicks(8);
+                game.runOnClient(c -> ClientCampaignHud.accept(HudPayloads.State.of(menu.country(), tension(hud, TENSION_WITHOUT_SOURCE))));
+                hover(game, new Hover("world-tension-without-source", "데프콘", null, "현재 긴장도 발생 원인 없음\n\n이력을 열려면 클릭하십시오"), size[0] + "x" + size[1] + "-gui2");
             }
         } finally {
             game.setScreen(() -> null);
             game.runOnClient(c -> { HudMenuBar.clear(); CountryDisplays.clear(); ClientCampaignHud.accept(previous); });
         }
     }
-    private static CountryHud tension(CountryHud hud) {
+    private static CountryHud tension(CountryHud hud, String text) {
         var details = new HashMap<>(hud.details());
-        details.put("world_tension", new HudDetail(List.of(), "세계 긴장도\n 현재 값: §e62.5%§f\n\n우리는 §e3.0%§f(을)를 유발함\n가장 많은 세계 긴장도를 유발한 국가: 북한 (§e59.5%§f)" + ProtocolTooltip.DELAYED + "\n\n현재 긴장도 발생 원인 없음\n\n§a이력을 열려면 클릭하십시오§f"));
+        details.put("world_tension", new HudDetail(List.of(), text));
         return new CountryHud(hud.armyExperience(), hud.navyExperience(), hud.airExperience(), hud.gdpBillions(), hud.debtBillions(), .625,
                 hud.nuclearResearched(), hud.nuclearStockpile(), hud.national(), details, hud.availableDecisions(), hud.decisionAlerts(), hud.unlockedEquipment(), hud.alerts());
     }
@@ -76,29 +86,40 @@ public final class HudMenuTooltipTest {
         game.takeScreenshot("hoi-menu-tooltip-" + hover.photo() + "-first-" + size);
         check(game, hover.summary(), point, hover.photo() + " " + size + " keeps the summary before one second");
         game.waitTicks(25);
-        check(game, hover.summary() + "\n" + hover.detail(), point, hover.photo() + " " + size + " adds the description after one second");
+        check(game, hover.summary() == null ? hover.detail() : hover.summary() + "\n" + hover.detail(), point, hover.photo() + " " + size + " adds the description after one second");
+        if (hover.button().equals("데프콘")) {
+            var shown = game.computeOnClient(c -> shown(c, point[0], point[1]));
+            if (!shown.green().equals("클릭")) throw new AssertionError("Only the original word may be green: " + shown);
+            if (shown.text().startsWith("\n")) throw new AssertionError("The delayed part must not begin with a blank line: " + shown);
+        }
         game.takeScreenshot("hoi-menu-tooltip-" + hover.photo() + "-later-" + size);
     }
     private static void check(ClientGameTestContext game, String expected, int[] point, String message) {
-        String shown = game.computeOnClient(c -> shown(c, point[0], point[1]));
-        if (!paragraphs(shown).equals(paragraphs(expected))) throw new AssertionError("The menu tooltip " + message + ": " + shown);
+        var shown = game.computeOnClient(c -> shown(c, point[0], point[1]));
+        if (expected == null ? shown != null : shown == null || !paragraphs(shown.text()).equals(paragraphs(expected))) throw new AssertionError("The menu tooltip " + message + ": " + shown);
     }
     private static List<String> paragraphs(String text) {
         return List.of(text.replaceAll("[ \\uE000-\\uF8FF]", "").replaceAll("(?<!\n)\n(?!\n)", "").split("\n+"));
     }
-    private static String shown(Minecraft client, int x, int y) {
-        var rows = new StringBuilder();
-        boolean[] tooltip = {false};
+    private static Shown shown(Minecraft client, int x, int y) {
+        var rows = new ArrayList<String>();
+        var green = new StringBuilder();
+        boolean[] tooltip = {false, false};
         var graphics = new GuiGraphicsExtractor(client, new GuiRenderState(), x, y) {
             @Override public void tooltip(Font font, List<ClientTooltipComponent> components, int x, int y, ClientTooltipPositioner positioner, Identifier style, boolean focused) {
-                tooltip[0] = true;
+                tooltip[0] = true; tooltip[1] = true;
                 super.tooltip(font, components, x, y, positioner, style, focused);
                 tooltip[0] = false;
             }
             @Override public void text(Font font, FormattedCharSequence line, int x, int y, int color, boolean shadow) {
                 if (tooltip[0]) {
-                    if (!rows.isEmpty()) rows.append('\n');
-                    line.accept((index, style, character) -> { rows.appendCodePoint(character); return true; });
+                    var row = new StringBuilder();
+                    line.accept((index, style, character) -> {
+                        row.appendCodePoint(character);
+                        if (style.getColor() != null && style.getColor().getValue() == Tooltips.GOOD) green.appendCodePoint(character);
+                        return true;
+                    });
+                    rows.add(row.toString());
                 }
                 super.text(font, line, x, y, color, shadow);
             }
@@ -106,6 +127,6 @@ public final class HudMenuTooltipTest {
         client.gui.screen().extractRenderState(graphics, x, y, 0);
         graphics.extractDeferredElements(x, y, 0);
         TooltipLayer.flush();
-        return rows.toString();
+        return tooltip[1] ? new Shown(String.join("\n", rows), green.toString()) : null;
     }
 }

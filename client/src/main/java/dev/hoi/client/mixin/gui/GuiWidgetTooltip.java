@@ -1,8 +1,7 @@
 package dev.hoi.client.mixin.gui;
 
-import dev.hoi.client.ClientCampaignHud;
+import dev.hoi.client.ui.hud.HudVisibility;
 import dev.hoi.client.ui.tooltip.TooltipDelay;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.WidgetTooltipHolder;
@@ -26,8 +25,6 @@ public abstract class GuiWidgetTooltip {
     }
     @ModifyVariable(method = "refreshTooltipForNextRenderPass", at = @At("HEAD"), argsOnly = true, ordinal = 1)
     private boolean hoiHoverOnly(boolean focused) {
-        var screen = Minecraft.getInstance().gui.screen();
-        boolean campaign = screen == null ? ClientCampaignHud.visible() : screen.getClass().getPackageName().startsWith("dev.hoi.client.");
-        return focused && !campaign;
+        return focused && !HudVisibility.text();
     }
 }

@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.hoi.client.gametest",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["GametestHudFrames"],
+  "injectors": { "defaultRequire": 1 }
+}

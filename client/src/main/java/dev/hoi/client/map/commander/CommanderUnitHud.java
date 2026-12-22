@@ -2,6 +2,7 @@ package dev.hoi.client.map.commander;
 
 import dev.hoi.client.input.InputSidebarMovement;
 import dev.hoi.client.ui.hud.HudMenuBar;
+import dev.hoi.client.ui.hud.HudVisibility;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.UiUnits;
@@ -9,7 +10,6 @@ import dev.hoi.protocol.unit.UnitHud;
 import dev.hoi.protocol.unit.UnitHud.*;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
@@ -36,11 +36,7 @@ public final class CommanderUnitHud {
     public static void register() {
         ClientPlayNetworking.registerGlobalReceiver(Snapshot.TYPE,(packet,context)->accept(packet));
         ClientTickEvents.END_CLIENT_TICK.register(client->tick());
-        HudElementRegistry.attachElementAfter(VanillaHudElements.BOSS_BAR,Identifier.parse("hoi:unit_hud"),(g,delta)-> {
-            if(Minecraft.getInstance().gui.screen()==null) {
-                draw(g,0);tooltip(g,g.guiWidth()/2,g.guiHeight()/2);
-            }
-        });
+        HudVisibility.register(VanillaHudElements.BOSS_BAR,"hoi:unit_hud",false,(g,mx,my)->{draw(g,0);tooltip(g,mx,my);});
         ScreenEvents.AFTER_INIT.register((client,screen,w,h)-> {
             if(!(screen instanceof InputSidebarMovement.InputMovementScreen sidebar))return;
             ScreenEvents.afterBackground(screen).register((s,g,mx,my,delta)->draw(g,worldLeft()));
@@ -110,7 +106,7 @@ public final class CommanderUnitHud {
     static void tick() {
         var client=Minecraft.getInstance();
         if(client.level==null||!dimension.equals(client.level.dimension().identifier().toString()))reset();
-        else if(age<40&&++age>=40){groups=List.of();boxes=List.of();}
+        else if(!dev.hoi.client.ClientCampaignHud.visible()&&age<40&&++age>=40){groups=List.of();boxes=List.of();}
     }
     private static void draw(GuiGraphicsExtractor g,int left) {
         boxes=List.of();

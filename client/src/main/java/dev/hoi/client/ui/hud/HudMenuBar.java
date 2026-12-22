@@ -138,7 +138,7 @@ public final class HudMenuBar {
     }
     public static void drawBackground(GuiGraphicsExtractor g, int width, CountryHud hud, int offset) {
         if (dev.hoi.client.screen.dialog.DialogCoordinator.renderingContent()) return;
-        if (Minecraft.getInstance().gui.screen() == null) { pressedControl = ""; hoveredControl = ""; }
+        if (!HudVisibility.own(Minecraft.getInstance().gui.screen())) { pressedControl = ""; hoveredControl = ""; }
         hud = snapshot(hud);
         topbar(g, width);
         var items = indicators(hud);

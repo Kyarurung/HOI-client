@@ -62,9 +62,11 @@ public final class DecisionMarqueeTest {
                 var aligned=ImageIO.read(game.takeScreenshot("hoi-decisions-popup-checkboxes-"+width+"-gui2").toFile());
                 for(var popup:popups){double box=middle(aligned,(popup[0]+2)*2,(popup[0]+15)*2,popup[1]*2,(popup[1]+13)*2,200),label=middle(aligned,(popup[0]+18)*2,(popup[0]+58)*2,popup[1]*2,(popup[1]+13)*2,150);if(Math.abs(box-label)>1.5)throw new AssertionError("Popup checkbox must be centred on its label: box "+box+" label "+label);}
                 int touching=0;
-                for(int y=popups[0][1]*2;y<(popups[0][1]+popups[0][2])*2;y++)for(int x=(popups[1][0]-2)*2;x<popups[1][0]*2;x++){int rgb=aligned.getRGB(x,y);if(((rgb>>16&255)+(rgb>>8&255)+(rgb&255))/3>=150)touching++;}
+                for(int y=popups[0][1]*2;y<(popups[0][1]+popups[0][2])*2;y++)for(int x=popups[1][0]*2;x<popups[1][0]*2+4;x++){int rgb=aligned.getRGB(x,y);if(((rgb>>16&255)+(rgb>>8&255)+(rgb&255))/3>=150)touching++;}
                 if(touching>0)throw new AssertionError("The minor popup label must end before the event popup checkbox: "+touching);
-                int[] ends=game.computeOnClient(c->java.util.stream.Stream.of("중요하지","않은 알림").mapToInt(line->c.font.prepareText(net.minecraft.network.chat.Component.literal(line).getVisualOrderText(),0,0,-1,false,false,0).bounds().right()).toArray());
+                boolean original=game.computeOnClient(c->popups[0][0]+18+c.font.width("중요하지 않은")<=popups[1][0]);
+                if(!original)throw new AssertionError("The minor popup label must break where the original does when it fits before the next checkbox: "+width);
+                int[] ends=game.computeOnClient(c->java.util.stream.Stream.of("중요하지 않은","알림").mapToInt(line->c.font.prepareText(net.minecraft.network.chat.Component.literal(line).getVisualOrderText(),0,0,-1,false,false,0).bounds().right()).toArray());
                 if(popups[0][2]!=25)throw new AssertionError("The minor popup label must be clickable on both lines: "+popups[0][2]);
                 for(int line=0;line<2;line++) {
                     int last=-1;

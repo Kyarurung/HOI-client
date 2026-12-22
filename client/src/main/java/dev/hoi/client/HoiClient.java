@@ -22,6 +22,7 @@ public final class HoiClient implements ClientModInitializer {
         ResearchPayloads.registerPayloadTypes();
         ClientCampaignHud.register();
         dev.hoi.client.input.InputMapInfo.register();
+        dev.hoi.client.ui.hud.HudVisibility.register();
         dev.hoi.client.map.commander.CommanderHud.register();
         dev.hoi.client.map.agency.AgencyHud.register();
         dev.hoi.client.map.agency.AgencyRaidHud.register();

@@ -14,7 +14,6 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.*;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 import java.util.*;
 
@@ -37,8 +36,8 @@ public final class MapOccupationHud {
         OccupationPayloads.registerPayloadTypes();
         ClientPlayNetworking.registerGlobalReceiver(Response.TYPE,(p,c)->{if(c.client().gui.screen() instanceof OccupationScreen screen)screen.update(p.view());});
         ClientPlayNetworking.registerGlobalReceiver(MapResponse.TYPE,(p,c)->{accept(p.view());});
-        ClientTickEvents.END_CLIENT_TICK.register(c->{if(++age>60&&view!=null)reset();});
-        HudElementRegistry.attachElementAfter(VanillaHudElements.BOSS_BAR,Identifier.parse("hoi:occupation_hud"),(g,d)->{if(Minecraft.getInstance().gui.screen()==null){draw(g,0);tooltip(g,g.guiWidth()/2,g.guiHeight()/2);}});
+        ClientTickEvents.END_CLIENT_TICK.register(c->{if(view!=null&&(c.level==null||!view.dimension().equals(c.level.dimension().identifier().toString())||!dev.hoi.client.ClientCampaignHud.visible()&&++age>60))reset();});
+        HudVisibility.register(VanillaHudElements.BOSS_BAR,"hoi:occupation_hud",false,(g,mx,my)->{draw(g,0);tooltip(g,mx,my);});
         ScreenEvents.AFTER_INIT.register((c,s,w,h)->{if(s instanceof InputSidebarMovement.InputMovementScreen sidebar){
             ScreenEvents.afterBackground(s).register((a,g,mx,my,d)->draw(g,left()));
             ScreenEvents.afterExtract(s).register((a,g,mx,my,d)->{if(mx>=left()&&!sidebar.covers(mx,my))tooltip(g,mx,my);});

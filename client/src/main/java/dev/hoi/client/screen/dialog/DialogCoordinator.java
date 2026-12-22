@@ -10,6 +10,7 @@ import dev.hoi.client.screen.industry.IndustryOrganization;
 import dev.hoi.client.screen.map.MapAirDetail;
 import dev.hoi.client.screen.map.MapDetail;
 import dev.hoi.client.screen.politics.PoliticsChoice;
+import dev.hoi.client.ui.hud.HudVisibility;
 import dev.hoi.protocol.dialog.*;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.*;
@@ -104,7 +105,7 @@ public final class DialogCoordinator {
         pending.put(view.token(), view);
         if(view.kind()==DialogView.Kind.SUPER_EVENT)AudioSuperEvent.play(view.token(),view.sound());
         var client = Minecraft.getInstance();
-        if (canOverlay(client.gui.screen()) || !notification(view) || view.completion() && client.level != null) show(view);
+        if (canOverlay(client.gui.screen()) || !notification(view) || view.completion() && client.level != null && !HudVisibility.loading()) show(view);
     }
     static void details(DialogPayloads.Details packet) {
         var window = find(packet.token());
@@ -145,6 +146,11 @@ public final class DialogCoordinator {
                 notifications.backdrop(screen); screen.init(notifications.width, notifications.height);
             } else client.gui.setScreen(screen);
         }
+    }
+    public static Screen over(Screen window) {
+        if (notifications == null || !notifications.hasVisibleWindows()) return window;
+        notifications.backdrop(window);
+        return notifications;
     }
     private static void showNotifications() {
         var client = Minecraft.getInstance();

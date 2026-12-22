@@ -4,10 +4,12 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.hoi.client.audio.AudioUiSounds;
 import dev.hoi.client.input.InputSidebarMovement;
 import dev.hoi.client.map.agency.AgencyRaidHud;
+import dev.hoi.client.screen.dialog.DialogStack;
 import dev.hoi.client.screen.raid.RaidScreen;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.hud.HudMenuBar;
+import dev.hoi.client.ui.hud.HudVisibility;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.ProtocolTooltip;
 import dev.hoi.protocol.map.MapModePayloads;
@@ -17,7 +19,6 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
@@ -29,7 +30,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
 
 public final class MapModeHud {
@@ -90,7 +90,7 @@ public final class MapModeHud {
         MapModePayloads.registerPayloadTypes();
         ClientPlayNetworking.registerGlobalReceiver(MapModePayloads.State.TYPE,(packet,context)->accept(packet));
         ClientTickEvents.END_CLIENT_TICK.register(MapModeHud::tick);
-        HudElementRegistry.attachElementAfter(VanillaHudElements.BOSS_BAR,Identifier.parse("hoi:map_mode_bar"),(g,delta)->{if(Minecraft.getInstance().gui.screen()==null)draw(g,-1,-1);});
+        HudVisibility.register(VanillaHudElements.BOSS_BAR,"hoi:map_mode_bar",true,(g,mx,my)->draw(g,-1,-1));
         ScreenEvents.AFTER_INIT.register((client,screen,width,height)->{
             if(!(screen instanceof InputSidebarMovement.InputMovementScreen sidebar))return;
             var buttons=buttons(width,height);
@@ -100,7 +100,7 @@ public final class MapModeHud {
     }
     public static boolean request(String mode,String sound,BooleanSupplier after){
         if(!available()||pendingMode.isEmpty()&&mode.equals(mode()))return false;
-        if(pendingMode.isEmpty()){var screen=Minecraft.getInstance().gui.screen();pendingScreen=screen instanceof InputSidebarMovement.InputMovementScreen?screen:null;}
+        if(pendingMode.isEmpty()){var screen=Minecraft.getInstance().gui.screen();if(screen instanceof DialogStack stack)screen=stack.backdrop();pendingScreen=screen instanceof InputSidebarMovement.InputMovementScreen?screen:null;}
         String previous=pendingMode;
         pendingMode=mode;pendingSound=sound;pendingFrom=dimension();pendingAfter=after;pendingTicks=200;
         if(!mode.equals(mode())&&!mode.equals(previous))transport.accept(mode);
@@ -108,6 +108,7 @@ public final class MapModeHud {
     }
     static void select(Mode mode,String sound){request(mode.id(),sound,null);}
     static String pending(){return pendingMode;}
+    public static Screen returning(){return pendingScreen;}
     private static void tick(Minecraft client){
         if(pendingMode.isEmpty())return;
         if(!available()){clearPending();return;}

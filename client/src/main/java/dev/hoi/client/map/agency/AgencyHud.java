@@ -6,6 +6,7 @@ import dev.hoi.client.screen.agency.AgencyScreen;
 import dev.hoi.client.screen.dialog.DialogCoordinator;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.hud.HudMenuBar;
+import dev.hoi.client.ui.hud.HudVisibility;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.client.ui.country.CountryFlags;
@@ -17,7 +18,6 @@ import dev.hoi.client.map.scene.SceneAssembler;
 import dev.hoi.client.map.scene.SceneMesh;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
@@ -61,9 +61,7 @@ public final class AgencyHud {
     }
     public static void register() {
         ClientTickEvents.END_CLIENT_TICK.register(client -> tick());
-        HudElementRegistry.attachElementAfter(VanillaHudElements.BOSS_BAR, Identifier.parse("hoi:agency_hud"), (g, delta) -> {
-            if (Minecraft.getInstance().gui.screen() == null) draw(g, 0, g.guiWidth() / 2, g.guiHeight() / 2);
-        });
+        HudVisibility.register(VanillaHudElements.BOSS_BAR, "hoi:agency_hud", true, (g, mx, my) -> draw(g, 0, mx, my));
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             if (screen instanceof InputSidebarMovement.InputMovementScreen sidebar) {
                 ScreenEvents.afterExtract(screen).register((s, g, mx, my, delta) -> {

@@ -12,6 +12,8 @@
     "gui.GuiWidgetTooltip",
     "gui.GuiFontBaseline",
     "gui.GuiMenuBackground",
+    "gui.GuiRenderStateAccess",
+    "gui.GuiLevelChange",
     "audio.AudioMenuSound",
     "audio.AudioManagerAccess",
     "audio.AudioEngineAccess",

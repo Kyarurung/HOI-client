@@ -47,6 +47,11 @@ public final class MapModeHudTest {
     private static ResourceKey<Level> key(String mode){return ResourceKey.create(Registries.DIMENSION,Identifier.parse("hoi:atlas_"+mode+"_test"));}
     private static final String EXPLANATION="§H습격§!으로 주요 목표에 정밀 타격을 가해 전략적 우위를 확보할 수 있습니다.",EXTRA="§H습격 목표§!는 지도에 표시됩니다. 아래의 필터 버튼을 사용하여 표시되는 목표를 설정할 수 있습니다.";
     public static float[] bounds(int width,int height){var area=MapModeHud.bar(width,height,557,7,74,191);return new float[]{area.x(),area.y(),area.width(),area.height()};}
+    public static void press(ClientGameTestContext game,String mode){
+        var slot=MapModeHud.SLOTS.stream().filter(entry->entry.mode().id().equals(mode)).findFirst().orElseThrow();
+        cursor(game,game.computeOnClient(client->MapModeHud.bar(client.getWindow().getGuiScaledWidth(),client.getWindow().getGuiScaledHeight(),slot.x(),slot.y(),slot.width(),slot.height())),2);
+        game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+    }
     private static RaidView raidView(String session,long revision,boolean creating){
         var categories=new ArrayList<RaidView.Category>();
         String[][] rows={{"air_raids","공습","§H공습 폭격§!\n특정 목표를 대상으로 비행단 하나가 공습을 수행합니다."},{"paratrooper_raids","공수부대 습격","§H공수부대 습격§!\n특수부대를 적군 후방에 강하시켜 위험도가 높은 사보타주 임무 등 소규모 습격을 수행합니다."},{"land_infiltration_raids","지상 습격","§H육지 습격§! \n적진 내에서 육상 부대가 수행하는 소규모 공격으로, 은밀 행동과 기만책을 이용해 빠르게 공격하고 도망치는 전술을 구사합니다."}};

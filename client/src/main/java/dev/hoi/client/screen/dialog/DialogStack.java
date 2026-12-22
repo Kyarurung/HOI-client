@@ -110,7 +110,7 @@ public final class DialogStack extends Screen {
         boolean contentOwnsHud = backdrop instanceof dev.hoi.client.screen.focus.FocusScreen
                 || backdrop instanceof dev.hoi.client.screen.doctrine.DoctrineScreen
                 || backdrop instanceof dev.hoi.client.screen.research.ResearchScreen research && !research.allowsMovement();
-        if (!contentOwnsHud) dev.hoi.client.ClientCampaignHud.draw(g);
+        if (!contentOwnsHud && (dev.hoi.client.ui.hud.HudVisibility.content() != null || minecraft.gui.hud.isHidden())) dev.hoi.client.ClientCampaignHud.draw(g);
         g.nextStratum();
         contentPass = dev.hoi.client.ClientCampaignHud.visible() && !contentOwnsHud;
         try {

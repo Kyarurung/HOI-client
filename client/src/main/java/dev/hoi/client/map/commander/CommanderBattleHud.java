@@ -2,13 +2,13 @@ package dev.hoi.client.map.commander;
 
 import dev.hoi.client.map.agency.AgencyHud;
 import dev.hoi.client.screen.map.MapCursor;
+import dev.hoi.client.ui.hud.HudVisibility;
 import dev.hoi.client.ui.tooltip.TooltipDelay;
 import dev.hoi.protocol.commander.CommanderBattlePayloads;
 import dev.hoi.protocol.commander.CommanderBattlePayloads.*;
 import java.util.*;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -21,9 +21,7 @@ public final class CommanderBattleHud {
     static void register() {
         CommanderBattlePayloads.registerPayloadTypes();
         ClientPlayNetworking.registerGlobalReceiver(Snapshot.TYPE, (packet, context) -> accept(packet));
-        HudElementRegistry.attachElementAfter(Identifier.parse("hoi:combat_log"), Identifier.parse("hoi:battle_windows"), (g, delta) -> {
-            if (Minecraft.getInstance().gui.screen() == null) draw(g, g.guiWidth() / 2, g.guiHeight() / 2);
-        });
+        HudVisibility.register(Identifier.parse("hoi:combat_log"), "hoi:battle_windows", false, CommanderBattleHud::draw);
     }
     public static void send(Request request) {
         if (requestObserver != null) requestObserver.accept(request);
@@ -67,7 +65,8 @@ public final class CommanderBattleHud {
     }
     private static boolean visible() {
         var client = Minecraft.getInstance();
-        return !windows.isEmpty() && client.level != null && !client.gui.hud.isHidden() && !AgencyHud.active() && (client.gui.screen() == null || client.gui.screen() instanceof MapCursor);
+        var content = HudVisibility.content();
+        return !windows.isEmpty() && client.level != null && !client.gui.hud.isHidden() && !AgencyHud.active() && (content == null || content instanceof MapCursor);
     }
     private static CommanderBattleWindow at(double x, double y) {
         for (int i = windows.size() - 1; i >= 0; i--) if (windows.get(i).contains(x, y)) return windows.get(i);

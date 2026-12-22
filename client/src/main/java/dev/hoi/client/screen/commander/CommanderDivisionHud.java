@@ -3,10 +3,10 @@ package dev.hoi.client.screen.commander;
 import dev.hoi.client.map.agency.AgencyHud;
 import dev.hoi.client.screen.map.MapCursor;
 import dev.hoi.client.ui.UiPanelLayout;
+import dev.hoi.client.ui.hud.HudVisibility;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.commander.CommanderDivisionPayloads.View;
 import dev.hoi.protocol.menu.MenuTab;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
@@ -19,9 +19,7 @@ public final class CommanderDivisionHud {
     private static int width, height;
     private CommanderDivisionHud() {}
     public static void register() {
-        HudElementRegistry.attachElementAfter(Identifier.parse("hoi:commander_hud"), Identifier.parse("hoi:division_window"), (g, delta) -> {
-            if (Minecraft.getInstance().gui.screen() == null) draw(g, g.guiWidth() / 2, g.guiHeight() / 2);
-        });
+        HudVisibility.register(Identifier.parse("hoi:commander_hud"), "hoi:division_window", false, CommanderDivisionHud::draw);
     }
     static CommanderDivisionWindow window() { return window; }
     public static void open(String division) {
@@ -51,7 +49,8 @@ public final class CommanderDivisionHud {
     }
     private static boolean visible() {
         var client = Minecraft.getInstance();
-        return window != null && client.level != null && !client.gui.hud.isHidden() && !AgencyHud.active() && (client.gui.screen() == null || client.gui.screen() instanceof MapCursor);
+        var content = HudVisibility.content();
+        return window != null && client.level != null && !client.gui.hud.isHidden() && !AgencyHud.active() && (content == null || content instanceof MapCursor);
     }
     public static boolean covers(double x, double y) { return visible() && window.contains(x, y); }
     public static void draw(GuiGraphicsExtractor g, int mx, int my) {
