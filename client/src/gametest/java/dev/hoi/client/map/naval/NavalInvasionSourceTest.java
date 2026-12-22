@@ -27,7 +27,7 @@ public final class NavalInvasionSourceTest {
     public static String colors(String text){return dev.hoi.client.ui.tooltip.Tooltips.nestedResets(text).replace("§Y","§e").replace("§G","§a").replace("§R","§c").replace("§!","§r");}
     public static void run(ClientGameTestContext game,MenuView menu,Consumer<String> serverCommand){
         CommanderHudPayloads.View source;
-        try{source=new CommanderHudPayloads.Snapshot(java.nio.file.Files.readString(java.nio.file.Path.of(System.getenv("HOI_COMMANDER_PREVIEW"),"kor-command-panel-army.json"))).view();}
+        try{source=new CommanderHudPayloads.Snapshot(java.nio.file.Files.readString(java.nio.file.Path.of(System.getenv("HOI_COMMANDER_PREVIEW"),"kor-command-panel-army-invasion.json"))).view();}
         catch(java.io.IOException failure){throw new java.io.UncheckedIOException(failure);}
         String army=source.cards().stream().filter(c->c.role()==CommanderHudPayloads.Mode.ASSIGN_ARMY&&c.panel()!=null).findFirst().orElseThrow().id();
         int scale=game.computeOnClient(client->client.options.guiScale().get());
