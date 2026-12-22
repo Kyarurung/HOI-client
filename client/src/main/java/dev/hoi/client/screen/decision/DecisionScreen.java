@@ -328,11 +328,13 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
     }
     private void popup(GuiGraphicsExtractor g,boolean widgets,String id,String label,int x,int y,int labelWidth) {
         int box=y+2;
+        var lines=text.lines(font,label,frame.len(labelWidth));
+        double pitch=(font.lineHeight+1)/frame.scale();
         if(g!=null) {
             frame.art(g,"decision/ui/checkbox/frame_"+(preferences.popup(id)?1:0),x,box);
-            line(g,text.component(label),x+36,box+14.5,labelWidth,UiMenuStyle.TEXT,false,false);
+            for(int i=0;i<lines.size();i++)text.line(g,font,frame,lines.get(i),frame.ix(x+36),box+14.5+i*pitch,UiMenuStyle.TEXT);
         }
-        int left=frame.ix(x),top=frame.iy(box),width=frame.ix(x+36+labelWidth)-left,height=frame.len(30);
+        int left=frame.ix(x),top=frame.iy(box),width=frame.ix(x+36+labelWidth)-left,height=frame.len(30+(lines.size()-1)*pitch);
         if(widgets && visible(top,height)) {
             control(label,left,top,width,height,true,"ui.decision.tab",()->{preferences.popup(id,!preferences.popup(id));rebuildWidgets();});
             String tooltip=switch(id) {
