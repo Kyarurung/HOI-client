@@ -194,7 +194,7 @@ public final class CommanderHud {
         tooltipBounds=null;renderedTooltip="";cardArea=null;int sidebar=left;left=0;
         boxes=List.of();bands=List.of();var client=Minecraft.getInstance();if(view==null||client.level==null||client.gui.hud.isHidden()||!view.country().equals(ClientCampaignHud.country())||!view.dimension().equals(client.level.dimension().identifier().toString())||left>=g.guiWidth()-65){updateHover("");return;}
         var units=CommanderLayout.units(g.guiWidth(),g.guiHeight());
-        if(!backdropPass){dev.hoi.client.map.naval.NavalInvasionOverlay.labels(g);dev.hoi.client.map.air.AirParadropOverlay.labels(g);}
+        if(!backdropPass){CommanderPlanOverlay.labels(g);dev.hoi.client.map.naval.NavalInvasionOverlay.labels(g);dev.hoi.client.map.air.AirParadropOverlay.labels(g);}
         boolean navalBranch=view.branch()==Mode.NAVY_HQ;
         int cardWidth=units.size(42),cardHeight=units.size(58.5),footHeight=units.size(14),pitch=units.size(45);
         int creationSlots=navalBranch?1:2;
@@ -303,7 +303,9 @@ public final class CommanderHud {
         CommanderPanels.draw(g,sidebar,mx,my,list.stream().mapToInt(Box::y).min().orElse(y));
         String tooltip=CommanderPanels.tooltipAt(mx,my);
         if(tooltip.isEmpty()){for(var box:boxes)if(box.contains(mx,my)){tooltip=box.tip();break;}}
-        NavalSeaHover.update(view,mx,my,g.guiWidth(),g.guiHeight(),mx>=sidebar&&my>=HudMenuBar.height(g.guiWidth())&&boxes.stream().noneMatch(b->b.contains(mx,my))&&CommanderPanels.hits().stream().noneMatch(h->h.contains(mx,my)));
+        var pointed=boxes.stream().filter(b->b.contains(mx,my)).toList();boolean open=mx>=sidebar&&my>=HudMenuBar.height(g.guiWidth())&&pointed.isEmpty()&&CommanderPanels.hits().stream().noneMatch(h->h.contains(mx,my));
+        CommanderPlanOverlay.pointer(mx,my,g.guiWidth(),g.guiHeight(),open,pointed.stream().filter(b->b.request()!=null).map(b->b.request().target()).filter(id->view.cards().stream().anyMatch(c->c.id().equals(id))).findFirst().orElse(""));
+        NavalSeaHover.update(view,mx,my,g.guiWidth(),g.guiHeight(),open&&!CommanderPlanDraft.active());
         if(tooltip.isEmpty())tooltip=NavalInvasionOverlay.tooltip(mx,my);
         if(tooltip.isEmpty())tooltip=dev.hoi.client.map.air.AirParadropOverlay.tooltip(mx,my);
         if(tooltip.isEmpty())tooltip=NavalSeaHover.text();

@@ -1,15 +1,14 @@
 package dev.hoi.client.map.naval;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import dev.hoi.protocol.map.MapAtlasScene.Material;
 import dev.hoi.protocol.commander.CommanderNavalInvasion;
 import dev.hoi.client.map.agency.AgencyHud;
 import dev.hoi.client.map.commander.CommanderPanels;
+import dev.hoi.client.map.scene.SceneArrowColor;
 import dev.hoi.client.map.scene.SceneArrowMesh;
 import dev.hoi.client.map.scene.SceneMesh;
 import dev.hoi.client.ui.UiCommandLabels;
 import dev.hoi.protocol.ProtocolTooltip;
-import java.io.IOException;
 import java.util.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -17,7 +16,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.AABB;
 
 public final class NavalInvasionOverlay {
-    public record Mesh(SceneMesh.SceneTile tile,CommanderNavalInvasion.Plan plan,SceneArrowMesh.Curve curve,boolean main) {}
+    public record Mesh(SceneMesh.SceneTile tile,CommanderNavalInvasion.Plan plan,SceneArrowMesh.Path path,boolean main) {}
     record Hit(String id,String detail,float[] corners) {
         boolean contains(double x,double y){
             boolean inside=false;int count=corners.length/2;
@@ -25,25 +24,17 @@ public final class NavalInvasionOverlay {
             return inside;
         }
     }
-    private static Identifier texture;
-    private static boolean missing;
+    static final SceneArrowMesh.Look LOOK=new SceneArrowMesh.Look(8.5,3.2,.41,9,0,.2,50);
     private static List<Hit> hits=List.of();
     private static List<SceneArrowMesh.Glyph> labels=List.of();
     private NavalInvasionOverlay() {}
-    public static Identifier texture(){
-        if(texture!=null||missing)return texture;
-        try{texture=SceneArrowMesh.masked(Identifier.parse("hoi:textures/gui/map/invasion_mask_0.png"),Identifier.parse("hoi:textures/gui/map/invasion_pattern_0.png"),Identifier.parse("hoi:map/invasion_masked"));}catch(IOException failure){missing=true;}
-        return texture;
-    }
-    public static void clear(){if(texture!=null)Minecraft.getInstance().getTextureManager().release(texture);texture=null;missing=false;clearHits();}
-    static void clearHits(){hits=List.of();labels=List.of();}
+    public static Identifier texture(){return SceneArrowMesh.texture("invasion",0,SceneArrowMesh.Part.WHOLE,true,-1);}
+    public static void clear(){hits=List.of();labels=List.of();}
     static List<Hit> hits(){return hits;}
     static List<SceneArrowMesh.Glyph> glyphs(){return labels;}
     public static int color(CommanderNavalInvasion.Plan plan){
         if(plan.editing())return 0x6633ff33;
-        var color=CommanderPanels.armyColor(plan.army());if(color==null)return 0xffffffff;
-        float[] hsv=java.awt.Color.RGBtoHSB(color>>16&255,color>>8&255,color&255,null);
-        return 0xff000000|java.awt.Color.HSBtoRGB(hsv[0],Math.min(1,hsv[1]*1.5f),hsv[2])&0xffffff;
+        return SceneArrowColor.arrow(CommanderPanels.planColor(plan.army()),1);
     }
     public static List<Mesh> extract(){
         var client=Minecraft.getInstance();var result=new ArrayList<Mesh>();
@@ -55,11 +46,10 @@ public final class NavalInvasionOverlay {
                 var to=targets.get(i);
                 var area=new AABB(Math.min(from.x(),to.x()),-64,Math.min(from.z(),to.z()),Math.max(from.x(),to.x()),512,Math.max(from.z(),to.z()));
                 if(area.distanceToSqr(client.gameRenderer.mainCamera().position())>dev.hoi.protocol.map.MapAtlasVisibility.BOUNDARY_RANGE*dev.hoi.protocol.map.MapAtlasVisibility.BOUNDARY_RANGE)continue;
-                var curve=new SceneArrowMesh.Curve(from.x(),from.z(),0,to.x(),to.z(),0,.22,0,true);
-                if(curve.length()<.0001)continue;
-                double scale=Math.clamp(curve.length()/25,.2,1),end=3.2/4*scale;
-                var tile=SceneArrowMesh.tile(SceneArrowMesh.vertices(curve,8.5/4*scale,end,end/.41,9./4*scale));
-                if(tile!=null)result.add(new Mesh(tile,plan,curve,i==0));
+                var path=SceneArrowMesh.Path.curve(from.x(),from.z(),0,to.x(),to.z(),0,.22,0,true);
+                double scale=LOOK.scale((int)Math.round(Math.hypot(to.x()-from.x(),to.z()-from.z())*2));
+                var tile=SceneArrowMesh.tile(SceneArrowMesh.vertices(path,LOOK,scale,0,path.length(),SceneArrowMesh::surface));
+                if(tile!=null)result.add(new Mesh(tile,plan,path,i==0));
             }
         }
         return List.copyOf(result);
@@ -78,7 +68,7 @@ public final class NavalInvasionOverlay {
                 }
                 if(visible)result.add(new Hit(mesh.plan().id(),mesh.plan().detail(),corners));
             }
-            if(mesh.main())glyphs.addAll(SceneArrowMesh.label(mesh.curve(),mesh.plan().label(),projection,camera.position(),forward,width,height));
+            if(mesh.main())glyphs.addAll(SceneArrowMesh.label(SceneArrowMesh.View.current(),SceneArrowMesh.text(mesh.path(),0,SceneArrowMesh::surface),true,5/4.,0,List.of(mesh.plan().label()),glyphs));
         }
         hits=List.copyOf(result);labels=List.copyOf(glyphs);
     }

@@ -117,9 +117,9 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             try(var world=context.worldBuilder().create()){dev.hoi.client.map.air.AirParadropOverlayTest.run(context,fixtureMenu(),world.getServer()::runCommand);dev.hoi.client.map.air.AirParadropSourceTest.run(context,fixtureMenu(),world.getServer()::runCommand);}
             if(System.getProperty("hoi.testSuite","all").equals("paradrop-map"))return;
         }
-        if(Set.of("all","fallback-map").contains(System.getProperty("hoi.testSuite","all"))){
-            try(var world=context.worldBuilder().create()){dev.hoi.client.map.commander.CommanderFallbackRenderTest.run(context,fixtureMenu(),world.getServer()::runCommand);}
-            if(System.getProperty("hoi.testSuite","all").equals("fallback-map"))return;
+        if(Set.of("all","plan-map").contains(System.getProperty("hoi.testSuite","all"))){
+            try(var world=context.worldBuilder().create()){dev.hoi.client.map.commander.CommanderPlanRenderTest.run(context,fixtureMenu(),world.getServer());}
+            if(System.getProperty("hoi.testSuite","all").equals("plan-map"))return;
         }
         if (Set.of("all", "campaign-source").contains(System.getProperty("hoi.testSuite", "all")) && System.getenv("HOI_CAMPAIGN_PREVIEW") != null) {
             try (var world = context.worldBuilder().create()) { dev.hoi.client.screen.ScreenCampaignSourceTest.run(context); }

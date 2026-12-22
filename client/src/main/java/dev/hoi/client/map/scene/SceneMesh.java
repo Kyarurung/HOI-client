@@ -77,6 +77,7 @@ public record SceneMesh(String dimension, List<SceneMesh.SceneTile> tiles, Map<L
             {{1,1,1},{1,0,1},{1,0,0},{1,1,0}}
     };
     static final int STRIPE_TILE = 24, STRIPE_TEXELS = 768;
+    static boolean striped(Material material) {return switch(material) {case PLAN_AREA, DEFENSE_AREA, DEFENSE_EDITED, DEFENSE_USED -> true;default -> false;};}
     static int stripeAlpha(int column,int row) {
         double mask=Math.clamp(1.7*Math.cos(2*Math.PI*(15*(column+.5)+17*(row+.5))/STRIPE_TEXELS),0,1);
         return (int)Math.round(255*mask*mask*(3-2*mask));
@@ -94,7 +95,7 @@ public record SceneMesh(String dimension, List<SceneMesh.SceneTile> tiles, Map<L
         }
     }
     private static void append(FloatArrayList output, Box box) {
-        if (box.material() == Material.PLAN_AREA) {area(output, box);return;}
+        if (striped(box.material())) {area(output, box);return;}
         float sin = (float)Math.sin(box.yaw()), cos = (float)Math.cos(box.yaw());
         if (box.material() == Material.FOREST || box.material() == Material.JUNGLE) {
             face(output, box, FACES[0], 0,0,1, sin, cos);

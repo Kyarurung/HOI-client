@@ -151,9 +151,9 @@ ext.hoiRendererFixtureGroups = [
     ],
     mapOrders: [
         environment: 'HOI_COMMANDER_PREVIEW', property: 'hoi.commandFixtureOutput',
-        producers: ['dev.hoi.fabric.commander.CommanderHudDetailsTest', 'dev.hoi.fabric.commander.CommanderOrderSessionsTest', 'dev.hoi.fabric.commander.CommanderDialogSessionsTest'],
-        fixtures: ['kor-command-panel-army', 'kor-command-panel-army-assigned', 'kor-command-panel-army-invasion', 'kor-command-panel-navy', 'kor-command-panel-air', 'kor-land-hover'],
-        suites: ['map-orders', 'air-range', 'naval-invasion-map', 'paradrop-map', 'fallback-map']
+        producers: ['dev.hoi.fabric.commander.CommanderHudDetailsTest', 'dev.hoi.fabric.commander.CommanderOrderSessionsTest', 'dev.hoi.fabric.commander.CommanderDialogSessionsTest', 'dev.hoi.fabric.commander.CommanderLandPlanScenesTest'],
+        fixtures: ['kor-command-panel-army', 'kor-command-panel-army-assigned', 'kor-command-panel-army-invasion', 'kor-command-panel-navy', 'kor-command-panel-air', 'kor-land-hover', 'land-plan-scenes'],
+        suites: ['map-orders', 'air-range', 'naval-invasion-map', 'paradrop-map', 'plan-map']
     ],
     missionOverlay: [
         environment: 'HOI_MISSION_OVERLAY_FIXTURES', property: 'hoi.missionOverlayFixtureOutput',

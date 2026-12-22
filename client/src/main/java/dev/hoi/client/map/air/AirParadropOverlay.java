@@ -4,6 +4,7 @@ import dev.hoi.protocol.commander.CommanderParadrop;
 import dev.hoi.client.map.agency.AgencyHud;
 import dev.hoi.client.map.commander.CommanderOrders;
 import dev.hoi.client.map.commander.CommanderPanels;
+import dev.hoi.client.map.scene.SceneArrowColor;
 import dev.hoi.client.map.scene.SceneArrowMesh;
 import dev.hoi.client.map.scene.SceneMesh;
 import java.util.*;
@@ -13,7 +14,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.phys.AABB;
 
 public final class AirParadropOverlay {
-    public record Mesh(SceneMesh.SceneTile tile,CommanderParadrop.Plan plan,SceneArrowMesh.Curve curve) {}
+    public record Mesh(SceneMesh.SceneTile tile,CommanderParadrop.Plan plan,SceneArrowMesh.Path path) {}
     record Hit(String tooltip,float[] corners) {
         boolean contains(double x,double y){
             boolean inside=false;int count=corners.length/2;
@@ -21,6 +22,7 @@ public final class AirParadropOverlay {
             return inside;
         }
     }
+    static final SceneArrowMesh.Look LOOK=new SceneArrowMesh.Look(8.5,3.2,.41,10,0,1,50);
     private static CommanderParadrop.View view;
     static List<Hit> hits=List.of();
     static List<SceneArrowMesh.Glyph> labels=List.of();
@@ -39,9 +41,7 @@ public final class AirParadropOverlay {
     public static void reset(){view=null;hits=List.of();labels=List.of();}
     public static int color(CommanderParadrop.Plan plan){
         if(plan.editing())return 0xff33ff33;
-        var color=CommanderPanels.armyColor(plan.army());if(color==null)return 0xffffffff;
-        float[] hsv=java.awt.Color.RGBtoHSB(color>>16&255,color>>8&255,color&255,null);
-        return 0xff000000|java.awt.Color.HSBtoRGB(hsv[0],Math.min(1,hsv[1]*1.5f),hsv[2])&0xffffff;
+        return SceneArrowColor.arrow(CommanderPanels.planColor(plan.army()),1);
     }
     public static List<Mesh> extract(){
         var client=Minecraft.getInstance();var result=new ArrayList<Mesh>();
@@ -51,9 +51,9 @@ public final class AirParadropOverlay {
             if(area.distanceToSqr(client.gameRenderer.mainCamera().position())>dev.hoi.protocol.map.MapAtlasVisibility.BOUNDARY_RANGE*dev.hoi.protocol.map.MapAtlasVisibility.BOUNDARY_RANGE)continue;
             double from=SceneArrowMesh.surface(plan.source().x(),plan.source().z()),to=SceneArrowMesh.surface(plan.target().x(),plan.target().z()),length=Math.hypot(plan.target().x()-plan.source().x(),plan.target().z()-plan.source().z());
             if(Double.isNaN(from)||Double.isNaN(to)||length<.0001)continue;
-            var curve=new SceneArrowMesh.Curve(plan.source().x(),plan.source().z(),from,plan.target().x(),plan.target().z(),to,0,Math.min(length*.3,11/4.),false);
-            double width=3.2/4;var tile=SceneArrowMesh.tile(SceneArrowMesh.vertices(curve,width,width,width/.41,10/4.));
-            if(tile!=null)result.add(new Mesh(tile,plan,curve));
+            var path=SceneArrowMesh.Path.curve(plan.source().x(),plan.source().z(),from,plan.target().x(),plan.target().z(),to,0,Math.min(length*.3,11/4.),false);
+            var tile=SceneArrowMesh.tile(SceneArrowMesh.vertices(path,LOOK,1,0,path.length(),SceneArrowMesh::surface));
+            if(tile!=null)result.add(new Mesh(tile,plan,path));
         }
         return List.copyOf(result);
     }
@@ -71,7 +71,7 @@ public final class AirParadropOverlay {
                 }
                 if(visible)nextHits.add(new Hit(tooltip,corners));
             }
-            nextLabels.addAll(SceneArrowMesh.label(mesh.curve(),mesh.plan().label(),projection,camera.position(),forward,width,height));
+            nextLabels.addAll(SceneArrowMesh.label(SceneArrowMesh.View.current(),SceneArrowMesh.text(mesh.path(),0,SceneArrowMesh::surface),true,5/4.,0,List.of(mesh.plan().label()),nextLabels));
         }
         hits=List.copyOf(nextHits);labels=List.copyOf(nextLabels);
     }

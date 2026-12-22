@@ -192,7 +192,16 @@ public final class CommanderPanels {
     public static boolean armyInput(){return current!=null&&current.branch()==Mode.ARMY&&attachmentWings().isEmpty();}
     static List<String> formationArmies(){return current==null?List.of():current.cards().stream().filter(c->c.role()==Mode.ASSIGN_ARMY&&fullArmyCards.contains(c.id())).map(Card::id).sorted().toList();}
     static List<String> armyIds(){return selectedArmies().stream().map(Card::id).toList();}
-    public static Integer armyColor(String id){return current==null?null:current.cards().stream().filter(c->c.id().equals(id)&&c.panel()!=null).map(c->c.panel().armyColor()).filter(Objects::nonNull).findFirst().orElse(null);}
+    public static int planColor(String id){
+        var card=current==null?null:current.cards().stream().filter(c->c.id().equals(id)&&c.panel()!=null).findFirst().orElse(null);if(card==null)return 0xffffff;
+        boolean group=card.role()==Mode.ARMY_GROUP;return Objects.requireNonNullElse(group?card.panel().color():card.panel().armyColor(),group?0xb29854:0xffffff)&0xffffff;
+    }
+    private static List<Card> planArmies(){return current==null?List.of():java.util.stream.Stream.concat(selectedArmies().stream(),dragPanels(current.cards(),CommanderUnitHud.selectedKeys()).stream().filter(c->c.role()!=Mode.ARMY_GROUP)).distinct().toList();}
+    static Set<String> planOwners(){var owners=new HashSet<>(selected);planArmies().forEach(c->owners.add(c.id()));return owners;}
+    public static String planOwner(){
+        var armies=planArmies();if(armies.isEmpty())return "";String parent=armies.getFirst().panel().parent();
+        return armies.size()>1&&!parent.isEmpty()&&armies.stream().allMatch(c->c.panel().parent().equals(parent))&&current.cards().stream().anyMatch(c->c.id().equals(parent)&&c.count()==armies.size())?parent:armies.getFirst().id();
+    }
     private static void navalAreas(boolean clear){var ids=navalSelection();if(!ids.isEmpty())CommanderOrders.send(clear?"NAVAL_AREAS/CLEAR":"NAVAL_AREAS/REMOVE",ids,List.of());}
     private static List<Card> skillCards(Mode role){return current==null?List.of():current.cards().stream().filter(c->c.panel()!=null&&c.role()==role&&(selected.contains(c.id())||c.id().equals(templateCard))).toList();}
     private static boolean marshalSkills(){return !skillCards(Mode.ARMY_GROUP).isEmpty();}
@@ -274,7 +283,6 @@ public final class CommanderPanels {
     private static void landSettings(String action){if(!CommanderAvailability.allow("ARMY/"+action))return;var ids=selectedDivisions();if(!ids.isEmpty())CommanderHud.open(new Open(Mode.ARMY_TOOLBAR,action,ids));}
     private static void haltSelected(){if(!CommanderAvailability.allow("ARMY/HALT_UNITS"))return;var ids=selectedDivisions();if(!ids.isEmpty())CommanderHud.open(new Open(Mode.ARMY_TOOLBAR,"HALT_UNITS",ids));}
     private static List<Card> selectedArmies(){return current==null?List.of():current.cards().stream().filter(c->c.panel()!=null&&c.role()!=Mode.ARMY_GROUP&&(selected.contains(c.id())||selected.contains(c.panel().parent()))).toList();}
-    public static Integer selectedArmyColor(){return selectedArmies().stream().map(c->c.panel().armyColor()).filter(Objects::nonNull).findFirst().orElse(null);}
     static void openPlans(String army){if(current!=null&&current.cards().stream().anyMatch(c->c.id().equals(army)&&(c.role()==Mode.ASSIGN_ARMY||c.role()==Mode.ARMY_GROUP)))select(army,false);}
     private static void deletePlan(){if(!CommanderAvailability.allow("LAND/DELETE_PLAN"))return;CommanderOrders.land("DELETE_PLAN",selectedArmies().stream().map(Card::id).toList());}
     private static String armyControlReason(String type) {
@@ -283,7 +291,7 @@ public final class CommanderPanels {
         if(armies.isEmpty()||controls.size()!=armies.size()||controls.stream().anyMatch(c->!c.enabled()))return "선택한 군 중 이 명령을 지정할 수 없는 군이 있습니다.";
         return (type.equals("INVASION")||type.equals("INVASION_HARBOR"))&&armies.size()!=1?"상륙 계획 초안을 편집할 군 하나를 선택하세요.":type.equals("PARADROP")&&armies.size()!=1?"공수 계획을 지정할 군 하나를 선택하세요.":"";
     }
-    private static void openArmyControl(String type){if(!armyControlReason(type).isEmpty())return;var armies=selectedArmies();CommanderOrders.land(type,armies.stream().map(Card::id).toList());}
+    private static void openArmyControl(String type){if(type.equals("AREA_DEFENSE")&&CommanderOrders.pending().equals("LAND/AREA_STATES")){CommanderOrders.cancelTarget();return;}if(!armyControlReason(type).isEmpty())return;var armies=selectedArmies();CommanderOrders.land(type,armies.stream().map(Card::id).toList());}
     private static String source(String id){return "commander/commands/"+id+"/frame_0";}
     private static String drawing(String type,String icon){String pending=CommanderOrders.pending();return pending.equals("LAND/"+type)||pending.startsWith("LAND/"+type+"/")?icon.replace("/frame_0","/frame_1"):icon;}
     private static void leaderSkill(GuiGraphicsExtractor g,UiUnits u,int value,int x,float y){
