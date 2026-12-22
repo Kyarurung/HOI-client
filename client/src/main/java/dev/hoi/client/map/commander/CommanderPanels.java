@@ -120,6 +120,9 @@ public final class CommanderPanels {
         var rows=new LinkedHashMap<String,Member>();if(current!=null)current.cards().stream().filter(c->c.panel()!=null).flatMap(c->c.panel().members().stream()).filter(m->m.request().mode()==Mode.ARMY_UNITS).forEach(m->rows.putIfAbsent(m.id(),m));divisionDetails.forEach(m->rows.put(m.id(),m));
         return rows.values().stream().filter(m->CommanderUnitHud.selectedKeys().contains("unit/"+m.id())).sorted(Comparator.comparing(Member::id)).toList();
     }
+    static String transportWeight(List<Member> rows){
+        return Long.toString(Math.ceilDiv(rows.stream().mapToLong(m->Math.round(m.data().transportWeight()*100000)).sum(),100000L));
+    }
     private static List<Member> armyRows(Card card){
         if(!card.id().equals(templateCard)){var rows=new ArrayList<>(selectedDivisionRows());if(fullArmyCards.contains(card.id())&&card.panel()!=null){var headquarters=headquarterIds(card,current.cards());card.panel().members().stream().filter(m->headquarters.contains(m.id())&&rows.stream().noneMatch(row->row.id().equals(m.id()))).forEach(rows::add);}return armyRows(card,current.cards(),rows);}
         var rows=new LinkedHashMap<String,Member>();
@@ -361,7 +364,7 @@ public final class CommanderPanels {
         if(!navy){int visibleRows=Math.min(CommanderHud.groups.rowsVisible(card.id())?armyRows(card).size():0,Math.max(1,(bottom-y-tools-u.size(13.5))/u.size(16.5)));armyListBackground(g,u,x-u.size(2),y-u.size(1.5),w-u.size(1),tools+u.size(18)+visibleRows*u.size(16.5));selectionBackground(g,u,x,y,w);
         g.enableScissor(x+u.size(36.5),y,x+toolbarExtra+u.size(103),y+tools);UiText.text(g,Minecraft.getInstance().font,Tooltips.officerText(UiCommandLabels.text("UNITS_VIEW_SELECTED_DIVISIONS_COUNT","$DIV|G$개 사단 선택됨").replace("$DIV|G$","§G"+selectedDivisions().size()+"§!")),x+u.size(36.5),y+(tools-Minecraft.getInstance().font.lineHeight)/2+u.size(2),UiMenuStyle.TEXT);g.disableScissor();
         templateButton(g,u,out,x-u.size(4),y);
-        var selectedRows=selectedDivisionRows();boolean weightKnown=selectedRows.size()==selectedDivisions().size()&&!selectedRows.isEmpty()&&selectedRows.stream().allMatch(m->m.data()!=null&&m.data().transportWeight()!=null);String weight=weightKnown?Long.toString(Math.round(selectedRows.stream().mapToDouble(m->m.data().transportWeight()).sum())):"0";
+        var selectedRows=selectedDivisionRows();boolean weightKnown=selectedRows.size()==selectedDivisions().size()&&!selectedRows.isEmpty()&&selectedRows.stream().allMatch(m->m.data()!=null&&m.data().transportWeight()!=null);String weight=weightKnown?transportWeight(selectedRows):"0";
         UiAssets.draw(g,source("generic_mini_bg"),x+toolbarExtra+u.size(134.5),y+u.size(5.5),u.size(34),u.size(13));UiAssets.drawContent(g,source("topbar_convoys"),x+toolbarExtra+u.size(135.5),y+u.size(7),u.size(9),u.size(9));label(g,weight,x+toolbarExtra+u.size(142),y+u.size(6),u.size(31),u.size(11.5),UiMenuStyle.TEXT);out.add(new Hit(x+toolbarExtra+u.size(134.5),y+u.size(5.5),u.size(34),u.size(13),UiCommandLabels.text("TRANSPORT_WEIGHT_DESC",""),()->{},null,""));
         button(g,out,"","uv_btn_unassign",x+toolbarExtra+u.size(199),y+u.size(3.5),u.size(15.5),u.size(15.5),UiCommandLabels.text(selectedDivisions().size()==1?"CONFIRMUNASSIGNUNIT":"CONFIRMUNASSIGNUNITS",""),()->landSettings("UNASSIGN_UNITS"));
         }
@@ -508,7 +511,7 @@ public final class CommanderPanels {
         leftLabel(g,UiCommandLabels.text("UNITS_VIEW_DIVISIONS_COUNT","").replace("$DIV|G$","§G"+rows.size()+"§!"),x+u.size(37.5),y,u.size(65),u.size(21),UiMenuStyle.TEXT);
         disbandButton(g,u,out,x-u.size(4),y);
         templateButton(g,u,out,x-u.size(4),y);
-        String weight=rows.stream().allMatch(m->m.data()!=null&&m.data().transportWeight()!=null)?Long.toString(Math.round(rows.stream().mapToDouble(m->m.data().transportWeight()).sum())):"0";
+        String weight=rows.stream().allMatch(m->m.data()!=null&&m.data().transportWeight()!=null)?transportWeight(rows):"0";
         UiAssets.draw(g,source("generic_mini_bg"),x+u.size(134.5),y+u.size(5.5),u.size(34),u.size(13));UiAssets.drawContent(g,source("topbar_convoys"),x+u.size(135.5),y+u.size(7),u.size(9),u.size(9));label(g,weight,x+u.size(142),y+u.size(6),u.size(31),u.size(11.5),UiMenuStyle.TEXT);
         nativeButton(g,out,"nv_btn_close",x+u.size(199),y+u.size(3.5),u.size(15.5),u.size(15.5),UiCommandLabels.text("CLOSE","닫기"),CommanderPanels::close);
         divisionActions(g,u,out,x+w-u.size(218.5),y);y+=u.size(21);armyColumns(g,u,x,y,w);y+=u.size(10.5);
