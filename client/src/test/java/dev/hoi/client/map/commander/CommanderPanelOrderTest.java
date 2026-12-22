@@ -57,6 +57,8 @@ class CommanderPanelOrderTest {
         var rows=new ArrayList<>(ROWS);rows.add(hq);
         assertEquals(List.of("01","06","hqB","02","05","03","04"),ids(CommanderPanels.armyRows(group,cards,rows)));
         assertEquals(List.of("02","05"),ids(CommanderPanels.armyRows(SECOND,cards,rows)));
+        assertEquals(List.of(SECOND),CommanderPanels.dragPanels(cards,Set.of("unit/hqB")));
+        assertEquals(List.of(group,FIRST,SECOND),CommanderPanels.dragPanels(cards,Set.of("unit/01","unit/hqB")));
     }
     @Test void partialSelectionAndArmyRowsKeepTheirExistingOrder(){
         var rows=ROWS.stream().filter(m->Set.of("00","02","04","06").contains(m.id())).toList();var cards=List.of(GROUP,THIRD,SECOND,FIRST);

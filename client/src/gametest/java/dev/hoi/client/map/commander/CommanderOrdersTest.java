@@ -78,7 +78,7 @@ final class CommanderOrdersTest {
                         });
                     }
                     game.waitTicks(2);
-                    if(kind.equals("army")){game.runOnClient(client->{if(CommanderPanels.armyCommandVisible()||!CommanderPanels.commandSelection().equals(refreshSelection))throw new AssertionError("Manual subset must survive refresh with its toolbar hidden");var army=source.cards().stream().filter(c->CommanderPanels.selected(c.id())&&c.role()==Mode.ASSIGN_ARMY).findFirst().orElseThrow();CommanderPanels.select(army.id(),false);});game.waitTicks(2);}
+                    if(kind.equals("army")){game.runOnClient(client->{if(!CommanderPanels.armyCommandVisible()||!CommanderPanels.commandSelection().equals(refreshSelection))throw new AssertionError("Manual subset must survive refresh with its toolbar available");var army=source.cards().stream().filter(c->CommanderPanels.selected(c.id())&&c.role()==Mode.ASSIGN_ARMY).findFirst().orElseThrow();CommanderPanels.select(army.id(),false);});game.waitTicks(2);}
                     game.runOnClient(client->{
                         if(kind.equals("army")&&CommanderUnitHud.selectedKeys().isEmpty())throw new AssertionError("Actual row-selected divisions must survive client ticks before map input even without a counter packet");
                         if(selections.size()<2||!selections.getLast().keys().equals(CommanderPanels.commandSelection()))throw new AssertionError("Every selection change must publish its exact canonical scope");
@@ -108,11 +108,11 @@ final class CommanderOrdersTest {
                             var exact=CommanderUnitHud.selectedKeys();CommanderHud.accept(new View(source.country(),client.level.dimension().identifier().toString(),source.branch(),source.cards(),source.wings()));if(!CommanderUnitHud.selectedKeys().equals(exact))throw new AssertionError("Authoritative refresh must retain the manually selected member subset");
                             var front=CommanderPanels.hits().stream().filter(h->first.panel().controls().stream().anyMatch(c->c.id().equals("FRONT")&&UiCommandLabels.withoutShortcuts(c.tooltip()).equals(h.tip()))).findFirst().orElse(null);
                             if(front!=null)throw new AssertionError("Selection invalidates stale panel hitboxes until the next frame");
-                            if(CommanderPanels.armyCommandVisible())throw new AssertionError("Manual division selection must keep planning hidden until a card is selected");CommanderPanels.select(first.id(),false);
+                            if(!CommanderPanels.armyCommandVisible())throw new AssertionError("Manual division selection must keep planning available for its army");
                         });game.waitTicks(2);
                         game.runOnClient(client->{
                             var first=source.cards().stream().filter(c->CommanderPanels.selected(c.id())&&c.role()==Mode.ASSIGN_ARMY).findFirst().orElseThrow();
-                            var front=CommanderPanels.hits().stream().filter(h->first.panel().controls().stream().anyMatch(c->c.id().equals("FRONT")&&UiCommandLabels.withoutShortcuts(c.tooltip()).equals(h.tip()))).findFirst().orElseThrow();CommanderHud.clickAt(front.x()+front.w()/2.,front.y()+front.h()/2.);
+                            var front=CommanderPanels.hits().stream().filter(h->first.panel().controls().stream().anyMatch(c->c.id().equals("FRONT")&&UiCommandLabels.withoutShortcuts(c.tooltip()).equals(h.tip()))).findFirst().orElseThrow();CommanderHud.clickAt(front.x()+front.w()/2.,front.y()+front.h()/2.);if(!CommanderPanels.commandSelection().equals(refreshSelection)||!selections.getLast().keys().equals(refreshSelection))throw new AssertionError("Front drawing must publish only the manually selected divisions");
                             if(!commands.getLast().action().equals("LAND/FRONT")||!commands.getLast().selection().equals(List.of(first.id()))||!(client.gui.screen() instanceof MapCursor))throw new AssertionError("Front button must enter direct map drawing for the actual Army without a plan chooser");
                             ack(issued[0],13,"LAND/FRONT");var screen=client.gui.screen();double x=screen.width*.60,y=screen.height*.42;screen.mouseClicked(right(x,y),false);
                             for(int n=1;n<=80;n++)screen.mouseDragged(right(x+n*screen.width*.002,y+n*screen.height*.001),screen.width*.002,screen.height*.001);

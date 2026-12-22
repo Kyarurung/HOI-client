@@ -20,10 +20,16 @@ final class CommanderDragSelectionTest {
         var json=com.google.gson.JsonParser.parseString(Snapshot.of(view).json()).getAsJsonObject();
         for(var entry:json.getAsJsonArray("cards")){var card=entry.getAsJsonObject();if(card.get("id").getAsString().equals(armies.getFirst().id()))card.getAsJsonObject("panel").addProperty("parent","");}
         var detached=new Snapshot(json.toString()).view();drag(game,detached,rows);game.runOnClient(client->stack(3));capture(game,size,"mixed-groups");
-        drag(game,view,armies.getFirst().panel().members());game.runOnClient(client->{hidden();if(CommanderPanels.hits().stream().filter(h->h.icon().equals("army_portrait")).count()!=1||CommanderPanels.hits().stream().noneMatch(h->h.icon().equals("deploy_hq_button")))throw new AssertionError("One dragged army retains its full panel");});capture(game,size,"single-army");
+        drag(game,view,armies.getFirst().panel().members());game.runOnClient(client->{visible(armies.subList(0,1));if(CommanderPanels.hits().stream().filter(h->h.icon().equals("army_portrait")).count()!=1||CommanderPanels.hits().stream().noneMatch(h->h.icon().equals("deploy_hq_button")))throw new AssertionError("One dragged army retains its full panel");});capture(game,size,"single-army");
+        partial(game,size,view,armies.getFirst());
         game.runOnClient(client->{CommanderUnitHud.selectDivisions(rows.stream().map(Member::id).toList(),false);});game.waitTicks(2);game.runOnClient(client->stack(4));capture(game,size,"direct-multiple");
         selectionPaths(game,size,view,armies);
         game.runOnClient(client->{CommanderHud.reset();CommanderUnitHud.reset();CommanderHud.accept(view);CommanderPanels.select(group.id(),false);});game.waitTicks(2);
+    }
+    private static void partial(ClientGameTestContext game,int[] size,View view,Card army){
+        var chosen=army.panel().members().subList(0,Math.max(1,army.panel().members().size()/2));
+        if(chosen.size()==army.panel().divisionIds().size())return;
+        drag(game,view,chosen);game.runOnClient(client->{visible(List.of(army));if(!CommanderUnitHud.selectedKeys().equals(chosen.stream().map(m->"unit/"+m.id()).collect(java.util.stream.Collectors.toSet())))throw new AssertionError("A partial map drag must keep only its own divisions");if(!CommanderPanels.armyIds().equals(List.of(army.id())))throw new AssertionError("A partial selection must address its own army");});capture(game,size,"partial-map");
     }
     static void selectionPaths(ClientGameTestContext game,int[] size,View view,List<Card> armies){
         var army=armies.getFirst();
@@ -31,7 +37,7 @@ final class CommanderDragSelectionTest {
         var rowCount=game.computeOnClient(client->CommanderPanels.hits().stream().filter(h->h.icon().equals("division_army")).count());
         game.runOnClient(client->{var half=CommanderPanels.hits().stream().filter(h->h.icon().equals("select_half")).findFirst().orElseThrow();CommanderPanels.click(half.x()+half.w()/2.,half.y()+half.h()/2.);});game.waitTicks(2);
         game.runOnClient(client->{
-            if(CommanderUnitHud.selectedKeys().size()!=(army.panel().divisionIds().size()+1)/2)throw new AssertionError("Half selection must retain exactly half of the original divisions");
+            if(CommanderUnitHud.selectedKeys().size()!=(army.panel().divisionIds().size()+1)/2)throw new AssertionError("Half selection must retain exactly half of the original divisions");visible(List.of(army));
             if(CommanderPanels.hits().stream().filter(h->h.icon().equals("army_portrait")).count()!=1||CommanderPanels.hits().stream().noneMatch(h->h.icon().equals("deploy_hq_button")))throw new AssertionError("Half selection must preserve the current army detail");
             if(CommanderPanels.hits().stream().filter(h->h.icon().equals("division_army")).count()!=rowCount)throw new AssertionError("Half selection must keep selected and unselected rows in the same body");
         });capture(game,size,"half-in-place");
@@ -47,6 +53,7 @@ final class CommanderDragSelectionTest {
     }
     private static MouseButtonEvent mouse(double x,double y){return new MouseButtonEvent(x,y,new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT,0));}
     private static void hidden(){if(CommanderPanels.armyCommandVisible()||CommanderPanels.hits().stream().anyMatch(h->h.icon().startsWith("ability_")||h.icon().startsWith("bpt_")))throw new AssertionError("Non-card selection must hide command and ability hits");if(CommanderOrders.confirmDraft())throw new AssertionError("Hidden command bar must not accept confirmation shortcuts");}
-    private static void stack(int count){hidden();if(CommanderPanels.hits().stream().filter(h->h.icon().equals("army_portrait")).count()!=count)throw new AssertionError("Wrong drag panel count: "+count);if(CommanderPanels.hits().stream().anyMatch(h->h.icon().equals("deploy_hq_button")||h.icon().equals("change_template_button")||h.tip().contains("Ctrl+클릭")))throw new AssertionError("Drag stack must contain only commander headers and summaries");}
+    private static void visible(List<Card> armies){if(!CommanderPanels.armyCommandVisible()||CommanderPanels.hits().stream().noneMatch(h->h.icon().startsWith("bpt_order_")))throw new AssertionError("Selected divisions must keep the battle plan bar of their armies");var skills=armies.size()==1?CommanderPanels.armyAbilityIds(armies):List.<String>of();if(!CommanderPanels.armyAbilityIds().equals(skills)||skills.isEmpty()&&CommanderPanels.hits().stream().anyMatch(h->h.icon().startsWith("ability_")))throw new AssertionError("Only the commander of a single selected army may offer skills: "+CommanderPanels.armyAbilityIds()+" / "+skills);if(CommanderOrders.confirmDraft())throw new AssertionError("A bar without a draft must not accept confirmation shortcuts");}
+    private static void stack(int count){visible(List.of());if(CommanderPanels.hits().stream().filter(h->h.icon().equals("army_portrait")).count()!=count)throw new AssertionError("Wrong drag panel count: "+count);if(CommanderPanels.hits().stream().anyMatch(h->h.icon().equals("deploy_hq_button")||h.icon().equals("change_template_button")||h.tip().contains("Ctrl+클릭")))throw new AssertionError("Drag stack must contain only commander headers and summaries");}
     private static void capture(ClientGameTestContext game,int[] size,String name){game.getInput().setCursorPos(size[0]/2.,size[1]/2.);game.waitTicks(2);game.takeScreenshot("hoi-drag-selection-"+name+"-"+size[0]+"x"+size[1]+"-gui2");}
 }

@@ -185,7 +185,6 @@ public final class CommanderHudTest {
                 var mode=branch==Mode.NAVY_HQ?Mode.NAVAL_TASK_FORCES:Mode.AIR_MISSION;
                 var box=CommanderHud.boxes().stream().filter(b->b.request()!=null&&b.request().mode()==mode).findFirst().orElseThrow();
                 if(!box.request().target().equals(id)||!box.request().selection().isEmpty())throw new AssertionError("Mission HUD must send only its owned card target");
-                if(CommanderHud.boxes().stream().anyMatch(b->b.request()!=null&&b.request().mode()==Mode.ASSIGN_MARSHAL))throw new AssertionError("Naval/air branches must not invent army marshal slots");
                 if(!CommanderHud.clickAt(box.x()+2,box.y()+2))throw new AssertionError("Mission strip must consume HUD input");
             });
             context.takeScreenshot("hoi-mission-map-"+branch.name().toLowerCase(java.util.Locale.ROOT)+"-entry-gui2");

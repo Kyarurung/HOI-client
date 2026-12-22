@@ -15,22 +15,16 @@ public final class CommanderHudPayloads {
     private static final Gson JSON=new Gson();
     private static boolean registered;
     private CommanderHudPayloads() {}
-    public enum Mode { ARMY, FIELD_OFFICERS, NAVY, NAVY_HQ, AIR, ASSIGN_ARMY, ASSIGN_MARSHAL, PROMOTE, CREATE_ARMY, MOVE_DIVISIONS, NAVAL_TASK_FORCES, NAVAL_MISSION, AIR_MISSION, ARMY_PLANS, LAND_PLAN, ARMY_UNITS, PLAN_UNITS, ARMY_GROUPS, ARMY_GROUP, ARMY_GROUP_MEMBERS, ASSIGN_GROUP_MARSHAL, NAVY_FLEET, NAVY_FLEET_MEMBERS, NAVAL_ORDERS, AIR_ORDERS, NAVY_HEADQUARTERS, COMMANDER_TRAITS, COMMANDER_TRAIT_CONFIRM, COMMANDER_TACTICS, COMMANDER_TACTIC_CONFIRM, COMMANDER_ADVISOR_ROLES, COMMANDER_ADVISOR_CONFIRM, AIR_ATTACH, NAVAL_TOOLBAR, AIR_TOOLBAR, ARMY_TOOLBAR, AIR_ORGANIZE, NAVAL_SETTINGS, NAVAL_INVASION_PLANS, NAVAL_ORGANIZE, AIR_GROUPS, AIR_REINFORCEMENT, NAVAL_AREAS, NAVAL_REINFORCEMENT, ARMY_ABILITIES, ORGANIZATION, ORGANIZATION_POLICIES, SHIP_CAPTAINS }
+    public enum Mode { ARMY, FIELD_OFFICERS, NAVY, NAVY_HQ, AIR, ASSIGN_ARMY, PROMOTE, CREATE_ARMY, MOVE_DIVISIONS, NAVAL_TASK_FORCES, NAVAL_MISSION, AIR_MISSION, ARMY_PLANS, ARMY_UNITS, ARMY_GROUPS, ARMY_GROUP, ARMY_GROUP_MEMBERS, ASSIGN_GROUP_MARSHAL, NAVY_FLEET, NAVY_FLEET_MEMBERS, NAVAL_ORDERS, AIR_ORDERS, NAVY_HEADQUARTERS, COMMANDER_TRAITS, COMMANDER_TRAIT_CONFIRM, COMMANDER_TACTICS, COMMANDER_TACTIC_CONFIRM, COMMANDER_ADVISOR_ROLES, COMMANDER_ADVISOR_CONFIRM, AIR_ATTACH, NAVAL_TOOLBAR, AIR_TOOLBAR, ARMY_TOOLBAR, AIR_ORGANIZE, NAVAL_SETTINGS, NAVAL_INVASION_PLANS, NAVAL_ORGANIZE, AIR_GROUPS, AIR_REINFORCEMENT, NAVAL_AREAS, NAVAL_REINFORCEMENT, ARMY_ABILITIES, ORGANIZATION, ORGANIZATION_POLICIES, SHIP_CAPTAINS }
     public record Open(Mode mode,String target,List<String> selection) implements CustomPacketPayload {
         public Open {Objects.requireNonNull(mode);id(target,160);selection=List.copyOf(selection);if(selection.size()>2048||selection.stream().distinct().count()!=selection.size())throw new IllegalArgumentException("Invalid commander selection");selection.forEach(s->id(s,160));}
         public Open(Mode mode,String target){this(mode,target,List.of());}
-        public static final Type<Open> TYPE=new Type<>(Identifier.parse("hoi:commander_open_v1"));
+        public static final Type<Open> TYPE=new Type<>(Identifier.parse("hoi:commander_open_v2"));
         public static final StreamCodec<RegistryFriendlyByteBuf,Open> CODEC=StreamCodec.of((b,p)->{b.writeEnum(p.mode);b.writeUtf(p.target,160);b.writeVarInt(p.selection.size());p.selection.forEach(s->b.writeUtf(s,160));},b->{var mode=b.readEnum(Mode.class);var target=b.readUtf(160);int n=b.readVarInt();if(n<0||n>2048)throw new IllegalArgumentException("Invalid commander selection count");var selection=new ArrayList<String>();for(int i=0;i<n;i++)selection.add(b.readUtf(160));return new Open(mode,target,selection);});
         @Override public Type<Open> type(){return TYPE;}
     }
     public record Ray(double x,double y,double z) {
         public Ray {double length=x*x+y*y+z*z;if(!Double.isFinite(length)||Math.abs(length-1)>.001||y>=-.00001)throw new IllegalArgumentException("Invalid land map ray");}
-    }
-    public record PlanMapPick(String token,long revision,boolean toggle,List<Ray> rays) implements CustomPacketPayload {
-        public PlanMapPick {UUID.fromString(token);rays=List.copyOf(rays);if(revision<0||rays.isEmpty()||rays.size()>64||toggle&&rays.size()!=1)throw new IllegalArgumentException("Invalid land map selection");}
-        public static final Type<PlanMapPick> TYPE=new Type<>(Identifier.parse("hoi:land_plan_map_v1"));
-        public static final StreamCodec<RegistryFriendlyByteBuf,PlanMapPick> CODEC=StreamCodec.of((b,p)->{b.writeUtf(p.token,36);b.writeVarLong(p.revision);b.writeBoolean(p.toggle);b.writeVarInt(p.rays.size());for(var ray:p.rays){b.writeDouble(ray.x);b.writeDouble(ray.y);b.writeDouble(ray.z);}},b->{String token=b.readUtf(36);long revision=b.readVarLong();boolean toggle=b.readBoolean();int n=b.readVarInt();if(n<1||n>64)throw new IllegalArgumentException("Invalid land ray count");var rays=new ArrayList<Ray>();for(int i=0;i<n;i++)rays.add(new Ray(b.readDouble(),b.readDouble(),b.readDouble()));return new PlanMapPick(token,revision,toggle,rays);});
-        @Override public Type<PlanMapPick> type(){return TYPE;}
     }
     public enum Arrow { MOVE, MISSION, RETREAT }
     public record MovementQuad(float x,float y,float z,float width,float length,float yaw,float u0,float v0,float u1,float v1,Arrow arrow) {
@@ -211,7 +205,7 @@ public final class CommanderHudPayloads {
         public View view(){return ProtocolJsonCodec.read(JSON,json,View.class);}
         @Override public Type<Snapshot> type(){return TYPE;}
     }
-    public static synchronized void registerPayloadTypes(){if(registered)return;PayloadTypeRegistry.serverboundPlay().registerLarge(Open.TYPE,Open.CODEC,400000);PayloadTypeRegistry.clientboundPlay().register(Snapshot.TYPE,Snapshot.CODEC);PayloadTypeRegistry.serverboundPlay().register(PlanMapPick.TYPE,PlanMapPick.CODEC);PayloadTypeRegistry.clientboundPlay().register(PlanOverlay.TYPE,PlanOverlay.CODEC);PayloadTypeRegistry.serverboundPlay().register(SeaHover.TYPE,SeaHover.CODEC);PayloadTypeRegistry.clientboundPlay().register(SeaHoverTooltip.TYPE,SeaHoverTooltip.CODEC);registered=true;}
+    public static synchronized void registerPayloadTypes(){if(registered)return;PayloadTypeRegistry.serverboundPlay().registerLarge(Open.TYPE,Open.CODEC,400000);PayloadTypeRegistry.clientboundPlay().register(Snapshot.TYPE,Snapshot.CODEC);PayloadTypeRegistry.clientboundPlay().register(PlanOverlay.TYPE,PlanOverlay.CODEC);PayloadTypeRegistry.serverboundPlay().register(SeaHover.TYPE,SeaHover.CODEC);PayloadTypeRegistry.clientboundPlay().register(SeaHoverTooltip.TYPE,SeaHoverTooltip.CODEC);registered=true;}
     private static void text(String s,int bound){if(s==null||s.length()>bound)throw new IllegalArgumentException("Invalid commander text");}
     private static void id(String s,int bound){text(s,bound);if(!s.isEmpty()&&!s.matches("[A-Za-z0-9_:/|.-]+"))throw new IllegalArgumentException("Invalid commander ID");}
     private static boolean ratio(Double v){return v==null||Double.isFinite(v)&&v>=0&&v<=1;}

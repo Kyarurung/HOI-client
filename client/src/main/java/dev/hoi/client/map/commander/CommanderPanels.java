@@ -152,7 +152,8 @@ public final class CommanderPanels {
     }
     static void manualDivisionSelection(){dragArmySelection=false;fullArmyCards.clear();manualArmyKeys.clear();}
     static List<Card> dragPanels(List<Card> cards,Set<String> keys){
-        var armies=cards.stream().filter(c->c.role()==Mode.ASSIGN_ARMY&&c.panel()!=null&&c.panel().divisionIds()!=null&&c.panel().divisionIds().stream().anyMatch(id->keys.contains("unit/"+id))).toList();
+        var attached=cards.stream().filter(c->c.panel()!=null).flatMap(c->c.panel().members().stream()).filter(m->m.data()!=null&&keys.contains("unit/"+m.id())).map(m->m.data().attachedArmy()).toList();
+        var armies=cards.stream().filter(c->c.role()==Mode.ASSIGN_ARMY&&c.panel()!=null&&(attached.contains(c.id())||c.panel().divisionIds()!=null&&c.panel().divisionIds().stream().anyMatch(id->keys.contains("unit/"+id)))).toList();
         if(armies.size()<2)return armies;
         String parent=armies.getFirst().panel().parent();var result=new ArrayList<Card>();
         if(!parent.isEmpty()&&armies.stream().allMatch(c->c.panel().parent().equals(parent)))cards.stream().filter(c->c.role()==Mode.ARMY_GROUP&&c.id().equals(parent)).findFirst().ifPresent(result::add);
@@ -193,13 +194,15 @@ public final class CommanderPanels {
     static List<String> armyIds(){return selectedArmies().stream().map(Card::id).toList();}
     public static Integer armyColor(String id){return current==null?null:current.cards().stream().filter(c->c.id().equals(id)&&c.panel()!=null).map(c->c.panel().armyColor()).filter(Objects::nonNull).findFirst().orElse(null);}
     private static void navalAreas(boolean clear){var ids=navalSelection();if(!ids.isEmpty())CommanderOrders.send(clear?"NAVAL_AREAS/CLEAR":"NAVAL_AREAS/REMOVE",ids,List.of());}
-    private static boolean marshalSkills(){return current!=null&&current.cards().stream().anyMatch(c->c.role()==Mode.ARMY_GROUP&&selected.contains(c.id()));}
+    private static List<Card> skillCards(Mode role){return current==null?List.of():current.cards().stream().filter(c->c.panel()!=null&&c.role()==role&&(selected.contains(c.id())||c.id().equals(templateCard))).toList();}
+    private static boolean marshalSkills(){return !skillCards(Mode.ARMY_GROUP).isEmpty();}
+    private static List<Card> skillCards(){return skillCards(marshalSkills()?Mode.ARMY_GROUP:Mode.ASSIGN_ARMY);}
     private static String abilityAction(String ability){return "ABILITY/"+(marshalSkills()?"MARSHAL/":"")+ability.toUpperCase(Locale.ROOT);}
-    static boolean armyCommandVisible(){return armyInput()&&!fullArmyCards.isEmpty();}
+    static boolean armyCommandVisible(){return armyInput()&&(!fullArmyCards.isEmpty()||!dragPanels(current.cards(),CommanderUnitHud.selectedKeys()).isEmpty());}
     static void armyAbility(String ability){var divisions=selectedDivisions();if(!armyCommandVisible()||divisions.isEmpty())return;CommanderOrders.send(abilityAction(ability),divisions,List.of());}
     static List<String> armyAbilityIds(){
-        if(!armyCommandVisible())return List.of();var cards=current.cards().stream().filter(c->selected.contains(c.id())&&c.panel()!=null&&(marshalSkills()?c.role()==Mode.ARMY_GROUP:c.role()==Mode.ASSIGN_ARMY)).toList();
-        return armyAbilityIds(cards);
+        if(!armyCommandVisible())return List.of();var cards=skillCards();
+        return fullArmyCards.isEmpty()&&cards.size()>1?List.of():armyAbilityIds(cards);
     }
     static List<String> armyAbilityIds(List<Card> cards){
         if(cards.isEmpty()||cards.stream().anyMatch(c->c.panel().commander().isEmpty()||c.panel().abilities()==null))return List.of();
@@ -218,7 +221,7 @@ public final class CommanderPanels {
             if(!reason.isEmpty()){var hit=out.getLast();g.fill(hit.x(),hit.y(),hit.x()+hit.w(),hit.y()+hit.h(),0x55000000);}
         }
     }
-    private static List<AbilityDetail> selectedAbilityDetails(String id){return current.cards().stream().filter(c->selected.contains(c.id())&&c.panel()!=null&&(marshalSkills()?c.role()==Mode.ARMY_GROUP:c.role()==Mode.ASSIGN_ARMY)).flatMap(c->c.panel().abilityDetails().stream()).filter(a->a.id().equals(id)).toList();}
+    private static List<AbilityDetail> selectedAbilityDetails(String id){return skillCards().stream().flatMap(c->c.panel().abilityDetails().stream()).filter(a->a.id().equals(id)).toList();}
     static boolean abilityGrayscale(AbilityDetail ability){return Boolean.FALSE.equals(ability.affordable())||!ability.enabled()&&ability.affordable()==null;}
     private static List<String> navalSelection(){return current==null?List.of():current.cards().stream().filter(c->selected.contains(c.id())&&c.panel()!=null).flatMap(c->c.panel().members().stream()).map(Member::id).filter(id->!specificForces||selectedForces.contains(id)).distinct().toList();}
     private static void navalOrganization(String action,boolean half){var ids=navalSelection();if(ids.isEmpty())return;var values=new ArrayList<String>();ids.forEach(id->values.add("force/"+id));if(half)values.add("half");CommanderHud.open(new Open(Mode.NAVAL_ORGANIZE,action,values));}
@@ -312,7 +315,6 @@ public final class CommanderPanels {
     private static void nativeButton(GuiGraphicsExtractor g,List<Hit> out,String icon,int x,int y,int w,int h,String tip,Runnable action){nativeButton(g,out,icon,x,y,w,h,tip,action,false);}
     private static void nativeButton(GuiGraphicsExtractor g,List<Hit> out,String icon,int x,int y,int w,int h,String tip,Runnable action,boolean grayscale){if(grayscale)UiAssets.drawGrayscale(g,source(icon),x,y,w,h);else UiAssets.draw(g,source(icon),x,y,w,h);out.add(new Hit(x,y,w,h,tip,action,null,grayscale?"":icon.equals("nv_btn_close")?"ui.close":icon.equals("army_select_wings_btn")?"ui.aircraft.select":"ui.click",icon));}
     private static String commanderName(Card card){return card.panel()!=null&&card.panel().commander().isEmpty()?UiCommandLabels.text("UNIT_LEADER_NO_LEADER","§R지휘관 없음§!"):card.leader();}
-    private static Open units(Card card){return new Open(card.role()==Mode.ARMY_GROUP?Mode.ARMY_GROUP:current.branch()==Mode.NAVY_HQ?Mode.NAVAL_TASK_FORCES:Mode.ARMY_UNITS,card.id());}
     static Set<String> overviewSelection(boolean navy){return navy?(specificForces?Set.copyOf(selectedForces):Set.of()):Set.copyOf(selectedWings);}
     static boolean selectForces(Collection<String> ids){
         if(current==null||current.branch()!=Mode.NAVY_HQ||ids.isEmpty())return false;
@@ -373,7 +375,7 @@ public final class CommanderPanels {
         List<Member> rows=CommanderHud.groups.rowsVisible(card.id())?(navy?panel.members():armyRows(card)):List.of();y+=tools;if(!navy){armyColumns(g,u,x,y,w);y+=u.size(10.5);}int row=u.size(navy?62:16.5);int end=Math.max(y+row,Math.min(g.guiHeight(),bottom));int count=Math.max(1,(end-y-u.size(navy?0:3))/row);scroll=Math.clamp(scroll,0,Math.max(0,rows.size()-count));
         for(var member:rows.subList(scroll,Math.min(rows.size(),scroll+count))) {member(g,u,out,member,x,y,navy?w:w-u.size(15),row,navy?"task_force_bg":"uv_unit_entry_bg");y+=row;}
         if(navy)armyScrollbar(g,u,out,x+w-u.size(8),y-Math.min(count,rows.size()-scroll)*row,u.size(8),count*row,rows.size(),count);else armyScrollbar(g,u,out,x+w-u.size(13.5),y-Math.min(count,rows.size()-scroll)*row,u.size(8.5),count*row,rows.size(),count);
-        if((navy||fullArmyCards.contains(card.id()))&&CommanderHud.groups.rowsVisible(card.id())&&panel.total()>panel.members().size())button(g,out,"전체 목록","",x,y+u.size(18),w,u.size(17),"소속 부대 전체 목록",()->CommanderHud.open(units(card)));out.add(new Hit(x,top,w,y-top,"",()->{},null,""));
+        if(navy&&CommanderHud.groups.rowsVisible(card.id())&&panel.total()>panel.members().size())button(g,out,"전체 목록","",x,y+u.size(18),w,u.size(17),"소속 부대 전체 목록",()->CommanderHud.open(new Open(Mode.NAVAL_TASK_FORCES,card.id())));out.add(new Hit(x,top,w,y-top,"",()->{},null,""));
     }
     static int shieldTint(Card card){var panel=card.panel();boolean group=card.role()==Mode.ARMY_GROUP;if(panel==null||!card.id().equals(CommanderInsigniaWindow.target())&&(group?panel.color():panel.armyColor())==null)return group?0xffb29854:0xffffffff;return CommanderInsigniaWindow.tint(card,CommanderInsigniaWindow.color(card));}
     private static void armyHeader(GuiGraphicsExtractor g,UiUnits u,List<Hit> out,Card card,int x,int y,int w,int h){
@@ -555,7 +557,7 @@ public final class CommanderPanels {
         }else{leftLabel(g,commanderName(card),x+u.size(37.5),y+u.size(25),u.size(70),u.size(19),0xffe15b5b);wrappedLabel(g,u,assign,px,py,pw,ph,true);}
         for(var control:panel.controls())if(Set.of("LEADER_TRAITS","LEADER_ADVISOR").contains(control.id())){boolean traits=control.id().equals("LEADER_TRAITS");int cx=x+u.size(traits?1:16),cy=y+u.size(57),cw=u.size(traits?(control.icon().contains("available_trait")?11:12):14),ch=u.size(traits?12.5:14);UiAssets.drawLeaderControl(g,control.icon(),cx,cy,cw,ch,control.enabled());out.add(0,new Hit(cx,cy,cw,ch,traits?UiCommandLabels.text("OPEN_LEADER_DETAILS",""):control.tooltip(),()->{if(control.enabled())CommanderHud.open(control.request());},null,"ui.click",traits?"navy_leader_details":"navy_leader_advisor"));}
         var fleet=panel.fleet();int hullIndex=0,bx=x+u.size(37.5);
-        for(var entry:orderedHulls(fleetComposition(card))){bx=x+u.size(37.5+hullIndex++*23);String icon=entry.getKey();navalHullBars(g,u,bx+u.size(3.5),y+u.size(49.5),fleet==null?null:fleet.hullStrength().get(icon),fleet==null?null:fleet.hullOrganization().get(icon),fleet==null?null:fleet.hullAir().get(icon));UiAssets.draw(g,navalHullIcon(icon),bx+u.size(3.5),y+u.size(53.5),u.size(15),u.size(6));label(g,entry.getValue().toString(),bx+u.size(17),y+u.size(48.5),u.size(8),u.size(9),UiMenuStyle.TEXT);String tip=fleet==null?hullTooltip(icon,entry.getValue()):fleet.hullTooltips().getOrDefault(icon,hullTooltip(icon,entry.getValue()));out.add(new Hit(bx,y+u.size(45),u.size(23),u.size(20),tip,()->CommanderHud.open(units(card)),null,"ui.click","naval_hull"));bx+=u.size(23);}
+        for(var entry:orderedHulls(fleetComposition(card))){bx=x+u.size(37.5+hullIndex++*23);String icon=entry.getKey();navalHullBars(g,u,bx+u.size(3.5),y+u.size(49.5),fleet==null?null:fleet.hullStrength().get(icon),fleet==null?null:fleet.hullOrganization().get(icon),fleet==null?null:fleet.hullAir().get(icon));UiAssets.draw(g,navalHullIcon(icon),bx+u.size(3.5),y+u.size(53.5),u.size(15),u.size(6));label(g,entry.getValue().toString(),bx+u.size(17),y+u.size(48.5),u.size(8),u.size(9),UiMenuStyle.TEXT);String tip=fleet==null?hullTooltip(icon,entry.getValue()):fleet.hullTooltips().getOrDefault(icon,hullTooltip(icon,entry.getValue()));out.add(new Hit(bx,y+u.size(45),u.size(23),u.size(20),tip,()->CommanderHud.open(new Open(Mode.NAVAL_TASK_FORCES,card.id())),null,"ui.click","naval_hull"));bx+=u.size(23);}
         UiAssets.draw(g,source("fuel_extended_strip"),x+u.size(227.5),y+u.size(37.5),u.size(10),u.size(13));UiAssets.draw(g,source("mapicon_air_base").replace("frame_0","frame_1"),x+u.size(226.5),y+u.size(52.5),u.size(13),u.size(13));
         var insignia=panel.controls().stream().filter(c->c.id().equals("FLEET_INSIGNIA")).findFirst().orElse(null);int ix=x+u.size(242.5),iy=y+u.size(22.5),size=u.size(5.5),stripeHeight=u.size(42.5);g.enableScissor(ix,iy,ix+size,iy+stripeHeight);UiAssets.drawTinted(g,source("group_marker3"),ix-u.size(16.5),iy,u.size(22),u.size(44),fleetColor(card));g.disableScissor();
         if(insignia!=null){out.add(0,new Hit(x+u.size(3),y+u.size(3),u.size(16.5),u.size(16),insignia.tooltip(),()->{if(insignia.enabled())CommanderInsigniaWindow.open(card);},null,"ui.click","naval_insignia_shield"));out.add(new Hit(ix,iy,size,stripeHeight,"",()->{if(insignia.enabled())CommanderInsigniaWindow.open(card);},null,"ui.click","naval_insignia"));}

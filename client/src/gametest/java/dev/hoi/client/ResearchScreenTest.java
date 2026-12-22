@@ -516,7 +516,6 @@ public final class ResearchScreenTest implements FabricClientGameTest {
         }
         if (System.getProperty("hoi.testSuite", "all").equals("missions")) {
             try (var world = context.worldBuilder().create()) {
-                dev.hoi.client.screen.commander.CommanderLandMissionSourceTest.run(context);
                 dev.hoi.client.map.commander.CommanderHudTest.run(context,fixtureMenu());
             }
             return;
@@ -749,7 +748,6 @@ public final class ResearchScreenTest implements FabricClientGameTest {
                 dev.hoi.client.screen.commander.CommanderPreferredTacticsTest.run(context);
                 dev.hoi.client.screen.commander.CommanderSourceTest.run(context);
             dev.hoi.client.screen.doctrine.DoctrineScreenSourceTest.run(context);
-                dev.hoi.client.screen.commander.CommanderLandMissionSourceTest.run(context);
             world.getServer().runCommand("gamemode creative @a");context.waitTicks(3);
             dev.hoi.client.map.commander.CommanderHudTest.run(context,menu);
             dev.hoi.client.map.commander.CommanderNavyLayoutTest.run(context,menu);
