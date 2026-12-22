@@ -860,7 +860,7 @@ Task-force settings project only stored optional repair policy, auto-split, rein
 
 기본 화면에서 선택한 사단·함대·비행단의 우클릭은 화면 중앙의 광선 하나를 기존 `MAP` 명령으로 보낸다. 건설 취소를 먼저 처리하며, 선택이 없거나 나라·차원·명령 세션이 맞지 않으면 기존 입력을 유지한다. F 지도 커서는 기존 누름/놓기 제스처를 유지한다. 두 경로 모두 서버 토큰·revision·선택 게시와 중복 요청 잠금을 공유한다. 응답 대기 중의 기본 화면 우클릭은 바닐라 사용으로 넘어가지 않는다. 클라이언트는 이동 성공이나 기지 변경을 미리 확정하지 않는다.
 
-`hoi:land_plan_overlay_v5`의 `MovementQuad.arrow`는 `MOVE`에 `map/movement_arrow`, `MISSION`에 원본 `followOrdersArrow`의 `map/mission_arrow`, `RETREAT`에 원본 `movearrow_retreat.dds`의 `map/retreat_arrow`를 사용한다. 같은 지도 칸의 세 종류를 별도 메시로 묶고 서버의 몸통/화살촉 UV 및 진행 구간을 그대로 보존한다. 전략적 재배치의 조직력·속도, 후퇴 판정과 취소, 함대의 직접/임무 이동 판정은 서버 책임이다. `hoi:unit_hud_v5`의 `RETREATING`도 서버 상태 그대로 보존한다.
+`hoi:land_plan_overlay_v7`의 `MovementQuad.arrow`는 `MOVE`에 `map/movement_arrow`, `MISSION`에 원본 `followOrdersArrow`의 `map/mission_arrow`, `RETREAT`에 원본 `movearrow_retreat.dds`의 `map/retreat_arrow`를 사용한다. 같은 지도 칸의 세 종류를 별도 메시로 묶고 서버의 몸통/화살촉 UV 및 진행 구간을 그대로 보존한다. 전략적 재배치의 조직력·속도, 후퇴 판정과 취소, 함대의 직접/임무 이동 판정은 서버 책임이다. `hoi:unit_hud_v5`의 `RETREATING`도 서버 상태 그대로 보존한다.
 
 집중 검사에서 육군·함대·비행단의 카드/목록 및 카운터 선택 12가지(두 해상도)는 F 지도와 기본 화면 모두 MAP 한 번만 전송했다. 기본 화면 연결 전 육해군 8가지는 F 지도 1회·기본 화면 0회로 재현했다. 반복 클릭 잠금·새 revision 재시도·선택 없음·3인칭의 기존 입력 유지도 검사한다. 비행단 재배치의 선택 노랑 화살표는 실제 서버 fixture다. 선택하지 않은 비행단의 초록 재배치 화살표는 서버가 보내지만 이송 fixture에 없어 렌더 검사하지 않는다.
 
@@ -1130,7 +1130,7 @@ python scripts/compare_event_tooltips.py --run <성공한 전체 실행 폴더> 
 
 `CommanderHudDetailsTest.traitSkillsInactiveMarshalTraitsAndMixedAppointmentsReachThePanels`가 생성하는 `kor-command-panel-army-trait-skills`·`kor-command-panel-army-probing-active`와 위 임명 입력 두 개는 `armyHud`의 자동 생성·출처 검사 대상이다. `CommanderSourceStateTest`는 이 실제 응답으로 군 지휘 원수의 비활성 특성3개·붉은 픽셀과 경고 원문, 집단군의 기본3개+원수 특성 스킬만 표시, 군 `mil_1`의 먼저 획득한 탐색 공격과 군 `mil_3`의 먼저 획득한 글라이더가 각각 넷째 칸에 표시되는지 확인한다. 글라이더 회색 픽셀, 탐색 공격 취소 툴팁 원문과 색·빈 줄, 카드 기술 블록 앞 빈 줄 하나도 검사한다. 활성 스킬도 첫 4개 밖이면 숨기며, 미지원 두 스킬의 회색 픽셀은 합성 입력에서 각각 네 번째 칸에 배치해 추가로 검사한다. 활성 특성 그림 자체에 있는 붉은 픽셀은 비활성 판정 근거로 쓰지 않는다. 취소 제목의 표시 문장은 중간 색 코드를 제외해 확인하되 렌더러가 받는 원문은 그대로 비교한다. 실제 서버 테스트가 작성한 상태·특성 조합이며 운영 게임에서 플레이한 상태를 수집한 자료와 구분한다.
 
-전체 검증의 수동 입력을 격리해서 복사할 때는 `HOI_LAND_PLAN_PREVIEW`가 가리키는 `land-plan-overlay.json`과 함께 `land-plan-preview.json`도 같은 폴더에 보존한다. `SceneSurfaceRenderChecks`가 저장된 계획과 편집 중인 계획을 이 두 파일에서 각각 읽는다. 선택 입력인 `HOI_FOCUS_PREVIEW`·`HOI_PRODUCTION_PREVIEW`·`HOI_CONSTRUCTION_PALETTE_PREVIEW`도 전달한 파일의 출처·해시를 보존한다. `HOI_AGENCY_PREVIEW`·`HOI_POLITICS_PREVIEW`를 생략하면 그 별도 서버 원문 캡처는 실행하지 않으므로 기본/합성 검사의 성공과 구분한다.
+전체 검증의 수동 입력을 격리해서 복사할 때 선택 입력인 `HOI_FOCUS_PREVIEW`·`HOI_PRODUCTION_PREVIEW`·`HOI_CONSTRUCTION_PALETTE_PREVIEW`도 전달한 파일의 출처·해시를 보존한다. `HOI_AGENCY_PREVIEW`·`HOI_POLITICS_PREVIEW`를 생략하면 그 별도 서버 원문 캡처는 실행하지 않으므로 기본/합성 검사의 성공과 구분한다.
 
 서버의 실제 건설 블록 상태 입력으로 색을 검사할 때는 `src/gametest/resources/atlas-client-scene.json`도 같은 검증 서버가 내보낸 자료로 맞춘다. `loadPack`이 이 자료의 `blockstates`·`generatedAssets`를 테스트 전용 carrier ZIP으로 만든다. Polymer의 note block 배정은 등록 순서에 따라 바뀔 수 있으므로 지리 `sourceHash`가 같아도 블록·그림 연결까지 같다는 뜻은 아니다. 예전 자료의 `snare/note=23/powered=false`·`snare/note=24/powered=true`가 `supply/0`·`supply/1`을 가리키던 것과 달리 최신 출력은 건설 예약용 `construction/101`·`construction/102`다. 자료 전체를 성공한 서버 run의 출력과 일치시키고 원본/수정 SHA256·블록 연결·새 자산을 검증 근거에 보존한다. 이 자료는 GameTest 전용이며 운영 클라이언트 JAR의 게임 자산으로 넣지 않는다.
 
@@ -1266,7 +1266,7 @@ GUI2 두 해상도에서 회색 배치 행, 색 띠 없는 집단군 카드·펼
 
 `Panel.abilities`의 ID 목록과 선택적 `abilityDetails`는 서로 다른 계약이다. 현행 `AbilityDetail.tooltip`·`enabled`·`affordable`가 있으면 서버 원문과 가능 여부를 사용한다. 대대 수·기본 비용·배율·보유 지휘력 등 서버가 보내지 않은 비용 상세를 클라이언트가 계산하거나 스크린샷에서 채우지 않는다.
 
-지도 `PlanOverlay`는 `MapAtlasScene.Page`의 박스와 `MovementQuad`를 받아 `SceneAssembler`→`SceneMesh`로 그린다. 곡선 라벨의 원문·경로, 선 종류/실행 상태, 빗금 영역의 경계에 해당하는 명시적 데이터는 없다. 기존 박스로 그린 선이 원본 굽은 라벨·빗금·초록 실행 화살표·점선과 동일하다고 볼 수 없다. 선택 사각형과 사단 행 상세 요청은 존재하지만 원본 주 툴팁의 현재 선택 요약·장비 수·진입 금지 이유 및 사단 카운터의 손실 문단은 별도 서버 표시 계약과 실제 지도 렌더 검증이 필요하다.
+지도 `PlanOverlay`는 도구 사선(`MapAtlasScene.Page`의 박스), 이동 화살표(`MovementQuad`), 계획 선(`PlanPresentation`)을 함께 받는다. 계획마다 주인·윗선·사단 수·실행 여부·고른 상태가 있고, 선마다 종류(`PlanStyle`)·전체 글·짧은 글·경로 점이 있다. `CommanderPlanOverlay`는 이 값만으로 원본 무늬의 선·화살표와 이름표를 그린다. 선택 사각형과 사단 행 상세 요청은 존재하지만 원본 주 툴팁의 현재 선택 요약·장비 수·진입 금지 이유 및 사단 카운터의 손실 문단은 별도 서버 표시 계약과 실제 지도 렌더 검증이 필요하다.
 
 스킬 도중 사단 증가 시 효과 감소, 미표시 기본 재사용 대기, 실행 방식 이동 규칙, 사상자 전쟁 지지도 감소의 엔진 계산은 아직 분석하지 않았다. 공개 defines의 대대당 비용·168시간·근접도 표와 이 미확정 계산을 구분한다. 원본 실행 파일의 해시·함수/주소·호출 조건을 확인한 근거 없이 원작 공식이나 근사치를 확정하지 않는다.
 
