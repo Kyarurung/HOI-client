@@ -210,12 +210,24 @@ public final class CommanderPanels {
         UiAssets.draw(g,source("ability_list_begin"),left,top,end,u.size(22.5));
         if(span>2*end)UiAssets.draw(g,source("ability_list_mid"),left+end,top,span-2*end,u.size(22.5));
         UiAssets.draw(g,source("ability_list_end"),left+span-end,top,end,u.size(22.5));
+        float gui=Minecraft.getInstance().getWindow().getGuiScale();
         for(int n=0;n<ids.size();n++){
             String id=ids.get(n),key="ABILITY_"+id.toUpperCase(Locale.ROOT),icon=switch(id){case "PRC_force_attack"->"ability_chi_force_attack";case "super_force_attack"->"onmap_unit_counter_active_ability";default->"ability_"+id;};var size=UiAssets.imageSize(source(icon));if(size[0]<=0||size[1]<=0){icon="ability_icon_default";size=UiAssets.imageSize(source(icon));}int width=size[0],height=size[1];
             var details=selectedAbilityDetails(id);String original=details.stream().map(AbilityDetail::tooltip).filter(t->!t.isEmpty()).findFirst().orElseGet(()->CommanderAvailability.tooltip(abilityAction(id),dev.hoi.protocol.ProtocolTooltip.delayed(UiCommandLabels.text(key,id),"\n\n",UiCommandLabels.text(key+"_DESC",""))));
             String reason=CommanderAvailability.reason(abilityAction(id));if(!reason.isEmpty()&&!original.contains(reason))original=CommanderAvailability.explain(original,reason);
-            nativeButton(g,out,icon,left+u.size(14.5+n*18),top+u.size(4),u.size(width/2.0),u.size(height/2.0),original,()->armyAbility(id),details.stream().anyMatch(CommanderPanels::abilityGrayscale));
-            if(!reason.isEmpty()){var hit=out.getLast();g.fill(hit.x(),hit.y(),hit.x()+hit.w(),hit.y()+hit.h(),0x55000000);}
+            boolean grayscale=details.stream().anyMatch(CommanderPanels::abilityGrayscale);
+            int[] piece=UiAssets.fitted(99,45,n<2?left:left+span-end,top,end,u.size(22.5));int slot=n<2?28+n*36:n*36-71;
+            int x1=Math.round((piece[0]+piece[2]*slot/99f)*gui),x2=Math.round((piece[0]+piece[2]*(slot+34)/99f)*gui),y1=Math.round((piece[1]+piece[3]*8/45f)*gui),y2=Math.round((piece[1]+piece[3]*41/45f)*gui);
+            int[] lit=UiAssets.litBounds(source(icon));int dotW=Math.max(1,Math.round(u.length(width/2.0)*gui)),dotH=Math.max(1,Math.round(u.length(height/2.0)*gui));
+            int px=(x1+x2-Math.round(lit[2]*dotW/(float)width)-Math.round(lit[4]*dotW/(float)width)+1)/2,py=(y1+y2-Math.round(lit[3]*dotH/(float)height)-Math.round(lit[5]*dotH/(float)height))/2;
+            g.pose().pushMatrix();g.pose().scale(1/gui);
+            g.pose().pushMatrix();g.pose().translate(px,py);g.pose().scale(dotW/(float)width,dotH/(float)height);
+            if(grayscale)UiAssets.drawGrayscale(g,source(icon),0,0,width,height);else UiAssets.draw(g,source(icon),0,0,width,height);
+            g.pose().popMatrix();
+            if(!reason.isEmpty())g.fill(x1,y1,x2,y2,0x55000000);
+            g.pose().popMatrix();
+            int hitW=(int)Math.ceil((x2-x1)/gui),hitY=(int)Math.floor(y1/gui);float hitX=n<2?x2/gui-hitW:x1/gui;int hitLeft=(int)Math.floor(hitX);
+            out.add(new Hit(hitLeft,hitY,hitW,(int)Math.ceil(y2/gui)-hitY,original,()->armyAbility(id),null,grayscale?"":"ui.click",icon,0,hitX-hitLeft));
         }
     }
     private static List<AbilityDetail> selectedAbilityDetails(String id){return current.cards().stream().filter(c->selected.contains(c.id())&&c.panel()!=null&&(marshalSkills()?c.role()==Mode.ARMY_GROUP:c.role()==Mode.ASSIGN_ARMY)).flatMap(c->c.panel().abilityDetails().stream()).filter(a->a.id().equals(id)).toList();}
@@ -340,8 +352,7 @@ public final class CommanderPanels {
     private static void button(GuiGraphicsExtractor g,List<Hit> out,String text,String icon,int x,int y,int w,int h,String tip,Runnable action){button(g,out,text,icon,x,y,w,h,tip,action,false);}
     private static void button(GuiGraphicsExtractor g,List<Hit> out,String text,String icon,int x,int y,int w,int h,String tip,Runnable action,boolean grayscale){button(g,out,text,icon,x,y,w,h,tip,action,grayscale,icon);}
     private static void button(GuiGraphicsExtractor g,List<Hit> out,String text,String icon,int x,int y,int w,int h,String tip,Runnable action,boolean grayscale,String id){UiAssets.nineSlice(g,source("nv_btn_select"),x,y,w,h,4,CommanderLayout.units(g.guiWidth(),g.guiHeight()).scale()*.5);if(icon.isEmpty())label(g,text,x,y,w,h,UiMenuStyle.TEXT);else if(grayscale)UiAssets.drawGrayscale(g,source(icon),x,y,w,h);else UiAssets.draw(g,source(icon),x,y,w,h);out.add(new Hit(x,y,w,h,tip,action,null,grayscale?"":icon.equals("nv_btn_select")?dev.hoi.client.audio.AudioUiSounds.selection(current.branch()):icon.equals("nv_btn_close")?"ui.close":icon.equals("nv_btn_delete")?"ui.disband":icon.startsWith("bpt_order_")||icon.equals("exercise_icon")?"ui.battleplan":"ui.click",id));}
-    private static void nativeButton(GuiGraphicsExtractor g,List<Hit> out,String icon,int x,int y,int w,int h,String tip,Runnable action){nativeButton(g,out,icon,x,y,w,h,tip,action,false);}
-    private static void nativeButton(GuiGraphicsExtractor g,List<Hit> out,String icon,int x,int y,int w,int h,String tip,Runnable action,boolean grayscale){if(grayscale)UiAssets.drawGrayscale(g,source(icon),x,y,w,h);else UiAssets.draw(g,source(icon),x,y,w,h);out.add(new Hit(x,y,w,h,tip,action,null,grayscale?"":icon.equals("nv_btn_close")?"ui.close":icon.equals("army_select_wings_btn")?"ui.aircraft.select":"ui.click",icon));}
+    private static void nativeButton(GuiGraphicsExtractor g,List<Hit> out,String icon,int x,int y,int w,int h,String tip,Runnable action){UiAssets.draw(g,source(icon),x,y,w,h);out.add(new Hit(x,y,w,h,tip,action,null,icon.equals("nv_btn_close")?"ui.close":icon.equals("army_select_wings_btn")?"ui.aircraft.select":"ui.click",icon));}
     private static String commanderName(Card card){return card.panel()!=null&&card.panel().commander().isEmpty()?UiCommandLabels.text("UNIT_LEADER_NO_LEADER","§R지휘관 없음§!"):card.leader();}
     private static Open units(Card card){return new Open(card.role()==Mode.ARMY_GROUP?Mode.ARMY_GROUP:current.branch()==Mode.NAVY_HQ?Mode.NAVAL_TASK_FORCES:Mode.ARMY_UNITS,card.id());}
     static Set<String> overviewSelection(boolean navy){return navy?(specificForces?Set.copyOf(selectedForces):Set.of()):Set.copyOf(selectedWings);}

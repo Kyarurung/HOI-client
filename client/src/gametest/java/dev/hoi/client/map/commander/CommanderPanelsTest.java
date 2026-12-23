@@ -91,6 +91,7 @@ final class CommanderPanelsTest {
                 }
             }
             CommanderDirectInputTest.run(context,menu,directory);
+            CommanderAbilityCellsTest.run(context,menu);
             CommanderOrdersTest.run(context,menu,directory);
             CommanderMissionButtonsTest.run(context,menu,directory);
             CommanderNavalRepairInputTest.run(context,menu,directory);

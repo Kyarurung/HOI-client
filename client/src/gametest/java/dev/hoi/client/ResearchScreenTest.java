@@ -451,6 +451,10 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             try(var world=context.worldBuilder().create()){dev.hoi.client.map.commander.CommanderPresentationTest.run(context,fixtureMenu());dev.hoi.client.screen.commander.CommanderRosterTest.run(context);dev.hoi.client.map.commander.CommanderHudTest.runArmyLayout(context,fixtureMenu());}
             return;
         }
+        if(System.getProperty("hoi.testSuite","all").equals("army-abilities")){
+            try(var world=context.worldBuilder().create()){dev.hoi.client.map.commander.CommanderAbilityCellsTest.run(context,fixtureMenu());}
+            return;
+        }
         if(System.getProperty("hoi.testSuite","all").equals("map-orders")){
             try(var world=context.worldBuilder().create()){dev.hoi.client.map.commander.CommanderRightClickTest.run(context,world.getServer()::runCommand);dev.hoi.client.map.commander.CommanderOrderContextTest.run(context,fixtureMenu(),world.getServer()::runCommand);}
             return;

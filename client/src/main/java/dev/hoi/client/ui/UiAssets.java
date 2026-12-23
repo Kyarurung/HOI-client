@@ -22,12 +22,13 @@ import java.io.IOException;
 public final class UiAssets {
     private static final Map<Identifier, int[]> DIMENSIONS = new HashMap<>();
     private static final Map<Identifier, int[]> CONTENT_BOUNDS = new HashMap<>();
+    private static final Map<Identifier, int[]> LIT_BOUNDS = new HashMap<>();
     private static final Map<Identifier, Double> VISIBLE_CENTERS = new HashMap<>();
-    private static final int VISIBLE_ALPHA = 32;
+    private static final int VISIBLE_ALPHA = 32, CELL_BRIGHTNESS = 25, LIT_STEP = 30;
     private static final java.util.Set<Identifier> SHADED = new java.util.HashSet<>();
     private static com.google.gson.JsonObject eventImageSizes;
     private UiAssets() {}
-    public static void clear() { SHADED.forEach(id -> Minecraft.getInstance().getTextureManager().release(id)); SHADED.clear(); dev.hoi.client.ui.country.CountryFlags.clear(); eventImageSizes = null; UiStoryAssets.clear(); UiCommandLabels.clear(); DIMENSIONS.clear(); CONTENT_BOUNDS.clear(); VISIBLE_CENTERS.clear(); ResearchDetails.clear(); TooltipKeywordIcons.clear(); HudMenuBar.clear(); IndustryEquipmentDesigns.clear(); Tooltips.clear(); dev.hoi.client.screen.decision.DecisionScreen.resourcesReloaded(); dev.hoi.client.screen.focus.FocusScreen.resourcesReloaded(); UiDiplomacyAssets.resourcesReloaded(); }
+    public static void clear() { SHADED.forEach(id -> Minecraft.getInstance().getTextureManager().release(id)); SHADED.clear(); dev.hoi.client.ui.country.CountryFlags.clear(); eventImageSizes = null; UiStoryAssets.clear(); UiCommandLabels.clear(); DIMENSIONS.clear(); CONTENT_BOUNDS.clear(); LIT_BOUNDS.clear(); VISIBLE_CENTERS.clear(); ResearchDetails.clear(); TooltipKeywordIcons.clear(); HudMenuBar.clear(); IndustryEquipmentDesigns.clear(); Tooltips.clear(); dev.hoi.client.screen.decision.DecisionScreen.resourcesReloaded(); dev.hoi.client.screen.focus.FocusScreen.resourcesReloaded(); UiDiplomacyAssets.resourcesReloaded(); }
     public static int[] eventImageSize(String path) {
         if (eventImageSizes == null) {
             eventImageSizes = new com.google.gson.JsonObject();
@@ -86,12 +87,23 @@ public final class UiAssets {
         var id=Identifier.parse("hoi:textures/gui/"+path+".png");
         int[] bounds=CONTENT_BOUNDS.computeIfAbsent(id,UiAssets::contentBounds);
         if(bounds.length==0)return new int[]{x,y,w,h};
-        double scale=Math.min((double)w/bounds[0],(double)h/bounds[1]);
-        int fitW=Math.max(1,(int)Math.round(bounds[0]*scale)),fitH=Math.max(1,(int)Math.round(bounds[1]*scale));
-        int left=x+(w-fitW)/2,top=y+(h-fitH)/2;
-        int x1=left+(int)Math.round(bounds[2]*fitW/(double)bounds[0]),y1=top+(int)Math.round(bounds[3]*fitH/(double)bounds[1]);
-        int x2=left+(int)Math.round(bounds[4]*fitW/(double)bounds[0]),y2=top+(int)Math.round(bounds[5]*fitH/(double)bounds[1]);
+        int[] fit=fitted(bounds[0],bounds[1],x,y,w,h);
+        int x1=fit[0]+(int)Math.round(bounds[2]*fit[2]/(double)bounds[0]),y1=fit[1]+(int)Math.round(bounds[3]*fit[3]/(double)bounds[1]);
+        int x2=fit[0]+(int)Math.round(bounds[4]*fit[2]/(double)bounds[0]),y2=fit[1]+(int)Math.round(bounds[5]*fit[3]/(double)bounds[1]);
         return new int[]{x1,y1,x2-x1,y2-y1};
+    }
+    public static int[] fitted(int sourceW,int sourceH,int x,int y,int w,int h) {
+        double scale=Math.min((double)w/sourceW,(double)h/sourceH);
+        int fitW=Math.max(1,(int)Math.round(sourceW*scale)),fitH=Math.max(1,(int)Math.round(sourceH*scale));
+        return new int[]{x+(w-fitW)/2,y+(h-fitH)/2,fitW,fitH};
+    }
+    public static int[] litBounds(String path) {
+        var id=Identifier.parse("hoi:textures/gui/"+CountryDisplays.texture(path)+".png");
+        return LIT_BOUNDS.computeIfAbsent(id,key->{
+            int[] bounds=contentBounds(key,argb->(Math.max(argb>>16&255,Math.max(argb>>8&255,argb&255))-CELL_BRIGHTNESS)*(argb>>>24)>LIT_STEP*255);
+            if(bounds.length>0)return bounds;
+            int[] size=dimensions(key);return new int[]{size[0],size[1],0,0,size[0],size[1]};
+        });
     }
     public static boolean drawGrayscale(GuiGraphicsExtractor g, String path, int x, int y, int w, int h) {
         return draw(g, path, x, y, w, h, 0, 0, 0xFFFFFFFF, true);
@@ -129,10 +141,8 @@ public final class UiAssets {
         int sourceW = size[0] - trimLeft - trimRight;
         if (sourceW <= 0) return false;
         if (grayscale && (id = shaded(id, UiDiplomacyAssets.Effect.BUTTON_STATE, UiDiplomacyAssets.State.DISABLED)) == null) return false;
-        double scale = Math.min((double) w / sourceW, (double) h / size[1]);
-        int fitW = Math.max(1, (int)Math.round(sourceW * scale)), fitH = Math.max(1, (int)Math.round(size[1] * scale));
-        int left = x + (w - fitW) / 2, top = y + (h - fitH) / 2;
-        g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,id,left,top,trimLeft,0,fitW,fitH,sourceW,size[1],size[0],size[1],tint);
+        int[] fit = fitted(sourceW, size[1], x, y, w, h);
+        g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,id,fit[0],fit[1],trimLeft,0,fit[2],fit[3],sourceW,size[1],size[0],size[1],tint);
         return true;
     }
     public static Identifier grayscale(String path) {
@@ -184,10 +194,8 @@ public final class UiAssets {
         int[] bounds = CONTENT_BOUNDS.computeIfAbsent(id, UiAssets::contentBounds);
         if (bounds.length == 0) return false;
         int sourceW = bounds[4] - bounds[2], sourceH = bounds[5] - bounds[3];
-        double scale = Math.min((double)w / sourceW, (double)h / sourceH);
-        int fitW = Math.max(1, (int)Math.round(sourceW * scale)), fitH = Math.max(1, (int)Math.round(sourceH * scale));
-        int left = x + (w - fitW) / 2, top = y + (h - fitH) / 2;
-        g.blit(id, left, top, left + fitW, top + fitH, (float)bounds[2] / bounds[0], (float)bounds[4] / bounds[0], (float)bounds[3] / bounds[1], (float)bounds[5] / bounds[1]);
+        int[] fit = fitted(sourceW, sourceH, x, y, w, h);
+        g.blit(id, fit[0], fit[1], fit[0] + fit[2], fit[1] + fit[3], (float)bounds[2] / bounds[0], (float)bounds[4] / bounds[0], (float)bounds[3] / bounds[1], (float)bounds[5] / bounds[1]);
         return true;
     }
     public static void drawCropped(GuiGraphicsExtractor g,String path,int x,int y,int w,int h,float scale) {
@@ -224,19 +232,19 @@ public final class UiAssets {
     public static double visibleCenter(String path) {
         var id = Identifier.parse("hoi:textures/gui/" + CountryDisplays.texture(path) + ".png");
         return VISIBLE_CENTERS.computeIfAbsent(id, key -> {
-            int[] bounds = contentBounds(key, VISIBLE_ALPHA);
+            int[] bounds = contentBounds(key, argb -> argb >>> 24 >= VISIBLE_ALPHA);
             return bounds.length == 0 ? dimensions(key)[1] / 2.0 : (bounds[3] + bounds[5]) / 2.0;
         });
     }
-    private static int[] contentBounds(Identifier id) { return contentBounds(id, 1); }
-    private static int[] contentBounds(Identifier id, int alpha) {
+    private static int[] contentBounds(Identifier id) { return contentBounds(id, argb -> argb >>> 24 > 0); }
+    private static int[] contentBounds(Identifier id, java.util.function.IntPredicate visible) {
         var resource = Minecraft.getInstance().getResourceManager().getResource(id);
         if (resource.isPresent()) try (var input = resource.get().open()) {
             var image = javax.imageio.ImageIO.read(input);
             if (image == null) return new int[0];
             int width = image.getWidth(), height = image.getHeight(), left = width, top = height, right = 0, bottom = 0;
             for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) {
-                if ((image.getRGB(x, y) >>> 24) < alpha) continue;
+                if (!visible.test(image.getRGB(x, y))) continue;
                 left = Math.min(left, x); top = Math.min(top, y); right = Math.max(right, x + 1); bottom = Math.max(bottom, y + 1);
             }
             return right > left && bottom > top ? new int[]{width, height, left, top, right, bottom} : new int[0];
