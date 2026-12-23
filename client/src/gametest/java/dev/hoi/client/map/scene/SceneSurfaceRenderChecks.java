@@ -95,10 +95,9 @@ public final class SceneSurfaceRenderChecks {
             context.runOnClient(client -> {
                 SceneRenderer.clear();
                 SceneRenderer.receive(new dev.hoi.protocol.map.MapAtlasScene.Page(java.util.UUID.randomUUID(), "minecraft:overworld", 0, 1, java.util.List.of(
-                    new dev.hoi.protocol.map.MapAtlasScene.Box(0, 72, 8, 12, .2f, .2f, 0, dev.hoi.protocol.map.MapAtlasScene.Material.DMZ),
                     new dev.hoi.protocol.map.MapAtlasScene.Box(0, 69, 8, 12, .2f, .2f, 0, dev.hoi.protocol.map.MapAtlasScene.Material.RED))));
             });
-            command.accept("time set midnight"); context.waitTicks(5); context.takeScreenshot("hoi-dmz-emissive-night");
+            command.accept("time set midnight"); context.waitTicks(5); context.takeScreenshot("hoi-crossing-emissive-night");
             context.runOnClient(client -> SceneRenderer.clear()); command.accept("time set noon");
             for(int color:new int[]{0x4cffffff,0x59ffff00,0x72ff0000,0xffffd800}) {
                 context.runOnClient(client->SceneRenderer.receiveStripes(new dev.hoi.protocol.map.MapAtlasScene.Page(java.util.UUID.randomUUID(),"minecraft:overworld",0,1,java.util.List.of(
@@ -413,7 +412,7 @@ public final class SceneSurfaceRenderChecks {
             var boxes=new java.util.ArrayList<dev.hoi.protocol.map.MapAtlasScene.Box>();
             int index=0;
             for(var material:dev.hoi.protocol.map.MapAtlasScene.Material.values()) {
-                boxes.add(new dev.hoi.protocol.map.MapAtlasScene.Box(4+index++*2,70,8,1,1,1,0,material,material.striped()?0xffffffff:0));
+                boxes.add(new dev.hoi.protocol.map.MapAtlasScene.Box(4+index++*2,70,8,1,1,1,0,material,material.colored()?0xffffffff:0));
             }
             for(int i=0;i<256;i++)boxes.add(new dev.hoi.protocol.map.MapAtlasScene.Box(
                     512+(i%16)*32,70,512+(i/16)*32,1,1,1,0,dev.hoi.protocol.map.MapAtlasScene.Material.BLACK));

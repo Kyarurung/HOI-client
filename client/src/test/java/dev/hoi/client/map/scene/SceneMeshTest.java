@@ -75,7 +75,7 @@ class SceneMeshTest {
     @Test void indexedSelectionMatchesFullScanIncludingLargeRotatedAndNegativeTiles() {
         var boxes=new ArrayList<Box>();
         for(int i=-100;i<=100;i++)boxes.add(new Box(i*32,70,i%3*32,2,3,4,i*.1f,Material.BLACK));
-        boxes.add(new Box(-512,70,8,1024,1,1,.3f,Material.DMZ));
+        boxes.add(new Box(-512,70,8,1024,1,1,.3f,Material.GRAY));
         var scene=SceneMesh.build("hoi:army",boxes);
         for(var camera:List.of(new Vec3(-16,100,-16),new Vec3(0,140,0),new Vec3(3000,70,0))) {
             var selected=new ArrayList<SceneMesh.SceneTile>();

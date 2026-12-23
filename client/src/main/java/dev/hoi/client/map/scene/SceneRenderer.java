@@ -15,6 +15,8 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.SubmitNodeCollection;
+import net.minecraft.client.renderer.feature.CustomFeatureRenderer;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.data.AtlasIds;
 import net.minecraft.client.renderer.texture.DynamicTexture;
@@ -39,9 +41,8 @@ import dev.hoi.client.screen.raid.RaidScreen;
 public final class SceneRenderer {
     private static final RenderStateDataKey<SceneRenderFrame> FRAME = RenderStateDataKey.create(() -> "hoi:atlas_scene");
     private static final SceneAssembler ASSEMBLER = new SceneAssembler();
-    private static SceneMesh active, deployment, layer, plans;
-    private static SceneMesh decision;
-    private static int decisionColor=0xffffffff;
+    private static SceneMesh active, deployment, layer, plans, band;
+    private static List<MapAtlasScene.Box> demilitarized=List.of(),decision=List.of();
     private static String planCountry="";
     private static List<dev.hoi.protocol.commander.CommanderHudPayloads.AirArrow> air=List.of();
     private static List<dev.hoi.protocol.commander.CommanderHudPayloads.PlanPresentation> presentations=List.of();
@@ -51,9 +52,9 @@ public final class SceneRenderer {
     private static ItemStackRenderState city;
     private static final Map<Material,Identifier> STRIPES=new EnumMap<>(Material.class);
     private static Map<Material, TextureAtlasSprite> sprites;
+    private static TextureAtlasSprite white;
     private static int visibleTiles, examinedTiles;
     private static final Map<Material, Identifier> TEXTURES = Map.ofEntries(
-            Map.entry(Material.DMZ, Identifier.parse("minecraft:block/white_concrete")),
             Map.entry(Material.BLACK, Identifier.parse("minecraft:block/black_concrete")), Map.entry(Material.RED, Identifier.parse("minecraft:block/red_concrete")),
             Map.entry(Material.WATER, Identifier.parse("minecraft:block/water_still")), Map.entry(Material.FOREST, Identifier.parse("minecraft:block/oak_sapling")),
             Map.entry(Material.JUNGLE, Identifier.parse("minecraft:block/jungle_sapling")), Map.entry(Material.MARSH, Identifier.parse("minecraft:block/mud")),
@@ -96,9 +97,10 @@ public final class SceneRenderer {
             var paradrops=dev.hoi.client.map.air.AirParadropOverlay.extract();dev.hoi.client.map.air.AirParadropOverlay.project(paradrops);
             var planMeshes=CommanderPlanOverlay.extract(plans!=null&&dimension.equals(plans.dimension())?presentations:List.of(),context.levelState().cameraRenderState.pos,context.levelState().cameraRenderState.cullFrustum::isVisible);
             if(!(dev.hoi.client.screen.dialog.DialogCoordinator.contentScreen() instanceof dev.hoi.client.screen.decision.DecisionScreen screen)
-                    || !screen.mapDimension().equals(dimension))decision=null;
+                    || !screen.mapDimension().equals(dimension))decision(List.of());
+            var bands=band(dimension);
             if (!(Minecraft.getInstance().gui.screen() instanceof dev.hoi.client.screen.industry.IndustryScreen screen) || !screen.selectingDeployment()) clearDeployment();
-            if ((scene == null || !dimension.equals(scene.dimension())) && (deployment == null || !dimension.equals(deployment.dimension())) && (layer == null || !dimension.equals(layer.dimension())) && (plans == null || !dimension.equals(plans.dimension())) && decision==null && agency==null && ranges.outline().isEmpty() && networks.isEmpty() && invasions.isEmpty() && paradrops.isEmpty() && planMeshes.isEmpty() && raidMeshes.isEmpty()) {
+            if ((scene == null || !dimension.equals(scene.dimension())) && (deployment == null || !dimension.equals(deployment.dimension())) && (layer == null || !dimension.equals(layer.dimension())) && (plans == null || !dimension.equals(plans.dimension())) && bands.tiles().isEmpty() && agency==null && ranges.outline().isEmpty() && networks.isEmpty() && invasions.isEmpty() && paradrops.isEmpty() && planMeshes.isEmpty() && raidMeshes.isEmpty()) {
                 visibleTiles=0;context.levelState().setData(FRAME, null); return;
             }
             var camera = context.levelState().cameraRenderState;
@@ -108,7 +110,7 @@ public final class SceneRenderer {
             if (layer != null && dimension.equals(layer.dimension())) examinedTiles+=layer.collect(camera.pos, tiles);
             if(plans!=null&&dimension.equals(plans.dimension()))examinedTiles+=plans.collect(camera.pos,tiles);
             if (agency != null && dimension.equals(agency.dimension())) examinedTiles += agency.collect(camera.pos, tiles);
-            if(decision!=null)examinedTiles+=collect(decision,camera.pos,decisionColor,tiles);
+            examinedTiles+=bands.collect(camera.pos,tiles);
             for(var raid:raidMeshes.entrySet())examinedTiles+=collect(raid.getValue(),camera.pos,raidSources.color(raid.getKey()),tiles);
             tiles.removeIf(tile -> !camera.cullFrustum.isVisible(tile.bounds()));
             var airMeshes=plans!=null&&dimension.equals(plans.dimension())?AirArrowOverlay.build(air,context.level().getGameTime()/20.0).stream().filter(mesh->camera.cullFrustum.isVisible(mesh.tile().bounds())&&mesh.tile().bounds().distanceToSqr(camera.pos)<=MapAtlasVisibility.BOUNDARY_RANGE*MapAtlasVisibility.BOUNDARY_RANGE&&AirArrowOverlay.texture(mesh.kind())!=null).toList():List.<AirArrowOverlay.Mesh>of();
@@ -118,7 +120,7 @@ public final class SceneRenderer {
                 var atlas = client.getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS);
                 var resolved = new EnumMap<Material, TextureAtlasSprite>(Material.class);
                 TEXTURES.forEach((material, name) -> resolved.put(material, atlas.getSprite(name)));
-                sprites = Map.copyOf(resolved);
+                sprites = Map.copyOf(resolved);white=atlas.getSprite(Identifier.parse("minecraft:block/white_concrete"));
             }
             if (city == null) {
                 city = new ItemStackRenderState(); var item = new ItemStack(Items.PAPER);
@@ -139,10 +141,18 @@ public final class SceneRenderer {
     public static boolean receive(MapAtlasScene.Page page) {
         var complete = ASSEMBLER.accept(page);
         if (complete == null) return false;
-        active = SceneMesh.build(page.dimension(), complete); return true;
+        var parts = complete.stream().collect(java.util.stream.Collectors.partitioningBy(box -> box.material() == Material.BAND));
+        active = SceneMesh.build(page.dimension(), parts.get(false)); demilitarized = parts.get(true); band = null; return true;
     }
     public static void clearDeployment() {deployment = null; DEPLOYMENT.clear();}
-    public static void decision(SceneMesh mesh,int color) {decision=mesh;decisionColor=color;}
+    public static void decision(List<MapAtlasScene.Box> boxes) {if(!decision.equals(boxes)){decision=boxes;band=null;}}
+    private static SceneMesh band(String dimension) {
+        if(band==null||!band.dimension().equals(dimension)) {
+            var boxes=new ArrayList<>(decision);if(active!=null&&dimension.equals(active.dimension()))boxes.addAll(demilitarized);
+            band=SceneMesh.build(dimension,boxes);
+        }
+        return band;
+    }
     static void receiveStripes(MapAtlasScene.Page page) {
         var boxes=LAYER.accept(page);
         if(boxes!=null)layer=SceneMesh.build(page.dimension(),boxes);
@@ -161,7 +171,7 @@ public final class SceneRenderer {
         planCountry=country;var complete=PLANS.accept(page,movement,arrows,presented);if(complete!=null){plans=SceneMesh.build(page.dimension(),complete.boxes(),complete.movement());air=complete.air();presentations=complete.plans();}
     }
     public static void clearPlans(){air=List.of();presentations=List.of();plans=null;planCountry="";PLANS.clear();}
-    public static void clear() { clearDeployment(); layer=null; LAYER.clear(); clearPlans(); decision=null;active = null; resourcesReloaded(); visibleTiles=0;examinedTiles=0;ASSEMBLER.clear(); }
+    public static void clear() { clearDeployment(); layer=null; LAYER.clear(); clearPlans(); decision=List.of();demilitarized=List.of();band=null;active = null; resourcesReloaded(); visibleTiles=0;examinedTiles=0;ASSEMBLER.clear(); }
     private static Identifier stripes(Material material) {
         var known=STRIPES.get(material);if(known!=null)return known;
         boolean ruins=material==Material.RUINS;int width=ruins?SceneMesh.RUIN_TEXELS:SceneMesh.STRIPE_TEXELS,height=ruins?1:width;
@@ -179,7 +189,7 @@ public final class SceneRenderer {
         var frame = context.levelState().getData(FRAME); if (frame == null) return;
         var camera = context.levelState().cameraRenderState.pos;
         var pose = context.poseStack(); pose.pushPose(); pose.translate(-camera.x, -camera.y, -camera.z);long now=net.minecraft.util.Util.getMillis();
-        for(var tile:frame.ranges().fill())if(context.levelState().cameraRenderState.cullFrustum.isVisible(tile.bounds()))context.submitNodeCollector().submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(Identifier.parse("minecraft:textures/atlas/blocks.png")),(matrix,consumer)->emit(tile,frame.sprites().get(Material.DMZ),matrix,consumer,0x20ffffff));
+        for(var tile:frame.ranges().fill())if(context.levelState().cameraRenderState.cullFrustum.isVisible(tile.bounds()))context.submitNodeCollector().submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(Identifier.parse("minecraft:textures/atlas/blocks.png")),(matrix,consumer)->emit(tile,white,matrix,consumer,0x20ffffff));
         for(var tile:frame.ranges().outline())if(context.levelState().cameraRenderState.cullFrustum.isVisible(tile.bounds()))context.submitNodeCollector().submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(Identifier.parse("hoi:textures/gui/map/air_range.png")),(matrix,consumer)->emit(tile,null,matrix,consumer,frame.ranges().color()));
         for (var tile : frame.tiles()) {
             if (tile.material() == Material.CITY) {
@@ -196,8 +206,12 @@ public final class SceneRenderer {
                 context.submitNodeCollector().order(tile.movement()?2:ruins?1:0).submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(tile.movement()?movementTexture(tile.arrow()):stripes(tile.material())),(matrix,consumer)->emit(tile,null,matrix,consumer,color,shift));
                 continue;
             }
+            if (tile.material() == Material.BAND) {
+                ((SubmitNodeCollection)context.submitNodeCollector().order(0)).afterTerrain.submit(new CustomFeatureRenderer.Submit(pose.last().copy(), RenderTypes.debugQuads(), (matrix, consumer) -> SceneBand.emit(tile, camera, now, matrix, consumer)));
+                continue;
+            }
             var sprite = frame.sprites().get(tile.material());
-            var type = tile.material() == Material.DMZ ? RenderTypes.entityTranslucentEmissive(Identifier.parse("minecraft:textures/atlas/blocks.png")) : tile.material() == Material.FOREST || tile.material() == Material.JUNGLE ? RenderTypes.cutoutMovingBlock() : RenderTypes.solidMovingBlock();
+            var type = tile.material() == Material.FOREST || tile.material() == Material.JUNGLE ? RenderTypes.cutoutMovingBlock() : RenderTypes.solidMovingBlock();
             context.submitNodeCollector().submitCustomGeometry(pose, type, (matrix, consumer) -> emit(tile, sprite, matrix, consumer));
         }
         for(var mesh:frame.air()){var texture=AirArrowOverlay.texture(mesh.kind());if(texture!=null)context.submitNodeCollector().submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(texture),(matrix,consumer)->emit(mesh.tile(),null,matrix,consumer,AirArrowOverlay.color(mesh.state())));}
@@ -213,7 +227,7 @@ public final class SceneRenderer {
     }
     static Identifier movementTexture(dev.hoi.protocol.commander.CommanderHudPayloads.Arrow arrow){return Identifier.parse("hoi:textures/gui/map/"+switch(arrow){case MOVE->"movement_arrow";case MISSION->"mission_arrow";case RETREAT->"retreat_arrow";}+".png");}
     private static void emit(SceneTile tile, TextureAtlasSprite sprite, PoseStack.Pose pose, VertexConsumer consumer) {
-        int color = tile.material() == Material.DMZ ? 0xfeff0000 : tile.material() == Material.WATER ? 0xff3f76e4 : 0xffffffff;
+        int color = tile.material() == Material.WATER ? 0xff3f76e4 : 0xffffffff;
         emit(tile,sprite,pose,consumer,color);
     }
     private static void emit(SceneTile tile,TextureAtlasSprite sprite,PoseStack.Pose pose,VertexConsumer consumer,int color) {emit(tile,sprite,pose,consumer,color,0);}

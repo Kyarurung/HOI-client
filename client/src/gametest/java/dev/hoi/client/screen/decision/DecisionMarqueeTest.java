@@ -14,7 +14,7 @@ public final class DecisionMarqueeTest {
     public static void run(ClientGameTestContext game,CountryHud hud) {
         String name="가 £GFX_KOR_tur_texticon £GFX_PRK_epidemic_supplies_texticon "+"합성 긴 결정 제목 가로 스크롤 검사 ".repeat(5);
         var rows=new ArrayList<DecisionPayloads.Row>();
-        for(int index=0;index<2;index++)rows.add(new DecisionPayloads.Row("cost"+index+(index==1?"@c:POL":""),"category","합성 분류","",name+index,"",index==0?"democracy":"GFX_decision_icon_KOR_coronavirus_death",12345.0,0,"",index==0,"£GFX_PRK_epidemic_supplies_texticon §W방역물자: 12345§!","","READY",null,index==1?new DecisionPayloads.Target("country","POL","Poland",""):null,List.of(),index==1,"",null));
+        for(int index=0;index<2;index++)rows.add(new DecisionPayloads.Row("cost"+index+(index==1?"@c:POL":""),"category","합성 분류","",name+index,"",index==0?"democracy":"GFX_decision_icon_KOR_coronavirus_death",12345.0,0,"",index==0,"£GFX_PRK_epidemic_supplies_texticon §W방역물자: 12345§!","","READY",null,index==1?new DecisionPayloads.Target("country","POL","Poland",""):null,List.of(),index==1,""));
         var view=new DecisionPayloads.View("KOR",UUID.randomUUID().toString(),1,"",0,2,hud,rows,List.of(new DecisionPayloads.Category("category","합성 긴 분류 이름 ".repeat(9),"","","","",false)),1);
         try {
             for(int width:new int[]{2560,1280}) {

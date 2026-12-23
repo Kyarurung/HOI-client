@@ -68,13 +68,13 @@ public final class DecisionPayloads {
     }
     public record Row(String id, String category, String categoryName, String categoryIcon, String name, String description, String icon,
             Double cost, long remainingHours, String status, boolean enabled, String costText, String tooltip, String phase, Long totalHours,
-            Target target, List<Integer> highlightStates, Boolean costMet, String progress, Integer highlightColor) {
-        public static final int MAX_HIGHLIGHT_STATES = 64, MAX_HIGHLIGHT_COLOR = 63;
+            Target target, List<Integer> highlightStates, Boolean costMet, String progress) {
+        public static final int MAX_HIGHLIGHT_STATES = 64;
         public Row(String id, String category, String categoryName, String categoryIcon, String name, String description, String icon,
                 Double cost, long remainingHours, String status, boolean enabled, String costText, String tooltip, String phase, Long totalHours,
                 Target target, List<Integer> highlightStates) {
             this(id,category,categoryName,categoryIcon,name,description,icon,cost,remainingHours,status,enabled,costText,tooltip,phase,totalHours,
-                    target,highlightStates,null,"",null);
+                    target,highlightStates,null,"");
         }
         public Row(String id, String category, String categoryName, String categoryIcon, String name, String description, String icon,
                 Double cost, long remainingHours, String status, boolean enabled, String costText, String tooltip, String phase, Long totalHours) {
@@ -93,8 +93,7 @@ public final class DecisionPayloads {
             tooltip = tooltip == null ? "" : tooltip;
             phase = phase == null ? "" : phase;
             progress = progress == null ? "" : progress;
-            if (!Set.of("","GOOD","BAD").contains(progress) || !progress.isEmpty() && !phase.equals("ACTIVE")
-                    || highlightColor != null && (highlightColor < 0 || highlightColor > MAX_HIGHLIGHT_COLOR))
+            if (!Set.of("","GOOD","BAD").contains(progress) || !progress.isEmpty() && !phase.equals("ACTIVE"))
                 throw new IllegalArgumentException("Invalid decision row state");
             highlightStates = highlightStates == null ? List.of() : List.copyOf(highlightStates);
             if (target != null && !id.endsWith(target.suffix()) || highlightStates.size() > MAX_HIGHLIGHT_STATES
@@ -131,7 +130,7 @@ public final class DecisionPayloads {
             UUID.fromString(token); UUID.fromString(session); CountryView.text(row,256); Objects.requireNonNull(page);
             if (revision < 0 || row.isEmpty()) throw new IllegalArgumentException("Invalid decision highlight");
         }
-        public static final Type<Highlight> TYPE = new Type<>(Identifier.parse("hoi:decision_highlight_v2"));
+        public static final Type<Highlight> TYPE = new Type<>(Identifier.parse("hoi:decision_highlight_v3"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Highlight> CODEC = StreamCodec.of(
                 (b,p) -> { b.writeUtf(p.token,36); b.writeUtf(p.session,36); b.writeVarLong(p.revision); b.writeUtf(p.row,256); MapAtlasScene.Page.CODEC.encode(b,p.page); },
                 b -> new Highlight(b.readUtf(36),b.readUtf(36),b.readVarLong(),b.readUtf(256),MapAtlasScene.Page.CODEC.decode(b)));

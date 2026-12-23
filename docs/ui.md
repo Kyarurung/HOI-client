@@ -551,7 +551,7 @@ $env:HOI_MISSION_OVERLAY_FIXTURES='C:/HOI/fabric/build/mission-overlay-source-fi
 
 비용은 서버 `costText`의 원문 색을 유지한다. 균형 잡힌 중첩 색 코드(`§A§Y자주포§! 250대 필요§!`)는 안쪽을 닫을 때 바깥 색을 복원한다. 닫히지 않은 기존 색 코드의 덮어쓰기·줄바꿈·구분선 규칙도 유지한다. 비용만 있는 설명은 같은 글자의 서버 비용 색을 사용하며 색 코드 차이로 비용을 두 번 붙이지 않는다. 숫자 정치력 비용만 `costMet=false`이면 원본 `DECISION_COST_NOT_ENOUGH`의 부족 색을 사용한다. `enabled=false`로 자원 부족을 추정하지 않는다. ACTIVE의 `progress=GOOD/BAD`와 `remainingHours/totalHours`로 원본 진행바를 그린다. 분류나 총 기간을 모르면 막대를 만들지 않는다. 코로나 세 패널은 TFRKP `TFR_Korea_GUI.gfx`·`TFR_scripted_guis_KOR.txt`의 두 텍스처·크기·세로 방향과 서버 백분율 frame/100을 사용한다. `horizontal=no` 원본 텍스처는 가로로 저장되어 있으므로 두 레이어에 원본 shader의V축 반전과 반시계90도 변환을 함께 적용하고 아래에서 위로 채운다. 회전만 하면 백신 병·주사기와 주먹이 원작 화면에 비해 좌우 반전되므로 원본1842의 방향을 함께 대조한다. 예를 들어 저항 그림은 원본124×85에서 화면85×124가 되며 주먹은 위를 향한다. 팩의 원본 픽셀·파일·출처는 바꾸지 않는다. 설치 TFR `gfx/FX/progress.shader`의 `PixelTexture`는 텍스처 x축과 CurrentState를 비교한다. 원본20261014201842 화면으로 방향을 확인하며, 이 소스 기반 합성을 원작 런타임과의 전체 shader 픽셀 동등성 검증으로 표시하지 않는다. `DecisionPanelTest`는 GUI2 두 해상도에서 세 이미지의0/50/100% 합성 장면을 실제 렌더하고 원본의 알파 합성과 회전 좌표·채움 레이어를 실제 픽셀과 비교한다. 홀수 크기에서도 반올림한 절취 길이와 UV 끝점을 맞춰 텍스처를 압축하지 않는다. 합성 픽셀 회귀 화면은 실제 서버 캠페인 장면과 별도로 표시한다. 코로나 패널의 음수 원본 y 좌표는 설명 끝 예약 빈 줄을 사용하므로 같은 공간을 두 번 더하지 않는다. 원본 1842의 다섯 줄 라벨을 보존하고 중앙 정렬 텍스트의 실제 글자 폭으로 이 패널의 캔버스를 계산한다. 국회·일본·인물 패널의 기존 사각형과 clipping은 유지한다.
 
-주 강조가 있는 행의 호버는 현재 token/session/revision과 전체 행 ID로 `HIGHLIGHT`를 보낸다(4틱 간격, 같은 리비전·행은 한 번). 서버 페이지를 모아 [지도 사선 호출기](#지도-사선-호출기)로 렌더한다. token/session/revision·요청한 행·현재 차원이 맞아야 게시한다. 기본 흰색과 원본 `BORDER_COLOR_CUSTOM_HIGHLIGHTS` 표의 지정 색만 사용한다. 화면 도형 캐시는 최대 64행·전체 262,144상자이며 넘어서 퇴출된 행은 새 리비전에서 다시 받는다. 새 리비전·나라 권한 회수·화면 닫기·차원 변경은 도형과 대기 페이지를 지운다. 원본 사진에 없는 돋보기 지도 버튼과 클릭 영역은 제거한다. 호버 강조는 유지하며 클라이언트 Camera/player 위치를 변경하거나 주 정보 창을 열지 않는다.
+주 강조가 있는 행의 호버는 현재 token/session/revision과 전체 행 ID로 `HIGHLIGHT`를 보낸다(4틱 간격, 같은 리비전·행은 한 번). 서버 페이지를 모아 [경계를 두르는 수직 띠](#경계를-두르는-수직-띠)로 그린다. token/session/revision·요청한 행·현재 차원이 맞아야 게시한다. 색은 서버 상자의 흰색뿐이다. 화면 도형 캐시는 최대 64행·전체 262,144상자이며 넘어서 퇴출된 행은 새 리비전에서 다시 받는다. 새 리비전·나라 권한 회수·화면 닫기·차원 변경은 도형과 대기 페이지를 지운다. 원본 사진에 없는 돋보기 지도 버튼과 클릭 영역은 제거한다. 호버 강조는 유지하며 클라이언트 Camera/player 위치를 변경하거나 주 정보 창을 열지 않는다.
 
 `DecisionPresentationTest`의 `kor-scene`, `kor-scene-active`, `kor-scene-ownership-lost`, `kor-scene-mission-timeout`, `kor-scene-target-active`는 실제 캠페인·효과·take에서 생성한다. 날짜는 2020-01-13이며 원본 2020-11-01과 다르다. 국회→코로나19 대응→방산수출→제5차 국토종합계획 순서와 서버 의석·백신/감염·정치력·남은 시간을 표시한다. 미지원 `remove_effect/send_equipment` 수출 3행은 서버 목록에 없으며 클라이언트에서 추가하지 않는다. 원본 TOP SECRET 서류철의 현재 소스 키는 미확정이며 다른 메뉴 그림으로 대체하지 않는다. 대상 소멸·cancel_trigger의 실제 장면은 CMP-27 계약의 서버 경계를 유지한다. 합성 지도 상자·팝업 검사는 실제 캠페인 fixture와 구분하며 실제 다중접속·소켓 재접속·장치 청취를 증명하지 않는다. 최종 집중/전체 입력 대조에서 한국5장면의 안정도 HUD 코로나 효과2줄이 JVM별로 뒤집혔다. 효과별 수치·결정 데이터는 같고, 원시 차이와 서버 후속CMP-28을 검증 자료에 보존한다. 이 화면은 서버가 발급한 툴팁 순서를 바꾸지 않는다.
 
@@ -815,18 +815,32 @@ Task-force settings project only stored optional repair policy, auto-split, rein
 
 **지도의 사선은 호출기 하나로만 그린다.** 어느 프로빈스(해역)에 무슨 색을 칠할지는 서버가 정해 재질 `STRIPES`(폐허 땅만 `RUINS`)와 ARGB 색을 가진 상자로 보내고, 클라이언트는 `SceneRenderer`에서 `Material.striped()`인 상자를 그리는 곳 하나에서만 무늬를 입힌다. 층마다 사선을 따로 계산하거나 텍스처·재질을 새로 만들지 않는다. 층별 색과 원본 근거, 새 층을 넣는 한 줄은 HOI [사선 호출기](../../HOI/docs/warfare/terrain.md#사선-호출기)에 있다.
 
-- 서버가 보내는 통로는 세 가지다: 지도 모드에 보이는 층 `hoi:map_stripes_v1`(저항도·순응도·건설 예약·해역 접근·닿지 않는 공역과 해역·보급 범위·폐허 땅), 도구를 켠 동안의 층(육군 도구 `hoi:land_plan_overlay_v7`, 배치 `hoi:deployment_overlay_v3`), 창에서 고르는 대상 강조(결정 `hoi:decision_highlight_v2`, 첩보 `hoi:agency_highlight_v2`, 습격 `hoi:raid_highlight_v2`). 새 층은 서버에서만 더하고 클라이언트 코드는 늘리지 않는다.
+- 서버가 보내는 통로는 세 가지다: 지도 모드에 보이는 층 `hoi:map_stripes_v1`(저항도·순응도·건설 예약·해역 접근·닿지 않는 공역과 해역·보급 범위·폐허 땅), 도구를 켠 동안의 층(육군 도구 `hoi:land_plan_overlay_v7`, 배치 `hoi:deployment_overlay_v3`), 창에서 고르는 대상 강조(첩보 `hoi:agency_highlight_v2`, 습격 `hoi:raid_highlight_v2`). 새 층은 서버에서만 더하고 클라이언트 코드는 늘리지 않는다.
 - 무늬는 원본 `standardfuncsgfx.fxh` `CalculateOccupationMask`의 사선(`cos(u·cos(π/8)·SEC_MAP_TILE + v·sin(π/8)·SEC_MAP_TILE)`, TFR `constants.fxh`의 `SEC_MAP_TILE` 6000, `smoothstep(0,1,1.7·값)`)이다. 상자의 윗면만 24블록 타일 UV로 나눠 768×768 동적 텍스처 한 장을 입힌다. 원본은 땅·바다·부대 모형·나무가 모두 이 함수를 쓴다.
 - 원본 `uv`의 `MAP_POW2`는 hoi4.exe `0x140ab20e0`이 `force_pow2_textures`가 꺼져 있으면 1.0으로 두고 사용자 `settings.txt`도 `no`라, 지도 4픽셀을 1블록으로 보면 원본 파수는 블록당 x 0.627회·z 0.714회다. 24블록 타일에 x 15회·z 17회로 맞췄다(띠 간격 약 1.059블록, 원본 1.053블록, 방향 48.6°, 원본 48.7°). 원본 공세선 사진 `20261017221127_1.jpg`에서 승점 표시 신의주·함흥(TFR `unitstacks.txt`)으로 잰 배율(지도 1픽셀당 약 12.6화면 픽셀)로 예측한 가로 간격 80.5픽셀과 실제 81픽셀, 절반 알파 이상 폭 비율 39%가 이 식과 맞는다.
 - 멀리 볼 때 띠가 메워지는 원본 `cam_distance(300,1200)` 보정은 우리 지도에서 늘 0이라 넣지 않았다. 지도 4픽셀이 1블록이면 75블록 높이부터 커지는데 지도는 카메라에서 64블록 안만 그린다.
-- 결정 줄의 색과 습격 출발지의 커서 색(`0xb24cffff`)만 클라이언트가 같은 상자의 색을 바꿔 그린다.
+- 습격 출발지의 커서 색(`0xb24cffff`)만 클라이언트가 같은 상자의 색을 바꿔 그린다.
 - 닿지 않는 공역·해역: 사선의 뜻은 위 19:50 사용자 설명과 같고 hoi4.exe `0x140e8d590`·`0x140e90480`과 원본 설명 `MAPMODE_STRATEGIC_NAVY_DESCRIPTION`도 같다. 고른 비행단·함대는 `hoi:commander_selection_v1`로 이미 서버에 가므로 클라이언트가 더 보내는 것은 없다.
 - 폐허 땅: TFRKP `gfx/FX/pdxmap.shader` 400~447행의 움직이는 붉은 사선이다. 폭 1024의 한 줄 텍스처를 `RUINS`로 입히고 u에 원본 각도 −30°·밀도 300을 옮긴 위상(`SceneMesh.ruinPhase`)을 넣는다. 띠는 초당 1.2주기씩 남동쪽으로 흐르고 알파는 원본 식 `0.90+0.10·sin(3t)`로 오르내린다. 시간은 클라이언트 시계만 쓰고 서버는 다시 보내지 않는다.
 - 보급 범위: 위 19:46 설명은 세 번째 사진(`20261121172008_1.jpg`)을 주 방어 사선으로 보았지만 확인 결과는 다르다. 원본 사진 6장(`20261121172006`·`172008`·`172011`·`172026`·`172035`·`172037`), Lua 주석(`00_graphics.lua` 1129행 「When holding shift in supply map mode with a node selected, color provinces which are in range of the node」)과 hoi4.exe `0x141708ec0`이 모두 보급 중심지의 보급 범위를 가리킨다. 사선이 있는 사진 3장은 모두 「차량화 레벨」 단추에 커서가 있고, 중심지 툴팁만 뜬 `172035`에는 사선이 없다. 지역 방어 사선은 원본처럼 육군 지도에만 있다.
 - 겹치는 순서는 사선, 폐허 사선, 이동 화살표, 전투 계획 선이다.
 - 화살표 안쪽 무늬(`SceneArrowMesh.stripe`), 정보망의 흰 점선, 연구 창 배경 그림(`gfx_techtree_stripes`)은 지도 사선 층이 아니다.
 
-확인: `SceneMeshTest`(윗면·타일 UV·원본 식·같은 칸의 여러 색·폐허 무늬의 폭과 움직임), `SceneSurfaceRenderChecks`(`maps`, 색 4개를 실제 화면에서), `SupplyHubHoverTest`(`supply-hub`, Shift를 누르고 떼고 커서를 닫을 때의 요청), `DecisionScreenStateTest`(`decisions`), `AgencyPresentationTest`(`agency-map`), `RaidSourcesTest`(`raids`), `CommanderPlanRenderTest`(`plan-map`).
+확인: `SceneMeshTest`(윗면·타일 UV·원본 식·같은 칸의 여러 색·폐허 무늬의 폭과 움직임), `SceneSurfaceRenderChecks`(`maps`, 색 4개를 실제 화면에서), `SupplyHubHoverTest`(`supply-hub`, Shift를 누르고 떼고 커서를 닫을 때의 요청), `AgencyPresentationTest`(`agency-map`), `RaidSourcesTest`(`raids`), `CommanderPlanRenderTest`(`plan-map`).
+
+### 경계를 두르는 수직 띠
+
+사용자 지시(2026-12-23): 「BORDER_COLOR_SELECTION_BUILDING_AREA 나 비무장지대는 경계에 겹쳐서 그리지 말고 수직 반투명 띠 색 같은걸 두룹니다.」 「그러니까 경계선이 바닥에 붙어있다면 수직 띠는 세로로 경계선 주변을 겹치는겁니다.」
+
+결정이 가리키는 지역과 비무장지대는 서버가 재질 `BAND`와 ARGB 색을 가진 상자(경계 한 변에 하나)로 보내고, 그리는 코드는 `SceneBand` 하나다. 어느 주를 언제 두르는지와 원본 근거는 HOI [경계를 두르는 수직 띠](../../HOI/docs/warfare/terrain.md#경계를-두르는-수직-띠)에 있다. 높이·두께·투명도·색은 `protocol`의 `MapBorderBand` 한 곳에만 둔다.
+
+- `SceneRenderer`는 결정 상자를 앞에, 비무장지대 상자를 뒤에 놓고 한 메시로 만든다. 같은 변은 먼저 온 상자만 남으므로 결정 색이 비무장지대 색을 대신한다. 두 목록 가운데 하나가 바뀔 때만 다시 만든다.
+- 모서리는 45도로 잇고, 이웃한 변의 윗면 높이가 다르면 그 차이만 막는 면을 둔다. 카메라를 등진 면은 그리지 않아 한 벽이 두 번 겹쳐 진해지지 않는다.
+- 띠는 물 다음 단계(`SubmitNodeCollection.afterTerrain`)에 넣는다. 앞 단계에 넣으면 해안의 띠가 물에 덮인다.
+- 밝기는 원본 `border.shader` 식(`SceneBand.opacity`)으로 약 2.5초마다 오르내린다. 시간은 클라이언트 시계만 쓴다.
+- 결정 창이 떠 있지 않거나 차원이 바뀌면 결정 띠를 지운다.
+
+확인: `SceneBandTest`(윗면이 빈틈과 겹침 없이 한 번씩, 모서리와 높이 차에서 벽이 닫힘, 겹친 변의 색, 깜빡임, 등진 면), `DecisionScreenStateTest`(`decisions`), `SceneStripeRenderTest`(`map-stripes`, 서버가 만든 `band-*` 장면을 GUI2로 찍고 띠 둘레 밖이 바뀌지 않는지 본다).
 
 ### 전투 계획 선
 
@@ -1489,7 +1503,7 @@ The background render fixture activates existing button callbacks with Enter, as
 
 공군·해군 임무 단추는 현재 선택의 사전검증 응답이 아직 없어도 활성화한다. 현재 토큰·revision·선택과 일치하는 서버 `enabled=false` 응답만 임무를 막으며, 막힌 단추를 눌러도 메시지를 보내지 않는다. `enabled=true`의 안내 문구는 비활성 조건으로 사용하지 않는다. 실제 요청의 토큰·revision·중복 전송 잠금과 서버 최종 검증은 유지한다. 임무 저장 응답이 `AIR/…` 또는 `NAVY/…` 대기로 바뀌어도 별도 안내 메시지는 보내지 않고, 대상 위의 원본 `AIR_REGION_RIGHT_CLICK` 툴팁만 쓴다. 해군 `ship_activity_no_assignment`는 임무 그림으로 치환하지 않고 원본 할당 없음 그림을 사용한다.
 
-공군 화살표는 `PlanOverlay.air`의 `AirArrow`를 페이지 0에서 받아 전체 장면 조립 후 한 번에 게시한다. 다른 국가·차원과 섞인/순서가 잘못된 페이지를 거절하며 빈 장면·권한 변경·접속 종료는 이전 화살표를 지운다. 이전 공군 상자 선분 재질은 제거되었으며 사거리 원과 결정 강조의 흰 재질은 별도로 유지한다.
+공군 화살표는 `PlanOverlay.air`의 `AirArrow`를 페이지 0에서 받아 전체 장면 조립 후 한 번에 게시한다. 다른 국가·차원과 섞인/순서가 잘못된 페이지를 거절하며 빈 장면·권한 변경·접속 종료는 이전 화살표를 지운다. 이전 공군 상자 선분 재질은 제거되었으며 사거리 원의 흰 재질은 별도로 유지한다.
 
 `MISSION`은 `air_mission_direction`, `TRANSFER`는 `air_transfer`의 원본 패턴/마스크를 외부 팩에서 읽는다. `AirArrowOverlay`는 원본 마스크의 초록 채널과 알파를 패턴 알파에 곱한 런타임 텍스처를 만들고 팩 재로드·접속 종료에 해제한다. 원본 파일은 수정하지 않는다. 근거는 바닐라 `gfx/maparrows/maparrows.txt:986–1031`, `gfx/FX/maparrow.shader:348–400` 및 이송용 `ArrowPixelShaderNoHead`다. 임무 몸통/머리는 가로 UV의 왼쪽/오른쪽 절반, 몸통 세로 배율은 0.4, 이송은 0.41과 반복 1.5·시간 배율 0.2를 적용한다. 현재 지도 축척 4원본 픽셀/블록으로 너비·머리 길이를 환산한다. 양 끝 좌표와 종류·상태는 서버 권위 값이다.
 

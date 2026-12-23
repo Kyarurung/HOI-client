@@ -30,7 +30,6 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
     final DecisionPreferences preferences;
     private final dev.hoi.client.map.MapDecisionOverlay mapOverlay=new dev.hoi.client.map.MapDecisionOverlay();
     private final Set<String> highlighted=new HashSet<>();
-    private Map<Integer,Integer> highlightColors=Map.of();
     private String mapRow="",mapDimension="";
     private int highlightTick=-100,mapTicks;
     public String mapDimension() {
@@ -113,10 +112,9 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
                 || !packet.session().equals(authority.session()) || packet.revision()!=authority.revision()
                 || !highlighted.contains(packet.row()) || !mapDimension().equals(dimension()))return;
         var row=snapshot.rows().stream().filter(value->value.id().equals(packet.row())).findFirst().orElse(null);
-        if(row!=null && !row.highlightStates().isEmpty())mapOverlay.receive(packet,mapDimension,mapColor(row));
+        if(row!=null && !row.highlightStates().isEmpty())mapOverlay.receive(packet,mapDimension);
     }
     private String dimension() { return minecraft.level==null?"":minecraft.level.dimension().identifier().toString(); }
-    private int mapColor(DecisionPayloads.Row row) { return row.highlightColor()==null?0xffffffff:highlightColors.getOrDefault(row.highlightColor(),0xffffffff); }
     private void clearMap() { mapOverlay.clear();highlighted.clear();mapRow="";mapDimension=""; }
     void mapTick() {
         mapTicks++;
@@ -124,7 +122,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
         if(!mapDimension.equals(dimension)) { clearMap();mapDimension=dimension; }
         var row=snapshot.rows().stream().filter(value->value.id().equals(hover)).findFirst().orElse(null);
         String id=row==null || row.highlightStates().isEmpty() || snapshot.loading() || pending()?"":row.id();
-        if(!id.equals(mapRow)) {mapRow=id;mapOverlay.select(id,dimension,row==null?0xffffffff:mapColor(row));}
+        if(!id.equals(mapRow)) {mapRow=id;mapOverlay.select(id,dimension);}
         if(!id.isEmpty() && !dimension.isEmpty() && !highlighted.contains(id) && mapTicks-highlightTick>=4
                 && (fixture || ClientPlayNetworking.canSend(DecisionPayloads.Request.TYPE))) {
             highlighted.add(id);highlightTick=mapTicks;request(DecisionPayloads.Action.HIGHLIGHT,id,0);
@@ -199,10 +197,6 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
         if(root==null)return Map.of();
         try {
             panels.assets(root);
-            var colors=new HashMap<Integer,Integer>();
-            if(root.get("highlightColors") instanceof com.google.gson.JsonArray palette)
-                for(int i=0;i<Math.min(64,palette.size());i++)colors.put(i,(int)Long.parseLong(palette.get(i).getAsString(),16));
-            highlightColors=Collections.unmodifiableMap(colors);
             return DecisionPanel.sprites(root);
         } catch(Exception invalid) {return Map.of();}
     }

@@ -16,8 +16,8 @@ public record SceneMesh(String dimension, List<SceneMesh.SceneTile> tiles, Map<L
     private record MovementCellKey(long cell,dev.hoi.protocol.commander.CommanderHudPayloads.Arrow arrow) {}
     private record SceneCellKey(int x, int z, Material material,int color) {}
     public static SceneMesh build(String dimension, List<Box> boxes) {
-        var groups = new LinkedHashMap<SceneCellKey, List<Box>>();
-        for (var box : boxes) groups.computeIfAbsent(new SceneCellKey((int)Math.floor(box.x()/16), (int)Math.floor(box.z()/16), box.material(),box.color()), unused -> new ArrayList<>()).add(box);
+        var groups = new LinkedHashMap<SceneCellKey, List<Box>>(); var bands = new SceneBand();
+        for (var box : boxes) if (box.material() != Material.BAND || bands.add(box)) groups.computeIfAbsent(new SceneCellKey((int)Math.floor(box.x()/16), (int)Math.floor(box.z()/16), box.material(),box.color()), unused -> new ArrayList<>()).add(box);
         var tiles = new ArrayList<SceneTile>();
         groups.forEach((key, group) -> {
             var vertices = new FloatArrayList();
@@ -26,7 +26,8 @@ public record SceneMesh(String dimension, List<SceneMesh.SceneTile> tiles, Map<L
                 double radius = Math.hypot(box.sx(), box.sz());
                 var extent = new AABB(box.x()-radius, box.y(), box.z()-radius, box.x()+radius, box.y()+box.sy(), box.z()+radius);
                 bounds = bounds == null ? extent : bounds.minmax(extent);
-                if (box.material() != Material.CITY) append(vertices, box);
+                if (box.material() == Material.BAND) bands.append(vertices, box);
+                else if (box.material() != Material.CITY) append(vertices, box);
             }
             tiles.add(new SceneTile(key.material(), bounds, vertices.toFloatArray(), key.material() == Material.CITY ? List.copyOf(group) : List.of()).colored(key.color()));
         });

@@ -28,7 +28,7 @@ import java.util.concurrent.CompletableFuture;
 
 public final class SceneStripeRenderTest {
     private record Entity(String add,String data) {}
-    private record Scene(double x,double y,double z,int x0,int z0,List<String> blocks,List<List<List<Integer>>> ground,List<MapAtlasScene.Box> boxes,List<Entity> entities,List<MapAtlasScene.Box> stripes) {}
+    private record Scene(double x,double y,double z,float pitch,int x0,int z0,List<String> blocks,List<List<List<Integer>>> ground,List<MapAtlasScene.Box> boxes,List<Entity> entities,List<MapAtlasScene.Box> stripes) {}
     private static final int GROUND=57,SEA=65,IDS=1_000_000;
     private SceneStripeRenderTest() {}
     public static void run(ClientGameTestContext game,TestSingleplayerContext world) {
@@ -41,7 +41,7 @@ public final class SceneStripeRenderTest {
             var sources=files.filter(file->file.toString().endsWith(".json")).sorted().toList();if(sources.isEmpty())throw new AssertionError("Run the server scenes first: "+folder);
             for(var source:sources) {
                 String name=source.getFileName().toString().replace(".json","");var scene=new Gson().fromJson(Files.readString(source),Scene.class);var last=previous;
-                server.runCommand(String.format(Locale.ROOT,"tp @a %.3f %.3f %.3f 180 90",scene.x(),scene.y()-1.62,scene.z()));
+                server.runCommand(String.format(Locale.ROOT,"tp @a %.3f %.3f %.3f 180 %.1f",scene.x(),scene.y()-1.62,scene.z(),scene.pitch()));
                 game.waitFor(client->client.player!=null&&Math.abs(client.player.getEyeY()-scene.y())<.01&&Math.abs(client.player.getX()-scene.x())<.01);
                 server.runOnServer(running->{if(last!=null)place(running.overworld(),last,true);place(running.overworld(),scene,false);});
                 game.runOnClient(client->{
@@ -51,12 +51,12 @@ public final class SceneStripeRenderTest {
                         new ClientboundAddEntityPacket(id,UUID.randomUUID(),add.getX(),add.getY(),add.getZ(),add.getXRot(),add.getYRot(),add.getType(),add.getData(),add.getMovement(),add.getYHeadRot()).handle(connection);
                         new ClientboundSetEntityDataPacket(id,data.packedItems()).handle(connection);
                     }
-                    for(var page:pages(client,scene.boxes()))SceneRenderer.receive(page);show(client,List.of());
+                    show(client,scene,List.of());
                 });
                 var lit=server.computeOnServer(running->lit(running.overworld(),scene));game.waitFor(client->lit.isDone(),1200);game.waitTicks(2);
                 world.getConnection().waitForClientboundPackets();world.getConnection().waitForChunksRender();game.waitTicks(10);
-                var bare=read(game.takeScreenshot("hoi-stripes-"+name+"-bare-gui2"));game.runOnClient(client->show(client,scene.stripes()));game.waitTicks(3);
-                var shown=read(game.takeScreenshot("hoi-stripes-"+name+"-gui2"));painted(game,name,scene,bare,shown);
+                var bare=read(game.takeScreenshot("hoi-stripes-"+name+"-bare-gui2"));game.runOnClient(client->show(client,scene,scene.stripes()));game.waitTicks(3);
+                var shown=read(game.takeScreenshot("hoi-stripes-"+name+"-gui2"));if(scene.stripes().stream().anyMatch(box->box.material()==MapAtlasScene.Material.BAND))banded(game,name,scene,bare,shown);else painted(game,name,scene,bare,shown);
                 if(scene.stripes().stream().anyMatch(box->box.material()==MapAtlasScene.Material.RUINS)) {
                     long from=Util.getMillis();game.waitFor(client->Util.getMillis()-from>=1000);var later=read(game.takeScreenshot("hoi-stripes-"+name+"-later-gui2"));int moved=0;
                     for(int y=0;y<shown.getHeight();y++)for(int x=0;x<shown.getWidth();x++)if(change(shown.getRGB(x,y),later.getRGB(x,y))>24)moved++;
@@ -92,6 +92,26 @@ public final class SceneStripeRenderTest {
         for(var entry:seen.entrySet())if(entry.getValue()[1]<entry.getValue()[0]*.15||entry.getValue()[2]<entry.getValue()[1]*.9)throw new AssertionError("Every area of "+name+" shows stripes of its own colour: "+Integer.toHexString(entry.getKey())+" "+Arrays.toString(entry.getValue()));
         if(seen.isEmpty()||stray>width*height/500)throw new AssertionError("Only the striped areas of "+name+" change: "+stray);
     }
+    private static void banded(ClientGameTestContext game,String name,Scene scene,BufferedImage bare,BufferedImage shown) {
+        int width=shown.getWidth(),height=shown.getHeight();var near=new BitSet(width*height);var water=new BitSet(width*height);
+        game.runOnClient(client->{
+            var camera=client.gameRenderer.mainCamera();var projection=camera.getViewRotationProjectionMatrix(new org.joml.Matrix4f());
+            for(var box:covered(scene)) {
+                float left=width,top=height,right=0,bottom=0;var area=box.material()==MapAtlasScene.Material.BAND?near:water;
+                for(int corner=0;corner<8;corner++) {
+                    var point=SceneArrowMesh.screen(projection,camera.position(),camera.forwardVector(),box.x()+(corner&1)*box.sx(),box.y()+(corner>>1&1)*box.sy(),box.z()+(corner>>2)*box.sz(),width,height);
+                    if(point==null){right=0;break;}
+                    left=Math.min(left,point[0]);right=Math.max(right,point[0]);top=Math.min(top,point[1]);bottom=Math.max(bottom,point[1]);
+                }
+                int first=Math.max(0,(int)left-3),last=Math.min(width,(int)right+4);
+                for(int y=Math.max(0,(int)top-3);y<Math.min(height,(int)bottom+4);y++)if(first<last)area.set(y*width+first,y*width+last);
+            }
+        });
+        int changed=0,stray=0;
+        for(int y=0;y<height;y++)for(int x=0;x<width;x++)if(change(bare.getRGB(x,y),shown.getRGB(x,y))>24){if(near.get(y*width+x))changed++;else if(!water.get(y*width+x))stray++;}
+        System.out.println("[band] "+name+" near "+near.cardinality()+" changed "+changed+" stray "+stray);
+        if(changed<near.cardinality()/10||stray>width*height/500)throw new AssertionError("Only the border of "+name+" carries a band: "+changed+" of "+near.cardinality()+", stray "+stray);
+    }
     private static List<MapAtlasScene.Box> covered(Scene scene) {
         var result=new ArrayList<MapAtlasScene.Box>();var surface=scene.ground().get(SEA-GROUND);
         for(int z=0;z<surface.size();z++) {
@@ -123,8 +143,9 @@ public final class SceneStripeRenderTest {
         for(int index=0;index<count;index++)result.add(new MapAtlasScene.Page(id,dimension,index,count,boxes.subList(index*MapAtlasScene.PAGE_SIZE,Math.min(boxes.size(),(index+1)*MapAtlasScene.PAGE_SIZE))));
         return result;
     }
-    private static void show(Minecraft client,List<MapAtlasScene.Box> stripes) {
-        for(var page:pages(client,stripes))SceneRenderer.receiveStripes(page);
+    private static void show(Minecraft client,Scene scene,List<MapAtlasScene.Box> added) {
+        var boxes=new ArrayList<>(scene.boxes());var stripes=new ArrayList<MapAtlasScene.Box>();for(var box:added)(box.material()==MapAtlasScene.Material.BAND?boxes:stripes).add(box);
+        for(var page:pages(client,boxes))SceneRenderer.receive(page);for(var page:pages(client,stripes))SceneRenderer.receiveStripes(page);
     }
     private static BufferedImage read(Path path) {try{return javax.imageio.ImageIO.read(path.toFile());}catch(IOException failure){throw new UncheckedIOException(failure);}}
 }
