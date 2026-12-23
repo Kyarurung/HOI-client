@@ -322,7 +322,7 @@ HQ 설계 하단에는 원본 `GFX_button_221x34` 저장 단추만 둔다(x487/y
 - **목록의 아이콘**: 탭이 아니라 장비가 정합니다. 모듈 칸이 있으면 함선·전차·항공기 그림이고, 없으면 강화 항목이 있을 때 렌치와 계급장(`variant_armor`), 없을 때 자와 연필(`variant`)입니다. 서버가 `DesignInfo.plain`과 `upgradable`로 알려 줍니다.
 - **원본과 다른 점**: 「모델 선택」 단추는 없습니다. 원본은 `armor`·항공기·함선 종류에서 고를 3D 모델이 셋 이상일 때만 이 단추를 보이는데(`0x141feec02`), 이 모드에는 장비별 3D 모델 목록이 없습니다. 창이 열릴 때의 0.5초 페이드도 없습니다.
 
-`-PhoiTestSuite=variant-window`가 서버가 만든 8가지 입력(동력형 외골격, AS-21, K-30W, 수송기, AH-1S, 수송선, 단계를 바꾼 AS-21, 저장한 파생형)으로 배치·툴팁·클릭·이름 바꾸기·저장을 GUI2 2560×1440과 1280×720에서 검사합니다. 입력은 HOI `IndustryEquipmentVariantsTest`가 만들고 Gradle이 `HOI_VARIANT_PREVIEW`로 넘깁니다.
+`-PhoiTestSuite=variant-window`가 서버가 만든 8가지 입력(동력형 외골격, AS-21, K-30 비호, 수송기, AH-1S, 수송선, 단계를 바꾼 AS-21, 저장한 파생형)으로 배치·툴팁·클릭·이름 바꾸기·저장을 GUI2 2560×1440과 1280×720에서 검사합니다. 입력은 HOI `IndustryEquipmentVariantsTest`가 만들고 Gradle이 `HOI_VARIANT_PREVIEW`로 넘깁니다.
 
 ## 지도·음향과 검증 한계
 

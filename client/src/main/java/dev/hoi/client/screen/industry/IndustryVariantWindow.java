@@ -170,7 +170,7 @@ final class IndustryVariantWindow {
         var at = frame();
         g.nextStratum();
         at.art(g, CONTROLS + "variant_panel", 0, 0);
-        UiMenuStyle.title(g, font, at, IndustryEquipmentDesigns.tooltip("DESIGNER_CREATE_VARIANT"), 30, 24, 250, -1, UiMenuStyle.TEXT);
+        UiMenuStyle.title(g, font, at, IndustryEquipmentDesigns.tooltip("DESIGNER_CREATE_VARIANT"), 30, 27.5, 250, -1, UiMenuStyle.TEXT);
         String national = design.texture() + "_" + screen.view().country().toLowerCase(Locale.ROOT), picture = UiAssets.imageSize(national)[0] > 0 ? national : design.texture();
         int[] size = UiAssets.imageSize(picture);
         at.art(g, picture, 272.5 - size[0] / 2.0, 160.5 - size[1] / 2.0);
