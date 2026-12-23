@@ -14,12 +14,63 @@ import net.minecraft.client.input.MouseButtonInfo;
 import java.util.*;
 
 public final class CommanderAirBasePanelsTest {
-    private static Member wing(String id,String base,int occupied,int capacity){boolean carrier=id.equals("c");return new Member(id,id,"대기 중","unit_hud/air_fighter","",1,new Open(Mode.AIR_MISSION,id),"",null,Map.of(),"같은 기지명","HOLD",new MemberData("","",100,null,null,true,new AirData("","","ANY",new AirBase(base,occupied-100,occupied,capacity,"KOR"),new AirWingDetails(100,"BOTH","",carrier,"대기 중")),null,null,null,null,null,null,null,null,null,null,null,"","",null,null,"",carrier?Map.of("picture","picture-"+id,"carrier","carrier-"+id):Map.of("picture","picture-"+id)));}
+    private static Member wing(String id,String base,int occupied,int capacity){return wing(id,base,occupied,capacity,100,Map.of());}
+    private static Member wing(String id,String base,int occupied,int capacity,int planes,Map<String,String> marks){boolean carrier=id.equals("c");var tooltips=new HashMap<>(marks);tooltips.put("picture","picture-"+id);if(carrier)tooltips.put("carrier","carrier-"+id);return new Member(id,id,"대기 중","unit_hud/air_fighter","",1,new Open(Mode.AIR_MISSION,id),"",null,Map.of(),"같은 기지명","HOLD",new MemberData("","",planes,null,null,true,new AirData("","","ANY",new AirBase(base,occupied-100,occupied,capacity,"KOR"),new AirWingDetails(100,"BOTH","",carrier,"대기 중")),null,null,null,null,null,null,null,null,null,null,null,"","",null,null,"",tooltips));}
     public static void run(ClientGameTestContext game,MenuView menu){int previous=game.computeOnClient(client->client.options.guiScale().get());try{for(int[] size:List.of(new int[]{2560,1440,2},new int[]{1280,720,2},new int[]{1920,1080,3},new int[]{2560,1440,1})){
         var requests=new ArrayList<Open>();var view=new View[1];game.getInput().resizeWindow(size[0],size[1]);game.runOnClient(client->{client.options.guiScale().set(size[2]);ClientCampaignHud.accept(HudPayloads.State.of("KOR",menu.hud()));CommanderHud.reset();CommanderUnitHud.reset();CommanderHud.requestObserver=requests::add;view[0]=new View("KOR",client.level.dimension().identifier().toString(),Mode.AIR,List.of(),List.of(wing("a","base-a",250,400),wing("b","base-b",500,400)));CommanderHud.accept(view[0]);CommanderPanels.showWings(List.of("a","b"));});game.setScreen(MapCursor::new);game.waitTicks(3);
         game.runOnClient(client->{var closes=CommanderPanels.hits().stream().filter(h->h.icon().equals("air_base_close")).sorted(Comparator.comparingDouble(CommanderPanels.Hit::y)).toList();if(client.getWindow().getGuiScale()!=size[2])throw new AssertionError("Requested air detail GUI scale must be active");for(var hit:CommanderPanels.hits())if(hit.x()<0||hit.y()<0||hit.x()+hit.w()>client.getWindow().getGuiScaledWidth()||hit.y()+hit.h()>client.getWindow().getGuiScaledHeight())throw new AssertionError("Air detail input escaped viewport: "+hit.icon());if(closes.size()!=2)throw new AssertionError("Different stable bases with the same label must have independent headers");var tips=CommanderPanels.hits().stream().map(CommanderPanels.Hit::tip).toList();if(tips.stream().noneMatch(t->t.contains("250")&&t.contains("400"))||tips.stream().noneMatch(t->t.contains("500")&&t.contains("400")))throw new AssertionError("Headers must show full authoritative base counts, not selected-wing totals");var cas=mission("AIRWING_MISSION_TYPE_CAS");var intercept=mission("AIRWING_MISSION_TYPE_INTERCEPTION");if(cas.x()>=intercept.x())throw new AssertionError("Native CAS then interception order required");click(cas);if(requests.size()!=1||!requests.getFirst().selection().equals(List.of("mission/CLOSE_AIR_SUPPORT","a","b")))throw new AssertionError("CAS icon must issue CAS for precisely selected wings");requests.clear();var create=CommanderPanels.hits().stream().filter(h->h.tip().equals(UiCommandLabels.text("AIRWING_NEW","신규 비행단 창설"))).sorted(Comparator.comparingDouble(CommanderPanels.Hit::y)).findFirst().orElseThrow();click(create);if(requests.size()!=1||!requests.getFirst().selection().equals(List.of("action/CREATE","base/base-a")))throw new AssertionError("Base create button must bind the exact stable base");requests.clear();});listPanel(game,game.takeScreenshot("hoi-air-independent-base-capacity-"+size[0]+"x"+size[1]+"-gui"+size[2]));baseTooltip(game,size,requests);
         game.runOnClient(client->{var close=CommanderPanels.hits().stream().filter(h->h.icon().equals("air_base_close")).min(Comparator.comparingDouble(CommanderPanels.Hit::y)).orElseThrow();click(close);if(!CommanderPanels.commandSelection().equals(List.of("air/b"))||!requests.isEmpty())throw new AssertionError("Closing one base must only deselect its own wings");CommanderHud.accept(view[0]);});game.waitTicks(2);game.runOnClient(client->{if(!CommanderPanels.commandSelection().equals(List.of("air/b"))||CommanderPanels.hits().stream().filter(h->h.icon().equals("air_base_close")).count()!=1)throw new AssertionError("Refresh must preserve scoped base deselection");if(view[0].wings().stream().anyMatch(w->!w.mission().equals("HOLD")))throw new AssertionError("Base close changed mission state");});game.takeScreenshot("hoi-air-base-deselection-preserves-other-base-"+size[0]+"x"+size[1]+"-gui"+size[2]);wingControls(game,size,requests);
-    }realWingList(game,menu);rocketSite(game,menu);CommanderAirWingWindowTest.run(game,menu);}finally{game.runOnClient(client->{client.options.guiScale().set(previous);CommanderHud.requestObserver=null;CommanderHud.reset();CommanderUnitHud.reset();});}}
+    }toolbarStates(game,menu);realWingList(game,menu);rocketSite(game,menu);CommanderAirWingWindowTest.run(game,menu);}finally{game.runOnClient(client->{client.options.guiScale().set(previous);CommanderHud.requestObserver=null;CommanderHud.reset();CommanderUnitHud.reset();});}}
+    private static void toolbarStates(ClientGameTestContext game,MenuView menu){
+        for(int[] size:List.of(new int[]{2560,1440},new int[]{1280,720})){
+            var requests=new ArrayList<Open>();var queries=new ArrayList<CommanderOrderPayloads.Check>();game.getInput().resizeWindow(size[0],size[1]);
+            try{
+                game.runOnClient(client->{
+                    client.options.guiScale().set(2);String dimension=client.level.dimension().identifier().toString();ClientCampaignHud.accept(HudPayloads.State.of("KOR",menu.hud()));CommanderOrders.reset();CommanderHud.reset();CommanderUnitHud.reset();
+                    CommanderHud.requestObserver=requests::add;CommanderOrders.selectionObserver=q->{};CommanderAvailability.queryObserver=queries::add;
+                    CommanderHud.accept(new View("KOR",dimension,Mode.AIR,List.of(),List.of(wing("a","base-a",250,400,24,Map.of("ace_blocked","")),wing("b","base-b",500,400,100,Map.of()))));
+                    CommanderOrders.accept(new CommanderOrderPayloads.Context(UUID.randomUUID().toString(),0,"KOR",dimension,""));CommanderPanels.showWings(List.of("a"));
+                });
+                game.setScreen(MapCursor::new);game.waitTicks(3);
+                game.runOnClient(client->{if(!button("nv_btn_split_in_half").sound().equals("ui.click"))throw new AssertionError("Air buttons must not blink while the server answer is on its way");assess(queries.getLast(),false);});
+                game.waitTicks(2);game.getInput().setCursorPos(size[0]-30,90);game.waitTicks(1);
+                var blocked=Map.of("nv_btn_split_in_half","AIRWING_SPLIT_BLOCKED","consolidate","AIRWING_MERGE_BLOCKED","nv_btn_merge","AIRWING_MERGE_GROUPS_BLOCKED","uv_btn_unassign","AIRWING_NEED_ONE_GROUPED_SELECTED","ace_none","ACE_PILOT_CANT_ASSIGN_NO_ACES");
+                var single=pixels(game.takeScreenshot("hoi-air-toolbar-blocked-"+size[0]+"x"+size[1]+"-gui2"));
+                game.runOnClient(client->{
+                    if(CommanderPanels.hits().stream().anyMatch(h->h.icon().equals("select_half")))throw new AssertionError("Half selection must stay hidden while one wing is selected");
+                    for(var row:blocked.entrySet()){
+                        var hit=button(row.getKey());if(!hit.sound().isEmpty()||!hit.tip().endsWith(UiCommandLabels.text(row.getValue(),"missing")))throw new AssertionError("Blocked air buttons must stay silent and keep the source reason: "+hit);
+                        if(vivid(single,hit)>40)throw new AssertionError("Blocked air buttons must be drawn in gray: "+row.getKey()+" "+vivid(single,hit));click(hit);
+                    }
+                    if(!requests.isEmpty())throw new AssertionError("Blocked air buttons must not issue requests: "+requests);
+                    var wings=CommanderHud.view().wings();if(!CommanderAirBases.capacity(wings.getFirst()).equals("§G250§!/§G400§!")||!CommanderAirBases.capacity(wings.getLast()).equals("§R500§!/§R400§!"))throw new AssertionError("Base capacity must color both numbers and leave the slash plain");
+                    if(!yellow(single,button("ace_none")))throw new AssertionError("A wing below its target size must show both numbers in yellow");
+                    CommanderPanels.showWings(List.of("a","b"));
+                });
+                game.waitTicks(2);game.runOnClient(client->assess(queries.getLast(),true));game.waitTicks(2);
+                var pair=pixels(game.takeScreenshot("hoi-air-toolbar-enabled-"+size[0]+"x"+size[1]+"-gui2"));
+                game.runOnClient(client->{
+                    for(String icon:List.of("select_half","nv_btn_split_in_half","consolidate"))if(!button(icon).sound().equals("ui.click"))throw new AssertionError("Two selected wings must enable "+icon);
+                    if(vivid(pair,button("nv_btn_split_in_half"))<=40||vivid(pair,button("consolidate"))<=40)throw new AssertionError("Enabled air buttons must keep their source colors");
+                    var aces=CommanderPanels.hits().stream().filter(h->h.icon().equals("ace_none")).sorted(Comparator.comparingDouble(CommanderPanels.Hit::y)).toList();
+                    if(aces.size()!=2||!aces.getFirst().sound().isEmpty()||!aces.getLast().sound().equals("ui.click")||!yellow(pair,aces.getFirst())||yellow(pair,aces.getLast()))throw new AssertionError("Each wing row must follow its own ace and size state: "+aces);
+                    click(button("consolidate"));if(requests.size()!=1||requests.getFirst().mode()!=Mode.AIR_ORGANIZE||!requests.getFirst().selection().equals(List.of("action/MERGE","a","b")))throw new AssertionError("Enabled merge must request exactly the selected wings: "+requests);
+                });
+            }finally{game.runOnClient(client->{CommanderAvailability.queryObserver=null;CommanderOrders.selectionObserver=null;CommanderOrders.reset();});}
+        }
+    }
+    private static void assess(CommanderOrderPayloads.Check query,boolean enabled){var answer=new CommanderOrderPayloads.Decision(enabled,false,enabled?"":"blocked");CommanderAvailability.accept(new CommanderOrderPayloads.Assessment(query.token(),query.revision(),query.sequence(),query.request(),Map.of("AIR_TB/SPLIT",answer,"AIR_TB/MERGE",answer)));}
+    private static CommanderPanels.Hit button(String icon){return CommanderPanels.hits().stream().filter(h->h.icon().equals(icon)).findFirst().orElseThrow(()->new AssertionError("Missing air button "+icon));}
+    private static java.awt.image.BufferedImage pixels(java.nio.file.Path shot){try{return javax.imageio.ImageIO.read(shot.toFile());}catch(java.io.IOException error){throw new AssertionError(error);}}
+    private static int vivid(java.awt.image.BufferedImage image,CommanderPanels.Hit hit){
+        int most=0;for(int y=Math.round((hit.y()+hit.h()*.3f)*2);y<(hit.y()+hit.h()*.7f)*2;y++)for(int x=Math.round((hit.x()+hit.w()*.3f)*2);x<(hit.x()+hit.w()*.7f)*2;x++){int rgb=image.getRGB(x,y),r=rgb>>16&255,g=rgb>>8&255,b=rgb&255;most=Math.max(most,Math.max(r,Math.max(g,b))-Math.min(r,Math.min(g,b)));}
+        return most;
+    }
+    private static boolean yellow(java.awt.image.BufferedImage image,CommanderPanels.Hit ace){
+        float unit=ace.w()*2/42;int left=Math.round(ace.x()*2-47*unit),top=Math.round(ace.y()*2+6*unit);boolean[] rows=new boolean[2];
+        for(int row=0;row<2;row++)for(int y=0;y<18*unit;y++)for(int x=0;x<34*unit;x++){int rgb=image.getRGB(left+x,top+Math.round(row*18*unit)+y);if((rgb>>16&255)>200&&(rgb>>8&255)>140&&(rgb&255)<110)rows[row]=true;}
+        return rows[0]&&rows[1];
+    }
     private static void realWingList(ClientGameTestContext game,MenuView menu){
         View source;try{source=new Snapshot(java.nio.file.Files.readString(java.nio.file.Path.of(Objects.requireNonNull(System.getenv("HOI_COMMANDER_PREVIEW")),"kor-command-panel-air.json"))).view();}catch(java.io.IOException error){throw new java.io.UncheckedIOException(error);}
         var last=source.wings().stream().sorted(Comparator.comparing(CommanderAirBases::identity).thenComparing(Member::id)).toList().getLast();
@@ -41,6 +92,7 @@ public final class CommanderAirBasePanelsTest {
             game.setScreen(MapCursor::new);game.waitTicks(3);
             game.runOnClient(client->{
                 if(!CommanderAirBases.rockets(drone))throw new AssertionError("A drone wing must be based at its rocket site state");
+                if(CommanderPanels.hits().stream().anyMatch(h->h.icon().equals("ace_none")))throw new AssertionError("Rocket wings cannot be led by an ace");
                 expected[0]=CommanderAirBases.tooltip(drone);var header=CommanderPanels.hits().stream().filter(h->h.tip().equals(expected[0])).findFirst().orElseThrow(()->new AssertionError("The rocket site header must show the rocket capacity"));
                 if(expected[0].contains("$")||!expected[0].contains("§H"+drone.data().air().base().totalPlanes()+"§!")||expected[0].contains("\n\n"))throw new AssertionError("Rocket site capacity must use the rocket label without the airfield paragraph: "+expected[0]);
                 if(CommanderPanels.hits().stream().noneMatch(h->h.tip().equals(UiCommandLabels.text("HOLD_ROCKET_WINGS","§T지역 내 발사를 중단합니다.§!"))))throw new AssertionError("Rocket wings must use the rocket hold text");

@@ -31,8 +31,8 @@ final class CommanderAvailability {
     static String branchReason(String action){return !CommanderPanels.attachmentWings().isEmpty()&&(action.startsWith("ARMY/")||action.startsWith("LAND/")||action.startsWith("ABILITY/"))?"비행단을 선택한 상태입니다. 군이나 사단을 선택하세요.":"";}
     static String reason(String action) {
         String branch=branchReason(action);if(!branch.isEmpty())return branch;
-        if(action.isEmpty()||!Set.of("AIR","NAVY","NAVAL_TB","LAND","ARMY","ABILITY").contains(action.split("/",2)[0])||!supported())return action.startsWith("NAVAL_TB/")?"사용 가능 여부를 확인하고 있습니다.":"";
-        boolean mission=action.startsWith("AIR/")||action.startsWith("NAVY/");
+        if(action.isEmpty()||!Set.of("AIR","AIR_TB","NAVY","NAVAL_TB","LAND","ARMY","ABILITY").contains(action.split("/",2)[0])||!supported())return action.startsWith("NAVAL_TB/")?"사용 가능 여부를 확인하고 있습니다.":"";
+        boolean mission=action.startsWith("AIR")||action.startsWith("NAVY/");
         if(!current()||assessment==null)return mission?"":"사용 가능 여부를 확인하고 있습니다.";
         var status=assessment.actions().get(action);return status==null?(action.startsWith("NAVAL_TB/")?"사용 가능 여부를 확인하고 있습니다.":""):mission&&status.enabled()?"":!status.enabled()&&status.reason().isEmpty()?"현재 사용할 수 없습니다.":status.reason();
     }

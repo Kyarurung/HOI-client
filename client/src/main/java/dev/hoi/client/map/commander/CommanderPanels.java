@@ -646,12 +646,13 @@ public final class CommanderPanels {
         verticalProgress(g,"navieslist_bar_str",x+6,y+8,6,28,member.strength()<0?null:member.strength());
         if(state.experienceLevel()!=null)UiAssets.draw(g,source("unit_level").replace("frame_0","frame_"+state.experienceLevel()),x+85,y+10,27,27);
         verticalProgress(g,"unit_xp_bar",x+110,y+8,6,28,state.experienceProgress());
-        UiAssets.draw(g,source("wing_reinforce_small_btn"),x+118,y+7,52,30);sourceLabel(g,Integer.toString(state.quantity()),x+118,y+3,35,20,UiMenuStyle.TEXT,0);sourceLabel(g,Integer.toString(wing.target()),x+118,y+21,35,20,UiMenuStyle.TEXT,0);
+        UiAssets.draw(g,source("wing_reinforce_small_btn"),x+118,y+7,52,30);String count=state.quantity()<wing.target()?"§Y":"";sourceLabel(g,count+state.quantity(),x+118,y+3,35,20,UiMenuStyle.TEXT,0);sourceLabel(g,count+wing.target(),x+118,y+21,35,20,UiMenuStyle.TEXT,0);
         current.theaters().stream().filter(theater->theater.wings().contains(member.id())).findFirst().ifPresent(theater->{int frame=List.of("LOW","NORMAL","HIGH").indexOf(theater.priority())+1;if(frame>0)UiAssets.draw(g,source("deploy_priority").replace("frame_0","frame_"+frame),x+155,y+6,20,21);});
         String mission=airMissionIcon(member.mission());
         if(wing.efficiency()!=null&&!mission.isEmpty()){UiAssets.draw(g,source("air_mission_efficiency_strip").replace("frame_0","frame_"+Math.min(2,(int)(wing.efficiency()*3))),x+206,y+10,24,26);out.add(new Hit(x+206,y+10,24,26,member.detail(),()->{},null,"","air_mission_efficiency"));}
         airPolicyIcon(g,data.reinforcementPolicy(),x+153,y+21,22,22);out.add(new Hit(x+153,y+21,22,22,member.name()+"\n"+airPolicyTooltip(member),()->CommanderHud.open(new Open(Mode.AIR_REINFORCEMENT,"policy",List.of(member.id()))),null,"ui.click","wing_prio_strip"));
-        nativeButton(g,out,"ace_none",x+165,y-3,42,46,member.detail()+"\n\n"+UiCommandLabels.text("ACE_PILOT_ASSIGN_ACE","에이스 선택"),()->CommanderHud.open(new Open(Mode.AIR_REINFORCEMENT,"aces",List.of(member.id()))));
+        boolean noAces=state.tooltips().containsKey("ace_blocked");
+        if(!CommanderAirBases.rockets(member))nativeButton(g,out,"ace_none",x+165,y-3,42,46,noAces?UiCommandLabels.text("ACE_PILOT_CANT_ASSIGN_NO_ACES",""):member.detail()+"\n\n"+UiCommandLabels.text("ACE_PILOT_ASSIGN_ACE","에이스 선택"),()->{if(!noAces)CommanderHud.open(new Open(Mode.AIR_REINFORCEMENT,"aces",List.of(member.id())));},noAces);
         boolean attached=!state.attachedArmy().isEmpty();
         airLabel(g,member.name(),x+233,y+6,attached?85:mission.isEmpty()?120:105,18);airLabel(g,wing.missionState(),x+233,y+23,attached?85:120,18);out.add(new Hit(x+233,y+23,attached?85:120,18,wing.missionStateTooltip().isEmpty()?wing.missionState():wing.missionStateTooltip(),()->selectWing(member),null,"ui.aircraft.select","air_mission_state"));
         if(attached){UiAssets.drawExact(g,source("theatre_army_shield"),x+320,y+10,26.4f,25.6f);out.add(new Hit(x+320,y+10,26,26,dev.hoi.protocol.ProtocolTooltip.delayed(UiCommandLabels.text("ATTACHED_AIR_WING_DESC",""),"\n",UiCommandLabels.text("ATTACHED_AIR_WING_DELAYED_DESC","")),()->{},(button,twice)->{if(button==InputConstants.MOUSE_BUTTON_LEFT){selectedWings.clear();wingList=false;CommanderUnitHud.clearSelection();select(state.attachedArmy(),false);}else if(button==InputConstants.MOUSE_BUTTON_RIGHT)CommanderHud.open(new Open(Mode.AIR_ATTACH,member.id(),List.of("action/detach")));},"ui.click"));}
@@ -915,8 +916,8 @@ public final class CommanderPanels {
     private static void airSortieButton(GuiGraphicsExtractor g,List<Hit> out,String time,int x,int y,String tip,Runnable action){
         UiAssets.draw(g,source("strategicair_day_night").replace("frame_0","frame_"+Math.max(0,List.of("DAY","NIGHT","BOTH").indexOf(time))),x,y,31,31);out.add(new Hit(x,y,31,31,tip,action,null,"ui.click","strategicair_day_night"));
     }
-    private static void airOrganizationButton(GuiGraphicsExtractor g,List<Hit> out,String action,String icon,String key,List<String> ids,int x,int y){
-        nativeButton(g,out,icon,x,y,31,31,UiCommandLabels.text(key,action.equals("CREATE")?"비행단 창설":action),()->{var selection=new ArrayList<String>();selection.add("action/"+action);selection.addAll(ids);CommanderHud.open(new Open(Mode.AIR_ORGANIZE,"",selection));});
+    private static void airOrganizationButton(GuiGraphicsExtractor g,List<Hit> out,String action,String icon,String key,List<String> ids,boolean blocked,int x,int y){
+        nativeButton(g,out,icon,x,y,31,31,UiCommandLabels.text(key,action.equals("CREATE")?"비행단 창설":action)+(blocked?"\n"+UiCommandLabels.text(key+"_BLOCKED",""):""),()->{if(blocked)return;var selection=new ArrayList<String>();selection.add("action/"+action);selection.addAll(ids);CommanderHud.open(new Open(Mode.AIR_ORGANIZE,"",selection));},blocked);
     }
     private static List<String> airGroupIds(List<Member> wings){return wings.stream().filter(w->w.data()!=null&&w.data().air()!=null&&!w.data().air().airGroup().isEmpty()).map(w->w.data().air().airGroup()).distinct().toList();}
     private static void airGroups(String action,List<Member> wings){var groups=airGroupIds(wings);if(action.equals("merge")&&groups.size()<2||action.equals("remove")&&groups.isEmpty())return;var ids=action.equals("merge")?groups:wings.stream().map(Member::id).toList();if(!ids.isEmpty())CommanderHud.open(new Open(Mode.AIR_GROUPS,action,ids));}
@@ -935,8 +936,8 @@ public final class CommanderPanels {
     private static void airBaseHeader(GuiGraphicsExtractor g,List<Hit> out,Member wing,int x,int y) {
         UiAssets.draw(g,source("av_base_entry_bg"),x+3,y+3,548,48);var base=CommanderAirBases.state(wing);if(base!=null&&!base.controller().isEmpty())dev.hoi.client.ui.country.CountryFlags.draw(g,HudMenuBar.flagTexture(base.controller()),"small",x+13,y+11,20,17);
         UiAssets.draw(g,source("fuel_strip"),x+38,y+9,24,24);out.add(new Hit(x+38,y+9,24,24,CommanderAirBases.fuelTooltip(current.country()),()->{},null,""));airLabel(g,wing.group(),x+67,y+11,120,20);
-        String tip=CommanderAirBases.tooltip(wing),capacity=CommanderAirBases.capacity(wing);if(base!=null)capacity=(base.totalPlanes()>base.capacity()?"§R":"§G")+base.totalPlanes()+"§!"+capacity.substring(Integer.toString(base.totalPlanes()).length());airLabel(g,capacity,x+208,y+12,140,20);out.add(new Hit(x+208,y,140,48,tip,()->{},null,""));
-        airOrganizationButton(g,out,"CREATE","air_base_create_new_btn","AIRWING_NEW",base==null?List.of():List.of("base/"+base.id()),x+489,y+8);
+        String tip=CommanderAirBases.tooltip(wing);airLabel(g,CommanderAirBases.capacity(wing),x+208,y+12,140,20);out.add(new Hit(x+208,y,140,48,tip,()->{},null,""));
+        airOrganizationButton(g,out,"CREATE","air_base_create_new_btn","AIRWING_NEW",base==null?List.of():List.of("base/"+base.id()),false,x+489,y+8);
         nativeButton(g,out,"edit_shortcuts_button",x+450,y+8,32,32,UiCommandLabels.text("QUICK_DEPLOY_SELECTION_WINDOW_OPEN_DESC","빠른 배치\n\n특정 유형의 §H비행단§!을 배치하기 위한 단축 버튼을 추가합니다.")+"\n\n빠른 배치 단축 버튼 설정은 아직 지원하지 않습니다.",()->{},true);
         nativeButton(g,out,"nv_btn_close",x+519,y+8,31,31,UiCommandLabels.text("DESELECT_UNIT","선택 해제"),()->{String id=CommanderAirBases.identity(wing);showWings(current.wings().stream().filter(CommanderPanels::wingSelected).filter(member->!CommanderAirBases.identity(member).equals(id)).map(Member::id).toList());},false,"air_base_close");
         out.add(new Hit(x,y,548,48,tip,()->{},null,""));
@@ -948,20 +949,20 @@ public final class CommanderPanels {
         UiAssets.drawGrayscale(g,source("strategicair_mission_btn_bg").replace("frame_0","frame_1"),331,13,47,34);UiAssets.drawGrayscale(g,"commander/commands/strategicair_mission_types/frame_7",338,17,42,29);out.add(new Hit(331,13,47,34,UiCommandLabels.text("AIRWING_MISSION_TYPE_NAVAL_KAMIKAZE","")+"\n\n이 임무는 아직 지원하지 않습니다.",()->{},null,"","air_mission_unsupported"));
         UiAssets.tiledNineSlice(g,source("tiled_plain_bg_small"),2,60,652,48,16,1);UiAssets.draw(g,source("unit_list_header_air"),29,67,471,35);
         String selectedText=UiCommandLabels.text("UNITS_VIEW_WINGS_COUNT","$WINGS|G$개 비행단 선택됨").replace("$WINGS|G$","§G"+wings.size()+"§!");int width=(int)Math.ceil(Minecraft.getInstance().font.width(Tooltips.officerText(selectedText))*SOURCE.scale()),left=Math.max(157,55+width);airLabel(g,selectedText,49,73,width,20);out.add(new Hit(49,60,width,48,selectedText,()->{},null,"","air_selected_count"));
-        airOrganizationButton(g,out,"DISBAND","nv_btn_delete","AIRWING_DISBAND",ids,9,68);
+        airOrganizationButton(g,out,"DISBAND","nv_btn_delete","AIRWING_DISBAND",ids,false,9,68);
         nativeButton(g,out,"add_to_air_group",left,68,31,31,UiCommandLabels.text("CREATE_AIR_GROUP",""),()->airGroups("create",wings));
-        airOrganizationButton(g,out,"SPLIT","nv_btn_split_in_half","AIRWING_SPLIT",ids,left+30,68);
-        airOrganizationButton(g,out,"MERGE","consolidate","AIRWING_MERGE",ids,left+60,68);
-        nativeButton(g,out,"nv_btn_merge",left+90,68,31,31,UiCommandLabels.text("AIRWING_MERGE_GROUPS","")+(groups.size()<2?"\n"+UiCommandLabels.text("AIRWING_MERGE_GROUPS_BLOCKED",""):""),()->airGroups("merge",wings));
+        airOrganizationButton(g,out,"SPLIT","nv_btn_split_in_half","AIRWING_SPLIT",ids,!CommanderAvailability.allow("AIR_TB/SPLIT"),left+30,68);
+        airOrganizationButton(g,out,"MERGE","consolidate","AIRWING_MERGE",ids,wings.size()<2||!CommanderAvailability.allow("AIR_TB/MERGE"),left+60,68);
+        nativeButton(g,out,"nv_btn_merge",left+90,68,31,31,UiCommandLabels.text("AIRWING_MERGE_GROUPS","")+(groups.size()<2?"\n"+UiCommandLabels.text("AIRWING_MERGE_GROUPS_BLOCKED",""):""),()->airGroups("merge",wings),groups.size()<2);
         airPolicy(g,out,wings,358,66);
         nativeButton(g,out,"role_icon_bg",386,67,32,32,"비행단 특화 설정은 아직 지원하지 않습니다.",()->{},true);
         nativeButton(g,out,"aggressivness_btn",417,68,31,31,UiCommandLabels.text("AGGRESSIVE_CLICK_TO","§G클릭§!하여 공격성 변경")+"\n\n공군 공격성 설정은 아직 지원하지 않습니다.",()->{},true);
         var times=wings.stream().filter(wing->wing.data()!=null&&wing.data().air()!=null&&wing.data().air().wing()!=null).map(wing->wing.data().air().wing().sortieTime()).distinct().toList();String timeTip=times.stream().map(time->UiCommandLabels.text("AIRWING_MISSION_"+(time.equals("BOTH")?"DAY_NIGHT":time),"")).collect(java.util.stream.Collectors.joining("\n"));
         airSortieButton(g,out,times.size()==1?times.getFirst():"",447,68,timeTip+"\n\n"+(wings.size()==1?UiCommandLabels.text("DAY_NIGHT_CLICK_TO","§G클릭§!하여 기간 변경"):"여러 비행단의 출격 시간 동시 변경은 아직 지원하지 않습니다."),()->{if(wings.size()==1&&times.size()==1)CommanderOrders.send("AIR_SETTING/SORTIE_NEXT",List.of(wings.getFirst().id(),"sortie/"+times.getFirst()),List.of());});
         nativeButton(g,out,"air_base_select_all_btn",477,68,32,32,UiCommandLabels.text("AIR_SELECT_ALL_REGION","모두 선택")+"\n\n지역의 전체 비행단 선택은 아직 지원하지 않습니다.",()->{},true);
-        nativeButton(g,out,"select_half",507,68,31,31,UiCommandLabels.text(wings.size()>1?"SELECT_HALF_WINGS":"SELECT_HALF_WINGS_BLOCKED","절반 선택"),()->{if(wings.size()>1){CommanderUnitHud.clearSelection();selectWings(ids.subList(0,(ids.size()+1)/2));wingList=true;}});
+        if(wings.size()>1)nativeButton(g,out,"select_half",507,68,31,31,UiCommandLabels.text("SELECT_HALF_WINGS","절반 선택"),()->{CommanderUnitHud.clearSelection();selectWings(ids.subList(0,(ids.size()+1)/2));wingList=true;});
         nativeButton(g,out,"hold",537,68,31,31,wings.stream().allMatch(CommanderAirBases::rockets)?UiCommandLabels.text("HOLD_ROCKET_WINGS","§T지역 내 발사를 중단합니다.§!"):UiCommandLabels.text("HOLD_WINGS",""),()->{var values=new ArrayList<String>();values.add("mission/HOLD");values.addAll(ids);CommanderHud.open(new Open(Mode.AIR_TOOLBAR,"",values));});
-        nativeButton(g,out,"uv_btn_unassign",567,68,31,31,UiCommandLabels.text("REMOVE_FROM_AIR_GROUP","")+(groups.isEmpty()?"\n"+UiCommandLabels.text("AIRWING_NEED_ONE_GROUPED_SELECTED",""):""),()->airGroups("remove",wings));
+        nativeButton(g,out,"uv_btn_unassign",567,68,31,31,UiCommandLabels.text("REMOVE_FROM_AIR_GROUP","")+(groups.isEmpty()?"\n"+UiCommandLabels.text("AIRWING_NEED_ONE_GROUPED_SELECTED",""):""),()->airGroups("remove",wings),groups.isEmpty());
         nativeButton(g,out,"nv_btn_close",597,68,31,31,"선택 해제",CommanderPanels::close);
         out.add(new Hit(2,5,703,52,"",()->{},null,""));out.add(new Hit(2,60,652,48,"",()->{},null,""));
         var bases=wings.stream().map(CommanderAirBases::identity).collect(java.util.stream.Collectors.toSet());
