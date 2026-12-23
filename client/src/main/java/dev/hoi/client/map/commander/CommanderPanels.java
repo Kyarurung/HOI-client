@@ -762,7 +762,8 @@ public final class CommanderPanels {
     }
     private static void commandPopup(GuiGraphicsExtractor g,UiUnits u,List<Hit> out,float x,float y,String background,String title,String id,int[] lefts,List<Control> options,java.util.function.Consumer<Control> pick){
         float pixel=u.length(.5);int width=UiAssets.imageSize(source(background))[0];var popup=new ArrayList<Hit>();commandIcon(g,u,source(background),x,y,true);
-        leftLabel(g,title,Math.round(x+13*pixel),Math.round(y+8*pixel),Math.round((width-26)*pixel),Math.round(23*pixel),UiMenuStyle.TEXT);
+        var font=Minecraft.getInstance().font;float scale=UiText.scale(font),screen=(float)Minecraft.getInstance().getWindow().getGuiScale();
+        UiText.marquee(g,font,TooltipKeywordIcons.decorateLines(Tooltips.officerText(title),false),Math.round(x+13*pixel),Math.round((y+16*pixel-font.lineHeight*scale/2)*screen)/screen,Math.round((width-26)*pixel),scale,UiMenuStyle.TEXT,true,-1);
         for(int n=0;n<options.size();n++){var option=options.get(n);String command="ARMY/"+option.id();float left=x+lefts[n]*pixel,top=y+30*pixel;commandIcon(g,u,option.icon(),left,top,true);
             popup.add(new Hit(left,top,40*pixel,36*pixel,CommanderAvailability.tooltip(command,option.tooltip()),()->{if(!CommanderAvailability.allow(command))return;postureMenu=false;proximityMenu=false;cohesionMenu=false;pick.accept(option);},null,"ui.click",id+option.id().substring(option.id().indexOf('/')+1).toLowerCase(java.util.Locale.ROOT)));}
         popup.add(new Hit(x,y,width*pixel,78*pixel,"",()->{},null,""));out.addAll(0,popup);

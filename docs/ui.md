@@ -1295,13 +1295,13 @@ GUI2 두 해상도에서 회색 배치 행, 색 띠 없는 집단군 카드·펼
 
 도구 막대의 왼쪽 위는 원본 사진 7장(2560×1440, 2026-10-17~12-21)에서 모두 (972,1195)px이고 `battleplantools_window`의 `show_position`(x −270, y −245)과 맞는다. `CommanderLayout.commandLeft`·`commandTop`이 이 자리를 쓰며 세로는 정수 GUI 칸이라 1px 위다. 스킬 칸·펼침 창·좁은 화면의 왼쪽 목록 끝은 막대를 따라 움직인다.
 
-도구 막대의 실행 방식·결속도·근접도 단추는 원본 `battleplantools.gui`의 창 셋(`planning_speed_window`, `cohesion_window`, `leader_proximity_window`)을 연다. 셋은 `CommanderPanels.commandPopup` 하나가 그리고, 숫자는 모두 원본 픽셀이다. 단추는 40×36이고 y는 30, 제목은 (13,8)이다.
+도구 막대의 실행 방식·결속도·근접도 단추는 원본 `battleplantools.gui`의 창 셋(`planning_speed_window`, `cohesion_window`, `leader_proximity_window`)을 연다. 셋은 `CommanderPanels.commandPopup` 하나가 그리고, 숫자는 모두 원본 픽셀이다. 단추는 40×36이고 y는 30이다. 제목은 x 13에서 시작하고, 배경 그림에 보이는 제목 띠의 상하 가운데에 둔다(사용자 결정 2026-12-24; 원본 글상자는 (13,8)이고 세로 정렬 지정이 없다). 글자 가운데가 창 위에서 16px이고 화면 픽셀 단위로 맞추므로, GUI 2에서 세 창 모두 글자가 9~22행이고 위아래 간격 차이는 1px이다.
 
-| 창 | 배경 | 도구 막대 기준 왼쪽 위 | 제목 | 단추 x |
-|---|---|---|---|---|
-| 실행 방식 | `battle_plan_speed_bg` | (−13,−49) | `EXECUTION` | 15, 55, 96 |
-| 결속도 | `battle_plan_cohesion_bg` | (4,−49) | `COHESION` | 15, 55, 96, 137 |
-| 사령부 근접도 | `hq_proximity_settings_bg` | (28,−48) | `LEADER_PROXIMITY` | 5, 46, 87, 128, 169 |
+| 창 | 배경 | 도구 막대 기준 왼쪽 위 | 제목 | 제목 띠(행) | 단추 x |
+|---|---|---|---|---|---|
+| 실행 방식 | `battle_plan_speed_bg` | (−13,−49) | `EXECUTION` | 7~23 | 15, 55, 96 |
+| 결속도 | `battle_plan_cohesion_bg` | (4,−49) | `COHESION` | 7~25 | 15, 55, 96, 137 |
+| 사령부 근접도 | `hq_proximity_settings_bg` | (28,−48) | `LEADER_PROXIMITY` | 7~25 | 5, 46, 87, 128, 169 |
 
 도구 막대 창의 원점이 (37,1)이라 GUI에 적힌 창 위치에 이 값을 더해야 화면 자리가 된다. 세 창 모두 지금 고른 값이 첫째 틀(테두리 있음, `frame_0`)이고 나머지가 둘째 틀(`frame_1`)이다(`hoi4.exe` `0x141785530`). 결속도와 근접도의 틀은 서버가 `ArmyCohesionRow`·`ArmyHeadquartersRow`에서 정한다. 도구 막대의 단추 자체는 늘 둘째 틀이다. 결속도 단추는 현재 단계 그림과 `PLAN_COHESION_<단계>_TITLE`(지연 `_DESC`)을, 군을 고르지 않았으면 `PLAN_COHESION_MODE`를 보인다. 단추와 창 단추 모두 `click_default`(`ui.click`)를 낸다. 하나를 열면 나머지 둘은 닫히고, 값을 고르면 창이 닫힌다. 단추 그림은 원본 크기 그대로(2560×1440·GUI 2에서 1:1) 그리며 `CommanderLayout.iconX`·`iconY`가 그림의 왼쪽 위, `armyCell`이 누르는 칸이다.
 
