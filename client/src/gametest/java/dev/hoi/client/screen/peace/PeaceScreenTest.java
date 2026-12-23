@@ -3,6 +3,7 @@ package dev.hoi.client.screen.peace;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.client.screen.commander.CommanderConfirmation;
+import dev.hoi.protocol.ProtocolTooltip;
 import dev.hoi.protocol.country.CountryHud;
 import dev.hoi.protocol.hud.*;
 import dev.hoi.protocol.peace.PeacePayloads;
@@ -84,14 +85,21 @@ public final class PeaceScreenTest {
         String row = tip(context, 160, 480);
         String head = "§e" + place.name() + "§r " + label(take, "PEACE_CONFERENCE_COST_TOOLTIP", "COST", first.cost(0)) + "\n" + label(take, "PEACE_CONFERENCE_ON_CLICK_SELECT_ACTION")
                 + "\n" + label(take, "PEACE_CONFERENCE_RIGHTCLICK_GOTO_STATE") + "\n" + first.text() + "\n\n";
-        check(row.startsWith(head) && row.endsWith("\n" + label(take, "HOLD_SHIFT_FOR_BREAKDOWN")), "Row tooltip keeps the original order: " + row);
+        check(row.startsWith(head) && row.endsWith(ProtocolTooltip.DELAYED + "\n\n" + label(take, "HOLD_SHIFT_FOR_BREAKDOWN")), "Row tooltip keeps the original order: " + row);
         check(!row.contains("$") && !row.contains("PEACE_"), "Row tooltip has no raw tokens: " + row);
         shot(context, "hoi-peace-row-tooltip");
+        context.waitTicks(32);
+        shot(context, "hoi-peace-row-tooltip-later");
         for (int i = 0; i < 3; i++) {
             click(context, 160, 480 + 29 * i, LEFT);
             check(played("ui.click"), "Selecting a demand clicks");
         }
         check(picks(context) == 3, "Three demands are selected");
+        String threat = context.computeOnClient(client -> label(take, "PEACE_THREAT_GENERATED", "VALUE", PeaceLabels.number(PeaceScreen.selection().pick(first.demand().place()).tension(take), 2)));
+        String picked = tip(context, 160, 480);
+        check(picked.endsWith(ProtocolTooltip.DELAYED + "\n\n" + threat + "\n" + label(take, "HOLD_SHIFT_FOR_BREAKDOWN")), "The generated threat follows a second later as in the original: " + picked);
+        context.waitTicks(32);
+        shot(context, "hoi-peace-picked-tooltip-later");
         String done = tip(context, 2401, 54);
         check(done.equals(label(take, "PEACE_DONE_HAS_TAKEN_ACTION") + "\n" + label(take, "PEACE_DONE_DESC")), "Leave tooltip after taking actions: " + done);
         click(context, 2401, 54, LEFT);

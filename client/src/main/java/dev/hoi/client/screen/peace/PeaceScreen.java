@@ -17,6 +17,7 @@ import dev.hoi.client.ui.country.CountryDisplays;
 import dev.hoi.client.ui.country.CountryFlags;
 import dev.hoi.client.ui.tooltip.TooltipKeywordIcons;
 import dev.hoi.client.ui.tooltip.Tooltips;
+import dev.hoi.protocol.ProtocolTooltip;
 import dev.hoi.protocol.dialog.DialogView;
 import dev.hoi.protocol.peace.PeacePayloads;
 import dev.hoi.protocol.peace.PeaceView;
@@ -858,10 +859,9 @@ public final class PeaceScreen extends Screen {
             lines.add("");
             lines.add(info.detail());
         }
-        if (pick != null || offer.held()) {
-            lines.add("-".repeat(14));
-            lines.add(label("PEACE_THREAT_GENERATED", "VALUE", PeaceLabels.number(pick != null ? pick.tension(view) : claim != null && claim.country().equals(view.country()) ? claim.tension() : 0, 2)));
-        }
+        var later = new ArrayList<String>();
+        if (pick != null || offer.held())
+            later.add(label("PEACE_THREAT_GENERATED", "VALUE", PeaceLabels.number(pick != null ? pick.tension(view) : claim != null && claim.country().equals(view.country()) ? claim.tension() : 0, 2)));
         var others = view.claims().stream().filter(value -> value.demand().place() == place && !value.country().equals(view.country())).toList();
         var holders = others.stream().filter(value -> !value.contested()).toList();
         var rivals = others.stream().filter(Claim::contested).toList();
@@ -879,8 +879,8 @@ public final class PeaceScreen extends Screen {
             lines.add(label(info.ship() ? "PEACE_CONFERENCE_SHIP_CONTEST_BREAKDOWN_BEGIN" : "PEACE_CONFERENCE_STATE_CONTEST_BREAKDOWN_BEGIN"));
             rivals.forEach(value -> lines.add(item(view, value)));
         }
-        if (row && !shift) lines.add(label("HOLD_SHIFT_FOR_BREAKDOWN"));
-        return String.join("\n", lines);
+        if (row && !shift) later.add(label("HOLD_SHIFT_FOR_BREAKDOWN"));
+        return ProtocolTooltip.delayed(String.join("\n", lines), "\n\n", String.join("\n", later));
     }
     private String hint(PeaceView view, Offer offer, PeaceSelection.Click click, boolean row) {
         if (!row) return switch (click) {

@@ -63,6 +63,7 @@
 - 승전국 화면은 전략 지도(`hoi:atlas_*`)에서 회담마다 한 번 자동으로 열리고(`ui.peace.conference`), 패전국은 처음 한 번만 본다. 열린 화면은 맡은 나라가 바뀌거나 승전국이 회담을 떠나면 닫힌다. Esc는 원본처럼 일시 정지 화면을 연다.
 - 실행 파일대로 초기화 단추(`0x1418fec0c`)는 행동할 수 있으면 요구가 없어도 켜지고, 경쟁 창(`0x141ee0e60`)의 포기 단추는 늘 켜지며 입찰 단추는 줄이 하나라도 있으면 켜진다(사진 `014613`·`014622`·`014642`). 묶음은 사진 `014613`처럼 접힌 채 시작한다. 승전국 칸의 비율 앞 아이콘은 실행 파일 문구(`0x141edaa50`)의 `£war_score`(원본 `GFX_war_score`, 팩 `diplomacy/peace/war_score`)다.
 - 글자는 GUI 배율 아래로 줄이지 않으므로 원본 칸보다 넓은 숫자(`9999` 등)가 들어가면 요구 목록의 이름 열, 차례 줄의 받은 점수, 승전국 점수, 경쟁 줄의 국기·이름을 오른쪽으로 밀어 겹치지 않게 한다. 2560×1440에서 이름 열은 원본 x122 대신 약 x138에서 시작한다.
+- 주·함선 툴팁의 긴장도(`PEACE_THREAT_GENERATED`)와 Shift 안내(`HOLD_SHIFT_FOR_BREAKDOWN`)는 원본 함수 `0x141a7c9e0`(hoi4.exe 1.20.2.1)이 지연 칸에 넣으므로 `ProtocolTooltip.delayed`로 나눠 1초 뒤에 보인다. 다른 나라의 요구·경쟁 줄은 원본이 바로 뜨는 별도 상자(`0x141a7c690`)에 두므로 요약에 남긴다.
 - 원본처럼 HUD를 숨기려고 `InputMovementScreen`을 구현하지 않고, 이동 키만 `InputSidebarMovement`의 회담 예외로 허용한다.
 - 묶음 머리 줄의 `PEACE_SELECT_ALL`·`PEACE_CANCEL_ALL`·`PEACE_STACK_ON_ALL`·`PEACE_UNSTACK_ON_ALL` 가운데 무엇을 보일지는 실행 파일에서 확인하지 못해 `PeaceSelection.All`이 고른 상태로 정한다.
 - `-PhoiTestSuite=peace`(`diplomacy`·`all`에도 포함)는 `peaceConference` fixture 그룹(서버 `PeaceSnapshotsTest`의 승전국 첫 차례·괴뢰 초점·패전국·제출 뒤 대기·경쟁 뷰 5개)으로 GUI2 2560×1440·1920×1080을 촬영하고 툴팁 문구·좌우 클릭·묶음 펼치기·초기화·떠나기 확인 창·경쟁 입찰/포기·효과음을 검사한다. 시험 세계에 전략 지도가 없어 지도 칸 표시와 지도 툴팁은 이 시험으로 확인하지 않는다.
