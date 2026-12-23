@@ -22,8 +22,9 @@ import java.math.RoundingMode;
 import java.util.*;
 
 public final class CommanderUnitHud {
-    private static int width(Counter counter){return counter.navy()?37:33;}
-    private static int height(Counter counter){return counter.navy()?18:14;}
+    private static final float SIZE=1.75f;
+    private static float width(Counter counter){return (counter.navy()?37:33)*SIZE;}
+    private static float height(Counter counter){return (counter.navy()?18:14)*SIZE;}
     private static List<List<Counter>> groups=List.of();
     private static String dimension="";
     private static int age;
@@ -133,7 +134,7 @@ public final class CommanderUnitHud {
                 int rowWidth=units.size(width(row)),rowHeight=units.size(height(row));
                 int x=centerX-rowWidth/2;
                 if(x>=left&&x+rowWidth<=g.guiWidth()&&y>=top&&y+rowHeight<=g.guiHeight()) {
-                    var box=new CommanderHudBox(row,x,y,rowWidth,rowHeight,units.scale());result.add(box);counter(g,box);
+                    var box=new CommanderHudBox(row,x,y,rowWidth,rowHeight,units.scale()*SIZE);result.add(box);counter(g,box);
                 }
                 y+=rowHeight;
             }
@@ -141,7 +142,7 @@ public final class CommanderUnitHud {
         g.disableScissor();boxes=List.copyOf(result);
     }
     private static void counter(GuiGraphicsExtractor g,CommanderHudBox box) {
-        var c=box.counter();var font=Minecraft.getInstance().font;
+        var c=box.counter();
         int w=c.navy()?74:66,h=c.navy()?36:27;
         g.pose().pushMatrix();g.pose().translate(box.x(),box.y());g.pose().scale(.5f*box.scale());
         var background=Identifier.parse("hoi:textures/gui/unit_hud/"+(c.navy()?"navy":"army")+"_background.png");
@@ -157,13 +158,22 @@ public final class CommanderUnitHud {
                 || !UiAssets.draw(g,"unit_hud/flags/"+c.country().toLowerCase(Locale.ROOT),c.navy()||c.air()?4:5,flagY,10,7))
             UiAssets.draw(g,flag,c.navy()||c.air()?4:5,flagY,10,7);
         if(c.navy()) {
-            UiText.centered(g,font,Integer.toString(c.capitals()),32,4,34,14,0xFFFFFFFF);
-            UiText.centered(g,font,count(c.count()-c.capitals()),32,19,34,14,0xFFFFFFFF);
+            number(g,box,Integer.toString(c.capitals()),33,3,64,17);
+            number(g,box,count(c.count()-c.capitals()),33,18,64,32);
             if(c.capitals()>0)UiAssets.draw(g,"unit_hud/capital",59,7,7,7);
-        } else UiText.centered(g,font,c.unknown()?"0":count(c.count()),c.air()?21:36,7,c.air()?50:20,14,0xFFFFFFFF);
+        } else number(g,box,c.unknown()?"0":count(c.count()),34,6,57,20);
         if(c.status()==Status.TRAINING)UiAssets.draw(g,"unit_hud/"+(c.air()?"air_training":"training"),c.air()?-14:c.navy()?63:54,c.air()?7:8,c.air()?14:12,c.air()?14:12);
         if(c.air()&&c.status()==Status.IDLE)UiAssets.draw(g,"unit_hud/no_orders",-10,8,12,14);
         if(CommanderPanels.counterSelected(c.key()))UiAssets.draw(g,"unit_hud/"+(c.navy()?"navy":"army")+"_selected",0,0,c.navy()?74:68,c.navy()?36:28);
+        g.pose().popMatrix();
+    }
+    private static void number(GuiGraphicsExtractor g,CommanderHudBox box,String value,int left,int top,int right,int bottom) {
+        var client=Minecraft.getInstance();
+        float dots=.5f*box.scale()*client.getWindow().getGuiScale();
+        int width=client.font.width(value)-1,size=Math.max(1,(int)(21*dots/Math.max(17,width)));
+        int x=(Math.round(left*dots)+Math.round(right*dots)-width*size)/2,y=(Math.round(top*dots)+Math.round(bottom*dots)-7*size)/2;
+        g.pose().pushMatrix();g.pose().translate(x/dots,y/dots);g.pose().scale(size/dots);
+        g.text(client.font,value,0,-client.font.prepareText(value,0,0,0xFFFFFFFF,false,0).bounds().top(),0xFFFFFFFF,false);
         g.pose().popMatrix();
     }
     private static int tint(Allegiance allegiance) {

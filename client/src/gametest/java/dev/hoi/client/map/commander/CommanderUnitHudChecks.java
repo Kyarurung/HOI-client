@@ -8,7 +8,7 @@ import net.minecraft.network.chat.Component;
 import java.util.*;
 
 public final class CommanderUnitHudChecks {
-    private static Snapshot fixture(net.minecraft.client.Minecraft client) {
+    static Snapshot fixture(net.minecraft.client.Minecraft client) {
         var camera=client.gameRenderer.mainCamera();
         var forward=new net.minecraft.world.phys.Vec3(camera.forwardVector());
         var center=camera.position().add(forward.scale(12));
@@ -19,7 +19,7 @@ public final class CommanderUnitHudChecks {
         var right=new net.minecraft.world.phys.Vec3(camera.leftVector()).scale(-2.5);
         var naval=center.add(right);var aerial=center.subtract(right);
         rows.add(new Counter("fleet","KOR","대한민국","navy_heavy_cruiser","제1함대",24,naval.x,naval.y-3.1,naval.z,.77,.94,.8,Map.of(),5,Status.OPERATING));
-        rows.add(new Counter("wing-a","KOR","대한민국","air_fighter","F-16",60,aerial.x,aerial.y-3.1,aerial.z,1,.6,.83,Map.of(),0,Status.IDLE));
+        rows.add(new Counter("wing-a","KOR","대한민국","air_fighter","F-16",100,aerial.x,aerial.y-3.1,aerial.z,1,.6,.83,Map.of(),0,Status.IDLE));
         rows.add(new Counter("wing-b","KOR","대한민국","air_cas","FA-50",40,aerial.x,aerial.y-3.1,aerial.z,1,.4,.8,Map.of(),0,Status.TRAINING));
         var behind=camera.position().subtract(forward.scale(12));
         rows.add(new Counter("behind","KOR","대한민국","tank","후방",1,behind.x,behind.y-3.1,behind.z,1,1,1,Map.of()));
@@ -149,7 +149,9 @@ public final class CommanderUnitHudChecks {
         context.runOnClient(client->{
             if(CommanderUnitHud.selectAt(0,0)||!CommanderUnitHud.selected().isEmpty())throw new AssertionError("Blank map must clear selection");
         });
-        for (int[] viewport : new int[][]{{1920,1080,2},{2560,1080,2},{1080,1440,2},{1920,1080,3}}) {
+        var failures=new ArrayList<String>();
+        for (int[] viewport : new int[][]{{1920,1080,2},{2560,1080,2},{1080,1440,2},{1920,1080,3},{1280,720,2},{2560,1369,2},{2560,1440,2}}) {
+            String name=viewport[0]+"x"+viewport[1]+"-gui"+viewport[2];
             context.runOnClient(client->client.options.guiScale().set(viewport[2]));
             context.getInput().resizeWindow(viewport[0],viewport[1]);
             context.waitTicks(3);
@@ -159,14 +161,17 @@ public final class CommanderUnitHudChecks {
                 var units=new dev.hoi.client.ui.UiUnits(client.getWindow().getGuiScaledWidth(),client.getWindow().getGuiScaledHeight());
                 if(CommanderUnitHud.boxes().size()!=6)throw new AssertionError("Responsive HUD lost counters");
                 for(var box:CommanderUnitHud.boxes()) {
-                    if(box.width()!=units.size(box.counter().navy()?37:33))throw new AssertionError("Responsive HUD width");
+                    boolean navy=box.counter().navy();
+                    if(box.width()!=units.size((navy?37:33)*1.75)||box.height()!=units.size((navy?18:14)*1.75))failures.add(name+": "+box.counter().key()+" box is "+box.width()+"x"+box.height());
                     if(!box.contains(box.x()+box.width()-1,box.y()+box.height()-1)||box.contains(box.x()+box.width(),box.y()))throw new AssertionError("Responsive hover bounds");
                     if(!CommanderUnitHud.selectAt(box.x()+box.width()/2.0,box.y()+box.height()/2.0)||!CommanderUnitHud.selected().equals(box.counter().key()))throw new AssertionError("Responsive selection bounds");
                 }
                 if(client.options.guiScale().get()!=viewport[2])throw new AssertionError("HUD changed the user's GUI scale");
             });
-            context.takeScreenshot("hoi-unit-hud-responsive-"+viewport[0]+"x"+viewport[1]+"-gui"+viewport[2]);
+            context.takeScreenshot("hoi-unit-hud-responsive-"+name);
+            failures.addAll(CommanderUnitHudNumbersTest.run(context,name,viewport[1]==1369));
         }
+        if(!failures.isEmpty())throw new AssertionError("Unit HUD size, numbers or pointer bounds:\n"+String.join("\n",failures));
         context.getInput().resizeWindow(1600,1000);
         context.runOnClient(client->{client.options.guiScale().set(2);CommanderUnitHud.accept(fixture(client));});
         context.setScreen(()->new CommanderTestSidebar(true));context.waitTicks(3);
