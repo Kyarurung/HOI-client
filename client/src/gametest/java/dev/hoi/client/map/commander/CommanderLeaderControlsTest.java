@@ -47,11 +47,17 @@ public final class CommanderLeaderControlsTest {
         finally{game.runOnClient(client->{CommanderHud.requestObserver=null;CommanderHud.reset();CommanderUnitHud.reset();});game.setScreen(()->null);}
     }
     public static void runHeadquartersDeployment(ClientGameTestContext game,MenuView menu) {
+        headquartersTooltip(game,menu,"kor-command-panel-hq-deploying.json","DEPLOYING","deploy_hq_button","deploying-source");
+        headquartersTooltip(game,menu,"kor-command-panel-army-group-hq.json","DEPLOYED","hq_withdraw","withdraw");
+    }
+    private static void headquartersTooltip(ClientGameTestContext game,MenuView menu,String fixture,String state,String icon,String name) {
         try{
-            var source=new Snapshot(Files.readString(Path.of(System.getenv("HOI_COMMANDER_PREVIEW"),"kor-command-panel-hq-deploying.json"))).view();var card=source.cards().stream().filter(c->c.panel()!=null&&c.panel().headquarters()!=null&&c.panel().headquarters().state().equals("DEPLOYING")).findFirst().orElseThrow();
+            var source=new Snapshot(Files.readString(Path.of(System.getenv("HOI_COMMANDER_PREVIEW"),fixture))).view();var card=source.cards().stream().filter(c->c.panel()!=null&&c.panel().headquarters()!=null&&c.panel().headquarters().state().equals(state)).findFirst().orElseThrow();
+            String tip=icon.equals("hq_withdraw")?card.panel().controls().stream().filter(c->c.id().equals("HQ_WITHDRAW")).findFirst().orElseThrow().tooltip():card.panel().headquarters().tooltip();
+            if(tip.lines().anyMatch(line->line.matches("[A-Z_]+"))||state.equals("DEPLOYING")&&card.panel().headquarters().days()==null)throw new AssertionError("HQ tooltips must carry the source text and server days: "+tip);
             for(int[] size:List.of(new int[]{2560,1440},new int[]{1280,720})){
                 game.getInput().resizeWindow(size[0],size[1]);game.runOnClient(client->{client.options.guiScale().set(2);ClientCampaignHud.accept(HudPayloads.State.of("KOR",menu.hud()));CommanderHud.reset();CommanderUnitHud.reset();CommanderHud.accept(new View(source.country(),client.level.dimension().identifier().toString(),source.branch(),source.cards(),source.wings()));CommanderPanels.select(card.id(),false);});game.setScreen(MapCursor::new);game.waitTicks(3);
-                var hit=game.computeOnClient(c->CommanderPanels.hits().stream().filter(h->h.icon().equals("deploy_hq_button")).findFirst().orElseThrow());if(!hit.tip().equals(card.panel().headquarters().tooltip())||card.panel().headquarters().days()==null)throw new AssertionError("HQ deployment must retain server days and tooltip");game.getInput().setCursorPos((hit.x()+hit.w()/2.)*2,(hit.y()+hit.h()/2.)*2);game.waitTicks(3);game.takeScreenshot("hoi-headquarters-deploying-source-"+size[0]+"x"+size[1]+"-gui2");
+                var hit=game.computeOnClient(c->CommanderPanels.hits().stream().filter(h->h.icon().equals(icon)).findFirst().orElseThrow());if(!hit.tip().equals(tip))throw new AssertionError("The HQ row must keep the server tooltip: "+icon);game.getInput().setCursorPos((hit.x()+hit.w()/2.)*2,(hit.y()+hit.h()/2.)*2);game.waitTicks(3);game.takeScreenshot("hoi-headquarters-"+name+"-"+size[0]+"x"+size[1]+"-gui2");
             }
         }catch(java.io.IOException error){throw new java.io.UncheckedIOException(error);}finally{game.runOnClient(c->{CommanderHud.reset();CommanderUnitHud.reset();});game.setScreen(()->null);}
     }
