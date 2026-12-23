@@ -681,17 +681,26 @@ public final class CommanderPanels {
         if(data!=null&&data.experienceLevel()!=null)UiAssets.draw(g,source("unit_level").replace("frame_0","frame_"+data.experienceLevel()),102,y+5,27,27);
         verticalProgress(g,"unit_xp_bar",128,y+2,6,28,data==null?null:data.experienceProgress());
         verticalProgress(g,"unitlist_bar_prepare",136,y+2,6,28,data==null?null:data.planPower());
-        String status=switch(data==null?"":data.activity()){case "MOVING","TRANSIT"->"unitlist_movement_icon/frame_0";case "RETREATING"->"unitlist_movement_icon/frame_1";case "TRAINING"->"";case "FIGHTING"->"land_unit_combat_icon/frame_0";default->"unitlist_dig_in_icon/frame_0";};boolean dug=status.startsWith("unitlist_dig_in_icon");
-        if(!status.isEmpty())UiAssets.draw(g,"commander/commands/"+status,dug?154:153,y+4,22,26);
-        if(dug){String key="division_entrenchment/"+member.id();out.add(new Hit(154,y+4,22,26,memberTooltip(member,"entrenchment"),()->{},gesture,"",key));String detail=memberTooltip(member,"entrenchment_detail");if(!detail.isEmpty())detailedTooltips.put(key,detail);}
+        int march=switch(data==null?"":data.activity()){case "MOVING","TRANSIT"->0;case "ATTACKING"->1;case "REDEPLOYING"->2;default->-1;};
+        if(march>=0){
+            UiAssets.draw(g,source("unitlist_movement_icon").replace("frame_0","frame_"+march),153,y+4,22,26);
+            String movement=memberTooltip(member,"movement");if(!movement.isEmpty())out.add(new Hit(153,y+4,22,26,movement,()->{},gesture,"","division_movement"));
+        }else if(data!=null&&data.entrenchment()!=null&&data.entrenchment()>0){
+            UiAssets.draw(g,source("unitlist_dig_in_icon"),154,y+4,22,26);verticalProgress(g,"unitlist_bar_prepare",176,y+2,6,28,data.entrenchmentProgress());
+            String key="division_entrenchment/"+member.id();out.add(new Hit(154,y+4,22,26,memberTooltip(member,"entrenchment"),()->{},gesture,"",key));String detail=memberTooltip(member,"entrenchment_detail");if(!detail.isEmpty())detailedTooltips.put(key,detail);
+        }
         int climate=acclimatizationFrame(data);if(climate>=0){UiAssets.draw(g,source("unitlist_acclimatization").replace("frame_0","frame_"+climate),145,y+16,12,12);out.add(0,new Hit(145,y+16,12,12,memberTooltip(member,"acclimatization"),()->{},gesture,"","division_acclimatization"));}
-        verticalProgress(g,"unitlist_bar_prepare",176,y+2,6,28,data==null?null:data.entrenchmentProgress());
         sourceLabel(g,member.name(),185,y,155+extra,33,UiMenuStyle.TEXT,-1);
         UiAssets.drawExact(g,source("fuel_strip"),342+extra,y+6,21.6f,21.6f);out.add(new Hit(342+extra,y+6,22,22,memberTooltip(member,"fuel"),()->{},gesture));
         if(data!=null&&data.attachedArmy().isEmpty())nativeButton(g,out,"nv_btn_close",362+extra,y+1,31,31,UiCommandLabels.text("DESELECT_UNIT","선택 해제"),()->CommanderUnitHud.selectDivisions(selectedDivisionRows().stream().map(Member::id).filter(id->!id.equals(member.id())).toList(),false));
         else{
             int shield=data==null||data.insignia()==null?0:data.insignia();UiAssets.drawTinted(g,CommanderInsigniaWindow.armyShield(shield),364+extra,y+1,33,32,data==null||data.armyColor()==null?0xffffffff:CommanderInsigniaWindow.armyTint(shield,data.armyColor()));
             out.add(new Hit(364+extra,y+1,33,32,UiCommandLabels.text("DIVISION_VIEW_SELECT_ARMY",""),()->{if(data!=null&&current.cards().stream().anyMatch(c->c.role()==Mode.ASSIGN_ARMY&&c.panel()!=null&&c.id().equals(data.attachedArmy())))select(data.attachedArmy(),false);},null,"ui.click","division_army"));
+        }
+        var combats=data==null?List.<Combat>of():data.combats();
+        for(int n=0;n<combats.size();n++){
+            var combat=combats.get(n);int x=421+extra+46*n;UiAssets.draw(g,source("land_unit_combat_icon").replace("frame_0",combat.attacking()?"frame_0":"frame_1"),x,y,42,32);
+            progress(g,"land_unit_combat_progressbar",x+1,y+25,40,5,combat.progress(),-1,-1);out.add(new Hit(x,y,42,32,combat.tooltip(),()->CommanderBattleHud.show(dev.hoi.protocol.commander.CommanderBattlePayloads.Kind.LAND,combat.battle()),null,"ui.click","division_combat"));
         }
         out.add(new Hit(7,y,390+extra,33,String.join("\n",UiCommandLabels.text("ARMY_LIST_CLICK_SELECT_DIVISION",""),UiCommandLabels.text("ARMY_LIST_RIGHT_CLICK_PAN",""),UiCommandLabels.text("ARMY_LIST_DOUBLE_CLICK_TEMPLATE",""),UiCommandLabels.text("ARMY_LIST_CTRL_CLICK_TOGGLE",""))+"\n\n§Y"+member.name()+"§!\n"+member.detail(),()->{},gesture));
     }
@@ -711,7 +720,7 @@ public final class CommanderPanels {
         g.enableScissor(x,vertical?y+h-fill:y,vertical?x+w:x+fill,y+h);nativeBarImage(g,asset,x,y,w,h,vertical);g.disableScissor();
     }
     static void progress(GuiGraphicsExtractor g,String asset,int x,int y,int w,int h,Double ratio,int fillColor,int backgroundColor){
-        String base="commander/commands/"+asset;if(asset.equals("plan_unit_power"))g.fill(x,y,x+w,y+h,backgroundColor);else UiAssets.drawTinted(g,base+"/background/frame_0",x,y,w,h,backgroundColor);if(ratio==null)return;int fill=(int)Math.round(w*Math.clamp(ratio,0,1));if(fill<=0)return;g.enableScissor(x,y,x+fill,y+h);UiAssets.drawTinted(g,base+"/fill/frame_0",x,y,w,h,fillColor);g.disableScissor();
+        String base="commander/commands/"+asset;if(asset.equals("plan_unit_power"))g.fill(x,y,x+w,y+h,backgroundColor);else UiAssets.drawTinted(g,base+"/background/frame_0",x,y,w,h,backgroundColor);if(ratio==null)return;int fill=(int)Math.round(w*Math.clamp(ratio,0,1));if(fill<=0)return;g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,net.minecraft.resources.Identifier.parse("hoi:textures/gui/"+base+"/fill/frame_0.png"),x,y,0,0,fill,h,fill,h,w,h,fillColor);
     }
     private static void nativeBarImage(GuiGraphicsExtractor g,String asset,int x,int y,int w,int h,boolean vertical){
         g.pose().pushMatrix();g.pose().translate(x,vertical?y+h:y);if(vertical)g.pose().rotate(-(float)Math.PI/2);g.blit(net.minecraft.resources.Identifier.parse("hoi:textures/gui/production/picker/"+asset+".png"),0,0,vertical?h:w,vertical?w:h,0,1,0,1);g.pose().popMatrix();

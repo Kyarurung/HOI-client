@@ -21,7 +21,7 @@ public final class CommanderHudTest {
         try{CommanderOrdersTest.run(context,menu,directory);CommanderMissionButtonsTest.run(context,menu,directory);}catch(java.io.IOException error){throw new java.io.UncheckedIOException(error);}
         CommanderHierarchySelectionTest.run(context,menu);CommanderSelectionDetailsTest.run(context,menu);CommanderRightClickTest.run(context,command);
     }
-    public static void runArmyGroups(ClientGameTestContext context,MenuView menu){CommanderGroupHeadquartersTest.run(context,menu);CommanderGroupsRenderTest.run(context,menu);}
+    public static void runArmyGroups(ClientGameTestContext context,MenuView menu){CommanderGroupHeadquartersTest.run(context,menu);CommanderDivisionStateTest.run(context,menu);CommanderGroupsRenderTest.run(context,menu);}
     public static void runArmyLayout(ClientGameTestContext context,MenuView menu){CommanderPanelsTest.runArmyLayout(context,menu);CommanderGroupsRenderTest.run(context,menu);CommanderCombatLogTest.run(context,menu);}
     public static void runHeadquartersLayout(ClientGameTestContext context,MenuView menu){CommanderGroupsRenderTest.run(context,menu);}
     public static void runTraitOverlay(ClientGameTestContext game,MenuView menu){
