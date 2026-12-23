@@ -5,6 +5,12 @@ ext.hoiRendererFixtureGroups = [
         fixtures: ['kor-designer-mio-unassigned', 'kor-designer-mio-assigned', 'kor-designer-mio-outdated', 'prc-agency-recruit-candidates', 'prc-research-slot-design-team', 'research-year-4-51', 'research-year-4-00'],
         suites: ['all', 'design-team-candidates', 'authoritative-fields']
     ],
+    variants: [
+        environment: 'HOI_VARIANT_PREVIEW', property: 'hoi.commandFixtureOutput',
+        producers: ['dev.hoi.fabric.industry.IndustryEquipmentVariantsTest'],
+        fixtures: ['kor-variant-exoskeleton', 'kor-variant-mechanized', 'kor-variant-mechanized-changed', 'kor-variant-saved', 'kor-variant-spaa', 'kor-variant-transport', 'kor-variant-helicopter', 'kor-variant-convoy'],
+        suites: ['all', 'variant-window']
+    ],
     leaderEvent: [
         environment: 'HOI_LEADER_EVENT_PREVIEW', property: 'hoiLeaderEventPreview',
         producers: ['dev.hoi.fabric.dialog.DialogPresentationViewsTest'],

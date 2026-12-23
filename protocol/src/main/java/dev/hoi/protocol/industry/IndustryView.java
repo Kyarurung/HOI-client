@@ -243,7 +243,8 @@ public record IndustryView(String session, long revision, String country, Countr
         }
     }
     public record Modifier(String id, String name, double value, String detail) {}
-    public record DesignInfo(String chassis,String role,List<String> missions) {
+    public record DesignInfo(String chassis,String role,List<String> missions,boolean plain,boolean upgradable) {
+        public DesignInfo(String chassis,String role,List<String> missions) {this(chassis,role,missions,false,false);}
         public DesignInfo {text(chassis,128);text(role,128);missions=List.copyOf(missions);if(missions.size()>16)throw new IllegalArgumentException("Too many missions");missions.forEach(id->text(id,128));}
     }
     public record Equipment(String id, String name, String texture, String group, boolean naval, boolean unlocked,

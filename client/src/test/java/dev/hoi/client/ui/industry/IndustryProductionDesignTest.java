@@ -18,6 +18,15 @@ class IndustryProductionDesignTest {
         assertTrue(tank.editable());
         assertTrue(tank.unfinished());
     }
+    @Test void equipmentWithoutModulesShowsWhetherItHasUpgradesInEveryTab() {
+        for(String group:java.util.List.of("infantry","armor","navy","air"))for(String id:java.util.List.of("hoi:gun","hoi:design/test"))for(boolean upgradable:new boolean[]{true,false}) {
+            var row=equipment(id,group);
+            var design=IndustryEquipmentDesigns.productionDesign(new IndustryView.Equipment(id,row.name(),"",group,row.naval(),true,1,10,Map.of(),0,0,0,0,"","","",0L,true,"source","",
+                    new IndustryView.DesignInfo("source","family",java.util.List.of(),true,upgradable),java.util.List.of()));
+            assertEquals(upgradable?"production/picker/variant_armor":"production/picker/variant",design.icon());
+            assertEquals("파생형 제작",design.title());assertTrue(design.editable());assertFalse(design.unfinished());assertFalse(design.blueprint());
+        }
+    }
     @Test void savedDesignsAndUnsupportedBlueprintsHaveDifferentActions() {
         for(String group:java.util.List.of("armor","navy","air")) {
             var saved=IndustryEquipmentDesigns.productionDesign(equipment("hoi:design/test",group));

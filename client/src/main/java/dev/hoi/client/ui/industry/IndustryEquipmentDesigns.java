@@ -35,8 +35,8 @@ public final class IndustryEquipmentDesigns {
         boolean blueprint=equipment.id().startsWith("hoi:blueprint/");
         boolean chassis=equipment.id().startsWith("hoi:chassis/");
         boolean saved=equipment.id().startsWith("hoi:design/");
-        boolean modular=blueprint||chassis||saved||equipment.designer()!=null;
-        String suffix=switch(equipment.group()) {
+        boolean plain=equipment.designer()!=null&&equipment.designer().plain(),modular=!plain&&(blueprint||chassis||saved||equipment.designer()!=null);
+        String suffix=plain?equipment.designer().upgradable()?"_armor":"":switch(equipment.group()) {
             case "armor" -> modular?"_tank":"_armor";
             case "navy" -> "_navy";
             case "air" -> "_air";

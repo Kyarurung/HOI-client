@@ -140,6 +140,10 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             }
             if(System.getProperty("hoi.testSuite","all").equals("design-team-candidates"))return;
         }
+        if(Set.of("all","variant-window").contains(System.getProperty("hoi.testSuite","all"))) {
+            try(var world=context.worldBuilder().create()) { dev.hoi.client.screen.industry.IndustryVariantWindowTest.run(context); }
+            if(System.getProperty("hoi.testSuite","all").equals("variant-window"))return;
+        }
         if(System.getProperty("hoi.testSuite","all").equals("selection-review")) {
             try(var world=context.worldBuilder().create()){dev.hoi.client.map.commander.CommanderSelectionTest.run(context,fixtureMenu());dev.hoi.client.map.commander.CommanderHudTest.runArmyGroups(context,fixtureMenu());}
             return;

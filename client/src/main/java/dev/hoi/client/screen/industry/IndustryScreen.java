@@ -116,7 +116,8 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     private EditBox nameBox, tankNameBox;
     private String tankName="",tankSlot="",tankCategory="";
     private int tankScroll;
-    private boolean tankRolesOpen;
+    private boolean tankRolesOpen, tankOpening;
+    private IndustryVariantWindow variantWindow;
     private final Set<String> collapsedRecruitment = new HashSet<>();
     private GuiGraphicsExtractor graphics;
     private int mouseX, mouseY;
@@ -129,7 +130,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         super(Component.literal(title(tab)));
         this.tab = tab; this.token = token; this.view = fixture; this.transport = transport;
         indexView();
-        if(fixture!=null&&fixture.tankDesigner()!=null)tankName=fixture.tankDesigner().name();
+        if(fixture!=null&&fixture.tankDesigner()!=null)openDesigner(fixture.tankDesigner());
     }
     public IndustryScreen(String target) {
         this(MenuTab.LOGISTICS);
@@ -158,7 +159,8 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         if (nameBox != null) draftName = nameBox.getValue();
         if (next.draft() != null && (view == null || view.draft() == null)) draftName = next.draft().name();
         if (designer && next.draft() == null) designer = false;
-        if(next.tankDesigner()!=null&&!tankDesigner()) {tankName=next.tankDesigner().name();tankSlot="";tankScroll=0;}
+        if(next.tankDesigner()!=null&&(tankOpening||!tankDesigner()||!next.tankDesigner().name().equals(view.tankDesigner().name())))openDesigner(next.tankDesigner());
+        tankOpening = false;
         draggedProduction = "";
         autoImportBudget = -1; draggedImport = ""; importMoved = false;
         view = next; pending = 0; indexView();
@@ -175,7 +177,8 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     }
     int panelWidth() { return pane; }
     private boolean compact() { return height - top < 300; }
-    private int hudBottom() { return HudMenuBar.height(width); }
+    IndustryView view() { return view; }
+    int hudBottom() { return HudMenuBar.height(width); }
     private void indexView() {
         equipmentById.clear();equipmentBySource.clear();navalFamilyByTexture.clear();designSlots.clear();templatesById.clear();repairShipsById.clear();
         militaryFactories=0;navalFactories=0;
@@ -209,9 +212,9 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     }
     private int bottom() { return height - 25; }
     private int rightWidth() { return Math.min(Math.max(176, width * 380 / 2560), width - pane - 8); }
-    private boolean modal() { return tankDesigner() || designer || !picker.isEmpty() || !partner.isEmpty(); }
+    private boolean modal() { return tankDesigner() && !variant() || designer || !picker.isEmpty() || !partner.isEmpty(); }
     private int productionPickerWidth() { return Math.min(width-16,Math.round(pane*(picker.equals("repairs")?444f:picker.equals("naval_ports")?375f:495f)/550)); }
-    private boolean dockedProductionPicker() { return !tankDesigner() && tab==MenuTab.PRODUCTION && (picker.equals("equipment")||picker.equals("repairs")||picker.equals("naval_ports")) && width-pane>=productionPickerWidth()+4; }
+    private boolean dockedProductionPicker() { return (!tankDesigner() || variant()) && tab==MenuTab.PRODUCTION && (picker.equals("equipment")||picker.equals("repairs")||picker.equals("naval_ports")) && width-pane>=productionPickerWidth()+4; }
     @Override protected void rebuildWidgets() {
         var focused = getFocused();
         super.rebuildWidgets();
@@ -240,10 +243,11 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             background = modal() && !dockedProductionPicker();
             layout();
             background = false;
-            if (tankDesigner()) layoutEquipmentDesigner();
+            if (tankDesigner() && !variant()) layoutEquipmentDesigner();
             else if (designer) layoutDesigner();
             else if (!partner.isEmpty()) layoutContract();
             else if (!picker.isEmpty()) layoutPicker();
+            if (variant()) variantWindow.init();
         }
         if (designerManufacturer) layoutManufacturers();
         settleBackground();
@@ -257,7 +261,9 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             HudMenuBar.drawPassive(g, width, view.hud(), view.country());
             return;
         }
-        graphics = g; mouseX = mx; mouseY = my;
+        boolean overVariant = overVariant(mx, my);
+        int belowX = overVariant ? -1 : mx, belowY = overVariant ? -1 : my;
+        graphics = g; mouseX = belowX; mouseY = belowY;
         UiMenuStyle.window(g, UiMenuStyle.window(tab), frame, height);
         if (tab == MenuTab.TRADE) {
             frame.art(g, "trade/ui/econ_switch/frame_" + (tradeTab == 0 ? 0 : 1), 70, 4);
@@ -274,7 +280,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             layout();
             if (background) for (var widget : passiveWidgets) widget.extractRenderState(g, -1, -1, delta);
             background = false;
-            if (tankDesigner()) layoutEquipmentDesigner();
+            if (tankDesigner() && !variant()) layoutEquipmentDesigner();
             else if (designer) layoutDesigner();
             else if (!partner.isEmpty()) layoutContract();
             else if (!picker.isEmpty()) layoutPicker();
@@ -282,7 +288,9 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         var movingWidgets = productionMoved && !draggedProduction.isEmpty() ? productionWidgets.getOrDefault(draggedProduction,List.of()).stream().filter(widget->widget.visible).toList() : List.<net.minecraft.client.gui.components.AbstractWidget>of();
         for (var widget : movingWidgets) widget.visible = false;
         for (var widget : divisionOptions) widget.visible = false;
-        super.extractRenderState(g, mx, my, delta);
+        if (variant()) for (var widget : variantWindow.widgets()) widget.visible = false;
+        super.extractRenderState(g, belowX, belowY, delta);
+        if (variant()) for (var widget : variantWindow.widgets()) widget.visible = true;
         for (var widget : divisionOptions) widget.visible = true;
         for (var widget : movingWidgets) widget.visible = true;
         if (!draggedProduction.isEmpty() && productionMoved && !modal()) {
@@ -299,6 +307,12 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 g.pose().popMatrix();
             }
         }
+        if (variant()) {
+            boolean covered = overManufacturers(mx, my);
+            mouseX = covered ? -1 : mx; mouseY = covered ? -1 : my;
+            variantWindow.extract(g, mouseX, mouseY, delta);
+        }
+        mouseX = mx; mouseY = my;
         if (designerManufacturer || !manufacturerEquipment.isEmpty() && !equipment(manufacturerEquipment).manufacturers().isEmpty()) {
             layoutManufacturers();
             for (var widget : manufacturerWidgets) widget.extractRenderState(g, mx, my, delta);
@@ -321,7 +335,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         else passiveWidgets.add(widget);
         return widget;
     }
-    private void overlay(int x, int y, int w, int h) { if (graphics == null) overlays.add(new int[]{x, y, w, h}); }
+    void overlay(int x, int y, int w, int h) { if (graphics == null) overlays.add(new int[]{x, y, w, h}); }
     private boolean outsideOverlays(double x, double y, double w, double h) {
         for (var r : overlays) if (x < r[0] + r[2] && x + w > r[0] && y < r[1] + r[3] && y + h > r[1]) return false;
         return true;
@@ -1237,7 +1251,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         return Math.clamp((int) Math.floor((center - IMPORT_LIST_TOP - autoImportShift(at)) / IMPORT_ENTRY), 0, view.autoImport().order().size() - 1);
     }
     private static int tradeColor(long value) { return value > 0 ? GOOD : value < 0 ? BAD : TEXT; }
-    private void tradeText(GuiGraphicsExtractor g, UiMenuStyle.Frame at, Component text, double sx, double center, double sw, int color, int align) {
+    void tradeText(GuiGraphicsExtractor g, UiMenuStyle.Frame at, Component text, double sx, double center, double sw, int color, int align) {
         var line = text.getVisualOrderText();
         UiText.marquee(g, font, line, at.x(sx), UiText.centeredY(font, line, at.y(center) - font.lineHeight / 2f, font.lineHeight, 1), at.size(sw), 1, color, true, align);
     }
@@ -1250,7 +1264,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         if (!window && (mouseY < tradeClipTop || mouseY >= tradeClipBottom || insideAutoImport(mouseX, mouseY))) return;
         graphics.setTooltipForNextFrame(font, Tooltips.tooltipLines(font, value, graphics.guiWidth()), mouseX, mouseY);
     }
-    private UiPanelButton sourceButton(String name, UiMenuStyle.Frame at, double sx, double sy, double sw, double sh, Runnable action, java.util.function.BiConsumer<GuiGraphicsExtractor, UiPanelButton> draw) {
+    UiPanelButton sourceButton(String name, UiMenuStyle.Frame at, double sx, double sy, double sw, double sh, Runnable action, java.util.function.BiConsumer<GuiGraphicsExtractor, UiPanelButton> draw) {
         if (graphics != null) return null;
         int clipTop = tradeClipTop, clipBottom = tradeClipBottom;
         int x = at.ix(sx), y = Math.max(at.iy(sy), clipTop), bottom = Math.min(at.iy(sy + sh), clipBottom);
@@ -2254,7 +2268,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         if (!manufacturerEquipment.isEmpty()) {
             manufacturerEquipment = "";
             send(OFFER, "", "", 0);
-        } else picker = "";
+        } else if (!designerManufacturer) picker = "";
         designerManufacturer = false;
         manufacturerDragging = false; manufacturerScroll = 0; rebuildWidgets();
     }
@@ -2501,7 +2515,17 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         return String.join("\n\n",errors);
     }
     private boolean tankDesigner() {return view!=null&&view.tankDesigner()!=null;}
-    private void openTank(Equipment equipment) {tankSlot="";tankScroll=0;send(TANK_OPEN,equipment.id(),"",0);}
+    private boolean variant() {return tankDesigner()&&variantWindow!=null;}
+    private boolean overVariant(double x,double y) {return variant()&&!overManufacturers(x,y)&&variantWindow.contains(x,y);}
+    private boolean overManufacturers(double x,double y) {return designerManufacturer&&x>=manufacturerX&&x<manufacturerX+manufacturerWidth&&y>=manufacturerY&&y<manufacturerBottom;}
+    private void openTank(Equipment equipment) {if(pending>0)return;tankSlot="";tankScroll=0;tankOpening=true;send(TANK_OPEN,equipment.id(),"",0);}
+    private void openDesigner(IndustryTankDesigner next) {
+        tankName=next.name();tankSlot="";tankScroll=0;
+        variantWindow=next.slots().isEmpty()?new IndustryVariantWindow(this,next):null;
+    }
+    boolean waiting() {return pending>0||foreign();}
+    String equipmentGroup(String source) {return equipmentBySource.get(source).group();}
+    Double branchExperience(String branch) {return branch.equals("army")?view.economy().armyXp():branch.equals("navy")?view.hud().navyExperience():view.hud().airExperience();}
     static String tankValue(IndustryTankDesigner.Stat stat) {
         return dev.hoi.client.ui.industry.IndustryEquipmentDesigns.statValue(stat,stat.value());
     }
@@ -2530,15 +2554,19 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         int cost=step==null?1:step.experience();
         String key=cost<0?"EQUIPMENT_UPGRADE_PREV_UPGRADE_REFUND":"EQUIPMENT_UPGRADE_"+(increase?"NEXT":"PREV")+"_UPGRADE_COST";
         String costText=dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip(key).replace("$XPICON$","£army_experience ").replace("$COST|H0$","§e"+Math.abs(cost)+"§f");
+        return result+"\n\n§f"+costText+"\n\n"+upgradeClicks(increase);
+    }
+    static String upgradeClicks(boolean increase) {
         String sign=increase?"+":"-";
-        return result+"\n\n§f"+costText+"\n\n§a클릭§f하여 §e"+sign+"1\n§aCtrl + 클릭§f하여 §e"+sign+"5\n§aShift + 클릭§f하여 §e"+sign+"10";
+        return "§a클릭§f하여 §e"+sign+"1\n§aCtrl + 클릭§f하여 §e"+sign+"5\n§aShift + 클릭§f하여 §e"+sign+"10";
+    }
+    void changeUpgrade(IndustryTankDesigner.Upgrade upgrade,boolean increase) {
+        var step=tankUpgradeStep(upgrade,increase);
+        send(TANK_UPGRADE,upgrade.id(),"",step==null?Math.clamp(upgrade.level()+(increase?1:-1)*tankStep(),0,upgrade.maximum()):step.level());
     }
     private void tankUpgradeButton(IndustryTankDesigner.Upgrade upgrade,boolean increase,int x,int y,int size) {
         if(graphics!=null)return;
-        var button=new UiPanelButton(upgrade.name()+(increase?" 증가":" 감소"),x,y,size,size,()->{
-            var step=tankUpgradeStep(upgrade,increase);
-            send(TANK_UPGRADE,upgrade.id(),"",step==null?Math.clamp(upgrade.level()+(increase?1:-1)*tankStep(),0,upgrade.maximum()):step.level());
-        }) {
+        var button=new UiPanelButton(upgrade.name()+(increase?" 증가":" 감소"),x,y,size,size,()->changeUpgrade(upgrade,increase)) {
             private int previousStep;
             @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float delta) {
                 UiAssets.draw(g,"production/design/controls/"+(increase?"increase":"decrease"),x,y,size,size);
@@ -2559,6 +2587,25 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     private static String designerTitle(String branch) {return switch(branch) {case "navy"->"함선 설계사";case "air"->"항공기 설계사";default->"전차 설계사";};}
     private String designBranch() {return !tankDesigner()||view.tankDesigner().chassis().startsWith("modern_tank_")?"army":view.tankDesigner().chassis().startsWith("ship_")?"navy":"air";}
     private String designMission="";
+    UiPanelButton designTeamButton(String label,int x,int y,int size,Consumer<GuiGraphicsExtractor> slot) {
+        var team = view.tankDesigner().designTeam();
+        var button = new UiPanelButton(label,x,y,size,size,()->{
+            if (!team.choices().isEmpty()) { designerManufacturer = true; manufacturerScroll = 0; rebuildWidgets(); }
+        }) {
+            @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float delta) { slot.accept(g); }
+            @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice) {
+                if (event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT && isMouseOver(event.x(),event.y())) {
+                    if (active && team.assigned() != null) { playDownSound(minecraft.getSoundManager()); send(TANK_DESIGN_TEAM,"","",0); }
+                    return true;
+                }
+                return super.mouseClicked(event,twice);
+            }
+        };
+        button.active = pending == 0 && team != null && (team.assigned() != null || !team.choices().isEmpty());
+        button.setTooltip(Tooltips.createExact(team == null ? "" : team.assigned() == null ? team.tooltip() : team.assigned().tooltip()));
+        addRenderableWidget(button);
+        return button;
+    }
     private void layoutEquipmentDesigner() {
         var d=view.tankDesigner();
         var displayedStats=d.missions().stream().filter(m->m.id().equals(designMission)).map(IndustryTankDesigner.Mission::stats).findFirst().orElse(d.stats());
@@ -2566,7 +2613,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         displayedStats.forEach(stat->statsById.putIfAbsent(stat.id(),stat));
         String branch=designBranch(),title=designerTitle(branch);
         boolean armor=branch.equals("army"),navy=branch.equals("navy");
-        Double experience=armor?view.economy().armyXp():navy?view.hud().navyExperience():view.hud().airExperience();
+        Double experience=branchExperience(branch);
         int minY=hudBottom()+font.lineHeight+8;
         int w=Math.min(Math.min(width-24,Math.max(780,width*5/8)),(height-minY-12)*1092/553);
         int h=w*553/1092,x=(width-w)/2,y=Math.max(minY,(height-h)/2);
@@ -2658,27 +2705,10 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             var team = d.designTeam();
             var refit=originalButton("최신 특성으로 개량",upgradeTexture,px.applyAsInt(navy?410:425),py.applyAsInt(navy?400:397),size.applyAsInt(navy?30:38),size.applyAsInt(navy?30:34),team != null && team.outdated(),()->send(TANK_DESIGN_TEAM_UPGRADE,"","",0),upgradeTexture+"_disabled");
             int teamX = px.applyAsInt(armor?461:navy?450:455), teamY = py.applyAsInt(382), teamSize = size.applyAsInt(63);
-            UiPanelButton manufacturer = null;
-            if (graphics == null) {
-                manufacturer = new UiPanelButton(title+" · 군수산업체",teamX,teamY,teamSize,teamSize,()->{
-                    if (team != null && !team.choices().isEmpty()) { designerManufacturer = true; manufacturerAnchorX = x; manufacturerAnchorY = y + 24; manufacturerScroll = 0; rebuildWidgets(); }
-                }) {
-                    @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float delta) {
-                        UiAssets.draw(g,manufacturerTexture+(team == null || team.choices().isEmpty() ? "_disabled" : ""),getX(),getY(),getWidth(),getHeight());
-                        if (team != null && team.assigned() != null) UiAssets.drawContent(g,team.assigned().icon(),getX()+2,getY()+2,getWidth()-4,getHeight()-4);
-                    }
-                    @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice) {
-                        if (event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT && isMouseOver(event.x(),event.y())) {
-                            if (active && team != null && team.assigned() != null) { playDownSound(minecraft.getSoundManager()); send(TANK_DESIGN_TEAM,"","",0); }
-                            return true;
-                        }
-                        return super.mouseClicked(event,twice);
-                    }
-                };
-                manufacturer.active = pending == 0 && team != null && (team.assigned() != null || !team.choices().isEmpty());
-                manufacturer.setTooltip(Tooltips.createExact(team == null ? "" : team.assigned() == null ? team.tooltip() : team.assigned().tooltip()));
-                addRenderableWidget(manufacturer);
-            }
+            var manufacturer = graphics != null ? null : designTeamButton(title+" · 군수산업체",teamX,teamY,teamSize,g->{
+                UiAssets.draw(g,manufacturerTexture+(team == null || team.choices().isEmpty() ? "_disabled" : ""),teamX,teamY,teamSize,teamSize);
+                if (team != null && team.assigned() != null) UiAssets.drawContent(g,team.assigned().icon(),teamX+2,teamY+2,teamSize-4,teamSize-4);
+            });
             if (team != null && team.outdated() && !designerManufacturer && mouseX >= px.applyAsInt(navy?410:425) && mouseX < teamX && mouseY >= py.applyAsInt(navy?400:397) && mouseY < py.applyAsInt(navy?400:397)+size.applyAsInt(navy?30:34)) team.upgradeChanges().forEach(stat -> preview.put(stat.id(),stat.value()));
             if(refit!=null&&manufacturer!=null)refit.setWidth(Math.min(refit.getWidth(),manufacturer.getX()-refit.getX()));
             if(refit!=null)refit.setTooltip(Tooltips.createExact(team == null ? "" : team.upgradeTooltip()));
@@ -3378,7 +3408,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         for(int i=0;i<count;i++)UiText.text(graphics,font,lines.get(i),x,y+i*(UiText.MIN_HEIGHT+1),TEXT);
         if(count<lines.size())tip(value.getString(),x,y,width,height);
     }
-    private void send(IndustryPayloads.Action action, String item, String other, int amount) {
+    void send(IndustryPayloads.Action action, String item, String other, int amount) {
         if (closed || pending > 0 && action != CLOSE) return;
         if (foreign() && action != FOREIGN_LOGISTICS && action != REFRESH && action != CLOSE) return;
         boolean passive = action == REFRESH || action == ECONOMY;
@@ -3404,6 +3434,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         return x >= head.ix(10) && x < head.ix(10) + head.len(46.5) && y >= head.iy(49) && y < head.iy(49) + head.len(46.5);
     }
     @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
+        if (overVariant(x, y)) { variantWindow.scroll(vertical); return true; }
         if (insideForeignWindow(x, y)) { foreignTemplatesScroll -= Math.round(vertical * 40 * rightWidth() / 375f); rebuildWidgets(); return true; }
         boolean behind = behindOverlay(x, y);
         if (!behind && (designerManufacturer || picker.equals("manufacturer") || !manufacturerEquipment.isEmpty())) { manufacturerScroll -= (int)(vertical * IndustryOrganizationList.ENTRY_HEIGHT); rebuildWidgets(); return true; }
@@ -3412,7 +3443,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         }
         if (y < hudBottom() && view != null) { hudScroll = HudMenuBar.scroll(width, view.hud(), hudScroll, horizontal, vertical); return true; }
         if (insideAutoImport(x, y)) return true;
-        if (!behind && tankDesigner()) tankScroll -= (int) vertical;
+        if (!behind && tankDesigner() && !variant()) tankScroll -= (int) vertical;
         else if (!behind && designer && selectedSlot >= 0) pickerScroll -= (int) vertical;
         else if (!behind && designer) {
             boolean overStats = false;
@@ -3464,6 +3495,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             }
             return true;
         }
+        if (variant() && variantWindow.drag(event)) return true;
         if (!draggedImport.isEmpty()) { importPointerY = event.y(); importMoved |= Math.abs(event.y() - importStartY) >= 2; rebuildWidgets(); return true; }
         if (autoImportMoving) {
             float baseX = frame.x(768), baseY = frame.y(-3);
@@ -3493,6 +3525,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             }
             rebuildWidgets(); return true;
         }
+        if (variant() && variantWindow.release()) return true;
         if (autoImportMoving) { autoImportMoving = false; return true; }
         if (listDragging) { listDragging = false; return true; }
         if (foreignDragging) { foreignDragging = false; return true; }
@@ -3501,6 +3534,10 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean twice) {
         if (!draggedProduction.isEmpty()) { draggedProduction = ""; rebuildWidgets(); return true; }
         if (!draggedImport.isEmpty()) { draggedImport = ""; importMoved = false; rebuildWidgets(); return true; }
+        if (overVariant(event.x(), event.y())) {
+            if (designerManufacturer) closeManufacturers();
+            return variantWindow.click(event, twice);
+        }
         if (insideForeignWindow(event.x(), event.y())) {
             if (foreignScrollbar != null && foreignScrollbar.contains(event.x(), event.y())) {
                 if (foreignScrollbar.arrow(event.y())) foreignTemplatesScroll = foreignScrollbar.step(event.y(), foreignTemplatesScroll, Math.round(70 * rightWidth() / 375f));
@@ -3602,19 +3639,20 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         return super.mouseClicked(event, twice);
     }
     @Override public int unitHudLeft(){return tab==MenuTab.RECRUITMENT?pane+3+rightWidth():pane;}
-    @Override public boolean allowsMovement() { return !modal(); }
+    @Override public boolean allowsMovement() { return !modal() && !(variant() && variantWindow.typing()); }
     @Override public boolean keyPressed(KeyEvent e) {
         if (!draggedProduction.isEmpty() && e.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) { draggedProduction = ""; rebuildWidgets(); return true; }
         if (autoImportOpen() && e.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) { autoImportWindow = false; draggedImport = ""; rebuildWidgets(); return true; }
         if (foreignTemplatesOpen && e.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) { foreignTemplatesOpen = false; rebuildWidgets(); return true; }
         if ((fuelWindow || !logisticsInfo.isEmpty()) && tab == MenuTab.LOGISTICS && e.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) { fuelWindow = false; logisticsInfo = ""; rebuildWidgets(); return true; }
         if ((designerManufacturer || !manufacturerEquipment.isEmpty() || picker.equals("manufacturer")) && e.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) { closeManufacturers(); return true; }
+        if (variant() && e.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) { send(TANK_CLOSE, "", "", 0); return true; }
         if (designer && !divisionPicker.isEmpty() && e.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) {
             divisionPicker = ""; rebuildWidgets(); return true;
         }
-        return !modal() && InputSidebarMovement.consumes(minecraft, e) || super.keyPressed(e);
+        return allowsMovement() && InputSidebarMovement.consumes(minecraft, e) || super.keyPressed(e);
     }
-    @Override public boolean keyReleased(KeyEvent e) { return !modal() && InputSidebarMovement.consumes(minecraft, e) || super.keyReleased(e); }
+    @Override public boolean keyReleased(KeyEvent e) { return allowsMovement() && InputSidebarMovement.consumes(minecraft, e) || super.keyReleased(e); }
     @Override public boolean isPauseScreen() { return false; }
     @Override public boolean isInGameUi() { return true; }
     private String equipmentLabel(String id) {var e=equipmentById.get(id);return e==null?id:familyName(e);}
@@ -3651,7 +3689,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         int digits = cost.stripTrailingZeros().scale() <= 0 ? 0 : cost.compareTo(java.math.BigDecimal.valueOf(5)) < 0 ? 2 : cost.compareTo(java.math.BigDecimal.valueOf(100)) < 0 ? 1 : 0;
         return cost.setScale(digits, java.math.RoundingMode.DOWN).toPlainString();
     }
-    private static String integer(double n) { return ProtocolNumberBounds.fixed(n == 0 ? 0 : n, 0); }
+    static String integer(double n) { return ProtocolNumberBounds.fixed(n == 0 ? 0 : n, 0); }
     private static String decimal(double n) { return String.format(Locale.ROOT, "%,.1f", n); }
     private static String percent(double n) { return integer(n * 100) + "%"; }
     private static String manpower(double n) { return HudMenuBar.number(n); }
@@ -3680,7 +3718,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         UiText.cell(graphics, font, value, x, y, max, UiText.MIN_HEIGHT, color, false);
         if(font.width(Tooltips.officerText(value))*scale>max)tip(value,x,y-1,max,11);
     }
-    private void productionTip(String value,int x,int y,int w,int h) {
+    void productionTip(String value,int x,int y,int w,int h) {
         if(graphics!=null&&!background&&!designerManufacturer&&mouseX>=x&&mouseX<x+w&&mouseY>=y&&mouseY<y+h&&!insideAutoImport(mouseX,mouseY))
             Tooltips.drawExact(graphics,font,value,mouseX,mouseY);
     }
