@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.hoi.protocol.commander.CommanderNavalInvasion;
 import dev.hoi.client.map.agency.AgencyHud;
 import dev.hoi.client.map.commander.CommanderPanels;
+import dev.hoi.client.map.commander.CommanderPlanOverlay;
 import dev.hoi.client.map.scene.SceneArrowColor;
 import dev.hoi.client.map.scene.SceneArrowMesh;
 import dev.hoi.client.map.scene.SceneMesh;
@@ -34,7 +35,7 @@ public final class NavalInvasionOverlay {
     static List<SceneArrowMesh.Glyph> glyphs(){return labels;}
     public static int color(CommanderNavalInvasion.Plan plan){
         if(plan.editing())return 0x6633ff33;
-        return SceneArrowColor.arrow(CommanderPanels.planColor(plan.army()),1);
+        return SceneArrowColor.arrow(CommanderPanels.planColor(plan.army()),CommanderPlanOverlay.emphasis(plan.army()));
     }
     public static List<Mesh> extract(){
         var client=Minecraft.getInstance();var result=new ArrayList<Mesh>();
@@ -68,7 +69,7 @@ public final class NavalInvasionOverlay {
                 }
                 if(visible)result.add(new Hit(mesh.plan().id(),mesh.plan().detail(),corners));
             }
-            if(mesh.main())glyphs.addAll(SceneArrowMesh.label(SceneArrowMesh.View.current(),SceneArrowMesh.text(mesh.path(),0,SceneArrowMesh::surface),true,5/4.,0,List.of(mesh.plan().label()),glyphs));
+            if(mesh.main())glyphs.addAll(SceneArrowMesh.label(SceneArrowMesh.View.current(),SceneArrowMesh.text(mesh.path(),0,SceneArrowMesh::surface),true,5/4.,0,List.of(mesh.plan().label(),mesh.plan().brief()),glyphs));
         }
         hits=List.copyOf(result);labels=List.copyOf(glyphs);
     }

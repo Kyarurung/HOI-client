@@ -16,12 +16,12 @@ import net.minecraft.client.input.MouseButtonInfo;
 
 public final class NavalInvasionOrdersTest {
     private static String army;
-    private static final String READY="§c상륙 작전 준비 완료까지 앞으로 §c2§r/§e21§r 일.",EXECUTE="§a클릭§r하여 §e전체 작전§r의 실행을 §e활성화§r하십시오.\n§aShift + 클릭§r 후 §e원하는 명령을 클릭§r하여 실행을 전환하십시오.",VALUE="§a계획 예상값: 70%§r",LABEL="후쿠오카 - 2개 사단 - 1 군";
+    private static final String READY="§c상륙 작전 준비 완료까지 앞으로 §c2§r/§e21§r 일.",EXECUTE="§a클릭§r하여 §e전체 작전§r의 실행을 §e활성화§r하십시오.\n§aShift + 클릭§r 후 §e원하는 명령을 클릭§r하여 실행을 전환하십시오.",VALUE="§a계획 예상값: 70%§r",LABEL="후쿠오카 - 2개 사단 - 1 군",BRIEF="2개 사단";
     private static final String DETAIL=READY+"\n\n"+EXECUTE+dev.hoi.protocol.ProtocolTooltip.DELAYED+"\n\n"+VALUE;
     private NavalInvasionOrdersTest() {}
     private static CommanderNavalInvasion.Plan plan(String id,String phase,boolean ready,double x,CommanderNavalInvasion.Point... landings){
         var actions=switch(phase){case "DRAFT"->List.of(CommanderNavalInvasion.Action.RESERVE);case "RESERVED"->List.of(CommanderNavalInvasion.Action.LAUNCH,CommanderNavalInvasion.Action.UNRESERVE);default->List.of(CommanderNavalInvasion.Action.ABORT);};
-        return new CommanderNavalInvasion.Plan(id,army,"a".repeat(64),phase,new CommanderNavalInvasion.Point(x,8),new CommanderNavalInvasion.Point(x+3,18),actions,ready,DETAIL,List.of(landings),LABEL);
+        return new CommanderNavalInvasion.Plan(id,army,"a".repeat(64),phase,new CommanderNavalInvasion.Point(x,8),new CommanderNavalInvasion.Point(x+3,18),actions,ready,DETAIL,List.of(landings),LABEL,BRIEF,false);
     }
     public static void run(ClientGameTestContext game,MenuView menu,java.util.function.Consumer<String> serverCommand){
         CommanderHudPayloads.View source;
@@ -50,7 +50,7 @@ public final class NavalInvasionOrdersTest {
                     var ends=NavalInvasionOverlay.extract().stream().filter(m->m.plan().id().equals("plan_first")).map(m->{var v=m.tile().vertices();double main=Double.MAX_VALUE,extra=Double.MAX_VALUE;for(int i=0;i<v.length;i+=8){main=Math.min(main,Math.hypot(v[i]+1,v[i+2]-18));extra=Math.min(extra,Math.hypot(v[i]+7,v[i+2]-18));}return main<1.5?"main":extra<1.5?"extra":"none";}).sorted().toList();
                     if(!ends.equals(List.of("extra","main")))throw new AssertionError("Every landing point of a plan gets its own arrow from the departure port: "+ends);
                     var drawn=new StringBuilder();for(var glyph:NavalInvasionOverlay.glyphs())glyph.text().accept((index,style,code)->{drawn.appendCodePoint(code);return true;});
-                    if(!drawn.toString().equals(LABEL.repeat(2)))throw new AssertionError("Only the main arrow of each plan carries the original label along its curve: "+drawn);
+                    if(!List.of(LABEL+LABEL,LABEL+BRIEF,BRIEF+LABEL,BRIEF+BRIEF).contains(drawn.toString()))throw new AssertionError("Only the main arrow of each plan carries the original label along its curve: "+drawn);
                     var hit=NavalInvasionOverlay.hits().stream().filter(h->h.id().equals("plan_first")).filter(h->h.corners()[1]>70&&h.corners()[1]<client.getWindow().getGuiScaledHeight()-120).findFirst().orElseThrow();
                     double x=0,y=0;for(int i=0;i<4;i++){x+=hit.corners()[i*2]/4;y+=hit.corners()[i*2+1]/4;}
                     if(!NavalInvasionOverlay.tooltip(x,y).equals(DETAIL))throw new AssertionError("The arrow shows the server readiness, execute and delayed plan value text");});

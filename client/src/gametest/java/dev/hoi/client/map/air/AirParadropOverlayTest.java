@@ -22,7 +22,7 @@ public final class AirParadropOverlayTest {
         serverCommand.accept("fill -10 63 0 10 63 25 minecraft:stone");
         serverCommand.accept("gamemode spectator @a");serverCommand.accept("tp @a 0 72 0 0 35");
         game.waitTicks(10);
-        String label="타이중 - 3개 공수사단 - 9 군 - 수송기 50기",detail="§R공수 작전 준비 완료까지 앞으로 §R3§!/§Y7§!일.";
+        String label="타이중 - 3개 공수사단 - 9 군 - 수송기 50기",brief="3개 사단",detail="§R공수 작전 준비 완료까지 앞으로 §R3§!/§Y7§!일.";
         for(int[] size:List.of(new int[]{2560,1440},new int[]{1280,720})){
             game.getInput().resizeWindow(size[0],size[1]);var token=UUID.randomUUID().toString();var queries=new ArrayList<CommanderHudPayloads.SeaHover>();
             game.runOnClient(client->{
@@ -32,13 +32,13 @@ public final class AirParadropOverlayTest {
                 String dimension=client.level.dimension().identifier().toString();
                 CommanderHud.accept(new CommanderHudPayloads.View("KOR",dimension,CommanderHudPayloads.Mode.ARMY,source.cards(),source.wings()));
                 CommanderOrders.accept(new CommanderOrderPayloads.Context(token,10,"KOR",dimension,"LAND/PARADROP"));
-                AirParadropOverlay.accept(new CommanderParadrop.View(token,10,"KOR",dimension,List.of(new CommanderParadrop.Plan("plan_drop",army,label,new CommanderParadrop.Point(-4,8),new CommanderParadrop.Point(5,20),false,false,detail))));
+                AirParadropOverlay.accept(new CommanderParadrop.View(token,10,"KOR",dimension,List.of(new CommanderParadrop.Plan("plan_drop",army,label,brief,new CommanderParadrop.Point(-4,8),new CommanderParadrop.Point(5,20),false,false,detail,false))));
             });
             game.setScreen(MapCursor::new);game.waitTicks(5);
             game.runOnClient(client->{
                 if(AirParadropOverlay.plans().size()!=1)throw new AssertionError("Issued paradrop plan must be visible");
                 var drawn=new StringBuilder();for(var glyph:AirParadropOverlay.labels)glyph.text().accept((index,style,code)->{drawn.appendCodePoint(code);return true;});
-                if(!drawn.toString().equals(label))throw new AssertionError("Paradrop arrow keeps the original label: "+drawn);
+                if(!List.of(label,brief).contains(drawn.toString()))throw new AssertionError("Paradrop arrow keeps the original label: "+drawn);
                 if(Math.abs(AirParadropOverlay.labels.getFirst().angle()-AirParadropOverlay.labels.getLast().angle())<.02f)throw new AssertionError("Paradrop label follows the arc");
                 var hit=AirParadropOverlay.hits.stream().findFirst().orElseThrow(()->new AssertionError("Paradrop arc must render visible geometry"));
                 float x=(hit.corners()[0]+hit.corners()[2]+hit.corners()[4]+hit.corners()[6])/4,y=(hit.corners()[1]+hit.corners()[3]+hit.corners()[5]+hit.corners()[7])/4;

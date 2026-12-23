@@ -32,20 +32,21 @@ class CommanderNavalInvasionTest {
         assertThrows(IllegalArgumentException.class,()->new CommanderNavalInvasion.Plan(base.id(),base.army(),base.configuration(),base.phase(),base.departure(),base.target(),base.actions(),base.ready(),base.detail(),many));
     }
     @Test void arrowLabelRoundTripsAndOlderPlansWithoutItStayValid(){
-        var base=plan("plan");var labelled=new CommanderNavalInvasion.Plan(base.id(),base.army(),base.configuration(),base.phase(),base.departure(),base.target(),base.actions(),base.ready(),base.detail(),List.of(),"후쿠오카 - 2개 사단 - 1 군");
+        var base=plan("plan");var labelled=new CommanderNavalInvasion.Plan(base.id(),base.army(),base.configuration(),base.phase(),base.departure(),base.target(),base.actions(),base.ready(),base.detail(),List.of(),"후쿠오카 - 2개 사단 - 1 군","2개 사단",false);
         var view=new CommanderNavalInvasion.View(UUID.randomUUID().toString(),3,"KOR","hoi:atlas_army_kor",List.of(labelled));
-        assertEquals("후쿠오카 - 2개 사단 - 1 군",CommanderNavalInvasion.Snapshot.of(view).view().plans().getFirst().label());
-        var json=new Gson().toJsonTree(view).getAsJsonObject();json.getAsJsonArray("plans").get(0).getAsJsonObject().remove("label");
-        assertEquals("",new CommanderNavalInvasion.Snapshot(json.toString()).view().plans().getFirst().label());
+        assertEquals(labelled,CommanderNavalInvasion.Snapshot.of(view).view().plans().getFirst());
+        var json=new Gson().toJsonTree(view).getAsJsonObject();for(String key:List.of("label","brief"))json.getAsJsonArray("plans").get(0).getAsJsonObject().remove(key);
+        assertEquals(base,new CommanderNavalInvasion.Snapshot(json.toString()).view().plans().getFirst());
         assertEquals("",base.label());
         assertThrows(IllegalArgumentException.class,()->new CommanderNavalInvasion.Plan(base.id(),base.army(),base.configuration(),base.phase(),base.departure(),base.target(),base.actions(),base.ready(),base.detail(),List.of(),"가".repeat(257)));
+        assertThrows(IllegalArgumentException.class,()->new CommanderNavalInvasion.Plan(base.id(),base.army(),base.configuration(),base.phase(),base.departure(),base.target(),base.actions(),base.ready(),base.detail(),List.of(),"","가".repeat(257),false));
     }
     @Test void editedDraftFlagRoundTripsOnlyForDrafts(){
-        var base=plan("plan");var edited=new CommanderNavalInvasion.Plan(base.id(),base.army(),base.configuration(),base.phase(),base.departure(),base.target(),base.actions(),base.ready(),base.detail(),List.of(),"후쿠오카 - 2개 사단 - 1 군",true);
+        var base=plan("plan");var edited=new CommanderNavalInvasion.Plan(base.id(),base.army(),base.configuration(),base.phase(),base.departure(),base.target(),base.actions(),base.ready(),base.detail(),List.of(),"후쿠오카 - 2개 사단 - 1 군","2개 사단",true);
         var view=new CommanderNavalInvasion.View(UUID.randomUUID().toString(),3,"KOR","hoi:atlas_army_kor",List.of(edited));
         assertTrue(CommanderNavalInvasion.Snapshot.of(view).view().plans().getFirst().editing());assertFalse(base.editing());
         var json=new Gson().toJsonTree(view).getAsJsonObject();json.getAsJsonArray("plans").get(0).getAsJsonObject().remove("editing");
         assertFalse(new CommanderNavalInvasion.Snapshot(json.toString()).view().plans().getFirst().editing());
-        assertThrows(IllegalArgumentException.class,()->new CommanderNavalInvasion.Plan(base.id(),base.army(),base.configuration(),"RESERVED",base.departure(),base.target(),List.of(CommanderNavalInvasion.Action.LAUNCH,CommanderNavalInvasion.Action.UNRESERVE),base.ready(),base.detail(),List.of(),"",true));
+        assertThrows(IllegalArgumentException.class,()->new CommanderNavalInvasion.Plan(base.id(),base.army(),base.configuration(),"RESERVED",base.departure(),base.target(),List.of(CommanderNavalInvasion.Action.LAUNCH,CommanderNavalInvasion.Action.UNRESERVE),base.ready(),base.detail(),List.of(),"","",true));
     }
 }

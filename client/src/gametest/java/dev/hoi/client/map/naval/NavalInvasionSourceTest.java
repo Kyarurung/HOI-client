@@ -87,7 +87,7 @@ public final class NavalInvasionSourceTest {
         }finally{game.runOnClient(client->{NavalSeaHover.queryObserver=null;NavalSeaHover.reset();CommanderHud.reset();CommanderOrders.commandObserver=null;CommanderOrders.selectionObserver=null;ClientCampaignHud.accept(HudPayloads.State.HIDDEN);dev.hoi.client.map.scene.SceneRenderer.clear();client.options.guiScale().set(scale);});}
     }
     private static String dimension(Minecraft client){return client.level.dimension().identifier().toString();}
-    private static CommanderNavalInvasion.Plan plan(String army,String detail,String label,boolean editing){return new CommanderNavalInvasion.Plan("plan_busan",army,"a".repeat(64),"DRAFT",new CommanderNavalInvasion.Point(28.5,33.5),new CommanderNavalInvasion.Point(33.5,42.5),List.of(CommanderNavalInvasion.Action.RESERVE),false,detail,List.of(),label,editing);}
+    private static CommanderNavalInvasion.Plan plan(String army,String detail,String label,boolean editing){return new CommanderNavalInvasion.Plan("plan_busan",army,"a".repeat(64),"DRAFT",new CommanderNavalInvasion.Point(28.5,33.5),new CommanderNavalInvasion.Point(33.5,42.5),List.of(CommanderNavalInvasion.Action.RESERVE),false,detail,List.of(),label,"2개 사단",editing);}
     private static void step(Minecraft client,String token,long revision,String pending,String hint,String operation,List<CommanderNavalInvasion.Plan> plans){
         CommanderOrders.accept(new CommanderOrderPayloads.Context(token,revision,"KOR",dimension(client),pending,hint,operation));
         NavalInvasionOrders.accept(new CommanderNavalInvasion.View(token,revision,"KOR",dimension(client),plans));

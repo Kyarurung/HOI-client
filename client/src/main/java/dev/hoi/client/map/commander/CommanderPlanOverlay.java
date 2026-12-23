@@ -127,6 +127,8 @@ public final class CommanderPlanOverlay {
         String tool=CommanderOrders.pending();
         return new State(tool,hovered,tool.equals("LAND/DELETE_PLAN")?dependents(built,hovered):Set.of(),CommanderPlanDraft.active()||tool.startsWith("LAND/EDIT_PLAN/")?edited:"",tool.equals("LAND/FRONT")?CommanderPlanDraft.front():"",card,CommanderPanels.planOwners());
     }
+    public static double emphasis(String owner){return emphasis(owner,card,CommanderPanels.planOwners());}
+    private static double emphasis(String owner,String card,Set<String> owners){return !card.isEmpty()?owner.equals(card)?2:0:owners.isEmpty()?1:owners.contains(owner)?2:.5;}
     static Set<String> dependents(List<PlanPresentation> plans,String id){
         if(id.isEmpty())return Set.of();var result=new HashSet<>(Set.of(id));
         for(boolean grown=true;grown;){grown=false;for(var plan:plans)if(result.contains(plan.parent()))grown|=result.add(plan.id());}
@@ -135,7 +137,7 @@ public final class CommanderPlanOverlay {
     static Tone tone(PlanPresentation plan,PlanStyle style,int own,State state){
         boolean pointed=plan.id().equals(state.hovered()),mine=state.owners().contains(plan.owner());
         if(plan.owner().isEmpty())return new Tone(!state.drawn().isEmpty()&&!plan.id().equals(state.drawn())?0xff0000:pointed?GREEN:0xffff00,1,false);
-        double emphasis=!state.card().isEmpty()?plan.owner().equals(state.card())?2:0:state.owners().isEmpty()?1:mine?2:.5;
+        double emphasis=emphasis(plan.owner(),state.card(),state.owners());
         if(state.tool().equals("LAND/DELETE_PLAN"))return new Tone(own,emphasis,state.dependents().contains(plan.id()));
         if(state.tool().equals("LAND/EXECUTE_PLAN"))return new Tone(own,emphasis,pointed&&mine);
         if(state.tool().equals("LAND/ASSIGN_UNITS")&&plan.marked())return new Tone(own,emphasis,true);

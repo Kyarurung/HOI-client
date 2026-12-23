@@ -59,17 +59,23 @@ public final class AirParadropSourceTest {
             game.runOnClient(client->{step(client,token,14,"","","",List.of(plan(army,label,detail,false)));CommanderHud.closeSelection();});
             game.getInput().setCursorPos(2500,760);game.waitTicks(10);
             game.runOnClient(client->{
-                var drawn=new StringBuilder();for(var glyph:AirParadropOverlay.labels)glyph.text().accept((index,style,code)->{drawn.appendCodePoint(code);return true;});
-                if(!drawn.toString().equals(label)||AirParadropOverlay.hits.size()<4)throw new AssertionError("The source-sized paradrop arc and label must be visible: "+drawn);
+                drawnLabel("3개 사단");
                 if(AirParadropOverlay.color(AirParadropOverlay.plans().getFirst())==0xff33ff33)throw new AssertionError("A closed paradrop tool returns the plan to its army colour");
             });
             game.takeScreenshot("hoi-paradrop-source-2560-gui2");
+            serverCommand.accept("tp @a 23.5 76 43 180 60");game.waitTicks(10);
+            game.runOnClient(client->drawnLabel(label));
+            game.takeScreenshot("hoi-paradrop-source-near-2560-gui2");
             game.setScreen(()->null);
         }finally{game.runOnClient(client->{NavalSeaHover.queryObserver=null;NavalSeaHover.reset();CommanderHud.reset();AirParadropOverlay.reset();CommanderOrders.commandObserver=null;CommanderOrders.selectionObserver=null;ClientCampaignHud.accept(HudPayloads.State.HIDDEN);dev.hoi.client.map.scene.SceneRenderer.clear();client.options.guiScale().set(scale);});}
     }
+    private static void drawnLabel(String expected){
+        var drawn=new StringBuilder();for(var glyph:AirParadropOverlay.labels)glyph.text().accept((index,style,code)->{drawn.appendCodePoint(code);return true;});
+        if(!drawn.toString().equals(expected)||AirParadropOverlay.hits.size()<4)throw new AssertionError("The source-sized paradrop arc must carry the longest label that fits it: "+drawn);
+    }
     private static String dominance(String ratio,String value){return NavalInvasionSourceTest.colors(NavalInvasionSourceTest.fill("NAVAL_DOMINANCE_CURRENT_VALUE",Map.of("RATIO","§G"+ratio+"§!","CURRENT","§Y"+value+"§!"))+"\n\n"+NavalInvasionSourceTest.fill("NAVAL_DOMINANCE_BASE",Map.of("VALUE","§Y"+value+"§!")));}
     private static String dimension(Minecraft client){return client.level.dimension().identifier().toString();}
-    private static CommanderParadrop.Plan plan(String army,String label,String detail,boolean editing){return new CommanderParadrop.Plan("plan_drop",army,label,new CommanderParadrop.Point(20,30),new CommanderParadrop.Point(28.1,35.6),false,false,detail,editing);}
+    private static CommanderParadrop.Plan plan(String army,String label,String detail,boolean editing){return new CommanderParadrop.Plan("plan_drop",army,label,"3개 사단",new CommanderParadrop.Point(20,30),new CommanderParadrop.Point(28.1,35.6),false,false,detail,editing);}
     private static void step(Minecraft client,String token,long revision,String pending,String hint,String operation,List<CommanderParadrop.Plan> plans){
         CommanderOrders.accept(new CommanderOrderPayloads.Context(token,revision,"KOR",dimension(client),pending,hint,operation));
         AirParadropOverlay.accept(new CommanderParadrop.View(token,revision,"KOR",dimension(client),plans));

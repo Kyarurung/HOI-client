@@ -4,6 +4,7 @@ import dev.hoi.protocol.commander.CommanderParadrop;
 import dev.hoi.client.map.agency.AgencyHud;
 import dev.hoi.client.map.commander.CommanderOrders;
 import dev.hoi.client.map.commander.CommanderPanels;
+import dev.hoi.client.map.commander.CommanderPlanOverlay;
 import dev.hoi.client.map.scene.SceneArrowColor;
 import dev.hoi.client.map.scene.SceneArrowMesh;
 import dev.hoi.client.map.scene.SceneMesh;
@@ -41,7 +42,7 @@ public final class AirParadropOverlay {
     public static void reset(){view=null;hits=List.of();labels=List.of();}
     public static int color(CommanderParadrop.Plan plan){
         if(plan.editing())return 0xff33ff33;
-        return SceneArrowColor.arrow(CommanderPanels.planColor(plan.army()),1);
+        return SceneArrowColor.arrow(CommanderPanels.planColor(plan.army()),CommanderPlanOverlay.emphasis(plan.army()));
     }
     public static List<Mesh> extract(){
         var client=Minecraft.getInstance();var result=new ArrayList<Mesh>();
@@ -71,7 +72,7 @@ public final class AirParadropOverlay {
                 }
                 if(visible)nextHits.add(new Hit(tooltip,corners));
             }
-            nextLabels.addAll(SceneArrowMesh.label(SceneArrowMesh.View.current(),SceneArrowMesh.text(mesh.path(),0,SceneArrowMesh::surface),true,5/4.,0,List.of(mesh.plan().label()),nextLabels));
+            nextLabels.addAll(SceneArrowMesh.label(SceneArrowMesh.View.current(),SceneArrowMesh.text(mesh.path(),0,SceneArrowMesh::surface),true,5/4.,0,List.of(mesh.plan().label(),mesh.plan().brief()),nextLabels));
         }
         hits=List.copyOf(nextHits);labels=List.copyOf(nextLabels);
     }
