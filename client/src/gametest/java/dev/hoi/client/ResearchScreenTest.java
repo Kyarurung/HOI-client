@@ -1027,12 +1027,9 @@ public final class ResearchScreenTest implements FabricClientGameTest {
         context.setScreen(()->new ResearchScreen(researching,ignored::add)); context.waitTicks(3);
         clickSlot(context, 0); context.waitTicks(2); closeTop(context); context.waitTicks(2);
         click(context, "보병"); context.getInput().setCursorPos(2550, 1430); context.waitTicks(3);
-        var first = context.takeScreenshot("hoi-research-researching-frame-0-gui2");
         long frameBefore = context.computeOnClient(c -> (long) ResearchTreeLines.frame(net.minecraft.util.Util.getMillis()));
-        try { Thread.sleep(250); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
-        context.waitTicks(6);
-        long frameAfter = context.computeOnClient(c -> (long) ResearchTreeLines.frame(net.minecraft.util.Util.getMillis()));
-        check(frameBefore != frameAfter, "The connector frame advances with time: " + frameBefore + " -> " + frameAfter);
+        var first = context.takeScreenshot("hoi-research-researching-frame-0-gui2");
+        context.waitFor(c -> Math.abs(Math.floorMod(ResearchTreeLines.frame(net.minecraft.util.Util.getMillis()) - frameBefore, 12) - 6) <= 1);
         var second = context.takeScreenshot("hoi-research-researching-frame-1-gui2");
         java.awt.image.BufferedImage before, after;
         try { before = javax.imageio.ImageIO.read(first.toFile()); after = javax.imageio.ImageIO.read(second.toFile()); } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
