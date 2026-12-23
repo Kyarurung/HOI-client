@@ -72,6 +72,10 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             return;
         }
         loadPack(context);
+        if(Set.of("all","map-models").contains(System.getProperty("hoi.testSuite","all"))){
+            try(var world=context.worldBuilder().create()){dev.hoi.client.map.scene.SceneMapModelTest.run(context,world.getServer()::runCommand);}
+            if(System.getProperty("hoi.testSuite","all").equals("map-models"))return;
+        }
         if(Set.of("all","v34").contains(System.getProperty("hoi.testSuite","all"))&&System.getenv("HOI_V34_PREVIEW")!=null){
             try(var world=context.worldBuilder().create()){dev.hoi.client.screen.ScreenServerChangesTest.run(context,fixtureMenu());}
             if(System.getProperty("hoi.testSuite","all").equals("v34"))return;

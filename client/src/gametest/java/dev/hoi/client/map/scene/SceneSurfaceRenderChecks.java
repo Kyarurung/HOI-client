@@ -554,7 +554,7 @@ public final class SceneSurfaceRenderChecks {
             return count;
         } catch(java.io.IOException e){throw new java.io.UncheckedIOException(e);}
     }
-    private static void checkPixels(Path path,boolean victory) {
+    static void checkPixels(Path path,boolean victory) {
         try {
             var image=javax.imageio.ImageIO.read(path.toFile());int missing=0,green=0,red=0;
             for(int y=image.getHeight()/8;y<image.getHeight()*7/8;y++)for(int x=image.getWidth()/8;x<image.getWidth()*7/8;x++) {
