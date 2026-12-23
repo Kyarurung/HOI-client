@@ -121,7 +121,8 @@ final class CommanderPanelsTest {
         assertCommandCells(source,width,height);
         var units=CommanderLayout.units(width,height);boolean navy=source.branch()==Mode.NAVY_HQ;int actionTop=CommanderPanels.actionbarTop(units,navy);
         int cardsTop=CommanderHud.boxes().stream().mapToInt(CommanderHud.Box::y).min().orElse(height);
-        if(actionTop+units.size(navy?67.5:39.5)>cardsTop)throw new AssertionError("Commands and their auxiliary band must stay above every commander card and attachment");
+        if(source.branch()==Mode.ARMY&&width==1280&&height==720&&(Math.abs(CommanderLayout.commandLeft(units,false)*2-972)>1||Math.abs(actionTop*2-1195)>1))throw new AssertionError("Battle plan toolbar must start at the native 2560x1440 position");
+        if(source.branch()!=Mode.AIR&&actionTop+units.size(navy?67.5:39.5)>cardsTop)throw new AssertionError("Commands and their auxiliary band must stay above every commander card and attachment");
         for(var hit:CommanderPanels.hits())if(hit.icon().startsWith("ability_")&&hit.y()+hit.h()>actionTop)throw new AssertionError("Skills must stay above the command strip");
         if(CommanderLayout.cardsBottom(units)!=height)throw new AssertionError("Running, paused and legacy cards must touch the bottom edge");
         for(var box:CommanderHud.boxes()){

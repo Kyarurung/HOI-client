@@ -19,7 +19,7 @@ final class CommanderLayout {
     static Cell armyCell(UiUnits units,int x,int y,int index){int left=x+units.size(ARMY_LEFT[index]),right=x+units.size(ARMY_RIGHT[index]);return new Cell(left,y+units.size(16),right-left,units.size(17));}
     static UiUnits units(int width,int height){return new UiUnits(width,height,1);}
     static int cardsBottom(UiUnits units){return units.height();}
-    static int commandLeft(UiUnits units,boolean navy){return (units.width()-units.size(navy?266:320.5))/2;}
-    static int commandTop(UiUnits units,boolean navy){return cardsBottom(units)-units.size(navy?122.5:139.5)-(navy?units.size(1):0);}
+    static int commandLeft(UiUnits units,boolean navy){return (units.width()-units.size(navy?266:308))/2;}
+    static int commandTop(UiUnits units,boolean navy){return cardsBottom(units)-units.size(122.5)-(navy?units.size(1):0);}
     static int popupBottom(UiUnits units,boolean navy){return commandTop(units,navy)-units.size(navy?4:28);}
 }

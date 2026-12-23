@@ -1293,6 +1293,8 @@ GUI2 두 해상도에서 회색 배치 행, 색 띠 없는 집단군 카드·펼
 
 새 대조에서는 모든 명령 툴팁의 색·마우스 조합 안내·금지 이유를 확인해야 한다.
 
+도구 막대의 왼쪽 위는 원본 사진 7장(2560×1440, 2026-10-17~12-21)에서 모두 (972,1195)px이고 `battleplantools_window`의 `show_position`(x −270, y −245)과 맞는다. `CommanderLayout.commandLeft`·`commandTop`이 이 자리를 쓰며 세로는 정수 GUI 칸이라 1px 위다. 스킬 칸·펼침 창·좁은 화면의 왼쪽 목록 끝은 막대를 따라 움직인다.
+
 도구 막대의 실행 방식·결속도·근접도 단추는 원본 `battleplantools.gui`의 창 셋(`planning_speed_window`, `cohesion_window`, `leader_proximity_window`)을 연다. 셋은 `CommanderPanels.commandPopup` 하나가 그리고, 숫자는 모두 원본 픽셀이다. 단추는 40×36이고 y는 30, 제목은 (13,8)이다.
 
 | 창 | 배경 | 도구 막대 기준 왼쪽 위 | 제목 | 단추 x |
