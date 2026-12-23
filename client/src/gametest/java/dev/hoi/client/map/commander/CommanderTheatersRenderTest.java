@@ -1,6 +1,7 @@
 package dev.hoi.client.map.commander;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.NativeImage;
 import dev.hoi.protocol.commander.CommanderHudPayloads.*;
 import dev.hoi.protocol.commander.CommanderOrderPayloads;
 import java.util.*;
@@ -16,7 +17,9 @@ final class CommanderTheatersRenderTest {
         var theater=new Theater("theater/1","한국 전구 1",4,List.of("G1","G2"),List.of("A","B","C"),Map.of("A","§R명령 없음§!","B","§R명령 없음§!"),controls);var view=new View(base.country(),base.dimension(),base.branch(),base.cards(),base.wings(),true,List.of(theater));
         game.runOnClient(client->{CommanderHud.reset();CommanderUnitHud.reset();CommanderHud.requestObserver=requests::add;CommanderOrders.commandObserver=commands::add;CommanderOrders.selectionObserver=s->{};CommanderHud.accept(view);CommanderPanels.select("A",false);CommanderOrders.accept(new CommanderOrderPayloads.Context(UUID.randomUUID().toString(),0,"KOR",view.dimension(),""));});game.waitTicks(2);
         game.runOnClient(client->{var summaries=CommanderPanels.hits().stream().filter(h->h.icon().equals("template_summary")).toList();if(summaries.size()!=2||!summaries.get(0).tip().equals(TEMPLATE_ONE)||!summaries.get(1).tip().equals(TEMPLATE_TWO))throw new AssertionError("Same-icon templates must keep distinct source tooltips and selection targets");var before=CommanderUnitHud.selectedKeys();click(summaries.get(0),InputConstants.MOUSE_BUTTON_RIGHT);if(!CommanderUnitHud.selectedKeys().equals(before))throw new AssertionError("Template summary right click must preserve selection: before="+before+", after="+CommanderUnitHud.selectedKeys()+", overlaps="+CommanderPanels.hits().stream().filter(h->h.contains(summaries.get(0).x()+summaries.get(0).w()/2.,summaries.get(0).y()+summaries.get(0).h()/2.)).map(h->h.icon()+":"+h.tip()).toList());click(summaries.get(0),InputConstants.MOUSE_BUTTON_LEFT);if(!CommanderUnitHud.selectedKeys().equals(Set.of("unit/a1")))throw new AssertionError("Template selection merged two templates sharing an icon");});game.waitTicks(2);
+        game.getInput().setCursorPos(size[0]-20,size[1]/2.);game.waitTicks(2);underlines(game,size,"one",true,false);
         game.getInput().holdKey(o->o.keyShift);game.runOnClient(client->click(hit("template_summary",TEMPLATE_TWO),InputConstants.MOUSE_BUTTON_LEFT));game.getInput().releaseKey(o->o.keyShift);game.waitTicks(2);
+        underlines(game,size,"both",true,true);
         game.runOnClient(client->{if(!CommanderUnitHud.selectedKeys().equals(Set.of("unit/a1","unit/a2")))throw new AssertionError("Shift must add only the exact second template divisions");var button=hit("change_template_button",null);click(button,InputConstants.MOUSE_BUTTON_RIGHT);if(!requests.isEmpty())throw new AssertionError("Template right click must issue nothing");click(button,InputConstants.MOUSE_BUTTON_LEFT);if(!requests.equals(List.of(new Open(Mode.ARMY_TOOLBAR,"DIVISIONS_TEMPLATE",List.of("unit/a1","unit/a2")))))throw new AssertionError("Template picker must use exact server request");requests.clear();click(hit("theater_settings",null),InputConstants.MOUSE_BUTTON_LEFT);if(!requests.isEmpty()||!commands.isEmpty())throw new AssertionError("Unsupported theater settings must remain disabled");if(CommanderPanels.hits().stream().noneMatch(h->h.icon().equals("army_order_warning")&&h.tip().equals("§R명령 없음§!")))throw new AssertionError("Order warning must use authoritative tooltip");var rows=view.cards().stream().filter(c->c.id().equals("A")).findFirst().orElseThrow().panel().members();if(CommanderPanels.acclimatizationFrame(rows.get(0).data())!=0||CommanderPanels.acclimatizationFrame(rows.get(1).data())!=3||CommanderPanels.acclimatizationFrame(null)!=-1)throw new AssertionError("Partial cold and complete hot source frames differ");});
         game.getInput().setCursorPos(size[0]-20,size[1]/2.);game.waitTicks(2);game.takeScreenshot("hoi-army-theater-template-warning-contract-"+size[0]+"x"+size[1]+"-gui2");
         var summary=game.computeOnClient(client->hit("template_summary",TEMPLATE_ONE));game.getInput().setCursorPos((summary.x()+summary.w()/2.)*2,(summary.y()+summary.h()/2.)*2);game.waitTicks(2);game.takeScreenshot("hoi-army-template-source-tooltip-contract-"+size[0]+"x"+size[1]+"-gui2");
@@ -37,4 +40,15 @@ final class CommanderTheatersRenderTest {
     }
     private static CommanderPanels.Hit hit(String icon,String tip){return CommanderPanels.hits().stream().filter(h->h.icon().equals(icon)&&(tip==null||h.tip().equals(tip))).findFirst().orElseThrow(()->new AssertionError("Missing control: "+icon));}
     private static void click(CommanderPanels.Hit hit,int button){double x=hit.x()+hit.w()/2.,y=hit.y()+hit.h()/2.;if(!CommanderHud.clickAt(x,y,button,false))throw new AssertionError("Control input was not consumed: "+hit.icon());}
+    private static void underlines(ClientGameTestContext game,int[] size,String name,boolean first,boolean second){
+        var hits=game.computeOnClient(client->CommanderPanels.hits().stream().filter(h->h.icon().equals("template_summary")).toList());
+        try(var image=NativeImage.read(java.nio.file.Files.newInputStream(game.takeScreenshot("hoi-army-template-underline-"+name+"-"+size[0]+"x"+size[1]+"-gui2")))){
+            var shown=hits.stream().map(h->{
+                int count=0;
+                for(int py=(int)Math.round((h.y()+h.h()*25/27.)*2);py<Math.round((h.y()+h.h())*2);py++)for(int px=(int)Math.round(h.x()*2);px<Math.round((h.x()+h.w())*2);px++){int color=image.getPixel(px,py);if(Math.min(color>>16&255,Math.min(color>>8&255,color&255))>180)count++;}
+                return count;
+            }).toList();
+            if(shown.size()!=2||shown.get(0)>5!=first||shown.get(1)>5!=second)throw new AssertionError("Only a fully selected type carries the source underline: "+shown);
+        }catch(java.io.IOException error){throw new AssertionError(error);}
+    }
 }

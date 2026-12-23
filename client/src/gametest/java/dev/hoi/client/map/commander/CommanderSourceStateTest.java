@@ -36,7 +36,7 @@ final class CommanderSourceStateTest {
                     var pixels=javax.imageio.ImageIO.read(image.toFile());
                     for(int n=0;n<traits.size();n++) {
                         var hit=traits.get(n);boolean inactive=Boolean.FALSE.equals(card.panel().leader().traitDetails().get(n).active());int red=0;
-                        for(int y=hit.y()*2;y<(hit.y()+hit.h())*2;y++)for(int x=hit.x()*2;x<(hit.x()+hit.w())*2;x++){int rgb=pixels.getRGB(x,y),r=rgb>>16&255,g=rgb>>8&255,b=rgb&255;if(r>40&&r>g*1.7&&r>b*1.7)red++;}
+                        for(int y=(int)(hit.y()*2);y<(hit.y()+hit.h())*2;y++)for(int x=(int)(hit.x()*2);x<(hit.x()+hit.w())*2;x++){int rgb=pixels.getRGB(x,y),r=rgb>>16&255,g=rgb>>8&255,b=rgb&255;if(r>40&&r>g*1.7&&r>b*1.7)red++;}
                         if(inactive&&red<30)throw new AssertionError("Source inactive medal is missing its red mask: "+id+" "+n+" "+red);
                     }
                     for(var detail:card.panel().abilityDetails()) {
@@ -45,7 +45,7 @@ final class CommanderSourceStateTest {
                         if(!hit.tip().equals(detail.tooltip()))throw new AssertionError("Source skill tooltip changed: "+detail.id());
                         if(!Set.of("glider_planes","faster_naval_invasion_planning").contains(detail.id()))continue;
                         if(!detail.enabled()||!Boolean.TRUE.equals(detail.affordable()))throw new AssertionError("Paratrooper and invasion skills must be usable in the source fixture");
-                        boolean colored=false;for(int y=(hit.y()+3)*2;y<(hit.y()+hit.h()-3)*2&&!colored;y++)for(int x=(hit.x()+3)*2;x<(hit.x()+hit.w()-3)*2&&!colored;x++){int rgb=pixels.getRGB(x,y),r=rgb>>16&255,g=rgb>>8&255,b=rgb&255;colored=Math.max(r,Math.max(g,b))-Math.min(r,Math.min(g,b))>4;}
+                        boolean colored=false;for(int y=(int)((hit.y()+3)*2);y<(hit.y()+hit.h()-3)*2&&!colored;y++)for(int x=(int)((hit.x()+3)*2);x<(hit.x()+hit.w()-3)*2&&!colored;x++){int rgb=pixels.getRGB(x,y),r=rgb>>16&255,g=rgb>>8&255,b=rgb&255;colored=Math.max(r,Math.max(g,b))-Math.min(r,Math.min(g,b))>4;}
                         if(!colored)throw new AssertionError("Usable source skill must keep its colors");
                     }
                     if(id.equals("mil_2")) {

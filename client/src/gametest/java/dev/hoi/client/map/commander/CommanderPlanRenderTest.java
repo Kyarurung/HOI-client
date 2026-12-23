@@ -80,8 +80,8 @@ public final class CommanderPlanRenderTest {
         var places=game.computeOnClient(client->{
             var hits=CommanderPanels.hits();var portrait=hits.stream().filter(hit->hit.icon().equals("army_portrait")).findFirst().orElseThrow();var tip=CommanderHud.tooltipBounds();var result=new LinkedHashMap<String,Rectangle>();
             result.put("resource bar",new Rectangle(client.getWindow().getGuiScaledWidth()/4,0,120,16));
-            result.put("army window",new Rectangle(portrait.x(),portrait.y(),portrait.w()*4,portrait.h()));
-            result.put("tool bar",hits.stream().filter(hit->hit.icon().startsWith("bpt_order_")).map(hit->new Rectangle(hit.x(),hit.y(),hit.w(),hit.h())).reduce(Rectangle::union).orElseThrow());
+            result.put("army window",new Rectangle((int)portrait.x(),(int)portrait.y(),(int)(portrait.w()*4),(int)portrait.h()));
+            result.put("tool bar",hits.stream().filter(hit->hit.icon().startsWith("bpt_order_")).map(hit->new Rectangle((int)hit.x(),(int)hit.y(),(int)hit.w(),(int)hit.h())).reduce(Rectangle::union).orElseThrow());
             result.put("army cards",CommanderHud.boxes().stream().filter(box->box.height()>40).map(box->new Rectangle(box.x(),box.y(),box.width(),box.height())).reduce(Rectangle::union).orElseThrow());
             result.put("tooltip",new Rectangle(tip.x(),tip.y(),tip.width(),tip.height()));return result;
         });

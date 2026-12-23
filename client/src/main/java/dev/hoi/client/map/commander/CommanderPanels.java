@@ -23,9 +23,10 @@ public final class CommanderPanels {
     private static int scroll,forcePage;
     private static Scrollbar scrollbar;
     private static double scrollGrab=-1;
-    private record Scrollbar(int x,int y,int width,int height,int thumb,int maximum) {}
+    private record Scrollbar(float x,float y,float width,float height,float thumb,int maximum,float thumbY) {}
     private static boolean wingList,postureMenu,proximityMenu,cohesionMenu,navalTargetMenu,specificForces,dragArmySelection,airCardSelection,dragNavySelection;
-    static record Hit(int x,int y,int w,int h,String tip,Runnable action,java.util.function.BiConsumer<Integer,Boolean> gesture,String sound,String icon,float pixelShift,float horizontalShift){Hit(int x,int y,int w,int h,String tip,Runnable action,java.util.function.BiConsumer<Integer,Boolean> gesture,String sound,String icon,float pixelShift){this(x,y,w,h,tip,action,gesture,sound,icon,pixelShift,0);}Hit(int x,int y,int w,int h,String tip,Runnable action,java.util.function.BiConsumer<Integer,Boolean> gesture,String sound,String icon){this(x,y,w,h,tip,action,gesture,sound,icon,0);}Hit(int x,int y,int w,int h,String tip,Runnable action,java.util.function.BiConsumer<Integer,Boolean> gesture,String sound){this(x,y,w,h,tip,action,gesture,sound,"");}Hit {if(!preservesSourceTooltip(icon))tip=UiCommandLabels.withoutShortcuts(tip);}Hit(int x,int y,int w,int h,String tip,Runnable action){this(x,y,w,h,tip,action,null,"ui.click");}Hit(int x,int y,int w,int h,String tip,Runnable action,java.util.function.BiConsumer<Integer,Boolean> gesture){this(x,y,w,h,tip,action,gesture,"");}Hit shiftedX(float shift){return new Hit(x,y,w,h,tip,action,gesture,sound,icon,pixelShift,shift);}float visualX(){return x+horizontalShift;}boolean contains(double px,double py){return px>=x+horizontalShift-pixelShift&&px<x+w+horizontalShift-pixelShift&&py>=y+pixelShift&&py<y+h+pixelShift;}}
+    private static final Map<String,String> plainTips=new HashMap<>();
+    static record Hit(float x,float y,float w,float h,String tip,Runnable action,java.util.function.BiConsumer<Integer,Boolean> gesture,String sound,String icon,float pixelShift,float horizontalShift){Hit(float x,float y,float w,float h,String tip,Runnable action,java.util.function.BiConsumer<Integer,Boolean> gesture,String sound,String icon,float pixelShift){this(x,y,w,h,tip,action,gesture,sound,icon,pixelShift,0);}Hit(float x,float y,float w,float h,String tip,Runnable action,java.util.function.BiConsumer<Integer,Boolean> gesture,String sound,String icon){this(x,y,w,h,tip,action,gesture,sound,icon,0);}Hit(float x,float y,float w,float h,String tip,Runnable action,java.util.function.BiConsumer<Integer,Boolean> gesture,String sound){this(x,y,w,h,tip,action,gesture,sound,"");}Hit {if(!preservesSourceTooltip(icon))tip=plainTips.computeIfAbsent(tip,UiCommandLabels::withoutShortcuts);}Hit(float x,float y,float w,float h,String tip,Runnable action){this(x,y,w,h,tip,action,null,"ui.click");}Hit(float x,float y,float w,float h,String tip,Runnable action,java.util.function.BiConsumer<Integer,Boolean> gesture){this(x,y,w,h,tip,action,gesture,"");}Hit shiftedX(float shift){return new Hit(x,y,w,h,tip,action,gesture,sound,icon,pixelShift,shift);}float visualX(){return x+horizontalShift;}boolean contains(double px,double py){return px>=x+horizontalShift-pixelShift&&px<x+w+horizontalShift-pixelShift&&py>=y+pixelShift&&py<y+h+pixelShift;}}
     static boolean preservesSourceTooltip(String icon){return Set.of("change_template_button","template_summary","army_order_warning","army_portrait","army_trait","army_group_disband","deploy_hq_button","select_all_armylist_short_btn","motorization_level_toggle_btn","army_group_toggle_armies_divisions_btn","railway_gun_toggle_btn","army_select_wings_btn").contains(icon)||icon.startsWith("theater_")||icon.startsWith("ability_")||icon.startsWith("naval_");}
     static List<Hit> hits(){return hits;}
     private static String detailHover="";
@@ -42,11 +43,12 @@ public final class CommanderPanels {
     private static String panelTooltip(Panel panel,String key){return panel==null?"":panel.tooltips().getOrDefault(key,"");}
     private static String memberTooltip(Member member,String key){return member.data()==null?"":member.data().tooltips().getOrDefault(key,"");}
     static boolean scrollAt(double x,double y,double amount){if(CommanderTheaters.scrollAt(x,y,amount))return true;if(amount==0||hits.stream().noneMatch(h->h.contains(x,y)))return false;scroll=Math.max(0,scroll-(int)Math.signum(amount)*(current!=null&&current.branch()==Mode.NAVY_HQ?1:3));return true;}
-    static boolean pressScroll(double x,double y){var bar=scrollbar;if(bar==null||x<bar.x()||x>=bar.x()+bar.width()||y<bar.y()||y>=bar.y()+bar.height())return false;int top=bar.y()+(int)Math.round((bar.height()-bar.thumb())*scroll/(double)bar.maximum());scrollGrab=y>=top&&y<top+bar.thumb()?y-top:bar.thumb()/2.;return dragScroll(y);}
+    static boolean pressScroll(double x,double y){var bar=scrollbar;if(bar==null||x<bar.x()||x>=bar.x()+bar.width()||y<bar.y()||y>=bar.y()+bar.height())return false;double top=bar.thumbY();scrollGrab=y>=top&&y<top+bar.thumb()?y-top:bar.thumb()/2.;return dragScroll(y);}
     static boolean dragScroll(double y){var bar=scrollbar;if(scrollGrab<0||bar==null)return false;scroll=(int)Math.round(Math.clamp((y-bar.y()-scrollGrab)/Math.max(1,bar.height()-bar.thumb()),0,1)*bar.maximum());return true;}
     static boolean releaseScroll(){boolean active=scrollGrab>=0;scrollGrab=-1;return active;}
     private CommanderPanels() {}
     static void accept(View view) {
+        plainTips.clear();
         if(current==null||!current.country().equals(view.country())||!current.dimension().equals(view.dimension())||current.branch()!=view.branch()){if(current!=null){CommanderUnitHud.clearSelection();CommanderOrders.scopeChanged(current,view);}reset();}
         if(view.cards().stream().noneMatch(c->c.id().equals(templateCard)))templateCard="";
         if(current!=null&&view.branch()==Mode.NAVY_HQ&&view.cards().stream().allMatch(c->c.panel()!=null&&c.panel().members().size()==c.panel().total())){
@@ -227,7 +229,7 @@ public final class CommanderPanels {
             var details=selectedAbilityDetails(id);String original=details.stream().map(AbilityDetail::tooltip).filter(t->!t.isEmpty()).findFirst().orElseGet(()->CommanderAvailability.tooltip(abilityAction(id),UiCommandLabels.text(key,id)+"\n\n"+UiCommandLabels.text(key+"_DESC","")));
             String reason=CommanderAvailability.reason(abilityAction(id));if(!reason.isEmpty()&&!original.contains(reason))original=CommanderAvailability.explain(original,reason);
             nativeButton(g,out,icon,left+u.size(14.5+n*18),top+u.size(4),u.size(width/2.0),u.size(height/2.0),original,()->armyAbility(id),details.stream().anyMatch(CommanderPanels::abilityGrayscale));
-            if(!reason.isEmpty()){var hit=out.getLast();g.fill(hit.x(),hit.y(),hit.x()+hit.w(),hit.y()+hit.h(),0x55000000);}
+            if(!reason.isEmpty()){var hit=out.getLast();g.fill((int)hit.x(),(int)hit.y(),(int)(hit.x()+hit.w()),(int)(hit.y()+hit.h()),0x55000000);}
         }
     }
     private static List<AbilityDetail> selectedAbilityDetails(String id){return skillCards().stream().flatMap(c->c.panel().abilityDetails().stream()).filter(a->a.id().equals(id)).toList();}
@@ -302,6 +304,52 @@ public final class CommanderPanels {
     private static void leaderAbility(GuiGraphicsExtractor g,UiUnits u,int value,float center,float top){
         UiText.sourceNumber(g,Minecraft.getInstance().font,Integer.toString(value),center,top,u.scale()*.5f,UiMenuStyle.TEXT);
     }
+    private static final UiUnits SOURCE=new UiUnits(2560,1440);
+    private static float sourceUnit(GuiGraphicsExtractor g){return CommanderLayout.units(g.guiWidth(),g.guiHeight()).scale()*.5f;}
+    private static void sourcePanel(GuiGraphicsExtractor g,List<Hit> out,int bottom,java.util.function.BiConsumer<List<Hit>,Integer> content){
+        float unit=sourceUnit(g),pixel=Minecraft.getInstance().getWindow().getGuiScale(),left=Math.round(unit*pixel)/pixel,top=Math.round((HudMenuBar.windowTop(g.guiWidth())+2*unit)*pixel)/pixel;var local=new ArrayList<Hit>();
+        g.pose().pushMatrix();g.pose().translate(left,top);g.pose().scale(unit);content.accept(local,(int)((bottom-top)/unit));g.pose().popMatrix();
+        for(var hit:local)out.add(new Hit(left+hit.x()*unit,top+hit.y()*unit,hit.w()*unit,hit.h()*unit,hit.tip(),hit.action(),hit.gesture(),hit.sound(),hit.icon()));
+        if(scrollbar!=null)scrollbar=new Scrollbar(left+scrollbar.x()*unit,top+scrollbar.y()*unit,scrollbar.width()*unit,scrollbar.height()*unit,scrollbar.thumb()*unit,scrollbar.maximum(),top+scrollbar.thumbY()*unit);
+    }
+    private static void sourceScaled(GuiGraphicsExtractor g,float x,float y,Runnable content){
+        float unit=sourceUnit(g),pixel=unit*Minecraft.getInstance().getWindow().getGuiScale();
+        g.pose().pushMatrix();g.pose().translate(Math.round(x*pixel)/pixel,Math.round(y*pixel)/pixel);g.pose().scale(1/unit);content.run();g.pose().popMatrix();
+    }
+    private static void sourceLabel(GuiGraphicsExtractor g,String text,float x,float y,float w,float h,int color,int align){sourceLabel(g,Tooltips.officerText(text),x,y,w,h,color,align);}
+    private static void sourceLabel(GuiGraphicsExtractor g,net.minecraft.network.chat.Component text,float x,float y,float w,float h,int color,int align){
+        var font=Minecraft.getInstance().font;float unit=sourceUnit(g),scale=UiText.scale(font)/unit,pixel=unit*Minecraft.getInstance().getWindow().getGuiScale();
+        var line=TooltipKeywordIcons.decorateLines(text,false).getVisualOrderText();float width=(font.width(line)-1)*scale,left=align<0||width>w?x:x+(w-width)/2;
+        UiText.marquee(g,font,line,Math.round(left*pixel)/pixel,Math.round(UiText.centeredY(font,line,y,h,scale)*pixel)/pixel,w+scale,scale,color,true,-1);
+    }
+    private static float sourceWidth(GuiGraphicsExtractor g,net.minecraft.network.chat.FormattedText text){var font=Minecraft.getInstance().font;return Math.max(0,font.width(text)-1)*UiText.scale(font)/sourceUnit(g);}
+    private static void stretched(GuiGraphicsExtractor g,String path,int x,int y,int left,int right,int extra){
+        var size=UiAssets.imageSize(path);if(size[0]<=0)return;var texture=net.minecraft.resources.Identifier.parse("hoi:textures/gui/"+path+".png");float w=size[0];int bottom=y+size[1],inner=x+size[0]-right+extra;
+        g.blit(texture,x,y,x+left,bottom,0,left/w,0,1);g.blit(texture,x+left,y,inner,bottom,left/w,(w-right)/w,0,1);g.blit(texture,inner,y,inner+right,bottom,(w-right)/w,1,0,1);
+    }
+    static List<int[]> sourceTiles(int length){
+        int head=Math.min(64,length-length/2),foot=Math.min(64,length/2);var tiles=new ArrayList<int[]>();tiles.add(new int[]{0,0,head});
+        for(int at=head;at<length-foot;at+=62)tiles.add(new int[]{at,64,Math.min(62,length-foot-at)});
+        tiles.add(new int[]{length-foot,190-foot,foot});return tiles;
+    }
+    static float[] summaryCenters(float[] widths){
+        int n=widths.length;var centers=new float[n];if(n==0)return centers;centers[0]=94.5f;var need=new float[n-1];float total=0,level=31;
+        for(int i=0;i<n-1;i++){need[i]=(widths[i]+widths[i+1])/2+5;total+=Math.max(31,need[i]);}
+        if(total>161)for(float next=161f/(n-1);next!=level;){level=next;float fixed=0;int free=0;for(float gap:need)if(gap>level)fixed+=gap;else free++;next=free==0?level:(161-fixed)/free;}
+        for(int i=1;i<n;i++)centers[i]=centers[i-1]+Math.max(level,need[i-1]);return centers;
+    }
+    private static float[] summaryWidths(GuiGraphicsExtractor g,Card card){
+        var types=summaryTypes(card);var widths=new float[types.size()];for(int n=0;n<widths.length;n++)widths[n]=sourceWidth(g,Tooltips.officerText(types.get(n).getValue().toString()));return widths;
+    }
+    static boolean summarySelected(List<String> divisions,Set<String> keys){return divisions.stream().allMatch(id->keys.contains("unit/"+id));}
+    private static int summaryExtra(GuiGraphicsExtractor g,List<Card> cards){
+        float extra=0;
+        for(var card:cards){
+            var widths=summaryWidths(g,card);if(widths.length==0)continue;float last=summaryCenters(widths)[widths.length-1]-(card.role()==Mode.ARMY_GROUP?41:0);
+            extra=Math.max(extra,Math.max(last-255.5f,last+widths[widths.length-1]/2-262));
+        }
+        return (int)Math.ceil(extra-.01f);
+    }
     static int[] line(float center,int size){int doubled=Math.round(center*2),height=(doubled-size)%2==0?size:size+1;return new int[]{(doubled-height)/2,height};}
     private static void label(GuiGraphicsExtractor g,String text,int x,int y,int w,int h,int color){UiText.centeredSingleLine(g,Minecraft.getInstance().font,Tooltips.officerText(text),x,y,w,h,color);}
     private static void leftLabel(GuiGraphicsExtractor g,String text,int x,int y,int w,int h,int color){leftLabel(g,text,x,y,w,h,color,UiText.scale(Minecraft.getInstance().font));}
@@ -316,7 +364,7 @@ public final class CommanderPanels {
     private static void leftLabel(GuiGraphicsExtractor g,String text,int x,int y,int w,int h,int color,float scale){alignedLabel(g,text,x,y,w,h,color,scale,-1);}
     private static void alignedLabel(GuiGraphicsExtractor g,String text,int x,int y,int w,int h,int color,float scale,int align){var font=Minecraft.getInstance().font;var value=TooltipKeywordIcons.decorateLines(Tooltips.officerText(text),false);UiText.marquee(g,font,value,x,y+(h-font.lineHeight*scale)/2,w,scale,color,true,align);}
     private static void wrappedLabel(GuiGraphicsExtractor g,String text,int x,int y,int w,int h,boolean outlined){var font=Minecraft.getInstance().font;float scale=UiText.scale(font),lineHeight=font.lineHeight*scale;var lines=Tooltips.split(font,Tooltips.officerText(text),Math.max(1,(int)(w/scale)));float top=y+(h-lines.size()*lineHeight)/2;for(var line:lines){if(outlined)UiText.outlined(g,font,line,x,top,w,scale,UiMenuStyle.TEXT,false,0);else UiText.marquee(g,font,line,x,top,w,scale,UiMenuStyle.TEXT,true,0);top+=lineHeight;}}
-    private static void background(GuiGraphicsExtractor g,String id,int x,int y,int w,int h){if(id.equals("tiled_plain_bg_small")){UiAssets.tiledNineSlice(g,source(id),x,y,w,h,16,CommanderLayout.units(g.guiWidth(),g.guiHeight()).scale()*.5);return;}if(id.equals("air_priorities_tiled_bg")){UiAssets.nineSlice(g,source(id),x,y,w,h,32,CommanderLayout.units(g.guiWidth(),g.guiHeight()).scale()*.5);return;}if(!UiAssets.draw(g,source(id),x,y,w,h))UiMenuStyle.control(g,x,y,w,h,false,false);}
+    private static void background(GuiGraphicsExtractor g,String id,int x,int y,int w,int h){if(id.equals("tiled_plain_bg_small")){UiAssets.tiledNineSlice(g,source(id),x,y,w,h,16,CommanderLayout.units(g.guiWidth(),g.guiHeight()).scale()*.5);return;}if(!UiAssets.draw(g,source(id),x,y,w,h))UiMenuStyle.control(g,x,y,w,h,false,false);}
     private static void button(GuiGraphicsExtractor g,List<Hit> out,String text,String icon,int x,int y,int w,int h,String tip,Runnable action){button(g,out,text,icon,x,y,w,h,tip,action,false);}
     private static void button(GuiGraphicsExtractor g,List<Hit> out,String text,String icon,int x,int y,int w,int h,String tip,Runnable action,boolean grayscale){button(g,out,text,icon,x,y,w,h,tip,action,grayscale,icon);}
     private static void button(GuiGraphicsExtractor g,List<Hit> out,String text,String icon,int x,int y,int w,int h,String tip,Runnable action,boolean grayscale,String id){UiAssets.nineSlice(g,source("nv_btn_select"),x,y,w,h,4,CommanderLayout.units(g.guiWidth(),g.guiHeight()).scale()*.5);if(icon.isEmpty())label(g,text,x,y,w,h,UiMenuStyle.TEXT);else if(grayscale)UiAssets.drawGrayscale(g,source(icon),x,y,w,h);else UiAssets.draw(g,source(icon),x,y,w,h);out.add(new Hit(x,y,w,h,tip,action,null,grayscale?"":icon.equals("nv_btn_select")?dev.hoi.client.audio.AudioUiSounds.selection(current.branch()):icon.equals("nv_btn_close")?"ui.close":icon.equals("nv_btn_delete")?"ui.disband":icon.startsWith("bpt_order_")||icon.equals("exercise_icon")?"ui.battleplan":"ui.click",id));}
@@ -341,11 +389,11 @@ public final class CommanderPanels {
         var selectedRows=selectedDivisionRows();var templateHeadquarters=current.cards().stream().filter(c->c.id().equals(templateCard)).findFirst().map(c->headquarterIds(c,current.cards())).orElse(Set.of());boolean unassignedSelection=current.branch()==Mode.ARMY&&selectedRows.stream().anyMatch(m->m.data()!=null&&m.data().attachedArmy().isEmpty()&&!templateHeadquarters.contains(m.id()))&&dragPanels(current.cards(),CommanderUnitHud.selectedKeys()).isEmpty();
         int panelBottom=!unassignedSelection&&(current.branch()!=Mode.ARMY||armyCommandVisible())?actionbarTop(u,current.branch()==Mode.NAVY_HQ)-u.size(armyAbilityIds().isEmpty()?2:26):portraitsTop-u.size(4);
         if(current.branch()==Mode.NAVY_HQ&&u.size(250)<CommanderLayout.commandLeft(u,true))panelBottom=portraitsTop-u.size(4);
-        if(current.branch()==Mode.ARMY&&!wingList&&attachmentWings().isEmpty()){int panelRight=u.size(221.5)+chosen.stream().mapToInt(c->summaryExtra(c,u)).max().orElse(0);if(panelRight<CommanderLayout.commandLeft(u,false))panelBottom=Math.min(portraitsTop-u.size(4),g.guiHeight()-u.size(85));}
+        if(current.branch()==Mode.ARMY&&!wingList&&attachmentWings().isEmpty())if((470+summaryExtra(g,chosen))*sourceUnit(g)<CommanderLayout.commandLeft(u,false))panelBottom=Math.min(portraitsTop-u.size(4),g.guiHeight()-u.size(85));
         if(current.branch()==Mode.ARMY?armyCommandVisible():current.branch()==Mode.NAVY_HQ&&!chosen.isEmpty())actionbar(g,u,out,chosen,actionbarTop(u,current.branch()==Mode.NAVY_HQ),bottom);
         if(sidebar==0&&(current.branch()!=Mode.ARMY||!selectedDivisions().isEmpty()||wingList)&&(!(Minecraft.getInstance().gui.screen() instanceof dev.hoi.client.screen.dialog.DialogScreen)||CommanderHud.backdropPass())) {
-            if(current.branch()==Mode.ARMY&&!unassignedSelection&&(fullArmyCards.isEmpty()||chosen.size()>1)&&templateCard.isEmpty()&&!wingList&&attachmentWings().isEmpty()&&!dragPanels(current.cards(),CommanderUnitHud.selectedKeys()).isEmpty()){var panels=dragPanels(current.cards(),CommanderUnitHud.selectedKeys());if(panels.size()>1)dragStack(g,u,out,panels,panelBottom);else command(g,u,out,panels,panelBottom);}
-            else if(unassignedSelection)armySelection(g,u,out,panelBottom);
+            if(current.branch()==Mode.ARMY&&!unassignedSelection&&(fullArmyCards.isEmpty()||chosen.size()>1)&&templateCard.isEmpty()&&!wingList&&attachmentWings().isEmpty()&&!dragPanels(current.cards(),CommanderUnitHud.selectedKeys()).isEmpty())command(g,u,out,dragPanels(current.cards(),CommanderUnitHud.selectedKeys()),panelBottom);
+            else if(unassignedSelection)armySelection(g,out,panelBottom);
             else if(current.branch()==Mode.AIR||wingList) {
                 var wings=current.wings().stream().filter(CommanderPanels::wingSelected).sorted(Comparator.comparing(CommanderAirBases::identity).thenComparing(Member::id)).toList();
                 if(!wings.isEmpty())air(g,u,out,wings,panelBottom);
@@ -356,179 +404,173 @@ public final class CommanderPanels {
         hits=List.copyOf(out);
     }
     private static void command(GuiGraphicsExtractor g,UiUnits u,List<Hit> out,List<Card> chosen,int bottom) {
-        if(current.branch()==Mode.ARMY&&chosen.size()==1&&chosen.getFirst().role()==Mode.ARMY_GROUP&&armyListGroups.contains(chosen.getFirst().id())){armyOverview(g,u,out,chosen.getFirst(),bottom);return;}
-        boolean navy=current.branch()==Mode.NAVY_HQ;if(!navy&&chosen.size()>1){armyStack(g,u,out,chosen,bottom);return;}if(navy&&(dragNavySelection||chosen.size()>1)){navyStack(g,u,out,chosen,bottom);return;}int x=u.size(3),top=HudMenuBar.height(g.guiWidth())+u.size(2),w=u.size(navy?246.5:218.5)+(navy?0:summaryExtra(chosen.getFirst(),u)),header=u.size(navy?83:55);
-        int visible=Math.max(1,(Math.max(top+header,bottom)-top)/header),start=chosen.size()>1?Math.clamp(scroll,0,Math.max(0,chosen.size()-visible)):0;
-        int y=top;
-        for(var card:chosen.subList(start,Math.min(chosen.size(),start+visible))) {
-            if(navy){navyHeader(g,u,out,card,x,y,w,header);y+=header;continue;}
-            armyHeader(g,u,out,card,x,y,w,header);
-            y+=header-u.size(3);
-            if(card.role()!=Mode.ARMY_GROUP){armyHeadquarters(g,u,out,card,x,y,w);y+=u.size(21.5);}
-        }
-        if(chosen.size()>1){pager(g,u,out,x,y,w,scroll>0,start+visible<chosen.size(),1);out.add(new Hit(x,top,w,y-top,"",()->{},null,""));return;}
-        var card=chosen.getFirst();var panel=card.panel();if(panel==null)return;
-        int toolbarExtra=w-u.size(218.5),tools=u.size(navy?22:21);if(navy)navalTools(g,u,out,x,y,w);
-        var expanded=navy?panel.members().stream().filter(m->m.id().equals(expandedForce())).findFirst():Optional.<Member>empty();
-        if(expanded.isPresent()){y+=tools;member(g,u,out,expanded.get(),x,y,w,u.size(62),"task_force_bg");y+=ships(g,u,out,expanded.get(),x,y,w,bottom);out.add(new Hit(x,top,w,y-top,"",()->{},null,""));return;}
-        if(!navy){int visibleRows=Math.min(CommanderHud.groups.rowsVisible(card.id())?armyRows(card).size():0,Math.max(1,(bottom-y-tools-u.size(13.5))/u.size(16.5)));armyListBackground(g,u,x-u.size(2),y-u.size(1.5),w-u.size(1),tools+u.size(18)+visibleRows*u.size(16.5));selectionBackground(g,u,x,y,w);
-        g.enableScissor(x+u.size(36.5),y,x+toolbarExtra+u.size(103),y+tools);UiText.text(g,Minecraft.getInstance().font,Tooltips.officerText(UiCommandLabels.text("UNITS_VIEW_SELECTED_DIVISIONS_COUNT","$DIV|G$개 사단 선택됨").replace("$DIV|G$","§G"+selectedDivisions().size()+"§!")),x+u.size(36.5),y+(tools-Minecraft.getInstance().font.lineHeight)/2+u.size(2),UiMenuStyle.TEXT);g.disableScissor();
-        templateButton(g,u,out,x-u.size(4),y);
-        var selectedRows=selectedDivisionRows();boolean weightKnown=selectedRows.size()==selectedDivisions().size()&&!selectedRows.isEmpty()&&selectedRows.stream().allMatch(m->m.data()!=null&&m.data().transportWeight()!=null);String weight=weightKnown?transportWeight(selectedRows):"0";
-        UiAssets.draw(g,source("generic_mini_bg"),x+toolbarExtra+u.size(134.5),y+u.size(5.5),u.size(34),u.size(13));UiAssets.drawContent(g,source("topbar_convoys"),x+toolbarExtra+u.size(135.5),y+u.size(7),u.size(9),u.size(9));label(g,weight,x+toolbarExtra+u.size(142),y+u.size(6),u.size(31),u.size(11.5),UiMenuStyle.TEXT);out.add(new Hit(x+toolbarExtra+u.size(134.5),y+u.size(5.5),u.size(34),u.size(13),UiCommandLabels.text("TRANSPORT_WEIGHT_DESC",""),()->{},null,""));
-        button(g,out,"","uv_btn_unassign",x+toolbarExtra+u.size(199),y+u.size(3.5),u.size(15.5),u.size(15.5),UiCommandLabels.text(selectedDivisions().size()==1?"CONFIRMUNASSIGNUNIT":"CONFIRMUNASSIGNUNITS",""),()->landSettings("UNASSIGN_UNITS"));
-        }
-        if(!navy)disbandButton(g,u,out,x-u.size(4),y);
-        if(!navy)divisionActions(g,u,out,x+w-u.size(218.5),y);
-        List<Member> rows=CommanderHud.groups.rowsVisible(card.id())?(navy?panel.members():armyRows(card)):List.of();y+=tools;if(!navy){armyColumns(g,u,x,y,w);y+=u.size(10.5);}int row=u.size(navy?62:16.5);int end=Math.max(y+row,Math.min(g.guiHeight(),bottom));int count=Math.max(1,(end-y-u.size(navy?0:3))/row);scroll=Math.clamp(scroll,0,Math.max(0,rows.size()-count));
-        for(var member:rows.subList(scroll,Math.min(rows.size(),scroll+count))) {member(g,u,out,member,x,y,navy?w:w-u.size(15),row,navy?"task_force_bg":"uv_unit_entry_bg");y+=row;}
-        if(navy)armyScrollbar(g,u,out,x+w-u.size(8),y-Math.min(count,rows.size()-scroll)*row,u.size(8),count*row,rows.size(),count);else armyScrollbar(g,u,out,x+w-u.size(13.5),y-Math.min(count,rows.size()-scroll)*row,u.size(8.5),count*row,rows.size(),count);
-        if(navy&&CommanderHud.groups.rowsVisible(card.id())&&panel.total()>panel.members().size())button(g,out,"전체 목록","",x,y+u.size(18),w,u.size(17),"소속 부대 전체 목록",()->CommanderHud.open(new Open(Mode.NAVAL_TASK_FORCES,card.id())));out.add(new Hit(x,top,w,y-top,"",()->{},null,""));
+        if(current.branch()==Mode.ARMY){armyPanel(g,u,out,chosen,bottom);return;}
+        if(dragNavySelection||chosen.size()>1){navyStack(g,u,out,chosen,bottom);return;}
+        int x=u.size(3),top=HudMenuBar.height(g.guiWidth())+u.size(2),w=u.size(246.5),header=u.size(83);
+        var card=chosen.getFirst();navyHeader(g,u,out,card,x,top,w,header);int y=top+header;
+        var panel=card.panel();if(panel==null)return;
+        navalTools(g,u,out,x,y,w);y+=u.size(22);
+        var expanded=panel.members().stream().filter(m->m.id().equals(expandedForce())).findFirst();
+        if(expanded.isPresent()){member(g,u,out,expanded.get(),x,y,w,u.size(62),"task_force_bg");y+=ships(g,u,out,expanded.get(),x,y,w,bottom);out.add(new Hit(x,top,w,y-top,"",()->{},null,""));return;}
+        List<Member> rows=CommanderHud.groups.rowsVisible(card.id())?panel.members():List.of();int row=u.size(62);int end=Math.max(y+row,Math.min(g.guiHeight(),bottom));int count=Math.max(1,(end-y)/row);scroll=Math.clamp(scroll,0,Math.max(0,rows.size()-count));
+        for(var member:rows.subList(scroll,Math.min(rows.size(),scroll+count))) {member(g,u,out,member,x,y,w,row,"task_force_bg");y+=row;}
+        armyScrollbar(g,u,out,x+w-u.size(8),y-Math.min(count,rows.size()-scroll)*row,u.size(8),count*row,rows.size(),count);
+        if(CommanderHud.groups.rowsVisible(card.id())&&panel.total()>panel.members().size())button(g,out,"전체 목록","",x,y+u.size(18),w,u.size(17),"소속 부대 전체 목록",()->CommanderHud.open(new Open(Mode.NAVAL_TASK_FORCES,card.id())));out.add(new Hit(x,top,w,y-top,"",()->{},null,""));
+    }
+    private static void armyPanel(GuiGraphicsExtractor g,UiUnits u,List<Hit> out,List<Card> cards,int bottom){
+        var first=cards.getFirst();boolean group=first.role()==Mode.ARMY_GROUP,stacked=cards.size()>1||group&&armyListGroups.contains(first.id());var shown=new ArrayList<>(cards);
+        if(stacked&&cards.size()==1)current.cards().stream().filter(c->c.role()==Mode.ASSIGN_ARMY&&c.panel()!=null&&c.panel().parent().equals(first.id())).forEach(shown::add);
+        int extra=summaryExtra(g,shown),top=group?102:147;
+        sourcePanel(g,out,bottom,(local,limit)->{
+            if(stacked){
+                int count=Math.max(1,(limit-10)/100),visible=Math.min(count,shown.size());scroll=Math.clamp(scroll,0,shown.size()-visible);
+                for(int n=0;n<visible;n++)armyHeader(g,u,local,shown.get(scroll+n),100*n,extra,false);
+                armyScrollbar(g,SOURCE,local,451+extra,0,18,100*count,shown.size(),count,3);
+                local.add(new Hit(0,0,437+extra,100*visible+10,"",()->{},null,""));return;
+            }
+            armyHeader(g,u,local,first,0,extra,true);if(!group)armyHeadquarters(g,local,first,extra);
+            if(first.panel()!=null)armyList(g,local,top,extra,CommanderHud.groups.rowsVisible(first.id())?armyRows(first):List.of(),limit-top-(group||bottom<actionbarTop(u,false)?60:105),null);
+            local.add(new Hit(0,0,437+extra,top,"",()->{},null,""));
+        });
     }
     static int shieldTint(Card card){var panel=card.panel();boolean group=card.role()==Mode.ARMY_GROUP;if(panel==null||!card.id().equals(CommanderInsigniaWindow.target())&&(group?panel.color():panel.armyColor())==null)return group?0xffb29854:0xffffffff;return CommanderInsigniaWindow.tint(card,CommanderInsigniaWindow.color(card));}
-    private static void armyHeader(GuiGraphicsExtractor g,UiUnits u,List<Hit> out,Card card,int x,int y,int w,int h){
-        Integer color=CommanderInsigniaWindow.color(card);if(color!=null)UiAssets.drawTinted(g,source("group_marker3"),x+w-u.size(15),y+u.size(5),u.size(22),u.size(44),0xff000000|color);
-        boolean group=card.role()==Mode.ARMY_GROUP;var panel=card.panel();int extra=summaryExtra(card,u);var headerTexture=net.minecraft.resources.Identifier.parse("hoi:textures/gui/commander/commands/"+(group?"army_group_bg":"army_bg")+"/frame_0.png");int sourceWidth=(group?436:437),sourceHeight=(group?110:109);g.blit(headerTexture,x-u.size(2.5),y,x+u.size(148.5),y+h,0,297f/sourceWidth,0,1);g.blit(headerTexture,x+u.size(148.5),y,x+w-u.size(group?3:2),y+h,297f/sourceWidth,(sourceWidth-4f)/sourceWidth,0,1);g.blit(headerTexture,x+w-u.size(group?3:2),y,x+w-u.size(group?1:0),y+h,(sourceWidth-4f)/sourceWidth,1,0,1);g.blit(headerTexture,x+u.size(99),y+u.size(17.5),x+u.size(153),y+u.size(38),300f/sourceWidth,408f/sourceWidth,35f/sourceHeight,76f/sourceHeight);g.blit(headerTexture,x+u.size(99),y+u.size(18.5),x+u.size(148),y+u.size(36),220f/sourceWidth,297f/sourceWidth,37f/sourceHeight,72f/sourceHeight);
-        int[] band=line(y+h*(group?20f/110:19f/109),u.size(11.5));UiAssets.drawTinted(g,CommanderInsigniaWindow.shield(card),x+u.size(7.5),y,u.size(16.5),u.size(16),shieldTint(card));label(g,Integer.toString(card.count()),x+u.size(12.5),band[0],u.size(14),band[1],UiMenuStyle.TEXT);
-        if(color!=null&&panel!=null&&!panel.palette().isEmpty()){out.add(0,new Hit(x+u.size(7.5),y,u.size(16.5),u.size(16),UiCommandLabels.text("CHOOSE_INSIGNIA",""),()->CommanderInsigniaWindow.open(card),null,"ui.click","army_insignia"));out.add(new Hit(x+w,y+u.size(5),u.size(7),u.size(44),"",()->CommanderInsigniaWindow.open(card),null,"ui.click","army_color_button"));}
-        leftLabel(g,card.name(),x+u.size(33),band[0],u.size(67.5),band[1],UiMenuStyle.TEXT);
-        UiAssets.drawContent(g,source("supply_strip"),x+u.size(98),y+u.size(3.5),u.size(11),u.size(11));UiAssets.drawContent(g,source("fuel_strip"),x+u.size(110),y+u.size(5),u.size(10),u.size(11));
-        out.add(new Hit(x+u.size(98),y+u.size(3.5),u.size(11),u.size(11),panelTooltip(panel,"supply"),()->{},null,"","army_supply"));
-        out.add(new Hit(x+u.size(110),y+u.size(5),u.size(10),u.size(11),panelTooltip(panel,"fuel"),()->{},null,"","army_fuel"));
-        if(group){int gx=x+extra+u.size(139),gy=y+u.size(1.5),gs=u.size(15.5);var dissolve=panel==null?null:panel.controls().stream().filter(c->c.id().equals("GROUP_DISSOLVE")).findFirst().orElse(null);boolean enabled=dissolve!=null&&dissolve.enabled();if(enabled)UiAssets.draw(g,source("uv_btn_unassign"),gx,gy,gs,gs);else UiAssets.drawGrayscale(g,source("uv_btn_unassign"),gx,gy,gs,gs);out.add(new Hit(gx,gy,gs,gs,dissolve==null?UiCommandLabels.text("UNASSIGN_ARMY_GROUP",""):dissolve.tooltip(),()->{if(enabled)CommanderOrders.formation(shift()?"DISSOLVE_GROUP_ALL":"DISSOLVE_GROUP","",List.of(card.id()));},null,enabled?"ui.click":"","army_group_disband"));}
+    private static void armyHeader(GuiGraphicsExtractor g,UiUnits u,List<Hit> out,Card card,int y,int extra,boolean divisions){
+        boolean group=card.role()==Mode.ARMY_GROUP;var panel=card.panel();boolean vacant=panel==null||panel.commander().isEmpty();
+        Integer color=CommanderInsigniaWindow.color(card);if(color!=null)UiAssets.drawTinted(g,source("group_marker3"),405+extra,y+10,44,88,0xff000000|color);
+        stretched(g,source(group?"army_group_bg":"army_bg"),0,y,300,group?16:17,extra);
+        UiAssets.drawTinted(g,CommanderInsigniaWindow.shield(card),15,y,33,32,shieldTint(card));sourceLabel(g,Integer.toString(card.count()),25,y+(group?10:9),28,20,UiMenuStyle.TEXT,0);
+        if(color!=null&&panel!=null&&!panel.palette().isEmpty()){out.add(0,new Hit(15,y,33,32,UiCommandLabels.text("CHOOSE_INSIGNIA",""),()->CommanderInsigniaWindow.open(card),null,"ui.click","army_insignia"));out.add(new Hit(433+extra,y+10,16,88,"",()->CommanderInsigniaWindow.open(card),null,"ui.click","army_color_button"));}
+        sourceLabel(g,card.name(),66,y+(group?10:9),128,20,UiMenuStyle.TEXT,-1);
+        UiAssets.draw(g,source("supply_strip"),196,y+7,24,24);UiAssets.drawExact(g,source("fuel_strip"),220,y+10,21.6f,21.6f);
+        out.add(new Hit(196,y+7,24,24,panelTooltip(panel,"supply"),()->{},null,"","army_supply"));
+        out.add(new Hit(220,y+10,22,22,panelTooltip(panel,"fuel"),()->{},null,"","army_fuel"));
+        if(group){var dissolve=panel==null?null:panel.controls().stream().filter(c->c.id().equals("GROUP_DISSOLVE")).findFirst().orElse(null);boolean enabled=dissolve!=null&&dissolve.enabled();if(enabled)UiAssets.draw(g,source("uv_btn_unassign"),278+extra,y+3,31,31);else UiAssets.drawGrayscale(g,source("uv_btn_unassign"),278+extra,y+3,31,31);out.add(new Hit(278+extra,y+3,31,31,dissolve==null?UiCommandLabels.text("UNASSIGN_ARMY_GROUP",""):dissolve.tooltip(),()->{if(enabled)CommanderOrders.formation(shift()?"DISSOLVE_GROUP_ALL":"DISSOLVE_GROUP","",List.of(card.id()));},null,enabled?"ui.click":"","army_group_disband"));}
         else if(panel!=null&&!panel.parent().isEmpty()){
             var parent=current.cards().stream().filter(c->c.role()==Mode.ARMY_GROUP&&c.id().equals(panel.parent())).findFirst().orElse(null);
-            UiAssets.drawTinted(g,parent==null?CommanderInsigniaWindow.set("army_group").sprite()+"/frame_0":CommanderInsigniaWindow.shield(parent),x+extra+u.size(122.5),y+u.size(3),u.size(14.85),u.size(14.4),parent==null?0xffb29854:shieldTint(parent));
-            if(parent!=null){String number=parent.name().split("\\s",2)[0];if(number.matches("[0-9]+"))label(g,number,x+extra+u.size(126.5),y+u.size(6.5),u.size(14),u.size(11.5),UiMenuStyle.TEXT);}
-            button(g,out,"","uv_btn_unassign",x+extra+u.size(139),y+u.size(1.5),u.size(15.5),u.size(15.5),UiCommandLabels.text("UNASSIGN","배정 해제"),()->CommanderOrders.formation("DETACH_ARMIES","",List.of(card.id())));
+            UiAssets.drawExact(g,parent==null?CommanderInsigniaWindow.set("army_group").sprite()+"/frame_0":CommanderInsigniaWindow.shield(parent),245+extra,y+6,29.7f,28.8f,parent==null?0xffb29854:shieldTint(parent));
+            if(parent!=null){String number=parent.name().split("\\s",2)[0];if(number.matches("[0-9]+"))sourceLabel(g,number,253+extra,y+6,28,28.8f,UiMenuStyle.TEXT,0);out.add(new Hit(245+extra,y+6,30,29,"",()->select(parent.id(),false),null,"ui.click","army_parent"));}
+            nativeButton(g,out,"uv_btn_unassign",278+extra,y+3,31,31,UiCommandLabels.text("UNASSIGN","배정 해제"),()->CommanderOrders.formation("DETACH_ARMIES","",List.of(card.id())));
         }
-        int countX=x+extra+u.size(group?154.5:155.5),countY=y+u.size(group?1.5:3);g.blit(net.minecraft.resources.Identifier.parse("hoi:textures/gui/"+source(group?"group_div_count_bg":"div_count_bg")+".png"),countX,countY,countX+u.size(group?47:45),countY+u.size(13),0,1,0,1);int[] pill=line(countY+u.size(13)*(group?17.5f/39:15.5f/35),u.size(11.5));label(g,CommanderHud.countLabel(card),x+extra+u.size(156),pill[0],u.size(45),pill[1],CommanderHud.countColor(card));
-        float pixelShift=1f/(float)Minecraft.getInstance().getWindow().getGuiScale();g.pose().pushMatrix();g.pose().translate(-pixelShift,pixelShift);
-        button(g,out,"×","nv_btn_close",x+extra+u.size(200.5),y+u.size(1.5),u.size(13),u.size(13),"닫기",()->closeCard(card));
-        g.pose().popMatrix();var close=out.removeLast();out.add(new Hit(close.x(),close.y(),close.w(),close.h(),close.tip(),close.action(),close.gesture(),close.sound(),close.icon(),pixelShift));
-        int px=x+u.size(6.5),py=y+u.size(17),pw=u.size(24.5),ph=u.size(33.5);String portrait=card.portrait().equals("politics/empty/leader")?"commander/hud/army_unknown/frame_0":card.portrait();if(card.portrait().equals("politics/empty/leader"))UiAssets.cover(g,portrait,px,py,pw,ph);else UiAssets.drawCropped(g,portrait,px,py,pw,ph,u.scale()*.165f);UiAssets.draw(g,source(group?"group_leader_portrait_frame_badge":"unit_leader_portrait_frame_badge"),x+u.size(2.5),y+u.size(13.5),u.size(33),u.size(40));
-        String assign=UiCommandLabels.text("CLICK_TO_ASSIGN","");out.add(new Hit(px,py,pw,ph,panel==null||panel.commander().isEmpty()?panelTooltip(panel,"commander"):leaderTooltip(card),()->CommanderHud.open(new Open(group?Mode.ASSIGN_GROUP_MARSHAL:Mode.ASSIGN_ARMY,card.id())),null,"ui.click","army_portrait"));
-        if(panel!=null&&panel.leader()!=null){var leader=panel.leader();leftLabel(g,leader.role(),x+u.size(35),y+u.size(19),u.size(66.5),u.size(9),UiMenuStyle.TEXT);leftLabel(g,card.leader(),x+u.size(35),y+u.size(27),u.size(66.5),u.size(9),UiMenuStyle.TEXT);
-            leaderSkill(g,u,leader.skill(),x+u.size(99),y+u.size(18.5));
-            for(int n=0;n<4;n++){float sx=x+u.length(new double[]{109,117.5,126.5,135}[n]);g.pose().pushMatrix();g.pose().translate(sx,y+u.size(19.5));UiAssets.draw(g,source("trait_"+List.of("attack","defense","planning","logistics").get(n)),0,0,u.size(13.5),u.size(12.5));g.pose().popMatrix();leaderAbility(g,u,leader.abilities().get(n),sx+u.length(6.75),y+u.length(30));out.add(new Hit((int)sx,y+u.size(19),u.size(9),u.size(20),leader.abilityTooltips().size()>n?leader.abilityTooltips().get(n):card.detail(),()->{},null,""));}
-            int traitsX=x+u.size(150.5),traitsWidth=w-u.size(group?10:12)-u.size(157.5),traitWidth=u.size(10.5);for(int n=0;n<leader.traitDetails().size();n++){var trait=leader.traitDetails().get(n);int tx=dev.hoi.client.ui.country.CountryFlagStack.left(n,leader.traitDetails().size(),traitsX,traitsWidth,traitWidth),visible=dev.hoi.client.ui.country.CountryFlagStack.visibleWidth(n,leader.traitDetails().size(),traitsX,traitsWidth,traitWidth);UiAssets.drawTinted(g,trait.icon(),tx,y+u.size(21),traitWidth,u.size(16),Boolean.FALSE.equals(trait.active())?0xffbf5050:0xffffffff);out.add(new Hit(tx,y+u.size(21),visible,u.size(16),trait.tooltip(),()->CommanderHud.open(new Open(Mode.COMMANDER_TRAITS,"army/"+panel.commander())),null,"ui.click","army_trait"));}
-        }else {leftLabel(g,commanderName(card),x+u.size(37),y+u.size(21),u.size(64.5),u.size(19),0xffe15b5b);if(!assign.isEmpty())wrappedLabel(g,assign,x-u.size(.5),y+u.size(12),u.size(33),u.size(40),true);}
-        UiAssets.draw(g,source("leader_exp_bg"),px,py+ph-u.size(2),pw,u.size(2));
-        progress(g,"leader_exp_fg_mid",px,py+ph-u.size(2),pw,u.size(2),panel==null?null:panel.experience(),0xffffffff,0xffffffff);
-        UiAssets.nineSlice(g,source("tiled_header_1"),x+u.size(31),y+u.size(35),u.size(10.5),u.size(18),2,u.scale()*.5);
-        verticalProgress(g,"army_badge_bar_org",x+u.size(33),y+u.size(37.5),u.size(3),u.size(13),panel==null?null:panel.organization());
-        verticalProgress(g,"army_badge_bar_str",x+u.size(36.5),y+u.size(37.5),u.size(3),u.size(13),panel==null?null:panel.strength());
-        out.add(new Hit(x+u.size(33),y+u.size(37.5),u.size(6.5),u.size(13),panelTooltip(panel,"averages"),()->{},null,"","army_averages"));
-        if(panel!=null&&!panel.commander().isEmpty()){
-            int[] frameBounds=UiAssets.visibleBounds(source(group?"group_leader_portrait_frame_badge":"unit_leader_portrait_frame_badge"),x+u.size(2.5),y+u.size(13.5),u.size(33),u.size(40));
-            int left=frameBounds[0],right=left+frameBounds[2],bottom=frameBounds[1]+frameBounds[3];
-            if(panel.controls().stream().noneMatch(control->control.id().equals("LEADER_TRAITS"))){int[] bounds=UiAssets.drawLeaderControlAnchored(g,"commander/commands/leader_details_icon/frame_0",left,bottom,u.size(12),u.size(12.5),false,false);out.add(0,new Hit(bounds[0],bounds[1],bounds[2],bounds[3],UiCommandLabels.text("OPEN_LEADER_DETAILS",""),()->{},null,"","army_leader_details"));}
-            for(var control:panel.controls())if(Set.of("LEADER_TRAITS","LEADER_ADVISOR").contains(control.id())){boolean traits=control.id().equals("LEADER_TRAITS");int cw=u.size(traits?(control.icon().contains("available_trait")?11:12):14),ch=u.size(traits?12.5:14);int[] bounds=UiAssets.drawLeaderControlAnchored(g,control.icon(),traits?left:right,bottom,cw,ch,!traits,control.enabled());out.add(0,new Hit(bounds[0],bounds[1],bounds[2],bounds[3],traits?UiCommandLabels.text("OPEN_LEADER_DETAILS",""):control.tooltip(),()->{if(control.enabled())CommanderHud.open(control.request());},null,control.enabled()?"ui.click":"",traits?"army_leader_details":"army_leader_advisor"));}
+        UiAssets.draw(g,source(group?"group_div_count_bg":"div_count_bg"),311+extra,y+(group?3:6),group?92:93,group?39:35);sourceLabel(g,CommanderHud.countLabel(card),312+extra,y+(group?10.5f:11.5f),90,20,CommanderHud.countColor(card),0);
+        nativeButton(g,out,"nv_btn_close",401+extra,y+3,31,31,"닫기",()->closeCard(card));
+        String portrait=card.portrait().equals("politics/empty/leader")?"commander/hud/army_unknown/frame_0":card.portrait();var size=UiAssets.imageSize(portrait);UiAssets.drawExact(g,portrait,9,y+32,size[0]*.33f,size[1]*.33f);UiAssets.draw(g,source(group?"group_leader_portrait_frame_badge":"unit_leader_portrait_frame_badge"),5,y+27,59,79);
+        String commanderTip=vacant?panelTooltip(panel,"commander"):leaderTooltip(card);Runnable assign=()->CommanderHud.open(new Open(group?Mode.ASSIGN_GROUP_MARSHAL:Mode.ASSIGN_ARMY,card.id()));out.add(new Hit(9,y+32,51,69,commanderTip,assign,null,"ui.click","army_portrait"));
+        if(panel!=null&&panel.leader()!=null){
+            var leader=panel.leader();sourceLabel(g,leader.role(),70,y+38,126,18,UiMenuStyle.TEXT,-1);sourceLabel(g,card.leader(),70,y+54,126,18,UiMenuStyle.TEXT,-1);
+            sourceScaled(g,199,y+37,()->leaderSkill(g,u,leader.skill(),0,0));
+            int[] icons={219,237,255,272},centers={232,250,268,285};
+            for(int n=0;n<4;n++){int ability=leader.abilities().get(n);UiAssets.draw(g,source("trait_"+List.of("attack","defense","planning","logistics").get(n)),icons[n],y+(n==1?38:39),27,25);sourceScaled(g,centers[n],y+60,()->leaderAbility(g,u,ability,0,0));out.add(new Hit(centers[n]-9,y+38,18,40,leader.abilityTooltips().size()>n?leader.abilityTooltips().get(n):card.detail(),()->{},null,""));}
+            int count=leader.traitDetails().size(),traitsWidth=(group?102:98)+extra;
+            for(int n=0;n<count;n++){var trait=leader.traitDetails().get(n);int tx=dev.hoi.client.ui.country.CountryFlagStack.left(n,count,302,traitsWidth,21);UiAssets.drawTinted(g,trait.icon(),tx,y+42,23,33,Boolean.FALSE.equals(trait.active())?0xffbf5050:0xffffffff);out.add(new Hit(tx,y+42,n+1<count?dev.hoi.client.ui.country.CountryFlagStack.visibleWidth(n,count,302,traitsWidth,21):23,33,trait.tooltip(),()->CommanderHud.open(new Open(Mode.COMMANDER_TRAITS,"army/"+panel.commander())),null,"ui.click","army_trait"));}
+        }else{
+            sourceLabel(g,commanderName(card),75,y+51,121,20,0xffe15b5b,-1);float unit=sourceUnit(g);
+            sourceScaled(g,0,y+24,()->wrappedLabel(g,UiCommandLabels.text("CLICK_TO_ASSIGN",""),0,0,Math.round(66*unit),Math.round(80*unit),true));
         }
-        if(panel!=null){double cx=x+u.size(39.5);var font=Minecraft.getInstance().font;int index=0;for(var entry:summaryTypes(card)){double cell=summaryCell(entry.getValue(),u);UiAssets.draw(g,armyUnitIcon(entry.getKey()),(int)Math.round(cx+(cell-u.size(13.5))/2.),y+u.size(37.5),u.size(13.5),u.size(7.5));UiText.centeredAt(g,font,entry.getValue().toString(),(int)Math.round(cx+cell/2),y+u.size(45),UiMenuStyle.TEXT);if(!panel.templateSummaries().isEmpty()){var summary=panel.templateSummaries().get(index);out.add(new Hit((int)Math.round(cx),y+u.size(37.5),(int)Math.ceil(cell),u.size(16),summary.tooltip(),()->{String context=templateCard.isEmpty()?(selected.size()==1?selected.iterator().next():card.id()):templateCard;CommanderUnitHud.selectDivisions(summary.divisionIds(),shift());templateCard=context;},null,"ui.division.select","template_summary"));}index++;cx+=cell;}}
-        int buttonsStart=out.size();
-        nativeButton(g,out,"select_all_armylist_short_btn",x+extra+u.size(group?152.5:132),y+u.size(38.5),u.size(26),u.size(11.5),UiCommandLabels.text("SELECT_ALL",""),()->select(card.id(),false));
-        nativeButton(g,out,"motorization_level_toggle_btn",x+extra+u.size(group?175:154.5),y+u.size(38.5),u.size(22),u.size(11.5),UiCommandLabels.text("ARMY_MOTORIZATION_PRIORITY","")+(panel==null||panel.motorizationPriority()==null?"\n\n차량 수송 우선순위 자료가 없습니다.":""),()->{if(!group&&panel!=null&&panel.motorizationPriority()!=null)CommanderOrders.send("ARMY_MOTORIZATION",List.of(card.id()),List.of());});
-        UiAssets.draw(g,source("motorization_level_toggle_strip").replace("frame_0","frame_"+(panel==null||panel.motorizationPriority()==null?0:panel.motorizationPriority())),x+extra+u.size(group?178.5:158),y+u.size(38.5),u.size(15),u.size(11.5));
-        nativeButton(g,out,group?"army_group_toggle_armies_divisions_btn":"railway_gun_toggle_btn",x+extra+u.size(group?193.5:174),y+u.size(38.5),u.size(group?20.5:22),u.size(11.5),group?UiCommandLabels.text("TOGGLE_ARMY_GROUP_VIEW_ARMIES_DIVISIONS",""):UiCommandLabels.text("RAILWAY_GUN_CLICK_TO_SELECT_ASSIGNED",""),()->{if(group){if(!armyListGroups.remove(card.id()))armyListGroups.add(card.id());scroll=0;hits=List.of();}});
-        if(!group)nativeButton(g,out,"army_select_wings_btn",x+extra+u.size(193.5),y+u.size(38.5),u.size(22),u.size(11.5),UiCommandLabels.text("SELECT_ATTACHED_AIRWINGS","부속된 비행단 선택"),()->showWings(current.wings().stream().filter(wing->wing.data()!=null&&wing.data().attachedArmy().equals(card.id())).map(Member::id).toList()));
+        verticalProgress(g,"army_badge_bar_org",66,y+73,6,28,panel==null?null:panel.organization());
+        verticalProgress(g,"army_badge_bar_str",73,y+73,6,28,panel==null?null:panel.strength());
+        out.add(new Hit(66,y+73,13,28,panelTooltip(panel,"averages"),()->{},null,"","army_averages"));
+        var details=vacant?null:panel.controls().stream().filter(c->c.id().equals("LEADER_TRAITS")).findFirst().orElse(null);String icon=details==null?source("leader_details_icon"):details.icon();int width=icon.contains("available_trait")?22:24;boolean opens=details!=null&&details.enabled();
+        if(vacant||opens)UiAssets.draw(g,icon,4,y+81,width,25);else UiAssets.drawGrayscale(g,icon,4,y+81,width,25);
+        out.add(0,new Hit(4,y+81,width,25,vacant?commanderTip:UiCommandLabels.text("OPEN_LEADER_DETAILS",""),vacant?assign:()->{if(opens)CommanderHud.open(details.request());},null,vacant||opens?"ui.click":"","army_leader_details"));
+        if(!vacant)for(var control:panel.controls())if(control.id().equals("LEADER_ADVISOR")){UiAssets.drawLeaderControl(g,control.icon(),38,y+81,28,28,control.enabled());out.add(0,new Hit(38,y+81,28,28,control.tooltip(),()->{if(control.enabled())CommanderHud.open(control.request());},null,control.enabled()?"ui.click":"","army_leader_advisor"));}
+        var types=summaryTypes(card);var centers=summaryCenters(summaryWidths(g,card));var keys=CommanderUnitHud.selectedKeys();
+        for(int n=0;n<centers.length;n++){
+            boolean chosen=panel.templateSummaries().isEmpty()||summarySelected(panel.templateSummaries().get(n).divisionIds(),keys);
+            UiAssets.drawTinted(g,armyUnitIcon(types.get(n).getKey(),"small",30),Math.round(centers[n]-15),y+77,30,12,chosen?0xffffffff:0xffc7c7c7);
+            sourceLabel(g,types.get(n).getValue().toString(),centers[n]-50,y+86,100,13,UiMenuStyle.TEXT,0);
+            if(chosen)UiAssets.draw(g,source("army_badge_division_summary_item_selected"),Math.round(centers[n]-7.5f),y+100,15,2);
+            if(!panel.templateSummaries().isEmpty()){var summary=panel.templateSummaries().get(n);out.add(new Hit(centers[n]-15.5f,y+75,n+1<centers.length?Math.min(31,centers[n+1]-centers[n]):31,27,summary.tooltip(),()->{String context=templateCard.isEmpty()?(selected.size()==1?selected.iterator().next():card.id()):templateCard;CommanderUnitHud.selectDivisions(summary.divisionIds(),shift());templateCard=context;},null,"ui.division.select","template_summary"));}
+        }
+        int buttonsStart=out.size(),side=group?41:0;
+        nativeButton(g,out,"select_all_armylist_short_btn",260+side+extra,y+77,52,23,UiCommandLabels.text("SELECT_ALL",""),()->select(card.id(),false));
+        nativeButton(g,out,"motorization_level_toggle_btn",305+side+extra,y+77,44,23,UiCommandLabels.text("ARMY_MOTORIZATION_PRIORITY","")+(panel==null||panel.motorizationPriority()==null?"\n\n차량 수송 우선순위 자료가 없습니다.":""),()->{if(!group&&panel!=null&&panel.motorizationPriority()!=null)CommanderOrders.send("ARMY_MOTORIZATION",List.of(card.id()),List.of());});
+        UiAssets.draw(g,source("motorization_level_toggle_strip").replace("frame_0","frame_"+(panel==null||panel.motorizationPriority()==null?0:panel.motorizationPriority())),312+side+extra,y+77,30,23);
+        if(group){UiAssets.draw(g,source("army_group_toggle_armies_divisions_btn").replace("frame_0",divisions?"frame_1":"frame_0"),387+extra,y+77,44,23);out.add(new Hit(387+extra,y+77,44,23,UiCommandLabels.text("TOGGLE_ARMY_GROUP_VIEW_ARMIES_DIVISIONS",""),()->{if(!armyListGroups.remove(card.id()))armyListGroups.add(card.id());scroll=0;hits=List.of();},null,"ui.click","army_group_toggle_armies_divisions_btn"));}
+        else{
+            nativeButton(g,out,"railway_gun_toggle_btn",346+extra,y+77,44,23,UiCommandLabels.text("RAILWAY_GUN_CLICK_TO_SELECT_ASSIGNED",""),()->{});
+            nativeButton(g,out,"army_select_wings_btn",387+extra,y+77,44,23,UiCommandLabels.text("SELECT_ATTACHED_AIRWINGS","부속된 비행단 선택"),()->showWings(current.wings().stream().filter(wing->wing.data()!=null&&wing.data().attachedArmy().equals(card.id())).map(Member::id).toList()));
+        }
         for(int n=buttonsStart;n<out.size()-1;n++){var hit=out.get(n);out.set(n,new Hit(hit.x(),hit.y(),Math.min(hit.w(),out.get(n+1).x()-hit.x()),hit.h(),hit.tip(),hit.action(),hit.gesture(),hit.sound(),hit.icon()));}
     }
     private static List<Map.Entry<String,Integer>> summaryTypes(Card card){return card.panel()==null?List.of():!card.panel().templateSummaries().isEmpty()?card.panel().templateSummaries().stream().limit(11).map(t->Map.entry(t.icon(),t.count())).toList():card.panel().divisionTypes().entrySet().stream().sorted(Map.Entry.<String,Integer>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey())).limit(11).toList();}
-    private static void dragStack(GuiGraphicsExtractor g,UiUnits u,List<Hit> out,List<Card> cards,int bottom){
-        int x=u.size(3),y=HudMenuBar.height(g.guiWidth())+u.size(2),top=y,h=u.size(55),step=u.size(52),count=Math.max(1,(bottom-y-u.size(3))/step);scroll=Math.clamp(scroll,0,Math.max(0,cards.size()-count));
-        for(var card:cards.subList(scroll,Math.min(cards.size(),scroll+count))){int width=u.size(218.5)+summaryExtra(card,u);armyHeader(g,u,out,card,x,y,width,h);y+=step;}
-        armyScrollbar(g,u,out,x+u.size(219)+cards.stream().mapToInt(c->summaryExtra(c,u)).max().orElse(0),top,u.size(8),count*step,cards.size(),count);out.add(new Hit(x,top,u.size(218.5),y-top,"",()->{},null,""));
-    }
-    private static void armyOverview(GuiGraphicsExtractor g,UiUnits u,List<Hit> out,Card group,int bottom){
-        var armies=new ArrayList<Card>();armies.add(group);current.cards().stream().filter(c->c.role()==Mode.ASSIGN_ARMY&&c.panel()!=null&&c.panel().parent().equals(group.id())).forEach(armies::add);
-        int x=u.size(3),y=HudMenuBar.height(g.guiWidth())+u.size(2),top=y,h=u.size(55),count=Math.max(1,(bottom-y)/h);scroll=Math.clamp(scroll,0,Math.max(0,armies.size()-count));
-        for(var army:armies.subList(scroll,Math.min(armies.size(),scroll+count))){armyHeader(g,u,out,army,x,y,u.size(218.5)+summaryExtra(army,u),h);y+=h;}
-        armyScrollbar(g,u,out,x+u.size(219),top,u.size(9),count*h,armies.size(),count);
-    }
     private static String leaderTooltip(Card card){
         var panel=card.panel();if(panel==null||panel.leaderEnRouteDays()==null||panel.leaderEnRouteDays()==0)return card.detail();
         return UiCommandLabels.text(panel.leaderEnRouteDays()==1?"UNITLEADER_IS_EN_ROUTE_SINGULAR":"UNITLEADER_IS_EN_ROUTE","").replace("$NAME|H$","§H"+card.leader()+"§!").replace("$DAYS|H$","§H"+panel.leaderEnRouteDays()+"§!")+"\n\n"+card.detail();
     }
-    private static void armyHeadquarters(GuiGraphicsExtractor g,UiUnits u,List<Hit> out,Card card,int x,int y,int w){
-        UiAssets.nineSlice(g,source("army_hq_bg"),x-u.size(.5),y,w-u.size(2),u.size(22.5),4,u.scale()*.5);
+    private static void armyHeadquarters(GuiGraphicsExtractor g,List<Hit> out,Card card,int extra){
+        stretched(g,source("army_hq_bg"),4,105,100,53,extra);
         var hq=card.panel()==null?null:card.panel().headquarters();boolean absent=hq==null?card.panel()!=null&&card.panel().commander().isEmpty():hq.state().equals("NO_COMMANDER");
-        int bh=u.size(21);var font=Minecraft.getInstance().font;
-        String label=hq==null?UiCommandLabels.text("DEPLOY_HQ_BUTTON_LABEL",""):hq.label(),text=hq==null?(absent?UiCommandLabels.text("DEPLOY_HQ_BUTTON_NO_COMMANDER",""):""):hq.text();
-        int textWidth=(int)Math.ceil(font.width(absent?Tooltips.officerText(text).copy().withStyle(net.minecraft.ChatFormatting.BOLD):Tooltips.officerText(text))*UiText.scale(font));
-        int bw=Math.max(u.size(155),u.size(absent?60:123)+textWidth);
-        int darkLeft=x-u.size(.5)+u.size(2)+(int)Math.round((w-u.size(6))/425.0),darkRight=x-u.size(.5)+u.size(2)+(int)Math.round((w-u.size(6))*393.0/425);
-        int bx=darkLeft+(darkRight-darkLeft-bw)/2,by=y+(u.size(22.5)-bh)/2,frameY=by+u.size(2);
-        if(absent)UiAssets.drawGrayscale(g,source("deploy_hq_button").replace("frame_0","frame_1"),bx,frameY,bw,bh);
-        else{var texture=net.minecraft.resources.Identifier.parse("hoi:textures/gui/"+source("deploy_hq_button").replace("frame_0","frame_1")+".png");int left=u.size(55),right=u.size(4);g.blit(texture,bx,frameY,bx+left,frameY+bh,0,110f/310,0,1);g.blit(texture,bx+left,frameY,bx+bw-right,frameY+bh,110f/310,302f/310,0,1);g.blit(texture,bx+bw-right,frameY,bx+bw,frameY+bh,302f/310,1,0,1);}
-        UiText.centeredSingleLine(g,font,Tooltips.officerText(label).copy().withStyle(net.minecraft.ChatFormatting.BOLD),bx,by,u.size(55),bh,UiMenuStyle.TEXT);
-        if(absent)UiText.centeredSingleLine(g,font,Tooltips.officerText(text).copy().withStyle(net.minecraft.ChatFormatting.BOLD),bx+u.size(55),by,bw-u.size(55),bh,0xffdf4545);
+        String text=hq==null?(absent?UiCommandLabels.text("DEPLOY_HQ_BUTTON_NO_COMMANDER",""):""):hq.text(),cost=absent||hq==null||hq.cost()==null?"":java.math.BigDecimal.valueOf(hq.cost()).stripTrailingZeros().toPlainString();
+        var label=Tooltips.officerText(hq==null?UiCommandLabels.text("DEPLOY_HQ_BUTTON_LABEL",""):hq.label()).copy().withStyle(net.minecraft.ChatFormatting.BOLD);var name=Tooltips.officerText(text);
+        float nameWidth=sourceWidth(g,name),costWidth=sourceWidth(g,Tooltips.officerText(cost)),content=168+nameWidth+(cost.isEmpty()?0:28+costWidth);
+        int width=absent?310:Math.clamp((int)Math.ceil(content)+8,310,391+extra),x=Math.clamp(Math.round(208+(extra-width)/2f),10,401+extra-width);String frame=source("deploy_hq_button").replace("frame_0","frame_1");
+        if(absent)UiAssets.drawGrayscale(g,frame,x,111,310,42);else stretched(g,frame,x,111,110,8,width-310);
+        sourceLabel(g,label,x,107,110,42,UiMenuStyle.TEXT,0);
+        if(absent)sourceLabel(g,name.copy().withStyle(net.minecraft.ChatFormatting.BOLD),x+92,107,220,42,0xffdf4545,0);
         else if(hq!=null){
-            String cost=hq.cost()==null?"":java.math.BigDecimal.valueOf(hq.cost()).stripTrailingZeros().toPlainString();
-            int costWidth=(int)Math.ceil(font.width(cost)*UiText.scale(font)),contentWidth=u.size(21)+textWidth+(cost.isEmpty()?0:u.size(14)+costWidth),contentX=bx+u.size(55)+(bw-u.size(59)-contentWidth)/2;
-            UiAssets.draw(g,armyUnitIcon("unit_hud/infantry"),contentX-u.size(10.5),by,u.size(38),bh);
-            leftLabel(g,text,contentX+u.size(21),by,textWidth,bh,UiMenuStyle.TEXT);
-            if(hq.cost()!=null){int cx=contentX+u.size(24)+textWidth;UiAssets.drawTinted(g,"hud/command_power",cx,by+u.size(5),u.size(11),u.size(11),Boolean.FALSE.equals(hq.affordable())?0xffdf4545:0xffffffff);leftLabel(g,cost,cx+u.size(11),by,costWidth,bh,Boolean.FALSE.equals(hq.affordable())?0xffdf4545:UiMenuStyle.TEXT);}
+            UiAssets.draw(g,armyUnitIcon("unit_hud/infantry"),x+Math.round((223+sourceWidth(g,label)/2)/2)-39,107,76,42);
+            float right=x+Math.max(286,content),limit=x+width-8;if(right>limit)right=limit;
+            sourceLabel(g,name,x+168,107,cost.isEmpty()?limit-x-168:right-costWidth-28-x-168,42,UiMenuStyle.TEXT,-1);
+            if(!cost.isEmpty()){int color=Boolean.FALSE.equals(hq.affordable())?0xffdf4545:UiMenuStyle.TEXT;sourceLabel(g,cost,right-costWidth,107,costWidth,42,color,-1);UiAssets.drawTinted(g,"hud/command_power",Math.round(right-costWidth)-22,117,22,22,color==UiMenuStyle.TEXT?0xffffffff:color);}
         }
         java.util.function.BiConsumer<Integer,Boolean> gesture=absent?(button,twice)->{if(button==InputConstants.MOUSE_BUTTON_LEFT)CommanderHud.open(new Open(Mode.ASSIGN_ARMY,card.id()));}:hq==null||!hq.state().equals("READY")?null:(button,twice)->{
             if(button==InputConstants.MOUSE_BUTTON_LEFT&&shift())CommanderOrders.send("ARMY/DEPLOY_HQ",List.of(card.id()),List.of());
             else if(button==InputConstants.MOUSE_BUTTON_LEFT||button==InputConstants.MOUSE_BUTTON_RIGHT){var screen=new dev.hoi.client.screen.army.ArmyHeadquarters(Minecraft.getInstance().gui.screen());dev.hoi.client.screen.dialog.DialogCoordinator.setContent(screen);screen.open();}
         };
-        out.add(new Hit(bx,frameY,bw,bh,hq==null?(absent?text:"육군 사령부 배치 정보를 기다리고 있습니다."):hq.tooltip(),()->{},gesture,"ui.click","deploy_hq_button"));
+        out.add(new Hit(x,111,width,35,hq==null?(absent?text:"육군 사령부 배치 정보를 기다리고 있습니다."):hq.tooltip(),()->{},gesture,"ui.click","deploy_hq_button"));
         var withdraw=card.panel()==null?null:card.panel().controls().stream().filter(c->c.id().equals("HQ_WITHDRAW")).findFirst().orElse(null);
-        if(withdraw!=null){int size=u.size(15.5),wx=darkRight,wy=y+u.size(2.5);UiAssets.draw(g,source("nv_btn_delete"),wx,wy,size,size);out.add(new Hit(wx,wy,size,size,withdraw.tooltip(),()->CommanderOrders.send("ARMY/WITHDRAW_HQ",List.of(card.id()),List.of()),null,"ui.disband","hq_withdraw"));}
+        if(withdraw!=null){UiAssets.draw(g,source("nv_btn_delete"),401+extra,110,31,31);out.add(new Hit(401+extra,110,31,31,withdraw.tooltip(),()->CommanderOrders.send("ARMY/WITHDRAW_HQ",List.of(card.id()),List.of()),null,"ui.disband","hq_withdraw"));}
     }
-    private static void templateButton(GuiGraphicsExtractor g,UiUnits u,List<Hit> out,int x,int y){
-        int bx=x+u.size(18.5),by=y+u.size(3.5),size=u.size(15.5);var selection=selectedDivisions();String tip=UiCommandLabels.text("CHANGE_TEMPLATE_UNIT","");
+    private static void templateButton(GuiGraphicsExtractor g,List<Hit> out,int x,int y){
+        var selection=selectedDivisions();String tip=UiCommandLabels.text("CHANGE_TEMPLATE_UNIT","");
         String block=selectedDivisionRows().stream().filter(m->m.data()!=null).map(m->m.data().templateBlock()).filter(s->!s.isEmpty()).findFirst().orElse("");
-        if(selection.isEmpty()||!block.isEmpty()){UiAssets.drawGrayscale(g,source("change_template_button"),bx,by,size,size);out.add(new Hit(bx,by,size,size,block.isEmpty()?tip:block,()->{},null,"","change_template_button"));return;}
-        nativeButton(g,out,"change_template_button",bx,by,size,size,tip,()->CommanderHud.open(new Open(Mode.ARMY_TOOLBAR,"DIVISIONS_TEMPLATE",selection)));
+        if(selection.isEmpty()||!block.isEmpty()){UiAssets.drawGrayscale(g,source("change_template_button"),x,y,31,31);out.add(new Hit(x,y,31,31,block.isEmpty()?tip:block,()->{},null,"","change_template_button"));return;}
+        nativeButton(g,out,"change_template_button",x,y,31,31,tip,()->CommanderHud.open(new Open(Mode.ARMY_TOOLBAR,"DIVISIONS_TEMPLATE",selection)));
     }
-    private static void disbandButton(GuiGraphicsExtractor g,UiUnits u,List<Hit> out,int x,int y){
-        int bx=x+u.size(4.5),by=y+u.size(3.5),size=u.size(15.5);var selection=selectedDivisions();String tip=UiCommandLabels.text("DISBAND_ALL_UNIT","");
-        if(selection.isEmpty()){UiAssets.drawGrayscale(g,source("nv_btn_delete"),bx,by,size,size);out.add(new Hit(bx,by,size,size,tip,()->{},null,"","nv_btn_delete"));return;}
-        UiAssets.draw(g,source("nv_btn_delete"),bx,by,size,size);out.add(new Hit(bx,by,size,size,tip,()->CommanderHud.open(new Open(Mode.ARMY_TOOLBAR,"DIVISIONS_DISBAND",selection)),null,"ui.disband","nv_btn_delete"));
+    private static void disbandButton(GuiGraphicsExtractor g,List<Hit> out,int x,int y){
+        var selection=selectedDivisions();String tip=UiCommandLabels.text("DISBAND_ALL_UNIT","");
+        if(selection.isEmpty()){UiAssets.drawGrayscale(g,source("nv_btn_delete"),x,y,31,31);out.add(new Hit(x,y,31,31,tip,()->{},null,"","nv_btn_delete"));return;}
+        UiAssets.draw(g,source("nv_btn_delete"),x,y,31,31);out.add(new Hit(x,y,31,31,tip,()->CommanderHud.open(new Open(Mode.ARMY_TOOLBAR,"DIVISIONS_DISBAND",selection)),null,"ui.disband","nv_btn_delete"));
     }
-    private static double summaryCell(int count,UiUnits u){var font=Minecraft.getInstance().font;return Math.max(u.size(13.5),font.width(Integer.toString(count))*UiText.scale(font)+4);}
-    private static int summaryExtra(Card card,UiUnits u){return current==null?0:current.cards().stream().filter(c->c.role()==Mode.ASSIGN_ARMY||c.role()==Mode.ARMY_GROUP).mapToInt(c->Math.max(0,(int)Math.ceil(summaryTypes(c).stream().mapToDouble(e->summaryCell(e.getValue(),u)).sum())-u.size(c.role()==Mode.ARMY_GROUP?110:90))).max().orElse(0);}
-    private static void selectionBackground(GuiGraphicsExtractor g,UiUnits u,int x,int y,int w){UiAssets.nineSlice(g,source("unit_list_header"),x-u.size(.5),y+u.size(3.5),w-u.size(2.5),u.size(17.5),4,u.scale()*.5);}
-    private static void armyColumns(GuiGraphicsExtractor g,UiUnits u,int x,int y,int w){int extra=w-u.size(209.5);int[] edges={0,19,38,95,121,141,171,333,357,388};for(int n=0;n<edges.length-1;n++){int bx=x+u.size(.5+edges[n]/2.0)+(n>=7?extra:0),ex=x+u.size(.5+edges[n+1]/2.0)+(n>=6?extra:0),iw=u.size(9.5);UiAssets.nineSlice(g,source("tiling_sort_button_thin"),bx,y,ex-bx,u.size(10.5),2,u.scale()*.5);UiAssets.draw(g,source("division_list_column_button").replace("frame_0","frame_"+(n==0?2:0)),bx+(ex-bx-iw)/2,y,iw,u.size(10.5));}}
-    private record ArmyEntry(Card card,Member member) {}
-    private static void armyStack(GuiGraphicsExtractor g,UiUnits u,List<Hit> out,List<Card> chosen,int bottom){
-        var entries=new ArrayList<ArmyEntry>();var shown=new HashSet<String>();for(var card:chosen){entries.add(new ArmyEntry(card,null));if(CommanderHud.groups.rowsVisible(card.id()))armyRows(card).stream().filter(m->shown.add(m.id())).forEach(m->entries.add(new ArmyEntry(card,m)));}
-        int x=u.size(3),y=HudMenuBar.height(g.guiWidth())+u.size(2),top=y,w=u.size(218.5),row=u.size(16.5);int count=Math.max(1,(bottom-y-u.size(18))/row);scroll=Math.clamp(scroll,0,Math.max(0,entries.size()-count));
-        for(var entry:entries.subList(scroll,Math.min(entries.size(),scroll+count))){if(entry.member()!=null)member(g,u,out,entry.member(),x,y,w,row,"uv_unit_entry_bg");else{background(g,"army_bg",x,y,w,row);label(g,entry.card().name(),x+u.size(4),y,w-u.size(24),row,UiMenuStyle.TEXT);button(g,out,"×","nv_btn_close",x+w-u.size(15),y,u.size(13),row,"닫기",()->closeCard(entry.card()));}y+=row;}
-        pager(g,u,out,x,y,w,scroll>0,scroll+count<entries.size(),count);out.add(new Hit(x,top,w,y-top,"",()->{},null,""));
+    private static void armyColumns(GuiGraphicsExtractor g,int y,int extra,int arrows){
+        int[] edges={8,27,46,103,129,149,179,341,365,396};
+        for(int n=0;n<edges.length-1;n++){int left=edges[n]+(n>=7?extra:0),width=edges[n+1]+(n>=6?extra:0)-left;UiAssets.nineSlice(g,source("tiling_sort_button_thin"),left,y,width,21,2,1);if(n<arrows)UiAssets.draw(g,source("division_list_column_button").replace("frame_0","frame_"+(n==0?2:0)),left+(width-19)/2,y,19,21);}
     }
-    private static void divisionActions(GuiGraphicsExtractor g,UiUnits u,List<Hit> out,int x,int y){
-        int consolidateX=x+u.size(118.5),consolidateY=y+u.size(3.5),consolidateSize=u.size(15.5);UiAssets.drawGrayscale(g,source("consolidate"),consolidateX,consolidateY,consolidateSize,consolidateSize);out.add(new Hit(consolidateX,consolidateY,consolidateSize,consolidateSize,UiCommandLabels.text("CONSOLIDATE_NOT_POSSIBLE","")+"\n\n"+UiCommandLabels.text("CONSOLIDATE_NOT_POSSIBLE_TOOLTIP","")+"\n\n"+UiCommandLabels.text(selectedDivisions().size()<2?"CONSOLIDATE_NOT_POSSIBLE_NOT_MULTIPLE_UNITS":"CONSOLIDATE_NOT_POSSIBLE_FOR_SOME_UNITS",""),()->{},null,""));
+    private static void divisionActions(GuiGraphicsExtractor g,List<Hit> out,int x,int y){
+        UiAssets.drawGrayscale(g,source("consolidate"),x+230,y,31,31);out.add(new Hit(x+230,y,31,31,UiCommandLabels.text("CONSOLIDATE_NOT_POSSIBLE","")+"\n\n"+UiCommandLabels.text("CONSOLIDATE_NOT_POSSIBLE_TOOLTIP","")+"\n\n"+UiCommandLabels.text(selectedDivisions().size()<2?"CONSOLIDATE_NOT_POSSIBLE_NOT_MULTIPLE_UNITS":"CONSOLIDATE_NOT_POSSIBLE_FOR_SOME_UNITS",""),()->{},null,""));
         {
             var unitIds=new HashSet<>(selectedDivisions());var rows=current.cards().stream().filter(c->c.panel()!=null).flatMap(c->c.panel().members().stream()).filter(m->unitIds.contains("unit/"+m.id())).toList();var states=rows.stream().filter(m->m.data()!=null&&m.data().strategic()!=null).map(m->m.data().strategic()).distinct().toList();boolean known=rows.stream().map(Member::id).distinct().count()==unitIds.size()&&rows.stream().allMatch(m->m.data()!=null&&m.data().strategic()!=null);Boolean state=known&&states.size()==1?states.getFirst():null;
             String title=state==null?"전략적 재배치 모드 선택":UiCommandLabels.text(state?"SWITCH_STRATEGIC_REDEPLOYMENT_MODE_OFF":"SWITCH_STRATEGIC_REDEPLOYMENT_MODE_ON","");String tip=title+"\n\n"+UiCommandLabels.text("SWITCH_STRATEGIC_REDEPLOYMENT_MODE_DETAILED","")+"\n"+UiCommandLabels.text("SWITCH_STRATEGIC_REDEPLOYMENT_MODE_DETAILED_2","");
             if(state!=null){String key=state?"strategic_on":"strategic_off";tip=current.cards().stream().filter(c->c.panel()!=null&&c.panel().members().stream().anyMatch(m->unitIds.contains("unit/"+m.id()))).map(c->panelTooltip(c.panel(),key)).filter(t->!t.isEmpty()).distinct().collect(java.util.stream.Collectors.joining("\n\n"));}
-            int sx=x+u.size(103),sy=y+u.size(3.5);UiAssets.draw(g,source("redeployment_type_icon").replace("frame_0",Boolean.TRUE.equals(state)?"frame_1":"frame_0"),sx,sy,u.size(15.5),u.size(15.5));out.add(new Hit(sx,sy,u.size(15.5),u.size(15.5),tip,()->landSettings("STRATEGIC_UNITS"),null,"ui.click","division_strategic"));
+            UiAssets.draw(g,source("redeployment_type_icon").replace("frame_0",Boolean.TRUE.equals(state)?"frame_1":"frame_0"),x+202,y,31,31);out.add(new Hit(x+202,y,31,31,tip,()->landSettings("STRATEGIC_UNITS"),null,"ui.click","division_strategic"));
         }
-        button(g,out,"","select_half",x+u.size(169),y+u.size(3.5),u.size(15.5),u.size(15.5),UiCommandLabels.text("SELECT_HALF_DIVISIONS","절반 선택"),()->{var ids=selectedDivisions();if(ids.size()>1){String context=templateCard.isEmpty()&&selected.size()==1?selected.iterator().next():templateCard;CommanderUnitHud.selectDivisions(ids.subList(0,(ids.size()+1)/2).stream().map(id->id.substring(5)).toList(),false);templateCard=context;dragArmySelection=context.isEmpty();}});
-        button(g,out,"","hold",x+u.size(184),y+u.size(3.5),u.size(15.5),u.size(15.5),UiCommandLabels.text("HALT_UNIT","선택한 모든 부대 정지"),CommanderPanels::haltSelected);
+        nativeButton(g,out,"select_half",x+329,y,31,31,UiCommandLabels.text("SELECT_HALF_DIVISIONS","절반 선택"),()->{var ids=selectedDivisions();if(ids.size()>1){String context=templateCard.isEmpty()&&selected.size()==1?selected.iterator().next():templateCard;CommanderUnitHud.selectDivisions(ids.subList(0,(ids.size()+1)/2).stream().map(id->id.substring(5)).toList(),false);templateCard=context;dragArmySelection=context.isEmpty();}});
+        nativeButton(g,out,"hold",x+357,y,31,31,UiCommandLabels.text("HALT_UNIT","선택한 모든 부대 정지"),CommanderPanels::haltSelected);
     }
-    private static void armySelection(GuiGraphicsExtractor g,UiUnits u,List<Hit> out,int bottom){
-        var rows=selectedDivisionRows();int x=u.size(3),y=HudMenuBar.height(g.guiWidth())+u.size(2),top=y,w=u.size(218.5),row=u.size(16.5);
-        boolean unassigned=!rows.isEmpty()&&rows.stream().allMatch(m->m.data()!=null&&m.data().attachedArmy().isEmpty());
-        String description=unassigned?UiCommandLabels.text("UNASSIGNED_UNIT_DESCRIPTION",""):"";int footer=description.isEmpty()?0:Tooltips.split(Minecraft.getInstance().font,Tooltips.officerText(description),u.size(185)).size()*Minecraft.getInstance().font.lineHeight+u.size(12);
-        int count=Math.min(rows.stream().anyMatch(m->m.data()!=null&&m.data().attachedArmy().isEmpty())?11:Integer.MAX_VALUE,Math.max(1,(bottom-y-u.size(34.5)-footer)/row));
-        background(g,"air_priorities_tiled_bg",x,y,w,u.size(31.5)+Math.min(count,rows.size())*row+footer+u.size(4));
-        selectionBackground(g,u,x,y,w);
-        leftLabel(g,UiCommandLabels.text("UNITS_VIEW_DIVISIONS_COUNT","").replace("$DIV|G$","§G"+rows.size()+"§!"),x+u.size(37.5),y,u.size(65),u.size(21),UiMenuStyle.TEXT);
-        disbandButton(g,u,out,x-u.size(4),y);
-        templateButton(g,u,out,x-u.size(4),y);
-        String weight=rows.stream().allMatch(m->m.data()!=null&&m.data().transportWeight()!=null)?transportWeight(rows):"0";
-        UiAssets.draw(g,source("generic_mini_bg"),x+u.size(134.5),y+u.size(5.5),u.size(34),u.size(13));UiAssets.drawContent(g,source("topbar_convoys"),x+u.size(135.5),y+u.size(7),u.size(9),u.size(9));label(g,weight,x+u.size(142),y+u.size(6),u.size(31),u.size(11.5),UiMenuStyle.TEXT);
-        nativeButton(g,out,"nv_btn_close",x+u.size(199),y+u.size(3.5),u.size(15.5),u.size(15.5),UiCommandLabels.text("CLOSE","닫기"),CommanderPanels::close);
-        divisionActions(g,u,out,x+w-u.size(218.5),y);y+=u.size(21);armyColumns(g,u,x,y,w);y+=u.size(10.5);
-        int listTop=y;scroll=Math.clamp(scroll,0,Math.max(0,rows.size()-count));for(var member:rows.subList(scroll,Math.min(rows.size(),scroll+count))){member(g,u,out,member,x,y,w-u.size(15),row,"uv_unit_entry_bg");y+=row;}armyScrollbar(g,u,out,x+w-u.size(14),listTop,u.size(9),count*row,rows.size(),count);
-        g.pose().pushMatrix();g.pose().translate(0,-u.length(.5));g.blit(net.minecraft.resources.Identifier.parse("hoi:textures/gui/"+source("tiled_window_1b_thin_border")+".png"),x+u.size(1),y,x+w-u.size(2),y+u.size(3),95/190f,96/190f,179/190f,185/190f);g.pose().popMatrix();y+=u.size(3);
-        if(!description.isEmpty()){UiAssets.nineSlice(g,source("unitlist_unassigned_bg"),x+u.size(2.5),y,w-u.size(7.5),footer,4,u.scale()*.5);wrappedLabel(g,description,x+u.size(9),y+u.size(2),u.size(185),footer-u.size(4),false);y+=footer;}
-        out.add(new Hit(x,top,w,y-top,"",()->{},null,""));
+    private static void armyList(GuiGraphicsExtractor g,List<Hit> out,int top,int extra,List<Member> rows,int space,String description){
+        boolean army=description==null;var font=Minecraft.getInstance().font;float unit=sourceUnit(g);int textWidth=Math.round(370*unit);
+        int footer=army||description.isEmpty()?0:50+18*Math.max(0,Tooltips.split(font,Tooltips.officerText(description),Math.max(1,(int)(textWidth/UiText.scale(font)))).size()-2);
+        int count=Math.max(1,(space-footer)/33);if(!army&&rows.stream().anyMatch(m->m.data()!=null&&m.data().attachedArmy().isEmpty()))count=Math.min(11,count);
+        scroll=Math.clamp(scroll,0,Math.max(0,rows.size()-count));int shown=Math.min(count,rows.size()),height=70+33*shown+footer;
+        var texture=net.minecraft.resources.Identifier.parse("hoi:textures/gui/"+source("tiled_window_1b_thin_border")+".png");
+        for(var row:sourceTiles(height))for(var column:sourceTiles(420+extra))g.blit(texture,column[0],top+row[0],column[0]+column[2],top+row[0]+row[2],column[1]/190f,(column[1]+column[2])/190f,row[1]/190f,(row[1]+row[2])/190f);
+        UiAssets.nineSlice(g,source("unit_list_header"),7,top+7,410+extra,35,4,1);
+        disbandButton(g,out,9,top+7);templateButton(g,out,37,top+7);
+        sourceLabel(g,army?UiCommandLabels.text("UNITS_VIEW_SELECTED_DIVISIONS_COUNT","$DIV|G$개 사단 선택됨").replace("$DIV|G$","§G"+selectedDivisions().size()+"§!"):UiCommandLabels.text("UNITS_VIEW_DIVISIONS_COUNT","").replace("$DIV|G$","§G"+rows.size()+"§!"),73,top+14,126+extra,18,UiMenuStyle.TEXT,-1);
+        divisionActions(g,out,extra,top+7);
+        var selection=selectedDivisionRows();String weight=!selection.isEmpty()&&selection.size()==selectedDivisions().size()&&selection.stream().allMatch(m->m.data()!=null&&m.data().transportWeight()!=null)?transportWeight(selection):"0";
+        UiAssets.draw(g,source("generic_mini_bg"),260+extra,top+11,69,25);UiAssets.draw(g,source("topbar_convoys"),265+extra,top+15,24,23);sourceLabel(g,weight,275+extra,top+11,62,25,UiMenuStyle.TEXT,0);out.add(new Hit(260+extra,top+11,69,25,UiCommandLabels.text("TRANSPORT_WEIGHT_DESC",""),()->{},null,""));
+        if(army)nativeButton(g,out,"uv_btn_unassign",385+extra,top+7,31,31,UiCommandLabels.text(selectedDivisions().size()==1?"CONFIRMUNASSIGNUNIT":"CONFIRMUNASSIGNUNITS",""),()->landSettings("UNASSIGN_UNITS"));
+        else nativeButton(g,out,"nv_btn_close",385+extra,top+7,31,31,UiCommandLabels.text("CLOSE","닫기"),CommanderPanels::close);
+        armyColumns(g,top+38,extra,army?9:8);
+        for(int n=0;n<shown;n++)armyMember(g,out,rows.get(scroll+n),top+60+33*n,extra);
+        armyScrollbar(g,SOURCE,out,399+extra,top+60,18,33*count,rows.size(),count,3);
+        if(footer>0){int y=top+62+33*shown;UiAssets.nineSlice(g,source("unitlist_unassigned_bg"),5,y,396+extra,footer+4,4,1);sourceScaled(g,18,y+4,()->wrappedLabel(g,description,0,0,textWidth,Math.round((footer-5)*unit),false));}
+        out.add(new Hit(0,top,420+extra,height,"",()->{},null,""));
+    }
+    private static void armySelection(GuiGraphicsExtractor g,List<Hit> out,int bottom){
+        var rows=selectedDivisionRows();String description=!rows.isEmpty()&&rows.stream().allMatch(m->m.data()!=null&&m.data().attachedArmy().isEmpty())?UiCommandLabels.text("UNASSIGNED_UNIT_DESCRIPTION",""):"";
+        sourcePanel(g,out,bottom,(local,limit)->armyList(g,local,1,0,rows,limit-71,description));
     }
     private static String expandedForce(){var chosen=dragNavySelection||!specificForces||selectedForces.size()!=1||current==null||current.branch()!=Mode.NAVY_HQ||selected.size()!=1?List.<String>of():navalSelection();return chosen.size()==1?chosen.getFirst():"";}
     private static int ships(GuiGraphicsExtractor g,UiUnits u,List<Hit> out,Member member,int x,int y,int w,int bottom){
@@ -593,7 +635,6 @@ public final class CommanderPanels {
     }
     private static void member(GuiGraphicsExtractor g,UiUnits u,List<Hit> out,Member member,int x,int y,int w,int h,String asset) {
         if(member.request().mode()==Mode.AIR_MISSION&&member.data()!=null&&member.data().air()!=null&&member.data().air().wing()!=null){airMember(g,u,out,member,x,y,w,h);return;}
-        if(member.request().mode()==Mode.ARMY_UNITS){armyMember(g,u,out,member,x,y,w,h,asset);return;}
         boolean naval=member.request().mode()==Mode.NAVAL_MISSION;
         background(g,asset,x,y,w,h);if(member.request().mode()==Mode.NAVAL_MISSION&&selectedForces.contains(member.id()))UiAssets.draw(g,source("task_force_bg_hl"),x,y,w,h);if(member.request().mode()==Mode.AIR_MISSION&&selectedWings.contains(member.id()))UiAssets.draw(g,source(asset).replace("frame_0","frame_1"),x,y,w,h);if(naval)UiAssets.drawTinted(g,member.icon(),x+u.size(4),y+u.size(2),u.size(16.5),u.size(16),fleetColor(fleetFor(member)));else UiAssets.drawContent(g,member.icon(),x+u.size(6),y+u.size(2),u.size(24),Math.min(h-u.size(4),u.size(24)));
         if(naval){label(g,Integer.toString(shipCount(member)),x+u.size(5),y+u.size(8),u.size(16),u.size(9),UiMenuStyle.TEXT);UiAssets.draw(g,source("task_force_mission_bg"),x+u.size(4),y+u.size(19),u.size(20),u.size(20));String activity=navalActivityIcon(member);UiAssets.draw(g,activity,x+u.size(3.5),y+u.size(21),u.size(21.5),u.size(17));}
@@ -621,49 +662,49 @@ public final class CommanderPanels {
             else CommanderHud.open(member.request());
         },null,dev.hoi.client.audio.AudioUiSounds.selection(member.request().mode())));
     }
-    public static String armyUnitIcon(String icon){
+    public static String armyUnitIcon(String icon){return armyUnitIcon(icon,"medium",76);}
+    private static String armyUnitIcon(String icon,String size,int width){
         String type=icon.substring(icon.lastIndexOf('/')+1);
-        String sprite=switch(type){case "motorized_infantry"->"motorized";case "mechanized_infantry"->"mechanized";case "airborne"->"paratrooper";case "mountaineer"->"mountaineers";case "tank"->"modern_armor";case "light_tank"->"light_armor";case "artillery"->"artillery_brigade";case "self_propelled_artillery"->"modern_sp_artillery_brigade";case "anti_tank"->"anti_tank_brigade";case "recce"->"recce";case "headquarters"->"bus";case "motorized_rocket_artillery"->"motorized_rocket_brigade";case "motorized_militia"->"mot_militia";case "exoskeleton_infantry"->"exoskeleton_unit";default->type;};
-        String asset=source("unit_"+sprite+"_icon_medium");return UiAssets.imageHeight(asset,76)>0?asset:icon;
+        String sprite=switch(type){case "motorized_infantry"->"motorized";case "mechanized_infantry"->"mechanized";case "airborne"->"paratrooper";case "mountaineer"->"mountaineers";case "tank"->"modern_armor";case "light_tank"->"light_armor";case "artillery"->"artillery_brigade";case "self_propelled_artillery"->"modern_sp_artillery_brigade";case "anti_tank"->"anti_tank_brigade";case "air_defense"->"anti_air_brigade";case "self_propelled_air_defense"->"spaa_brigade";case "headquarters"->"bus";case "motorized_rocket_artillery"->"motorized_rocket_brigade";case "motorized_militia"->"mot_militia";case "exoskeleton_infantry"->"exoskeleton_unit";default->type;};
+        String asset=source("unit_"+sprite+"_icon_"+size);return UiAssets.imageHeight(asset,width)>0?asset:icon;
     }
-    private static void armyMember(GuiGraphicsExtractor g,UiUnits u,List<Hit> out,Member member,int x,int y,int w,int h,String asset){
-        int extra=w-u.size(194.5);UiAssets.nineSlice(g,source(asset),x,y,w,h,4,u.scale()*.5);if(CommanderUnitHud.selectedKeys().contains("unit/"+member.id()))UiAssets.nineSlice(g,source(asset).replace("frame_0","frame_1"),x,y,w,h,4,u.scale()*.5);
-        verticalProgress(g,"navieslist_bar_org",x+u.size(1.5),y+u.size(2),u.size(3),h-u.size(4),member.organization());
-        verticalProgress(g,"navieslist_bar_str",x+u.size(5.5),y+u.size(2),u.size(3),h-u.size(4),member.strength()<0?null:member.strength());
-        out.add(new Hit(x+u.size(1.5),y+u.size(2),u.size(3),h-u.size(4),memberTooltip(member,"organization"),()->{},(button,twice)->divisionGesture(member,button,twice),"","division_organization"));
-        out.add(new Hit(x+u.size(5.5),y+u.size(2),u.size(3),h-u.size(4),memberTooltip(member,"strength"),()->{},(button,twice)->divisionGesture(member,button,twice),"","division_strength"));
-        UiAssets.draw(g,source("unitlist_unitinfo_button"),x+u.size(10),y+u.size(.5),u.size(38),u.size(15.5));
-        g.enableScissor(x,y,x+w,y+h);UiAssets.draw(g,armyUnitIcon(member.icon()),x+u.size(9.5),y-u.size(3),u.size(38),u.size(21));g.disableScissor();
-        if(member.data()!=null&&!member.data().orderWarning().isEmpty()){String warning=member.data().orderWarning().equals("INVALID_ORDERS")?"mapicon_unit_invalid_orders":"mapicon_unit_no_orders";UiAssets.draw(g,source(warning),x+u.size(12),y+u.size(2),u.size(6),u.size(7));out.add(new Hit(x+u.size(12),y+u.size(2),u.size(6),u.size(7),member.data().orderTooltip(),()->{},null,"","army_order_warning"));}
-        out.add(new Hit(x+u.size(10),y+u.size(.5),u.size(38),u.size(15.5),memberTooltip(member,"template"),()->{},(button,twice)->templateGesture(member,button),"","division_template"));
-        float experienceX=x+(u.size(48)+u.size(61)-u.scale()*16.5f)/2f,planX=x+(u.size(61)+u.size(71)-u.size(2.5))/2f;
-        if(member.data()!=null&&member.data().experienceLevel()!=null){g.pose().pushMatrix();g.pose().translate(experienceX,y+u.scale()*2.5f);g.pose().scale(u.scale()*.5f);UiAssets.draw(g,source("unit_level").replace("frame_0","frame_"+member.data().experienceLevel()),0,0,27,27);g.pose().popMatrix();}
-        verticalProgress(g,"unit_xp_bar",experienceX+u.scale()*13.5f,y+u.size(1.5),u.size(3),u.size(14),member.data()==null?null:member.data().experienceProgress());
-        int activityX=x+(u.size(71)+u.size(86)-u.size(11)-u.size(2.5))/2;
-        verticalProgress(g,"unitlist_bar_prepare",planX,y+u.size(2),u.size(2.5),u.size(12),member.data()==null?null:member.data().planPower());
-        String activity=member.data()==null?"":member.data().activity();String status=switch(activity){case "MOVING","TRANSIT"->"unitlist_movement_icon";case "RETREATING"->"unitlist_movement_icon/frame_1";case "TRAINING"->"";case "FIGHTING"->"land_unit_combat_icon";default->"unitlist_dig_in_icon";};
-        if(!status.isEmpty())UiAssets.draw(g,status.contains("/")?"commander/commands/"+status:source(status),activityX,y+u.size(2),u.size(11),u.size(13));
-        if(status.equals("unitlist_dig_in_icon")){String key="division_entrenchment/"+member.id();out.add(new Hit(activityX,y+u.size(2),u.size(11),u.size(13),memberTooltip(member,"entrenchment"),()->{},(button,twice)->divisionGesture(member,button,twice),"",key));String detail=memberTooltip(member,"entrenchment_detail");if(!detail.isEmpty())detailedTooltips.put(key,detail);}
-        int climate=acclimatizationFrame(member.data());if(climate>=0)UiAssets.draw(g,source("unitlist_acclimatization").replace("frame_0","frame_"+climate),x+u.size(70),y+u.size(8),u.size(6),u.size(6));
-        if(climate>=0)out.add(0,new Hit(x+u.size(70),y+u.size(8),u.size(6),u.size(6),memberTooltip(member,"acclimatization"),()->{},(button,twice)->divisionGesture(member,button,twice),"","division_acclimatization"));
-        verticalProgress(g,"unitlist_bar_prepare",activityX+u.size(11),y+u.size(2),u.size(2.5),u.size(12),member.data()==null?null:member.data().entrenchmentProgress());
-        leftLabel(g,member.name(),x+u.size(87),y+u.size(1),u.size(79)+extra,h-u.size(2),UiMenuStyle.TEXT);
-        UiAssets.draw(g,source("fuel_strip"),x+extra+u.size(168),y+u.size(3),u.size(9),u.size(11));
-        out.add(new Hit(x+extra+u.size(168),y+u.size(3),u.size(9),u.size(11),memberTooltip(member,"fuel"),()->{},null,""));
-        boolean unassigned=member.data()!=null&&member.data().attachedArmy().isEmpty();
-        if(unassigned)nativeButton(g,out,"nv_btn_close",x+extra+u.size(178.5),y+u.size(.5),u.size(15.5),u.size(15.5),UiCommandLabels.text("DESELECT_UNIT","선택 해제"),()->CommanderUnitHud.selectDivisions(selectedDivisionRows().stream().map(Member::id).filter(id->!id.equals(member.id())).toList(),false));
-        else{int shield=member.data()==null||member.data().insignia()==null?0:member.data().insignia();UiAssets.drawTinted(g,CommanderInsigniaWindow.armyShield(shield),x+extra+u.size(178),y+u.size(.5),u.size(16.5),u.size(16),member.data()==null||member.data().armyColor()==null?0xffffffff:CommanderInsigniaWindow.armyTint(shield,member.data().armyColor()));}
-        var army=current.cards().stream().filter(c->c.role()==Mode.ASSIGN_ARMY&&c.panel()!=null&&member.data()!=null&&c.id().equals(member.data().attachedArmy())).findFirst().orElse(null);
-        if(!unassigned)out.add(new Hit(x+extra+u.size(178),y+u.size(.5),u.size(16.5),u.size(16),UiCommandLabels.text("DIVISION_VIEW_SELECT_ARMY",""),()->{if(army!=null)select(army.id(),false);},null,"ui.click","division_army"));
-            out.add(new Hit(x,y,w,h,String.join("\n",UiCommandLabels.text("ARMY_LIST_CLICK_SELECT_DIVISION",""),UiCommandLabels.text("ARMY_LIST_RIGHT_CLICK_PAN",""),UiCommandLabels.text("ARMY_LIST_DOUBLE_CLICK_TEMPLATE",""),UiCommandLabels.text("ARMY_LIST_CTRL_CLICK_TOGGLE",""))+"\n\n§Y"+member.name()+"§!\n"+member.detail(),()->{},(button,twice)->divisionGesture(member,button,twice)));return;
+    private static void armyMember(GuiGraphicsExtractor g,List<Hit> out,Member member,int y,int extra){
+        var data=member.data();java.util.function.BiConsumer<Integer,Boolean> gesture=(button,twice)->divisionGesture(member,button,twice);
+        UiAssets.nineSlice(g,source("uv_unit_entry_bg").replace("frame_0",CommanderUnitHud.selectedKeys().contains("unit/"+member.id())?"frame_1":"frame_0"),7,y,390+extra,33,4,1);
+        verticalProgress(g,"navieslist_bar_org",10,y+2,6,28,member.organization());
+        verticalProgress(g,"navieslist_bar_str",18,y+2,6,28,member.strength()<0?null:member.strength());
+        out.add(new Hit(10,y+2,6,28,memberTooltip(member,"organization"),()->{},gesture,"","division_organization"));
+        out.add(new Hit(18,y+2,6,28,memberTooltip(member,"strength"),()->{},gesture,"","division_strength"));
+        UiAssets.draw(g,source("unitlist_unitinfo_button"),27,y+1,76,31);UiAssets.draw(g,armyUnitIcon(member.icon()),26,y-6,76,42);
+        if(data!=null&&!data.orderWarning().isEmpty()){String warning=data.orderWarning().equals("INVALID_ORDERS")?"mapicon_unit_invalid_orders":"mapicon_unit_no_orders";UiAssets.draw(g,source(warning),31,y+4,12,14);out.add(new Hit(31,y+4,12,14,data.orderTooltip(),()->{},null,"","army_order_warning"));}
+        out.add(new Hit(27,y+1,76,31,memberTooltip(member,"template"),()->{},(button,twice)->templateGesture(member,button),"","division_template"));
+        if(data!=null&&data.experienceLevel()!=null)UiAssets.draw(g,source("unit_level").replace("frame_0","frame_"+data.experienceLevel()),102,y+5,27,27);
+        verticalProgress(g,"unit_xp_bar",128,y+2,6,28,data==null?null:data.experienceProgress());
+        verticalProgress(g,"unitlist_bar_prepare",136,y+2,6,28,data==null?null:data.planPower());
+        String status=switch(data==null?"":data.activity()){case "MOVING","TRANSIT"->"unitlist_movement_icon/frame_0";case "RETREATING"->"unitlist_movement_icon/frame_1";case "TRAINING"->"";case "FIGHTING"->"land_unit_combat_icon/frame_0";default->"unitlist_dig_in_icon/frame_0";};boolean dug=status.startsWith("unitlist_dig_in_icon");
+        if(!status.isEmpty())UiAssets.draw(g,"commander/commands/"+status,dug?154:153,y+4,22,26);
+        if(dug){String key="division_entrenchment/"+member.id();out.add(new Hit(154,y+4,22,26,memberTooltip(member,"entrenchment"),()->{},gesture,"",key));String detail=memberTooltip(member,"entrenchment_detail");if(!detail.isEmpty())detailedTooltips.put(key,detail);}
+        int climate=acclimatizationFrame(data);if(climate>=0){UiAssets.draw(g,source("unitlist_acclimatization").replace("frame_0","frame_"+climate),145,y+16,12,12);out.add(0,new Hit(145,y+16,12,12,memberTooltip(member,"acclimatization"),()->{},gesture,"","division_acclimatization"));}
+        verticalProgress(g,"unitlist_bar_prepare",176,y+2,6,28,data==null?null:data.entrenchmentProgress());
+        sourceLabel(g,member.name(),185,y,155+extra,33,UiMenuStyle.TEXT,-1);
+        UiAssets.drawExact(g,source("fuel_strip"),342+extra,y+6,21.6f,21.6f);out.add(new Hit(342+extra,y+6,22,22,memberTooltip(member,"fuel"),()->{},gesture));
+        if(data!=null&&data.attachedArmy().isEmpty())nativeButton(g,out,"nv_btn_close",362+extra,y+1,31,31,UiCommandLabels.text("DESELECT_UNIT","선택 해제"),()->CommanderUnitHud.selectDivisions(selectedDivisionRows().stream().map(Member::id).filter(id->!id.equals(member.id())).toList(),false));
+        else{
+            int shield=data==null||data.insignia()==null?0:data.insignia();UiAssets.drawTinted(g,CommanderInsigniaWindow.armyShield(shield),364+extra,y+1,33,32,data==null||data.armyColor()==null?0xffffffff:CommanderInsigniaWindow.armyTint(shield,data.armyColor()));
+            out.add(new Hit(364+extra,y+1,33,32,UiCommandLabels.text("DIVISION_VIEW_SELECT_ARMY",""),()->{if(data!=null&&current.cards().stream().anyMatch(c->c.role()==Mode.ASSIGN_ARMY&&c.panel()!=null&&c.id().equals(data.attachedArmy())))select(data.attachedArmy(),false);},null,"ui.click","division_army"));
+        }
+        out.add(new Hit(7,y,390+extra,33,String.join("\n",UiCommandLabels.text("ARMY_LIST_CLICK_SELECT_DIVISION",""),UiCommandLabels.text("ARMY_LIST_RIGHT_CLICK_PAN",""),UiCommandLabels.text("ARMY_LIST_DOUBLE_CLICK_TEMPLATE",""),UiCommandLabels.text("ARMY_LIST_CTRL_CLICK_TOGGLE",""))+"\n\n§Y"+member.name()+"§!\n"+member.detail(),()->{},gesture));
     }
     static java.util.function.Consumer<String> designer=dev.hoi.client.network.NetworkScreens::openDesigner;
     static java.util.function.Consumer<dev.hoi.protocol.menu.MenuTab> menu=dev.hoi.client.HoiClient::openMenu;
     private static void templateGesture(Member member,int button){if(button==InputConstants.MOUSE_BUTTON_RIGHT){designer.accept(member.data().template());return;}if(button!=InputConstants.MOUSE_BUTTON_LEFT)return;if(control()){dev.hoi.client.audio.AudioUiSounds.play("ui.click");menu.accept(dev.hoi.protocol.menu.MenuTab.RECRUITMENT);return;}dev.hoi.client.screen.commander.CommanderDivisionHud.open(member.id());}
     private static void divisionGesture(Member member,int button,boolean twice){if(button==InputConstants.MOUSE_BUTTON_RIGHT){dev.hoi.client.audio.AudioUiSounds.play("ui.click");CommanderHud.open(new Open(Mode.ARMY_TOOLBAR,"FOCUS_UNIT",List.of("unit/"+member.id())));return;}if(button!=InputConstants.MOUSE_BUTTON_LEFT)return;dev.hoi.client.audio.AudioUiSounds.play("ui.division.select");var matching=twice&&member.data()!=null?current.cards().stream().filter(c->c.panel()!=null&&selected.contains(c.id())).flatMap(c->c.panel().members().stream()).filter(m->m.data()!=null&&m.request().mode()==Mode.ARMY_UNITS&&m.data().template().equals(member.data().template())).map(Member::id).distinct().toList():List.of(member.id());String context=templateCard.isEmpty()&&selected.size()==1?selected.iterator().next():templateCard;CommanderUnitHud.selectDivisions(matching,control());templateCard=context;}
     static int acclimatizationFrame(MemberData data){if(data==null)return -1;double cold=data.coldAcclimatization()==null?0:data.coldAcclimatization(),hot=data.hotAcclimatization()==null?0:data.hotAcclimatization();if(cold<=0&&hot<=0)return -1;return (hot>cold?2:0)+(Math.max(cold,hot)>=1?1:0);}
-    static void verticalProgress(GuiGraphicsExtractor g,String asset,float x,int y,int w,int h,Double ratio){
-        for(boolean fill:List.of(false,true)){if(fill){if(ratio==null)return;int extent=(int)Math.round(h*Math.clamp(ratio,0,1));if(extent<=0)return;g.enableScissor((int)Math.floor(x),y+h-extent,(int)Math.ceil(x+w),y+h);}g.pose().pushMatrix();g.pose().translate(x,y+h);g.pose().rotate(-(float)Math.PI/2);g.blit(net.minecraft.resources.Identifier.parse("hoi:textures/gui/commander/commands/"+asset+"/"+(fill?"fill":"background")+"/frame_0.png"),0,0,h,w,0,1,0,1);g.pose().popMatrix();if(fill)g.disableScissor();}
+    static void verticalProgress(GuiGraphicsExtractor g,String asset,float x,float y,int w,int h,Double ratio){
+        for(boolean fill:List.of(false,true)){
+            int extent=!fill?h:ratio==null?0:(int)Math.round(h*Math.clamp(ratio,0,1));if(extent<=0)return;
+            g.pose().pushMatrix();g.pose().translate(x,y+h);g.pose().rotate(-(float)Math.PI/2);g.blit(net.minecraft.resources.Identifier.parse("hoi:textures/gui/commander/commands/"+asset+"/"+(fill?"fill":"background")+"/frame_0.png"),0,0,extent,w,0,extent/(float)h,0,1);g.pose().popMatrix();
+        }
     }
     private static void nativeBar(GuiGraphicsExtractor g,String asset,int x,int y,int w,int h,double ratio,boolean vertical){
         nativeBarImage(g,"repair_stat_bg",x,y,w,h,vertical);int fill=(int)Math.round((vertical?h:w)*Math.clamp(ratio,0,1));if(fill<=0)return;
@@ -675,30 +716,23 @@ public final class CommanderPanels {
     private static void nativeBarImage(GuiGraphicsExtractor g,String asset,int x,int y,int w,int h,boolean vertical){
         g.pose().pushMatrix();g.pose().translate(x,vertical?y+h:y);if(vertical)g.pose().rotate(-(float)Math.PI/2);g.blit(net.minecraft.resources.Identifier.parse("hoi:textures/gui/production/picker/"+asset+".png"),0,0,vertical?h:w,vertical?w:h,0,1,0,1);g.pose().popMatrix();
     }
-    private static void armyListBackground(GuiGraphicsExtractor g,UiUnits u,int x,int y,int w,int h){
-        int bottom=y+h-u.size(4);g.enableScissor(x,y,x+w,bottom);
-        UiAssets.tiledNineSlice(g,source("tiled_window_1b_thin_border"),x,y,w,h,64,u.scale()*.5);g.disableScissor();
-        var texture=net.minecraft.resources.Identifier.parse("hoi:textures/gui/"+source("tiled_window_1b_thin_border")+".png");int width=Math.round(w/(u.scale()*.5f));
-        g.pose().pushMatrix();g.pose().translate(x,bottom);g.pose().scale(u.scale()*.5f);
-        g.blit(texture,0,0,64,3,0,64/190f,182/190f,185/190f);g.blit(texture,64,0,width-64,3,64/190f,126/190f,182/190f,185/190f);g.blit(texture,width-64,0,width,3,126/190f,1,182/190f,185/190f);g.pose().popMatrix();
-    }
-    private static void armyScrollbar(GuiGraphicsExtractor g,UiUnits u,List<Hit> out,int x,int y,int w,int h,int total,int visible){
+    private static void armyScrollbar(GuiGraphicsExtractor g,UiUnits u,List<Hit> out,int x,int y,int w,int h,int total,int visible){armyScrollbar(g,u,out,x,y,w,h,total,visible,0);}
+    private static void armyScrollbar(GuiGraphicsExtractor g,UiUnits u,List<Hit> out,int x,int y,int w,int h,int total,int visible,int inset){
         if(total<=visible||h<=u.size(18))return;
-        int arrow=u.size(8),track=h-2*arrow,thumb=u.size(8),maximum=total-visible;
+        int arrow=u.size(8),track=h-2*(arrow+inset),thumb=u.size(8),maximum=total-visible;
         x+=(w-arrow)/2;w=arrow;
         var background=net.minecraft.resources.Identifier.parse("hoi:textures/gui/"+source("scrollbar_vertical_bg")+".png");int edge=Math.min(h/2,u.size(26)),bx=x,bw=u.size(9);
         g.pose().pushMatrix();g.pose().translate((arrow-bw)/2f,0);
         g.blit(background,bx,y,bx+bw,y+edge,0,1,0,1/3f);g.blit(background,bx,y+edge,bx+bw,y+h-edge,0,1,1/3f,2/3f);g.blit(background,bx,y+h-edge,bx+bw,y+h,0,1,2/3f,1);
         g.pose().popMatrix();
-        UiAssets.nineSlice(g,source("scroll_track"),x+u.size(1),y+arrow,u.size(6),track,4,u.scale()*.5);
+        y+=inset;UiAssets.nineSlice(g,source("scroll_track"),x+u.size(1),y+arrow,u.size(6),track,4,u.scale()*.5);
         nativeButton(g,out,"scroll_up",x,y,w,arrow,"",()->scroll=Math.max(0,scroll-1));
-        nativeButton(g,out,"scroll_down",x,y+h-arrow,w,arrow,"",()->scroll=Math.min(maximum,scroll+1));
+        nativeButton(g,out,"scroll_down",x,y+arrow+track,w,arrow,"",()->scroll=Math.min(maximum,scroll+1));
         int thumbY=y+arrow+(int)Math.round((track-thumb)*scroll/(double)maximum);
         UiAssets.draw(g,source("scroll_drager"),x,thumbY,w,thumb);
-        scrollbar=new Scrollbar(x,y+arrow,w,track,thumb,maximum);
+        scrollbar=new Scrollbar(x,y+arrow,w,track,thumb,maximum,thumbY);
         out.add(new Hit(x,y+arrow,w,track,"",()->{},null,"","army_scrollbar"));
     }
-    private static void pager(GuiGraphicsExtractor g,UiUnits u,List<Hit> out,int x,int y,int w,boolean previous,boolean next,int step){if(!previous&&!next)return;int bottom=CommanderHud.boxes().stream().mapToInt(CommanderHud.Box::y).min().orElse(u.height()),height=Math.min(u.size(17),bottom-y);if(height<Minecraft.getInstance().font.lineHeight)return;if(previous)button(g,out,"‹","",x,y,u.size(20),height,"이전",()->scroll=Math.max(0,scroll-step));if(next)button(g,out,"›","",x+w-u.size(20),y,u.size(20),height,"다음",()->scroll+=step);}
     private static void commandIcon(GuiGraphicsExtractor g,UiUnits u,String icon,int x,int y,int w,int h){int inset=Math.max(1,u.size(1));if(icon.startsWith("commander/commands/bpt_order_draw_naval_inv_with_harbor_btn/")){float frame=icon.endsWith("/frame_1")?.5f:0;int width=Math.max(1,w-2*inset),height=Math.min(Math.max(1,h-2*inset),Math.max(1,(int)Math.round(width*32/35.5)));g.blit(net.minecraft.resources.Identifier.parse("hoi:textures/gui/commander/commands/bpt_order_draw_naval_inv_with_harbor_btn/atlas.png"),x+inset,y+(h-height)/2,x+inset+width,y+(h-height)/2+height,frame,frame+.5f,0,1);return;}UiAssets.drawContent(g,icon,x+inset,y+inset,Math.max(1,w-2*inset),Math.max(1,h-2*inset));}
     private static void serverArmyButton(GuiGraphicsExtractor g,UiUnits u,List<Hit> out,List<Control> controls,String type,int x,int y,int slot,String icon,String key){
         var matching=controls.stream().filter(c->c.id().equals(type)).toList();var cell=CommanderLayout.armyCell(u,x,y,slot);
@@ -773,7 +807,7 @@ public final class CommanderPanels {
         String branchReason=navy?"":CommanderAvailability.branchReason("ARMY/");
         if(!branchReason.isEmpty()||cards.isEmpty()&&selectedDivisions().isEmpty()){
             String reason=branchReason.isEmpty()?"군을 선택하세요.":branchReason;
-            for(int i=0;i<out.size();i++){var hit=out.get(i);if(navy)g.fill(hit.x(),hit.y(),hit.x()+hit.w(),hit.y()+hit.h(),0x44000000);out.set(i,new Hit(hit.x(),hit.y(),hit.w(),hit.h(),branchReason.isEmpty()?hit.tip()+"\n\n군을 선택하세요.":hit.tip().contains(reason)?hit.tip():CommanderAvailability.explain(hit.tip(),reason),()->{},null,"",hit.icon(),hit.pixelShift(),hit.horizontalShift()));}
+            for(int i=0;i<out.size();i++){var hit=out.get(i);if(navy)g.fill((int)hit.x(),(int)hit.y(),(int)(hit.x()+hit.w()),(int)(hit.y()+hit.h()),0x44000000);out.set(i,new Hit(hit.x(),hit.y(),hit.w(),hit.h(),branchReason.isEmpty()?hit.tip()+"\n\n군을 선택하세요.":hit.tip().contains(reason)?hit.tip():CommanderAvailability.explain(hit.tip(),reason),()->{},null,"",hit.icon(),hit.pixelShift(),hit.horizontalShift()));}
         }
     }
     private static void areaDefense(GuiGraphicsExtractor g,UiUnits u,List<Hit> out,int x,int y,int w,int popupBottom){
