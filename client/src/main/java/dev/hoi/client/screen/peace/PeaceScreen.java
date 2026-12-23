@@ -39,7 +39,7 @@ import java.util.stream.Collectors;
 
 public final class PeaceScreen extends Screen {
     private static final String ART = "diplomacy/peace/";
-    private static final int ROW = 29, LEFT = 0, RIGHT = 1, POPUP = 2, WHITE = 0xFFFFFFFF, GREY = 0xFF8C8C8C;
+    private static final int ROW = 29, LEFT = 0, RIGHT = 1, POPUP = 2, WHITE = 0xFFFFFFFF;
     private static final List<Kind> ORDER = List.of(Kind.TAKE_STATES, Kind.LIBERATE, Kind.PUPPET, Kind.TAKE_NAVY);
     private static final List<Extra> STACKS = List.of(Extra.DEMILITARIZED_ZONE, Extra.RESOURCE_RIGHTS, Extra.WAR_REPARATION, Extra.DISMANTLE_INDUSTRY);
     private static final List<String> PARTS = List.of("BASE", "BUILDINGS", "RESOURCES", "MANPOWER");
@@ -317,16 +317,17 @@ public final class PeaceScreen extends Screen {
         for (int i = 0; i < resources.size(); i++) text(resources.get(i).getKey() + " " + resources.get(i).getValue(), ox + 8 + i % 2 * 48, oy + 42 + i / 2 * 23, 45, 23, -1, WHITE);
         var tags = claims.stream().map(Claim::country).distinct().toList();
         float step = tags.size() > 3 ? 74f / (tags.size() - 1) : 26, start = tags.size() > 3 ? ox : ox + 50 - tags.size() * 13;
-        for (int i = 0; i < tags.size(); i++) flag(tags.get(i), "small", start + i * step, oy, 26, 21);
+        for (int i = 0; i < tags.size(); i++) flag(tags.get(i), start + i * step + 3, oy + 2);
     }
     private void top(PeaceView view) {
-        tile("commander/commands/tiled_peace_upper_bar/frame_0", -20, -3, wide * 1.02f, 96, 52);
-        blocker(-20, -3, wide * 1.02f, 96);
-        image(ART + "top_art", wide / 2 - 295, 0);
+        float window = (float) Math.floor(wide * 1.02f) + 20;
+        blockTile("commander/commands/tiled_peace_upper_bar/frame_0", -20, -3, window, 96, 52);
+        blocker(-20, -3, window, 96);
+        image(ART + "top_art", (float) Math.floor(window / 2) - 315, -3);
         var me = view.winner(view.country());
         if (me == null || me.left()) return;
         boolean taken = me.done() || !SELECTION.picks().isEmpty();
-        button("mio/ui/gfx_button_261x34/frame_0", wide * 1.02f - 340, 37, 261, 34, label("PEACE_DONE"), !taken && !waiting,
+        button("mio/ui/gfx_button_261x34/frame_0", window - 340, 37, 261, 34, label("PEACE_DONE"), !taken && !waiting,
                 (taken ? label("PEACE_DONE_HAS_TAKEN_ACTION") + "\n" : "") + label("PEACE_DONE_DESC"), () -> {
                     AudioUiSounds.play("ui.confirm");
                     leave();
@@ -345,7 +346,7 @@ public final class PeaceScreen extends Screen {
         minecraft.gui.setScreen(confirmation);
     }
     private void left(PeaceView view) {
-        tile("diplomacy/dialog/panel_plain", -3, 87, 340, 290, 64);
+        blockTile("diplomacy/dialog/panel_plain", -3, 87, 340, 290, 64);
         blocker(-3, 87, 340, 290);
         image(ART + "header", 7, 97);
         text(label(switch (view.role()) {
@@ -360,7 +361,7 @@ public final class PeaceScreen extends Screen {
             case LOSER -> label("PEACE_DEFEATED_ACTIONS_DESCRIPTION");
             case OTHER -> label("PEACE_THIRDPARTY_ACTIONS_DESCRIPTION");
         }, 12, 155, 270, -1, WHITE);
-        tile("commander/commands/tiled_window_thin_border2/frame_0", 0, 217, 335, 155, 64);
+        blockTile("commander/commands/tiled_window_thin_border2/frame_0", 0, 217, 335, 155, 64);
         text(label("PEACE_BID_ACTIONS"), 15, 227, 300, 16, -1, WHITE);
         var actions = view.actions().stream().sorted(Comparator.comparingInt(choice -> ORDER.indexOf(choice.kind()))).toList();
         for (int i = 0; i < actions.size(); i++) action(view, actions.get(i), 15 + i * 50);
@@ -407,8 +408,8 @@ public final class PeaceScreen extends Screen {
     }
     private void list(PeaceView view) {
         float bottom = high - 92;
-        tile("diplomacy/dialog/panel_dark", -3, 370, 340, high - 447, 64);
-        tile("politics/choice/overlay/frame_0", -3, 370, 340, high - 447, 144);
+        blockTile("diplomacy/dialog/panel_dark", -3, 370, 340, high - 447, 64);
+        blockTile("politics/choice/overlay/frame_0", -3, 370, 340, high - 447, 144);
         blocker(-3, 370, 340, high - 447);
         image(ART + "bottom", -5, high - 84);
         blocker(-5, high - 84, 341, 83);
@@ -423,30 +424,32 @@ public final class PeaceScreen extends Screen {
         }
         var groups = new LinkedHashMap<String, List<Offer>>();
         for (var offer : view.offers()) groups.computeIfAbsent(giver(view, offer.demand()), unused -> new ArrayList<>()).add(offer);
-        float y = begin(LEFT, 383, bottom, -3, 340);
+        float y = begin(LEFT, 383, bottom, 10, 302);
         for (var group : groups.entrySet()) {
             String key = "g" + view.focus().action() + group.getKey();
             boolean open = open(key, false);
             if (visible(y, 54)) header(view, group.getKey(), group.getValue(), y, key, open);
             y += 54;
             if (!open) continue;
-            if (visible(y, ROW)) all(view, group.getValue(), y);
-            y += ROW;
+            var all = SELECTION.group(view, group.getValue());
+            if (all != null) {
+                if (visible(y, ROW)) all(view, all, y);
+                y += ROW;
+            }
             for (var offer : group.getValue()) {
-                if (visible(y, ROW)) row(view, offer, y);
+                if (visible(y + 2, ROW)) row(view, offer, y + 2);
                 y += ROW;
             }
         }
-        end(LEFT, 383, bottom, y, 315);
+        end(LEFT, 383, bottom, y, 314);
     }
     private static String giver(PeaceView view, Demand demand) {
         return demand.kind() == Kind.TAKE_STATES || demand.kind() == Kind.TAKE_NAVY ? view.places().get(demand.place()).giver() : demand.target();
     }
     private void header(PeaceView view, String tag, List<Offer> offers, float y, String key, boolean open) {
-        image(ART + "giver/frame_0", 10, y);
+        image(ART + "giver/frame_" + (open ? 1 : 0), 10, y);
         hit(10, y, 312, 54, label("PEACE_CONFERENCE_RIGHTCLICK_GOTO_CAPITAL"), null, () -> send(PeacePayloads.Action.LOCATE, List.of(tag), List.of()));
-        image("tension/flag_frame", 26, y + 7);
-        flag(tag, "small2", 30, y + 11, 41, 26);
+        framed(tag, 26, y + 9);
         text(name(view, tag), 80, y + 7, 193, 20, -1, WHITE);
         long[] counts = {offers.stream().filter(offer -> !offer.held()).count(), offers.stream().filter(offer -> contestedPlaces.contains(offer.demand().place())).count(), offers.stream().filter(Offer::goal).count()};
         int[] frames = {0, 2, 1};
@@ -457,15 +460,15 @@ public final class PeaceScreen extends Screen {
         }
         expander(key, open, 276, y + 30);
     }
-    private void all(PeaceView view, List<Offer> offers, float y) {
+    private void all(PeaceView view, PeaceSelection.Group group, float y) {
         image(ART + "row/frame_0", 12, y);
-        long cost = SELECTION.groupCost(view, offers);
-        String key = SELECTION.all(view, offers).name();
+        long cost = group.cost();
+        String key = group.mode().name();
         float column = column();
         text("£victory_points " + (cost > SELECTION.score(view) ? "§c" + cost + "§r" : String.valueOf(cost)), 40, y + 5, column - 44, 19, -1, WHITE);
         text(label("PEACE_" + key), column, y + 3, 262 - column, 23, -1, WHITE);
         hit(12, y, 301, ROW, label("PEACE_CONFERENCE_ON_CLICK_" + key + "_ACTIONS"), view.acting() ? () -> {
-            if (SELECTION.applyAll(view, offers)) AudioUiSounds.play("ui.click");
+            if (SELECTION.applyAll(view, group)) AudioUiSounds.play("ui.click");
         } : null, null);
     }
     private void row(PeaceView view, Offer offer, float y) {
@@ -477,7 +480,7 @@ public final class PeaceScreen extends Screen {
         var claim = standingClaims.get(place);
         String owner = SELECTION.pick(place) != null ? view.country() : claim != null ? claim.country() : null;
         if (owner != null) {
-            flag(owner, "small", 33, y + 5, 20, 17);
+            flag(owner, 33, y + 6);
             hit(30, y + 3, 26, 23, label("PEACE_COUNTRY_BIDDED_ON_STATE", "COUNTRY", name(view, owner)), left, right);
         }
         long price = SELECTION.price(view, offer);
@@ -524,25 +527,27 @@ public final class PeaceScreen extends Screen {
     }
     private void right(PeaceView view) {
         float rx = wide - 335, bottom = high - 95;
-        tile("diplomacy/dialog/panel_plain", rx, 87, 340, high - 87, 64);
+        blockTile("diplomacy/dialog/panel_plain", rx, 87, 340, high - 87, 64);
         blocker(rx, 87, 340, high - 87);
-        tab(wide - 310, "PEACE_TAKER_TAB_VICTORS", false);
-        tab(wide - 165, "PEACE_TAKER_TAB_BENEFICIARIES", true);
-        tile("diplomacy/dialog/panel_dark", wide - 338, 157, 340, high - 167, 64);
-        tile("politics/choice/overlay/frame_0", wide - 338, 157, 340, high - 167, 144);
+        var receivers = receivers(view);
+        tab(wide - 310, "PEACE_TAKER_TAB_VICTORS", false, true);
+        tab(wide - 165, "PEACE_TAKER_TAB_BENEFICIARIES", true, !receivers.isEmpty());
+        blockTile("diplomacy/dialog/panel_dark", wide - 338, 157, 343, high - 167, 64);
+        blockTile("politics/choice/overlay/frame_0", wide - 338, 157, 343, high - 167, 144);
         image(ART + "header", wide - 330, 167);
         text(label("PEACE_CURRENT_DEMANDS_LABEL"), wide - 330, 173, 319, 29, 0, WHITE);
-        float y = begin(RIGHT, 213, bottom, wide - 338, 340);
-        y = beneficiaries ? beneficiaries(view, y) : winners(view, y);
-        end(RIGHT, 213, bottom, y, wide - 12);
+        float y = begin(RIGHT, 213, bottom, wide - 325, 305);
+        y = beneficiaries ? beneficiaries(view, receivers, y) : winners(view, y);
+        end(RIGHT, 213, bottom, y, wide - 18);
         image(ART + "bottom", rx, high - 84);
         endTurn(view);
     }
-    private void tab(float ox, String key, boolean value) {
+    private void tab(float ox, String key, boolean value, boolean enabled) {
         boolean selected = beneficiaries == value;
-        image("commander/commands/sort_button_140x29/frame_" + (selected ? 1 : 0), ox, 112);
+        String background = "commander/commands/sort_button_140x29/frame_" + (selected ? 1 : 0);
+        if (enabled) image(background, ox, 112); else gray(background, ox, 112);
         text(label(key), ox, 112, 140, 29, 0, WHITE);
-        hit(ox, 112, 140, 29, "", selected ? null : () -> {
+        hit(ox, 112, 140, 29, "", selected || !enabled ? null : () -> {
             AudioUiSounds.play("ui.confirm");
             beneficiaries = value;
             scroll[RIGHT] = 0;
@@ -555,7 +560,7 @@ public final class PeaceScreen extends Screen {
             boolean focused = winner.tag().equals(view.focus().viewer()), open = open(key, focused);
             if (visible(y, 84)) victor(view, winner, ex, y, focused, key, open);
             y += 84;
-            if (open) y = demands(view, winner.tag(), ex + 5, y);
+            if (open) y = demands(view, winner.tag(), ex, y);
         }
         return y;
     }
@@ -567,8 +572,7 @@ public final class PeaceScreen extends Screen {
         };
         image(ART + "winner/frame_" + (focused ? 1 : 0), ex, y);
         hit(ex, y, 312, 84, label("PEACE_CONFERENCE_ON_CLICK_SELECT_NEGOTIATOR"), select, null);
-        image("tension/flag_frame", ex + 3, y + 11);
-        flag(tag, "small2", ex + 7, y + 16, 41, 26);
+        framed(tag, ex + 3, y + 11);
         String score = "£victory_points " + winner.score();
         float scoreX = Math.min(ex + 245, ex + 306 - span(score)), shift = ex + 245 - scoreX;
         text(name, ex + 55, y + 19, 145 - shift, 20, -1, WHITE);
@@ -649,15 +653,16 @@ public final class PeaceScreen extends Screen {
     private void separator(Kind kind, int count, float ox, float y, String key, boolean open) {
         image(ART + "action/frame_" + (open ? 1 : 0), ox, y);
         hit(ox, y, 301, 30, label("PEACE_PARTICIPANT_DELIMITER_ITEM"), toggle(key), null);
-        icon(ACTIONS.get(kind), ox + 22, y + 3, 24, 24);
-        text(kindName(kind), ox + 54, y + 6, 170, 19, -1, WHITE);
+        var size = UiAssets.imageSize(ACTIONS.get(kind));
+        image(ACTIONS.get(kind), ox + 20, y + (27 - size[1]) / 2.0);
+        text(kindName(kind), ox + 21 + size[0], y + 6, 170, 19, -1, WHITE);
         text(String.valueOf(count), ox + 240, y + 5, 20, 19, -1, WHITE);
         image(ART + "expand/frame_" + (open ? 1 : 0), ox + 260, y + 4);
     }
     private void delimiter(PeaceView view, String tag, int count, float ox, float y, String key, boolean open) {
         image(ART + "country", ox, y);
         hit(ox, y, 301, ROW, label("PEACE_PARTICIPANT_DELIMITER_ITEM"), toggle(key), null);
-        flag(tag, "small", ox + 21, y + 5, 20, 17);
+        flag(tag, ox + 21, y + 6);
         text(name(view, tag), ox + 45, y + 3, 170, 23, -1, WHITE);
         text(String.valueOf(count), ox + 220, y + 5, 30, 19, -1, WHITE);
         image(ART + "expand/frame_" + (open ? 1 : 0), ox + 260, y + 4);
@@ -675,16 +680,19 @@ public final class PeaceScreen extends Screen {
         String sentence = entry.claim() != null ? entry.claim().text() : entry.pick().offer().text();
         image(ART + "row/frame_" + (disputed ? 2 : 0), ox, y);
         hit(ox, y, 301, ROW, () -> (hint.isEmpty() ? "" : hint + "\n") + sentence + "\n" + label("PEACE_CONFERENCE_RIGHTCLICK_GOTO_STATE"), left, () -> locate(place));
-        flag(tag, "small", ox + 21, y + 5, 20, 17);
+        flag(tag, ox + 21, y + 6);
         text("£victory_points " + entry.cost(), ox + 48, y + 5, 60, 19, -1, WHITE);
         text(view.places().get(place).name(), ox + 110, y + 3, 140, 23, -1, WHITE);
         if (disputed) image(ART + "conf_icons/frame_2", ox + 253, y + 5);
     }
-    private float beneficiaries(PeaceView view, float y) {
+    private static Set<String> receivers(PeaceView view) {
         var tags = new LinkedHashSet<>(view.takers());
         for (var claim : view.claims()) if (claim.demand().kind() != Kind.TAKE_NAVY) tags.add(claim.demand().target());
         for (var pick : SELECTION.picks()) if (pick.demand().kind() != Kind.TAKE_NAVY) tags.add(pick.demand().target());
         view.winners().forEach(winner -> tags.remove(winner.tag()));
+        return tags;
+    }
+    private float beneficiaries(PeaceView view, Set<String> tags, float y) {
         for (String tag : tags) {
             if (visible(y, 84)) beneficiary(view, tag, wide - 325, y);
             y += 84;
@@ -701,8 +709,7 @@ public final class PeaceScreen extends Screen {
         } : null;
         image(ART + "winner/frame_" + (focused ? 1 : 0), ex, y);
         hit(ex, y, 312, 84, taker ? label("PEACE_TAKER", "COUNTRY", name) + "\n" + label("PEACE_CONFERENCE_ON_CLICK_SELECT_TAKER") : "", select, null);
-        image("tension/flag_frame", ex + 3, y + 11);
-        flag(tag, "small2", ex + 7, y + 16, 41, 26);
+        framed(tag, ex + 3, y + 11);
         text(name, ex + 55, y + 19, 140, 20, -1, WHITE);
         image(ART + "conf_icons/frame_0", ex + 55, y + 50);
         text(String.valueOf(claims.size()), ex + 75, y + 49, 35, 20, -1, WHITE);
@@ -710,10 +717,11 @@ public final class PeaceScreen extends Screen {
         if (claims.isEmpty()) return;
         var kind = claims.getFirst().demand().kind();
         var negotiators = claims.stream().map(Claim::country).distinct().toList();
-        icon(ACTIONS.get(kind), ex + 200, y + 13, 26, 26);
-        hit(ex + 200, y + 13, 26, 26, label("PEACE_BENEFICIARY_DESCRIPTION", "NEGOTIATOR", negotiators.stream().map(country -> name(view, country)).collect(Collectors.joining(", ")), "ACTION", kindName(kind)), select, null);
+        var size = UiAssets.imageSize(ACTIONS.get(kind));
+        image(ACTIONS.get(kind), ex + 200, y + 13);
+        hit(ex + 200, y + 13, size[0], size[1], label("PEACE_BENEFICIARY_DESCRIPTION", "NEGOTIATOR", negotiators.stream().map(country -> name(view, country)).collect(Collectors.joining(", ")), "ACTION", kindName(kind)), select, null);
         float step = negotiators.size() > 2 ? 49f / (negotiators.size() - 1) : 26;
-        for (int i = 0; i < negotiators.size(); i++) flag(negotiators.get(i), "small", ex + 230 + i * step, y + 16, 26, 21);
+        for (int i = 0; i < negotiators.size(); i++) flag(negotiators.get(i), ex + 233 + i * step, y + 18);
     }
     private void endTurn(PeaceView view) {
         int open = unresolvedPlaces.size(), picks = SELECTION.picks().size();
@@ -769,28 +777,28 @@ public final class PeaceScreen extends Screen {
         });
         text(label(contest ? "PEACE_BIDDINGS_POPUP_NB_CONTESTED" : "PEACE_BIDDINGS_POPUP_NB_SELECTED", "AMOUNT", offers.size()), px + 196, py + 92, 135, 20, 0, WHITE);
         if (contest) refund(view, px + 335, py + 92);
-        tile("diplomacy/dialog/panel_plain", px + 13, py + 126, 500, 343, 64);
+        blockTile("diplomacy/dialog/panel_plain", px + 13, py + 126, 500, 343, 64);
         if (offers.isEmpty()) paragraph(label(contest ? "PEACE_CONTESTED_ALL_RESOLVED" : "PEACE_SELECTED_ALL_CANCELLED"), px + 33, py + 280, 460, 0, WHITE);
-        float y = begin(POPUP, py + 132, py + 469, px + 13, 500);
+        float y = begin(POPUP, py + 132, py + 462, px + 13, 486) + 2;
         for (var offer : offers) {
-            if (visible(y, 44)) bidRow(view, offer, px + 41, y, contest);
+            if (visible(y, 44)) bidRow(view, offer, px + 32, y, contest);
             y += 44;
         }
-        end(POPUP, py + 132, py + 469, y, px + 498);
+        end(POPUP, py + 132, py + 462, y, px + 490);
         var selected = offers.stream().filter(offer -> checked.contains(offer.demand().place())).toList();
         long price = selected.stream().mapToLong(offer -> SELECTION.price(view, offer)).sum();
         String footer = "diplomacy/dialog/footer_button/frame_0";
-        button(footer, px + 40, py + 475, 123, 34, label("PEACE_BIDDINGS_POPUP_CLOSE"), true, label("PEACE_BIDDINGS_POPUP_TOOLTIP_CLOSE"), () -> {
+        button(footer, px + 40, py + 475, 123, 36, label("PEACE_BIDDINGS_POPUP_CLOSE"), true, label("PEACE_BIDDINGS_POPUP_TOOLTIP_CLOSE"), () -> {
             AudioUiSounds.play("ui.close");
             popup = Popup.NONE;
             checked.clear();
         });
-        button(footer, px + 202, py + 475, 123, 34, label("PEACE_BIDDINGS_POPUP_FORFEIT"), view.acting(), label("PEACE_BIDDINGS_POPUP_TOOLTIP_FORFEIT"), () -> {
+        button(footer, px + 202, py + 475, 123, 36, label("PEACE_BIDDINGS_POPUP_FORFEIT"), view.acting(), label("PEACE_BIDDINGS_POPUP_TOOLTIP_FORFEIT"), () -> {
             AudioUiSounds.play("ui.close");
             SELECTION.forfeit(selected);
             checked.clear();
         });
-        if (contest) button(footer, px + 364, py + 475, 123, 34, label("PEACE_BIDDINGS_POPUP_BID", "PRICE", price), view.acting() && !offers.isEmpty(),
+        if (contest) button(footer, px + 364, py + 475, 123, 36, label("PEACE_BIDDINGS_POPUP_BID", "PRICE", price), view.acting() && !offers.isEmpty(),
                 label("PEACE_BIDDINGS_POPUP_TOOLTIP_BID"), () -> {
                     AudioUiSounds.play("ui.close");
                     if (price <= SELECTION.score(view)) SELECTION.bid(selected);
@@ -818,13 +826,14 @@ public final class PeaceScreen extends Screen {
         }, () -> locate(place));
         float shift = Math.max(0, span("£victory_points 9999") - 47);
         text("£victory_points " + (!contest && pick != null ? pick.cost() : SELECTION.price(view, offer)), ox + 21, y + 11, 47 + shift, 20, 1, WHITE);
-        flag(offer.demand().target(), "small", ox + 78 + shift, y + 13, 20, 17);
+        flag(offer.demand().target(), ox + 78 + shift, y + 13);
         text(actionName(view, view.country(), offer.demand()), ox + 105 + shift, y + 4, 220 - shift, 18, -1, WHITE);
         text(view.places().get(place).name(), ox + 105 + shift, y + 23, 220 - shift, 18, -1, WHITE);
         if (offer.goal()) image(ART + "conf_icons/frame_1", ox + 330, y + 11);
-        var rivals = view.claims().stream().filter(claim -> claim.demand().place() == place && !claim.country().equals(view.country())).map(Claim::country).distinct().toList();
-        float step = rivals.size() > 3 ? 54f / (rivals.size() - 1) : 26;
-        for (int i = 0; i < rivals.size(); i++) flag(rivals.get(i), "small", ox + 355 + i * step, y + 11, 26, 21);
+        if (!contest) return;
+        var bidders = view.claims().stream().filter(claim -> claim.demand().place() == place).map(Claim::country).distinct().sorted(Comparator.comparing(tag -> !tag.equals(view.country()))).toList();
+        float step = bidders.size() > 3 ? 54f / (bidders.size() - 1) : 26;
+        for (int i = 0; i < bidders.size(); i++) flag(bidders.get(i), ox + 358 + i * step, y + 13);
     }
     private String placeTooltip(PeaceView view, int place) {
         var offer = offerAt(view, place);
@@ -922,8 +931,8 @@ public final class PeaceScreen extends Screen {
         };
     }
     private void button(String path, double ox, double oy, double ow, double oh, String caption, boolean enabled, String tooltip, Runnable action) {
-        if (enabled) image(path, ox, oy, ow, oh); else gray(path, ox, oy, ow, oh);
-        text(caption, ox, oy, ow, oh, 0, enabled ? WHITE : GREY);
+        if (enabled) image(path, ox, oy); else gray(path, ox, oy);
+        text(caption, ox, oy, ow, oh, 0, WHITE);
         hit(ox, oy, ow, oh, tooltip, enabled ? action : null, null);
     }
     private float x(double value) { return (float) (value * k); }
@@ -932,30 +941,23 @@ public final class PeaceScreen extends Screen {
         image(path, ox, oy, size[0], size[1]);
     }
     private void image(String path, double ox, double oy, double ow, double oh) { UiAssets.drawExact(g, path, x(ox), x(oy), x(ow), x(oh)); }
-    private void icon(String path, double ox, double oy, double ow, double oh) {
-        var size = UiAssets.imageSize(path);
-        if (size[0] <= 0 || size[1] <= 0) return;
-        double fit = Math.min(ow / size[0], oh / size[1]);
-        image(path, ox + (ow - size[0] * fit) / 2, oy + (oh - size[1] * fit) / 2, size[0] * fit, size[1] * fit);
-    }
     private void gray(String path, double ox, double oy) {
         var size = UiAssets.imageSize(path);
-        gray(path, ox, oy, size[0], size[1]);
+        scaled(ox, oy, () -> UiAssets.drawGrayscale(g, path, 0, 0, size[0], size[1]));
     }
-    private void gray(String path, double ox, double oy, double ow, double oh) {
+    private void scaled(double ox, double oy, Runnable draw) {
         g.pose().pushMatrix();
         g.pose().translate(x(ox), x(oy));
         g.pose().scale(k, k);
-        UiAssets.drawGrayscale(g, path, 0, 0, (int) Math.round(ow), (int) Math.round(oh));
+        draw.run();
         g.pose().popMatrix();
     }
-    private void tile(String path, double ox, double oy, double ow, double oh, int border) {
-        g.pose().pushMatrix();
-        g.pose().translate(x(ox), x(oy));
-        g.pose().scale(k, k);
-        assets.tile(g, path, 0, 0, (int) Math.round(ow), (int) Math.round(oh), border, border, 1);
-        g.pose().popMatrix();
+    private void tile(String path, double ox, double oy, double ow, double oh, int border) { scaled(ox, oy, () -> assets.tile(g, path, 0, 0, (int) Math.round(ow), (int) Math.round(oh), border, border, 1)); }
+    private void blockTile(String path, double ox, double oy, double ow, double oh, int border) {
+        var size = UiAssets.imageSize(path);
+        scaled(ox, oy, () -> UiAssets.tiledNineSlice(g, path, 0, 0, (int) Math.round(ow), (int) Math.round(oh), border, 1, (size[0] + 3) / 4 * 4, (size[1] + 3) / 4 * 4));
     }
+    private void framed(String tag, double ox, double oy) { scaled(ox, oy, () -> CountryFlags.framed(g, CountryDisplays.flag(tag), "tension/flag_frame", 0, 0, 41, 26)); }
     private void text(String value, double ox, double oy, double ow, double oh, int align, int color) {
         float height = Math.max(UiText.MIN_HEIGHT, x(oh));
         UiText.marqueeCell(g, font, Tooltips.officerText(value), x(ox), x(oy) + (x(oh) - height) / 2, x(ow), height, color, false, align);
@@ -978,7 +980,7 @@ public final class PeaceScreen extends Screen {
             y += UiText.MIN_HEIGHT + 1;
         }
     }
-    private void flag(String tag, String style, double ox, double oy, double ow, double oh) { CountryFlags.draw(g, CountryDisplays.flag(tag), style, x(ox), x(oy), x(ow), x(oh)); }
+    private void flag(String tag, double ox, double oy) { CountryFlags.draw(g, CountryDisplays.flag(tag), "small", x(ox), x(oy), x(20), x(17)); }
     private void blocker(double ox, double oy, double ow, double oh) { hit(ox, oy, ow, oh, "", null, null); }
     private void hit(double ox, double oy, double ow, double oh, String tooltip, Runnable left, Runnable right) { hit(ox, oy, ow, oh, () -> tooltip, left, right); }
     private void hit(double ox, double oy, double ow, double oh, Supplier<String> tooltip, Runnable left, Runnable right) {
@@ -1006,6 +1008,7 @@ public final class PeaceScreen extends Screen {
         clipTop = Float.NEGATIVE_INFINITY;
         clipBottom = Float.POSITIVE_INFINITY;
         bars[list] = new UiScrollBar(Math.round(x(bar)), Math.round(x(top)), Math.round(x(bottom)), Math.round(bottom - top), Math.round(y + scroll[list] - top));
+        lists[list][2] = bars[list].x() + 9;
         scroll[list] = Math.clamp(scroll[list], 0, bars[list].maximum());
         bars[list].draw(g, scroll[list]);
     }

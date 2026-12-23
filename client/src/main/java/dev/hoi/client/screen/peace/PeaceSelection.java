@@ -3,6 +3,7 @@ package dev.hoi.client.screen.peace;
 import dev.hoi.protocol.peace.PeaceView;
 import dev.hoi.protocol.peace.PeaceView.*;
 import java.util.*;
+import java.util.stream.Collectors;
 
 public final class PeaceSelection {
     public record Pick(Demand demand, Offer offer) {
@@ -13,6 +14,17 @@ public final class PeaceSelection {
     }
     public enum Click { SELECT, CANCEL, CHANGE_TARGET, ADD_STACKABLE, REMOVE_STACKABLE, OVERLAPPING, TOO_EXPENSIVE, CONTESTED, NONE }
     public enum All { SELECT_ALL, CANCEL_ALL, STACK_ON_ALL, UNSTACK_ON_ALL }
+    public record Group(Click click, List<Offer> offers, long cost) {
+        public All mode() {
+            return switch (click) {
+                case CANCEL -> All.CANCEL_ALL;
+                case ADD_STACKABLE -> All.STACK_ON_ALL;
+                case REMOVE_STACKABLE -> All.UNSTACK_ON_ALL;
+                default -> All.SELECT_ALL;
+            };
+        }
+    }
+    private static final List<Click> GROUPED = List.of(Click.SELECT, Click.CHANGE_TARGET, Click.ADD_STACKABLE, Click.REMOVE_STACKABLE, Click.CANCEL);
     private final Map<Integer, Pick> picks = new LinkedHashMap<>();
     private final Map<Integer, Boolean> settled = new HashMap<>();
     private final EnumSet<Extra> stack = EnumSet.noneOf(Extra.class);
@@ -73,18 +85,21 @@ public final class PeaceSelection {
         if (click == Click.REMOVE_STACKABLE) extras.removeAll(stack); else extras.addAll(stacked(view, demand));
         return demand.with(click == Click.CHANGE_TARGET ? stacked(view, demand) : extras);
     }
-    public Click click(PeaceView view, Offer offer) {
-        if (!view.acting()) return Click.NONE;
+    private Click state(PeaceView view, Offer offer) {
         var demand = offer.demand(); int place = demand.place();
         if (unresolved(view).stream().anyMatch(contest -> contest.demand().place() == place)) return Click.CONTESTED;
         var pick = picks.get(place);
-        Click click;
-        if (pick == null) click = offer.held() ? Click.NONE : Click.SELECT;
-        else if (pick.demand().kind() != demand.kind()) return Click.OVERLAPPING;
-        else if (!pick.demand().target().equals(demand.target())) click = Click.CHANGE_TARGET;
-        else if (stack.isEmpty() || demand.kind() != Kind.PUPPET || stacked(view, demand).isEmpty()) return Click.CANCEL;
-        else click = pick.demand().extras().containsAll(stacked(view, demand)) ? Click.REMOVE_STACKABLE : Click.ADD_STACKABLE;
-        if (click == Click.NONE || click == Click.REMOVE_STACKABLE) return click;
+        if (pick == null) return offer.held() ? Click.NONE : Click.SELECT;
+        if (pick.demand().kind() != demand.kind()) return Click.OVERLAPPING;
+        if (!pick.demand().target().equals(demand.target())) return Click.CHANGE_TARGET;
+        if (stack.isEmpty() || demand.kind() != Kind.PUPPET || stacked(view, demand).isEmpty()) return Click.CANCEL;
+        return pick.demand().extras().containsAll(stacked(view, demand)) ? Click.REMOVE_STACKABLE : Click.ADD_STACKABLE;
+    }
+    public Click click(PeaceView view, Offer offer) {
+        if (!view.acting()) return Click.NONE;
+        var click = state(view, offer);
+        if (click != Click.SELECT && click != Click.CHANGE_TARGET && click != Click.ADD_STACKABLE) return click;
+        int place = offer.demand().place(); var pick = picks.get(place);
         long before = pick == null ? standing(view, place).map(Claim::cost).orElse(0L) : pick.cost();
         return offer.cost(wanted(view, offer, click).extras().size()) - before > score(view) ? Click.TOO_EXPENSIVE : click;
     }
@@ -97,32 +112,21 @@ public final class PeaceSelection {
         }
         return true;
     }
-    public long groupCost(PeaceView view, List<Offer> offers) {
-        return offers.stream().filter(offer -> !offer.held()).mapToLong(offer -> offer.cost(stacked(view, offer.demand()).size())).sum();
+    public Group group(PeaceView view, List<Offer> offers) {
+        var states = offers.stream().collect(Collectors.groupingBy(offer -> state(view, offer)));
+        for (var click : GROUPED) {
+            var found = states.get(click);
+            if (found != null) return new Group(click, found, found.stream().mapToLong(offer -> price(view, offer)).sum());
+        }
+        return null;
     }
-    private boolean allPicked(List<Offer> offers) {
-        var open = offers.stream().filter(offer -> !offer.held()).toList();
-        return !open.isEmpty() && open.stream().allMatch(offer -> { var pick = picks.get(offer.demand().place()); return pick != null && pick.demand().kind() == offer.demand().kind() && pick.demand().target().equals(offer.demand().target()); });
-    }
-    public All all(PeaceView view, List<Offer> offers) {
-        var stackable = offers.stream().filter(offer -> !offer.held() && !stacked(view, offer.demand()).isEmpty()).toList();
-        if (stackable.isEmpty()) return allPicked(offers) ? All.CANCEL_ALL : All.SELECT_ALL;
-        return stackable.stream().allMatch(offer -> click(view, offer) == Click.REMOVE_STACKABLE) ? All.UNSTACK_ON_ALL : All.STACK_ON_ALL;
-    }
-    public boolean applyAll(PeaceView view, List<Offer> offers) {
+    public boolean applyAll(PeaceView view, Group group) {
         if (!view.acting()) return false;
-        var mode = all(view, offers);
-        boolean adding = mode == All.SELECT_ALL || mode == All.STACK_ON_ALL;
         var previous = new LinkedHashMap<>(picks);
-        for (var offer : offers) {
-            if (offer.held()) continue;
+        for (var offer : group.offers()) {
             var click = click(view, offer);
-            if (switch (mode) {
-                case CANCEL_ALL -> click == Click.CANCEL;
-                case UNSTACK_ON_ALL -> click == Click.REMOVE_STACKABLE;
-                case SELECT_ALL, STACK_ON_ALL -> click == Click.SELECT || click == Click.CHANGE_TARGET || click == Click.ADD_STACKABLE;
-            }) apply(view, offer, click);
-            else if (adding && click == Click.TOO_EXPENSIVE) { picks.clear(); picks.putAll(previous); return false; }
+            if (click == Click.TOO_EXPENSIVE) { picks.clear(); picks.putAll(previous); return false; }
+            if (click == group.click()) apply(view, offer, click);
         }
         return !picks.equals(previous);
     }

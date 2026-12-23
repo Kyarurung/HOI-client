@@ -3,8 +3,10 @@ package dev.hoi.client.screen.peace;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.client.screen.commander.CommanderConfirmation;
+import dev.hoi.client.screen.dialog.DialogPeacePopup;
 import dev.hoi.protocol.ProtocolTooltip;
 import dev.hoi.protocol.country.CountryHud;
+import dev.hoi.protocol.dialog.DialogView;
 import dev.hoi.protocol.hud.*;
 import dev.hoi.protocol.peace.PeacePayloads;
 import dev.hoi.protocol.peace.PeaceView;
@@ -12,18 +14,25 @@ import dev.hoi.protocol.peace.PeaceView.*;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.sounds.SoundEventListener;
+import net.minecraft.resources.Identifier;
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
+import javax.imageio.ImageIO;
 
 public final class PeaceScreenTest {
     private static final List<String> SOUNDS = Collections.synchronizedList(new ArrayList<>());
     private static final int LEFT = InputConstants.MOUSE_BUTTON_LEFT, RIGHT = InputConstants.MOUSE_BUTTON_RIGHT;
     private PeaceScreenTest() {}
-    private static PeaceView fixture(String directory, String name) {
-        try { return new PeacePayloads.Response(Files.readString(Path.of(directory, name + ".json"))).view(); }
-        catch (IOException error) { throw new AssertionError("Peace conference fixture unavailable: " + name, error); }
+    private static PeaceView fixture(String directory, String name) { return fixture(directory, name, Map.of()); }
+    private static PeaceView fixture(String directory, String name, Map<String, String> tags) {
+        try {
+            String text = Files.readString(Path.of(directory, name + ".json"));
+            for (var tag : tags.entrySet()) text = text.replace('"' + tag.getKey() + '"', '"' + tag.getValue() + '"');
+            return new PeacePayloads.Response(text).view();
+        } catch (IOException error) { throw new AssertionError("Peace conference fixture unavailable: " + name, error); }
     }
     private static void check(boolean condition, String message) { if (!condition) throw new AssertionError(message); }
     private static String label(PeaceView view, String key, Object... pairs) { return PeaceLabels.fill(view.labels(), key, pairs); }
@@ -55,6 +64,77 @@ public final class PeaceScreenTest {
         context.waitTicks(3);
         check(showing(context, PeaceScreen.class), "The conference screen stays open for the assigned country " + country);
     }
+    private static BufferedImage photo(ClientGameTestContext context, String name) {
+        move(context, 1280, 1200);
+        try { return ImageIO.read(context.takeScreenshot(name + "-gui2").toFile()); }
+        catch (IOException error) { throw new AssertionError("Unreadable photo: " + name, error); }
+    }
+    private static int[] opening(ClientGameTestContext context) {
+        var frame = context.computeOnClient(client -> {
+            try (var input = client.getResourceManager().open(Identifier.fromNamespaceAndPath("hoi", "textures/gui/tension/flag_frame.png"))) { return ImageIO.read(input); }
+            catch (IOException error) { throw new AssertionError("Unreadable flag frame", error); }
+        });
+        int x = frame.getWidth() / 2, y = frame.getHeight() / 2, left = x, right = x, top = y, bottom = y;
+        while (frame.getRGB(left - 1, y) >>> 24 < 128) left--;
+        while (frame.getRGB(right + 1, y) >>> 24 < 128) right++;
+        while (frame.getRGB(x, top - 1) >>> 24 < 128) top--;
+        while (frame.getRGB(x, bottom + 1) >>> 24 < 128) bottom++;
+        return new int[]{right - left + 1, bottom - top + 1};
+    }
+    private static int[] flag(BufferedImage[] photos, int left, int top, int width, int height) {
+        int x0 = Integer.MAX_VALUE, y0 = Integer.MAX_VALUE, x1 = -1, y1 = -1;
+        for (int y = top; y < top + height; y++) for (int x = left; x < left + width; x++) {
+            int first = photos[0].getRGB(x, y), second = photos[1].getRGB(x, y), difference = 0;
+            for (int shift = 0; shift < 24; shift += 8) difference = Math.max(difference, Math.abs((first >> shift & 255) - (second >> shift & 255)));
+            if (difference < 48) continue;
+            x0 = Math.min(x0, x);
+            y0 = Math.min(y0, y);
+            x1 = Math.max(x1, x + 1);
+            y1 = Math.max(y1, y + 1);
+        }
+        check(x1 > x0, "A flag is drawn at " + left + ", " + top);
+        return new int[]{x0, y0, x1, y1};
+    }
+    private static void centred(int[] flag, int top, int height) {
+        check(Math.abs((flag[1] + flag[3]) / 2.0 - top - height / 2.0) <= 1, "The flag sits in the middle of its row at " + top + ": " + Arrays.toString(flag));
+    }
+    private static void flags(ClientGameTestContext context, String directory) {
+        var lists = new BufferedImage[2];
+        var contests = new BufferedImage[2];
+        for (int i = 0; i < 2; i++) {
+            var tags = i == 0 ? Map.<String, String>of() : Map.of("KOR", "GER", "JAP", "TUR", "PRC", "EST");
+            String country = tags.getOrDefault("KOR", "KOR");
+            context.runOnClient(client -> PeaceScreen.reset());
+            context.waitTicks(2);
+            show(context, country, fixture(directory, "peace-take", tags));
+            click(context, 287, 423, LEFT);
+            click(context, 160, 480, LEFT);
+            click(context, 2300, 341, LEFT);
+            lists[i] = photo(context, "hoi-peace-flags-lists-" + country);
+            show(context, country, fixture(directory, "peace-contest", tags));
+            contests[i] = photo(context, "hoi-peace-flags-contest-" + country);
+        }
+        var opening = opening(context);
+        var giver = flag(lists, 12, 383, 72, 54);
+        for (var framed : List.of(giver, flag(lists, 2236, 213, 54, 84), flag(lists, 2236, 414, 54, 84)))
+            check(Math.abs(framed[2] - framed[0] - opening[0]) <= 1 && Math.abs(framed[3] - framed[1] - opening[1]) <= 1,
+                    "The flag fills the opening " + Arrays.toString(opening) + " of its frame: " + Arrays.toString(framed));
+        centred(giver, 383, 54);
+        centred(flag(lists, 28, 468, 30, 29), 468, 29);
+        centred(flag(lists, 2250, 356, 32, 29), 356, 29);
+        centred(flag(lists, 2250, 385, 32, 29), 385, 29);
+        centred(flag(contests, 1180, 554, 90, 44), 554, 44);
+        centred(flag(contests, 1466, 554, 26, 44), 554, 44);
+        centred(flag(contests, 1493, 554, 26, 44), 554, 44);
+        context.runOnClient(client -> PeaceScreen.reset());
+        context.waitTicks(2);
+        show(context, "KOR", fixture(directory, "peace-contest", Map.of("target\":\"KOR", "target\":\"CHI", "target\":\"PRC", "target\":\"CHI")));
+        click(context, 1181, 912, LEFT);
+        click(context, 2465, 126, LEFT);
+        String negotiators = tip(context, 2452, 242);
+        check(negotiators.contains("대한민국, 중화인민공화국"), "A beneficiary names every country that demands for it: " + negotiators);
+        shot(context, "hoi-peace-negotiators");
+    }
     public static void run(ClientGameTestContext context) {
         String directory = System.getenv("HOI_PEACE_PREVIEW");
         check(directory != null, "Peace conference fixtures are generated for this suite");
@@ -71,6 +151,8 @@ public final class PeaceScreenTest {
         });
         show(context, "KOR", take);
         shot(context, "hoi-peace-turn1");
+        click(context, 2465, 126, LEFT);
+        check(silent(), "The beneficiary tab stays disabled while no other country receives anything");
         check(tip(context, 287, 423).equals(label(take, "PEACE_PARTICIPANT_DELIMITER_ITEM")), "Giver groups start closed with the original expand button");
         click(context, 287, 423, LEFT);
         check(played("ui.confirm") && tip(context, 160, 480).startsWith("§e"), "The expand button opens the giver group");
@@ -117,6 +199,10 @@ public final class PeaceScreenTest {
         check(picks(context) == 0 && played("ui.confirm"), "Reset clears every selected demand");
         click(context, 164, 1397, LEFT);
         check(picks(context) == 0 && played("ui.confirm"), "Reset stays enabled without demands as in the original");
+        click(context, 160, 452, LEFT);
+        check(picks(context) == take.offers().size() && played("ui.click"), "The group row selects every demand of the giver: " + picks(context));
+        click(context, 160, 452, LEFT);
+        check(picks(context) == 0 && played("ui.click"), "The group row cancels them once all are selected");
         check(tip(context, 2401, 54).equals(label(take, "PEACE_DONE_DESC")), "Leave tooltip without actions");
         click(context, 2401, 54, LEFT);
         check(showing(context, CommanderConfirmation.class) && played("ui.confirm"), "Leaving asks for confirmation");
@@ -127,6 +213,10 @@ public final class PeaceScreenTest {
         context.getInput().resizeWindow(1920, 1080);
         shot(context, "hoi-peace-1080");
         check(tip(context, 38, 270).equals(action), "The layout keeps its scale at 1920x1080");
+        click(context, 323, 980, LEFT);
+        check(!tip(context, 160, 480).equals(tip(context, 160, 509)) && !tip(context, 160, 480).startsWith("§e" + place.name() + "§r"), "The scroll bar at the panel edge moves the list");
+        click(context, 323, 390, LEFT);
+        check(tip(context, 160, 480).startsWith("§e" + place.name() + "§r"), "The upper arrow moves the list back");
         context.getInput().resizeWindow(2560, 1440);
         context.waitTicks(2);
         context.runOnClient(client -> PeaceScreen.accept(puppet));
@@ -139,6 +229,14 @@ public final class PeaceScreenTest {
         check(context.computeOnClient(client -> PeaceScreen.selection().stack().contains(Extra.DEMILITARIZED_ZONE)) == stackable, "The stack button toggles only when a demand can take it");
         shot(context, "hoi-peace-puppet");
         if (stackable) click(context, 38, 335, LEFT);
+        click(context, 287, 423, LEFT);
+        click(context, 160, 480, LEFT);
+        check(picks(context) == 1, "A puppet demand is selected");
+        click(context, 2465, 126, LEFT);
+        check(played("ui.confirm"), "The beneficiary tab opens once a country receives something");
+        shot(context, "hoi-peace-beneficiaries");
+        click(context, 2320, 126, LEFT);
+        check(played("ui.confirm"), "The victor tab returns to the winners");
         SOUNDS.clear();
         context.runOnClient(client -> PeaceScreen.accept(waiting));
         context.waitTicks(2);
@@ -172,9 +270,17 @@ public final class PeaceScreenTest {
         show(context, "JAP", loser);
         check(tip(context, 2396, 1398).equals(label(loser, "PEACE_PASS_DESC")), "Losers cannot end a turn");
         shot(context, "hoi-peace-loser");
+        flags(context, directory);
         context.runOnClient(client -> PeaceScreen.accept(null));
         context.waitTicks(2);
         check(context.computeOnClient(client -> client.gui.screen() == null), "The end of the conference closes the screen");
+        var notice = new DialogView("", 0, DialogView.Kind.GLOBAL_EVENT, "외교 알림", "전리품은 승자의 몫입니다.",
+                "[KOR.GetFlag] §Y대한민국§!  측이 전쟁에서 [PRK.GetFlag] §Y조선민주주의인민공화국§!   측을 패배시켰습니다.", "", "", "",
+                List.of(new DialogView.Tile("flag_1", "대한민국", "KOR", "country/kor/flag", ""), new DialogView.Tile("flag_2", "조선민주주의인민공화국", "PRK", "country/prk/flag", "")),
+                List.of(new DialogView.Choice("ack", "닫기")), "peace_popup");
+        context.setScreen(() -> new DialogPeacePopup(notice, (opened, answer) -> {}));
+        shot(context, "hoi-peace-notice");
+        context.runOnClient(client -> client.gui.setScreen(null));
         context.runOnClient(client -> {
             client.getSoundManager().removeListener(listener);
             ClientCampaignHud.accept(HudPayloads.State.HIDDEN);

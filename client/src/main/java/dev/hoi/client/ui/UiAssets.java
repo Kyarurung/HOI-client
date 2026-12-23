@@ -11,6 +11,8 @@ import dev.hoi.client.ui.tooltip.Tooltips;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.HashMap;
 import java.util.Map;
@@ -256,14 +258,25 @@ public final class UiAssets {
         tiledNineSlice(g,path,x,y,w,h,border,scale,0);
     }
     public static void tiledNineSlice(GuiGraphicsExtractor g,String path,int x,int y,int w,int h,int border,double scale,int declared) {
+        tiledNineSlice(g,path,x,y,w,h,border,scale,declared,declared);
+    }
+    public static void tiledNineSlice(GuiGraphicsExtractor g,String path,int x,int y,int w,int h,int border,double scale,int declaredWidth,int declaredHeight) {
         var id=Identifier.tryParse("hoi:textures/gui/"+path+".png");
-        if(id==null || w<=0 || h<=0 || scale<=0)return;
+        if(id==null)return;
         int[] size=DIMENSIONS.computeIfAbsent(id,UiAssets::dimensions);
-        int declaredW=Math.max(declared,size[0]),declaredH=Math.max(declared,size[1]);
-        if(size[0]<=declaredW-border || size[1]<=declaredH-border || declaredW<=2*border || declaredH<=2*border)return;
-        int edge=Math.min(Math.min(w,h)/2,Math.max(1,(int)Math.round(border*scale)));
-        int[] xs={x,x+edge,x+w-edge,x+w},ys={y,y+edge,y+h-edge,y+h};
-        int[] us={0,border,declaredW-border,declaredW},vs={0,border,declaredH-border,declaredH};
+        for(var tile:tiles(w,h,size[0],size[1],border,scale,declaredWidth,declaredHeight))
+            g.blit(id,x+tile.x0(),y+tile.y0(),x+tile.x1(),y+tile.y1(),tile.u0(),tile.u1(),tile.v0(),tile.v1());
+    }
+    static List<UiDiplomacyAssets.Tile> tiles(int w,int h,int sourceWidth,int sourceHeight,int border,double scale,int declaredWidth,int declaredHeight) {
+        if(w<=0 || h<=0 || sourceWidth<=0 || sourceHeight<=0 || scale<=0)return List.of();
+        int declaredW=Math.max(declaredWidth,sourceWidth),declaredH=Math.max(declaredHeight,sourceHeight);
+        int borderX=Math.min(border,(declaredW-1)/2),borderY=Math.min(border,(declaredH-1)/2);
+        boolean fits=borderX==border && borderY==border;
+        int halfX=(fits?Math.min(w,h):w)/2,halfY=(fits?Math.min(w,h):h)/2;
+        int edgeX=Math.min(halfX,Math.max(Math.min(1,borderX),(int)Math.round(borderX*scale))),edgeY=Math.min(halfY,Math.max(Math.min(1,borderY),(int)Math.round(borderY*scale)));
+        int[] xs={0,edgeX,w-edgeX,w},ys={0,edgeY,h-edgeY,h};
+        int[] us={0,borderX,declaredW-borderX,declaredW},vs={0,borderY,declaredH-borderY,declaredH};
+        var tiles=new ArrayList<UiDiplomacyAssets.Tile>();
         for(int row=0;row<3;row++)for(int col=0;col<3;col++) {
             int tileWidth=col==1?Math.max(1,(int)Math.round((us[2]-us[1])*scale)):xs[col+1]-xs[col];
             int tileHeight=row==1?Math.max(1,(int)Math.round((vs[2]-vs[1])*scale)):ys[row+1]-ys[row];
@@ -271,12 +284,13 @@ public final class UiAssets {
             for(int ty=ys[row];ty<ys[row+1];ty+=tileHeight)for(int tx=xs[col];tx<xs[col+1];tx+=tileWidth) {
                 int tw=Math.min(tileWidth,xs[col+1]-tx),th=Math.min(tileHeight,ys[row+1]-ty);
                 double u0=us[col],u1=us[col]+(us[col+1]-us[col])*(double)tw/tileWidth,v0=vs[row],v1=vs[row]+(vs[row+1]-vs[row])*(double)th/tileHeight;
-                double shownU=Math.min(u1,size[0]),shownV=Math.min(v1,size[1]);
+                double shownU=Math.min(u1,sourceWidth),shownV=Math.min(v1,sourceHeight);
                 int drawW=(int)Math.round(tw*(shownU-u0)/(u1-u0)),drawH=(int)Math.round(th*(shownV-v0)/(v1-v0));
                 if(drawW<=0 || drawH<=0)continue;
-                g.blit(id,tx,ty,tx+drawW,ty+drawH,(float)(u0/size[0]),(float)(shownU/size[0]),(float)(v0/size[1]),(float)(shownV/size[1]));
+                tiles.add(new UiDiplomacyAssets.Tile(tx,ty,tx+drawW,ty+drawH,(float)(u0/sourceWidth),(float)(shownU/sourceWidth),(float)(v0/sourceHeight),(float)(shownV/sourceHeight)));
             }
         }
+        return tiles;
     }
     public static float pulse() {
         float phase=(System.currentTimeMillis()%2000)/1000f;
