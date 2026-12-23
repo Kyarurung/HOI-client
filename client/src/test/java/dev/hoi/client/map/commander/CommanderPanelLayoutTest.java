@@ -34,6 +34,27 @@ class CommanderPanelLayoutTest {
         assertEquals(255.5f,centers[9],.01f);
         for(int n=1;n<10;n++)assertTrue(centers[n]-centers[n-1]>=(n==1?27:n==2?21:15)-.01f);
     }
+    private static void assertHullCells(int[] lefts,float[] widths){for(int n=0;n<widths.length;n++)assertTrue(lefts[n+1]-lefts[n]>=28+widths[n],n+" "+Arrays.toString(lefts));}
+    @Test void hullsKeepTheSourceSpacingWhileTheirCountsFit(){
+        assertArrayEquals(new int[]{75},CommanderPanels.hullLefts(new float[0],75,443));
+        assertArrayEquals(new int[]{75,121},CommanderPanels.hullLefts(widths(1,10),75,443));
+        assertArrayEquals(new int[]{75,121,167,213,259,305,351,397},CommanderPanels.hullLefts(widths(7,10),75,443));
+        assertArrayEquals(new int[]{10,56,102,148},CommanderPanels.hullLefts(widths(3,10),10,445));
+    }
+    @Test void twoDigitHullCountsAreNeverCutInTheHeaderOrTheRows(){
+        for(int[] row:new int[][]{{75,443},{10,445}}){
+            var widths=widths(7,22);var lefts=CommanderPanels.hullLefts(widths,row[0],row[1]);assertHullCells(lefts,widths);
+            assertTrue(lefts[6]+34+22<=row[1],Arrays.toString(lefts));
+            var mixed=new float[]{22,10,10,22,22,10,22};lefts=CommanderPanels.hullLefts(mixed,row[0],row[1]);assertHullCells(lefts,mixed);
+            assertTrue(lefts[6]+34+22<=row[1],Arrays.toString(lefts));
+        }
+    }
+    @Test void threeDigitHullCountsStayWholeAndOnlyTakeTheRoomTheyNeed(){
+        var widths=widths(6,34);var lefts=CommanderPanels.hullLefts(widths,10,445);assertHullCells(lefts,widths);
+        assertTrue(lefts[5]+34+34<=445,Arrays.toString(lefts));
+        var one=new float[]{10,34,10};lefts=CommanderPanels.hullLefts(one,75,443);assertHullCells(lefts,one);
+        assertEquals(46,lefts[1]-lefts[0]);assertEquals(63,lefts[2]-lefts[1]);
+    }
     @Test void typeIsMarkedOnlyWhenEveryDivisionOfItIsSelected(){
         var divisions=List.of("a1","a2");
         assertTrue(CommanderPanels.summarySelected(divisions,Set.of("unit/a1","unit/a2","unit/b1")));
