@@ -12,6 +12,10 @@ final class CommanderLayout {
     }
     private static final double[] ARMY_LEFT={6.5,21.5,39,56.5,78,96.5,112,135.5,154,171,193.5,211.5,234.5,252.5,274.5,297};
     private static final double[] ARMY_RIGHT={21,39,56.5,73,94,112,128,152,170.5,187.5,210,228,251,269,291,313.5};
+    private static final int[] ICON_X={14,44,79,114,157,194,225,272,309,343,388,424,470,506,550,595};
+    private static final int[] ICON_Y={36,31,32,33,34,32,34,34,32,34,34,34,34,34,33,34};
+    static float iconX(UiUnits units,int index){return units.length(ICON_X[index]*.5);}
+    static float iconY(UiUnits units,int index){return units.length(ICON_Y[index]*.5);}
     static Cell armyCell(UiUnits units,int x,int y,int index){int left=x+units.size(ARMY_LEFT[index]),right=x+units.size(ARMY_RIGHT[index]);return new Cell(left,y+units.size(16),right-left,units.size(17));}
     static UiUnits units(int width,int height){return new UiUnits(width,height,1);}
     static int cardsBottom(UiUnits units){return units.height();}

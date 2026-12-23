@@ -1289,7 +1289,19 @@ GUI2 두 해상도에서 회색 배치 행, 색 띠 없는 집단군 카드·펼
 
 현재 `CommanderPanels.actionbar`는 훈련/중지, 전선·공세·선봉·후퇴·지역 방어, 배정/해제·편집/삭제, 실행 방식 셋을 그린다. `CommanderOrders`는 기존 인증 세션·revision으로 `LAND/FRONT`, `OFFENSIVE`, `SPEARHEAD`, `FALLBACK`, `AREA_DEFENSE`, `ASSIGN_UNITS`, `EDIT_PLAN`, `DELETE_PLAN`과 `ARMY/*` 요청을 보낸다. 이 경로의 존재는 새 원본 221104~221223, 221820~221907과 시각·동작이 같다는 검증이 아니다.
 
-새 대조에서는 모든 명령 툴팁의 색·마우스 조합 안내·금지 이유와 실행/결속도/HQ 근접도 팝업을 확인해야 한다. 현재 실행 방식 셋은 작은 버튼만 있고 원본 제목·틀이 없다. 결속도 단추는 원본 `battleplantools.gui`의 `cohesion_window`를 연다: 배경 `GFX_battle_plan_cohesion_bg`(188×125, 창 기준 (-33,-50)), 제목 `COHESION`(13,8), 유연·균형·단단한·이동 불가 단추(40×36, (15,30)·(55,30)·(96,30)·(137,30))이며 원본 갱신 함수(`hoi4.exe` `0x141780d11`)처럼 현재 단계는 1번째(강조) 프레임, 나머지는 2번째 프레임이다. 툴바 단추는 GUI의 2번째 프레임으로 현재 단계 그림과 `PLAN_COHESION_<단계>_TITLE`(지연 `_DESC`)을, 군을 고르지 않았으면 `PLAN_COHESION_MODE`를 보인다. 단추와 창 단추 모두 `click_default`(`ui.click`)를 내고, 창 단추는 `ARMY/COHESION/<단계>`를 보낸 뒤 창을 닫는다. 실행 방식·근접도 창을 열면 결속도 창은 닫힌다. 사용자 지시대로 `UiCommandLabels.withoutShortcuts`로 키캡·키 설정 안내를 제거하며 이를 다시 추가하지 않는다. 공수와 부유항 상륙은 원본 그림만 있고 실행 계약이 없다. 서버가 기능을 제공하기 전 이를 성공한 명령으로 표시하지 않는다.
+새 대조에서는 모든 명령 툴팁의 색·마우스 조합 안내·금지 이유를 확인해야 한다.
+
+도구 막대의 실행 방식·결속도·근접도 단추는 원본 `battleplantools.gui`의 창 셋(`planning_speed_window`, `cohesion_window`, `leader_proximity_window`)을 연다. 셋은 `CommanderPanels.commandPopup` 하나가 그리고, 숫자는 모두 원본 픽셀이다. 단추는 40×36이고 y는 30, 제목은 (13,8)이다.
+
+| 창 | 배경 | 도구 막대 기준 왼쪽 위 | 제목 | 단추 x |
+|---|---|---|---|---|
+| 실행 방식 | `battle_plan_speed_bg` | (−13,−49) | `EXECUTION` | 15, 55, 96 |
+| 결속도 | `battle_plan_cohesion_bg` | (4,−49) | `COHESION` | 15, 55, 96, 137 |
+| 사령부 근접도 | `hq_proximity_settings_bg` | (28,−48) | `LEADER_PROXIMITY` | 5, 46, 87, 128, 169 |
+
+도구 막대 창의 원점이 (37,1)이라 GUI에 적힌 창 위치에 이 값을 더해야 화면 자리가 된다. 세 창 모두 지금 고른 값이 첫째 틀(테두리 있음, `frame_0`)이고 나머지가 둘째 틀(`frame_1`)이다(`hoi4.exe` `0x141785530`). 결속도와 근접도의 틀은 서버가 `ArmyCohesionRow`·`ArmyHeadquartersRow`에서 정한다. 도구 막대의 단추 자체는 늘 둘째 틀이다. 결속도 단추는 현재 단계 그림과 `PLAN_COHESION_<단계>_TITLE`(지연 `_DESC`)을, 군을 고르지 않았으면 `PLAN_COHESION_MODE`를 보인다. 단추와 창 단추 모두 `click_default`(`ui.click`)를 낸다. 하나를 열면 나머지 둘은 닫히고, 값을 고르면 창이 닫힌다. 단추 그림은 원본 크기 그대로(2560×1440·GUI 2에서 1:1) 그리며 `CommanderLayout.iconX`·`iconY`가 그림의 왼쪽 위, `armyCell`이 누르는 칸이다.
+
+사용자 지시대로 `UiCommandLabels.withoutShortcuts`로 키캡·키 설정 안내를 제거하며 이를 다시 추가하지 않는다. 공수와 부유항 상륙은 서버의 `PARADROP`·`INVASION_HARBOR` 명령을 쓰고, 막힌 까닭도 서버가 보낸 툴팁을 보인다.
 
 `Panel.abilities`의 ID 목록과 선택적 `abilityDetails`는 서로 다른 계약이다. 현행 `AbilityDetail.tooltip`·`enabled`·`affordable`가 있으면 서버 원문과 가능 여부를 사용한다. 대대 수·기본 비용·배율·보유 지휘력 등 서버가 보내지 않은 비용 상세를 클라이언트가 계산하거나 스크린샷에서 채우지 않는다.
 
