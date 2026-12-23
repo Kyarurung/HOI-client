@@ -428,8 +428,8 @@ public final class CommanderPanels {
                 armyScrollbar(g,SOURCE,local,451+extra,0,18,100*count,shown.size(),count,3);
                 local.add(new Hit(0,0,437+extra,100*visible+10,"",()->{},null,""));return;
             }
-            armyHeader(g,u,local,first,0,extra,true);if(!group)armyHeadquarters(g,local,first,extra);
-            if(first.panel()!=null)armyList(g,local,top,extra,CommanderHud.groups.rowsVisible(first.id())?armyRows(first):List.of(),limit-top-(group||bottom<actionbarTop(u,false)?60:105),null);
+            var list=new ArrayList<Hit>();if(first.panel()!=null)armyList(g,list,top,extra,CommanderHud.groups.rowsVisible(first.id())?armyRows(first):List.of(),limit-top-(group||bottom<actionbarTop(u,false)?60:105),null);
+            armyHeader(g,u,local,first,0,extra,true);if(!group)armyHeadquarters(g,local,first,extra);local.addAll(list);
             local.add(new Hit(0,0,437+extra,top,"",()->{},null,""));
         });
     }
@@ -551,9 +551,9 @@ public final class CommanderPanels {
         boolean army=description==null;var font=Minecraft.getInstance().font;float unit=sourceUnit(g);int textWidth=Math.round(370*unit);
         int footer=army||description.isEmpty()?0:50+18*Math.max(0,Tooltips.split(font,Tooltips.officerText(description),Math.max(1,(int)(textWidth/UiText.scale(font)))).size()-2);
         int count=Math.max(1,(space-footer)/33);if(!army&&rows.stream().anyMatch(m->m.data()!=null&&m.data().attachedArmy().isEmpty()))count=Math.min(11,count);
-        scroll=Math.clamp(scroll,0,Math.max(0,rows.size()-count));int shown=Math.min(count,rows.size()),height=70+33*shown+footer;
+        scroll=Math.clamp(scroll,0,Math.max(0,rows.size()-count));int shown=Math.min(count,rows.size()),height=70+33*shown+footer,back=army?2:top;
         var texture=net.minecraft.resources.Identifier.parse("hoi:textures/gui/"+source("tiled_window_1b_thin_border")+".png");
-        for(var row:sourceTiles(height))for(var column:sourceTiles(420+extra))g.blit(texture,column[0],top+row[0],column[0]+column[2],top+row[0]+row[2],column[1]/190f,(column[1]+column[2])/190f,row[1]/190f,(row[1]+row[2])/190f);
+        for(var row:sourceTiles(top+height-back))for(var column:sourceTiles(420+extra))g.blit(texture,column[0],back+row[0],column[0]+column[2],back+row[0]+row[2],column[1]/190f,(column[1]+column[2])/190f,row[1]/190f,(row[1]+row[2])/190f);
         UiAssets.nineSlice(g,source("unit_list_header"),7,top+7,410+extra,35,4,1);
         disbandButton(g,out,9,top+7);templateButton(g,out,37,top+7);
         sourceLabel(g,army?UiCommandLabels.text("UNITS_VIEW_SELECTED_DIVISIONS_COUNT","$DIV|G$개 사단 선택됨").replace("$DIV|G$","§G"+selectedDivisions().size()+"§!"):UiCommandLabels.text("UNITS_VIEW_DIVISIONS_COUNT","").replace("$DIV|G$","§G"+rows.size()+"§!"),73,top+14,126+extra,18,UiMenuStyle.TEXT,-1);
