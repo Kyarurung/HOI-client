@@ -34,7 +34,7 @@ public final class AudioUiSounds {
         mapMode=instance(path);sounds.play(mapMode);
     }
     public static void event(dev.hoi.protocol.dialog.DialogView view) {
-        String path=switch(view.kind()){case EVENT->"ui.event.popup";case GLOBAL_EVENT->"ui.event.news";default->"";};
+        String path=switch(view.kind()){case EVENT->"ui.event.popup";case GLOBAL_EVENT->dev.hoi.client.screen.dialog.DialogPeacePopup.matches(view)?"ui.peace.summary":"ui.event.news";case DIPLOMACY->dev.hoi.client.screen.dialog.DialogProposal.matches(view)?"ui.diplomacy.popup":"";default->"";};
         var sounds=Minecraft.getInstance().getSoundManager();
         if(path.isEmpty()||sounds.getSoundEvent(id(path))==null||path.equals("ui.event.popup")&&eventPopup!=null&&sounds.isActive(eventPopup))return;
         var sound=instance(path);sounds.play(sound);

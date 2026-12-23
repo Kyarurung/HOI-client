@@ -89,7 +89,9 @@ public final class SceneRenderer {
             var agency = AgencyHud.highlight();
             var raidSources = dev.hoi.client.screen.dialog.DialogCoordinator.contentScreen() instanceof RaidScreen raid && raid.showingSources()
                     ? raid.sources() : AgencyRaidHud.sources();
-            var raidMeshes = raidSources == null ? Map.<String, SceneMesh>of() : raidSources.meshes();
+            var peaceAreas = dev.hoi.client.screen.peace.PeaceScreen.areas();
+            var raidMeshes = peaceAreas != null ? peaceAreas.meshes() : raidSources == null ? Map.<String, SceneMesh>of() : raidSources.meshes();
+            java.util.function.ToIntFunction<String> raidColor = peaceAreas != null ? peaceAreas::color : raidSources == null ? state -> 0 : raidSources::color;
             var invasions=NavalInvasionOverlay.extract();NavalInvasionOverlay.project(invasions);
             var paradrops=dev.hoi.client.map.air.AirParadropOverlay.extract();dev.hoi.client.map.air.AirParadropOverlay.project(paradrops);
             if(!(dev.hoi.client.screen.dialog.DialogCoordinator.contentScreen() instanceof dev.hoi.client.screen.decision.DecisionScreen screen)
@@ -129,7 +131,7 @@ public final class SceneRenderer {
             raidMeshes.forEach((state, mesh) -> {
                 var candidates = new ArrayList<SceneTile>();
                 mesh.collect(camera.pos, candidates);
-                for (var tile : candidates) if (camera.cullFrustum.isVisible(tile.bounds())) raidTiles.add(new SceneRaidTile(tile, raidSources.color(state)));
+                for (var tile : candidates) if (camera.cullFrustum.isVisible(tile.bounds())) raidTiles.add(new SceneRaidTile(tile, raidColor.applyAsInt(state)));
             });
             context.levelState().setData(FRAME, new SceneRenderFrame(tiles, sprites, city,highlighted,decisionColor,ranges,airMeshes,networkMeshes,invasions,paradrops,raidTiles));
         });

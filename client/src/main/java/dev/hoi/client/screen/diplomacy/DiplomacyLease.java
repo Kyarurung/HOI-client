@@ -623,18 +623,18 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
         g.disableScissor();
     }
     private void equipmentIcon(GuiGraphicsExtractor g, EquipmentChoice choice, int left, int top, int centerY) {
-        equipmentIcon(g, choice.icon(), choice.category(), choice.producer(), choice.carrier(), left, top, centerY);
+        equipmentIcon(g, choice.icon(), choice.category(), choice.producer(), choice.carrier(), left, top, centerY, false);
     }
-    private void equipmentIcon(GuiGraphicsExtractor g, String icon, Category category, String producer, Boolean carrier, int left, int top, int centerY) {
+    private void equipmentIcon(GuiGraphicsExtractor g, String icon, Category category, String producer, Boolean carrier, int left, int top, int centerY, boolean incoming) {
         int[] size = UiAssets.imageSize(icon);
-        double factor = category == Category.NAVAL ? .6 : .8;
+        double factor = incoming ? 1 : category == Category.NAVAL ? .6 : .8;
         g.pose().pushMatrix();
         g.pose().translate(left + s(90), top + s(centerY));
         g.pose().scale((float)(scale * factor));
         g.pose().translate(-size[0] / 2f, -size[1] / 2f);
         UiAssets.draw(g, icon, 0, 0, size[0], size[1]);
         g.pose().popMatrix();
-        if (!producer.isEmpty()) UiAssets.draw(g, "country/" + producer.toLowerCase(java.util.Locale.ROOT) + "/flag", left + s(148), top + s(45), s(27), s(17));
+        if (!incoming && !producer.isEmpty()) UiAssets.draw(g, "country/" + producer.toLowerCase(java.util.Locale.ROOT) + "/flag", left + s(148), top + s(45), s(27), s(17));
         if (Boolean.TRUE.equals(carrier)) {
             String badge = "commander/commands/airwing_carrier_icon/frame_0";
             int[] badgeSize = UiAssets.imageSize(badge);
@@ -657,7 +657,7 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
     private void drawActive(GuiGraphicsExtractor g, ActiveLease lease, int row) {
         int rowLeft = x(17), rowTop = y(row);
         UiAssets.draw(g, "diplomacy/lease/selected_row", rowLeft, rowTop, s(486), s(71));
-        equipmentIcon(g, lease.icon(), lease.category(), lease.producer(), lease.carrier(), rowLeft, rowTop, 48);
+        equipmentIcon(g, lease.icon(), lease.category(), lease.producer(), lease.carrier(), rowLeft, rowTop, 48, false);
         sourceText(g, lease.name(), rowLeft + s(90) - s(160) / 2, rowTop + s(4), s(160), s(32), 0, false);
         UiAssets.draw(g, "diplomacy/lease/value60", rowLeft + s(215), rowTop + s(36), s(60), s(27));
         text(g, Long.toString(lease.amount()), rowLeft + s(220), rowTop + s(40), s(50), s(20), UiMenuStyle.TEXT);
@@ -668,6 +668,7 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
         int rowLeft = x(17), rowTop = y(row);
         UiAssets.draw(g, requesting() ? "diplomacy/lease/request_row" : "diplomacy/lease/selected_row", rowLeft, rowTop, s(486), s(71));
         equipmentIcon(g, choice, rowLeft, rowTop, 48);
+        if (!requesting()) UiAssets.drawExact(g, "commander/commands/accept_decline_icon/frame_0", rowLeft + (float)(148 * scale), rowTop + (float)(24 * scale), (float)(24 * scale), (float)(21 * scale));
         sourceText(g, choice.name(), rowLeft + s(90) - s(160) / 2, rowTop + s(4), s(160), s(32), 0, false);
         if (requesting()) return;
         UiAssets.draw(g, "diplomacy/lease/value60", rowLeft + s(215), rowTop + s(36), s(60), s(27));
@@ -679,8 +680,11 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
         assets.tile(g, "diplomacy/dialog/panel_border", catalogLeft, y(59), s(375), s(501), 64, 64, scale);
         UiAssets.draw(g, "diplomacy/lease/catalog_header", catalogLeft + s(3), y(42), s(369), s(35));
         text(g, label("DIPLOMACY_LEND_LEASE_HEADER_EQUIPMENT"), catalogLeft + s(10), y(47), s(160), s(20), UiMenuStyle.TEXT);
-        text(g, label("DIPLOMACY_LEND_LEASE_HEADER_IN_STORAGE"), catalogLeft + s(130), y(47), s(160), s(20), UiMenuStyle.TEXT);
-        text(g, label("DIPLOMACY_LEND_LEASE_HEADER_PRODUCING"), catalogLeft + s(222), y(47), s(160), s(20), UiMenuStyle.TEXT);
+        if (requesting()) text(g, label("DIPLOMACY_LEND_LEASE_PRODUCTION"), catalogLeft + s(185), y(47), s(160), s(20), UiMenuStyle.TEXT);
+        else {
+            text(g, label("DIPLOMACY_LEND_LEASE_HEADER_IN_STORAGE"), catalogLeft + s(130), y(47), s(160), s(20), UiMenuStyle.TEXT);
+            text(g, label("DIPLOMACY_LEND_LEASE_HEADER_PRODUCING"), catalogLeft + s(222), y(47), s(160), s(20), UiMenuStyle.TEXT);
+        }
         var choices = catalog();
         if (choices.isEmpty()) UiText.centered(g, font, label("DIPLOMACY_LEND_LEASE_NO_EQUIPMENT_CATEGORY"), catalogLeft + s(15), y(69), s(345), s(50), UiMenuStyle.TEXT);
         for (int index = 0; index < choices.size(); index++) {
@@ -689,8 +693,9 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
             if (row < 64 || row + 72 > 548) continue;
             int rowLeft = catalogLeft + s(12), rowTop = y(row);
             UiAssets.draw(g, "diplomacy/lease/catalog_row/frame_0", rowLeft, rowTop, s(336), s(71));
-            equipmentIcon(g, choice, rowLeft, rowTop, 48);
-            sourceText(g, choice.name(), rowLeft + s(90) - s(160) / 2, rowTop + s(4), s(160), s(32), 0, false);
+            equipmentIcon(g, choice.icon(), choice.category(), choice.producer(), choice.carrier(), rowLeft, rowTop, 48, requesting());
+            if (requesting()) sourceText(g, choice.name(), rowLeft + s(5), rowTop + s(4), s(160), s(32), 0, false);
+            else sourceText(g, choice.name(), rowLeft + s(90) - s(160) / 2, rowTop + s(4), s(160), s(32), 0, false);
             UiAssets.draw(g, "diplomacy/lease/value60", rowLeft + s(177), rowTop + s(30), s(60), s(27));
             UiAssets.draw(g, "diplomacy/lease/value88", rowLeft + s(240), rowTop + s(30), s(88), s(27));
             UiAssets.draw(g, "diplomacy/lease/stock", rowLeft + s(194), rowTop + s(7), s(24), s(23));

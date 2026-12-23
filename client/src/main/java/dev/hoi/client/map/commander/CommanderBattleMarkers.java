@@ -49,7 +49,7 @@ public final class CommanderBattleMarkers {
         var client = Minecraft.getInstance();
         return markers != null && !markers.markers().isEmpty() && client.level != null && client.player != null && !client.gui.hud.isHidden() && markers.dimension().equals(client.level.dimension().identifier().toString());
     }
-    private static float[] project(GuiGraphicsExtractor g, Matrix4f matrix, Vec3 camera, Vector3f forward, Vec3 point) {
+    public static float[] project(GuiGraphicsExtractor g, Matrix4f matrix, Vec3 camera, Vector3f forward, Vec3 point) {
         var relative = point.subtract(camera);
         if (relative.x * forward.x() + relative.y * forward.y() + relative.z * forward.z() <= 0) return null;
         var projected = matrix.transformProject(relative.toVector3f());

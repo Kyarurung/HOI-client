@@ -76,7 +76,7 @@ Linux에서는 `./gradlew`, 화면 없는 환경에서는 `xvfb-run -a ./gradlew
 
 전술·교리를 포함하는 `:client:runClientGameTest`와 `runGameTest`는 인접한 HOI의 권위 있는 서버 테스트를 먼저 실행해 현재 소스의 전술 입력 7종·교리 입력 10종을 `client/build/generated/authoritative-fixtures/`에 생성합니다. 수동 `HOI_TACTIC_PREVIEW`·`HOI_DOCTRINE_PREVIEW` 설정이나 기존 서버 `build/` 출력은 필요하지 않습니다. 준비 작업은 해당 환경 변수의 경로를 생성된 입력으로 덮어쓰고, Minecraft 실행 전에 원본 소스·입력 해시와 양쪽 프로토콜을 확인합니다. Gradle은 소스·콘텐츠·출력 변경을 추적하므로 누락되거나 변경된 입력을 다시 생성합니다. HOI가 다른 위치에 있으면 `-PhoiServerSource=<HOI 저장소 경로>`를 지정합니다. HOI 소스가 없으면 렌더러를 띄우기 전에 실패하며, 고정 JSON으로 대체하거나 검사를 생략하지 않습니다.
 
-외교는 `./gradlew :client:runClientGameTest -PhoiTestSuite=diplomacy`로 재현합니다. 무기대여 뷰 4종과 출처 메타데이터, 의용군 입력 4종도 같은 자동 생성·출처 검증을 거치며, 서버 공통 API가 컴파일 가능한 상태여야 합니다. 새 화면의 실제 렌더링 검증 한계는 [UI 안내](docs/ui.md#복수-장비-무기대여와-의용군-화면)를 참고하세요.
+외교는 `./gradlew :client:runClientGameTest -PhoiTestSuite=diplomacy`로 재현합니다. 무기대여 뷰 4종과 출처 메타데이터, 의용군 입력 4종도 같은 자동 생성·출처 검증을 거치며, 서버 공통 API가 컴파일 가능한 상태여야 합니다. 새 화면의 실제 렌더링 검증 한계는 [UI 안내](docs/ui.md#복수-장비-무기대여와-의용군-화면)를 참고하세요. 평화 회담 화면만 보려면 `-PhoiTestSuite=peace`를 씁니다([평화 회담 화면](docs/ui.md#평화-회담-화면)).
 
 전술만 재현하려면 `./gradlew :client:runClientGameTest -PhoiTestSuite=tactics`를 실행합니다. 이 과정은 개발 테스트만 실행하며 운영 HOI-server를 시작하지 않습니다.
 

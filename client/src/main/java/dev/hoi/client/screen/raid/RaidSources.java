@@ -65,7 +65,7 @@ public final class RaidSources {
         double value = Math.clamp((Math.cos(phase) + far * 1.5) * 1.7, 0, 1);
         return value * value * (3 - 2 * value) * (1 - .7 * far);
     }
-    private static SceneMesh build(String dimension, List<MapAtlasScene.Box> boxes) {
+    public static SceneMesh build(String dimension, List<MapAtlasScene.Box> boxes) {
         var base = SceneMesh.build(dimension, boxes);
         var tiles = new ArrayList<SceneMesh.SceneTile>();
         for (var tile : base.tiles()) {
