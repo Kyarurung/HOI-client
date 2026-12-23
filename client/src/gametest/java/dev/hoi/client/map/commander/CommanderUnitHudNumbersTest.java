@@ -28,9 +28,9 @@ final class CommanderUnitHudNumbersTest {
             var counter=box.counter();String label=counter.key()+" ";
             extent(image,box,boxes,pixels).forEach(text->failures.add(label+text));
             if(counter.navy()) {
-                number(image,font,box,pixels,Integer.toString(counter.capitals()),33,3,64,17,59).forEach(text->failures.add(label+"capitals "+text));
-                number(image,font,box,pixels,Integer.toString(counter.count()-counter.capitals()),33,18,64,32,64).forEach(text->failures.add(label+"escorts "+text));
-            } else number(image,font,box,pixels,Integer.toString(counter.count()),34,6,57,20,57).forEach(text->failures.add(label+text));
+                number(image,font,box,pixels,Integer.toString(counter.capitals()),33,3,64,17,edge(59,.5*box.scale()*pixels)).forEach(text->failures.add(label+"capitals "+text));
+                number(image,font,box,pixels,Integer.toString(counter.count()-counter.capitals()),33,18,64,32,edge(64,.5*box.scale()*pixels)).forEach(text->failures.add(label+"escorts "+text));
+            } else number(image,font,box,pixels,Integer.toString(counter.count()),34,6,57,20,edge(57,.5*box.scale()*pixels)).forEach(text->failures.add(label+text));
         }
         context.runOnClient(client->boxes.forEach(box->pointer(box).forEach(text->failures.add(box.counter().key()+" "+text))));
         if(hover) {
@@ -45,12 +45,12 @@ final class CommanderUnitHudNumbersTest {
         context.setScreen(()->null);context.waitTicks(2);
         return failures.stream().map(text->name+": "+text).toList();
     }
-    private static List<String> number(BufferedImage image,BufferedImage font,CommanderHudBox box,int pixels,String value,int left,int top,int right,int bottom,int clear) {
+    static List<String> number(BufferedImage image,BufferedImage font,CommanderHudBox box,int pixels,String value,int left,int top,int right,int bottom,int clear) {
         var failures=new ArrayList<String>();
         double dots=.5*box.scale()*pixels;var shape=shape(font,value);int columns=shape[0].length;
         int size=Math.max(1,(int)(21*dots/Math.max(17,columns)));
         int x0=Integer.MAX_VALUE,y0=Integer.MAX_VALUE,x1=-1,y1=-1,shadow=0;
-        for(int y=edge(top,dots);y<edge(bottom,dots);y++)for(int x=edge(left,dots);x<edge(clear,dots);x++) {
+        for(int y=edge(top,dots);y<edge(bottom,dots);y++)for(int x=edge(left,dots);x<clear;x++) {
             int rgb=image.getRGB(box.x()*pixels+x,box.y()*pixels+y);
             if(white(rgb)){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x+1);y1=Math.max(y1,y+1);}
             else if(high(rgb)-low(rgb)<=4)shadow++;
@@ -108,16 +108,16 @@ final class CommanderUnitHudNumbersTest {
         for(int y=0;y<7;y++)for(int x=0;x<columns.size()-1;x++)shape[y][x]=columns.get(x)[y];
         return shape;
     }
-    private static int edge(int dot,double dots){return (int)Math.ceil(dot*dots-.5);}
+    static int edge(int dot,double dots){return (int)Math.ceil(dot*dots-.5);}
     private static int high(int rgb){return Math.max(rgb>>16&255,Math.max(rgb>>8&255,rgb&255));}
     private static int low(int rgb){return Math.min(rgb>>16&255,Math.min(rgb>>8&255,rgb&255));}
-    private static boolean white(int rgb){return low(rgb)>=250;}
+    static boolean white(int rgb){return low(rgb)>=250;}
     private static boolean drawn(BufferedImage image,int x,int y) {
         int rgb=image.getRGB(x,y);
         return Math.abs((rgb>>16&255)-(BACKDROP>>16&255))>3||Math.abs((rgb>>8&255)-(BACKDROP>>8&255))>3||Math.abs((rgb&255)-(BACKDROP&255))>3;
     }
-    private static BufferedImage read(Path path){try{return ImageIO.read(path.toFile());}catch(java.io.IOException e){throw new java.io.UncheckedIOException(e);}}
-    private static final class CommanderTestBackdrop extends Screen implements InputSidebarMovement.InputMovementScreen {
+    static BufferedImage read(Path path){try{return ImageIO.read(path.toFile());}catch(java.io.IOException e){throw new java.io.UncheckedIOException(e);}}
+    static final class CommanderTestBackdrop extends Screen implements InputSidebarMovement.InputMovementScreen {
         CommanderTestBackdrop(){super(Component.literal("HUD 숫자 검사"));}
         @Override public boolean allowsMovement(){return true;}
         @Override public int unitHudLeft(){return 0;}

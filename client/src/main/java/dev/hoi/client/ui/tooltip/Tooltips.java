@@ -13,6 +13,7 @@ public final class Tooltips {
     public static final int GOLD = 0xFFBD00, GOOD = 0x009F03, BAD = 0xFF3232, MAX_WIDTH = 300, PADDING = 9, MARGIN = PADDING + 1;
     private record LayoutKey(Font font,String text,int width,boolean icons,boolean inferIcons,boolean wrapSentences) {}
     private static final java.util.LinkedHashMap<LayoutKey,List<FormattedCharSequence>> LAYOUTS = new java.util.LinkedHashMap<>(64,.75f,true);
+    private static final java.util.regex.Pattern ICON_BEFORE_COLOR = java.util.regex.Pattern.compile("(£[A-Za-z0-9_]+(?:\\|[0-9]+)?)(?=§)");
     private Tooltips() {}
     public static boolean contains(net.minecraft.client.gui.components.AbstractWidget widget,double x,double y) {
         return widget.visible && x>=widget.getX() && y>=widget.getY()
@@ -79,7 +80,7 @@ public final class Tooltips {
     public static Component styled(Component text,boolean wrapSentences) {
         var result = Component.empty();
         text.visit((style, part) -> {
-            String prose = wrapSentences?sentences(part):part;
+            String prose = ICON_BEFORE_COLOR.matcher(wrapSentences?sentences(part):part).replaceAll("$1£");
             var codes = TooltipText.COLORS.matcher(prose);
             var current = style;
             int start = 0;

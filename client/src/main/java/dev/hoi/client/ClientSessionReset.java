@@ -14,6 +14,7 @@ import dev.hoi.client.map.air.AirRangeOverlay;
 import dev.hoi.client.map.commander.CommanderBattleMarkers;
 import dev.hoi.client.map.commander.CommanderHud;
 import dev.hoi.client.map.commander.CommanderOrders;
+import dev.hoi.client.map.commander.CommanderUnitHover;
 import dev.hoi.client.map.commander.CommanderUnitHud;
 import dev.hoi.client.map.scene.SceneRenderer;
 import dev.hoi.client.map.supply.SupplyHubHover;
@@ -57,6 +58,7 @@ public final class ClientSessionReset {
         CommanderHud.reset();
         CommanderOrders.clear();
         CommanderUnitHud.reset();
+        CommanderUnitHover.reset();
         CommanderBattleMarkers.accept(null);
         AgencyHud.reset();
         AgencyNetworks.invalidate();

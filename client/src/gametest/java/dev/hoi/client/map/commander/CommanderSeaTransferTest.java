@@ -37,7 +37,7 @@ public final class CommanderSeaTransferTest {
                     command.accept("tp @a 7 256 9 149 40");
                     var c = phase.counter();
                     if (c.x() != phase.position().x() || c.z() != phase.position().z() || phase.atSea() != phase.phase().equals("first_sea_zone")) throw new AssertionError("Producer model and counter must share a phase position");
-                    var counter = new UnitHud.Counter(c.stack(), c.country(), c.countryName(), c.type(), c.name(), c.count(), 4, 252, 4, c.organization(), c.strength(), c.supply(), c.battalions(), c.capitals(), c.status(), c.allegiance(), c.battalionMaximums());
+                    var counter = new UnitHud.Counter(c.stack(), c.country(), c.type(), c.count(), 4, 252, 4, c.organization(), c.strength(), c.capitals(), c.status(), c.allegiance(), c.entrenchment(), c.action(), c.attrition());
                     context.runOnClient(client -> CommanderUnitHud.accept(new UnitHud.Snapshot("minecraft:overworld", List.of(counter)))); context.waitTicks(8);
                     context.runOnClient(client -> {
                         var box = CommanderUnitHud.boxes().stream().filter(b -> b.counter().stack().equals(c.stack())).findFirst().orElseThrow(() -> new AssertionError("Sea counter disappeared"));
