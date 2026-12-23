@@ -315,7 +315,7 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
                 int row = 83 + index++ * 73 - draftScroll;
                 if (row >= 77 && row + 72 <= 427) draftWidgets(displayedLine(choice.key()), row, previousInputs.get(choice.key()));
             }
-            execute = button(label("FE_CONFIRM"), "diplomacy/dialog/footer_button/frame_0", x(230), y(431), s(123), s(34), false, this::submit);
+            execute = button(label("FE_CONFIRM"), "diplomacy/dialog/footer_button/frame_0", x(230), y(431), s(123), s(36), false, this::submit);
             execute.active = canSubmit();
             tip(execute, view.submitReason());
             return;

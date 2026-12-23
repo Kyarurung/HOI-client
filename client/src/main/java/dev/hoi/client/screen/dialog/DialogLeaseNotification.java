@@ -31,7 +31,7 @@ public final class DialogLeaseNotification extends DialogScreen {
         left = width - s(349);
         top = height - s(464);
         for (var choice : view().choices()) {
-            var button = new UiMenuButton(choice.label(), left + s(115), top + s(160), s(123), s(34), () -> choose(choice.id())).background("diplomacy/dialog/footer_button/frame_0");
+            var button = new UiMenuButton(choice.label(), left + s(115), top + s(160), s(123), s(36), () -> choose(choice.id())).background("diplomacy/dialog/footer_button/frame_0");
             button.active = !pending;
             addRenderableWidget(button);
         }

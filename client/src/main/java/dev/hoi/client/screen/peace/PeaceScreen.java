@@ -681,8 +681,9 @@ public final class PeaceScreen extends Screen {
         image(ART + "row/frame_" + (disputed ? 2 : 0), ox, y);
         hit(ox, y, 301, ROW, () -> (hint.isEmpty() ? "" : hint + "\n") + sentence + "\n" + label("PEACE_CONFERENCE_RIGHTCLICK_GOTO_STATE"), left, () -> locate(place));
         flag(tag, ox + 21, y + 6);
-        text("£victory_points " + entry.cost(), ox + 48, y + 5, 60, 19, -1, WHITE);
-        text(view.places().get(place).name(), ox + 110, y + 3, 140, 23, -1, WHITE);
+        float column = column();
+        text("£victory_points " + entry.cost(), ox + 48, y + 5, column - 64, 19, -1, WHITE);
+        text(view.places().get(place).name(), ox + column - 12, y + 3, 262 - column, 23, -1, WHITE);
         if (disputed) image(ART + "conf_icons/frame_2", ox + 253, y + 5);
     }
     private static Set<String> receivers(PeaceView view) {
