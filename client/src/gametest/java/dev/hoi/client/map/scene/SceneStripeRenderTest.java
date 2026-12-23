@@ -56,7 +56,8 @@ public final class SceneStripeRenderTest {
                 var lit=server.computeOnServer(running->lit(running.overworld(),scene));game.waitFor(client->lit.isDone(),1200);game.waitTicks(2);
                 world.getConnection().waitForClientboundPackets();world.getConnection().waitForChunksRender();game.waitTicks(10);
                 var bare=read(game.takeScreenshot("hoi-stripes-"+name+"-bare-gui2"));game.runOnClient(client->show(client,scene,scene.stripes()));game.waitTicks(3);
-                var shown=read(game.takeScreenshot("hoi-stripes-"+name+"-gui2"));if(scene.stripes().stream().anyMatch(box->box.material()==MapAtlasScene.Material.BAND))banded(game,name,scene,bare,shown);else painted(game,name,scene,bare,shown);
+                boolean band=scene.stripes().stream().anyMatch(box->box.material()==MapAtlasScene.Material.BAND);if(band)game.waitFor(client->Math.abs(Math.sin(Util.getMillis()*.0025))<.15);
+                var shown=read(game.takeScreenshot("hoi-stripes-"+name+"-gui2"));if(band)banded(game,name,scene,bare,shown);else painted(game,name,scene,bare,shown);
                 if(scene.stripes().stream().anyMatch(box->box.material()==MapAtlasScene.Material.RUINS)) {
                     long from=Util.getMillis();game.waitFor(client->Util.getMillis()-from>=1000);var later=read(game.takeScreenshot("hoi-stripes-"+name+"-later-gui2"));int moved=0;
                     for(int y=0;y<shown.getHeight();y++)for(int x=0;x<shown.getWidth();x++)if(change(shown.getRGB(x,y),later.getRGB(x,y))>24)moved++;

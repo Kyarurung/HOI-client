@@ -835,12 +835,13 @@ Task-force settings project only stored optional repair policy, auto-split, rein
 결정이 가리키는 지역과 비무장지대는 서버가 재질 `BAND`와 ARGB 색을 가진 상자(경계 한 변에 하나)로 보내고, 그리는 코드는 `SceneBand` 하나다. 어느 주를 언제 두르는지와 원본 근거는 HOI [경계를 두르는 수직 띠](../../HOI/docs/warfare/terrain.md#경계를-두르는-수직-띠)에 있다. 높이·두께·투명도·색은 `protocol`의 `MapBorderBand` 한 곳에만 둔다.
 
 - `SceneRenderer`는 결정 상자를 앞에, 비무장지대 상자를 뒤에 놓고 한 메시로 만든다. 같은 변은 먼저 온 상자만 남으므로 결정 색이 비무장지대 색을 대신한다. 두 목록 가운데 하나가 바뀔 때만 다시 만든다.
-- 모서리는 45도로 잇고, 이웃한 변의 윗면 높이가 다르면 그 차이만 막는 면을 둔다. 카메라를 등진 면은 그리지 않아 한 벽이 두 번 겹쳐 진해지지 않는다.
+- 상자 꼭대기에서 1블록 아래가 높은 쪽 땅이다. 그 높이까지는 투명도 0.75 그대로이고 위 1블록 동안 0까지 옅어진다. 사용자 결정(2026-12-23 「1블록, 위로 갈수록 옅게」)이다. 윗면은 늘 투명해서 만들지 않는다.
+- 모서리는 45도로 잇고, 이웃한 변의 꼭대기 높이가 다르면 그 차이만 막는 면을 둔다. 카메라를 등진 면은 그리지 않아 한 벽이 두 번 겹쳐 진해지지 않는다.
 - 띠는 물 다음 단계(`SubmitNodeCollection.afterTerrain`)에 넣는다. 앞 단계에 넣으면 해안의 띠가 물에 덮인다.
 - 밝기는 원본 `border.shader` 식(`SceneBand.opacity`)으로 약 2.5초마다 오르내린다. 시간은 클라이언트 시계만 쓴다.
 - 결정 창이 떠 있지 않거나 차원이 바뀌면 결정 띠를 지운다.
 
-확인: `SceneBandTest`(윗면이 빈틈과 겹침 없이 한 번씩, 모서리와 높이 차에서 벽이 닫힘, 겹친 변의 색, 깜빡임, 등진 면), `DecisionScreenStateTest`(`decisions`), `SceneStripeRenderTest`(`map-stripes`, 서버가 만든 `band-*` 장면을 GUI2로 찍고 띠 둘레 밖이 바뀌지 않는지 본다).
+확인: `SceneBandTest`(벽이 둘레를 빈틈과 겹침 없이 한 번씩 두름, 모서리와 높이 차에서 벽이 닫힘, 높은 쪽 땅 위에서만 옅어짐, 겹친 변의 색, 깜빡임, 등진 면), `DecisionScreenStateTest`(`decisions`), `SceneStripeRenderTest`(`map-stripes`, 서버가 만든 `band-*` 장면을 GUI2로 찍고 띠 둘레 밖이 바뀌지 않는지 본다).
 
 ### 전투 계획 선
 

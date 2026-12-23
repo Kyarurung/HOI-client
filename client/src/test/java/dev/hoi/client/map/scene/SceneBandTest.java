@@ -16,6 +16,7 @@ class SceneBandTest {
     private static final float THICK=MapBorderBand.THICKNESS,HALF=THICK/2,HEIGHT=MapBorderBand.HEIGHT;
     private static final int WHITE=MapBorderBand.DECISION,RED=MapBorderBand.DEMILITARIZED,FACE=4*8;
     private static final String SQUARE="##\n##",CORNER="##\n#.",CROSS="#.\n.#",RING="###\n#.#\n###";
+    private static final Map<Long,Integer> STEPS=Map.of(cell(-1,0),1,cell(1,-1),2,cell(0,0),1,cell(2,1),3,cell(1,2),1);
     private static Box across(int x,int z,float low,float height,int color) {return new Box(x,low,z-HALF,1,height,THICK,0,Material.BAND,color);}
     private static Box along(int x,int z,float low,float height,int color) {return new Box(x-HALF,low,z,THICK,height,1,0,Material.BAND,color);}
     private static List<Box> around(String shape,Map<Long,Integer> ground,int color) {
@@ -34,24 +35,46 @@ class SceneBandTest {
         for(var tile:SceneMesh.build("hoi:army",boxes).tiles())for(int i=0;i<tile.vertices().length;i+=FACE)result.add(Arrays.copyOfRange(tile.vertices(),i,i+FACE));
         return result;
     }
-    private static boolean covers(float[] top,double x,double z) {
-        boolean inside=false;
-        for(int i=0,j=FACE-8;i<FACE;j=i,i+=8)if(top[i+2]>z!=top[j+2]>z&&x<(top[j]-top[i])*(z-top[i+2])/(top[j+2]-top[i+2])+top[i])inside=!inside;
-        return inside;
+    private static int enclosed(List<float[]> walls,double x,double z) {
+        int turns=0;for(var wall:walls)if(wall[2]>z!=wall[10]>z&&x<(wall[8]-wall[0])*(z-wall[2])/(wall[10]-wall[2])+wall[0])turns+=(int)Math.signum(wall[5]);
+        return turns;
     }
-    @Test void theTopOfTheBandCoversTheWholeBorderExactlyOnce() {
+    private static List<float[]> at(List<float[]> walls,float y) {return walls.stream().filter(wall->wall[1]<y&&y<wall[FACE-7]).toList();}
+    @Test void theWallsGoAroundTheWholeBorderExactlyOnce() {
         for(String shape:List.of("#",SQUARE,CORNER,CROSS,RING)) {
-            var boxes=around(shape,Map.of(),WHITE);var tops=faces(boxes).stream().filter(face->face[6]==1).toList();assertEquals(boxes.size(),tops.size());
+            var boxes=around(shape,Map.of(),WHITE);var walls=at(faces(boxes),HEIGHT/2);assertEquals(2*boxes.size(),walls.size());
             for(double x=-.4871;x<3.5;x+=.0193)for(double z=-.4937;z<3.5;z+=.0193) {
                 double px=x,pz=z;boolean border=boxes.stream().anyMatch(box->box.sx()<box.sz()?Math.abs(px-box.x()-HALF)<HALF&&pz>box.z()-HALF&&pz<box.z()+1+HALF:Math.abs(pz-box.z()-HALF)<HALF&&px>box.x()-HALF&&px<box.x()+1+HALF);
-                assertEquals(border?1:0,tops.stream().filter(top->covers(top,px,pz)).count(),shape+" at "+x+" "+z);
+                assertEquals(border?1:0,enclosed(walls,px,pz),shape+" at "+x+" "+z);
             }
         }
     }
+    @Test void everyLevelAboveAStepOfTheGroundIsStillWalledExactlyOnce() {
+        for(String shape:List.of("#",SQUARE,CORNER,RING)) {
+            var all=around(shape,STEPS,WHITE);var faces=faces(all);
+            for(float y=1.5f;y<4;y++) {
+                float level=y;var boxes=all.stream().filter(box->level<box.y()+box.sy()).toList();var walls=at(faces,y);
+                for(double x=-.4871;x<3.5;x+=.0193)for(double z=-.4937;z<3.5;z+=.0193) {
+                    double px=x,pz=z;int turns=enclosed(walls,px,pz);
+                    boolean edge=boxes.stream().anyMatch(box->box.sx()<box.sz()?Math.abs(px-box.x()-HALF)<HALF&&pz>box.z()+HALF&&pz<box.z()+1-HALF:Math.abs(pz-box.z()-HALF)<HALF&&px>box.x()+HALF&&px<box.x()+1-HALF);
+                    boolean near=boxes.stream().anyMatch(box->box.sx()<box.sz()?Math.abs(px-box.x()-HALF)<HALF&&pz>box.z()-HALF&&pz<box.z()+1+HALF:Math.abs(pz-box.z()-HALF)<HALF&&px>box.x()-HALF&&px<box.x()+1+HALF);
+                    assertTrue(turns==(edge?1:0)||near&&!edge&&turns==1,shape+" at "+x+" "+y+" "+z+": "+turns);
+                }
+            }
+        }
+    }
+    @Test void theBandFadesOverOneBlockAboveTheHigherGroundOfEveryBorder() {
+        long full=Math.round(255*SceneBand.opacity(WHITE,0)*.75);
+        for(int rise=0;rise<3;rise++) {
+            var levels=new TreeMap<Float,Long>();
+            for(var point:emitted(SceneMesh.build("hoi:army",List.of(across(0,0,64,rise+HEIGHT,WHITE))).tiles().getFirst(),new Vec3(-4,70,8)))assertEquals(point[3],levels.computeIfAbsent(point[1],y->(long)point[3]).floatValue());
+            assertEquals(new TreeMap<>(rise==0?Map.of(64f,full,65f,0L):Map.of(64f,full,64f+rise,full,65f+rise,0L)),levels);
+        }
+    }
     @Test void wallsCloseAtEveryCornerAndAtEveryStepOfTheGround() {
-        for(String shape:List.of("#",SQUARE,CORNER,RING))for(var ground:List.of(Map.<Long,Integer>of(),Map.of(cell(-1,0),1,cell(1,-1),2,cell(0,0),1,cell(2,1),3,cell(1,2),1))) {
+        for(String shape:List.of("#",SQUARE,CORNER,RING))for(var ground:List.of(Map.<Long,Integer>of(),STEPS)) {
             var posts=new HashMap<List<Integer>,List<float[]>>();float highestStart=ground.values().stream().max(Integer::compare).orElse(0);
-            for(var face:faces(around(shape,ground,WHITE)))if(face[6]==0)for(int i=0;i<FACE;i+=16) {
+            for(var face:faces(around(shape,ground,WHITE)))for(int i=0;i<FACE;i+=16) {
                 int next=i==0?FACE-8:i-8;assertEquals(face[i],face[next],1e-6);assertEquals(face[i+2],face[next+2],1e-6);
                 posts.computeIfAbsent(List.of(Math.round(face[i]*1000),Math.round(face[i+2]*1000)),key->new ArrayList<>()).add(new float[]{Math.min(face[i+1],face[next+1]),Math.max(face[i+1],face[next+1])});
             }
@@ -64,10 +87,10 @@ class SceneBandTest {
     }
     @Test void theDecisionBandReplacesTheDemilitarizedBandOnSharedEdges() {
         var decision=around("#.",Map.of(),WHITE);var closed=around("##",Map.of(),RED);var both=new ArrayList<>(decision);both.addAll(closed);
-        var tops=new HashMap<Integer,Integer>();
-        for(var tile:SceneMesh.build("hoi:army",both).tiles())for(int i=6;i<tile.vertices().length;i+=FACE)if(tile.vertices()[i]==1)tops.merge(tile.color(),1,Integer::sum);
+        var walls=new HashMap<Integer,Integer>();
+        for(var tile:SceneMesh.build("hoi:army",both).tiles())for(int i=0;i<tile.vertices().length;i+=FACE)if(Math.abs(tile.vertices()[i+5])+Math.abs(tile.vertices()[i+7])==1)walls.merge(tile.color(),1,Integer::sum);
         long shared=closed.stream().filter(box->decision.stream().anyMatch(other->other.x()==box.x()&&other.z()==box.z()&&other.sx()==box.sx())).count();assertEquals(3,shared);
-        assertEquals(Map.of(WHITE,decision.size(),RED,closed.size()-(int)shared),tops);
+        assertEquals(Map.of(WHITE,2*decision.size(),RED,2*(closed.size()-(int)shared)),walls);
     }
     @Test void theBandPulsesLikeTheOriginalBorderShader() {
         assertEquals(.696,SceneBand.opacity(0xffffffff,0),1e-3);assertEquals(.793,SceneBand.opacity(0xffffffff,628),1e-3);assertEquals(.518,SceneBand.opacity(0xffffffff,1885),1e-3);
@@ -78,18 +101,21 @@ class SceneBandTest {
     }
     @Test void onlyFacesTowardsTheCameraAreDrawn() {
         var tile=SceneMesh.build("hoi:army",List.of(across(0,0,64,1,WHITE))).tiles().getFirst();
-        assertEquals(Set.of("0 1 0"),drawn(tile,new Vec3(.5,80,0)));
-        assertEquals(Set.of("0 1 0","0 0 1"),drawn(tile,new Vec3(.5,70,8)));
-        assertEquals(Set.of("0 1 0","0 0 -1","-1 0 0"),drawn(tile,new Vec3(-4,70,-8)));
-        assertEquals(Set.of("0 0 1"),drawn(tile,new Vec3(.5,64.5,8)));
+        assertEquals(Set.of(),drawn(tile,new Vec3(.5,80,0)));
+        assertEquals(Set.of("0 0 1"),drawn(tile,new Vec3(.5,70,8)));
+        assertEquals(Set.of("0 0 -1","-1 0 0"),drawn(tile,new Vec3(-4,70,-8)));
     }
-    private static Set<String> drawn(SceneMesh.SceneTile tile,Vec3 camera) {
-        var points=new ArrayList<List<Float>>();
+    private static List<float[]> emitted(SceneMesh.SceneTile tile,Vec3 camera) {
+        var points=new ArrayList<float[]>();
         var consumer=(VertexConsumer)Proxy.newProxyInstance(SceneBandTest.class.getClassLoader(),new Class<?>[]{VertexConsumer.class},(self,method,values)->{
-            if(method.getName().equals("addVertex")&&values.length==3)points.add(List.of((Float)values[0],(Float)values[1],(Float)values[2]));else if(method.isDefault())return InvocationHandler.invokeDefault(self,method,values);
+            if(method.getName().equals("addVertex")&&values.length==3)points.add(new float[]{(Float)values[0],(Float)values[1],(Float)values[2],0});
+            else if(method.getName().equals("setColor")&&values.length==1)points.getLast()[3]=(Integer)values[0]>>>24;else if(method.isDefault())return InvocationHandler.invokeDefault(self,method,values);
             return self;
         });
-        SceneBand.emit(tile,camera,0,new PoseStack().last(),consumer);var result=new HashSet<String>();
+        SceneBand.emit(tile,camera,0,new PoseStack().last(),consumer);return points;
+    }
+    private static Set<String> drawn(SceneMesh.SceneTile tile,Vec3 camera) {
+        var points=emitted(tile,camera).stream().map(point->List.of(point[0],point[1],point[2])).toList();var result=new HashSet<String>();
         for(int i=0;i<tile.vertices().length;i+=FACE) {
             var face=tile.vertices();int at=i;var corners=java.util.stream.IntStream.range(0,4).mapToObj(corner->List.of(face[at+corner*8],face[at+corner*8+1],face[at+corner*8+2])).toList();
             if(Collections.indexOfSubList(points,corners)>=0)result.add((int)Math.signum(face[i+5])+" "+(int)Math.signum(face[i+6])+" "+(int)Math.signum(face[i+7]));
