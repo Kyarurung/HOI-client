@@ -7,7 +7,7 @@ import net.minecraft.resources.Identifier;
 
 public final class AudioUiSounds {
     static final java.util.List<String> START_SOUNDS=java.util.List.of("ui.game_start","ui.game_start_signal");
-    private static net.minecraft.client.resources.sounds.SoundInstance eventPopup;
+    private static net.minecraft.client.resources.sounds.SoundInstance eventPopup,mapMode;
     private AudioUiSounds() {}
     static Identifier id(String path){return Identifier.fromNamespaceAndPath("hoi",path);}
     public static net.minecraft.client.resources.sounds.SoundInstance instance(String path) {
@@ -28,6 +28,11 @@ public final class AudioUiSounds {
         var sounds=Minecraft.getInstance().getSoundManager();var id=id(path);
         if(sounds.getSoundEvent(id)!=null)sounds.play(instance(path));
     }
+    public static void mapMode(String path) {
+        var sounds=Minecraft.getInstance().getSoundManager();
+        if(path.isEmpty()||sounds.getSoundEvent(id(path))==null)return;
+        mapMode=instance(path);sounds.play(mapMode);
+    }
     public static void event(dev.hoi.protocol.dialog.DialogView view) {
         String path=switch(view.kind()){case EVENT->"ui.event.popup";case GLOBAL_EVENT->"ui.event.news";default->"";};
         var sounds=Minecraft.getInstance().getSoundManager();
@@ -44,7 +49,7 @@ public final class AudioUiSounds {
         }
     }
     public static void stopWorldSounds(net.minecraft.client.sounds.SoundManager sounds) {
-        if (AudioKoreanMusic.playing() == null && AudioStoryMusic.playing() == null && AudioSuperEvent.playing() == null) {
+        if (AudioKoreanMusic.playing() == null && AudioStoryMusic.playing() == null && AudioSuperEvent.playing() == null && (mapMode == null || !sounds.isActive(mapMode))) {
             sounds.stop();
             return;
         }
@@ -53,7 +58,7 @@ public final class AudioUiSounds {
         access.hoiQueuedSounds().clear();
         access.hoiQueuedTickableSounds().clear();
         for (var sound : java.util.List.copyOf(access.hoiChannels().keySet())) {
-            if (sound != AudioKoreanMusic.playing() && sound != AudioStoryMusic.playing() && sound != AudioSuperEvent.playing()) {
+            if (sound != AudioKoreanMusic.playing() && sound != AudioStoryMusic.playing() && sound != AudioSuperEvent.playing() && sound != mapMode) {
                 sounds.stop(sound);
                 access.hoiChannels().remove(sound);
                 access.hoiSoundDeleteTime().remove(sound);
@@ -62,5 +67,5 @@ public final class AudioUiSounds {
             }
         }
     }
-    public static void reset(){eventPopup=null;AudioKoreanMusic.reset();AudioStoryMusic.reset();AudioSuperEvent.reset();}
+    public static void reset(){eventPopup=null;mapMode=null;AudioKoreanMusic.reset();AudioStoryMusic.reset();AudioSuperEvent.reset();}
 }

@@ -65,7 +65,7 @@ public final class MapModeHud {
     private static boolean strategic,listOpen,raidFolded;
     private static List<MapModeButton> raidButtons=List.of();
     private static List<Object> raidKey=List.of();
-    private static String down="",pendingMode="",pendingSound="",pendingFrom="";
+    private static String down="",pendingMode="",pendingFrom="";
     private static long downUntil;
     private static Screen pendingScreen;
     private static BooleanSupplier pendingAfter;
@@ -85,7 +85,7 @@ public final class MapModeHud {
     static String tooltip(Mode mode,String action){return ProtocolTooltip.delayed(mode.title(),"\n\n",mode.description().isEmpty()?action:mode.description()+"\n\n"+action);}
     public static void accept(MapModePayloads.State state){strategic=state.strategic();if(!strategic)listOpen=false;}
     public static void reset(){strategic=false;listOpen=false;raidFolded=false;raidKey=List.of();raidButtons=List.of();down="";clearPending();}
-    private static void clearPending(){pendingMode="";pendingSound="";pendingFrom="";pendingScreen=null;pendingAfter=null;pendingTicks=0;}
+    private static void clearPending(){pendingMode="";pendingFrom="";pendingScreen=null;pendingAfter=null;pendingTicks=0;}
     public static void register(){
         MapModePayloads.registerPayloadTypes();
         ClientPlayNetworking.registerGlobalReceiver(MapModePayloads.State.TYPE,(packet,context)->accept(packet));
@@ -102,7 +102,8 @@ public final class MapModeHud {
         if(!available()||pendingMode.isEmpty()&&mode.equals(mode()))return false;
         if(pendingMode.isEmpty()){var screen=Minecraft.getInstance().gui.screen();if(screen instanceof DialogStack stack)screen=stack.backdrop();pendingScreen=screen instanceof InputSidebarMovement.InputMovementScreen?screen:null;}
         String previous=pendingMode;
-        pendingMode=mode;pendingSound=sound;pendingFrom=dimension();pendingAfter=after;pendingTicks=200;
+        pendingMode=mode;pendingFrom=dimension();pendingAfter=after;pendingTicks=200;
+        if(!mode.equals(previous))AudioUiSounds.mapMode(sound);
         if(!mode.equals(mode())&&!mode.equals(previous))transport.accept(mode);
         return true;
     }
@@ -116,7 +117,7 @@ public final class MapModeHud {
         if(!mouse.isMouseGrabbed()){pendingX=mouse.xpos();pendingY=mouse.ypos();}
         if(!dimension.equals(pendingFrom)){
             if(!pendingMode.equals(mode())){pendingFrom=dimension;transport.accept(pendingMode);return;}
-            pendingFrom="";if(!pendingSound.isEmpty()){AudioUiSounds.play(pendingSound);pendingSound="";}
+            pendingFrom="";
         }
         if(screen instanceof LevelLoadingScreen)return;
         if(--pendingTicks<0){clearPending();return;}
