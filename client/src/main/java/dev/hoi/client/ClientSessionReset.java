@@ -20,6 +20,7 @@ import dev.hoi.client.map.supply.SupplyHubHover;
 import dev.hoi.client.network.NetworkScreens;
 import dev.hoi.client.screen.dialog.DialogCoordinator;
 import dev.hoi.client.screen.industry.IndustryScreen;
+import dev.hoi.client.screen.peace.PeaceScreen;
 import dev.hoi.client.ui.country.CountryDisplays;
 import dev.hoi.client.ui.hud.HudMenuBar;
 import dev.hoi.client.ui.hud.HudTimeControls;
@@ -46,6 +47,7 @@ public final class ClientSessionReset {
         CountryDisplays.clear();
         IndustryScreen.clearPreferences();
         DialogCoordinator.reset();
+        PeaceScreen.reset();
         NetworkScreens.reset(client);
         MapModeHud.reset();
         MapOccupationHud.reset();

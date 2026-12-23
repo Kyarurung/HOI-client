@@ -22,7 +22,6 @@ import dev.hoi.protocol.peace.PeacePayloads;
 import dev.hoi.protocol.peace.PeaceView;
 import dev.hoi.protocol.peace.PeaceView.*;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -94,8 +93,13 @@ public final class PeaceScreen extends Screen {
             var level = Minecraft.getInstance().level;
             if (level != null) areas = new PeaceAreas(level.dimension().identifier().toString(), packet);
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> { latest = null; areas = null; SHOWN.clear(); SELECTION.clear(); }));
         ClientTickEvents.END_CLIENT_TICK.register(PeaceScreen::update);
+    }
+    public static void reset() {
+        latest = null;
+        areas = null;
+        SHOWN.clear();
+        SELECTION.reset();
     }
     public static PeaceAreas areas() {
         var view = latest;

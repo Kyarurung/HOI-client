@@ -16,6 +16,8 @@ import dev.hoi.protocol.hud.HudPayloads;
 import dev.hoi.protocol.map.MapAtlasScene;
 import dev.hoi.protocol.map.MapModePayloads;
 import dev.hoi.protocol.occupation.OccupationPayloads;
+import dev.hoi.protocol.peace.PeacePayloads;
+import dev.hoi.protocol.peace.PeaceView;
 import dev.hoi.protocol.unit.UnitHud;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -167,6 +169,10 @@ public final class ClientSessionResetTest {
         game.waitFor(c -> ClientCampaignHud.clock().control());
         game.waitTicks(5);
         game.runOnClient(c -> { if (!ClientCampaignHud.country().equals(country)) throw new AssertionError("The new country must be shown: " + ClientCampaignHud.country()); });
+        game.runOnClient(c -> {
+            var values = state();
+            for (var field : List.of("latest", "areas")) if (values.get("screen.peace.PeaceScreen." + field).equals("null")) throw new AssertionError("The peace conference must be received: " + field);
+        });
     }
     private static List<CustomPacketPayload> payloads(ServerPlayer player, String country, CountryHud hud, boolean open) {
         String dimension = player.level().dimension().identifier().toString(), token = UUID.randomUUID().toString();
@@ -179,6 +185,9 @@ public final class ClientSessionResetTest {
                 OccupationPayloads.MapResponse.of(new OccupationPayloads.MapView(dimension, false, List.of(new OccupationPayloads.Row("state/1", "점령지", country, "시험국", .5, .25, 0, 0, "", "", "저항도", "순응도", List.of(), List.of(), x, y, z)))),
                 new MapAtlasScene.Page(UUID.randomUUID(), dimension, 0, 1, List.of(new MapAtlasScene.Box((float) x, (float) y, (float) z, 1, 1, 1, 0, MapAtlasScene.Material.RED))),
                 new AudioPayloads.Music("music.story.one_minute_of_silence"),
+                new PeacePayloads.Area("conference", 1, List.of()),
+                PeacePayloads.Response.of(new PeaceView("conference", PeaceView.Role.LOSER, country, 2, 7, 0, "", 0, 0, List.of(new PeaceView.Winner("USA", "", false, false, 0, 1)), Map.of("USA", "승전국"),
+                        new PeaceView.Focus("", PeaceView.Kind.TAKE_STATES, ""), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), "", Map.of())),
                 DialogPayloads.Show.of(new DialogView(token, 1, DialogView.Kind.EVENT, "이전 서버의 사건", "", "본문", "", "", "", List.of(), List.of(new DialogView.Choice("ok", "확인"))), open),
                 new HudPayloads.Clock("2020년 1월 1일 00시", "X3", true));
     }

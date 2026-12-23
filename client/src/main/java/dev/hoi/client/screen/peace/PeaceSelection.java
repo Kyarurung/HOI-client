@@ -28,6 +28,7 @@ public final class PeaceSelection {
         if (view.focus().action() != Kind.PUPPET) stack.clear();
     }
     public void clear() { picks.clear(); stack.clear(); settled.replaceAll((place, bid) -> false); }
+    public void reset() { clear(); settled.clear(); conference = ""; turn = 0; indexed = null; mine = Map.of(); }
     public Pick pick(int place) { return picks.get(place); }
     public Collection<Pick> picks() { return Collections.unmodifiableCollection(picks.values()); }
     public List<Demand> demands() { return picks.values().stream().map(Pick::demand).toList(); }
