@@ -19,7 +19,7 @@ public final class DecisionScreenStateTest {
         String session=UUID.randomUUID().toString();
         var sent=new ArrayList<DecisionPayloads.Request>();
         var row=new DecisionPayloads.Row("state@s:1041","category","합성 입력 검증","","주 결정","","",30.0,0,"",true,"30","","READY",null,
-                new DecisionPayloads.Target("state","1041","수도권",""),List.of(1041),false,"",null);
+                new DecisionPayloads.Target("state","1041","수도권",""),List.of(1041),false,"");
         var view=new DecisionPayloads.View("KOR",session,1,"합성 입력: 서버 캠페인 장면과 구별",0,1,hud,List.of(row));
         context.runOnClient(client->detailLabels(hud));
         try {
@@ -48,12 +48,17 @@ public final class DecisionScreenStateTest {
                     for(int i=0;i<12;i++)screen.mapTick();
                     if(sent.size()!=1 || sent.getFirst().action()!=DecisionPayloads.Action.HIGHLIGHT || !sent.getFirst().id().equals(row.id())
                             || !sent.getFirst().session().equals(session))throw new AssertionError("Hover must send one authenticated highlight request per revision");
-                    var page=new MapAtlasScene.Page(UUID.randomUUID(),screen.mapDimension(),0,1,List.of(new MapAtlasScene.Box((float)client.player.getX()-8,(float)client.player.getY()+.02f,(float)client.player.getZ()-8,16,.01f,16,0,MapAtlasScene.Material.DEPLOYMENT)));
+                    var ring=new ArrayList<MapAtlasScene.Box>();int x=client.player.getBlockX()-8,z=client.player.getBlockZ()-8;float y=(float)client.player.getY(),wide=MapBorderBand.THICKNESS;
+                    for(int i=0;i<16;i++)for(int end=0;end<=16;end+=16) {
+                        ring.add(new MapAtlasScene.Box(x+end-wide/2,y,z+i,wide,MapBorderBand.HEIGHT,1,0,MapAtlasScene.Material.BAND,MapBorderBand.DECISION));
+                        ring.add(new MapAtlasScene.Box(x+i,y,z+end-wide/2,1,MapBorderBand.HEIGHT,wide,0,MapAtlasScene.Material.BAND,MapBorderBand.DECISION));
+                    }
+                    var page=new MapAtlasScene.Page(UUID.randomUUID(),screen.mapDimension(),0,1,ring);
                     geometry[0]=page;
                     screen.update(new DecisionPayloads.Highlight(UUID.randomUUID().toString(),session,1,row.id(),page));
-                    if(overlayTiles()!=0)throw new AssertionError("A foreign token must not draw private geometry");
+                    if(overlayBoxes()!=0)throw new AssertionError("A foreign token must not draw private geometry");
                     screen.update(new DecisionPayloads.Highlight(screen.token(),session,1,row.id(),page));
-                    if(overlayTiles()==0)throw new AssertionError("Validated private geometry must publish to the map renderer");
+                    if(overlayBoxes()==0)throw new AssertionError("Validated private geometry must publish to the map renderer");
                 });
                 context.waitTicks(3);
                 context.takeScreenshot("hoi-decisions-private-map-synthetic-"+size[0]+"-gui2");
@@ -62,11 +67,11 @@ public final class DecisionScreenStateTest {
                     if(screen.children().stream().anyMatch(child->child instanceof Button button&&button.getMessage().getString().startsWith("지도에서 보기:")))throw new AssertionError("Decision rows must not invent a map button");
                     if(sent.size()!=1 || sent.getFirst().action()!=DecisionPayloads.Action.HIGHLIGHT)throw new AssertionError("Hover must preserve authenticated highlighting without GOTO");
                     detailRefresh(screen,session,hud,row);
-                    if(overlayTiles()!=0 || !screen.preferences.tracking("fixture","KOR",row.id()) || screen.preferences.popup("events"))throw new AssertionError("Revision changes must clear private geometry and preserve local settings");
+                    if(overlayBoxes()!=0 || !screen.preferences.tracking("fixture","KOR",row.id()) || screen.preferences.popup("events"))throw new AssertionError("Revision changes must clear private geometry and preserve local settings");
                     screen.update(new DecisionPayloads.Highlight(screen.token(),session,1,row.id(),page));
-                    if(overlayTiles()!=0)throw new AssertionError("Stale geometry must not reappear");
+                    if(overlayBoxes()!=0)throw new AssertionError("Stale geometry must not reappear");
                     screen.update(new DecisionPayloads.Response(screen.token(),""));
-                    if(client.gui.screen()!=null || overlayTiles()!=0)throw new AssertionError("Revocation must clear the screen and geometry");
+                    if(client.gui.screen()!=null || overlayBoxes()!=0)throw new AssertionError("Revocation must clear the screen and geometry");
                 });
             }
             popups(context);
@@ -77,7 +82,7 @@ public final class DecisionScreenStateTest {
         try {
             for(String kind:List.of("","GOOD","BAD","SELECTABLE"))for(boolean ready:List.of(false,true))for(boolean met:List.of(false,true))for(long days:List.of(0L,7L)) {
                 String session=UUID.randomUUID().toString();
-                var row=new DecisionPayloads.Row("mission","category","category","","mission","","",30.0,ready?0:72,"",ready,"","",ready?"READY":"ACTIVE",240L,null,List.of(),met,ready?"":"GOOD",null);
+                var row=new DecisionPayloads.Row("mission","category","category","","mission","","",30.0,ready?0:72,"",ready,"","",ready?"READY":"ACTIVE",240L,null,List.of(),met,ready?"":"GOOD");
                 var screen=new DecisionScreen(new DecisionPayloads.View("KOR",session,1,"",0,1,hud,List.of(row)),request->{});
                 var line=new DecisionDetailPayloads.Line("원문 효과",0,DecisionDetailPayloads.Assessment.MET,"source",true);
                 var sections=List.of(new DecisionDetailPayloads.Section(DecisionDetailPayloads.Phase.READY_REQUIREMENTS,List.of(line)),new DecisionDetailPayloads.Section(DecisionDetailPayloads.Phase.COMPLETE,List.of(line)),new DecisionDetailPayloads.Section(DecisionDetailPayloads.Phase.MODIFIER,List.of(line),days),new DecisionDetailPayloads.Section(DecisionDetailPayloads.Phase.CANCEL,List.of(line)),new DecisionDetailPayloads.Section(DecisionDetailPayloads.Phase.TIMEOUT,List.of(line)));
@@ -131,11 +136,9 @@ public final class DecisionScreenStateTest {
             if(!fresh.equals(details.get(row.id())))throw new AssertionError("A requested current detail must replace retained data");
         } catch(ReflectiveOperationException error) {throw new AssertionError(error);}
     }
-    private static int overlayTiles() {
+    private static int overlayBoxes() {
         try {
-            var field=dev.hoi.client.map.scene.SceneRenderer.class.getDeclaredField("decision");field.setAccessible(true);
-            Object mesh=field.get(null);if(mesh==null)return 0;
-            var tiles=mesh.getClass().getDeclaredMethod("tiles");tiles.setAccessible(true);return ((List<?>)tiles.invoke(mesh)).size();
+            var field=dev.hoi.client.map.scene.SceneRenderer.class.getDeclaredField("decision");field.setAccessible(true);return ((List<?>)field.get(null)).size();
         } catch(ReflectiveOperationException error) {throw new AssertionError(error);}
     }
     private static void popups(ClientGameTestContext context) {

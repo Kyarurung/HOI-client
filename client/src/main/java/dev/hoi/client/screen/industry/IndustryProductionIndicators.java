@@ -18,7 +18,7 @@ final class IndustryProductionIndicators {
     }
     static String landRole(Equipment equipment) {
         if(equipment.naval()||equipment.group().equals("air")||equipment.id().startsWith("hoi:chassis/"))return "";
-        String role=equipment.designer()==null?Objects.toString(equipment.sourceEquipment(),""):equipment.designer().role();
+        String role=equipment.designer()==null||equipment.designer().plain()?Objects.toString(equipment.sourceEquipment(),""):equipment.designer().role();
         int frame=role.contains("anti_air")||role.contains("_aa_")||role.contains("spaa")?2:
                 role.contains("tank_destroyer")||role.contains("anti_tank")?0:
                 role.contains("rocket")||role.contains("artillery")||role.contains("spg")?1:-1;

@@ -147,6 +147,7 @@ public final class CommanderHud {
         ClientPlayNetworking.registerGlobalReceiver(CommanderOverviewPayloads.Snapshot.TYPE,(packet,context)->{if(dev.hoi.client.screen.dialog.DialogCoordinator.contentScreen() instanceof dev.hoi.client.screen.commander.CommanderOverview overview)overview.accept(packet.view());});
         dev.hoi.protocol.commander.CommanderDivisionPayloads.registerPayloadTypes();
         ClientPlayNetworking.registerGlobalReceiver(dev.hoi.protocol.commander.CommanderDivisionPayloads.Snapshot.TYPE,(packet,context)->{if(dev.hoi.client.screen.dialog.DialogCoordinator.contentScreen() instanceof dev.hoi.client.screen.commander.CommanderOverview overview)overview.accept(packet.view());dev.hoi.client.screen.commander.CommanderDivisionHud.accept(packet.view());});
+        HudElementRegistry.addFirst(Identifier.parse("hoi:map_labels"),(g,delta)->HudVisibility.draw(()->{CommanderPlanOverlay.labels(g);dev.hoi.client.map.naval.NavalInvasionOverlay.labels(g);dev.hoi.client.map.air.AirParadropOverlay.labels(g);}));
         HudVisibility.register(VanillaHudElements.BOSS_BAR,"hoi:commander_hud",true,(g,mx,my)->{boolean covered=CommanderShipHud.covers(mx,my)||CommanderAirWingHud.covers(mx,my)||dev.hoi.client.screen.commander.CommanderDivisionHud.covers(mx,my)||CommanderCombatLogHud.covers(mx,my)||CommanderBattleHud.covers(mx,my);draw(g,0,covered?-1:mx,covered?-1:my);});
         CommanderShipHud.register();
         CommanderAirWingHud.register();
@@ -210,7 +211,6 @@ public final class CommanderHud {
         tooltipBounds=null;renderedTooltip="";cardArea=null;int sidebar=left;left=0;
         boxes=List.of();bands=List.of();var client=Minecraft.getInstance();if(view==null||client.level==null||client.gui.hud.isHidden()||!view.country().equals(ClientCampaignHud.country())||!view.dimension().equals(client.level.dimension().identifier().toString())||left>=g.guiWidth()-65){updateHover("");return;}
         var units=CommanderLayout.units(g.guiWidth(),g.guiHeight());
-        if(!backdropPass)dev.hoi.client.map.air.AirParadropOverlay.labels(g);
         boolean navalBranch=view.branch()==Mode.NAVY_HQ;
         int cardWidth=units.size(42),cardHeight=units.size(58.5),footHeight=units.size(14),pitch=units.size(45);
         int creationSlots=navalBranch?1:2;
@@ -302,7 +302,7 @@ public final class CommanderHud {
             var membership=view.branch()==Mode.AIR&&!wing?new Open(mode,card.id()):card.role()==Mode.ARMY_GROUP?new Open(Mode.ARMY_GROUP,card.id()):(view.branch()==Mode.ARMY||card.role()==Mode.ASSIGN_ARMY)&&!selected.isEmpty()?new Open(Mode.MOVE_DIVISIONS,card.id(),selected)
                     :view.branch()==Mode.NAVY_HQ?new Open(Mode.NAVAL_TASK_FORCES,card.id())
                     :view.branch()==Mode.AIR&&card.role()!=Mode.ASSIGN_ARMY?new Open(Mode.AIR_MISSION,card.id()):new Open(Mode.ARMY_PLANS,card.id());
-            list.add(new Box(bx,by+ch-footHeight,cw,footHeight,membership,0,!naval&&!wing&&card.panel()!=null&&mx>=bx+units.size(group?8:5)&&mx<bx+units.size(group?8:5)+units.size(29.5)&&my>=by+ch-units.size(6.5)&&my<by+ch-units.size(2)?card.panel().tooltips().getOrDefault("forces",""):view.branch()==Mode.ARMY?cardTooltip(card):membership.mode()==Mode.MOVE_DIVISIONS?"선택한 자국 사단을 이 군으로 이동":view.branch()==Mode.NAVY_HQ?"태스크 포스 임무 선택":view.branch()==Mode.AIR?cardTooltip(card):"전투 계획 · "+card.name()+"\n"+card.leader()+"\n"+card.detail(),null,units.size(group?2:.5)));
+            list.add(new Box(bx,by+ch-footHeight,cw,footHeight,membership,0,!naval&&!wing&&card.panel()!=null&&mx>=bx+units.size(group?8:5)&&mx<bx+units.size(group?8:5)+units.size(29.5)&&my>=by+ch-units.size(6.5)&&my<by+ch-units.size(2)?card.panel().tooltips().getOrDefault("forces",""):view.branch()==Mode.ARMY?cardTooltip(card):membership.mode()==Mode.MOVE_DIVISIONS?"선택한 자국 사단을 이 군으로 이동":view.branch()==Mode.NAVY_HQ?"태스크 포스 임무 선택":cardTooltip(card),null,units.size(group?2:.5)));
         }
         list.addAll(creationBoxes);
         if(lastPage>0) {
@@ -320,7 +320,9 @@ public final class CommanderHud {
         CommanderPanels.draw(g,sidebar,mx,my,list.stream().mapToInt(Box::y).min().orElse(y));
         String tooltip=CommanderPanels.tooltipAt(mx,my);
         if(tooltip.isEmpty()){for(var box:boxes)if(box.contains(mx,my)){tooltip=box.tip();break;}}
-        NavalSeaHover.update(view,mx,my,g.guiWidth(),g.guiHeight(),mx>=sidebar&&my>=HudMenuBar.height(g.guiWidth())&&boxes.stream().noneMatch(b->b.contains(mx,my))&&CommanderPanels.hits().stream().noneMatch(h->h.contains(mx,my)));
+        var pointed=boxes.stream().filter(b->b.contains(mx,my)).toList();boolean open=mx>=sidebar&&my>=HudMenuBar.height(g.guiWidth())&&pointed.isEmpty()&&CommanderPanels.hits().stream().noneMatch(h->h.contains(mx,my));
+        CommanderPlanOverlay.pointer(mx,my,g.guiWidth(),g.guiHeight(),open,pointed.stream().filter(b->b.request()!=null).map(b->b.request().target()).filter(id->view.cards().stream().anyMatch(c->c.id().equals(id))).findFirst().orElse(""));
+        NavalSeaHover.update(view,mx,my,g.guiWidth(),g.guiHeight(),open&&!CommanderPlanDraft.active());
         if(tooltip.isEmpty())tooltip=NavalInvasionOverlay.tooltip(mx,my);
         if(tooltip.isEmpty())tooltip=dev.hoi.client.map.air.AirParadropOverlay.tooltip(mx,my);
         if(tooltip.isEmpty())tooltip=NavalSeaHover.text();

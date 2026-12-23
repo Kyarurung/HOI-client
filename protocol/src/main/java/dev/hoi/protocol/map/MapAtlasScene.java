@@ -10,24 +10,33 @@ import java.util.*;
 public final class MapAtlasScene {
     public static final int PAGE_SIZE = 1024;
     public static final int MAX_PAGES = 256;
-    public enum Material { BLACK, RED, WATER, FOREST, JUNGLE, MARSH, DESERT, CITY, NAVY_RIVER, AIR_RIVER, GRAY, DEPLOYMENT, DMZ, RESISTANCE, COMPLIANCE }
-    public record Box(float x, float y, float z, float sx, float sy, float sz, float yaw, Material material) {
+    public enum Material {
+        BLACK, RED, WATER, FOREST, JUNGLE, MARSH, DESERT, CITY, NAVY_RIVER, AIR_RIVER, GRAY, BAND, STRIPES, RUINS;
+        public boolean striped() { return this == STRIPES || this == RUINS; }
+        public boolean colored() { return this == BAND || striped(); }
+    }
+    public record Box(float x, float y, float z, float sx, float sy, float sz, float yaw, Material material, int color) {
+        public Box(float x, float y, float z, float sx, float sy, float sz, float yaw, Material material) { this(x, y, z, sx, sy, sz, yaw, material, 0); }
         public Box {
             for (float coordinate : new float[]{x, y, z, yaw})
                 if (!Float.isFinite(coordinate) || Math.abs(coordinate) > 65536) throw new IllegalArgumentException("Invalid atlas coordinate");
             for (float extent : new float[]{sx, sy, sz})
                 if (!Float.isFinite(extent) || extent <= 0 || extent > 8192) throw new IllegalArgumentException("Invalid atlas extent");
             Objects.requireNonNull(material);
+            if (material.colored() ? color >>> 24 == 0 : color != 0) throw new IllegalArgumentException("Invalid atlas colour");
         }
         private void write(RegistryFriendlyByteBuf b) {
             b.writeFloat(x); b.writeFloat(y); b.writeFloat(z); b.writeFloat(sx); b.writeFloat(sy); b.writeFloat(sz); b.writeFloat(yaw); b.writeEnum(material);
+            if (material.colored()) b.writeInt(color);
         }
         private static Box read(RegistryFriendlyByteBuf b) {
-            return new Box(b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readEnum(Material.class));
+            float x = b.readFloat(), y = b.readFloat(), z = b.readFloat(), sx = b.readFloat(), sy = b.readFloat(), sz = b.readFloat(), yaw = b.readFloat();
+            Material material = b.readEnum(Material.class);
+            return new Box(x, y, z, sx, sy, sz, yaw, material, material.colored() ? b.readInt() : 0);
         }
     }
     public record Page(UUID scene, String dimension, int index, int count, List<Box> boxes) implements CustomPacketPayload {
-        public static final Type<Page> TYPE = new Type<>(Identifier.parse("hoi:atlas_scene_v3"));
+        public static final Type<Page> TYPE = new Type<>(Identifier.parse("hoi:atlas_scene_v5"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Page> CODEC = StreamCodec.of((b, p) -> {
             b.writeUUID(p.scene); b.writeUtf(p.dimension, 160); b.writeVarInt(p.index); b.writeVarInt(p.count); b.writeVarInt(p.boxes.size());
             p.boxes.forEach(box -> box.write(b));
@@ -48,7 +57,7 @@ public final class MapAtlasScene {
         @Override public Type<Page> type() { return TYPE; }
     }
     public record Ready(UUID scene) implements CustomPacketPayload {
-        public static final Type<Ready> TYPE = new Type<>(Identifier.parse("hoi:atlas_scene_ready_v3"));
+        public static final Type<Ready> TYPE = new Type<>(Identifier.parse("hoi:atlas_scene_ready_v5"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Ready> CODEC = StreamCodec.of((b, p) -> b.writeUUID(p.scene), b -> new Ready(b.readUUID()));
         @Override public Type<Ready> type() { return TYPE; }
     }

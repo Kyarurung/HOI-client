@@ -79,7 +79,7 @@ public final class DecisionRowAlignmentTest {
     }
     private static DecisionPayloads.Row copy(DecisionPayloads.Row row,String id,String name,String cost) {
         return new DecisionPayloads.Row(id,row.category(),row.categoryName(),row.categoryIcon(),name,row.description(),row.icon(),row.cost(),row.remainingHours(),row.status(),row.enabled(),
-                cost,row.tooltip(),row.phase(),row.totalHours(),row.target(),row.highlightStates(),row.costMet(),row.progress(),row.highlightColor());
+                cost,row.tooltip(),row.phase(),row.totalHours(),row.target(),row.highlightStates(),row.costMet(),row.progress());
     }
     private static void measure(ClientGameTestContext context,CountryHud hud,Scene scene,String size) throws IOException {
         var unnamed=new Scene(scene.rows().stream().map(row->copy(row,row.id()," ",row.costText())).toList(),

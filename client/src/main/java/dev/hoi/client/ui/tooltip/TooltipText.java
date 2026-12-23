@@ -44,8 +44,8 @@ public final class TooltipText {
         }
         return java.util.List.copyOf(lines);
     }
-    static String outerColors(String text) {
-        var codes=CODES.matcher(text).results().toList();
+    public static String outerColors(String text) {
+        var codes=CODES.matcher(text).results().filter(code->!code.group().equals("§L")).toList();
         var closed=new java.util.BitSet();int closes=0;
         for(int i=codes.size()-1;i>=0;i--) {
             if(codes.get(i).group().equals("§!"))closes++;

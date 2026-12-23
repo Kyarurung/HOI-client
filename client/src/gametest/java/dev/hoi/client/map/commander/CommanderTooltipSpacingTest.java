@@ -33,7 +33,7 @@ public final class CommanderTooltipSpacingTest {
                 });
                 game.setScreen(MapCursor::new);game.waitTicks(3);
                 for(String mission:List.of("PATROL","MINELAYING","HOLD")) {
-                    var point=game.computeOnClient(client->{var hit=CommanderPanels.hits().stream().filter(h->h.icon().equals("naval_mission_"+mission)).findFirst().orElseThrow();if(!hit.tip().equals(CommanderAvailability.tooltip("NAVY/"+mission,"")))throw new AssertionError("Mission must keep source detail and its authoritative disabled reason");return new int[]{hit.x()+hit.w()/2,hit.y()+hit.h()/2};});
+                    var point=game.computeOnClient(client->{var hit=CommanderPanels.hits().stream().filter(h->h.icon().equals("naval_mission_"+mission)).findFirst().orElseThrow();if(!hit.tip().equals(CommanderAvailability.tooltip("NAVY/"+mission,"")))throw new AssertionError("Mission must keep source detail and its authoritative disabled reason");return new int[]{(int)(hit.x()+hit.w()/2),(int)(hit.y()+hit.h()/2)};});
                     game.getInput().setCursorPos(point[0]*2,point[1]*2);game.waitTicks(3);
                     game.runOnClient(client->{if(!CommanderHud.renderedTooltip().equals(TooltipDelay.summary(CommanderAvailability.tooltip("NAVY/"+mission,""))))throw new AssertionError("Mission hover must start with its summary");});
                     for(int step=0;step<12;step++){try{Thread.sleep(TooltipDelay.DELAY/10);}catch(InterruptedException error){Thread.currentThread().interrupt();throw new AssertionError(error);}game.waitTicks(1);}
@@ -49,7 +49,7 @@ public final class CommanderTooltipSpacingTest {
                 game.runOnClient(client->{CommanderAvailability.queryObserver=null;CommanderHud.reset();CommanderUnitHud.reset();CommanderOrders.reset();client.options.guiScale().set(2);ClientCampaignHud.accept(HudPayloads.State.of(army.country(),menu.hud()));CommanderHud.accept(new View(army.country(),client.level.dimension().identifier().toString(),army.branch(),army.cards(),army.wings(),army.running(),army.theaters(),army.armyTheaters()));});
                 game.setScreen(MapCursor::new);game.waitTicks(3);
                 game.runOnClient(client->{var box=CommanderHud.boxes().stream().filter(b->b.request()!=null&&b.request().mode()==Mode.ASSIGN_ARMY).findFirst().orElseThrow();CommanderHud.clickAt(box.x()+box.width()/2.,box.y()+box.height()/2.);});game.waitTicks(3);
-                var point=game.computeOnClient(client->{var hit=CommanderPanels.hits().stream().filter(h->h.icon().equals("bpt_order_assign_units_btn")).findFirst().orElseThrow();if(hit.tip().contains("Ctrl"))throw new AssertionError("Assignment tooltip retained keyboard hint");return new int[]{hit.x()+hit.w()/2,hit.y()+hit.h()/2};});
+                var point=game.computeOnClient(client->{var hit=CommanderPanels.hits().stream().filter(h->h.icon().equals("bpt_order_assign_units_btn")).findFirst().orElseThrow();if(hit.tip().contains("Ctrl"))throw new AssertionError("Assignment tooltip retained keyboard hint");return new int[]{(int)(hit.x()+hit.w()/2),(int)(hit.y()+hit.h()/2)};});
                 game.getInput().setCursorPos(point[0]*2,point[1]*2);game.waitTicks(3);game.takeScreenshot("hoi-shortcuts-army-assign-"+size[0]+"x"+size[1]+"-gui2");
             }
         } catch(java.io.IOException error) {throw new java.io.UncheckedIOException(error);}

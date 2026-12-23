@@ -47,7 +47,7 @@ public final class SceneMeshBenchmark {
     }
     private static List<Box> boxes(int size) {
         var boxes = new ArrayList<Box>(size);
-        var materials = Material.values();
+        var materials = Arrays.stream(Material.values()).filter(material -> !material.colored()).toArray(Material[]::new);
         for (int i = 0; i < size; i++) boxes.add(new Box((i % 512 - 256) * 2, 70, (i / 512 - 64) * 2,
                 1 + i % 3, 1 + i % 5, 1 + i % 7, (i % 63 - 31) * .1f, materials[i % materials.length]));
         return List.copyOf(boxes);

@@ -63,7 +63,7 @@ public final class AirArrowOverlay {
                 }
             }
             var v=vertices.toFloatArray();AABB bounds=new AABB(v[0],v[1],v[2],v[0],v[1],v[2]);for(int i=8;i<v.length;i+=8)bounds=bounds.minmax(new AABB(v[i],v[i+1],v[i+2],v[i],v[i+1],v[i+2]));
-            meshes.add(new Mesh(new SceneMesh.SceneTile(Material.DEPLOYMENT,bounds.inflate(.01),v,List.of()),arrow.kind(),arrow.state()));
+            meshes.add(new Mesh(new SceneMesh.SceneTile(Material.GRAY,bounds.inflate(.01),v,List.of()),arrow.kind(),arrow.state()));
         }
         cachedArrows=List.copyOf(arrows);cachedTick=tick;cachedMeshes=List.copyOf(meshes);return cachedMeshes;
     }

@@ -32,7 +32,7 @@ public final class CommanderOrders {
     private static ModeRequest afterHeld;
     private CommanderOrders() {}
     public static void register(){
-        CommanderOrderPayloads.registerPayloadTypes();CommanderAvailability.register();NavalInvasionOrders.register();dev.hoi.client.map.air.AirParadropOverlay.register();
+        CommanderOrderPayloads.registerPayloadTypes();CommanderAvailability.register();NavalInvasionOrders.register();dev.hoi.client.map.air.AirParadropOverlay.register();CommanderPlanDraft.register();
         ClientPlayNetworking.registerGlobalReceiver(Context.TYPE,(packet,receiver)->accept(packet));
         ClientPlayNetworking.registerGlobalReceiver(Details.TYPE,(packet,receiver)->{try{acceptDetails(packet.page());}catch(IllegalArgumentException ignored){}});
         ClientTickEvents.END_CLIENT_TICK.register(client->{CommanderCardDrag.tick();if(context!=null&&!valid())reset();else selectionChanged();});
@@ -61,6 +61,8 @@ public final class CommanderOrders {
     static void reset(){NavalInvasionOrders.reset();dev.hoi.client.map.air.AirParadropOverlay.reset();CommanderCardDrag.reset();CommanderAvailability.reset();heldAction="";heldOwned=false;heldClosing=false;afterHeld=null;heldMap=null;queuedMove=null;latched=null;resume=null;if(context!=null)retired.add(context.token());context=null;sequence=0;detailGeneration=-1;detailPages.clear();published=null;waitingRevision=-1;cancelQueued=false;generation++;}
     public static boolean ready(){return valid()&&waitingRevision<0;}
     public static String pending(){if(!valid())return "";if(heldAction.isEmpty())return context.pending();return heldOwned&&(context.pending().startsWith(heldAction+"/")||heldAction.equals("LAND/EDIT_PLAN")&&context.pending().equals("LAND/AREA_STATES"))?context.pending():heldAction;}
+    public static String toolbarHint(){return !valid()||!pending().equals(context.pending())?"":CommanderPlanDraft.active()?CommanderPlanDraft.hint():context.hint();}
+    public static String operation(){return valid()&&pending().equals(context.pending())?context.operation():"";}
     static void held(String type){
         String action=type.isEmpty()?"":"LAND/"+type;if(action.equals(heldAction))return;if(!action.isEmpty()&&!CommanderAvailability.reason(action).isEmpty())return;
         if(heldAction.isEmpty()&&!action.isEmpty())resume=latched!=null&&valid()&&context.pending().equals(latched.action())?latched:null;
@@ -76,10 +78,12 @@ public final class CommanderOrders {
         if(heldClosing&&context.pending().isEmpty()){if(afterHeld!=null){var command=afterHeld;if(CommanderAvailability.waiting(command.action(),command.selection()))return;heldClosing=false;afterHeld=null;resume=null;send(command.action(),command.selection(),List.of());return;}heldClosing=false;}
         if(heldAction.isEmpty()&&resume!=null&&context.pending().isEmpty()){var saved=resume;if(CommanderAvailability.waiting(saved.action(),saved.selection()))return;resume=null;send(saved.action(),saved.selection(),List.of());}
     }
-    public static boolean pointMode(){return Set.of("LAND/INVASION","LAND/INVASION/TARGET","LAND/PARADROP","LAND/PARADROP/TARGET","LAND/DELETE_PLAN","LAND/EXECUTE_PLAN","LAND/ASSIGN_UNITS","LAND/EDIT_PLAN","LAND/AREA_STATES","NAVAL_AREAS/REMOVE").contains(pending());}
+    public static boolean pointMode(){return Set.of("LAND/INVASION","LAND/INVASION/TARGET","LAND/INVASION/MORE","LAND/INVASION_HARBOR","LAND/INVASION_HARBOR/TARGET","LAND/PARADROP","LAND/PARADROP/TARGET","LAND/PARADROP/MORE","LAND/DELETE_PLAN","LAND/EXECUTE_PLAN","LAND/ASSIGN_UNITS","LAND/EDIT_PLAN","LAND/AREA_DEFENSE","LAND/AREA_STATES","NAVAL_AREAS/REMOVE").contains(pending());}
+    static boolean attaches(){return pending().matches("LAND/(OFFENSIVE|SPEARHEAD)/OBJECTIVE");}
     public static boolean clicksBorder(){return pending().equals("LAND/FRONT");}
     public static boolean editsPoint(){return pending().startsWith("LAND/EDIT_PLAN/");}
-    public static boolean confirmDraft(){return CommanderPanels.armyCommandVisible()&&pending().equals("LAND/AREA_STATES")&&send("CONFIRM",List.of(),List.of());}
+    public static boolean confirmDraft(){return CommanderPanels.armyCommandVisible()&&pending().endsWith("/MORE")&&send("CONFIRM",List.of(),List.of());}
+    public static boolean escape(){return NavalInvasionOrders.cancel()||(pending().endsWith("/MORE")&&ready()?send("DISCARD",List.of(),List.of()):cancelTarget());}
     public static boolean drawsPlanLine(){return pending().startsWith("LAND/")&&!pointMode();}
     public static boolean targetTool(){return pending().startsWith("LAND/")||pending().startsWith("NAVAL_AREAS/");}
     public static String gestureContext(){return valid()?context.token()+"/"+(targetTool()?context.revision():"")+"/"+generation+"/"+context.pending():"";}
@@ -119,7 +123,7 @@ public final class CommanderOrders {
         selectionChanged();if(waitingRevision>=0||!CommanderAvailability.allow(action,selection))return false;var packet=new Command(context.token(),context.revision(),action,selection,rays,text);waitingRevision=context.revision();
         if(commandObserver!=null)commandObserver.accept(packet);else ClientPlayNetworking.send(packet);return true;
     }
-    public static boolean map(List<Ray> rays){return map(rays,false);}
+    public static boolean map(List<Ray> rays){return map(rays,false,"");}
     public static boolean useMap(Minecraft client){
         if(client.player==null||client.gui.screen()!=null||!client.options.getCameraType().isFirstPerson()||!CommanderHud.cardsVisible()||!valid()||CommanderPanels.commandSelection().isEmpty())return false;
         var matrix=client.gameRenderer.mainCamera().getViewRotationProjectionMatrix(new org.joml.Matrix4f()).invert();
@@ -127,17 +131,18 @@ public final class CommanderOrders {
         try{map(List.of(new Ray(vector.x,vector.y,vector.z)));}catch(IllegalArgumentException sky){}
         return true;
     }
-    public static boolean map(List<Ray> rays,boolean pointEdit){
+    public static boolean map(List<Ray> rays,boolean pointEdit,String plan){
         if(!valid())return false;
         if(rays.isEmpty())return false;var selected=CommanderPanels.commandSelection();if(selected.isEmpty()&&pending().isEmpty())return false;
-        var points=drawsPlanLine()?rays:List.of(targetTool()?rays.getLast():rays.getFirst());
+        boolean picks=Set.of("LAND/DELETE_PLAN","LAND/EXECUTE_PLAN","LAND/ASSIGN_UNITS","LAND/EDIT_PLAN").contains(pending());
+        var points=drawsPlanLine()||pending().equals("LAND/EDIT_PLAN")&&!plan.isEmpty()?rays:List.of(targetTool()?rays.getLast():rays.getFirst());
+        String text=picks||clicksBorder()&&rays.size()==1?plan:attaches()&&CommanderPlanDraft.turn()>0?Integer.toString(CommanderPlanDraft.turn()):"";
         if(!targetTool()){
             if(selected.size()>2048)return false;
             selectionChanged();if(waitingRevision>=0){queuedMove=new HeldMap(unitAction(),selected,points,context.revision());return true;}
         }
-        if(clicksBorder()&&points.stream().allMatch(points.getFirst()::equals))points=List.of(points.getFirst());
         if(!heldAction.isEmpty()&&(!heldOwned||!context.pending().startsWith(heldAction)&&!context.pending().equals("LAND/AREA_STATES"))){var targets=heldAction.equals("LAND/ASSIGN_UNITS")?selected:CommanderPanels.armyIds();if(targets.isEmpty())return false;var queued=new HeldMap(heldAction,selected,points,context.revision());if(send(heldAction,targets,List.of())){heldOwned=true;heldMap=queued;return true;}return false;}
-        return send(pointEdit&&editsPoint()?"MAP/POINT":targetTool()?"MAP":unitAction(),selected,pointEdit&&editsPoint()?List.of(rays.getFirst(),rays.getLast()):points);
+        return send(pointEdit&&editsPoint()?"MAP/POINT":!targetTool()?unitAction():clicksBorder()&&CommanderPanels.shift()?"MAP/SHIFT":"MAP",selected,pointEdit&&editsPoint()?List.of(rays.getFirst(),rays.getLast()):points,text);
     }
     static String unitAction(){return CommanderPanels.control()?"MAP/CTRL":CommanderPanels.shift()?"MAP/SHIFT":"MAP";}
     static void land(String type,List<String> armies){if(pending().equals("LAND/"+type)||pending().startsWith("LAND/"+type+"/")){cancelTarget();return;}if(!CommanderAvailability.allow("LAND/"+type,armies))return;resume=null;latched=new ModeRequest("LAND/"+type,armies);if(!armies.isEmpty())send("LAND/"+type,armies,List.of());}

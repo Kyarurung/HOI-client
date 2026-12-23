@@ -1,7 +1,6 @@
 package dev.hoi.client.screen.peace;
 
 import dev.hoi.client.map.scene.SceneMesh;
-import dev.hoi.client.screen.raid.RaidSources;
 import dev.hoi.protocol.map.MapAtlasScene;
 import dev.hoi.protocol.peace.PeacePayloads.Area;
 import dev.hoi.protocol.peace.PeacePayloads.Zone;
@@ -43,9 +42,9 @@ public final class PeaceAreas {
             var zone = zones.get(place);
             if (zone == null || zone.runs().isEmpty()) return Optional.empty();
             var boxes = new ArrayList<MapAtlasScene.Box>();
-            for (int run : zone.runs()) for (int i = 0; i < Zone.length(run); i++)
-                boxes.add(new MapAtlasScene.Box(Zone.x(run) + i, area.y() + Zone.height(run), Zone.z(run), 1, THICKNESS, 1, 0, MapAtlasScene.Material.DEPLOYMENT));
-            return Optional.of(RaidSources.build(dimension, boxes));
+            for (int run : zone.runs())
+                boxes.add(new MapAtlasScene.Box(Zone.x(run), area.y() + Zone.height(run), Zone.z(run), Zone.length(run), THICKNESS, 1, 0, MapAtlasScene.Material.STRIPES));
+            return Optional.of(SceneMesh.build(dimension, boxes));
         });
     }
     Vec3 anchor(int place) {

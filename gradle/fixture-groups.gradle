@@ -5,6 +5,12 @@ ext.hoiRendererFixtureGroups = [
         fixtures: ['kor-designer-mio-unassigned', 'kor-designer-mio-assigned', 'kor-designer-mio-outdated', 'prc-agency-recruit-candidates', 'prc-research-slot-design-team', 'research-year-4-51', 'research-year-4-00'],
         suites: ['all', 'design-team-candidates', 'authoritative-fields']
     ],
+    variants: [
+        environment: 'HOI_VARIANT_PREVIEW', property: 'hoi.commandFixtureOutput',
+        producers: ['dev.hoi.fabric.industry.IndustryEquipmentVariantsTest'],
+        fixtures: ['kor-variant-exoskeleton', 'kor-variant-mechanized', 'kor-variant-mechanized-changed', 'kor-variant-saved', 'kor-variant-spaa', 'kor-variant-transport', 'kor-variant-helicopter', 'kor-variant-convoy'],
+        suites: ['all', 'variant-window']
+    ],
     leaderEvent: [
         environment: 'HOI_LEADER_EVENT_PREVIEW', property: 'hoiLeaderEventPreview',
         producers: ['dev.hoi.fabric.dialog.DialogPresentationViewsTest'],
@@ -124,24 +130,25 @@ ext.hoiRendererFixtureGroups = [
             'dev.hoi.fabric.air.AirAdministrationOffersTest', 'dev.hoi.fabric.air.AirDeterminateStateTest',
             'dev.hoi.fabric.army.ArmyCohesionRowTest', 'dev.hoi.fabric.naval.NavalConvoyTargetOffersTest',
             'dev.hoi.fabric.air.AirArmyFollowingTest', 'dev.hoi.fabric.commander.CommanderOrderSessionsTest',
-            'dev.hoi.fabric.army.ArmyAbilityOffersTest', 'dev.hoi.fabric.naval.NavalHudTest',
+            'dev.hoi.fabric.army.ArmyAbilityOffersTest', 'dev.hoi.fabric.naval.NavalHudTest', 'dev.hoi.fabric.naval.NavalRefitOffersTest',
             'dev.hoi.fabric.naval.NavalAirTheatersTest', 'dev.hoi.fabric.commander.CommanderMissionWaitingFixturesTest', 'dev.hoi.fabric.naval.NavalRightClickTest',
             'dev.hoi.fabric.commander.CommanderShipSnapshotsTest', 'dev.hoi.fabric.commander.CommanderUnitOfficerOffersTest',
-            'dev.hoi.fabric.commander.CommanderCombatLogTest', 'dev.hoi.fabric.commander.CommanderLandBattleTest', 'dev.hoi.fabric.commander.CommanderNavalBattleTest', 'dev.hoi.map.unit.UnitAirDetailsTest'
+            'dev.hoi.fabric.commander.CommanderCombatLogTest', 'dev.hoi.fabric.commander.CommanderLandBattleTest', 'dev.hoi.fabric.commander.CommanderNavalBattleTest', 'dev.hoi.map.unit.UnitAirDetailsTest',
+            'dev.hoi.fabric.commander.CommanderRocketSitesTest'
         ],
         fixtures: [
             'kor-ship', 'kor-ship-submarine', 'kor-ship-force', 'kor-ship-captain-promote', 'kor-combat-log', 'kor-land-battle', 'third-land-battle', 'third-land-marker', 'kor-naval-battle', 'third-naval-battle', 'kor-naval-battle-day', 'kor-naval-escort', 'kor-naval-pride', 'kor-air-mission', 'kor-naval-result', 'kor-strike-result', 'kor-air-region', 'kor-air-region-details',
             'kor-promote-confirm', 'kor-army-appointment-advisors', 'kor-army-group-marshal', 'kor-navy-admirals-source',
             'kor-air-mission-waiting-context', 'kor-air-mission-waiting-hud', 'kor-air-mission-waiting-availability', 'kor-air-mission-region-hud',
             'kor-navy-mission-waiting-context', 'kor-navy-mission-waiting-hud', 'kor-navy-mission-waiting-availability', 'kor-navy-mission-region-hud',
-            'kor-command-panel-army', 'kor-command-panel-navy', 'kor-command-panel-navy-patrol-reserve', 'kor-navy-assessment', 'kor-navy-assessment-carrier', 'kor-sea-tooltips', 'kor-command-panel-air', 'kor-command-panel-area',
+            'kor-command-panel-army', 'kor-command-panel-navy', 'kor-command-panel-navy-patrol-reserve', 'kor-navy-assessment', 'kor-navy-assessment-carrier', 'kor-ship-force-refit', 'kor-ship-force-refitting', 'kor-navy-refit-confirm-dialog', 'kor-navy-refit-remove-dialog', 'kor-navy-refit-abort-dialog', 'kor-industry-refit', 'kor-sea-tooltips', 'kor-command-panel-air', 'kor-command-panel-area',
             'kor-command-panel-navy-theaters', 'kor-command-panel-air-theaters', 'kor-command-panel-navy-ten-forces',
             'kor-command-panel-army-assigned', 'kor-command-panel-army-group-assigned', 'kor-command-panel-army-group-hq',
             'kor-command-panel-army-two-theaters', 'kor-command-panel-air-army-theaters',
             'kor-command-panel-army-trait-skills', 'kor-command-panel-army-probing-active',
             'kor-appointment-army-mixed', 'kor-appointment-army-group-mixed',
             'kor-command-panel-air-attached', 'kor-command-panel-air-detached', 'kor-command-panel-army-air-attached',
-            'kor-command-panel-air-groups', 'kor-command-panel-air-diagnostics', 'kor-command-panel-army-immobile',
+            'kor-command-panel-air-groups', 'kor-command-panel-air-diagnostics', 'kor-command-panel-army-immobile', 'kor-command-panel-air-rockets',
             'kor-command-panel-navy-convoy-excluded', 'naval-areas-source-kor-dialog', 'naval-reinforcement-source-kor-dialog',
             'kor-command-panel-air-following-following', 'kor-command-panel-air-following-blocked',
             'kor-command-panel-air-following-multiple_bases', 'kor-selected-skill-rejections',
@@ -152,7 +159,7 @@ ext.hoiRendererFixtureGroups = [
             'army-ability-makeshift_bridges-source-kor-dialog', 'army-ability-requisition_winter_gear-source-kor-dialog',
             'army-ability-tactic_gas_bombardment-source-kor-dialog', 'army-ability-ALL-source-kor-dialog'
         ],
-        suites: ['missions', 'movement-controls', 'direct-movement', 'army-layout', 'navy-layout']
+        suites: ['missions', 'movement-controls', 'direct-movement', 'army-layout', 'navy-layout', 'air-scales']
     ],
     hudTooltipFields: [
         environment: 'HOI_HUD_TOOLTIP_FIELDS', property: 'hoi.commandFixtureOutput',
@@ -162,9 +169,9 @@ ext.hoiRendererFixtureGroups = [
     ],
     mapOrders: [
         environment: 'HOI_COMMANDER_PREVIEW', property: 'hoi.commandFixtureOutput',
-        producers: ['dev.hoi.fabric.commander.CommanderHudDetailsTest', 'dev.hoi.fabric.commander.CommanderOrderSessionsTest'],
-        fixtures: ['kor-command-panel-army', 'kor-command-panel-navy', 'kor-command-panel-air', 'kor-land-hover'],
-        suites: ['map-orders', 'air-range', 'naval-invasion-map']
+        producers: ['dev.hoi.fabric.commander.CommanderHudDetailsTest', 'dev.hoi.fabric.commander.CommanderOrderSessionsTest', 'dev.hoi.fabric.commander.CommanderDialogSessionsTest', 'dev.hoi.fabric.commander.CommanderLandPlanScenesTest'],
+        fixtures: ['kor-command-panel-army', 'kor-command-panel-army-assigned', 'kor-command-panel-army-invasion', 'kor-command-panel-navy', 'kor-command-panel-air', 'kor-land-hover', 'land-plan-scenes'],
+        suites: ['map-orders', 'air-range', 'naval-invasion-map', 'paradrop-map', 'plan-map']
     ],
     missionOverlay: [
         environment: 'HOI_MISSION_OVERLAY_FIXTURES', property: 'hoi.missionOverlayFixtureOutput',

@@ -42,5 +42,12 @@ class SceneAssemblerTest {
         assertNull(assembler.accept(new MapAtlasScene.Page(id,"hoi:air",1,2,List.of()),List.of(),List.of()));
         assertTrue(assembler.accept(new MapAtlasScene.Page(UUID.randomUUID(),"hoi:air",0,1,List.of()),List.of(),List.of()).air().isEmpty());
     }
-
+    @Test void planPresentationsOfEveryPagePublishTogether(){
+        var assembler=new SceneAssembler();var id=UUID.randomUUID();var first=plan("mil_1");var second=plan("mil_2");
+        assertNull(assembler.accept(new MapAtlasScene.Page(id,"hoi:army",0,2,List.of()),List.of(),List.of(),List.of(first)));
+        assertEquals(List.of(first,second),assembler.accept(new MapAtlasScene.Page(id,"hoi:army",1,2,List.of()),List.of(),List.of(),List.of(second)).plans());
+        assertNull(assembler.accept(new MapAtlasScene.Page(id,"hoi:army",0,2,List.of()),List.of(),List.of(),List.of(first)));
+        assertTrue(assembler.accept(new MapAtlasScene.Page(UUID.randomUUID(),"hoi:army",0,1,List.of()),List.of(),List.of(),List.of()).plans().isEmpty());
+    }
+    private static dev.hoi.protocol.commander.CommanderHudPayloads.PlanPresentation plan(String id){return new dev.hoi.protocol.commander.CommanderHudPayloads.PlanPresentation(id,"hoi:army/a","",1,false,false,List.of(new dev.hoi.protocol.commander.CommanderHudPayloads.PlanLine(dev.hoi.protocol.commander.CommanderHudPayloads.PlanStyle.FALLBACK,"","",2,List.of(new dev.hoi.protocol.commander.CommanderHudPayloads.PlanSpot(1,1),new dev.hoi.protocol.commander.CommanderHudPayloads.PlanSpot(2,1)))));}
 }

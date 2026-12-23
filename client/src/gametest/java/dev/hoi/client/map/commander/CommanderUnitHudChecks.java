@@ -77,6 +77,23 @@ public final class CommanderUnitHudChecks {
             context.takeScreenshot("hoi-unit-tooltip-"+allegiance.name().toLowerCase(Locale.ROOT)+"-gui2");
         }
         context.runOnClient(client->{
+            var source=fixture(client);var stack=source.counters().getFirst();var rows=new ArrayList<>(source.counters());
+            rows.add(new Counter("enemy","PRK","조선민주주의인민공화국","infantry","제2보병사단",1,stack.x(),stack.y(),stack.z(),.5,.7,.6,Map.of("infantry",9)).withAllegiance(Allegiance.ENEMY));
+            CommanderUnitHud.accept(new Snapshot(source.dimension(),rows));
+        });
+        context.waitTicks(3);
+        context.runOnClient(client->{
+            var boxes=CommanderUnitHud.boxes();
+            var enemy=boxes.stream().filter(b->b.counter().country().equals("PRK")).toList();
+            var own=boxes.stream().filter(b->b.counter().stack().equals("stack")).toList();
+            if(enemy.size()!=1||own.size()!=3)throw new AssertionError("Shared province counters: "+boxes);
+            var e=enemy.getFirst();
+            for(var b:own)if(e.x()<b.x()+b.width()&&b.x()<e.x()+e.width()&&e.y()<b.y()+b.height()&&b.y()<e.y()+e.height())throw new AssertionError("Counters of two countries in one province must not overlap: "+boxes);
+            int left=own.stream().mapToInt(CommanderUnitHud.CommanderHudBox::x).min().orElseThrow(),right=own.stream().mapToInt(b->b.x()+b.width()).max().orElseThrow();
+            if(e.x()!=right||Math.abs((left+e.x()+e.width())/2-client.getWindow().getGuiScaledWidth()/2)>1)throw new AssertionError("Shared province counters must sit side by side around the province: "+boxes);
+        });
+        context.takeScreenshot("hoi-unit-hud-shared-province-gui2");
+        context.runOnClient(client->{
             var rows=fixture(client).counters();
             for(var c:rows) {
                 if(CommanderUnitHud.selectable(c,"hoi:atlas_army_test")!=( !c.air()&&!c.navy()))throw new AssertionError("Army selection filter");

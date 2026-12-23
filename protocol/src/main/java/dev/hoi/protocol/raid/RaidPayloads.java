@@ -44,7 +44,7 @@ public final class RaidPayloads {
             if (revision < 0 || page == null) throw new IllegalArgumentException("Invalid raid highlight");
             RaidView.text(session, 36); RaidView.text(state, 128);
         }
-        public static final Type<Highlight> TYPE = new Type<>(Identifier.fromNamespaceAndPath("hoi", "raid_highlight_v1"));
+        public static final Type<Highlight> TYPE = new Type<>(Identifier.fromNamespaceAndPath("hoi", "raid_highlight_v2"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Highlight> CODEC = StreamCodec.of(
                 (b, p) -> { b.writeUtf(p.session, 36); b.writeVarLong(p.revision); b.writeUtf(p.state, 128); MapAtlasScene.Page.CODEC.encode(b, p.page); },
                 b -> new Highlight(b.readUtf(36), b.readVarLong(), b.readUtf(128), MapAtlasScene.Page.CODEC.decode(b)));

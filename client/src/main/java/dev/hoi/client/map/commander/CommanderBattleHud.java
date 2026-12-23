@@ -43,6 +43,11 @@ public final class CommanderBattleHud {
         layout();
         next.open();
     }
+    static void show(Kind kind, String id) {
+        open(kind, id);
+        var client = Minecraft.getInstance();
+        if (client.gui.screen() == null) client.gui.setScreen(new MapCursor());
+    }
     static void tactics(CommanderLandBattleWindow battle) {
         var old = tactics().orElse(null);
         if (old != null) { close(old); return; }
