@@ -36,6 +36,7 @@ public final class DiplomacyArtTest {
             catch (java.io.IOException failure) { throw new java.io.UncheckedIOException(failure); }
         });
         context.takeScreenshot("hoi-diplomacy-political-chart-" + width + "-gui2");
+        party(context, view, width);
         for (var art : view.art()) {
             var point = context.computeOnClient(client -> {
                 var screen = (DiplomacyCountryScreen)client.gui.screen();
@@ -58,6 +59,27 @@ public final class DiplomacyArtTest {
             context.waitTicks(3);
             context.takeScreenshot("hoi-diplomacy-art-end-" + art.id() + "-" + width + "-gui2");
         }
+    }
+    private static void party(ClientGameTestContext context, CountryView view, int width) {
+        var party = view.diplomacy().stream().filter(entry -> entry.icon().startsWith("politics/party/") && entry.progress() > 0).findFirst().orElseThrow();
+        var point = context.computeOnClient(client -> {
+            var screen = (DiplomacyCountryScreen)client.gui.screen();
+            var box = DiplomacyHeader.chartBox(screen.panelWidth(), dev.hoi.client.ui.hud.HudMenuBar.height(screen.width));
+            double angle = party.progress() * Math.PI, radius = box[2] * 21 / 71;
+            return new int[]{(int)(box[0] + box[2] / 2 + Math.cos(angle) * radius), (int)(box[1] + box[2] / 2 - Math.sin(angle) * radius)};
+        });
+        context.getInput().setCursorPos(point[0] * 2, point[1] * 2);
+        for (boolean late : new boolean[]{false, true}) {
+            context.waitTicks(late ? 25 : 3);
+            context.runOnClient(client -> {
+                var lines = dev.hoi.client.ui.tooltip.TooltipProbe.at(client, point[0], point[1]).getFirst().lines().toList();
+                if (lines.size() != (late ? 4 : 2) || !lines.get(1).startsWith("정당 이념: ") || late && !(lines.get(2) + lines.get(3)).equals("인기도: " + party.value()))
+                    throw new AssertionError("The chart shows the party name and ideology, then only its popularity after a second: late=" + late + " " + lines);
+            });
+            context.takeScreenshot("hoi-diplomacy-party-" + (late ? "late" : "immediate") + "-" + width + "-gui2");
+        }
+        context.getInput().setCursorPos(width - 4, 80);
+        context.waitTicks(3);
     }
     public static void politics(ClientGameTestContext context) {
         String directory = System.getenv("HOI_POLITICS_ART_PREVIEW");

@@ -92,7 +92,7 @@ ext.hoiRendererFixtureGroups = [
         fixtures: [
             'national-tactic-choices', 'national-tactic-insufficient', 'leader-tactic-choices',
             'leader-tactic-low-skill', 'leader-tactic-low-skill-trait-tree',
-            'leader-tactic-confirm', 'leader-tactic-selected'
+            'leader-tactic-confirm', 'leader-tactic-selected', 'leader-tactic-selected-trait-tree'
         ],
         suites: ['all', 'officers', 'officer-review', 'officer-comparison', 'source-scrollbars', 'tactics']
     ],

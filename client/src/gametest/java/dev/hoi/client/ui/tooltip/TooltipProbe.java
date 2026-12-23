@@ -10,6 +10,7 @@ import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositione
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Util;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 
 public final class TooltipProbe {
@@ -23,6 +24,12 @@ public final class TooltipProbe {
         };
         client.gui.screen().extractRenderState(graphics, x, y, 0);
         return shown;
+    }
+    public static List<String> hovered(Minecraft client, int x, int y) {
+        at(client, x, y);
+        long started = Util.getMillis();
+        while (Util.getMillis() == started) Thread.onSpinWait();
+        return at(client, x, y);
     }
     private static void add(List<String> shown, List<? extends FormattedCharSequence> lines, boolean replace) {
         if (lines.isEmpty()) return;

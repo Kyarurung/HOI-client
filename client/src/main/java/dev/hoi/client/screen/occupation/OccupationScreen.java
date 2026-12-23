@@ -42,6 +42,10 @@ public final class OccupationScreen extends Screen implements InputSidebarMoveme
     private int s(int value){return Math.round(value*pane/550f);}
     private float textScale(){return Math.max(1f,pane/550f*2);}
     private int headerLabelY(){return top+s(48)+(s(74)-Math.round(font.lineHeight*textScale())-s(4)-s(32))/2;}
+    private float countryLineY(int y,int line){
+        float unit=pane/550f,scale=textScale(),pixel=minecraft.getWindow().getGuiScale(),pitch=Math.max(15*unit,(font.lineHeight-1)*scale);
+        return Math.round((y+1+18*unit+(line-.5f)*pitch-font.lineHeight*scale/2)*pixel)/pixel;
+    }
     private int headerControlsY(){return headerLabelY()+Math.round(font.lineHeight*textScale())+s(4);}
     @Override protected void init(){
         pane=Math.max(180,UiPanelLayout.width(MenuTab.CONSTRUCTION,width));top=HudMenuBar.height(width);controls.clear();
@@ -199,11 +203,11 @@ public final class OccupationScreen extends Screen implements InputSidebarMoveme
             for(var entry:entries){int y=rowY(entry);if(visible(entry,y))drawRow(g,entry,y);}
             if(entries.isEmpty())text(g,"관리 중인 비핵심 점령지가 없습니다.",s(20),top+s(207),pane-s(35),UiMenuStyle.MUTED,false);
             if(target!=null){int x=popupX(),y=popupY(),w=popupWidth();UiMenuStyle.panel(g,x,y,w,popupHeight());UiAssets.draw(g,"occupation/select_header",x+s(7),y+s(5),w-s(14),s(40));String title=target.equals("*")?(templates?label("OCCUPATION_PRIMARY_GARRISON_TITLE"):"기본 법률"):entries.stream().filter(e->e.row().state().equals(target)).map(e->e.row().name()).findFirst().orElse("");text(g,title,x+s(25),y+s(13),w-s(75),UiMenuStyle.TEXT,false);}
-            for(var control:controls){drawControl(g,control,mx,my);if(target!=null&&!templates&&control.button().isMouseOver(mx,my)){var option=options().stream().filter(o->o.name().equals(control.button().getMessage().getString())).findFirst().orElse(null);if(option!=null)control.button().setTooltip(Tooltips.createExact(UiPriorityControls.controlled()?option.comparisons().getOrDefault(selected(),option.tooltip()):lawTooltip(targetEntry(),option.id())));}}
+            for(var control:controls){drawControl(g,control,mx,my);if(target!=null&&!templates&&control.left()&&Tooltips.contains(control.button(),mx,my)){var option=options().stream().filter(o->o.name().equals(control.button().getMessage().getString())).findFirst().orElse(null);if(option!=null)control.button().setTooltip(Tooltips.createExact(UiPriorityControls.controlled()?option.comparisons().getOrDefault(selected(),option.tooltip()):lawTooltip(targetEntry(),option.id())));}}
             if(target!=null)drawOptions(g);
         }
         if(returnTarget!=null)drawReturn(g);
-        if(view!=null&&target==null&&returnTarget==null)for(var entry:entries){int y=rowY(entry);if(visible(entry,y)&&entry.country()&&entry.row().details()!=null&&mx>=s(69)&&mx<s(158)&&my>=y+s(21)&&my<y+s(42))Tooltips.drawExact(g,font,format("OCCUPIED_COUNTRY_CORE_COUNT_TOOLTIP",Map.of("NUM_CONTROLLED_CORES",Integer.toString(entry.count()),"NUM_CORES",Integer.toString(entry.row().details().totalStates()))),mx,my);}
+        if(view!=null&&target==null&&returnTarget==null)for(var entry:entries){int y=rowY(entry);if(visible(entry,y)&&entry.country()&&entry.row().details()!=null&&mx>=s(69)&&mx<s(158)&&my>=countryLineY(y,1)&&my<countryLineY(y,1)+Math.round(font.lineHeight*textScale())+1)Tooltips.drawExact(g,font,format("OCCUPIED_COUNTRY_CORE_COUNT_TOOLTIP",Map.of("NUM_CONTROLLED_CORES",Integer.toString(entry.count()),"NUM_CORES",Integer.toString(entry.row().details().totalStates()))),mx,my);}
         super.extractRenderState(g,mx,my,delta);
         if(view!=null&&target==null&&returnTarget==null){
             if(mx>=s(288)&&mx<s(408)&&my>=headerControlsY()&&my<headerControlsY()+s(31))Tooltips.drawExact(g,font,label("FOREIGN_SUPPORT_TOOLTIP"),mx,my);
@@ -218,9 +222,10 @@ public final class OccupationScreen extends Screen implements InputSidebarMoveme
             int flagY=(y+s(4)-1+y+s(23)-1+textHeight-s(31))/2;
             g.pose().pushMatrix();g.pose().translate(0,1f/minecraft.getWindow().getGuiScale());
             HudMenuBar.drawFlag(g,row.country(),s(20),flagY,s(45),s(31));g.pose().popMatrix();
-            UiText.left(g,font,Component.literal(row.countryName()).withStyle(net.minecraft.ChatFormatting.BOLD),s(72),y+s(8),s(205),s(18),UiMenuStyle.TEXT);
-            int stateIconHeight=Math.round(font.lineHeight*textScale());
-            UiAssets.drawContent(g,"occupation/garrison",s(69),y+s(23)-1,stateIconHeight,stateIconHeight);text(g,entry.count()+"/"+(row.details()==null?"—":row.details().totalStates()),s(92),y+s(23)-1,s(65),UiMenuStyle.TEXT,false);
+            UiText.marquee(g,font,Component.literal(row.countryName()).withStyle(net.minecraft.ChatFormatting.BOLD),s(72),countryLineY(y,0),s(205),textScale(),UiMenuStyle.TEXT,true,-1);
+            float countY=countryLineY(y,1);
+            g.pose().pushMatrix();g.pose().translate(0,countY);UiAssets.drawContent(g,"occupation/garrison",s(69),0,textHeight,textHeight);g.pose().popMatrix();
+            text(g,entry.count()+"/"+(row.details()==null?"—":row.details().totalStates()),s(92),countY,s(65),UiMenuStyle.TEXT,false);
             int resourceY=y+s(46)+1;
             int economyTextY=resourceY+(s(30)-textHeight)/2;
             UiAssets.drawContent(g,"hud/manpower",s(36),economyTextY-1,s(29),textHeight+2);text(g,row.details()==null||row.details().economy()==null||row.details().economy().manpower()==null?"—":number(row.details().economy().manpower()),s(66),economyTextY,s(61),UiMenuStyle.TEXT,false);

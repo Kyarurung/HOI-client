@@ -1743,8 +1743,11 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 art(retired.contains(t.id()) ? "recruitment/ui/obsolete_template" : "recruitment/queue", secondX + 5, y, secondW - 10, th);
                 int iconWidth = (int)(72 * cardScale), nameX = secondX + 5 + (int)(97 * cardScale);
                 if (!t.line().isEmpty()) art(unitTexture(t.line().getFirst(), false), secondX + 7 + (int)(9 * cardScale), y + (int)(12 * cardScale), iconWidth, (int)(52 * cardScale));
+                int warningX = secondX + 5 + (int)(14 * cardScale), warningY = y + (int)(15 * cardScale), warningWidth = (int)Math.ceil(16 * cardScale), warningHeight = (int)Math.ceil(14 * cardScale);
+                if (retired.contains(t.id())) art("commander/commands/obsolete_template_warning/frame_0", warningX, warningY, warningWidth, warningHeight);
                 var marker = colonial.get(t.id());
                 if (marker != null) templateFlag(marker.country(), marker.tooltip(), secondX, y, cardScale);
+                if (retired.contains(t.id())) tip(UiCommandLabels.text("DECOMMISSIONED_TEMPLATE_WARNING_TOOLTIP", "§R해당 편제는 사용이 중지되었습니다!§!"), warningX, warningY, warningWidth, warningHeight);
                 art("production/design/division/deployment_priority_" + t.priority(), secondX + 5 + (int)(60 * cardScale), y + (int)(16 * cardScale), Math.max(1, (int)(16 * cardScale)), Math.max(1, (int)(52 * cardScale)));
                 centeredCompactText(t.name(), nameX, y + (int)(32 * cardScale) - 5, nameWidth, TEXT);
                 int buttonY = y + (int)(49 * cardScale);
@@ -2472,14 +2475,15 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 String landRole=IndustryProductionIndicators.landRole(equipment);
                 var units=new dev.hoi.client.ui.UiUnits(width,height);
                 if(!unfinished&&!blueprint&&!landRole.isEmpty())UiAssets.draw(g,landRole,x+imageWidth-Math.round(36*scale)-Math.round(units.length(3)),y+h-Math.round(35*scale)+Math.round(units.length(1)),Math.round(36*scale),Math.round(35*scale));
+                int nameY=y+Math.round(6*scale),familyY=Math.max(y+Math.round(22*scale),nameY+font.lineHeight);
                 if(equipment.naval()) {
-                    pickerRightText(g,equipment.name(),labelX,y+Math.round(6*scale),right-labelX);
-                    pickerRightText(g,familyName(equipment),labelX,y+Math.round(22*scale),right-labelX);
+                    pickerRightText(g,equipment.name(),labelX,nameY,right-labelX);
+                    pickerRightText(g,familyName(equipment),labelX,familyY,right-labelX);
                 } else {
-                    UiText.marquee(g,font,Tooltips.officerText(equipment.name()),labelX,y+Math.round(6*scale),right-labelX,UiText.scale(font),TEXT,true,-1);
+                    UiText.marquee(g,font,Tooltips.officerText(equipment.name()),labelX,nameY,right-labelX,UiText.scale(font),TEXT,true,-1);
                     var lines=Tooltips.split(font,Component.literal(familyName(equipment)),Math.max(1,(int)((right-labelX)/UiText.scale(font))));
                     for(int i=0;i<Math.min(equipment.group().equals("air")?2:3,lines.size());i++) {
-                        UiText.text(g,font,lines.get(i),labelX,y+Math.round(22*scale)+i*UiText.MIN_HEIGHT,TEXT);
+                        UiText.text(g,font,lines.get(i),labelX,familyY+i*UiText.MIN_HEIGHT,TEXT);
                     }
                 }
                 int costX=x+5,costY=y+h-13,iconSize=10;

@@ -50,6 +50,7 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
     private String draggedProject="",draggedKind="",draggedOrder="";
     private double projectDragX,projectDragY,projectPointerY,projectOffsetY,orderDragY,orderPointerY,repairWindowX,repairWindowY,repairGrabX,repairGrabY;
     private final Map<String,List<net.minecraft.client.gui.components.AbstractWidget>> projectWidgets=new HashMap<>();
+    private List<net.minecraft.client.gui.components.AbstractWidget> repairWidgets=List.of();
     private boolean projectMoved,orderMoved;
     private boolean loadingFailed;
     private record IndustryConversionBox(ConversionState state,int x,int y) {}
@@ -117,7 +118,7 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
     }
     private static String ongoing(){return "construction/ui/ongoing/frame_"+(UiText.marqueeMillis()*24/1000%12);}
     @Override protected void init() {
-        queueScrollbar=null;paletteScrollbar=null;repairScrollbar=null;projectWidgets.clear();
+        queueScrollbar=null;paletteScrollbar=null;repairScrollbar=null;projectWidgets.clear();repairWidgets=List.of();
         pane=UiPanelLayout.width(MenuTab.CONSTRUCTION,width);
         var base=UiMenuStyle.frame(WINDOW,width,pane);
         frame=minimized?new UiMenuStyle.Frame(base.x()-MINIMIZED_OFFSET*base.scale(),base.y(),base.scale()):base;
@@ -157,7 +158,11 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
         }
         layoutPalette();
         if(!minimized)layoutRows();
-        if(repairWindow)layoutRepairWindow();
+        if(repairWindow) {
+            int covered=children().size();
+            layoutRepairWindow();
+            repairWidgets=children().stream().skip(covered).map(net.minecraft.client.gui.components.AbstractWidget.class::cast).toList();
+        }
     }
     private void layoutPalette() {
         float paletteTop=frame.y(PALETTE_TOP);
@@ -281,6 +286,8 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
         clear.active=pending==0&&view.repairs().stream().anyMatch(Repair::pinned);clear.setTooltip(Tooltips.createExact(source("REPAIR_ORDER_CLEAR_PLACEMENT_TOOLTIP","모든 수동 배치를 해제하고 해당 수리 항목을 자동으로 지정된 위치로 되돌립니다.")));
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta) {
+        int pointerX=mx,pointerY=my;
+        if(insideRepairWindow(mx,my))mx=my=-1;
         UiMenuStyle.window(g,WINDOW,frame,height);
         UiMenuStyle.title(g,font,WINDOW,frame,UiCommandLabels.text("CONSTRUCTION_VIEW_LABLE","건설"));
         HudMenuBar.draw(g,width,view == null ? dev.hoi.client.ClientCampaignHud.hud() : view.hud(),mx,my,hudScroll);
@@ -288,13 +295,18 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
             drawSummary(g,mx,my);
             drawPalette(g,mx,my);
             if(!minimized)drawRows(g,mx,my);
-            if(repairWindow)drawRepairWindow(g,mx,my);
         } else if(!loadingFailed) UiText.text(g,font,"건설 현황을 불러오는 중…",frame.ix(14),frame.iy(150),UiMenuStyle.MUTED);
         drawConversions(g,mx,my);
         var movingWidgets=projectMoved&&!draggedProject.isEmpty()?projectWidgets.getOrDefault(draggedProject,List.of()).stream().filter(widget->widget.visible).toList():List.<net.minecraft.client.gui.components.AbstractWidget>of();
         for(var widget:movingWidgets)widget.visible=false;
+        for(var widget:repairWidgets)widget.visible=false;
         super.extractRenderState(g,mx,my,delta);
         for(var widget:movingWidgets)widget.visible=true;
+        for(var widget:repairWidgets)widget.visible=true;
+        if(view!=null&&repairWindow) {
+            drawRepairWindow(g,pointerX,pointerY);
+            for(var widget:repairWidgets)widget.extractRenderState(g,pointerX,pointerY,delta);
+        }
         if(view!=null&&projectMoved&&!draggedProject.isEmpty()) {
             int row=draggedRow();
             if(row>=0) {
@@ -505,8 +517,12 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
         UiAssets.drawExact(g,icon,at.x(90),at.y(base+11)-repairScroll,at.size(32.2),at.size(32.2),0xFFFFFFFF);
         String name=type.equals("railway_gun")?UiCommandLabels.text("REPAIR_ORDER_RAILWAY_GUN","열차포"):view.buildings().stream().filter(b->b.id().equals(type)).map(Building::name).findFirst().orElse(type);
         label(g,name,at.x(132),at.y(base+27)-repairScroll,at.size(130),UiMenuStyle.TEXT,-1);
-        if(mx>=at.x(12)&&mx<at.x(272)&&my>=at.y(base)-repairScroll&&my<at.y(base+REPAIR_ENTRY)-repairScroll&&children().stream().noneMatch(c->c instanceof Button b&&Tooltips.contains(b,mx,my)))
+        if(mx>=at.x(12)&&mx<at.x(272)&&my>=at.y(base)-repairScroll&&my<at.y(base+REPAIR_ENTRY)-repairScroll&&repairWidgets.stream().noneMatch(widget->Tooltips.contains(widget,mx,my)))
             Tooltips.drawExact(g,font,source("PRODUCTION_DRAG_N_DROP","§G드래그 앤 드롭§!으로 §Y우선순위§!를 변경할 수 있습니다."),mx,my);
+    }
+    @Override public Optional<net.minecraft.client.gui.components.events.GuiEventListener> getChildAt(double x,double y) {
+        if(!insideRepairWindow(x,y))return super.getChildAt(x,y);
+        return repairWidgets.stream().filter(widget->widget.isMouseOver(x,y)).<net.minecraft.client.gui.components.events.GuiEventListener>map(widget->widget).findFirst();
     }
     private boolean insideRepairWindow(double x,double y) {
         return repairWindow&&x>=repairFrame.x(0)&&x<repairFrame.x(295)&&y>=repairFrame.y(0)&&y<repairFrame.y(640);

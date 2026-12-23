@@ -949,6 +949,7 @@ public final class IndustryScreenChecks {
             context.runOnClient(client -> check(requests.getLast().action() == IndustryPayloads.Action.SERIES && requests.getLast().amount() == 1, "Infinity increments to one, without adding a line"));
         }
         colonialTemplates(context, v, requests);
+        retiredTemplates(context, v, requests);
         context.getInput().resizeWindow(1600, 1000);
         context.setScreen(() -> new IndustryScreen(MenuTab.RECRUITMENT, v.session(), v, requests::add));
         context.waitTicks(2);
@@ -1369,6 +1370,33 @@ public final class IndustryScreenChecks {
             check(requests.getLast().action() == IndustryPayloads.Action.RECRUIT && requests.getLast().item().equals(copy.id()), "A click outside the open dropdown still reaches the template list");
             check(screen.children().stream().noneMatch(w -> w instanceof Button b && b.getMessage().getString().equals("북한")), "A click outside closes the dropdown");
         });
+    }
+    private static void retiredTemplates(ClientGameTestContext context, IndustryView v, List<IndustryPayloads.Request> requests) {
+        var retired = v.templates().getFirst();
+        var view = new IndustryView(v.session(), v.revision(), v.country(), v.hud(), v.economy(), v.resources(), v.modifiers(), v.equipment(), v.lines(), v.partners(), v.trades(), v.templates(), v.battalions(), v.companies(), v.locations(), List.of(), List.of(), null, "", v.navalRepairs(), v.specialForces(),
+                new IndustryView.RecruitmentPolicy(Set.of(retired.id()), Map.of(), 1.0, Map.of()));
+        context.getInput().resizeWindow(1920, 1080);
+        context.setScreen(() -> new IndustryScreen(MenuTab.RECRUITMENT, view.session(), view, requests::add));
+        context.waitTicks(3);
+        click(context, "퇴역된 편제 보기");
+        context.waitTicks(2);
+        var mark = context.computeOnClient(client -> {
+            var screen = (IndustryScreen)client.gui.screen();
+            var train = button(screen, retired.name() + " 훈련"); var retrain = button(screen, retired.name() + " 편제 재취역");
+            double scale = (retrain.getX() - train.getX()) / 142.0;
+            return new int[]{(int)Math.round(train.getX() - (158 - 14 - 8) * scale), (int)Math.round(retrain.getY() - (48 - 15 - 7) * scale), (int)(20 * scale)};
+        });
+        context.getInput().setCursorPos(mark[0] * 2, mark[1] * 2);
+        context.waitTicks(3);
+        context.takeScreenshot("hoi-recruitment-retired-template-gui2");
+        context.runOnClient(client -> {
+            var shown = dev.hoi.client.ui.tooltip.TooltipProbe.at(client, mark[0], mark[1]);
+            check(shown.equals(List.of("해당 편제는 사용이 중지되었습니다!")), "The retired mark shows the original warning: " + shown);
+            var beside = dev.hoi.client.ui.tooltip.TooltipProbe.at(client, mark[0] + mark[2], mark[1]);
+            check(beside.isEmpty(), "The warning belongs to its mark only: " + beside);
+            check(!button((IndustryScreen)client.gui.screen(), retired.name() + " 훈련").active, "Retired templates cannot be trained");
+        });
+        context.getInput().setCursorPos(1900, 1070);
     }
     private static void templateRowTooltips(ClientGameTestContext context, String template, int width) {
         for (String[] row : new String[][]{{" 훈련", "train", "클릭하여 배치 대기열에 추가"}, {" 편제", "edit", "클릭하여 사단 편제 편집"}, {" 편제를 목록에서 삭제", "retire", "퇴역"}}) {
