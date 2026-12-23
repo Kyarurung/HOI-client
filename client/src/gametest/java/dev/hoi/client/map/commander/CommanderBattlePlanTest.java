@@ -24,7 +24,7 @@ final class CommanderBattlePlanTest {
     private static void shoot(ClientGameTestContext game,CommanderPanels.Hit hit,String name){game.getInput().setCursorPos((hit.x()+hit.w()/2.)*2,(hit.y()+hit.h()/2.)*2);game.waitTicks(2);game.takeScreenshot("hoi-battleplan-"+name+"-gui2");}
     private static void map(ClientGameTestContext game,String name){game.getInput().setCursorPos(1280*.78,720*.48);game.waitTicks(2);game.takeScreenshot("hoi-battleplan-"+name+"-gui2");}
     private static void click(CommanderPanels.Hit hit){CommanderPanels.click(hit.x()+hit.w()/2.,hit.y()+hit.h()/2.,InputConstants.MOUSE_BUTTON_LEFT,false);}
-    private static void border(net.minecraft.client.Minecraft client){var screen=client.gui.screen();var left=new net.minecraft.client.input.MouseButtonEvent(screen.width*.78,screen.height*.48,new net.minecraft.client.input.MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT,0));screen.mouseClicked(left,false);screen.mouseReleased(left);}
+    private static void border(net.minecraft.client.Minecraft client){var screen=client.gui.screen();var right=new net.minecraft.client.input.MouseButtonEvent(screen.width*.78,screen.height*.48,new net.minecraft.client.input.MouseButtonInfo(InputConstants.MOUSE_BUTTON_RIGHT,0));screen.mouseClicked(right,false);screen.mouseReleased(right);}
     private static void sent(List<Command> commands,int before,String action){if(commands.size()!=before+1||!commands.getLast().action().equals(action))throw new AssertionError("The button sends "+action+" once, got "+commands.subList(before,commands.size()).stream().map(Command::action).toList());}
     static void run(ClientGameTestContext game,MenuView menu,String directory)throws java.io.IOException {
         var source=new Snapshot(Files.readString(Path.of(directory,"kor-command-panel-army-assigned.json"))).view();var army=source.cards().stream().filter(c->c.role()==Mode.ASSIGN_ARMY&&c.panel()!=null&&!c.panel().members().isEmpty()&&c.panel().controls().stream().anyMatch(control->control.id().equals("FRONT"))).findFirst().orElseThrow();
@@ -62,7 +62,7 @@ final class CommanderBattlePlanTest {
             map(game,"delete-pick");
             game.runOnClient(client->{ack(issued[0],++revision[0],"",queries);int before=commands.size();click(icon("bpt_order_assign_units_btn"));sent(commands,before,"LAND/ASSIGN_UNITS");ack(issued[0],++revision[0],"LAND/ASSIGN_UNITS",queries);if(!CommanderOrders.pointMode())throw new AssertionError("Assign picks a front on the map");});
             map(game,"assign-pick");
-            game.runOnClient(client->{ack(issued[0],++revision[0],"",queries);int before=commands.size();click(control(army,"AREA_DEFENSE"));sent(commands,before,"LAND/AREA_DEFENSE");ack(issued[0],++revision[0],"LAND/AREA_DEFENSE",queries);if(!CommanderOrders.drawsPlanLine())throw new AssertionError("Area defense picks states on the map");});
+            game.runOnClient(client->{ack(issued[0],++revision[0],"",queries);int before=commands.size();click(control(army,"AREA_DEFENSE"));sent(commands,before,"LAND/AREA_DEFENSE");ack(issued[0],++revision[0],"LAND/AREA_DEFENSE",queries);if(!CommanderOrders.pointMode())throw new AssertionError("Area defense picks states on the map");});
             map(game,"area-defense-pick");
             game.runOnClient(client->ack(issued[0],++revision[0],"",queries));game.waitTicks(2);
             game.runOnClient(client->{if(!deleteButton().tip().equals(deleteTip))throw new AssertionError("The delete button lists the original click lines: "+deleteButton().tip());});
