@@ -167,16 +167,18 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
                     .caption("").background("agency/" + countIcons[i]).art(frame.x(COUNTERS[i][0]), frame.y(COUNTERS[i][1]), frame.size(40), frame.size(40));
             indicator.setTooltip(null); indicator.active = false; addRenderableWidget(indicator);
         }
+        var project = project();
         if (unestablished()) {
-            var action = view.items().stream().filter(i -> i.id().equals("create") || i.id().equals("cancel_project")).findFirst().orElse(null);
-            if (action != null) {
-                var button = new UiPanelButton(action.id().equals("create") ? "정보기관 창설" : "기관 창설 취소", frame.ix(25), frame.iy(56), frame.len(508), frame.len(99),
-                        () -> send(AgencyPayloads.Kind.CALL, action.id(), List.of())) {
+            var create = view.items().stream().filter(i -> i.id().equals("create")).findFirst().orElse(null);
+            if (create != null) {
+                var button = new UiPanelButton("정보기관 창설", frame.ix(25), frame.iy(56), frame.len(508), frame.len(99),
+                        () -> send(AgencyPayloads.Kind.CALL, create.id(), List.of())) {
                     @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
                     }
                 };
-                button.active = action.enabled() && pendingTicks == 0; addRenderableWidget(button);
+                button.active = create.enabled() && pendingTicks == 0; button.setTooltip(Tooltips.createOfficer(create.detail())); addRenderableWidget(button);
             }
+            if (project != null) cancelButton(project, 497, 65);
             for (int i=0;i<UPGRADE_GROUPS.length;i++) {
                 var button=branchButton(i,()->{});
                 button.active=false;addRenderableWidget(button);
@@ -196,9 +198,9 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
                     rebuildWidgets(); break;
                 }
             });
-            improveButton.bold(); addRenderableWidget(improveButton);
+            addRenderableWidget(improveButton);
         }
-        for (int i = 0; i < 2; i++) addRenderableWidget(tabButton(i).bold());
+        for (int i = 0; i < 2; i++) addRenderableWidget(tabButton(i));
         var recruit = view.items().stream().filter(i -> i.id().equals("recruit")).findFirst().orElseThrow();
         var days = view.items().stream().filter(i -> i.id().equals("recruit_days")).findFirst().orElse(null);
         String remaining = recruit.enabled() && !view.candidates().isEmpty() ? "준비 완료!" : days == null || days.progress() < 0 ? "" : days.value() + "일";
@@ -207,18 +209,12 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         recruitButton.setTooltip(null);
         recruitButton.active = recruit.enabled() && !view.candidates().isEmpty() && pendingTicks == 0;
         addRenderableWidget(recruitButton);
-        var project = view.items().stream().filter(v -> v.id().equals("cancel_project")).findFirst().orElse(null);
         String projectDays = project == null ? "" : project.value().substring(project.value().lastIndexOf('·') + 1).replace(" 남음", "").trim();
         var improvement = agencyGauge("기관 개선 진행", project == null ? "진행 중인 개선 없음." : project.title(), projectDays,
                 330, project == null ? 0 : project.progress(), () -> {});
         improvement.active = false;
         addRenderableWidget(improvement);
-        if (project != null) {
-            var cancel = new UiMenuButton("사업 취소", frame.ix(509), frame.iy(333), frame.len(24.3), frame.len(24.3),
-                    () -> send(AgencyPayloads.Kind.CALL, project.id(), List.of())).caption("").background("agency/ui/cancel").art(frame.x(509), frame.y(333), frame.size(24.3), frame.size(24.3)).sound("ui.close");
-            cancel.active = pendingTicks == 0;
-            addRenderableWidget(cancel);
-        }
+        if (project != null) cancelButton(project, 509, 333);
         overlayStart = children().size();
         if (group.equals("upgrades")) {
             for (var child : children()) if (child instanceof net.minecraft.client.gui.components.AbstractWidget button) button.active = false;
@@ -508,8 +504,10 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         UiMenuStyle.title(g, font, WINDOW, frame, "정보기관");
         if (unestablished()) {
             drawUnestablished(g); super.extractRenderState(g,mx,my,delta);
-            frame.art(g,"agency/ui/opacity_layer",15,195,520,131);
-            g.enableScissor(0,frame.iy(322),width,frame.iy(400));frame.art(g,"agency/ui/opacity_layer",15,322,520,121);g.disableScissor();
+            frame.art(g,"agency/ui/opacity_layer",15,195,520,88);
+            frame.art(g,"agency/ui/opacity_layer",15,322,520,78);
+            wrappedNotice(g,"기관을 창설하기 전에는 정보원을 모집할 수 없습니다.",frame.ix(295),frame.iy(341),frame.len(240),false);
+            drawHover(g,mx,my);
             return;
         }
         String flag = view == null ? "menu/intelligence" : Set.of("KOR", "PRC").contains(view.country()) ? "country/" + view.country().toLowerCase(Locale.ROOT) + "/intelligence" : "menu/intelligence";
@@ -522,10 +520,9 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         frame.art(g, "agency/ui/counter_intelligence", 123, 106);
         String defense = view == null ? "—" : view.items().stream().filter(i -> i.id().equals("counter_intelligence"))
                 .map(Item::value).findFirst().orElse("—");
-        UiText.marquee(g, font, Tooltips.styled(Component.literal("방첩 활동: §Y" + defense + "§!"), false), frame.x(153), frame.y(116) - font.lineHeight / 2f, frame.size(165), 1, TEXT, true, -1);
-        if (!unestablished()) frame.art(g, "agency/spy_master", 480, 61);
+        UiText.marquee(g, font, Tooltips.officerText("방첩 활동: §Y" + defense + "§!"), frame.x(153), frame.y(116) - font.lineHeight / 2f, frame.size(165), 1, TEXT, true, -1);
+        frame.art(g, "agency/spy_master", 480, 61);
         drawOperationsChrome(g);
-        frame.tile(g, AgencyOperation.sprite("GFX_tiled_paper_bg2"), 15, 450, 520, windowHeight() - 460, 64, UiMenuStyle.TILE);
         if (view != null && group.equals("cryptology")) {
             view.items().stream().filter(i -> i.id().equals("cipher_level")).findFirst().ifPresent(i -> {
                 frame.art(g, "keywords/agency_crypto_defense", 33, 468);
@@ -537,8 +534,6 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
                 UiText.marquee(g, font, Tooltips.officerText(i.value()), frame.x(415), frame.y(478) - font.lineHeight / 2f, frame.size(100), 1, TEXT, true, 1);
             });
         }
-        if (group.equals("cryptology") && cryptologyLocked())
-            wrappedNotice(g, "복호화는 전자정보가 정보부에\n업그레이드되어 있어야 가능합니다.", frame.ix(150), frame.iy(550), frame.len(280));
         if (view != null) for (int i = 0; i < UPGRADE_GROUPS.length; i++) {
             var upgrades = branchUpgrades(i);
             for (int j = 0; j < upgrades.size(); j++)
@@ -621,13 +616,21 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         }
         return super.mouseClicked(event, doubleClick);
     }
+    private Item project() { return view.items().stream().filter(i -> i.id().equals("cancel_project")).findFirst().orElse(null); }
+    private void cancelButton(Item project, double x, double y) {
+        var cancel = new UiMenuButton("사업 취소", frame.ix(x), frame.iy(y), frame.len(24.3), frame.len(24.3),
+                () -> confirmedAction(project.id(), () -> project() != null)).caption("").background("agency/ui/cancel").art(frame.x(x), frame.y(y), frame.size(24.3), frame.size(24.3)).sound("ui.close");
+        cancel.active = project.enabled() && pendingTicks == 0; cancel.setTooltip(Tooltips.createOfficer(project.detail()));
+        addRenderableWidget(cancel);
+    }
     private boolean cipherActionEnabled(String id) {
         return view != null && !id.isEmpty() && (view.capitals().stream().anyMatch(capital -> capital.item().equals(id))
                 || view.ciphers().stream().anyMatch(cipher -> cipher.toggle().equals(id)
                 || cipher.activate().equals(id) && cipher.activateEnabled() || cipher.delete().equals(id) && cipher.deleteEnabled()));
     }
-    private void cipherAction(String id) {
-        if (pendingTicks > 0 || !cipherActionEnabled(id)) return;
+    private void cipherAction(String id) { confirmedAction(id, () -> cipherActionEnabled(id)); }
+    private void confirmedAction(String id, java.util.function.BooleanSupplier enabled) {
+        if (pendingTicks > 0 || !enabled.getAsBoolean()) return;
         var confirm = view.confirms().stream().filter(value -> value.item().equals(id)).findFirst().orElse(null);
         if (confirm == null) { send(AgencyPayloads.Kind.CALL, id, List.of()); return; }
         long revision = view.revision();
@@ -636,7 +639,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
                 List.of(new DialogView.Choice("cancel", UiCommandLabels.text("PDXO_CANCEL", "취소"), ""), new DialogView.Choice("ok", "OK", "")));
         var screen = new CommanderConfirmation(dialog, (ignored, choice) -> {
             if (!country.equals(dev.hoi.client.ClientCampaignHud.country())) { minecraft.gui.setScreen(null); return; }
-            if (choice.equals("ok") && view.confirms().contains(confirm) && pendingTicks == 0 && cipherActionEnabled(id)) send(AgencyPayloads.Kind.CALL, id, List.of());
+            if (choice.equals("ok") && view.confirms().contains(confirm) && pendingTicks == 0 && enabled.getAsBoolean()) send(AgencyPayloads.Kind.CALL, id, List.of());
             minecraft.gui.setScreen(this);
         });
         screen.backdrop(this); minecraft.gui.setScreen(screen);
@@ -686,7 +689,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         else if (mx >= frame.x(480) && mx < frame.x(529) && my >= frame.y(61) && my < frame.y(110)) sidebar = "spy_master";
         else if (mx >= frame.x(288) && mx < frame.x(511) && my >= frame.y(363) && my < frame.y(393)) sidebar = "recruit_days";
         else for (int i = 0; i < 3; i++) if (mx >= frame.x(COUNTERS[i][2]) && mx < frame.x(COUNTERS[i][2] + COUNTERS[i][3]) && my >= frame.y(COUNTERS[i][1]) && my < frame.y(389))
-            sidebar = i == 0 ? "recruit" : i == 1 ? "captured_count" : "killed_count";
+            sidebar = counter(i);
         if (sidebar != null) {
             String id = sidebar;
             view.items().stream().filter(i -> i.id().equals(id) && !i.detail().isBlank()).findFirst()
@@ -709,8 +712,11 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
                 Tooltips.drawExact(g, font, "암호 해독을 활성화하려면 전자정보 업그레이드를\n완료하세요.", mx, my);
         }
     }
+    private String counter(int index) {
+        return index == 1 ? "captured_count" : index == 2 ? "killed_count" : unestablished() ? "operative_count" : "recruit";
+    }
     private boolean cryptologyLocked() {
-        return view != null && view.items().stream().anyMatch(i -> i.id().equals("cryptology_unlocked") && i.value().equals("false"));
+        return unestablished() || view != null && view.items().stream().anyMatch(i -> i.id().equals("cryptology_unlocked") && i.value().equals("false"));
     }
     private static final int[][] COUNTERS = {{50, 325, 40, 60}, {126, 327, 127, 40}, {195, 327, 194, 40}};
     private List<Item> branchUpgrades(int category) {
@@ -721,30 +727,30 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         var button = new UiMenuButton(UPGRADE_GROUPS[index], frame.ix(21 + 102 * index), frame.iy(195), frame.len(99), frame.len(57), action)
                 .background("agency/ui/category").art(frame.x(21 + 102 * index), frame.y(195), frame.size(99), frame.size(80));
         button.textScale(.8f);
-        return button;
+        return button.bold();
     }
     private UiMenuButton tabButton(int index) {
         String id = index == 0 ? "operations" : "cryptology";
         return new UiMenuButton(index == 0 ? "작전" : "암호학", null, group.equals(id), frame.ix(17 + 256 * index), frame.iy(400), frame.len(262), frame.len(53), () -> changeGroup(id))
-                .background("agency/ui/tab" + index).art(frame.x(17 + 256 * index), frame.y(400), frame.size(262), frame.size(53));
+                .background("agency/ui/tab" + index).art(frame.x(17 + 256 * index), frame.y(400), frame.size(262), frame.size(53)).bold();
     }
     private void sectionHeader(GuiGraphicsExtractor g, String text, int y) {
         frame.art(g, "agency/ui/section", 10, y);
         UiMenuStyle.title(g, font, frame, text, 31, y + 21, 157, 0, TEXT);
     }
     private void drawOperationsChrome(GuiGraphicsExtractor g) {
-        sectionHeader(g, "정보기관", 153);
+        sectionHeader(g, "첩보기관", 153);
         sectionHeader(g, "작전", 283);
         frame.art(g, "agency/ui/operatives", 13, 322);
+        frame.tile(g, AgencyOperation.sprite("GFX_tiled_paper_bg2"), 15, 450, 520, windowHeight() - 460, 64, UiMenuStyle.TILE);
         if(view == null)return;
-        String[] ids={"recruit","captured_count","killed_count"};
-        for(int i=0;i<ids.length;i++) {
-            String id=ids[i];
+        for(int i=0;i<COUNTERS.length;i++) {
+            String id=counter(i);
             String value=view.items().stream().filter(v->v.id().equals(id)).map(Item::value).findFirst().orElse(i==0?"0/0":"0");
             UiText.marquee(g,font,Component.literal(value.replace(" ","")),frame.x(COUNTERS[i][2]),UiText.centeredY(font,value,frame.y(379)-font.lineHeight/2f,font.lineHeight,1),frame.size(COUNTERS[i][3]),1,TEXT,true,0);
         }
-        if(!unestablished() && (group.equals("operations") || group.equals("upgrades")) && view.items().stream().noneMatch(i -> i.group().equals("operations")))
-            wrappedNotice(g,"작전은 정보원이 첩보망을 구축하여야\n시행할 수 있습니다.",frame.ix(150),frame.iy(550),frame.len(280));
+        if(group.equals("cryptology") ? cryptologyLocked() : view.items().stream().noneMatch(i -> i.group().equals("operations")))
+            wrappedNotice(g,group.equals("cryptology") ? "복호화는 전자정보가 정보부에\n업그레이드되어 있어야 가능합니다." : "작전은 정보원이 첩보망을 구축하여야\n시행할 수 있습니다.",frame.ix(150),frame.iy(550),frame.len(280),true);
     }
     private UiPanelButton agencyGauge(String accessible, String label, String days, int sourceY, double progress, Runnable action) {
         return new UiPanelButton(accessible, frame.ix(288), frame.iy(sourceY), frame.len(223), frame.len(30), action) {
@@ -770,15 +776,15 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
     }
     private boolean unestablished() { return view != null && view.items().stream().noneMatch(i -> i.id().equals("recruit")); }
     private void drawUnestablished(GuiGraphicsExtractor g) {
-        var project=view.items().stream().filter(i->i.id().equals("cancel_project")).findFirst().orElse(null);
-        boolean available=project!=null||view.items().stream().anyMatch(i->i.id().equals("create")&&i.enabled());
-        frame.art(g,"agency/ui/header",15,47);
+        var project=project();
+        boolean available=view.items().stream().anyMatch(i->i.id().equals("create")&&i.enabled());
         frame.art(g,available?"agency/ui/create":"agency/ui/create_disabled",25,56);
-        UiText.marquee(g,font,Tooltips.officerText(project==null?"기관 창설":"기관 창설 중",true),frame.x(25),frame.y(85)-font.lineHeight/2f,frame.size(508),1,TEXT,true,0);
+        UiText.marquee(g,font,Tooltips.officerText(project==null?"기관 창설":"정보기관 창설 중...",true),frame.x(25),frame.y(105.5)-font.lineHeight/2f,frame.size(508),1,TEXT,true,0);
+        if(available)UiAssets.drawExact(g,"agency/ui/create_glow",frame.x(39),frame.y(65),frame.size(475),frame.size(78),Math.round(255*UiAssets.pulse())<<24|0xFFFFFF);
         frame.art(g,"construction/summary/civilian_factory",87,109,21.6,18.4);
-        UiText.marquee(g,font,Component.literal("5"),frame.x(112),frame.y(118)-font.lineHeight/2f,frame.size(117),1,available?0xFFE0E3DD:0xFF000000|Tooltips.BAD,true,-1);
+        UiText.marquee(g,font,Component.literal("5"),frame.x(112),frame.y(118)-font.lineHeight/2f,frame.size(117),1,available||project!=null?0xFFE0E3DD:0xFF000000|Tooltips.BAD,true,-1);
         String days=project==null?"30":project.value().substring(project.value().lastIndexOf('·')+1).replace("일 남음", "").trim();
-        UiText.marquee(g,font,Tooltips.styled(Component.literal("§Y"+days+"§!일"),false),frame.x(307),frame.y(118)-font.lineHeight/2f,frame.size(155),1,TEXT,true,1);
+        UiText.marquee(g,font,Tooltips.officerText("§Y"+days+"§!일"),frame.x(307),frame.y(118)-font.lineHeight/2f,frame.size(155),1,TEXT,true,1);
         frame.art(g,"research/slot/gfx_research_progressbar_frame/frame_0",87,131);
         frame.art(g,"research/slot/gfx_research_progressbar_background/frame_0",89,133,377,4);
         if(project!=null&&project.progress()>0) {
@@ -788,13 +794,10 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
             g.pose().popMatrix();
         }
         drawOperationsChrome(g);
-        frame.tile(g, AgencyOperation.sprite("GFX_tiled_paper_bg2"), 15, 450, 520, windowHeight() - 460, 64, UiMenuStyle.TILE);
-        wrappedNotice(g,"기관을 창설하기 전에는 정보원을 모집할 수 없습니다.",frame.ix(290),frame.iy(337),frame.len(240));
-        wrappedNotice(g,group.equals("cryptology")?"기관을 창설하면 암호 해독을 시작할 수 있습니다.":"작전은 정보원이 첩보망을 구축하여야\n시행할 수 있습니다.",frame.ix(150),frame.iy(550),frame.len(280));
     }
-    private void wrappedNotice(GuiGraphicsExtractor g,String value,int x,int y,int width) {
+    private void wrappedNotice(GuiGraphicsExtractor g,String value,int x,int y,int width,boolean centered) {
         var lines=Tooltips.split(font,Component.literal(value),Math.max(1,(int)(width/UiText.scale(font))));
-        for(int i=0;i<lines.size();i++) UiText.text(g, font,lines.get(i),x+Math.round((width-font.width(lines.get(i))*UiText.scale(font))/2),y+i*(font.lineHeight+2),TEXT);
+        for(int i=0;i<lines.size();i++) UiText.text(g, font,lines.get(i),centered?x+Math.round((width-font.width(lines.get(i))*UiText.scale(font))/2):x,y+i*(font.lineHeight+2),TEXT);
     }
     @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
         if (choosing >= 0) choiceScroll -= (int)(vertical * 3);

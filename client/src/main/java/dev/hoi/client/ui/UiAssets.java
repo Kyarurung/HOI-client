@@ -278,6 +278,10 @@ public final class UiAssets {
             }
         }
     }
+    public static float pulse() {
+        float phase=(System.currentTimeMillis()%2000)/1000f;
+        return phase<1?phase:2-phase;
+    }
     public static boolean drawExact(GuiGraphicsExtractor g,String path,float x,float y,float w,float h) {
         path=CountryDisplays.texture(path);
         var id=Identifier.tryParse("hoi:textures/gui/"+path+".png");
