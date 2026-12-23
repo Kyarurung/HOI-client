@@ -19,6 +19,7 @@ public final class CommanderTraits extends DialogScreen implements dev.hoi.clien
     private boolean pending;
     private Tooltips.ScrolledTooltip tooltipBounds;
     public Tooltips.ScrolledTooltip tooltipBounds() {return tooltipBounds;}
+    static List<String> effects(String detail) {return TooltipDelay.full(detail).lines().skip(1).dropWhile(String::isBlank).takeWhile(line->line.contains(": §")&&!line.contains("역할 해금")).toList();}
     private int left,top,scroll,terrainScroll,ownedScroll,ownedMax;
     private int dragging=-1;
     private float scale;
@@ -133,8 +134,8 @@ public final class CommanderTraits extends DialogScreen implements dev.hoi.clien
                     if(category.equals("advisor"))UiAssets.drawLeaderControl(g,trait.icon(),x(9),y(ownedY),size(18),size(20),true);
                     else if(!trait.icon().isEmpty())sourceArt(g,trait.icon(),x(10),y(ownedY),23,33,.5f);
                     ownedLabel(g,"§l"+trait.name(),x(28),y(ownedY),size(104),size(textStep),0xFF000000,false);
-                    var lines=dev.hoi.client.ui.tooltip.TooltipDelay.full(trait.detail()).split("\n",-1);int rowY=ownedY+textStep;
-                    for(int index=1;index<lines.length;index++) {String effect=lines[index];if(effect.isBlank()){if(rowY==ownedY+textStep)continue;break;}if(effect.contains("역할 해금")||!effect.contains(": "))break;var content=TooltipKeywordIcons.decorateLines(Tooltips.officerText(effect.replaceAll("§(?:#[0-9a-fA-F]{6}|.)","")),false);if(y(rowY)>=y(87.5)&&y(rowY)+font.lineHeight<=y(331.5))UiText.marquee(g,font,content,x(28),y(rowY),size(104),1,0xFF000000,false,-1);rowY+=textStep;}
+                    int rowY=ownedY+textStep;
+                    for(String effect:effects(trait.detail())) {var content=TooltipKeywordIcons.decorateLines(Tooltips.officerText(effect.replaceAll("§(?:#[0-9a-fA-F]{6}|.)","")),false);if(y(rowY)>=y(87.5)&&y(rowY)+font.lineHeight<=y(331.5))UiText.marquee(g,font,content,x(28),y(rowY),size(104),1,0xFF000000,false,-1);rowY+=textStep;}
                     if(mx>=x(8)&&mx<x(135)&&my>=y(87.5)&&my<y(331.5)&&my>=y(ownedY)&&my<y(rowY))hovered=trait.detail();ownedY=Math.max(ownedY+20,rowY+6);
                 }
             }
