@@ -16,19 +16,21 @@ public final class NavalSeaHover {
     public static Consumer<SeaHover> queryObserver;
     private static Ray ray;
     private static Vec3 origin;
-    private static String scope="",line="",text="";
+    private static String scope="",line="",text="",pending="";
     private static List<String> selection=List.of();
     private static long sequence,first;
     private static int delay;
     private NavalSeaHover() {}
     public static void register(){ClientPlayNetworking.registerGlobalReceiver(SeaHoverTooltip.TYPE,(packet,context)->accept(packet));}
-    public static void reset(){ray=null;origin=null;scope="";line="";text="";selection=List.of();first=sequence+1;delay=0;}
+    public static void reset(){ray=null;origin=null;scope="";line="";text="";pending="";selection=List.of();first=sequence+1;delay=0;}
     public static void update(View view,int x,int y,int width,int height,boolean available){
         var selected=CommanderPanels.commandSelection();boolean air=!selected.isEmpty()&&selected.stream().allMatch(id->id.startsWith("air/"));
         String order=dev.hoi.client.map.commander.CommanderOrders.pending();boolean tool=view!=null&&view.branch()==Mode.ARMY&&order.startsWith("LAND/");
         boolean land=view!=null&&view.branch()==Mode.ARMY&&land(selected)&&order.isEmpty();
         var client=Minecraft.getInstance();if(!available||view==null||!(view.branch()==Mode.NAVY_HQ||tool||land||air&&(view.branch()==Mode.AIR||view.branch()==Mode.ARMY))||client.level==null||!client.options.getCameraType().isFirstPerson()||!view.country().equals(ClientCampaignHud.country())||!view.dimension().equals(client.level.dimension().identifier().toString())){reset();return;}
-        var next=CommanderPlanDraft.ray(x,y,width,height);if(next==null)reset();else point(next,client.gameRenderer.mainCamera().position(),view.country()+"/"+view.dimension()+"/"+view.branch()+"/"+order);
+        var next=CommanderPlanDraft.ray(x,y,width,height);if(next==null){reset();return;}
+        if(!order.equals(pending)){pending=order;first=sequence+1;delay=Math.min(delay,2);}
+        point(next,client.gameRenderer.mainCamera().position(),view.country()+"/"+view.dimension()+"/"+view.branch());
     }
     public static void point(Ray next,Vec3 position,String nextScope){
         var selected=CommanderPanels.commandSelection();if(!next.equals(ray)||!position.equals(origin)||!nextScope.equals(scope)||!selected.equals(selection)||!line.equals(CommanderPlanOverlay.hovered())){text="";first=sequence+1;delay=Math.min(delay,2);}

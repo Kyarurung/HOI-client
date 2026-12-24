@@ -58,9 +58,11 @@ public final class NavalInvasionSourceTest {
             game.getInput().setCursorPos(2240,400);sea(game,queries,"hoi:tfr/region/177",sea);game.waitTicks(2);
             game.runOnClient(client->{if(!CommanderOrders.toolbarHint().equals(hint)||!CommanderOrders.operation().isEmpty())throw new AssertionError("The invasion tool shows the assigned division hint");});
             game.takeScreenshot("hoi-invasion-source-tool-2560-gui2");
+            long before=game.computeOnClient(client->queries.getLast().sequence());
             game.runOnClient(client->step(client,token,12,"LAND/INVASION/TARGET","","",List.of()));
             game.waitTicks(40);
             game.runOnClient(client->{if(!CommanderOrders.toolbarHint().isEmpty()||!CommanderOrders.operation().isEmpty()||!NavalSeaHover.text().equals(sea))throw new AssertionError("Choosing the target clears the bar and keeps the sea tooltip");});
+            game.runOnClient(client->{NavalSeaHover.accept(new CommanderHudPayloads.SeaHoverTooltip(before,"hoi:tfr/region/177",hint));if(!NavalSeaHover.text().equals(sea))throw new AssertionError("A late reply for the previous tool must be ignored");});
             game.takeScreenshot("hoi-invasion-source-target-2560-gui2");
             game.runOnClient(client->step(client,token,13,"LAND/INVASION/MORE","","후쿠오카",List.of(plan(army,detail,label,true))));
             game.getInput().setCursorPos(1800,300);sea(game,queries,"hoi:tfr/region/177",colors(dominance));game.waitTicks(2);
