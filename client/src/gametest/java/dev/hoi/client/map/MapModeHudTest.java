@@ -30,6 +30,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import javax.imageio.ImageIO;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -54,7 +55,7 @@ public final class MapModeHudTest {
     private static <T> T onServer(ClientGameTestContext game,MinecraftServer server,Supplier<T> action){var pending=server.submit(action);game.waitFor(client->pending.isDone());return pending.join();}
     private static ResourceKey<Level> key(String mode){return ResourceKey.create(Registries.DIMENSION,Identifier.parse("hoi:atlas_"+mode+"_test"));}
     private static final String EXPLANATION="§H습격§!으로 주요 목표에 정밀 타격을 가해 전략적 우위를 확보할 수 있습니다.",EXTRA="§H습격 목표§!는 지도에 표시됩니다. 아래의 필터 버튼을 사용하여 표시되는 목표를 설정할 수 있습니다.";
-    public static float[] bounds(int width,int height){var area=MapModeHud.bar(width,height,557,7,74,237);return new float[]{area.x(),area.y(),area.width(),area.height()};}
+    public static float[] bounds(int width,int height){var area=MapModeHud.bar(width,height,557,7,74,235);return new float[]{area.x(),area.y(),area.width(),area.height()};}
     public static void press(ClientGameTestContext game,String mode){
         var slot=MapModeHud.SLOTS.stream().filter(entry->entry.mode().id().equals(mode)).findFirst().orElseThrow();
         cursor(game,game.computeOnClient(client->MapModeHud.bar(client.getWindow().getGuiScaledWidth(),client.getWindow().getGuiScaledHeight(),slot.x(),slot.y(),slot.width(),slot.height())),2);
@@ -160,6 +161,21 @@ public final class MapModeHudTest {
         game.runOnClient(client->ClientCampaignHud.accept(HudPayloads.State.of("KOR",menu.hud())));game.setScreen(MapCursor::new);
         cursor(game,area(MapModeToggle.ALLIED_PLANS),2);game.waitTicks(3);game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);game.waitTicks(4);check(shared.equals(List.of(true,false)),"Switching the allied plans off tells the server: "+shared);
         game.runOnClient(client->{only(List.of());CountryDisplays.clear();MapModeHud.accept(new MapModePayloads.Allies(List.of()));});game.getInput().setCursorPos(1280,700);game.waitTicks(3);
+    }
+    private static void edges(ClientGameTestContext game){
+        for(int[] size:new int[][]{{2560,1440},{2560,1369},{1920,1080},{1280,720}}){
+            String name=size[0]+"x"+size[1]+"-gui2";int[] fill={0};
+            game.getInput().resizeWindow(size[0],size[1]);game.setScreen(MapCursor::new);game.getInput().setCursorPos(size[0]/2.,size[1]/2.);
+            game.runOnClient(client->ScreenEvents.beforeExtract(client.gui.screen()).register((screen,g,mx,my,delta)->g.fill(0,0,screen.width,screen.height,fill[0])));
+            fill[0]=0xFFFFFFFF;game.waitTicks(3);var light=shot(game,"hoi-map-modes-edges-light-"+name);
+            fill[0]=0xFF000000;game.waitTicks(3);var dark=shot(game,"hoi-map-modes-edges-dark-"+name);
+            check(light.getWidth()==size[0]&&light.getHeight()==size[1]&&light.getRGB(size[0]/4,size[1]/2)!=dark.getRGB(size[0]/4,size[1]/2)&&game.computeOnClient(client->MapModeHud.raid(client.getWindow().getGuiScaledWidth(),client.getWindow().getGuiScaledHeight()).size())==4,"The backdrop changes behind the map bar and the raid filter at "+name);
+            for(int[] part:new int[][]{{604,MapModeHud.raidTop(3)+21,27,250},{557,7,74,250},{555,196,76,250}}){
+                var area=game.computeOnClient(client->MapModeHud.bar(client.getWindow().getGuiScaledWidth(),client.getWindow().getGuiScaledHeight(),part[0],part[1],part[2],part[3]));
+                for(int y=(int)Math.ceil(area.y()*2);y<size[1];y++)for(int x=(int)Math.ceil(area.x()*2);x<size[0];x++)check(light.getRGB(x,y)==dark.getRGB(x,y),"The map shows through the map bar at "+x+","+y+" of "+name);
+            }
+        }
+        game.getInput().resizeWindow(2560,1440);game.setScreen(MapCursor::new);game.getInput().setCursorPos(1280,700);game.waitTicks(3);
     }
     public static void run(ClientGameTestContext game,MenuView menu){
         var server=game.computeOnClient(client->client.getSingleplayerServer());
@@ -347,7 +363,7 @@ public final class MapModeHudTest {
             });
             arrive(game,"army");
             game.runOnClient(client->check(requests.subList(before,requests.size()).equals(List.of("supply","army")),"The last of two quick clicks wins: "+requests.subList(before,requests.size())));
-            game.getInput().setCursorPos(1280,700);
+            edges(game);
             game.runOnClient(client->MapModeHud.accept(new MapModePayloads.State(false)));game.waitTicks(2);
             var off=shot(game,"hoi-map-modes-before-start-2560x1440-gui2");
             check(changed(army,off,bar,2)>.3,"Without the strategic map state the map bar disappears");
@@ -359,7 +375,7 @@ public final class MapModeHudTest {
                 int width=game.computeOnClient(client->client.getWindow().getGuiScaledWidth()),height=game.computeOnClient(client->client.getWindow().getGuiScaledHeight());
                 String name=size[0]+"x"+size[1]+"-gui"+size[2];
                 game.runOnClient(client->{
-                    var area=MapModeHud.bar(width,height,557,7,74,237);
+                    var area=MapModeHud.bar(width,height,557,7,74,235);
                     check(area.x()>0&&area.y()>0&&Math.abs(area.x()+area.width()-width)<.01&&Math.abs(area.y()+area.height()-height)<.01,"The map bar sits flush in the bottom-right corner at "+name);
                     for(var button:MapModeHud.buttons(width,height))check(button.getWidth()>=1&&button.getHeight()>=1&&button.getX()>=0&&button.getY()>=0&&button.getX()+button.getWidth()<=width&&button.getY()+button.getHeight()<=height,"Every map button stays inside the window at "+name+": "+button.getMessage().getString());
                 });

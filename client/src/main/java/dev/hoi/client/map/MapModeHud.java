@@ -46,7 +46,7 @@ public final class MapModeHud {
         boolean contains(double mx,double my){return mx>=x&&mx<x+width&&my>=y&&my<y+height;}
     }
     private static final float LIST=.5f;
-    static final int BOTTOM=244;
+    static final int BOTTOM=242;
     private static final String CLICK="§G클릭§!하여 지도 모드 변경",ENTRY="§G클릭§!하여 선택합니다.\n§G우클릭§!하여 선택 후 닫습니다.",ALL="사용 가능한 모든 지도 모드를 표시하는 창을 엽니다.",EXPAND="§G클릭§!하여 습격 유형 표시",COLLAPSE="§G클릭§!하여 습격 유형 숨기기";
     static final List<Mode> MODES=List.of(
             new Mode("army","기본","§H기본§! 지도 모드","국가 및 육상전 현황을 볼 수 있습니다.\n지역의 색상은 현재 지배국에 따라 정해집니다.\n전쟁 계획 수립과 실행, 그리고 전투 진행 상황을 확인할 때 유용합니다.","ui.map.army",0),
@@ -183,7 +183,7 @@ public final class MapModeHud {
         if(!shown())return false;
         if(bar(width,height,549,0,87,249).contains(x,y)||listOpen&&list(width,height,0,0,180,296).contains(x,y))return true;
         int count=AgencyRaidHud.categories().size(),top=raidTop(count);
-        return count>0&&(bar(width,height,553,top-38,82,39).contains(x,y)||bar(width,height,555,top,78,9-top).contains(x,y));
+        return count>0&&(bar(width,height,553,top-38,82,39).contains(x,y)||bar(width,height,555,top,79,9-top).contains(x,y));
     }
     private static void extract(List<MapModeButton> buttons,GuiGraphicsExtractor g,int mx,int my,float delta){
         boolean shown=shown();
@@ -210,7 +210,7 @@ public final class MapModeHud {
         var categories=AgencyRaidHud.categories();
         if(!categories.isEmpty()){
             int top=raidTop(categories.size());
-            if(!raidFolded)UiAssets.tiledNineSlice(g,"raids/gfx_raids_filter_tiled_bg/frame_0",555,top,78,9-top,32,1);
+            if(!raidFolded)UiAssets.tiledNineSlice(g,"raids/gfx_raids_filter_tiled_bg/frame_0",555,top,79,10-top,32,1);
             for(int i=0;!raidFolded&&i<categories.size();i++){
                 var category=categories.get(i);int x=560+34*(i%2),y=top+10+36*(i/2);
                 UiAssets.draw(g,"raids/gfx_raid_type_background_round/frame_0",x,y,32,32);
@@ -223,7 +223,7 @@ public final class MapModeHud {
             UiAssets.draw(g,"raids/gfx_raid_target_icon_generic/frame_0",578,top-34,32,32);
         }
         UiAssets.draw(g,"map_modes/main_bg",549,0,87,206);
-        UiAssets.draw(g,"map_modes/bottom_bg",549,190,86,59);
+        UiAssets.nineSlice(g,"map_modes/bottom_bg",549,190,89,59,16,1);
         UiAssets.draw(g,"map_modes/all/frame_"+(listOpen?1:0)+state("all",bar(width,height,564,13,22,21).contains(mx,my)),564,13,22,21);
         for(var slot:SLOTS){
             boolean selected=slot.mode().id().equals(current);
