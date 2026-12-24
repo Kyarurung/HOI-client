@@ -1352,7 +1352,7 @@ GUI2 두 해상도에서 회색 배치 행, 색 띠 없는 집단군 카드·펼
 
 ### 전략 지도 HUD와 지도 모드 버튼
 
-`HudVisibility`(`ui.hud`) 한 곳이 HOI HUD를 그릴지와 바닐라 HUD를 숨길지를 정한다. HUD 요소는 모두 `HudVisibility.register`로 등록하고 화면 종류를 따로 검사하지 않는다. 사용자 지시(2026-12-22): 「바닐라 핫바 슬롯은 아예 이미지를 없애주세요. (빈 공간인 처럼요)」, 「가능한 HOI 전용 허드가 끊김없이 보여지도록 해주세요」, 「핫바가 나오는건 지도가 바뀔때 잠깐 나옵니다. 그리고 로딩 중일때나 일부 지연될때 허드가 없어지는 경우가 존재합니다.」
+`HudVisibility`(`ui.hud`) 한 곳이 HOI HUD를 그릴지와 바닐라 HUD를 숨길지를 정한다. HUD 요소는 모두 `HudVisibility.register`로 등록하고 화면 종류를 따로 검사하지 않는다. 지도 이름표(`hoi:map_labels`)만은 자원 줄을 덮지 않도록 맨 아래 층(`HudElementRegistry.addFirst`)에 두며, 그릴지는 같은 `HudVisibility.draw`가 정한다. 사용자 지시(2026-12-22): 「바닐라 핫바 슬롯은 아예 이미지를 없애주세요. (빈 공간인 처럼요)」, 「가능한 HOI 전용 허드가 끊김없이 보여지도록 해주세요」, 「핫바가 나오는건 지도가 바뀔때 잠깐 나옵니다. 그리고 로딩 중일때나 일부 지연될때 허드가 없어지는 경우가 존재합니다.」
 
 - 바닐라 HUD: HOI 서버에서는 핫바·관전자 메뉴·체력·방어력·허기·공기·탈것 체력·경험치/로케이터 정보 막대·경험치 레벨과 손에 든 아이템 이름(`HELD_ITEM_TOOLTIP`)·관전자 아이템 안내(`SPECTATOR_TOOLTIP`)·액션바(`OVERLAY_MESSAGE`)를 어느 순간에도 그리지 않는다. 시작 전, 지도 전환, 로딩, 지연, 채팅창, Esc 메뉴, 국가 해제 뒤도 같다. HOI 서버인지는 첫 상태 패킷이 아니라 서버가 등록한 `hoi` 채널로 판단하므로 접속한 첫 프레임부터 맞는다. 다른 서버와 싱글플레이의 표시, 숫자 키와 인벤토리 동작은 바꾸지 않는다.
 - 다른 화면 뒤: 채팅창·Esc 메뉴·인벤토리·사건 창이 열려도 그 뒤에 HOI HUD를 그대로 그린다. HOI 창이 열려 있으면 그 창이 HUD까지 그린다. 원본의 채팅 창(`interface/chat.gui`, 왼쪽 아래 폭 900)과 게임 메뉴(`interface/ingamemenu.gui`, 가운데 320×475, TFR 320×455)는 화면을 덮지 않는 작은 창이다. 그때 엔진이 막대를 숨기는지는 원본 스크린샷이 없어 미확인이며 사용자 원문에 따라 남긴다.
@@ -2287,7 +2287,7 @@ TFR `interface/core.gui`의 `ToolTip` 선언은 `maxWidth=400`, `borderSize={18,
 
 ### 툴팁 색 부호 겹침
 
-원작은 색 부호를 겹쳐 쓰고, 안쪽 `§!`는 바깥 색으로 돌아간다. 상륙 화살표 툴팁 원본 `20261221233637_1.jpg`의 `NAVAL_INVASION_CAN_NOT_TRANSFER_THROUGH_TITLE`(`§R다음 지역에서 …§Y해상 지배§! 부족:§!`)에서 `부족:`은 빨강이다. 툴팁 공용 경로(`Tooltips.officerCodes`)는 Minecraft 색으로 바꾸기 전에 `Tooltips.nestedResets`로 짝이 있는 안쪽 `§!`를 바깥 색 부호로 바꾼다. 짝 판정과 되돌릴 색은 결정 창 `DecisionText.sourceRuns`와 같다. 짝이 없는 색 부호는 겹치지 않고, 바깥이 없거나 짝 없는 부호 뒤의 `§!`는 기본색으로 돌아간다. 대상 부호는 이 경로가 바꾸는 `§g`·`§G`·`§R`·`§Y`·`§H`·`§W`·`§B`·`§C`·`§O`와 `§#RRGGBB`다. 이 경로가 색을 주지 않는 `§L`·`§T`와 Minecraft 소문자 부호는 겹침에 넣지 않는다. `DiplomacyArt`·`IndustryEquipmentDesigns`처럼 `§!`를 먼저 `§r`·`§f`로 바꾸는 화면별 변환은 이 규칙을 쓰지 않는다. 검사는 `TooltipsTest.anInnerColourEndReturnsToTheOuterColourLikeTheSource`다. 서버가 Minecraft 색 부호로 바꿔 보내는 글은 서버 공용 변환 `CountryStateFeatures.colors`가 같은 규칙으로 겹침을 남긴다. 상륙 화면 시험의 서버 글 흉내(`NavalInvasionSourceTest.colors`)도 `Tooltips.nestedResets`를 먼저 거친다.
+원작은 색 부호를 겹쳐 쓰고, 안쪽 `§!`는 바깥 색으로 돌아간다. 상륙 화살표 툴팁 원본 `20261221233637_1.jpg`의 `NAVAL_INVASION_CAN_NOT_TRANSFER_THROUGH_TITLE`(`§R다음 지역에서 …§Y해상 지배§! 부족:§!`)에서 `부족:`은 빨강이다. 툴팁 공용 경로(`Tooltips.officerCodes`)는 Minecraft 색으로 바꾸기 전에 `TooltipText.outerColors`로 짝이 있는 안쪽 `§!`를 바깥 색 부호로 바꾼다. 짝 판정과 되돌릴 색은 결정 창 `DecisionText.sourceRuns`와 같다. 짝이 없는 색 부호는 겹치지 않고, 바깥이 없거나 짝 없는 부호 뒤의 `§!`는 기본색으로 돌아간다. 대상 부호는 이 경로가 바꾸는 `§g`·`§G`·`§R`·`§Y`·`§H`·`§W`·`§B`·`§C`·`§O`와 `§#RRGGBB`다. 이 경로가 색을 주지 않는 `§L`·`§T`와 Minecraft 소문자 부호는 겹침에 넣지 않는다. `DiplomacyArt`·`IndustryEquipmentDesigns`처럼 `§!`를 먼저 `§r`·`§f`로 바꾸는 화면별 변환은 이 규칙을 쓰지 않는다. 검사는 `TooltipsTest.anInnerColourEndReturnsToTheOuterColourLikeTheSource`다. 서버가 Minecraft 색 부호로 바꿔 보내는 글은 서버 공용 변환 `CountryStateFeatures.colors`가 같은 규칙으로 겹침을 남긴다. 상륙 화면 시험의 서버 글 흉내(`NavalInvasionSourceTest.colors`)도 `Tooltips.nestedResets`를 먼저 거친다.
 
 ### 툴팁 공통 여백
 
