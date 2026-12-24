@@ -7,6 +7,7 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
@@ -23,7 +24,7 @@ public final class MapSkyTest {
     private MapSkyTest() {}
     public static void run(ClientGameTestContext game,MenuView menu) {
         game.getInput().resizeWindow(1280,720);
-        Object[] before=game.computeOnClient(client->new Object[]{client.options.fov().get(),client.options.cloudStatus().get(),client.gui.hud.isHidden(),client.options.fovEffectScale().get()});
+        Object[] before=game.computeOnClient(client->new Object[]{client.options.fov().get(),client.options.cloudStatus().get(),client.gui.hud.isHidden(),client.options.fovEffectScale().get(),client.options.vignette().get()});
         try(var world=game.worldBuilder().create()) {
             Consumer<String> command=world.getServer()::runCommand;command.accept("gamerule minecraft:send_command_feedback false");command.accept("gamemode spectator @a");command.accept("execute in "+ATLAS+" run worldborder center 500 500");
             game.runOnClient(client->{client.options.fov().set(70);client.options.fovEffectScale().set(0.0);client.options.cloudStatus().set(CloudStatus.FANCY);if(!client.gui.hud.isHidden())client.gui.hud.toggle();ClientCampaignHud.accept(HudPayloads.State.of("KOR",menu.hud()));});
@@ -45,19 +46,44 @@ public final class MapSkyTest {
             double again=difference(game,command,ATLAS,0,0);check(again<=5,"The pictures return with the resources: "+again);
             check(difference(game,command,"minecraft:overworld",0,0)>30,"Another world keeps its own sky");
             game.runOnClient(client->check(!MapSkyRender.shown(client.level)&&MapSkyRender.fog(client.level)==null,"Another world keeps its own fog"));
+            edge(game,command);
         } finally {
-            game.runOnClient(client->{night(false);ClientCampaignHud.accept(HudPayloads.State.HIDDEN);client.options.fov().set((Integer)before[0]);client.options.fovEffectScale().set((Double)before[3]);client.options.cloudStatus().set((CloudStatus)before[1]);if(client.gui.hud.isHidden()!=(Boolean)before[2])client.gui.hud.toggle();});
+            game.runOnClient(client->{night(false);ClientCampaignHud.accept(HudPayloads.State.HIDDEN);client.options.fov().set((Integer)before[0]);client.options.fovEffectScale().set((Double)before[3]);client.options.cloudStatus().set((CloudStatus)before[1]);client.options.vignette().set((Boolean)before[4]);if(client.gui.hud.isHidden()!=(Boolean)before[2])client.gui.hud.toggle();});
         }
         game.runOnClient(client->check(client.level==null&&!MapSkyRender.shown(client.level),"Nothing is left after the world closes"));
     }
-    private static double difference(ClientGameTestContext game,Consumer<String> command,String dimension,int face,float night) {
-        command.accept("execute as @a in "+dimension+" run tp @s 500 100 500 "+LOOKS[face][0]+" "+LOOKS[face][1]);
-        game.waitFor(client->client.level!=null&&client.level.dimension().identifier().toString().equals(dimension)&&client.gui.screen()==null&&client.gameRenderer.mainCamera().xRot()==LOOKS[face][1]);game.waitTicks(5);
+    private static void edge(ClientGameTestContext game,Consumer<String> command) {
+        command.accept("execute in minecraft:overworld run worldborder center 500 500");command.accept("execute in minecraft:overworld run worldborder set 1000");
+        for(float night:new float[]{0,1}) {
+            game.runOnClient(client->night(night==1));game.waitFor(client->MapNight.amount()==night);
+            double off=difference(game,command,ATLAS,2,0,night);
+            check(off<=5,"At the edge of the map nothing stands in front of the sky at "+night+": "+off);
+        }
+        game.runOnClient(client->{night(false);client.options.vignette().set(true);client.gui.hud.toggle();});game.waitFor(client->MapNight.amount()==0);
+        for(String dimension:List.of(ATLAS,"minecraft:overworld")) {
+            double[] far=red(game,command,dimension,20),near=red(game,command,dimension,2);boolean map=dimension.equals(ATLAS);
+            System.out.println("[edge] "+dimension+" wall "+near[1]+" red "+far[0]+" "+near[0]);
+            check(map?near[1]==0:near[1]>0,"The wall of "+dimension+" is "+near[1]);
+            check(map?Math.abs(near[0]-far[0])<2:near[0]-far[0]>10,"The rim of the screen in "+dimension+" goes from "+far[0]+" to "+near[0]+" red");
+        }
+    }
+    private static double[] red(ClientGameTestContext game,Consumer<String> command,String dimension,int z) {
+        look(game,command,dimension,z,4);game.waitTicks(20);
+        try{var rim=average(ImageIO.read(game.takeScreenshot("hoi-sky-rim-"+dimension.replaceAll("[^a-z]","-")+"-"+z).toFile()),30,400,30);return new double[]{rim.x-rim.y,game.computeOnClient(client->client.gameRenderer.gameRenderState().levelRenderState.worldBorderRenderState.alpha)};}
+        catch(IOException error){throw new UncheckedIOException(error);}
+    }
+    private static void look(ClientGameTestContext game,Consumer<String> command,String dimension,int z,int face) {
+        command.accept("execute as @a in "+dimension+" run tp @s 500 100 "+z+" "+LOOKS[face][0]+" "+LOOKS[face][1]);
+        game.waitFor(client->client.level!=null&&client.level.dimension().identifier().toString().equals(dimension)&&client.gui.screen()==null&&client.gameRenderer.mainCamera().xRot()==LOOKS[face][1]&&Math.abs(client.gameRenderer.mainCamera().position().z-z)<1);game.waitTicks(5);
+    }
+    private static double difference(ClientGameTestContext game,Consumer<String> command,String dimension,int face,float night){return difference(game,command,dimension,500,face,night);}
+    private static double difference(ClientGameTestContext game,Consumer<String> command,String dimension,int z,int face,float night) {
+        look(game,command,dimension,z,face);
         BufferedImage day=picture(game,"day",face),dark=picture(game,"night",face);double worst,amount;
         do {
             BufferedImage seen;worst=0;amount=night;
             if(night==.5f)game.runOnClient(client->MapNight.set(night));
-            try{seen=ImageIO.read(game.takeScreenshot("hoi-sky-"+dimension.replaceAll("[^a-z]","-")+"-"+face+"-"+Math.round(night*100)).toFile());}catch(IOException error){throw new UncheckedIOException(error);}
+            try{seen=ImageIO.read(game.takeScreenshot("hoi-sky-"+dimension.replaceAll("[^a-z]","-")+"-"+(z==500?"":"edge-")+face+"-"+Math.round(night*100)).toFile());}catch(IOException error){throw new UncheckedIOException(error);}
             game.runOnClient(client->{var wanted=MapSkyRender.fog(client.level);check(wanted==null||new Vector4f(wanted,1).equals(color(client),.01f),"The far land fades into the horizon at "+MapNight.amount()+": "+color(client)+" wanted "+wanted);});
             double focal=seen.getHeight()/2.0/Math.tan(Math.toRadians(35)),size=(day.getWidth()-1)/2.0,mixed=0,whole=0;
             var screen=new ArrayList<Vector3f>();var change=new ArrayList<Vector3f>();

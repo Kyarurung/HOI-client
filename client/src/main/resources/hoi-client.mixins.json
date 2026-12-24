@@ -4,6 +4,8 @@
   "compatibilityLevel": "JAVA_25",
   "client": [
     "atlas.AtlasBorder",
+    "atlas.AtlasBorderWall",
+    "atlas.AtlasBorderWarning",
     "input.InputConstructionClick",
     "input.InputKeyboardShortcut",
     "gui.GuiMenuTooltip",
