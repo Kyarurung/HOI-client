@@ -11,6 +11,7 @@ import java.util.*;
 public final class DiplomacyActionsTest {
     private DiplomacyActionsTest() {}
     public static void run(ClientGameTestContext context) {
+        DiplomacyTitleRowTest.run(context);
         source(context);
         leased(context);
         targets(context);

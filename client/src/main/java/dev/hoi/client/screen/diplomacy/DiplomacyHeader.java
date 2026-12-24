@@ -23,6 +23,13 @@ final class DiplomacyHeader {
     static int leaderHeight(int pane) { return Math.max(80, scaled(175, pane)); }
     static int spiritsTop(int top, int pane) { return politicsTop(top) + leaderHeight(pane) - scaled(14, pane); }
     static int body(int top, int pane) { return spiritsTop(top, pane) + Math.max(32, scaled(80, pane)); }
+    record TitleRow(float box, float stability, float icon, float warSupport, float ours, float theirs, float oursTop, float theirsTop, float viewerFlag, float targetFlag) {}
+    static TitleRow titleRow(float s, float digits, float[] opinions, float[] stats) {
+        float warSupport = 441 * s - Math.max(28 * s, stats[1]), icon = warSupport - 38 * s, stability = icon - s - Math.max(28 * s, stats[0]), box = stability - 16 * s;
+        float ours = box - 9 * s - Math.max(28 * s, opinions[0]), theirs = ours - 2 * s - Math.max(28 * s, opinions[1]), flag = 17 * s + .5f;
+        float oursTop = Math.max(12.5f * s - digits / 2, 7 * s), theirsTop = Math.max(Math.min(37.5f * s - digits / 2, 41 * s - digits), 6.4f * s + flag);
+        return new TitleRow(box, stability, icon, warSupport, ours, theirs, oursTop, theirsTop, Math.min(9 * s, theirsTop - flag), Math.max(21 * s, oursTop + digits + .5f));
+    }
     static MenuView.Entry entry(CountryView view, String name) {
         return view.diplomacy().stream().filter(e -> e.name().equals(name)).findFirst().orElse(new MenuView.Entry(name, "정보 없음", ""));
     }
