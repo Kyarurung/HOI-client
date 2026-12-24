@@ -89,7 +89,8 @@ final class DiplomacyHeader {
         var size = UiAssets.imageSize(art);
         float width = size[0] * .9f * unit, height = size[1] * .9f * unit;
         UiAssets.drawExact(g, art, box[0] - 55 * unit - width / 2, box[1] + box[3] / 2f - height / 2, width, height);
-        UiText.centered(g, font, dev.hoi.client.ui.tooltip.Tooltips.officerText(focus.name()), box[0] + 4, box[1], box[2] - 8, Math.round(box[3] * 54 / 64f), UiMenuStyle.TEXT);
+        var name = dev.hoi.client.ui.tooltip.Tooltips.officerText(focus.name());
+        UiText.centered(g, font, name, box[0] + 4, box[1], box[2] - 8, font.width(name) <= box[2] - 8 ? box[3] : Math.round(box[3] * 54 / 64f), UiMenuStyle.TEXT);
         if (focus.progress() < 0) return;
         float barLeft = box[0] + box[2] * 26 / 285f, barTop = box[1] + box[3] * 41 / 64f, barWidth = box[2] * 212 / 285f, barHeight = box[3] * 6 / 64f;
         UiAssets.drawExact(g, "politics/focus_progress_bg", barLeft, barTop, barWidth, barHeight);

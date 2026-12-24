@@ -81,6 +81,7 @@ public final class FocusScreenChecks {
         }
         FocusScreenTest.run(context);
         FocusDetailTest.run(context);
+        FocusNamePlateTest.run(context);
         context.setScreen(() -> null);
     }
     private static net.minecraft.client.gui.components.Button button(FocusScreen screen,String name) {

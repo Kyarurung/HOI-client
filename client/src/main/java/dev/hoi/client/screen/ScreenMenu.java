@@ -458,7 +458,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
             int[] size = UiAssets.imageSize(art);
             if (size[0] > 0 && size[1] > 0) politicsArt(g, layout, art, 237 - size[0] / 2.0, 105 - size[1] / 2.0, size[0], size[1]);
             boolean chosen = !focus.value().equals("국가 중점 선택");
-            if (chosen) politicsText(g, layout, focus.value(), 307, 102, 200, GOLD, 0);
+            if (chosen) politicsText(g, layout, focus.value(), 307, 105, 200, GOLD, 0);
             else politicsText(g, layout, focus.value(), 280, 105.5, 258, 0xFFFFFFFF, 0);
         }
         politicsCell(g, "경제-정치 연합", layout.union());
