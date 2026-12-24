@@ -56,13 +56,14 @@ class UnitHudTest {
         var counter=row("a",1);
         assertThrows(IllegalArgumentException.class,()->new Snapshot("bad dimension",List.of(counter)));
         assertThrows(IllegalArgumentException.class,()->new Snapshot("minecraft:overworld",List.of(counter,counter)));
-        assertThrows(IllegalArgumentException.class,()->new Snapshot("minecraft:overworld",IntStream.range(0,193).mapToObj(i->row("u"+i,1)).toList()));
+        assertThrows(IllegalArgumentException.class,()->new Snapshot("minecraft:overworld",IntStream.range(0,513).mapToObj(i->row("u"+i,1)).toList()));
         assertEquals(4096,counter.distanceSquared(-96,64,0));
     }
     @Test void countersAndTooltipsRoundTripWithinBounds() {
         var snapshot=new Snapshot("hoi:atlas_army_1",List.of(row("a",.7).withPictures(true,0,0,true),row("b",1).withPictures(false,2,1,false).withAllegiance(Allegiance.OURS).withColor(0xffffff),row("c",.2).concealed(0),row("c",.3).concealed(1),
                 row("navy_battleship",24,5,Status.FIGHTING,0,1,false).withColor(0),row("air_cas",100,0,Status.OPERATING,0,1,false)));
         var wire=buffer();Snapshot.CODEC.encode(wire,snapshot);assertEquals(snapshot,Snapshot.CODEC.decode(wire));assertEquals(0,wire.readableBytes());
+        var full=new Snapshot("hoi:atlas_army_1",IntStream.range(0,512).mapToObj(i->row("u"+i,1)).toList());wire=buffer();Snapshot.CODEC.encode(wire,full);assertEquals(full,Snapshot.CODEC.decode(wire));
         var request=new UnitHudHover.Request(7,List.of(snapshot.counters().getFirst().key(),"unit/d0"),UnitHudHover.Part.ATTRITION,true);
         wire=buffer();UnitHudHover.Request.CODEC.encode(wire,request);assertEquals(request,UnitHudHover.Request.CODEC.decode(wire));
         var tooltip=new UnitHudHover.Tooltip(7,"§e제1보병사단§r (대한민국)","평균 조직력: §e100%§r");
@@ -86,7 +87,7 @@ class UnitHudTest {
         for(int count:new int[]{1,2,4})assertThrows(IllegalArgumentException.class,()->new Snapshot("hoi:atlas_army_1",rows,66,Collections.nCopies(count,near)));
         assertThrows(IllegalArgumentException.class,()->new Snapshot("hoi:atlas_army_1",rows,Double.NaN,List.of()));
         for(var bad:List.<Supplier<Place>>of(()->new Place(Double.NaN,0,0,List.of(0)),()->new Place(0,Double.POSITIVE_INFINITY,0,List.of(0)),()->new Place(0,0,0,List.of())))assertThrows(IllegalArgumentException.class,bad::get);
-        for(int size:new int[]{193,-1}){var crowded=buffer();crowded.writeUtf("hoi:atlas_army_1",128);crowded.writeVarInt(size);assertThrows(IllegalArgumentException.class,()->Snapshot.CODEC.decode(crowded));}
+        for(int size:new int[]{513,-1}){var crowded=buffer();crowded.writeUtf("hoi:atlas_army_1",128);crowded.writeVarInt(size);assertThrows(IllegalArgumentException.class,()->Snapshot.CODEC.decode(crowded));}
     }
     @Test void onlyOwnArmiesAndFleetsCarryTheirUnitsAndNeverMoreThanTheLimit() {
         assertEquals(units(2),own("infantry",2).withUnits(units(2)).withColor(1).withPictures(false,0,1,false).withAllegiance(Allegiance.OURS).units());

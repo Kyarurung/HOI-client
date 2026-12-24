@@ -8,7 +8,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
 public final class UnitHud {
-    public static final int MAX_ROWS=192,MAX_UNITS=4096,STAGES=3;
+    public static final int MAX_ROWS=512,MAX_UNITS=4096,STAGES=3;
     public static final double RANGE=96;
     public static final Set<String> TYPES=Set.of("infantry","motorized_infantry","mechanized_infantry","marine",
             "airborne","mountaineer","tank","light_tank","artillery","self_propelled_artillery","anti_tank","air_defense",
