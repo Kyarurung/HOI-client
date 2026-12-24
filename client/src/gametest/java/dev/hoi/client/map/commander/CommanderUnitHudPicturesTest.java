@@ -38,24 +38,25 @@ final class CommanderUnitHudPicturesTest {
         });
     }
     private static Counter army(String stack,int count,Status status,int entrenchment,int action,boolean attrition) {
-        return new Counter(stack,"KOR","infantry",count,0,0,0,.77,.94,0,status,Allegiance.OURS,entrenchment,action,attrition);
+        return new Counter(stack,"KOR","infantry",count,0,0,0,.77,.94,0,status,Allegiance.OURS,entrenchment,action,attrition,Counter.NO_COLOR);
     }
     private static List<Case> cases() {
         var cases=new ArrayList<Case>();
         cases.add(new Case(army("none",2,Status.IDLE,0,1,false),List.of()));
-        cases.add(new Case(army("partial",4,Status.IDLE,1,1,false),List.of(shield(0))));
-        cases.add(new Case(army("full",20,Status.IDLE,2,1,false),List.of(shield(1))));
+        cases.add(new Case(army("partial",4,Status.IDLE,1,1,false).withColor(0xD43B3B),List.of(shield(0))));
+        cases.add(new Case(army("full",20,Status.IDLE,2,1,false).withColor(0x3B6FD4),List.of(shield(1))));
         cases.add(new Case(army("moving",2,Status.IDLE,2,4,false),List.of(action(4))));
-        cases.add(new Case(army("training",24,Status.TRAINING,2,1,false),List.of(TRAINING)));
+        cases.add(new Case(army("training",24,Status.TRAINING,2,1,false).withColor(0xE0C040),List.of(TRAINING)));
         cases.add(new Case(army("attrition",4,Status.IDLE,1,1,true),List.of(SKULL,shield(0))));
         cases.add(new Case(army("mixed",12,Status.IDLE,2,0,true),List.of(SKULL,action(0))));
         cases.add(new Case(army("trained-move",3,Status.TRAINING,0,4,false),List.of(TRAINING,action(4))));
         cases.add(new Case(army("hundreds",288,Status.IDLE,0,4,false),List.of(action(4))));
-        cases.add(new Case(army("hundreds-full",288,Status.IDLE,2,1,false),List.of(shield(1))));
-        cases.add(new Case(army("hidden",7,Status.TRAINING,2,4,true).concealed(),List.of()));
+        cases.add(new Case(army("hundreds-full",288,Status.IDLE,2,1,false).withColor(0x8A3BD4),List.of(shield(1))));
+        cases.add(new Case(army("hidden",7,Status.TRAINING,2,4,true).withColor(0xD43B3B).concealed(),List.of()));
         for(int action:new int[]{2,3,5,6,7,8,10,11})cases.add(new Case(army("action-"+action,20,Status.IDLE,0,action,false),List.of(action(action))));
-        cases.add(new Case(new Counter("fleet","KOR","navy_heavy_cruiser",24,0,0,0,.77,.94,5,Status.TRAINING).withAllegiance(Allegiance.OURS),List.of(new Shown("training",63,8,12,12,0xFFFFFF,Part.LIST))));
-        cases.add(new Case(new Counter("wing-idle","KOR","air_fighter",100,0,0,0,1,.6,0,Status.IDLE).withAllegiance(Allegiance.OURS),List.of(new Shown("no_orders",-10,8,12,14,0xFFFFFF,Part.MISSION))));
+        var fleet=new Counter("fleet","KOR","navy_heavy_cruiser",24,0,0,0,.77,.94,5,Status.TRAINING).withAllegiance(Allegiance.OURS).withColor(0x35C4C4);var gear=List.of(new Shown("training",63,8,12,12,0xFFFFFF,Part.LIST));
+        cases.add(new Case(fleet,gear));cases.add(new Case(new Counter("fleet-reserve",fleet.country(),fleet.type(),fleet.count(),0,0,0,.77,.94,5,fleet.status()).withAllegiance(Allegiance.OURS),gear));
+        cases.add(new Case(new Counter("wing-idle","KOR","air_fighter",100,0,0,0,1,.6,0,Status.IDLE).withAllegiance(Allegiance.OURS).withColor(0xD48A3B),List.of(new Shown("no_orders",-10,8,12,14,0xFFFFFF,Part.MISSION))));
         cases.add(new Case(new Counter("wing-training","KOR","air_cas",40,0,0,0,1,.4,0,Status.TRAINING).withAllegiance(Allegiance.OURS),List.of(new Shown("air_training",-14,7,14,14,0xFFFFFF,Part.MISSION))));
         return cases;
     }
@@ -65,7 +66,7 @@ final class CommanderUnitHudPicturesTest {
         var rows=new ArrayList<Counter>();
         for(int i=0;i<cases.size();i++) {
             var c=cases.get(i).counter();var at=center.add(right.scale((i%5-2)*step)).add(up.scale((2-i/5)*1.5));
-            rows.add(new Counter(c.stack(),c.country(),c.type(),c.count(),at.x,at.y-3.1,at.z,c.organization(),c.strength(),c.capitals(),c.status(),c.allegiance(),c.entrenchment(),c.action(),c.attrition()));
+            rows.add(new Counter(c.stack(),c.country(),c.type(),c.count(),at.x,at.y-3.1,at.z,c.organization(),c.strength(),c.capitals(),c.status(),c.allegiance(),c.entrenchment(),c.action(),c.attrition(),c.color()));
         }
         return new Snapshot(client.level.dimension().identifier().toString(),rows);
     }
@@ -87,12 +88,24 @@ final class CommanderUnitHudPicturesTest {
                 if(drawn.part()!=shown.part())failures.add(label+shown.name()+" answers for "+drawn.part());
                 if(shown.x()>0)clear=Math.min(clear,drawn.x());
             }
+            edge(context,image,box,pixels).forEach(text->failures.add(label+text));
             if(!test.counter().navy())CommanderUnitHudNumbersTest.number(image,font,box,pixels,Integer.toString(test.counter().count()),34,6,57,20,clear).forEach(text->failures.add(label+text));
         }
         if(hover)pointing(context,cases,boxes,pixels,name).forEach(failures::add);
         context.runOnClient(client->failures.addAll(answers(client)));
         context.setScreen(()->null);context.waitTicks(2);
         return failures.stream().map(text->name+": "+text).toList();
+    }
+    private static List<String> edge(ClientGameTestContext context,BufferedImage image,CommanderHudBox box,int pixels) {
+        var c=box.counter();boolean navy=c.navy(),colored=c.color()!=Counter.NO_COLOR;int from=navy?66:58,to=navy?71:64,bottom=navy?33:25,left=colored?navy?63:55:0,top=colored?2:0,tint=colored?c.color():0x52B563,checked=0;double dots=.5*box.scale()*pixels;
+        var source=texture(context,"hoi:textures/gui/unit_hud/"+(navy?"navy":"army")+(colored?"_group_marker":"_background")+".png");
+        for(int y=(int)(3*dots);y<bottom*dots;y++)for(int x=(int)(from*dots);x<to*dots;x++) {
+            double across=(x+.5)/dots,down=(y+.5)/dots;int column=(int)across,row=(int)down;
+            if(column<from||column>=to||row<3||row>5&&row<22||row>=bottom||Math.abs(across-Math.rint(across))<.05||Math.abs(down-Math.rint(down))<.05)continue;
+            int expected=source.getRGB(column-left,row-top),actual=image.getRGB(box.x()*pixels+x,box.y()*pixels+y);if(expected>>>24<255)continue;checked++;
+            for(int shift=0;shift<24;shift+=8)if(Math.abs((expected>>shift&255)*(tint>>shift&255)/255-(actual>>shift&255))>3)return List.of("shows "+Integer.toHexString(actual)+" at dot "+column+", "+row+" of its right edge instead of the "+(colored?"army":"relation")+" color");
+        }
+        return checked<8?List.of("shows only "+checked+" pixels of its right edge"):List.of();
     }
     private static List<String> picture(BufferedImage image,BufferedImage source,CommanderHudBox box,int pixels,Shown shown,Counter counter) {
         double dots=.5*box.scale()*pixels;int size=Math.max(1,(int)Math.round(dots)),reach=(int)Math.ceil(6*dots);

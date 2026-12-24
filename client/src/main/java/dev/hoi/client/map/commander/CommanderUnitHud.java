@@ -171,6 +171,7 @@ public final class CommanderUnitHud {
         g.pose().pushMatrix();g.pose().translate(box.x(),box.y());g.pose().scale(.5f*box.scale());
         var background=Identifier.parse("hoi:textures/gui/unit_hud/"+(c.navy()?"navy":"army")+"_background.png");
         g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,background,0,0,0,0,w,h,w,h,tint(c.allegiance()));
+        if(c.color()!=Counter.NO_COLOR)UiAssets.drawTinted(g,"unit_hud/"+(c.navy()?"navy":"army")+"_group_marker",c.navy()?63:55,2,c.navy()?9:10,c.navy()?32:23,0xFF000000|c.color());
         UiAssets.draw(g,"unit_hud/"+(c.navy()?"navy":"army")+"_overlay",3,3,30,c.navy()?29:20);
         UiAssets.drawTinted(g,"unit_hud/"+c.type(),3,3,30,12,c.navy()||c.air()?0xFFFFFFFF:tint(c.allegiance()));
         int flagY=c.navy()?22:15;

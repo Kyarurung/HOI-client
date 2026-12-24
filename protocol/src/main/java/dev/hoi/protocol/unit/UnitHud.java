@@ -28,22 +28,25 @@ public final class UnitHud {
         registered=true;
     }
     public record Counter(String stack,String country,String type,int count,double x,double y,double z,double organization,double strength,
-            int capitals,Status status,Allegiance allegiance,int entrenchment,int action,boolean attrition) {
-        public static final int NO_ACTION=1,ACTIONS=13;
+            int capitals,Status status,Allegiance allegiance,int entrenchment,int action,boolean attrition,int color) {
+        public static final int NO_ACTION=1,ACTIONS=13,NO_COLOR=-1;
         public Counter(String stack,String country,String type,int count,double x,double y,double z,double organization,double strength,int capitals,Status status) {
-            this(stack,country,type,count,x,y,z,organization,strength,capitals,status,Allegiance.OTHER,0,NO_ACTION,false);
+            this(stack,country,type,count,x,y,z,organization,strength,capitals,status,Allegiance.OTHER,0,NO_ACTION,false,NO_COLOR);
         }
         public Counter withAllegiance(Allegiance value) {
-            return allegiance==value?this:new Counter(stack,country,type,count,x,y,z,organization,strength,capitals,status,value,entrenchment,action,attrition);
+            return allegiance==value?this:new Counter(stack,country,type,count,x,y,z,organization,strength,capitals,status,value,entrenchment,action,attrition,color);
         }
         public Counter withPictures(boolean training,int entrenchment,int action,boolean attrition) {
-            return new Counter(stack,country,type,count,x,y,z,organization,strength,capitals,training?Status.TRAINING:Status.IDLE,allegiance,entrenchment,action,attrition);
+            return new Counter(stack,country,type,count,x,y,z,organization,strength,capitals,training?Status.TRAINING:Status.IDLE,allegiance,entrenchment,action,attrition,color);
+        }
+        public Counter withColor(int value) {
+            return new Counter(stack,country,type,count,x,y,z,organization,strength,capitals,status,allegiance,entrenchment,action,attrition,value);
         }
         public boolean navy(){return type.startsWith("navy_");}
         public boolean air(){return type.startsWith("air_");}
         public boolean unknown(){return count==0;}
         public Counter concealed() {
-            return new Counter(stack,country,type,0,x,y,z,organization,strength,0,Status.IDLE,allegiance,0,NO_ACTION,false);
+            return new Counter(stack,country,type,0,x,y,z,organization,strength,0,Status.IDLE,allegiance,0,NO_ACTION,false,NO_COLOR);
         }
         public Counter {
             text(stack,128);text(country,16);
@@ -56,9 +59,10 @@ public final class UnitHud {
             Objects.requireNonNull(status);Objects.requireNonNull(allegiance);
             if(capitals<0||capitals>count||!type.startsWith("navy_")&&capitals!=0)throw new IllegalArgumentException("Invalid capital ship count");
             if(entrenchment<0||entrenchment>2||action<0||action>=ACTIONS)throw new IllegalArgumentException("Invalid unit counter picture");
+            if(color<NO_COLOR||color>0xffffff)throw new IllegalArgumentException("Invalid unit counter color");
             boolean pictures=entrenchment!=0||action!=NO_ACTION||attrition;
             if(pictures&&!TYPES.contains(type))throw new IllegalArgumentException("Non-army pictures");
-            if(count==0&&(!TYPES.contains(type)||status!=Status.IDLE||pictures))throw new IllegalArgumentException("Unknown counter exposes private data");
+            if(count==0&&(!TYPES.contains(type)||status!=Status.IDLE||pictures||color!=NO_COLOR))throw new IllegalArgumentException("Unknown counter exposes private data");
         }
         public String key(){return stack+"|"+type;}
         public double distanceSquared(double px,double py,double pz){return (x-px)*(x-px)+(y-py)*(y-py)+(z-pz)*(z-pz);}
@@ -77,14 +81,14 @@ public final class UnitHud {
             for(var c:p.counters) {
                 b.writeUtf(c.stack,128);b.writeUtf(c.country,16);b.writeUtf(c.type,32);b.writeVarInt(c.count);b.writeDouble(c.x);b.writeDouble(c.y);b.writeDouble(c.z);
                 b.writeDouble(c.organization);b.writeDouble(c.strength);b.writeVarInt(c.capitals);b.writeEnum(c.status);b.writeEnum(c.allegiance);
-                b.writeByte(c.entrenchment);b.writeByte(c.action);b.writeBoolean(c.attrition);
+                b.writeByte(c.entrenchment);b.writeByte(c.action);b.writeBoolean(c.attrition);b.writeInt(c.color);
             }
         },b->{
             String dimension=b.readUtf(128);int count=b.readVarInt();
             if(count<0||count>MAX_ROWS)throw new IllegalArgumentException("Too many unit counter rows");
             var rows=new ArrayList<Counter>(count);
             for(int i=0;i<count;i++)rows.add(new Counter(b.readUtf(128),b.readUtf(16),b.readUtf(32),b.readVarInt(),b.readDouble(),b.readDouble(),b.readDouble(),
-                    b.readDouble(),b.readDouble(),b.readVarInt(),b.readEnum(Status.class),b.readEnum(Allegiance.class),b.readByte(),b.readByte(),b.readBoolean()));
+                    b.readDouble(),b.readDouble(),b.readVarInt(),b.readEnum(Status.class),b.readEnum(Allegiance.class),b.readByte(),b.readByte(),b.readBoolean(),b.readInt()));
             return new Snapshot(dimension,rows);
         });
         @Override public Type<Snapshot> type(){return TYPE;}
