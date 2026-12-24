@@ -2189,6 +2189,7 @@ TFR `interface/core.gui`의 `ToolTip` 선언은 `maxWidth=400`, `borderSize={18,
 틀은 `Tooltips.frame`만 그린다. 인수는 글 상자이고 틀은 네 변 밖으로 9GUI씩 넓다. 원본 타일 `production/tooltip`의 18px 테두리 띠는 화소 그대로 1:1로 놓는다. 위젯 기본 경로(`GuiMenuTooltip`), 스크롤(`Tooltips.drawLinesScrollable`), 결정(`DecisionText.tooltip`), 정치(`PoliticsTooltip`), 외교 초상화(`DiplomacyArt.tooltip`), 지휘관 지도(`CommanderHud.drawTooltip`), 부대 HUD(`CommanderUnitHud.tooltip`)가 모두 이 함수를 쓴다. 새 툴팁도 틀과 여백을 따로 계산하지 않고 이 함수와 아래 계산을 쓴다.
 
 - 글 상자 높이는 `Tooltips.textHeight`(줄 수×(글꼴 높이+1)−1)로 마지막 줄의 글꼴 높이에서 끝난다. Minecraft 위젯 경로가 넘기는 높이(줄 수×10−2)는 `Tooltips.vanillaHeight`로 같은 값에 맞춘다.
+- 외교·정치 화면의 지도자 그림 툴팁(`DiplomacyArt`)은 `Tooltips.width`로 줄을 나누고, 글 상자 너비는 가장 긴 줄(그림 줄은 그림 왼쪽 여백과 그림 너비의 합)에 맞춘다. 제목만 나오는 처음 툴팁도 좌우 여백이 같다(사용자 2026-12-24 요청). `politics`와 `diplomacy-actions` 묶음이 찍은 화면에서 틀의 자리·크기와 여백을 확인한다.
 - 위치는 `Tooltips.inside`가 정한다. 틀의 왼쪽 위 모서리를 커서에서 오른쪽 4·아래 7GUI(`position`), 결정·정치 툴팁은 오른쪽 8·위 16GUI(`sidePosition`)에 두고, 틀이 화면 끝에서 1GUI 떨어지도록(`Tooltips.MARGIN`) 안쪽으로 민다. 화면보다 큰 툴팁은 왼쪽 위에 맞춘다. 이 모서리 거리는 여백을 넣기 전과 같다. hoi4.exe의 기본 추적 경로가 쓰는 오른쪽 21·아래 24px와 커서 반대편으로 뒤집는 동작은 옮기지 않았다.
 - 화면 높이를 넘는 글은 글 상자를 화면 높이에서 위아래 `MARGIN`만큼 줄이고 세로로 스크롤한다. 스크롤 손잡이(2GUI)는 오른쪽 여백 안, 글 상자 오른쪽 1~3GUI에 그린다.
 - 커서가 올라가 있는 동안 유지되는 스크롤 툴팁의 판정 영역(`ScrolledTooltip.contains`)은 여백을 포함한 틀 전체다. 화면 끝 1GUI는 틀 밖이므로 화면 구석으로 옮긴 커서는 툴팁을 닫는다.

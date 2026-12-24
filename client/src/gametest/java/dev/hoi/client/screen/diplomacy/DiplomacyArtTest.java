@@ -1,11 +1,15 @@
 package dev.hoi.client.screen.diplomacy;
 
+import dev.hoi.client.ui.tooltip.TooltipWidthTest;
+import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.country.CountryPayloads;
 import dev.hoi.protocol.country.CountryView;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import java.util.ArrayList;
+import java.util.List;
 
 public final class DiplomacyArtTest {
+    private record Shown(List<DiplomacyArt.Row> rows, int x, int y) {}
     private DiplomacyArtTest() {}
     static void run(ClientGameTestContext context, CountryView view, int width) {
         if (view.art().isEmpty()) return;
@@ -52,7 +56,7 @@ public final class DiplomacyArtTest {
             });
             context.getInput().setCursorPos(point[0], point[1]);
             context.waitTicks(3);
-            context.takeScreenshot("hoi-diplomacy-art-title-" + art.id() + "-" + width + "-gui2");
+            shown(context, art, point, false, context.takeScreenshot("hoi-diplomacy-art-title-" + art.id() + "-" + width + "-gui2"));
             context.waitTicks(25);
             portrait(context, art, point, context.takeScreenshot("hoi-diplomacy-art-delayed-" + art.id() + "-" + width + "-gui2"));
             context.runOnClient(client -> client.gui.screen().mouseScrolled(point[0] / 2, point[1] / 2, 0, -1000));
@@ -116,7 +120,9 @@ public final class DiplomacyArtTest {
                         return new double[]{x * 2, y * 2};
                     });
                     context.getInput().setCursorPos(point[0], point[1]);
-                    context.waitTicks(28);
+                    context.waitTicks(3);
+                    shown(context, art, point, false, context.takeScreenshot("hoi-politics-art-title-" + art.id() + "-" + size[0] + "x" + size[1] + "-gui2"));
+                    context.waitTicks(25);
                     portrait(context, art, point, context.takeScreenshot("hoi-politics-art-delayed-" + art.id() + "-" + size[0] + "x" + size[1] + "-gui2"));
                     context.runOnClient(client -> { if (!client.gui.screen().mouseScrolled(point[0] / 2, point[1] / 2, 0, -1000)) throw new AssertionError("Politics art tooltip must take the wheel: " + art.id()); });
                 }
@@ -135,14 +141,22 @@ public final class DiplomacyArtTest {
             if (token.getString().codePoints().noneMatch(code -> code >= 0xe000 && code <= 0xf8ff)) throw new AssertionError("Missing art tooltip token " + matcher.group());
         }
     }
+    private static Shown shown(ClientGameTestContext context, CountryView.Art art, double[] point, boolean delayed, java.nio.file.Path capture) {
+        return context.computeOnClient(client -> {
+            int guiWidth = client.getWindow().getGuiScaledWidth(), guiHeight = client.getWindow().getGuiScaledHeight(), frame = 2 * Tooltips.PADDING;
+            var rows = DiplomacyArt.rows(client.font, Tooltips.sentences(DiplomacyArt.text(art, delayed)), Tooltips.width(guiWidth));
+            int width = DiplomacyArt.width(client.font, rows), height = Math.min(DiplomacyArt.height(rows, client.font.lineHeight + 1), guiHeight - 20);
+            var position = Tooltips.position(guiWidth, guiHeight, (int)(point[0] / 2), (int)(point[1] / 2), width, height);
+            TooltipWidthTest.padding(TooltipWidthTest.image(capture).getSubimage(position.x() * 2 - frame, position.y() * 2 - frame, (width + frame) * 2, (height + frame) * 2), delayed ? "scroll" : art.id(), 2);
+            return new Shown(rows, position.x(), position.y());
+        });
+    }
     private static void portrait(ClientGameTestContext context, CountryView.Art art, double[] point, java.nio.file.Path capture) {
+        var shown = shown(context, art, point, true, capture);
         var portrait = context.computeOnClient(client -> {
             var font = client.font;
-            int guiWidth = client.getWindow().getGuiScaledWidth(), guiHeight = client.getWindow().getGuiScaledHeight();
-            int textWidth = dev.hoi.client.ui.tooltip.Tooltips.width(guiWidth), lineHeight = font.lineHeight + 1;
-            var rows = DiplomacyArt.rows(font, dev.hoi.client.ui.tooltip.Tooltips.sentences(DiplomacyArt.text(art, true)), textWidth);
-            int total = DiplomacyArt.height(rows, lineHeight);
-            var position = dev.hoi.client.ui.tooltip.Tooltips.position(guiWidth, guiHeight, (int)(point[0] / 2), (int)(point[1] / 2), textWidth, Math.min(total, guiHeight - 20));
+            var rows = shown.rows();
+            int lineHeight = font.lineHeight + 1;
             int[] box = null;
             boolean previousBlank = false;
             for (int index = 0, offset = 0; index < rows.size(); offset += DiplomacyArt.height(rows.get(index), lineHeight), index++) {
@@ -159,7 +173,7 @@ public final class DiplomacyArtTest {
                 if (art.id().contains("premier") && !plain(row.caption()).equals("김재룡")) throw new AssertionError("Premier name plate " + plain(row.caption()));
                 var size = dev.hoi.client.ui.UiAssets.imageSize(row.image());
                 int captionWidth = plate ? font.width(row.caption()) : 0;
-                box = new int[]{position.x() + row.imageX(), position.y() + offset, position.x() + row.imageX() + (size[0] / 2 - captionWidth) / 2, captionWidth, size[0] / 2, size[1] / 2, plate ? 1 : 0};
+                box = new int[]{shown.x() + row.imageX(), shown.y() + offset, shown.x() + row.imageX() + (size[0] / 2 - captionWidth) / 2, captionWidth, size[0] / 2, size[1] / 2, plate ? 1 : 0};
             }
             if (box == null) throw new AssertionError("Missing portrait row in " + art.id());
             return box;
