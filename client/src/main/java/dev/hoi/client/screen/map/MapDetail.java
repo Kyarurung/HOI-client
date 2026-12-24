@@ -162,7 +162,7 @@ public final class MapDetail extends DialogScreen implements InputSidebarMovemen
         if(current!=null) {
             String detail=current.detail();
             if(detail.isBlank())detail="§e"+current.name()+"§r"+(current.value().isEmpty()?"":"\n"+current.value());
-            else if(current.section().equals("features")&&!detail.split("\\R",2)[0].replaceAll("§.","").equals(current.name()))detail="§e"+current.name()+"§r\n"+detail;
+            else if(current.section().equals("features")&&!current.name().isEmpty()&&!detail.split("\\R",2)[0].replaceAll("§.","").equals(current.name()))detail="§e"+current.name()+"§r\n"+detail;
             float textScale=(float)(Math.max(10,16*scale)/font.lineHeight);
             g.pose().pushMatrix();
             g.pose().scale(textScale);

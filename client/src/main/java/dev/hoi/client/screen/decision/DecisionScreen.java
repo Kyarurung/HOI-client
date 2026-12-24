@@ -277,7 +277,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
                 Runnable fold=() -> {if(!collapsed.add(id))collapsed.remove(id);rebuildWidgets();};
                 control(name,frame.ix(GRID_X-4),frame.iy(y+8),frame.len(GRID_X+435-(GRID_X-4)),frame.len(53),true,"ui.decision.tab",fold);
                 control("분류 접기: "+name,frame.ix(GRID_X+470),frame.iy(y+23),frame.len(24),frame.len(25),true,"ui.decision.tab",fold);
-                hits.add(new DecisionHit("category/"+id,"§Y"+text.component(name).getString()+"§!",frame.ix(GRID_X-4),frame.iy(y+8),frame.len(516),frame.len(53)));
+                if(!name.isEmpty())hits.add(new DecisionHit("category/"+id,"§Y"+text.component(name).getString()+"§!",frame.ix(GRID_X-4),frame.iy(y+8),frame.len(516),frame.len(53)));
                 if(!rows.isEmpty()) {
                     control("분류 추적: "+text.component(name).getString(),frame.ix(GRID_X+435),frame.iy(y+24),frame.len(23),frame.len(23),true,"ui.decision.tab",()->{
                         boolean enabled=categoryTracking(rows)!=1;
@@ -519,10 +519,10 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
     static String tooltip(DecisionText text,DecisionPayloads.Row row) {
         String body=row.tooltip().isEmpty()?row.description():row.tooltip();
         if(!row.costText().isEmpty() && text.component(body).getString().equals(text.component(row.costText()).getString()))body=row.costText();
-        var result=new StringBuilder("§H").append(rowName(row)).append("§!");
+        var result=new StringBuilder(heading(rowName(row)));
         if(!body.isEmpty())result.append("\n").append(body);
         appendCost(result,row);
-        return result.toString();
+        return result.toString().stripLeading();
     }
     private static void appendCost(StringBuilder result,DecisionPayloads.Row row) {
         if(row==null || row.cost()==null || row.cost()<=0 || row.phase().equals("ACTIVE") || row.phase().equals("COOLDOWN"))return;
@@ -532,8 +532,9 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
                 .replace("$VAL|H0$",value).replace("$VAL|HR0$",value);
         if(!cost.isEmpty())result.append("\n\n").append(cost);
     }
+    private static String heading(String name) { return name.isEmpty()?"":"§H"+name+"§!"; }
     static String rowName(DecisionPayloads.Row row) {
-        return row.target()==null?row.name():row.name()+" ("+row.target().name()+")";
+        return row.target()==null?row.name():(row.name()+" ("+row.target().name()+")").strip();
     }
     private void control(String name,int x,int y,int width,int height,boolean enabled,String sound,Runnable action) {
         var button=new Button(x,y,width,height,text.component(name),b -> action.run(),message -> message.get()) {
@@ -572,16 +573,15 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
             for(var hit:hits)if(mx>=hit.x() && (long)mx<hit.x()+(long)hit.width() && my>=hit.y() && my<hit.y()+hit.height())selected=hit;
         String id=selected==null?"":selected.id();
         if(!id.equals(hover)) {hover=id;tooltipScroll=0;}
-        tooltipBounds=selected==null?null:text.tooltip(g,font,detailText(selected),mx,my,width,height,tooltipScroll);
+        String detail=selected==null?"":detailText(selected);
+        tooltipBounds=detail.isEmpty()?null:text.tooltip(g,font,detail,mx,my,width,height,tooltipScroll);
         if(tooltipBounds!=null)tooltipScroll=tooltipBounds.scroll();
     }
     private String detailText(DecisionHit hit) {
         var detail=details.get(hit.id());
         if(detail==null)return hit.tooltip();
         var row=snapshot.rows().stream().filter(value->value.id().equals(hit.id())).findFirst().orElse(null);
-        var result=new StringBuilder("§H").append(detail.name());
-        if(row!=null && row.target()!=null)result.append(" (").append(row.target().name()).append(")");
-        result.append("§!");
+        var result=new StringBuilder(heading(row==null || row.target()==null?detail.name():(detail.name()+" ("+row.target().name()+")").strip()));
         if(!detail.description().isEmpty())result.append('\n').append(detail.description());
         String mission=detail.mission();
         for(var section:detail.sections()) {
@@ -604,7 +604,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
             }
         }
         appendCost(result,row);
-        return result.toString();
+        return result.toString().stripLeading();
     }
     private int visibleList() { return Math.max(1,Math.round((contentBottom()-contentTop())/frame.scale())); }
     private int maximumScroll() { return Math.max(0,total-visibleList()); }

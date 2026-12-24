@@ -8,7 +8,7 @@ ext.hoiRendererFixtureGroups = [
     leaderEvent: [
         environment: 'HOI_LEADER_EVENT_PREVIEW', property: 'hoiLeaderEventPreview',
         producers: ['dev.hoi.fabric.dialog.DialogPresentationViewsTest'],
-        fixtures: ['china-705', 'china-182', 'event-korea-21', 'event-korea-504', 'event-china-98', 'event-korea-356', 'news-turkey-2', 'event-korea-782', 'event-korea-106'],
+        fixtures: ['china-705', 'china-182', 'event-korea-21', 'event-korea-504', 'event-china-98', 'event-korea-356', 'news-turkey-2', 'event-korea-782', 'event-korea-106', 'news-pakistan-7', 'event-pakistan-10', 'event-pakistan-16'],
         suites: ['all', 'leader-event', 'event-tooltips', 'authoritative-fields']
     ],
     politicsChoice: [
@@ -31,7 +31,8 @@ ext.hoiRendererFixtureGroups = [
             'kor-kfxx-pages', 'kor-kfxx-metadata', 'prc-eadi-pages', 'prc-eadi-metadata',
             'decision-panels', 'decision-economy-panel', 'decision-kor-panels', 'kor-scene-pages', 'kor-scene-metadata', 'kor-scene-details', 'kor-scene-active-pages', 'kor-scene-active-metadata',
             'kor-scene-ownership-lost-pages', 'kor-scene-ownership-lost-metadata', 'kor-scene-mission-timeout-pages',
-            'kor-scene-mission-timeout-metadata', 'kor-scene-target-active-pages', 'kor-scene-target-active-metadata'
+            'kor-scene-mission-timeout-metadata', 'kor-scene-target-active-pages', 'kor-scene-target-active-metadata',
+            'pak-nukes-pages', 'pak-nukes-metadata', 'pak-nukes-details', 'prc-nameless-category-pages', 'prc-nameless-category-metadata'
         ],
         suites: ['all', 'decisions', 'trade']
     ],
