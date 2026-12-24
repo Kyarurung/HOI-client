@@ -5,6 +5,7 @@ import dev.hoi.client.audio.AudioUiSounds;
 import dev.hoi.client.audio.AudioUnitVoices;
 import dev.hoi.client.input.InputMenuShortcut;
 import dev.hoi.client.input.InputSidebarMovement;
+import dev.hoi.client.map.MapFogRender;
 import dev.hoi.client.map.MapModeHud;
 import dev.hoi.client.map.MapOccupationHud;
 import dev.hoi.client.map.agency.AgencyHud;
@@ -55,6 +56,7 @@ public final class ClientSessionReset {
         MapOccupationHud.reset();
         SupplyHubHover.reset();
         SceneRenderer.clear();
+        MapFogRender.clear();
         AirRadarHover.reset();
         AirRangeOverlay.clear();
         CommanderHud.reset();

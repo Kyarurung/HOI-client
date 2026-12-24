@@ -131,6 +131,7 @@ public final class MapModeHudTest {
         int end=lines.size()-action.size();
         check(lines.getFirst().equals(title)&&lines.get(1).isEmpty()&&lines.subList(end,lines.size()).equals(action)&&lines.get(end-1).isEmpty()&&String.join("",lines.subList(2,end-1)).replace(" ","").equals(description.replace(" ","").replace("\n","")),"Map mode tooltip keeps the original title, blank lines, description and click line: "+lines);
     }
+    private static boolean drawnWithoutCountry(MapModeToggle toggle){return toggle!=MapModeToggle.RADAR_RANGES&&toggle!=MapModeToggle.NO_FOG;}
     private static MapModeHud.Area area(MapModeToggle toggle){return MapModeHud.bar(1280,720,toggle.x,toggle.y,22,22);}
     private static void only(List<MapModeToggle> wanted){for(var toggle:MapModeToggle.values())if(toggle.on()!=wanted.contains(toggle))toggle.flip();}
     private static void toggles(ClientGameTestContext game,MenuView menu,List<String> clicks,List<Boolean> shared){
@@ -152,7 +153,7 @@ public final class MapModeHudTest {
         game.runOnClient(client->{
             var saved=new java.util.Properties();try(var reader=Files.newBufferedReader(FabricLoader.getInstance().getConfigDir().resolve("hoi-map.properties"))){saved.load(reader);}catch(IOException failure){throw new UncheckedIOException(failure);}
             check("true".equals(saved.getProperty("counter_colors")),"The choice is kept in the settings folder: "+saved);
-            for(var text:Map.of("부대 수치",List.of("부대 수치 표시 전환:","모두 또는 플레이어"),"부대 색상",List.of("부대 색상 전환:","국가 또는 충성"),"레이더",List.of("레이더 범위 안내 전환"),"낮/밤",List.of("낮/밤의 변화 전환")).entrySet())check(lines(button(1280,720,text.getKey()),true).equals(text.getValue()),"A toggle keeps its original tooltip: "+lines(button(1280,720,text.getKey()),true));
+            for(var text:Map.of("부대 수치",List.of("부대 수치 표시 전환:","모두 또는 플레이어"),"부대 색상",List.of("부대 색상 전환:","국가 또는 충성"),"레이더",List.of("레이더 범위 안내 전환"),"낮/밤",List.of("낮/밤의 변화 전환"),"전장의 안개",List.of("전장의 안개 전환")).entrySet())check(lines(button(1280,720,text.getKey()),true).equals(text.getValue()),"A toggle keeps its original tooltip: "+lines(button(1280,720,text.getKey()),true));
             CountryDisplays.accept(new CountryDisplay.Table(List.of(new CountryDisplay.Entry("JAP","일본","JAP",0xffc98d))));MapModeHud.accept(new MapModePayloads.Allies(List.of()));
             check(MapModeHud.alliedTooltip().equals(ProtocolTooltip.delayed("§Y동맹국§!의 §Y전투 계획§! 표시를 전환","\n\n","§R우리는 현재 동맹국이 없습니다.§!")),"Without allies the tooltip says so: "+MapModeHud.alliedTooltip());
             MapModeHud.accept(new MapModePayloads.Allies(List.of("JAP","USA")));
@@ -162,7 +163,7 @@ public final class MapModeHudTest {
         game.runOnClient(client->ClientCampaignHud.accept(HudPayloads.State.HIDDEN));game.getInput().setCursorPos(1280,700);game.waitTicks(3);
         var idle=shot(game,"hoi-map-modes-toggles-without-country-2560x1440-gui2");int before=clicks.size();
         for(var toggle:toggles){
-            check(changed(on,idle,area(toggle),2)>.1==(toggle!=MapModeToggle.RADAR_RANGES),"Without a country the original disabled frame is drawn where one exists: "+toggle);
+            check(changed(on,idle,area(toggle),2)>.1==drawnWithoutCountry(toggle),"Without a country the original disabled frame is drawn where one exists: "+toggle);
             game.runOnClient(client->{var spot=area(toggle);check(MapModeHud.click(MapModeHud.buttons(1280,720),new MouseButtonEvent(spot.x()+spot.width()/2,spot.y()+spot.height()/2,new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT,0)),1280,720)&&toggle.on()&&clicks.size()==before,"Without a country a toggle does nothing: "+toggle);});
         }
         game.runOnClient(client->ClientCampaignHud.accept(HudPayloads.State.of("KOR",menu.hud())));game.setScreen(MapCursor::new);
@@ -231,7 +232,7 @@ public final class MapModeHudTest {
                     for(int frame:new int[]{0,2})paths.add("map_modes/entry/frame_"+frame+state);
                     for(var slot:MapModeHud.SLOTS)for(String selected:List.of("selected","deselected"))paths.add("map_modes/"+(slot.big()?"big_":"small_")+selected+"/frame_"+slot.frame()+state);
                 }
-                for(var toggle:MapModeToggle.values())for(int frame:new int[]{0,1})for(String state:List.of("","_over","_down","_disabled"))if(!state.equals("_disabled")||toggle!=MapModeToggle.RADAR_RANGES)paths.add("map_modes/"+toggle.asset+"/frame_"+frame+state);
+                for(var toggle:MapModeToggle.values())for(int frame:new int[]{0,1})for(String state:List.of("","_over","_down","_disabled"))if(!state.equals("_disabled")||drawnWithoutCountry(toggle))paths.add("map_modes/"+toggle.asset+"/frame_"+frame+state);
                 for(var mode:MapModeHud.MODES)for(String selected:List.of("selected","deselected"))paths.add("map_modes/small_"+selected+"/frame_"+mode.frame());
                 for(String path:paths)check(client.getResourceManager().getResource(Identifier.parse("hoi:textures/gui/"+path+".png")).isPresent(),"Original map mode art is packaged: "+path);
                 for(var mode:MapModeHud.MODES)check(client.getSoundManager().getSoundEvent(Identifier.fromNamespaceAndPath("hoi",mode.sound()))!=null,"Original map mode sound is registered: "+mode.sound());

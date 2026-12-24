@@ -27,6 +27,8 @@
     "atlas.AtlasProjection",
     "atlas.AtlasSky",
     "atlas.AtlasFogColor",
+    "atlas.AtlasFog",
+    "atlas.AtlasFogProjection",
     "atlas.AtlasNight",
     "atlas.AtlasNightLight",
     "atlas.AtlasCountryNameText",

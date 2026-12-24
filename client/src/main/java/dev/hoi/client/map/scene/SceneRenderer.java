@@ -221,7 +221,7 @@ public final class SceneRenderer {
         var invasionTexture=frame.invasions().isEmpty()?null:NavalInvasionOverlay.texture();
         if(invasionTexture!=null)for(var mesh:frame.invasions())context.submitNodeCollector().submitCustomGeometry(pose,mesh.plan().editing()?RenderTypes.entityTranslucent(invasionTexture):RenderTypes.entityCutout(invasionTexture),(matrix,consumer)->emit(mesh.tile(),null,matrix,consumer,NavalInvasionOverlay.color(mesh.plan())));
         var paradropTexture=frame.paradrops().isEmpty()?null:NavalInvasionOverlay.texture();
-        if(paradropTexture!=null)for(var mesh:frame.paradrops())context.submitNodeCollector().submitCustomGeometry(pose,RenderTypes.entityCutout(paradropTexture),(matrix,consumer)->emit(mesh.tile(),null,matrix,consumer,dev.hoi.client.map.air.AirParadropOverlay.color(mesh.plan())));
+        if(paradropTexture!=null)for(var mesh:frame.paradrops())context.submitNodeCollector().submitCustomGeometry(pose,RenderTypes.entityTranslucent(paradropTexture),(matrix,consumer)->emit(mesh.tile(),null,matrix,consumer,dev.hoi.client.map.air.AirParadropOverlay.color(mesh.plan())));
         for(var mesh:frame.plans())context.submitNodeCollector().order(mesh.order()).submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(mesh.texture()),(matrix,consumer)->emit(mesh.tile(),null,matrix,consumer,MapNight.shade(mesh.color(),MapNight.GROUND)));
         var networkTexture = frame.networks().isEmpty() ? null : AgencyNetworks.texture();
         if (networkTexture != null) for (var tile : frame.networks()) context.submitNodeCollector().submitCustomGeometry(pose,
