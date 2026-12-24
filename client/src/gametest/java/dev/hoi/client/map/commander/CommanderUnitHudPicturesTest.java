@@ -25,7 +25,7 @@ final class CommanderUnitHudPicturesTest {
     private static Shown action(int frame){return new Shown("action/frame_"+frame,54,7,12,12,0xFFFFFF,Part.ACTION);}
     static void answers(){REQUESTS.clear();}
     static void answer(Request request) {
-        REQUESTS.add(request);String type=request.key().substring(request.key().lastIndexOf('|')+1);
+        REQUESTS.add(request);String key=request.keys().getFirst(),type=key.substring(key.lastIndexOf('|')+1);
         String fleet="§e제1 전대§r(§e대한민국§r): 함선 §e24§r척(주력함 §e5§r척)",wing="§e제11전투비행단§r\n£wing_types_map|1§a75§r/100 (§a75%§r)";
         CommanderUnitHover.accept(switch(request.part()) {
             case ENTRENCHMENT -> new Tooltip(request.sequence(),"이 부대들은 §e참호 방어§r 중입니다. 평균 방어전 혜택은 §a24%§r입니다.","");
@@ -155,7 +155,7 @@ final class CommanderUnitHudPicturesTest {
             for(int i=0;i<test.shown().size();i++){var drawn=box.pictures().get(i);spots.put(test.shown().get(i).part(),new int[]{box.x()*pixels+drawn.x()+(drawn.x()<0?1:drawn.width()/2),box.y()*pixels+drawn.y()+drawn.height()/2});}
             for(var spot:spots.entrySet()) {
                 context.getInput().setCursorPos(spot.getValue()[0],spot.getValue()[1]);context.runOnClient(client->REQUESTS.clear());context.waitTicks(4);
-                var asked=context.computeOnClient(client->REQUESTS.stream().map(request->request.key()+" "+request.part()).distinct().toList());
+                var asked=context.computeOnClient(client->REQUESTS.stream().map(request->String.join(",",request.keys())+" "+request.part()).distinct().toList());
                 if(!asked.equals(List.of(box.counter().key()+" "+spot.getKey())))failures.add(stack+" "+spot.getKey()+" asked "+asked);
                 context.takeScreenshot("hoi-unit-hud-tooltip-"+stack+"-"+spot.getKey().name().toLowerCase(Locale.ROOT)+"-"+name);
                 context.runOnClient(client->{
@@ -172,21 +172,21 @@ final class CommanderUnitHudPicturesTest {
     }
     private static List<String> delayed(ClientGameTestContext context,CommanderHudBox box,String name) {
         long from=Util.getMillis();var text=new String[1];
-        context.waitFor(client->{text[0]=CommanderUnitHover.point(box.counter().key(),Part.LIST);return text[0].contains("평균")||Util.getMillis()-from>4*TooltipDelay.DELAY;});context.takeScreenshot("hoi-unit-hud-tooltip-delayed-"+name);
+        context.waitFor(client->{text[0]=CommanderUnitHover.point(box.line().hover(),Part.LIST,false);return text[0].contains("평균")||Util.getMillis()-from>4*TooltipDelay.DELAY;});context.takeScreenshot("hoi-unit-hud-tooltip-delayed-"+name);
         return text[0].contains("개\n\n평균 조직력")||text[0].contains("척)\n\n평균 조직력")?List.of():List.of("the averages must follow one blank line after a second: "+text[0]);
     }
     private static List<String> answers(Minecraft client) {
         var failures=new ArrayList<String>();var sent=new ArrayList<Request>();var observer=CommanderUnitHover.queryObserver;
         CommanderUnitHover.queryObserver=sent::add;CommanderUnitHover.reset();
-        CommanderUnitHover.point("a|infantry",Part.LIST);for(int i=0;i<7;i++)CommanderUnitHover.tick();
+        CommanderUnitHover.point(List.of("a|infantry"),Part.LIST,false);for(int i=0;i<7;i++)CommanderUnitHover.tick();
         if(sent.size()!=3)failures.add("asks "+sent.size()+" times in seven ticks");
         CommanderUnitHover.accept(new Tooltip(sent.getFirst().sequence(),"늦은 답",""));
-        if(!CommanderUnitHover.point("a|infantry",Part.LIST).equals("늦은 답"))failures.add("an answer slower than the next question is dropped");
-        if(!CommanderUnitHover.point("a|infantry",Part.ACTION).isEmpty())failures.add("another picture shows the previous answer");
+        if(!CommanderUnitHover.point(List.of("a|infantry"),Part.LIST,false).equals("늦은 답"))failures.add("an answer slower than the next question is dropped");
+        if(!CommanderUnitHover.point(List.of("a|infantry"),Part.ACTION,false).isEmpty())failures.add("another picture shows the previous answer");
         CommanderUnitHover.accept(new Tooltip(sent.getLast().sequence(),"다른 그림",""));
-        if(!CommanderUnitHover.point("a|infantry",Part.ACTION).isEmpty())failures.add("another picture takes the previous answer");
+        if(!CommanderUnitHover.point(List.of("a|infantry"),Part.ACTION,false).isEmpty())failures.add("another picture takes the previous answer");
         CommanderUnitHover.tick();CommanderUnitHover.accept(new Tooltip(sent.getLast().sequence(),"바로","늦게"));
-        if(sent.getLast().part()!=Part.ACTION||!CommanderUnitHover.point("a|infantry",Part.ACTION).equals("바로"))failures.add("the delayed part is not delayed");
+        if(sent.getLast().part()!=Part.ACTION||!CommanderUnitHover.point(List.of("a|infantry"),Part.ACTION,false).equals("바로"))failures.add("the delayed part is not delayed");
         for(int i=0;i<11;i++)CommanderUnitHover.tick();int count=sent.size();for(int i=0;i<11;i++)CommanderUnitHover.tick();
         if(sent.size()!=count)failures.add("asks after the pointer left");
         CommanderUnitHover.reset();CommanderUnitHover.queryObserver=observer;

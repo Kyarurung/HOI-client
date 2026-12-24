@@ -40,7 +40,7 @@ public final class CommanderUnitHudChecks {
         var own=context.computeOnClient(client->CommanderUnitHud.selectedKeys());
         var point=context.computeOnClient(client->{var box=foes();if(box.size()!=1||own.size()!=6)throw new AssertionError("An enemy in sight joins six selected own counters: "+box+" "+own);return new double[]{box.getFirst().x()+box.getFirst().width()/2.0,box.getFirst().y()+box.getFirst().height()/2.0};});
         context.getInput().setCursorPos(point[0]*2,point[1]*2);
-        context.waitFor(client->CommanderUnitHover.point("foe|infantry",Part.LIST).contains("보병사단"));context.waitTicks(2);context.takeScreenshot("hoi-unit-hud-enemy-in-sight");
+        context.waitFor(client->CommanderUnitHover.point(List.of("foe|infantry"),Part.LIST,false).contains("보병사단"));context.waitTicks(2);context.takeScreenshot("hoi-unit-hud-enemy-in-sight");
         for(boolean clicked:List.of(false,true))context.runOnClient(client->{
             if(clicked){CommanderUnitHud.selectAt(point[0],point[1]);if(!CommanderUnitHud.selectedKeys().isEmpty())throw new AssertionError("A click never selects an enemy: "+CommanderUnitHud.selectedKeys());CommanderUnitHud.selectArea(drag[0],drag[1],drag[2],drag[3]);}
             if(!CommanderUnitHud.selectedKeys().equals(own))throw new AssertionError("Dragging over an enemy selects own counters only: "+CommanderUnitHud.selectedKeys());
@@ -48,10 +48,10 @@ public final class CommanderUnitHudChecks {
         context.runOnClient(client->{CommanderUnitHover.queryObserver=request->{};CommanderUnitHud.accept(enemy(client,false));});context.waitTicks(2);
         context.runOnClient(client->{
             var box=foes();if(box.size()!=1||!box.getFirst().counter().key().equals("foe|unknown_0")||!CommanderUnitHud.covers(point[0],point[1]))throw new AssertionError("An enemy that is no longer identified becomes one unknown row: "+box);
-            if(!CommanderUnitHover.point("foe|unknown_0",Part.LIST).isEmpty())throw new AssertionError("The unknown row never shows the text of the identified one");
+            if(!CommanderUnitHover.point(List.of("foe|unknown_0"),Part.LIST,false).isEmpty())throw new AssertionError("The unknown row never shows the text of the identified one");
             CommanderUnitHover.queryObserver=CommanderUnitHudPicturesTest::answer;
         });
-        context.waitFor(client->CommanderUnitHover.point("foe|unknown_0",Part.LIST).startsWith("정보가 부족하여"));context.waitTicks(2);context.takeScreenshot("hoi-unit-hud-enemy-unidentified");
+        context.waitFor(client->CommanderUnitHover.point(List.of("foe|unknown_0"),Part.LIST,false).startsWith("정보가 부족하여"));context.waitTicks(2);context.takeScreenshot("hoi-unit-hud-enemy-unidentified");
         context.runOnClient(client->{
             var screen=client.gui.screen();screen.mouseClicked(mouse(drag[2],drag[3]),false);screen.mouseDragged(mouse(point[0],point[1]),point[0]-drag[2],point[1]-drag[3]);
             CommanderUnitHud.accept(fixture(client));
@@ -146,6 +146,7 @@ public final class CommanderUnitHudChecks {
             if(!CommanderUnitHud.selectedKeys().equals(keys))throw new AssertionError("Dragging selects every unknown row: "+CommanderUnitHud.selectedKeys());
             CommanderUnitHud.selectAt(0,0);
         });
+        CommanderUnitHudGroupsTest.run(context);
         context.runOnClient(client->{
             CommanderUnitHud.accept(fixture(client));
         });
