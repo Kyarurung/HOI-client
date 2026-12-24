@@ -89,7 +89,7 @@ final class CommanderUnitHudPicturesTest {
                 if(shown.x()>0)clear=Math.min(clear,drawn.x());
             }
             edge(context,image,box,pixels).forEach(text->failures.add(label+text));
-            if(!test.counter().navy())CommanderUnitHudNumbersTest.number(image,font,box,pixels,Integer.toString(test.counter().count()),34,6,57,20,clear).forEach(text->failures.add(label+text));
+            if(!test.counter().navy())CommanderUnitHudNumbersTest.number(image,font,box,pixels,test.counter().unknown()?"?":Integer.toString(test.counter().count()),34,6,57,20,clear).forEach(text->failures.add(label+text));
         }
         if(hover)pointing(context,cases,boxes,pixels,name).forEach(failures::add);
         context.runOnClient(client->failures.addAll(answers(client)));
