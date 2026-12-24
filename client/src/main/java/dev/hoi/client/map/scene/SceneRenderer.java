@@ -27,6 +27,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import java.util.*;
 import dev.hoi.client.map.scene.SceneMesh.SceneTile;
+import dev.hoi.client.map.MapNight;
 import dev.hoi.client.map.agency.AgencyHud;
 import dev.hoi.client.map.agency.AgencyNetworks;
 import dev.hoi.client.map.air.AirArrowOverlay;
@@ -192,19 +193,19 @@ public final class SceneRenderer {
         var camera = context.levelState().cameraRenderState.pos;
         var pose = context.poseStack(); pose.pushPose(); pose.translate(-camera.x, -camera.y, -camera.z);long now=net.minecraft.util.Util.getMillis();
         for(var tile:frame.ranges().fill())if(context.levelState().cameraRenderState.cullFrustum.isVisible(tile.bounds()))context.submitNodeCollector().submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(Identifier.parse("minecraft:textures/atlas/blocks.png")),(matrix,consumer)->emit(tile,white,matrix,consumer,0x20ffffff));
-        for(var ring:frame.ranges().outline())if(context.levelState().cameraRenderState.cullFrustum.isVisible(ring.tile().bounds()))context.submitNodeCollector().submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(ring.texture()),(matrix,consumer)->emit(ring.tile(),null,matrix,consumer,ring.color(),0,ring.turn(now)));
+        for(var ring:frame.ranges().outline())if(context.levelState().cameraRenderState.cullFrustum.isVisible(ring.tile().bounds()))context.submitNodeCollector().submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(ring.texture()),(matrix,consumer)->emit(ring.tile(),null,matrix,consumer,ring.color(),0,ring.turn(now),MapNight.GROUND_LIGHT));
         for (var tile : frame.tiles()) {
             if (tile.material() == Material.CITY) {
                 for (var box : tile.cities()) {
                     if(camera.distanceToSqr(box.x()+box.sx()/2,box.y()+box.sy()/2,box.z()+box.sz()/2)>MapAtlasVisibility.DETAIL_RANGE*MapAtlasVisibility.DETAIL_RANGE)continue;
                     pose.pushPose(); pose.translate(box.x()+box.sx()/2,box.y()+box.sy()/2,box.z()+box.sz()/2); pose.scale(box.sx(),box.sy(),box.sz());
-                    frame.city().submit(pose,context.submitNodeCollector(),15728880,net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY,0);
+                    frame.city().submit(pose,context.submitNodeCollector(),MapNight.MODEL_LIGHT,net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY,0);
                     pose.popPose();
                 }
                 continue;
             }
             if(tile.movement()||tile.material().striped()) {
-                boolean ruins=tile.material()==Material.RUINS;int color=ruins?SceneMesh.ruinColor(tile.color(),now):tile.color();float shift=ruins?SceneMesh.ruinShift(now):0;
+                boolean ruins=tile.material()==Material.RUINS;int color=ruins?SceneMesh.ruinColor(tile.color(),now):MapNight.shade(tile.color(),MapNight.GROUND);float shift=ruins?SceneMesh.ruinShift(now):0;
                 context.submitNodeCollector().order(tile.movement()?2:ruins?1:0).submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(tile.movement()?movementTexture(tile.arrow()):stripes(tile.material())),(matrix,consumer)->emit(tile,null,matrix,consumer,color,shift));
                 continue;
             }
@@ -216,30 +217,33 @@ public final class SceneRenderer {
             var type = tile.material() == Material.FOREST || tile.material() == Material.JUNGLE ? RenderTypes.cutoutMovingBlock() : RenderTypes.solidMovingBlock();
             context.submitNodeCollector().submitCustomGeometry(pose, type, (matrix, consumer) -> emit(tile, sprite, matrix, consumer));
         }
-        for(var mesh:frame.air()){var texture=AirArrowOverlay.texture(mesh.kind());if(texture!=null)context.submitNodeCollector().submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(texture),(matrix,consumer)->emit(mesh.tile(),null,matrix,consumer,AirArrowOverlay.color(mesh.state())));}
+        for(var mesh:frame.air()){var texture=AirArrowOverlay.texture(mesh.kind());if(texture!=null)context.submitNodeCollector().submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(texture),(matrix,consumer)->emit(mesh.tile(),null,matrix,consumer,MapNight.shade(AirArrowOverlay.color(mesh.state()),MapNight.GROUND)));}
         var invasionTexture=frame.invasions().isEmpty()?null:NavalInvasionOverlay.texture();
         if(invasionTexture!=null)for(var mesh:frame.invasions())context.submitNodeCollector().submitCustomGeometry(pose,mesh.plan().editing()?RenderTypes.entityTranslucent(invasionTexture):RenderTypes.entityCutout(invasionTexture),(matrix,consumer)->emit(mesh.tile(),null,matrix,consumer,NavalInvasionOverlay.color(mesh.plan())));
         var paradropTexture=frame.paradrops().isEmpty()?null:NavalInvasionOverlay.texture();
         if(paradropTexture!=null)for(var mesh:frame.paradrops())context.submitNodeCollector().submitCustomGeometry(pose,RenderTypes.entityCutout(paradropTexture),(matrix,consumer)->emit(mesh.tile(),null,matrix,consumer,dev.hoi.client.map.air.AirParadropOverlay.color(mesh.plan())));
-        for(var mesh:frame.plans())context.submitNodeCollector().order(mesh.order()).submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(mesh.texture()),(matrix,consumer)->emit(mesh.tile(),null,matrix,consumer,mesh.color()));
+        for(var mesh:frame.plans())context.submitNodeCollector().order(mesh.order()).submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(mesh.texture()),(matrix,consumer)->emit(mesh.tile(),null,matrix,consumer,MapNight.shade(mesh.color(),MapNight.GROUND)));
         var networkTexture = frame.networks().isEmpty() ? null : AgencyNetworks.texture();
         if (networkTexture != null) for (var tile : frame.networks()) context.submitNodeCollector().submitCustomGeometry(pose,
-            RenderTypes.entityTranslucentEmissive(networkTexture), (matrix, consumer) -> emit(tile, null, matrix, consumer, 0xFFFFFFFF));
+            RenderTypes.entityTranslucentEmissive(networkTexture), (matrix, consumer) -> emit(tile, null, matrix, consumer, MapNight.shade(0xFFFFFFFF, MapNight.GROUND)));
         pose.popPose();
     }
     static Identifier movementTexture(dev.hoi.protocol.commander.CommanderHudPayloads.Arrow arrow){return Identifier.parse("hoi:textures/gui/map/"+switch(arrow){case MOVE->"movement_arrow";case MISSION->"mission_arrow";case RETREAT->"retreat_arrow";}+".png");}
     private static void emit(SceneTile tile, TextureAtlasSprite sprite, PoseStack.Pose pose, VertexConsumer consumer) {
         int color = tile.material() == Material.WATER ? 0xff3f76e4 : 0xffffffff;
-        emit(tile,sprite,pose,consumer,color);
+        emit(tile,sprite,pose,consumer,color,0,0,light(tile.material()));
+    }
+    private static int light(Material material) {
+        return switch (material) { case BLACK, GRAY, FOREST, JUNGLE -> MapNight.MODEL_LIGHT; case RED -> 15728880; default -> MapNight.GROUND_LIGHT; };
     }
     private static void emit(SceneTile tile,TextureAtlasSprite sprite,PoseStack.Pose pose,VertexConsumer consumer,int color) {emit(tile,sprite,pose,consumer,color,0);}
-    private static void emit(SceneTile tile,TextureAtlasSprite sprite,PoseStack.Pose pose,VertexConsumer consumer,int color,float shift) {emit(tile,sprite,pose,consumer,color,shift,0);}
-    private static void emit(SceneTile tile,TextureAtlasSprite sprite,PoseStack.Pose pose,VertexConsumer consumer,int color,float shift,float turn) {
+    private static void emit(SceneTile tile,TextureAtlasSprite sprite,PoseStack.Pose pose,VertexConsumer consumer,int color,float shift) {emit(tile,sprite,pose,consumer,color,shift,0,MapNight.GROUND_LIGHT);}
+    private static void emit(SceneTile tile,TextureAtlasSprite sprite,PoseStack.Pose pose,VertexConsumer consumer,int color,float shift,float turn,int light) {
         var v = tile.vertices();float cos=(float)Math.cos(turn),sin=(float)Math.sin(turn);
         for (int i=0;i<v.length;i+=8) {
             float x=v[i+3],y=v[i+4];if(turn!=0){float dx=x-.5f,dy=y-.5f;x=.5f+dx*cos-dy*sin;y=.5f+dx*sin+dy*cos;}
             consumer.addVertex(pose,v[i],v[i+1],v[i+2]).setColor(color).setUv(sprite==null?x+shift:sprite.getU(x),sprite==null?y:sprite.getV(y))
-                    .setLight(15728880).setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setNormal(pose,v[i+5],v[i+6],v[i+7]);
+                    .setLight(light).setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setNormal(pose,v[i+5],v[i+6],v[i+7]);
         }
     }
     private SceneRenderer() {}

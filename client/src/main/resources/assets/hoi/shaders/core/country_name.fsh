@@ -29,5 +29,5 @@ void main() {
         }
     }
     fragColor = vertexColor * ColorModulator;
-    fragColor.a *= alpha / float(taps * taps);
+    fragColor *= vec4(vec3(TextureMat[0][0]), alpha / float(taps * taps));
 }

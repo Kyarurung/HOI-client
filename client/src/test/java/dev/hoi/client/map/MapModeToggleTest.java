@@ -22,10 +22,10 @@ class MapModeToggleTest {
     @Test void theMapStartsLikeTheOriginal(){assertEquals(List.of(),FIRST);}
     @Test void onlyTheChoicesTheOriginalKeepsAreSaved() throws IOException {
         var file=folder.resolve("hoi-map.properties");MapModeToggle.load(file);only(Arrays.asList(MapModeToggle.values()));
-        assertEquals(Map.of("counter_colors","true","allied_plans","true"),read(file));
+        assertEquals(Map.of("counter_colors","true","allied_plans","true","day_night","true"),read(file));
         MapModeToggle.load(folder.resolve("other"));only(List.of());MapModeToggle.load(file);
-        assertEquals(List.of(MapModeToggle.COUNTRY_COLORS,MapModeToggle.ALLIED_PLANS),on());
-        MapModeToggle.ALLIED_PLANS.flip();assertEquals(Map.of("counter_colors","true","allied_plans","false"),read(file));
+        assertEquals(List.of(MapModeToggle.COUNTRY_COLORS,MapModeToggle.ALLIED_PLANS,MapModeToggle.NIGHT),on());
+        MapModeToggle.ALLIED_PLANS.flip();assertEquals(Map.of("counter_colors","true","allied_plans","false","day_night","true"),read(file));
     }
     @Test void aFileThatCannotBeReadIsLeftAlone() throws IOException {
         var file=folder.resolve("hoi-map.properties");String broken="counter_colors=true\nallied_plans=\\u12";Files.writeString(file,broken);

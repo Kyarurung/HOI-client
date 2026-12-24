@@ -12,6 +12,7 @@ public enum MapModeToggle {
     PLAYERS_ONLY("player_counters","부대 수치","§Y부대 수치§! 표시 전환:\n§Y모두§! 또는 §Y플레이어§!",557,198,false,false),
     COUNTRY_COLORS("counter_colors","부대 색상","§Y부대 색상§! 전환:\n§Y국가§! 또는 §Y충성§!",582,197,true,false),
     ALLIED_PLANS("allied_plans","동맹국의 전투 계획","§Y동맹국§!의 §Y전투 계획§! 표시를 전환",607,198,true,false),
+    NIGHT("day_night","낮/밤","§Y낮/밤§!의 변화 전환",557,220,true,false),
     RADAR_RANGES("radar","레이더","§Y레이더§! 범위 안내 전환",607,220,false,false);
     private static Path file;
     final String asset,label,tooltip;

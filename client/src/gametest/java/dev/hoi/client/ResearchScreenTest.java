@@ -591,7 +591,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             return;
         }
         if (System.getProperty("hoi.testSuite", "all").equals("country-names")) { dev.hoi.client.map.MapCountryNameVisibilityTest.run(context); dev.hoi.client.map.MapCountryNamePlacementTest.run(context); return; }
-        if (System.getProperty("hoi.testSuite", "all").equals("map-sky")) { dev.hoi.client.map.MapSkyTest.run(context); return; }
+        if (System.getProperty("hoi.testSuite", "all").equals("map-sky")) { dev.hoi.client.map.MapSkyTest.run(context,fixtureMenu()); dev.hoi.client.map.scene.SceneNightTest.run(context,fixtureMenu()); return; }
         if (System.getProperty("hoi.testSuite", "all").equals("chunk-fade")) { dev.hoi.client.map.scene.SceneChunkFadeTest.run(context); return; }
         if (System.getProperty("hoi.testSuite", "all").equals("construction")) {
             try (var world = context.worldBuilder().create()) {
@@ -742,7 +742,8 @@ public final class ResearchScreenTest implements FabricClientGameTest {
         dev.hoi.client.map.MapCountryNameVisibilityTest.run(context);
         dev.hoi.client.map.MapCountryNamePlacementTest.run(context);
         dev.hoi.client.map.scene.SceneChunkFadeTest.run(context);
-        dev.hoi.client.map.MapSkyTest.run(context);
+        dev.hoi.client.map.MapSkyTest.run(context,fixtureMenu());
+        dev.hoi.client.map.scene.SceneNightTest.run(context,fixtureMenu());
         SceneSurfaceRenderChecks.run(context);
         context.getInput().resizeWindow(1600, 1000);
         context.runOnClient(client -> client.options.guiScale().set(2));

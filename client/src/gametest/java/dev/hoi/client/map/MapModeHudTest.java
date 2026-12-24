@@ -17,6 +17,10 @@ import dev.hoi.protocol.map.MapModePayloads;
 import dev.hoi.protocol.menu.MenuView;
 import dev.hoi.protocol.raid.RaidPayloads;
 import dev.hoi.protocol.raid.RaidView;
+import io.netty.channel.Channel;
+import io.netty.channel.ChannelHandlerContext;
+import io.netty.channel.ChannelOutboundHandlerAdapter;
+import io.netty.channel.ChannelPromise;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -41,6 +45,9 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.sounds.SoundEventListener;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
+import net.minecraft.network.protocol.common.custom.BrandPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -138,14 +145,14 @@ public final class MapModeHudTest {
             game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);game.waitTicks(4);
             check(toggle.on()&&clicks.size()==before+1,"One click switches a toggle on with one click sound: "+toggle+" "+clicks);
         }
-        check(shared.equals(List.of(true)),"Only the allied plan toggle tells the server, once: "+shared);
+        check(shared.equals(List.of(true)),"Only the allied plan toggle tells the server, once: "+shared);night(game);
         game.waitTicks(25);game.takeScreenshot("hoi-map-modes-toggle-tooltip-2560x1440-gui2");
         game.getInput().setCursorPos(1280,700);game.waitTicks(3);var on=shot(game,"hoi-map-modes-toggles-on-2560x1440-gui2");
         for(var toggle:toggles)check(changed(off,on,area(toggle),2)>.1,"A switched toggle draws its other original frame: "+toggle);
         game.runOnClient(client->{
             var saved=new java.util.Properties();try(var reader=Files.newBufferedReader(FabricLoader.getInstance().getConfigDir().resolve("hoi-map.properties"))){saved.load(reader);}catch(IOException failure){throw new UncheckedIOException(failure);}
             check("true".equals(saved.getProperty("counter_colors")),"The choice is kept in the settings folder: "+saved);
-            for(var text:Map.of("부대 수치",List.of("부대 수치 표시 전환:","모두 또는 플레이어"),"부대 색상",List.of("부대 색상 전환:","국가 또는 충성"),"레이더",List.of("레이더 범위 안내 전환")).entrySet())check(lines(button(1280,720,text.getKey()),true).equals(text.getValue()),"A toggle keeps its original tooltip: "+lines(button(1280,720,text.getKey()),true));
+            for(var text:Map.of("부대 수치",List.of("부대 수치 표시 전환:","모두 또는 플레이어"),"부대 색상",List.of("부대 색상 전환:","국가 또는 충성"),"레이더",List.of("레이더 범위 안내 전환"),"낮/밤",List.of("낮/밤의 변화 전환")).entrySet())check(lines(button(1280,720,text.getKey()),true).equals(text.getValue()),"A toggle keeps its original tooltip: "+lines(button(1280,720,text.getKey()),true));
             CountryDisplays.accept(new CountryDisplay.Table(List.of(new CountryDisplay.Entry("JAP","일본","JAP",0xffc98d))));MapModeHud.accept(new MapModePayloads.Allies(List.of()));
             check(MapModeHud.alliedTooltip().equals(ProtocolTooltip.delayed("§Y동맹국§!의 §Y전투 계획§! 표시를 전환","\n\n","§R우리는 현재 동맹국이 없습니다.§!")),"Without allies the tooltip says so: "+MapModeHud.alliedTooltip());
             MapModeHud.accept(new MapModePayloads.Allies(List.of("JAP","USA")));
@@ -161,6 +168,19 @@ public final class MapModeHudTest {
         game.runOnClient(client->ClientCampaignHud.accept(HudPayloads.State.of("KOR",menu.hud())));game.setScreen(MapCursor::new);
         cursor(game,area(MapModeToggle.ALLIED_PLANS),2);game.waitTicks(3);game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);game.waitTicks(4);check(shared.equals(List.of(true,false)),"Switching the allied plans off tells the server: "+shared);
         game.runOnClient(client->{only(List.of());CountryDisplays.clear();MapModeHud.accept(new MapModePayloads.Allies(List.of()));});game.getInput().setCursorPos(1280,700);game.waitTicks(3);
+    }
+    private static void night(ClientGameTestContext game){
+        var server=game.computeOnClient(client->client.getSingleplayerServer());var sent=java.util.Collections.synchronizedList(new ArrayList<String>());
+        var channel=game.computeOnClient(client->{try{var field=Connection.class.getDeclaredField("channel");field.setAccessible(true);return (Channel)field.get(client.getConnection().getConnection());}catch(ReflectiveOperationException failure){throw new IllegalStateException(failure);}});
+        Supplier<long[]> clock=()->new long[]{server.overworld().getOverworldClockTime(),server.overworld().getGameTime()};
+        channel.pipeline().addLast("hoi_sent",new ChannelOutboundHandlerAdapter(){@Override public void write(ChannelHandlerContext context,Object message,ChannelPromise promise) throws Exception {if(message instanceof ServerboundCustomPayloadPacket packet)sent.add(packet.payload().type().id().toString());super.write(context,message,promise);}});
+        try{
+            var before=onServer(game,server,clock);cursor(game,area(MapModeToggle.NIGHT),2);game.waitTicks(3);
+            for(boolean on:new boolean[]{false,true}){game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);game.waitTicks(4);check(MapModeToggle.NIGHT.on()==on,"One click turns the night "+(on?"on":"off"));game.waitFor(client->MapNight.amount()==(on?1:0),100);}
+            var after=onServer(game,server,clock);long moved=after[0]-before[0];
+            check(sent.isEmpty(),"The night button tells the server nothing: "+sent);check(moved==0||moved==after[1]-before[1],"The night button leaves the time of the server's world alone: "+moved+" "+(after[1]-before[1]));
+            game.runOnClient(client->client.getConnection().send(new ServerboundCustomPayloadPacket(new BrandPayload("hoi-test"))));game.waitTicks(3);check(sent.equals(List.of("minecraft:brand")),"The recorder sees what the client sends: "+sent);
+        }finally{channel.pipeline().remove("hoi_sent");}
     }
     private static void edges(ClientGameTestContext game){
         for(int[] size:new int[][]{{2560,1440},{2560,1369},{1920,1080},{1280,720}}){
