@@ -785,8 +785,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 String role=IndustryProductionIndicators.landRole(equipment);
                 if(!role.isEmpty())UiAssets.draw(g,role,x+w-Math.round(36*scale)-left,y+Math.round(25*scale)+down,Math.round(36*scale),Math.round(35*scale));
                 if(equipment.outdated())UiAssets.draw(g,"production/outdated_overlay",x,y+down,w,h);
-                g.fill(x,labelY,x+w,bottom,0x88000000);
-                IndustryProductionRender.text(g,font,dev.hoi.client.ui.industry.IndustryEquipmentDesigns.generalName(equipment),x+2,labelY,w-4,bottom-labelY,TEXT,-1);
+                IndustryProductionRender.outlined(g,font,dev.hoi.client.ui.industry.IndustryEquipmentDesigns.generalName(equipment),x+2,labelY,w-4,bottom-labelY,TEXT,-1);
                 int lineY=y-Math.round(30*scale),barX=equipment.naval()?158:157,barY=progressTop(equipment);
                 g.pose().pushMatrix();g.pose().translate(productionLeft(),lineY);g.pose().scale(scale);
                 IndustryProductionRender.startEnd(g,"production/line/progress_fill","production/line/progress_bg",barX,barY,118,21,line.progress());
@@ -2499,7 +2498,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 var type=Tooltips.officerText(general.equals(equipment.name())?"":general);
                 var lines=Tooltips.split(font,type,Math.max(1,(int)((right-labelX)/textScale)));
                 if(lines.size()>(crowded?1:2))lines=List.of(type.getVisualOrderText());
-                for(int i=0;i<lines.size();i++)UiText.marquee(g,font,lines.get(i),labelX,pickerTextY(familyY)+i*UiText.MIN_HEIGHT,right-labelX,textScale,TEXT,true,align);
+                for(int i=0;i<lines.size();i++)UiText.outlined(g,font,lines.get(i),labelX,pickerTextY(familyY)+i*UiText.MIN_HEIGHT,right-labelX,textScale,TEXT,false,align);
                 int costX=x+5,costY=y+h-13,iconSize=10;
                 UiAssets.draw(g,equipment.naval()?"production/picker/naval_cost":"keywords/stat_common_build_cost_ic",costX,costY,iconSize,iconSize);
                 String cost=pickerCost(equipment.cost());

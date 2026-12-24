@@ -22,6 +22,8 @@ public final class IndustryProductionCellsTest {
     private static final Map<String,Integer> CROWDED=Map.of("P-8",7,"F-4E",8);
     private static final Map<String,String> GENERAL=Map.of("K2C1","개선된 현대식 보병장비","지휘 장비","지휘 장비","K-711","수송 차량화 I","K-3","3세대 주력전차","K-21","2세대 기계화",
             "Daegu-class","2020년형 구축함 함체","F-15K Slam Eagle","기초 다목적 기체","ZTZ-99A","3세대 주력전차","Shenyang J-15 Flying Shark","기초 함재기 기체","Xian H-6K","기초 대형 기체");
+    private static final Map<String,List<String>> NAMES=Map.of("modern_tank_destroyer_equipment_1",List.of("기초 장갑 대전차 미사일","기초 장갑 대전차 미사일"),
+            "transport_plane_equipment_1",List.of("1세대 수송기","1세대 수송기"),"motorized_rocket_equipment_1",List.of("M270 다연장 로켓 발사 체계","차량화 로켓포"));
     private IndustryProductionCellsTest() {}
     public static List<String> run(ClientGameTestContext game) {
         int previous=game.computeOnClient(c->c.options.guiScale().get());var failures=new ArrayList<String>();
@@ -32,6 +34,10 @@ public final class IndustryProductionCellsTest {
                 var view=mixed(file);String country=view.country().toLowerCase(Locale.ROOT);
                 game.runOnClient(c->view.lines().stream().map(line->equipment(view,line)).filter(e->GENERAL.containsKey(e.name())&&!GENERAL.get(e.name()).equals(IndustryEquipmentDesigns.generalName(e)))
                         .forEach(e->failures.add(country+" "+e.name()+": general name is "+IndustryEquipmentDesigns.generalName(e)+", not "+GENERAL.get(e.name()))));
+                if(country.equals("kor"))game.runOnClient(c->NAMES.forEach((source,names)->{
+                    var shown=view.equipment().stream().filter(e->source.equals(e.sourceEquipment())).map(e->List.of(e.name(),IndustryEquipmentDesigns.generalName(e))).distinct().toList();
+                    if(!shown.equals(List.of(names)))failures.add(source+" shows "+shown+", not "+names);
+                }));
                 lines(game,view,country+suffix,failures);
                 for(String group:LISTS.keySet())list(game,view,group,view.lines().stream().map(line->equipment(view,line)).filter(e->e.group().equals(group)).findFirst().orElseThrow().name(),all,country+"-"+group+suffix,failures);
             }
@@ -102,6 +108,7 @@ public final class IndustryProductionCellsTest {
         int[] ink=ink(image,left*gui,top,right*gui,top+(crowded?40:60)*unit);
         if(ink.length==0) {failures.add(label+": no name and no type");return;}
         cell(Arrays.stream(ink).filter(y->y<ink[0]+8*gui).toArray(),gui,top+3*unit,top+20*unit,label+": name",failures);
+        if(edged(image,left*gui,ink[0],right*gui,ink[0]+8*gui,gui))failures.add(label+": the name has a black edge");
         int[] type=Arrays.stream(ink).filter(y->y>=ink[0]+8*gui).toArray();
         var general=view.equipment().stream().filter(e->e.unlocked()&&e.group().equals(group)&&e.name().equals(name)).map(IndustryEquipmentDesigns::generalName).distinct().toList();
         if(type.length==0) {if(!general.contains(name))failures.add(label+": general name is missing");return;}
@@ -110,6 +117,8 @@ public final class IndustryProductionCellsTest {
         int gap=type[0]-ink[0]-7*gui,want=(int)Math.round((crowded?6:8)*unit);
         if(gap!=want)failures.add(label+": type starts "+gap+" pixels below the name, not "+want);
         inside(type,gui,top+21*unit,top+(crowded?38:58)*unit,label+": type",failures);
+        if(!edged(image,left*gui,type[0],right*gui,type[type.length-1]+1,gui))failures.add(label+": the type has no black edge");
+        if(crowded&&type[type.length-1]+1>=(row.getY()+Math.round(40*scale))*gui)failures.add(label+": the edge of the type reaches the missions");
     }
     private static void lines(ClientGameTestContext game,IndustryView view,String scene,List<String> failures) {
         var screen=open(game,view);
@@ -132,6 +141,7 @@ public final class IndustryProductionCellsTest {
                     String equipment=picture.getMessage().getString().replace(" · 장비 교체",""),label=name+" "+equipment+": type";
                     int first=(picture.getX()+2)*gui,last=(picture.getX()+picture.getWidth()-2)*gui;
                     cell(ink(image,first,strip*gui,last,bottom*gui),gui,strip*gui,bottom*gui,label,failures);
+                    if(!edged(image,first,strip*gui,last,bottom*gui,gui))failures.add(label+" has no black edge");
                     int[] drawn=columns(image,first,strip*gui,last,bottom*gui);
                     var general=view.equipment().stream().filter(e->e.name().equals(equipment)).map(IndustryEquipmentDesigns::generalName).distinct().toList();
                     if(general.stream().noneMatch(text->width(text)*gui>last-first||drawn[0]-first<=2*gui&&Math.abs(drawn[1]-drawn[0]+1-width(text)*gui)<=2*gui))failures.add(label+" is drawn at "+(drawn[0]-first)+"-"+(drawn[1]-first)+", not from the left as "+general);
@@ -145,6 +155,10 @@ public final class IndustryProductionCellsTest {
     private static int[] columns(BufferedImage image,int left,int top,int right,int bottom) {
         int[] found=IntStream.range(left,right).filter(x->IntStream.range(top,bottom).anyMatch(y->(image.getRGB(x,y)|0xFF000000)==UiMenuStyle.TEXT)).toArray();
         return found.length==0?new int[]{left,left}:new int[]{found[0],found[found.length-1]};
+    }
+    private static boolean edged(BufferedImage image,int left,int top,int right,int bottom,int gui) {
+        return IntStream.range(top,bottom).allMatch(y->IntStream.range(left+gui,right-gui).filter(x->(image.getRGB(x,y)|0xFF000000)==UiMenuStyle.TEXT)
+                .allMatch(x->IntStream.range(0,9).map(i->image.getRGB(x+i%3-1,y+i/3-1)|0xFF000000).allMatch(color->color==UiMenuStyle.TEXT||color==0xFF000000)));
     }
     private static int width(String text) {return Minecraft.getInstance().font.width(text);}
     private static void cell(int[] ink,int gui,double top,double bottom,String label,List<String> failures) {

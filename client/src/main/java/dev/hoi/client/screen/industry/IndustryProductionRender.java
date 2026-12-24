@@ -3,6 +3,7 @@ package dev.hoi.client.screen.industry;
 import dev.hoi.client.ui.UiText;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
 final class IndustryProductionRender {
@@ -27,5 +28,9 @@ final class IndustryProductionRender {
         if (g == null) return;
         float scale = Math.min(UiText.scale(font), h / (float)font.lineHeight);
         UiText.marquee(g, font, value, x, UiText.centeredY(font, value, y, h, scale), w, scale, color, true, align);
+    }
+    static void outlined(GuiGraphicsExtractor g, Font font, String value, float x, float y, float w, float h, int color, int align) {
+        float scale = Math.min(UiText.scale(font), h / (float)font.lineHeight);
+        UiText.outlined(g, font, Component.literal(value).getVisualOrderText(), x, UiText.centeredY(font, value, y, h, scale), w, scale, color, false, align);
     }
 }
