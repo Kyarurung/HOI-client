@@ -31,6 +31,10 @@ public final class CommanderUnitHudChecks {
         rows.add(new Counter("distant","KOR","tank",1,client.player.getX()+1000,center.y,center.z,1,1,0,Status.IDLE));
         return new Snapshot(client.level.dimension().identifier().toString(),rows.stream().map(c->c.withAllegiance(Allegiance.OURS)).toList());
     }
+    private static Snapshot concealed(Snapshot source) {
+        var rows=new ArrayList<Counter>();for(var c:source.counters())rows.add(c.navy()||c.air()?c:c.concealed((int)rows.stream().filter(row->row.stack().equals(c.stack())).count()));
+        return new Snapshot(source.dimension(),rows);
+    }
     public static void run(ClientGameTestContext context) {
         context.setScreen(()->null);
         context.runOnClient(client->{CommanderUnitHudPicturesTest.answers();CommanderUnitHover.queryObserver=CommanderUnitHudPicturesTest::answer;});
@@ -63,8 +67,7 @@ public final class CommanderUnitHudChecks {
         });
         context.takeScreenshot("hoi-unit-hud-counters-and-hover");context.waitTicks(3);
         context.runOnClient(client->{
-            var source=fixture(client);var rows=source.counters().stream().map(c->c.navy()||c.air()?c:c.concealed()).toList();
-            var snapshot=new Snapshot(source.dimension(),rows);
+            var snapshot=concealed(fixture(client));
             var b=new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(),net.minecraft.core.RegistryAccess.EMPTY);
             try{Snapshot.CODEC.encode(b,snapshot);if(!snapshot.equals(Snapshot.CODEC.decode(b)))throw new AssertionError("Estimated composition codec");}finally{b.release();}
             CommanderUnitHud.accept(snapshot);
@@ -102,6 +105,15 @@ public final class CommanderUnitHudChecks {
             dev.hoi.client.ClientCampaignHud.accept(dev.hoi.protocol.hud.HudPayloads.State.of("KOR",dev.hoi.protocol.country.CountryHud.UNKNOWN));
         });
         context.setScreen(dev.hoi.client.screen.map.MapCursor::new);context.waitTicks(3);
+        context.runOnClient(client->CommanderUnitHud.accept(concealed(fixture(client))));context.waitTicks(2);context.takeScreenshot("hoi-unit-hud-unknown-composition-gui2");
+        context.runOnClient(client->{
+            var boxes=CommanderUnitHud.boxes().stream().filter(box->box.counter().unknown()).toList();var keys=boxes.stream().map(box->box.counter().key()).collect(java.util.stream.Collectors.toSet());
+            if(boxes.size()!=3||keys.size()!=3)throw new AssertionError("Every type of an unknown stack keeps its own row: "+boxes);
+            for(var box:boxes)if(!CommanderUnitHud.selectAt(box.x()+box.width()/2.0,box.y()+box.height()/2.0)||!CommanderUnitHud.selectedKeys().equals(Set.of(box.counter().key())))throw new AssertionError("A click selects only the unknown row below it: "+CommanderUnitHud.selectedKeys());
+            var last=boxes.getLast();CommanderUnitHud.selectArea(boxes.getFirst().x()+1,boxes.getFirst().y()+1,last.x()+1,last.y()+1);
+            if(!CommanderUnitHud.selectedKeys().equals(keys))throw new AssertionError("Dragging selects every unknown row: "+CommanderUnitHud.selectedKeys());
+            CommanderUnitHud.selectAt(0,0);
+        });
         context.runOnClient(client->{
             CommanderUnitHud.accept(fixture(client));
         });

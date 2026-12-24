@@ -18,6 +18,7 @@ public final class UnitHud {
     public static final Set<String> AIR_TYPES=Set.of("fighter","heavy_fighter","cas","naval_bomber","tactical_bomber","strategic_bomber","scout","transport","missile");
     public enum Allegiance { OURS, ALLIED, ENEMY, OTHER }
     public enum Status { IDLE, MOVING, FIGHTING, TRAINING, OPERATING }
+    private static final String UNKNOWN="unknown_";
     private static boolean registered;
     private UnitHud() {}
     public static synchronized void registerPayloadTypes() {
@@ -45,12 +46,12 @@ public final class UnitHud {
         public boolean navy(){return type.startsWith("navy_");}
         public boolean air(){return type.startsWith("air_");}
         public boolean unknown(){return count==0;}
-        public Counter concealed() {
-            return new Counter(stack,country,type,0,x,y,z,organization,strength,0,Status.IDLE,allegiance,0,NO_ACTION,false,NO_COLOR);
+        public Counter concealed(int line) {
+            return new Counter(stack,country,UNKNOWN+line,0,x,y,z,0,0,0,Status.IDLE,allegiance,0,NO_ACTION,false,NO_COLOR);
         }
         public Counter {
-            text(stack,128);text(country,16);
-            if(!country.matches("[A-Z0-9_]{1,16}")||!(TYPES.contains(type)||type.startsWith("navy_")&&NAVAL_TYPES.contains(type.substring(5))||type.startsWith("air_")&&AIR_TYPES.contains(type.substring(4)))||count<0||count>1_000_000)
+            text(stack,128);text(country,16);boolean unknown=type.startsWith(UNKNOWN);
+            if(!country.matches("[A-Z0-9_]{1,16}")||!(unknown?type.substring(UNKNOWN.length()).matches("[0-9]{1,2}"):TYPES.contains(type)||type.startsWith("navy_")&&NAVAL_TYPES.contains(type.substring(5))||type.startsWith("air_")&&AIR_TYPES.contains(type.substring(4)))||count<0||count>1_000_000)
                 throw new IllegalArgumentException("Invalid unit counter");
             for(double position:new double[]{x,y,z})if(!Double.isFinite(position)||Math.abs(position)>30_000_000)
                 throw new IllegalArgumentException("Invalid unit counter position");
@@ -62,7 +63,7 @@ public final class UnitHud {
             if(color<NO_COLOR||color>0xffffff)throw new IllegalArgumentException("Invalid unit counter color");
             boolean pictures=entrenchment!=0||action!=NO_ACTION||attrition;
             if(pictures&&!TYPES.contains(type))throw new IllegalArgumentException("Non-army pictures");
-            if(count==0&&(!TYPES.contains(type)||status!=Status.IDLE||pictures||color!=NO_COLOR))throw new IllegalArgumentException("Unknown counter exposes private data");
+            if(unknown!=(count==0)||unknown&&(organization!=0||strength!=0||status!=Status.IDLE||color!=NO_COLOR))throw new IllegalArgumentException("Unknown counter exposes private data");
         }
         public String key(){return stack+"|"+type;}
         public double distanceSquared(double px,double py,double pz){return (x-px)*(x-px)+(y-py)*(y-py)+(z-pz)*(z-pz);}

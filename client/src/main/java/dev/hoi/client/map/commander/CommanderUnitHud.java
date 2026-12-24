@@ -185,11 +185,11 @@ public final class CommanderUnitHud {
         g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,background,0,0,0,0,w,h,w,h,tint(c));
         if(c.color()!=Counter.NO_COLOR)UiAssets.drawTinted(g,"unit_hud/"+(c.navy()?"navy":"army")+"_group_marker",c.navy()?63:55,2,c.navy()?9:10,c.navy()?32:23,0xFF000000|c.color());
         UiAssets.draw(g,"unit_hud/"+(c.navy()?"navy":"army")+"_overlay",3,3,30,c.navy()?29:20);
-        UiAssets.drawTinted(g,"unit_hud/"+c.type(),3,3,30,12,c.navy()||c.air()?0xFFFFFFFF:tint(c));
+        UiAssets.drawTinted(g,"unit_hud/"+(c.unknown()?"no_intel":c.type()),3,3,30,12,c.navy()||c.air()?0xFFFFFFFF:tint(c));
         int flagY=c.navy()?22:15;
         int barX=c.navy()||c.air()?14:15;
-        if(!c.air())bar(g,"organization",barX,flagY,c.organization());
-        bar(g,"strength",barX,flagY+4,c.strength());
+        if(!c.air()&&!c.unknown())bar(g,"organization",barX,flagY,c.organization());
+        if(!c.unknown())bar(g,"strength",barX,flagY+4,c.strength());
         String flag=HudMenuBar.flagTexture(c.country());
         if(!flag.equals("country/"+c.country().toLowerCase(Locale.ROOT)+"/flag")
                 || !UiAssets.draw(g,"unit_hud/flags/"+c.country().toLowerCase(Locale.ROOT),c.navy()||c.air()?4:5,flagY,10,7))

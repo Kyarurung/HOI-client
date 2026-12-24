@@ -32,7 +32,8 @@ final class CommanderUnitHudPicturesTest {
             case ACTION -> new Tooltip(request.sequence(),"부대 행동이 합산된 수치:\n§e1§r - 대기\n§e3§r - 이동","");
             case ATTRITION -> new Tooltip(request.sequence(),"§c§e2§r§c개 부대가 손실의 영향을 받고 있습니다!\n현재 최대 손실율: §e20%§r§r","");
             case MISSION -> new Tooltip(request.sequence(),"§c부여된 임무가 없는 비행단§r","");
-            case LIST -> type.startsWith("navy_")?new Tooltip(request.sequence(),fleet,"평균 조직력: §e77%§r\n평균 내구도: §e94%§r\n1 £ship_carrier_icon_small|1    4 £ship_destroyer_icon_small|1 ")
+            case LIST -> type.startsWith("unknown_")?new Tooltip(request.sequence(),"정보가 부족하여 부대의 세부 사항을 알 수 없습니다.","")
+                    :type.startsWith("navy_")?new Tooltip(request.sequence(),fleet,"평균 조직력: §e77%§r\n평균 내구도: §e94%§r\n1 £ship_carrier_icon_small|1    4 £ship_destroyer_icon_small|1 ")
                     :type.startsWith("air_")?new Tooltip(request.sequence(),wing,"")
                     :new Tooltip(request.sequence(),"§e대한민국§r의 §e보병사단§r §e18§r개\n§e대한민국§r의 §e제1기계화보병사단§r §e2§r개","평균 조직력: §e77%§r\n평균 내구도: §e94%§r\n140 £unit_infantry_icon_small   14 £unit_recon_icon_small");
         });
@@ -52,7 +53,7 @@ final class CommanderUnitHudPicturesTest {
         cases.add(new Case(army("trained-move",3,Status.TRAINING,0,4,false),List.of(TRAINING,action(4))));
         cases.add(new Case(army("hundreds",288,Status.IDLE,0,4,false),List.of(action(4))));
         cases.add(new Case(army("hundreds-full",288,Status.IDLE,2,1,false).withColor(0x8A3BD4),List.of(shield(1))));
-        cases.add(new Case(army("hidden",7,Status.TRAINING,2,4,true).withColor(0xD43B3B).concealed(),List.of()));
+        for(int line=0;line<2;line++)cases.add(new Case(army("hidden-"+line,7,Status.TRAINING,2,4,true).withColor(0xD43B3B).withAllegiance(line==0?Allegiance.OURS:Allegiance.ENEMY).concealed(line),List.of()));
         for(int action:new int[]{2,3,5,6,7,8,10,11})cases.add(new Case(army("action-"+action,20,Status.IDLE,0,action,false),List.of(action(action))));
         var fleet=new Counter("fleet","KOR","navy_heavy_cruiser",24,0,0,0,.77,.94,5,Status.TRAINING).withAllegiance(Allegiance.OURS).withColor(0x35C4C4);var gear=List.of(new Shown("training",63,8,12,12,0xFFFFFF,Part.LIST));
         cases.add(new Case(fleet,gear));cases.add(new Case(new Counter("fleet-reserve",fleet.country(),fleet.type(),fleet.count(),0,0,0,.77,.94,5,fleet.status()).withAllegiance(Allegiance.OURS),gear));
@@ -89,6 +90,7 @@ final class CommanderUnitHudPicturesTest {
                 if(shown.x()>0)clear=Math.min(clear,drawn.x());
             }
             edge(context,image,box,pixels).forEach(text->failures.add(label+text));
+            if(test.counter().unknown())concealed(context,image,box,pixels).forEach(text->failures.add(label+text));
             if(!test.counter().navy())CommanderUnitHudNumbersTest.number(image,font,box,pixels,test.counter().unknown()?"?":Integer.toString(test.counter().count()),34,6,57,20,clear).forEach(text->failures.add(label+text));
         }
         if(hover)pointing(context,cases,boxes,pixels,name).forEach(failures::add);
@@ -97,7 +99,7 @@ final class CommanderUnitHudPicturesTest {
         return failures.stream().map(text->name+": "+text).toList();
     }
     private static List<String> edge(ClientGameTestContext context,BufferedImage image,CommanderHudBox box,int pixels) {
-        var c=box.counter();boolean navy=c.navy(),colored=c.color()!=Counter.NO_COLOR;int from=navy?66:58,to=navy?71:64,bottom=navy?33:25,left=colored?navy?63:55:0,top=colored?2:0,tint=colored?c.color():0x52B563,checked=0;double dots=.5*box.scale()*pixels;
+        var c=box.counter();boolean navy=c.navy(),colored=c.color()!=Counter.NO_COLOR;int from=navy?66:58,to=navy?71:64,bottom=navy?33:25,left=colored?navy?63:55:0,top=colored?2:0,tint=colored?c.color():relation(c),checked=0;double dots=.5*box.scale()*pixels;
         var source=texture(context,"hoi:textures/gui/unit_hud/"+(navy?"navy":"army")+(colored?"_group_marker":"_background")+".png");
         for(int y=(int)(3*dots);y<bottom*dots;y++)for(int x=(int)(from*dots);x<to*dots;x++) {
             double across=(x+.5)/dots,down=(y+.5)/dots;int column=(int)across,row=(int)down;
@@ -106,6 +108,19 @@ final class CommanderUnitHudPicturesTest {
             for(int shift=0;shift<24;shift+=8)if(Math.abs((expected>>shift&255)*(tint>>shift&255)/255-(actual>>shift&255))>3)return List.of("shows "+Integer.toHexString(actual)+" at dot "+column+", "+row+" of its right edge instead of the "+(colored?"army":"relation")+" color");
         }
         return checked<8?List.of("shows only "+checked+" pixels of its right edge"):List.of();
+    }
+    private static int relation(Counter counter){return counter.allegiance()==Allegiance.OURS?0x52B563:0xE84D4D;}
+    private static List<String> concealed(ClientGameTestContext context,BufferedImage image,CommanderHudBox box,int pixels) {
+        var cover=texture(context,"hoi:textures/gui/unit_hud/army_overlay.png");var mark=texture(context,"hoi:textures/gui/unit_hud/no_intel.png");double dots=.5*box.scale()*pixels;int tint=relation(box.counter()),marked=0,bars=0;
+        for(int y=(int)(3*dots);y<23*dots;y++)for(int x=(int)(3*dots);x<33*dots;x++) {
+            double across=(x+.5)/dots-3,down=(y+.5)/dots-3;int column=(int)Math.floor(across),row=(int)Math.floor(down);
+            if(column<0||column>=30||row<0||row>=20||row>=12&&column<12||Math.abs(across-Math.rint(across))<.05||Math.abs(down-Math.rint(down))<.05)continue;
+            int under=cover.getRGB(column,row),over=row<12?mark.getRGB(column,row):0,alpha=over>>>24,actual=image.getRGB(box.x()*pixels+x,box.y()*pixels+y);if(under>>>24<255)continue;
+            for(int shift=0;shift<24;shift+=8)if(Math.abs(((under>>shift&255)*(255-alpha)+(over>>shift&255)*(tint>>shift&255)/255*alpha)/255-(actual>>shift&255))>4)
+                return List.of("shows "+Integer.toHexString(actual)+" at dot "+(column+3)+", "+(row+3)+" instead of "+(row<12?"the question mark picture":"an empty bar"));
+            if(alpha==255)marked++;if(row>=12)bars++;
+        }
+        return marked<3*dots*dots||bars<48*dots*dots?List.of("shows only "+marked+" pixels of the question mark and "+bars+" pixels without bars"):List.of();
     }
     private static List<String> picture(BufferedImage image,BufferedImage source,CommanderHudBox box,int pixels,Shown shown,Counter counter) {
         double dots=.5*box.scale()*pixels;int size=Math.max(1,(int)Math.round(dots)),reach=(int)Math.ceil(6*dots);
@@ -134,7 +149,7 @@ final class CommanderUnitHudPicturesTest {
     }
     private static List<String> pointing(ClientGameTestContext context,List<Case> cases,List<CommanderHudBox> boxes,int pixels,String name) {
         var failures=new ArrayList<String>();
-        for(String stack:List.of("partial","moving","attrition","mixed","training","fleet","wing-idle","none")) {
+        for(String stack:List.of("partial","moving","attrition","mixed","training","fleet","wing-idle","none","hidden-1")) {
             var test=cases.stream().filter(row->row.counter().stack().equals(stack)).findFirst().orElseThrow();var box=boxes.stream().filter(row->row.counter().stack().equals(stack)).findFirst().orElseThrow();
             var spots=new LinkedHashMap<Part,int[]>();spots.put(Part.LIST,new int[]{(box.x()+box.width()/2)*pixels,(box.y()+box.height()/2)*pixels});
             for(int i=0;i<test.shown().size();i++){var drawn=box.pictures().get(i);spots.put(test.shown().get(i).part(),new int[]{box.x()*pixels+drawn.x()+(drawn.x()<0?1:drawn.width()/2),box.y()*pixels+drawn.y()+drawn.height()/2});}
