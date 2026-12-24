@@ -44,7 +44,7 @@ public final class HudTooltip {
     }
     public static List<FormattedCharSequence> body(Font font, int width, CountryHud hud, HudMenuBar.HudIndicator item) {
         var original = hud.details().get(item.icon());
-        String source = original == null || original.sourceText() == null ? null : TooltipDelay.visible(original.sourceText());
+        String source = original == null || original.sourceText() == null ? null : TooltipDelay.visible("hud/" + item.icon(), original.sourceText());
         if (font == cachedFont && hud == cachedHud && item.equals(cachedItem) && width == cachedWidth && java.util.Objects.equals(source, cachedSource)) return cachedBody;
         int wrap = wrap(width, item);
         var lines = new ArrayList<FormattedCharSequence>();
@@ -108,7 +108,7 @@ public final class HudTooltip {
     }
     static boolean sourceTitled(String icon, String label, dev.hoi.protocol.hud.HudDetail detail) {
         if (detail == null || detail.sourceText() == null) return false;
-        if (List.of("gdp", "debt").contains(icon)) return true;
+        if (List.of("gdp", "debt", "world_tension").contains(icon)) return true;
         String first = detail.sourceText().split("\\R", 2)[0].replaceAll("§(?:#[0-9a-fA-F]{6}|.)", "").strip();
         return first.equals(label.strip());
     }

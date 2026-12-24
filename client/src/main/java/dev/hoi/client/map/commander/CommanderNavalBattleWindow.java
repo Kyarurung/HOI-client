@@ -48,7 +48,7 @@ public final class CommanderNavalBattleWindow extends CommanderBattleWindow {
     private void progress(GuiGraphicsExtractor g) {
         part(g, ART + (naval.attacking() ? "progress_loose" : "progress_win"), 352, 134, 351, 14, 0, naval.progress());
         part(g, ART + (naval.attacking() ? "progress_win" : "progress_loose"), 352, 134, 351, 14, naval.progress(), 1);
-        hit(352, 134, 351, 14, naval.label("COMBAT_PROGRESS_DESC"));
+        hit(352, 134, 351, 14, dev.hoi.protocol.ProtocolTooltip.DELAYED + naval.label("COMBAT_PROGRESS_DESC"));
     }
     private void side(GuiGraphicsExtractor g, Font font, boolean attacker) {
         var fleet = naval.fleet(attacker);

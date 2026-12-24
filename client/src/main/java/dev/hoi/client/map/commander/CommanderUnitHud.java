@@ -2,20 +2,19 @@ package dev.hoi.client.map.commander;
 
 import dev.hoi.client.input.InputSidebarMovement;
 import dev.hoi.client.ui.hud.HudMenuBar;
+import dev.hoi.client.ui.hud.HudVisibility;
 import dev.hoi.client.ui.UiAssets;
-import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.UiUnits;
+import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.unit.UnitHud;
 import dev.hoi.protocol.unit.UnitHud.*;
+import dev.hoi.protocol.unit.UnitHudHover.Part;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 import java.math.BigDecimal;
@@ -23,26 +22,36 @@ import java.math.RoundingMode;
 import java.util.*;
 
 public final class CommanderUnitHud {
-    private static int width(Counter counter){return counter.navy()?37:33;}
-    private static int height(Counter counter){return counter.navy()?18:14;}
-    private static List<List<Counter>> groups=List.of();
+    private static final float SIZE=1.75f;
+    private static float width(Counter counter){return (counter.navy()?37:33)*SIZE;}
+    private static float height(Counter counter){return (counter.navy()?18:14)*SIZE;}
+    private static int columnWidth(UiUnits units,List<Counter> rows){return rows.stream().mapToInt(row->units.size(width(row))).max().orElse(0);}
+    private static List<List<List<Counter>>> groups=List.of();
     private static String dimension="";
     private static int age;
     private static final Set<String> selected=new LinkedHashSet<>();
     private static List<CommanderHudBox> boxes=List.of();
-    public record CommanderHudBox(Counter counter,int x,int y,int width,int height,float scale) {
-        boolean contains(double mx,double my){return mx>=x&&mx<x+width&&my>=y&&my<y+height;}
+    record Picture(Part part,String name,int x,int y,int width,int height,int color) {
+        Picture place(float dots,int clear) {
+            int size=Math.max(1,Math.round(dots)),left=Math.round(x*dots+width*(dots-size)/2);
+            return new Picture(part,name,x<0?left:Math.max(left,clear),Math.round(y*dots+height*(dots-size)/2),width*size,height*size,color);
+        }
+    }
+    public record CommanderHudBox(Counter counter,int x,int y,int width,int height,float scale,List<Picture> pictures) {
+        Part part(double mx,double my) {
+            var part=mx>=x&&mx<x+width&&my>=y&&my<y+height?Part.LIST:null;
+            int pixels=Minecraft.getInstance().getWindow().getGuiScale();double px=(mx-x)*pixels,py=(my-y)*pixels;
+            for(var picture:pictures)if(px>=picture.x()&&px<picture.x()+picture.width()&&py>=picture.y()&&py<picture.y()+picture.height())part=picture.part();
+            return part;
+        }
+        boolean contains(double mx,double my){return part(mx,my)!=null;}
     }
     private CommanderUnitHud() {}
     public static void register() {
         ClientPlayNetworking.registerGlobalReceiver(Snapshot.TYPE,(packet,context)->accept(packet));
-        ClientTickEvents.END_CLIENT_TICK.register(client->tick());
-        ClientPlayConnectionEvents.DISCONNECT.register((handler,client)->client.execute(CommanderUnitHud::reset));
-        HudElementRegistry.attachElementAfter(VanillaHudElements.BOSS_BAR,Identifier.parse("hoi:unit_hud"),(g,delta)-> {
-            if(Minecraft.getInstance().gui.screen()==null) {
-                draw(g,0);tooltip(g,g.guiWidth()/2,g.guiHeight()/2);
-            }
-        });
+        CommanderUnitHover.register();
+        ClientTickEvents.END_CLIENT_TICK.register(client->{tick();CommanderUnitHover.tick();});
+        HudVisibility.register(VanillaHudElements.BOSS_BAR,"hoi:unit_hud",false,(g,mx,my)->{draw(g,0);tooltip(g,mx,my);});
         ScreenEvents.AFTER_INIT.register((client,screen,w,h)-> {
             if(!(screen instanceof InputSidebarMovement.InputMovementScreen sidebar))return;
             ScreenEvents.afterBackground(screen).register((s,g,mx,my,delta)->draw(g,worldLeft()));
@@ -64,9 +73,9 @@ public final class CommanderUnitHud {
         snapshot.counters().stream().filter(c->previous.contains(c.key())&&selectable(c,snapshot.dimension())&&own(c)).forEach(c->selected.add(c.key()));
         previous.stream().filter(key->key.startsWith("unit/")).forEach(selected::add);
         dimension=snapshot.dimension();
-        var grouped=new LinkedHashMap<String,List<Counter>>();
-        for(var counter:snapshot.counters())grouped.computeIfAbsent(counter.country()+"|"+counter.x()+"|"+counter.y()+"|"+counter.z(),key->new ArrayList<>()).add(counter);
-        groups=grouped.values().stream().map(List::copyOf).toList();CommanderPanels.counterSelectionRefreshed();CommanderOrders.selectionChanged();
+        var grouped=new LinkedHashMap<String,LinkedHashMap<String,List<Counter>>>();
+        for(var counter:snapshot.counters())grouped.computeIfAbsent(counter.x()+"|"+counter.y()+"|"+counter.z(),key->new LinkedHashMap<>()).computeIfAbsent(counter.country(),key->new ArrayList<>()).add(counter);
+        groups=grouped.values().stream().map(countries->countries.values().stream().map(List::copyOf).toList()).toList();CommanderPanels.counterSelectionRefreshed();CommanderOrders.selectionChanged();
     }
     public static void reset(){groups=List.of();boxes=List.of();dimension="";age=0;selected.clear();}
     public static boolean selectAt(double x,double y) {
@@ -112,7 +121,7 @@ public final class CommanderUnitHud {
     static void tick() {
         var client=Minecraft.getInstance();
         if(client.level==null||!dimension.equals(client.level.dimension().identifier().toString()))reset();
-        else if(age<40&&++age>=40){groups=List.of();boxes=List.of();}
+        else if(!dev.hoi.client.ClientCampaignHud.visible()&&age<40&&++age>=40){groups=List.of();boxes=List.of();}
     }
     private static void draw(GuiGraphicsExtractor g,int left) {
         boxes=List.of();
@@ -126,32 +135,49 @@ public final class CommanderUnitHud {
         var units=new UiUnits(g.guiWidth(),g.guiHeight());
         int top=HudMenuBar.height(g.guiWidth())+4;
         g.enableScissor(left,top,g.guiWidth(),g.guiHeight());
-        for(var rows:groups) {
-            var c=rows.getFirst();
+        for(var countries:groups) {
+            var c=countries.getFirst().getFirst();
             if(c.distanceSquared(client.player.getX(),client.player.getY(),client.player.getZ())>UnitHud.RANGE*UnitHud.RANGE)continue;
             var relative=new Vec3(c.x(),c.y()+3.1,c.z()).subtract(camera.position());
             if(relative.x*forward.x()+relative.y*forward.y()+relative.z*forward.z()<=0)continue;
             var projected=matrix.transformProject(relative.toVector3f());
             if(!projected.isFinite()||Math.abs(projected.x)>1||Math.abs(projected.y)>1)continue;
             int centerX=Math.round((projected.x+1)*g.guiWidth()/2);
-            int y=Math.round((1-projected.y)*g.guiHeight()/2)-rows.stream().mapToInt(row->units.size(height(row))).sum()/2;
-            for(var row:rows) {
-                int rowWidth=units.size(width(row)),rowHeight=units.size(height(row));
-                int x=centerX-rowWidth/2;
-                if(x>=left&&x+rowWidth<=g.guiWidth()&&y>=top&&y+rowHeight<=g.guiHeight()) {
-                    var box=new CommanderHudBox(row,x,y,rowWidth,rowHeight,units.scale());result.add(box);counter(g,box);
+            int column=centerX-countries.stream().mapToInt(rows->columnWidth(units,rows)).sum()/2;
+            for(var rows:countries) {
+                int columnWidth=columnWidth(units,rows);
+                int y=Math.round((1-projected.y)*g.guiHeight()/2)-rows.stream().mapToInt(row->units.size(height(row))).sum()/2;
+                for(var row:rows) {
+                    int rowWidth=units.size(width(row)),rowHeight=units.size(height(row));
+                    int x=column+columnWidth/2-rowWidth/2;
+                    if(x>=left&&x+rowWidth<=g.guiWidth()&&y>=top&&y+rowHeight<=g.guiHeight()) {
+                        float scale=units.scale()*SIZE;var box=new CommanderHudBox(row,x,y,rowWidth,rowHeight,scale,pictures(row,dots(scale)));result.add(box);counter(g,box);
+                    }
+                    y+=rowHeight;
                 }
-                y+=rowHeight;
+                column+=columnWidth;
             }
         }
         g.disableScissor();boxes=List.copyOf(result);
     }
+    private static float dots(float scale){return .5f*scale*Minecraft.getInstance().getWindow().getGuiScale();}
+    private static List<Picture> pictures(Counter c,float dots) {
+        boolean training=c.status()==Status.TRAINING,acting=c.action()!=Counter.NO_ACTION;int clear=c.navy()?0:Digits.of(label(c),34,57,dots).end();
+        var list=new ArrayList<Picture>();
+        if(c.attrition())list.add(new Picture(Part.ATTRITION,"attrition",-4,-1,16,16,0xFFFF4D4D).place(dots,clear));
+        if(c.air()&&c.status()==Status.IDLE)list.add(new Picture(Part.MISSION,"no_orders",-10,8,12,14,0xFFFFFFFF).place(dots,clear));
+        if(c.entrenchment()>0&&!training&&!acting)list.add(new Picture(Part.ENTRENCHMENT,"entrenchment/frame_"+(c.entrenchment()-1),56,8,8,11,0xFFFFFFFF).place(dots,clear));
+        if(training)list.add((c.air()?new Picture(Part.MISSION,"air_training",-14,7,14,14,0xFFFFFFFF):new Picture(Part.LIST,"training",c.navy()?63:54,8,12,12,0xFFFFFFFF)).place(dots,clear));
+        if(acting)list.add(new Picture(Part.ACTION,"action/frame_"+c.action(),54,7,12,12,0xFFFFFFFF).place(dots,clear));
+        return List.copyOf(list);
+    }
     private static void counter(GuiGraphicsExtractor g,CommanderHudBox box) {
-        var c=box.counter();var font=Minecraft.getInstance().font;
+        var c=box.counter();
         int w=c.navy()?74:66,h=c.navy()?36:27;
         g.pose().pushMatrix();g.pose().translate(box.x(),box.y());g.pose().scale(.5f*box.scale());
         var background=Identifier.parse("hoi:textures/gui/unit_hud/"+(c.navy()?"navy":"army")+"_background.png");
         g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,background,0,0,0,0,w,h,w,h,tint(c.allegiance()));
+        if(c.color()!=Counter.NO_COLOR)UiAssets.drawTinted(g,"unit_hud/"+(c.navy()?"navy":"army")+"_group_marker",c.navy()?63:55,2,c.navy()?9:10,c.navy()?32:23,0xFF000000|c.color());
         UiAssets.draw(g,"unit_hud/"+(c.navy()?"navy":"army")+"_overlay",3,3,30,c.navy()?29:20);
         UiAssets.drawTinted(g,"unit_hud/"+c.type(),3,3,30,12,c.navy()||c.air()?0xFFFFFFFF:tint(c.allegiance()));
         int flagY=c.navy()?22:15;
@@ -163,14 +189,27 @@ public final class CommanderUnitHud {
                 || !UiAssets.draw(g,"unit_hud/flags/"+c.country().toLowerCase(Locale.ROOT),c.navy()||c.air()?4:5,flagY,10,7))
             UiAssets.draw(g,flag,c.navy()||c.air()?4:5,flagY,10,7);
         if(c.navy()) {
-            UiText.centered(g,font,Integer.toString(c.capitals()),32,4,34,14,0xFFFFFFFF);
-            UiText.centered(g,font,count(c.count()-c.capitals()),32,19,34,14,0xFFFFFFFF);
+            number(g,box,Integer.toString(c.capitals()),33,3,64,17);
+            number(g,box,count(c.count()-c.capitals()),33,18,64,32);
             if(c.capitals()>0)UiAssets.draw(g,"unit_hud/capital",59,7,7,7);
-        } else UiText.centered(g,font,c.unknown()?"0":count(c.count()),c.air()?21:36,7,c.air()?50:20,14,0xFFFFFFFF);
-        if(c.status()==Status.TRAINING)UiAssets.draw(g,"unit_hud/"+(c.air()?"air_training":"training"),c.air()?-14:c.navy()?63:54,c.air()?7:8,c.air()?14:12,c.air()?14:12);
-        if(c.air()&&c.status()==Status.IDLE)UiAssets.draw(g,"unit_hud/no_orders",-10,8,12,14);
+        } else number(g,box,label(c),34,6,57,20);
         if(CommanderPanels.counterSelected(c.key()))UiAssets.draw(g,"unit_hud/"+(c.navy()?"navy":"army")+"_selected",0,0,c.navy()?74:68,c.navy()?36:28);
+        g.pose().scale(1/dots(box.scale()));
+        for(var picture:box.pictures())UiAssets.drawTinted(g,"unit_hud/"+picture.name(),picture.x(),picture.y(),picture.width(),picture.height(),picture.color());
         g.pose().popMatrix();
+    }
+    private static void number(GuiGraphicsExtractor g,CommanderHudBox box,String value,int left,int top,int right,int bottom) {
+        var font=Minecraft.getInstance().font;float dots=dots(box.scale());var digits=Digits.of(value,left,right,dots);
+        int y=(Math.round(top*dots)+Math.round(bottom*dots)-7*digits.size())/2;
+        g.pose().pushMatrix();g.pose().translate(digits.x()/dots,y/dots);g.pose().scale(digits.size()/dots);
+        g.text(font,value,0,-font.prepareText(value,0,0,0xFFFFFFFF,false,0).bounds().top(),0xFFFFFFFF,false);
+        g.pose().popMatrix();
+    }
+    private record Digits(int x,int end,int size) {
+        static Digits of(String value,int left,int right,float dots) {
+            int width=Minecraft.getInstance().font.width(value)-1,size=Math.max(1,(int)(21*dots/Math.max(17,width)));
+            int x=(Math.round(left*dots)+Math.round(right*dots)-width*size)/2;return new Digits(x,x+width*size,size);
+        }
     }
     private static int tint(Allegiance allegiance) {
         return switch(allegiance) {
@@ -186,35 +225,19 @@ public final class CommanderUnitHud {
         g.blit(Identifier.parse("hoi:textures/gui/unit_hud/"+name+".png"),0,0,3,(int)Math.round(17*ratio),0,1,0,(float)ratio);
         g.pose().popMatrix();
     }
+    private static String label(Counter counter){return counter.unknown()?"?":count(counter.count());}
     private static String count(int value) {
         return value<1000?Integer.toString(value):BigDecimal.valueOf(value).movePointLeft(value<1_000_000?3:6).setScale(1,RoundingMode.DOWN).stripTrailingZeros().toPlainString()+(value<1_000_000?"K":"M");
     }
-    static String percent(double ratio){return BigDecimal.valueOf(ratio).setScale(5,RoundingMode.HALF_EVEN).movePointRight(2).setScale(0,RoundingMode.DOWN).toPlainString()+"%";}
+    static boolean covers(double mx,double my){return hovered(mx,my)!=null;}
+    private static CommanderHudBox hovered(double mx,double my) {
+        if(Minecraft.getInstance().gui.hud.isHidden()||CommanderHud.covers(mx,my))return null;
+        for(int i=boxes.size()-1;i>=0;i--)if(boxes.get(i).contains(mx,my))return boxes.get(i);
+        return null;
+    }
     private static void tooltip(GuiGraphicsExtractor g,int mx,int my) {
-        if(Minecraft.getInstance().gui.hud.isHidden()||CommanderHud.covers(mx,my))return;
-        Counter hovered=null;
-        for(var box:boxes)if(box.contains(mx,my))hovered=box.counter();
-        if(hovered==null||hovered.navy()||hovered.air())return;
-        if(dev.hoi.client.ui.tooltip.TooltipLayer.defer(g,()->tooltip(g,mx,my)))return;
-        var c=hovered;var font=Minecraft.getInstance().font;
-        int w=Math.min(274,dev.hoi.client.ui.tooltip.Tooltips.width(g.guiWidth()));
-        var title=font.split(Component.literal(c.countryName()+" · "+(c.unknown()?"?":c.name()+" "+c.count()+"개")),Math.max(1,(int)(w/UiText.scale(font))));
-        int cellWidth=c.unknown()?80:44;
-        int titleCount=Math.min(3,title.size()),columns=Math.max(1,w/cellWidth);
-        int h=titleCount*12+42+((c.battalions().size()+columns-1)/columns)*16;
-        var position=dev.hoi.client.ui.tooltip.Tooltips.inside(g.guiWidth(),g.guiHeight(),mx+12,my+12,w,h);
-        int x=position.x(),y=position.y();
-        g.nextStratum();dev.hoi.client.ui.tooltip.Tooltips.frame(g,x,y,w,h);
-        for(int i=0;i<titleCount;i++)UiText.text(g,font,title.get(i),x,y+i*12,0xFFFFFFFF);
-        int line=y+2+titleCount*12;
-        String[] labels={"평균 조직력","평균 내구도","보급 상황"};
-        double[] ratios={c.organization(),c.strength(),c.supply()};
-        for(int i=0;i<labels.length;i++)UiText.text(g,font,Component.literal(labels[i]+": ").append(Component.literal(c.unknown()&&i==2?"0":percent(ratios[i])).withColor(dev.hoi.client.ui.tooltip.Tooltips.GOLD)),x,line+i*12,0xFFFFFFFF);
-        int i=0;
-        for(var entry:new TreeMap<>(c.battalions()).entrySet()) {
-            int bx=x+i%columns*cellWidth,by=line+40+i/columns*16;
-            UiAssets.drawTinted(g,"unit_hud/"+entry.getKey(),bx,by,16,12,tint(c.allegiance()));
-            UiText.leftSingleLine(g,font,Component.literal(c.unknown()?entry.getValue()+"–"+c.battalionMaximums().get(entry.getKey()):Integer.toString(entry.getValue())),bx+18,by,cellWidth-18,12,0xFFFFFFFF);i++;
-        }
+        var box=hovered(mx,my);if(box==null)return;
+        String text=CommanderUnitHover.point(box.counter().key(),box.part(mx,my));
+        if(!text.isEmpty())Tooltips.drawSourceScrollable(g,Minecraft.getInstance().font,text,mx,my,g.guiWidth(),g.guiHeight(),0);
     }
 }

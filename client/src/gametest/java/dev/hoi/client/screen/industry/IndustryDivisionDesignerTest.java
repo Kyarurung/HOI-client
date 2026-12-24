@@ -264,6 +264,17 @@ public final class IndustryDivisionDesignerTest {
         game.waitTicks(2); game.takeScreenshot("hoi-" + fixture + "-name-dropdown-" + width + "-gui2");
         game.runOnClient(c -> scrollDropdown(screen));
         if (!draft.designer().nameGroups().isEmpty()) {
+            for (var listed : draft.designer().nameGroups()) {
+                var at = game.computeOnClient(c -> screen.children().stream().filter(w -> w instanceof Button b && b.getMessage().getString().equals(listed.name())).map(w -> (Button)w).findFirst()
+                        .map(b -> new int[]{b.getX() + b.getWidth() / 2, b.getY() + b.getHeight() / 2}).orElse(null));
+                if (at == null) break;
+                game.getInput().setCursorPos(at[0] * 2 + 1, at[1] * 2 + 1); game.waitTicks(3);
+                game.runOnClient(c -> {
+                    var shown = dev.hoi.client.ui.tooltip.TooltipProbe.at(c, at[0], at[1]);
+                    if (shown.size() != 1 || !shown.getFirst().startsWith("이름 예시:")) throw new AssertionError("The open name list hides the designer behind it from the mouse: " + listed.name() + " " + shown);
+                });
+            }
+            game.takeScreenshot("hoi-" + fixture + "-name-examples-last-" + width + "-gui2");
             var group = draft.designer().nameGroups().getFirst();
             var option = game.computeOnClient(c -> button(screen, group.name()));
             game.getInput().setCursorPos((option.getX() + 3) * 2, (option.getY() + 3) * 2); game.waitTicks(4);

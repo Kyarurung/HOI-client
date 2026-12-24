@@ -117,6 +117,33 @@ public final class IndustryOrganizationTest {
     private static String json(String name)throws java.io.IOException{return Files.readString(Path.of(System.getenv("HOI_COMMANDER_PREVIEW"),name+".json"));}
     private static DialogView source(String name)throws java.io.IOException{return new DialogPayloads.Show(json(name),true).view().issued(UUID.randomUUID().toString(),7);}
     private static MouseButtonEvent event(AbstractWidget b,int modifiers,int button){return new MouseButtonEvent(b.getX()+b.getWidth()/2.,b.getY()+b.getHeight()/2.,new MouseButtonInfo(button,modifiers));}
+    private static DialogView.Tile tile(DialogView view,String section){return view.tiles().stream().filter(t->t.section().equals(section)).findFirst().orElseThrow();}
+    private static void late(ClientGameTestContext game,IndustryOrganization screen,int width,String name,String text,int x,int y){
+        int left=game.computeOnClient(c->(screen.width-Math.min(640,screen.width-12))/2),top=game.computeOnClient(c->(screen.height-Math.min(360,screen.height-12))/2);
+        game.getInput().setCursorPos((left+x)*2,(top+y)*2);game.waitTicks(3);game.takeScreenshot("hoi-mio-"+name+"-tooltip-"+width+"-gui2");int first=tooltipHeight(game,screen);
+        game.waitTicks(28);game.takeScreenshot("hoi-mio-"+name+"-tooltip-late-"+width+"-gui2");int second=tooltipHeight(game,screen);
+        if(!dev.hoi.client.ui.tooltip.TooltipDelay.delayed(text)||first<=0||second<=first)throw new AssertionError("The description must follow after one second: "+name+" "+first+"/"+second);
+    }
+    private static void detailsTooltip(ClientGameTestContext game,int width)throws java.io.IOException{
+        var data=com.google.gson.JsonParser.parseString(new Gson().fromJson(json("kor-mio-menu"),MenuPayloads.OpenScreen.class).json()).getAsJsonObject();
+        data.getAsJsonArray("manufacturers").get(0).getAsJsonObject().addProperty("points",2);
+        var view=new MenuPayloads.OpenScreen(data.toString()).view();var menu=game.computeOnClient(c->new ScreenMenu(view,MenuTab.POLITICS,()->{}));game.setScreen(()->menu);
+        game.runOnClient(c->{try{var field=ScreenMenu.class.getDeclaredField("manufacturerGroup");field.setAccessible(true);field.set(menu,"points");menu.init(menu.width,menu.height);}catch(ReflectiveOperationException e){throw new RuntimeException(e);}});
+        var button=game.computeOnClient(c->named(menu,"세부 사항"));
+        game.getInput().setCursorPos((button.getX()+20)*2,(button.getY()+8)*2);game.waitTicks(3);game.takeScreenshot("hoi-mio-details-tooltip-"+width+"-gui2");String first=tooltip(game,button);
+        game.waitTicks(28);game.takeScreenshot("hoi-mio-details-tooltip-late-"+width+"-gui2");String second=tooltip(game,button);
+        if(!first.equals("군수산업체세부사항열기.")||!second.startsWith(first)||view.manufacturers().stream().filter(m->m.points()>0).noneMatch(m->second.endsWith((m.entry().name()+"(은)는 사용할 수 있는 특성 점수 "+m.points()+"점을 보유 중입니다.").replace(" ",""))))throw new AssertionError("The details button must name the unspent trait points after one second: "+first+" / "+second);
+    }
+    private static String tooltip(ClientGameTestContext game,AbstractWidget button){
+        return game.computeOnClient(c->{try{
+            var field=AbstractWidget.class.getDeclaredField("tooltip");field.setAccessible(true);var text=new StringBuilder();
+            for(var line:((net.minecraft.client.gui.components.WidgetTooltipHolder)field.get(button)).get().toCharSequence(c))line.accept((index,style,point)->{text.appendCodePoint(point);return true;});
+            return text.toString().replace(" ","");
+        }catch(ReflectiveOperationException e){throw new RuntimeException(e);}});
+    }
+    private static int tooltipHeight(ClientGameTestContext game,IndustryOrganization screen){
+        return game.computeOnClient(c->{try{var field=IndustryOrganization.class.getDeclaredField("tooltipBounds");field.setAccessible(true);var bounds=(dev.hoi.client.ui.tooltip.Tooltips.ScrolledTooltip)field.get(screen);return bounds==null?0:bounds.height();}catch(ReflectiveOperationException e){throw new RuntimeException(e);}});
+    }
     private static void click(Screen screen,AbstractWidget b,int modifiers){if(b==null)throw new AssertionError("Missing control");var e=event(b,modifiers,InputConstants.MOUSE_BUTTON_LEFT);screen.mouseClicked(e,false);screen.mouseReleased(e);}
     private static void filterButtons(ClientGameTestContext game,ScreenMenu menu,java.awt.image.BufferedImage shot){
         var names=List.of("특성 점수 보유","군수품","전차","비행기","함선");
@@ -172,7 +199,7 @@ public final class IndustryOrganizationTest {
                 for(String group:List.of("armor","navy","air","materiel","points")){
                     game.runOnClient(c->{try{var field=ScreenMenu.class.getDeclaredField("manufacturerGroup");field.setAccessible(true);field.set(menu,group);menu.init(menu.width,menu.height);}catch(ReflectiveOperationException e){throw new RuntimeException(e);}int expected=(int)menuView.manufacturers().stream().filter(m->group.equals("points")?m.points()>0:m.groups().contains(group)).count();long visible=menu.children().stream().filter(w->w instanceof AbstractWidget b&&b.getMessage().getString().equals("세부 사항")).count();if(visible<Math.min(expected,4))throw new AssertionError("Manufacturer filter lost visible source entries");});
                     game.getInput().setCursorPos(size[0]-5,80);game.waitTicks(3);var shot=javax.imageio.ImageIO.read(game.takeScreenshot("hoi-mio-list-"+group+"-"+size[0]+"-gui2").toFile());
-                    if(group.equals("points"))filterButtons(game,menu,shot);
+                    if(group.equals("points")){filterButtons(game,menu,shot);detailsTooltip(game,size[0]);game.setScreen(()->menu);}
                     if(!group.equals("points")){game.runOnClient(c->{click(menu,named(menu,"이름"),0);click(menu,named(menu,"이름"),0);menu.mouseScrolled(menu.width-20,100,0,-8);menu.mouseScrolled(menu.width-20,100,0,8);});}
                 }
                 game.runOnClient(c->{try{var f=ScreenMenu.class.getDeclaredField("manufacturerGroup");f.setAccessible(true);f.set(menu,"materiel");var sorted=ScreenMenu.class.getDeclaredField("manufacturerSorted");sorted.setAccessible(true);sorted.set(menu,false);menu.init(menu.width,menu.height);}catch(ReflectiveOperationException e){throw new RuntimeException(e);}});
@@ -180,6 +207,9 @@ public final class IndustryOrganizationTest {
                     var sent=new ArrayList<DialogPayloads.Action>();var screen=game.computeOnClient(c->new IndustryOrganization(view,menu,(v,id)->sent.add(new DialogPayloads.Action(v.token(),v.revision(),id))));game.setScreen(()->screen);game.waitTicks(3);
                     String stage=view==base?"detail":view==unlocked?"unlocked":"policies";game.takeScreenshot("hoi-mio-"+stage+"-"+size[0]+"-gui2");
                     if(view==base){
+                        late(game,screen,size[0],"size",tile(view,"summary").detail(),53,53);
+                        late(game,screen,size[0],"points",tile(view,"points").detail(),80,43);
+                        late(game,screen,size[0],"funds",tile(view,"summary").gauge().tooltip(),80,56);
                         var blocked=view.tiles().stream().filter(t->t.traitNode()!=null&&!t.traitNode().parents().isEmpty()&&t.traitNode().row()<2&&t.value().isEmpty()&&view.choices().stream().noneMatch(ch->ch.id().equals("queue/"+t.section().substring(6)))).findFirst().orElseThrow();
                         var blockedButton=game.computeOnClient(c->screen.control(blocked.section()));
                         game.runOnClient(c->{click(screen,blockedButton,InputConstants.MOD_SHIFT);click(screen,blockedButton,InputConstants.MOD_SHIFT);if(!sent.isEmpty())throw new AssertionError("Authoritative prerequisite-blocked trait must not send a queue request");});

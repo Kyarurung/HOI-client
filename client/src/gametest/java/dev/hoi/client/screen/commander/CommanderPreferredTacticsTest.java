@@ -106,6 +106,16 @@ public final class CommanderPreferredTacticsTest {
                 screen.mouseClicked(new MouseButtonEvent(entry[0],entry[1],new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT,0)),false);
                 if(!entryActions.isEmpty())throw new AssertionError("Disabled entry hover or click cannot issue a command");});
             context.takeScreenshot("hoi-general-tactics-low-skill-entry-tooltip-gui2");
+            var assigned=fixture("leader-tactic-selected-trait-tree");
+            context.setScreen(()->new CommanderTraits(assigned,null,action->{}));
+            var current=context.computeOnClient(client->{var button=((CommanderTraits)client.gui.screen()).choiceButton("preferred-tactic");return new int[]{button.getX()+button.getWidth()/2,button.getY()+button.getHeight()/2};});
+            context.getInput().setCursorPos(current[0]*2,current[1]*2);context.waitTicks(3);
+            int early=context.computeOnClient(client->((CommanderTraits)client.gui.screen()).tooltipBounds().height());context.takeScreenshot("hoi-general-tactic-assigned-entry-tooltip-gui2");context.waitTicks(28);
+            int late=context.computeOnClient(client->((CommanderTraits)client.gui.screen()).tooltipBounds().height());context.takeScreenshot("hoi-general-tactic-assigned-entry-tooltip-late-gui2");
+            String detail=assigned.tiles().stream().filter(tile->tile.section().equals("preferred-tactic-info")).findFirst().orElseThrow().detail();
+            String summary=dev.hoi.client.ui.tooltip.TooltipDelay.summary(detail).replaceAll("§.",""),full=dev.hoi.client.ui.tooltip.TooltipDelay.full(detail).replaceAll("§.","");
+            if(!summary.startsWith("영구적으로 선택된 지휘관 선호 전술: 예상치 못한 진군\n")||!summary.contains("공격 측 전술 피해")||full.indexOf("활성화 요구 사항")<summary.length()||full.indexOf("해당 인물의 선호 전술")<full.indexOf("활성화 요구 사항"))throw new AssertionError("The current tactic and its effects come before the requirements and the assignment description: "+full);
+            if(early>=late)throw new AssertionError("Requirements and the assignment description follow after the original delay: "+early+" "+late);
             context.setScreen(()->new DialogScreen(fixtureUnchecked("leader-tactic-confirm")));context.waitTicks(3);context.takeScreenshot("hoi-general-preferred-tactic-confirm-gui2");
             context.setScreen(()->new CommanderPreferredTactics(fixtureUnchecked("leader-tactic-selected"),null));
             hover(context,leader.tiles().getFirst().section());context.takeScreenshot("hoi-general-preferred-tactic-selected-gui2");context.setScreen(()->null);

@@ -15,6 +15,7 @@ public final class TooltipKeywordIcons {
     private static Map<String,String> tokens=Map.of(),flags;
     private static final java.util.regex.Pattern TOKENS = java.util.regex.Pattern.compile("£([A-Za-z0-9_]+(?:\\|[0-9]+)?)(?:(?<=\\|[0-9]{1,4})\\.+)?£?|\\[([A-Z][A-Z0-9]{2})\\.GetFlag\\]|@([A-Z][A-Z0-9]{2})(?![A-Za-z0-9_])");
     private TooltipKeywordIcons() {}
+    public static boolean picture(FontDescription font) { return FONT.equals(font) || FLAGS.equals(font); }
     public static void clear() { bindings = null; tokens=Map.of(); flags=null; }
     public static String plain(String text) { return TOKENS.matcher(text).replaceAll("").replaceAll("^\\s+", ""); }
     public static boolean tokens(String text) { return (text.contains("£")||text.contains("@")||text.contains(".GetFlag]"))&&TOKENS.matcher(text).find(); }
@@ -55,6 +56,12 @@ public final class TooltipKeywordIcons {
                 continue;
             }
             String token=matcher.group(1).replaceFirst("^GFX_","");
+            if(token.matches("flag_[A-Z][A-Z0-9]{2}.*")) {
+                String flag=flags.get(token.substring(5,8));
+                if(flag!=null)result.append(Component.literal(flag).withStyle(s->s.withFont(FLAGS).withColor(0xFFFFFF).withBold(false).withItalic(false)));
+                start=token.length()>8?matcher.start(1)+8:matcher.end();
+                continue;
+            }
             String glyph=tokens.get(token.equals("pol_power_icon")?"pol_power":token);
             if(glyph!=null)result.append(Component.literal(glyph).withStyle(s->s.withFont(FONT).withColor(0xFFFFFF).withBold(false).withItalic(false)));
             start=matcher.end();

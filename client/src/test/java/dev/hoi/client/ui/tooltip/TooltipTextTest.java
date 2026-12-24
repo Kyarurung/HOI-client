@@ -24,6 +24,12 @@ class TooltipTextTest {
         assertEquals(java.util.List.of("§e직함", "[image:portrait]", "[caption:§f박원순§r]", "정당"),
                 TooltipText.colorLines("§e직함\n[image:portrait]\n[caption:§f박원순§r]\n정당"));
     }
+    @Test void closingAnInnerColorReturnsToTheOuterOne() {
+        assertEquals("§R빨강 §Y노랑§R 빨강§! 기본",TooltipText.outerColors("§R빨강 §Y노랑§! 빨강§! 기본"));
+        assertEquals("§Y§H바인궈렁§Y §H유전§Y에 대한 유전 폭격§!\n기본",TooltipText.outerColors("§Y§H바인궈렁§! §H유전§!에 대한 유전 폭격§!\n기본"));
+        assertEquals("§#FCA97D가 §Y나§#FCA97D 다§! 라",TooltipText.outerColors("§#FCA97D가 §Y나§! 다§! 라"));
+        for(String same:java.util.List.of("§R빨강 §Y노랑§! 기본","§H이름§!: §G+5%§!","§e보급§r §H1§!","기본§!",""))assertEquals(same,TooltipText.outerColors(same));
+    }
     @Test void exactTooltipSpacingPreservesZeroAndPrecisionWithoutEmptyMargins() {
         assertEquals("수송선: 0\n\n효율: §c20.00%§r",TooltipText.spacing("\n§r\n수송선: 0\n\n \n효율: §c20.00%§r\n\n§r"));
     }

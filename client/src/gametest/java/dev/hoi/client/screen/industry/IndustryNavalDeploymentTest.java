@@ -45,7 +45,7 @@ public final class IndustryNavalDeploymentTest {
         ResearchScreenTest.gui2Screenshot(context,"hoi-navy-production-port-picker");
         var portPoint=context.computeOnClient(client->{var b=button((IndustryScreen)client.gui.screen(),"부산");double scale=client.getWindow().getGuiScale();return new double[]{(b.getX()+b.getWidth()/2.0)*scale,(b.getY()+b.getHeight()/2.0)*scale};});
         context.getInput().setCursorPos(portPoint[0],portPoint[1]);context.waitTicks(12);context.takeScreenshot("hoi-navy-production-port-tooltip-gui2");
-        context.runOnClient(client->{String tip=IndustryNavalDeployment.tooltip(new IndustryView.NavalTarget("busan","부산","busan",5,0));if(!tip.contains("항구에 배치: §e부산 (5)")||!tip.contains("우클릭"))throw new AssertionError("Port tooltip uses source text and actual level");});
+        context.runOnClient(client->{String tip=IndustryNavalDeployment.tooltip(new IndustryView.NavalTarget("busan","부산","busan",5,0));if(!tip.contains("항구에 배치: §e부산 (5)")||!tip.contains("우클릭")||dev.hoi.client.ui.tooltip.TooltipDelay.summary(tip).contains("우클릭"))throw new AssertionError("Port tooltip uses source text and actual level");});
         context.runOnClient(client->{
             var screen=(IndustryScreen)client.gui.screen();var b=button(screen,"부산");
             b.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(b.getX()+2,b.getY()+2,new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT,0)),false);

@@ -10,7 +10,7 @@ Minecraft 26.3 · Fabric · Java 25용 HOI 전용 클라이언트 모드입니�
 
 육군 머리줄 숫자는 군 사단 수를 y=4GUI, 집단군 군 수/한도(예: 3/5)를 y=3GUI에 둔다.
 
-육군 선택 도구줄의 원본 unit_list_header 배경은 고정196GUI 대신 현재 패널의 안쪽 폭을 채운다. 병과 요약 때문에 늘어난 폭은 선택 수 글자 영역에 주고, 오른쪽 전략적 재배치·통폐합·수송·절반 선택·정지·배정 해제 버튼과 호버는 같은 폭만큼 이동한다. 미지정 목록도 같은 배경 폭 규칙을 사용한다. 특성/훈장은 어두운 능력치 칸에서 첫 훈장까지의 여백을 오른쪽 끝에도 확보하고 기존 크기·서버 순서·넘침 겹침/호버를 유지한다. 선택 사단 수 글자만 기존 위치보다2GUI 아래·1GUI 왼쪽으로 옮긴다. 전구 이름은 가로 위치를 유지하고3GUI 위로 옮겨 기존 이름 칸 안에 맞춘다. 배경·버튼에는 이 글자 오프셋을 적용하지 않는다.
+육군 선택 도구줄의 원본 unit_list_header 배경은 고정196GUI 대신 현재 패널의 안쪽 폭을 채운다. 병과 요약 때문에 늘어난 폭은 선택 수 글자 영역에 주고, 오른쪽 전략적 재배치·통폐합·수송·절반 선택·정지·배정 해제 버튼과 호버는 같은 폭만큼 이동한다. 미지정 목록도 같은 배경 폭 규칙을 사용한다. 특성/훈장은 원본처럼 패널 기준 x 302px에서 시작해 폭 98px(집단군 102px) 안에 두고 기존 크기·서버 순서·넘침 겹침/호버를 유지한다. 선택 사단 수 글자만 기존 위치보다2GUI 아래·1GUI 왼쪽으로 옮긴다. 전구 이름은 가로 위치를 유지하고3GUI 위로 옮겨 기존 이름 칸 안에 맞춘다. 배경·버튼에는 이 글자 오프셋을 적용하지 않는다.
 
 오른쪽 전구 본문의 집단군·군 배지, 선택 강조, 숫자, 경고 아이콘과 클릭/호버 영역은 1GUI 내리고 전구 전체 사단 수도 함께 내린다. 전구 머리줄·설정 창·본문 배경과 HQ·특성·▼ 좌표는 유지한다.
 
@@ -55,20 +55,19 @@ Minecraft 26.3, Java 25, Fabric Loader 0.20.1과 Fabric API 0.164.0+26.3을 사�
 
 GameTest는 실행마다 `client/build/run/clientGameTest-runs/<실행 ID>/`를 새로 사용하며 이전 월드·로그·캡처를 삭제하지 않습니다. 실행이 끝나면 성공·실패와 관계없이 시험이 그 폴더에 복사한 팩 사본 `resourcepacks/hoi-test-*.zip`(실행당 약 1.3GB)만 지웁니다. 실행 경로와 Gradle PID·시작 시각·결과는 각 폴더의 `hoi-run.json`과 `client/build/run/clientGameTest-latest.json`에 기록합니다. 일반 실패도 원래 종료 코드를 유지하고 기록을 보존합니다. Gradle을 강제 종료하면 상태가 `running`으로 남을 수 있으므로 실제 PID·생성 시각·명령줄을 확인하세요. 자동으로 프로세스나 `session.lock`을 삭제하지 않습니다. 같은 체크아웃의 Gradle 빌드는 순차 실행하세요. 실행 폴더 격리는 중단된 테스트의 잠금 충돌을 막으며 빌드 산출물의 동시 수정까지 허용하는 기능은 아닙니다. 구성 캐시는 이 실행 작업에서 지원하지 않습니다. 격리·자식 종료 회귀 검사는 python scripts/verify_gametest_isolation.py로 별도 실행합니다. 이 검사는 임시 JavaExec 프로브를 사용하며 실제 Minecraft GameTest를 대체하지 않습니다.
 
-필터 없는 전체 검증에는 서버 fixture와 고정 입력을 미리 지정해야 합니다. `HOI_COMMANDER_PREVIEW`·`HOI_CAMPAIGN_PREVIEW`가 없으면 `NullPointerException`으로, `HOI_AGENCY_OPERATION_PREVIEW`·`HOI_MISSION_OVERLAY_FIXTURES`나 레이드 강조 입력이 없으면 검증 실패로 그 검사에서 실행이 멈춥니다. `HOI_OFFICER_PREVIEW`·`HOI_LAND_PLAN_PREVIEW`·`HOI_FOCUS_PREVIEW`는 없으면 관련 검사를 건너뛰므로 명령의 성공만으로 같은 전체 범위를 확인했다고 판단하지 않습니다.
+필터 없는 전체 검증에는 서버 fixture와 고정 입력을 미리 지정해야 합니다. `HOI_COMMANDER_PREVIEW`·`HOI_CAMPAIGN_PREVIEW`가 없으면 `NullPointerException`으로, `HOI_AGENCY_OPERATION_PREVIEW`·`HOI_MISSION_OVERLAY_FIXTURES`나 레이드 강조·지도 사선 입력이 없으면 검증 실패로 그 검사에서 실행이 멈춥니다. `HOI_OFFICER_PREVIEW`·`HOI_FOCUS_PREVIEW`는 없으면 관련 검사를 건너뛰므로 명령의 성공만으로 같은 전체 범위를 확인했다고 판단하지 않습니다.
 
 1. 인접한 HOI에서 `test runGameTest`를 먼저 실행합니다.
-2. `C:\HOI\fabric\build`의 `*-fixtures` 폴더와 그 서버 실행 폴더(`C:\HOI\fabric\build\run\gameTest-runs\<실행 ID>`)의 `raid-highlight-source-fixtures`·`agency-highlight-source-fixtures`를 한 폴더(`<fixtures>`)에 모읍니다. 레이드 검사는 지휘관 입력 폴더 옆의 `raid-highlight-source-fixtures`를 읽습니다.
+2. `C:\HOI\fabric\build`의 `*-fixtures` 폴더와 그 서버 실행 폴더(`C:\HOI\fabric\build\run\gameTest-runs\<실행 ID>`)의 `raid-highlight-source-fixtures`·`agency-highlight-source-fixtures`·`map-stripe-source-fixtures`를 한 폴더(`<fixtures>`)에 모읍니다. 레이드 검사와 지도 사선 검사(`map-stripes`)는 지휘관 입력 폴더 옆의 `raid-highlight-source-fixtures`와 `map-stripe-source-fixtures`를 읽습니다.
 3. 다음과 같이 지정합니다.
    - `HOI_COMMANDER_PREVIEW`, `HOI_AGENCY_OPERATION_PREVIEW`, `HOI_DOCTRINE_MILESTONE_PREVIEW`: `<fixtures>\commander-source-fixtures`
    - `HOI_MISSION_OVERLAY_FIXTURES`: `<fixtures>\mission-overlay-source-fixtures`
    - `HOI_OFFICER_PREVIEW`: `<서버 실행 폴더>\officer-source-fixtures`
-   - `HOI_LAND_PLAN_PREVIEW`: `C:\HOI\fabric\build\land-plan-overlay.json`
    - `HOI_CAMPAIGN_PREVIEW`: `cmp82` 또는 `cmp80-6` 하위 폴더가 있는 캠페인 고정 입력 폴더(이 PC: `%LOCALAPPDATA%\claude-hoi\v24\client-fixtures\campaign-input`)
-   - `HOI_FOCUS_PREVIEW`: 서버가 export한 중점 상세 fixture 폴더(이 PC: `%LOCALAPPDATA%\claude-hoi\cmp50-server\focus-ui`)
+   - `HOI_FOCUS_PREVIEW`: 서버 단위 시험이 만드는 `C:\HOI\fabric\build\reports\focus-ui`(옆의 `focus` 폴더도 함께 읽음)
 4. `HOI_UI_REVIEW_PREVIEW`, `HOI_DOCTRINE_GRAND_PREVIEW`, `HOI_DECISION_PREVIEW`, `HOI_CAPTURE_BEFORE`는 별도 검토 모드를 켜므로 비웁니다.
 
-HQ·포획·전술·교리 입력은 Gradle이 최신 서버 검사로 자동 생성한다. `-PhoiTestSuite=missions`·`movement-controls`·`direct-movement`·`army-layout`·`navy-layout`에서는 `armyHud` 그룹이 지휘 패널 입력 75개를, `movement-controls`·`mission-overlays`에서는 `missionOverlay` 그룹이 육·해·공 임무 오버레이 입력 9개를 같은 방식으로 생성하고 `HOI_COMMANDER_PREVIEW`·`HOI_MISSION_OVERLAY_FIXTURES`를 그 출력으로 지정한다. 필터 없는 전체 검사는 지휘관 임명·제독·에이스·특성 화면 입력이 이 그룹에 없으므로 위 수동 경로를 계속 사용한다. 2026-10-11에 소유자 요청으로 육군 모델 렌더링 검사(`MapArmyRenderChecks`: 모델 큐브 수·텍스처 존재·대기/이동/전투 캡처)와 한국 음악 전용 플레이리스트 화면 검사를 클라이언트 GameTest에서 제거했다. 별도 `AudioMusicRoutingChecks`의 자동 재생·지도 전환·채널/수동 상태 검사는 `audio`와 전체 묶음에 유지한다. 모델·플레이리스트 자산을 바꾸면 리소스팩의 `test_army_models.py`·`test_korean_playlist.py`와 직접 확인으로 검증한다.
+HQ·포획·전술·교리 입력은 Gradle이 최신 서버 검사로 자동 생성한다. `-PhoiTestSuite=missions`·`movement-controls`·`direct-movement`·`army-layout`·`navy-layout`에서는 `armyHud` 그룹이 지휘 패널 입력 75개를, `movement-controls`·`mission-overlays`에서는 `missionOverlay` 그룹이 육·해·공 임무 오버레이 입력 9개를 같은 방식으로 생성하고 `HOI_COMMANDER_PREVIEW`·`HOI_MISSION_OVERLAY_FIXTURES`를 그 출력으로 지정한다. `variant-window`와 필터 없는 전체 검사에서는 `variants` 그룹이 파생형 제작 창 입력 8개를 생성하고 `HOI_VARIANT_PREVIEW`를 지정한다. 필터 없는 전체 검사는 지휘관 임명·제독·에이스·특성 화면 입력이 이 그룹에 없으므로 위 수동 경로를 계속 사용한다. 2026-10-11에 소유자 요청으로 육군 모델 렌더링 검사(`MapArmyRenderChecks`: 모델 큐브 수·텍스처 존재·대기/이동/전투 캡처)와 한국 음악 전용 플레이리스트 화면 검사를 클라이언트 GameTest에서 제거했다. 별도 `AudioMusicRoutingChecks`의 자동 재생·지도 전환·채널/수동 상태 검사는 `audio`와 전체 묶음에 유지한다. 모델·플레이리스트 자산을 바꾸면 리소스팩의 `test_army_models.py`·`test_korean_playlist.py`와 직접 확인으로 검증한다.
 
 최신 실행 폴더는 PowerShell에서 `(Get-Content .\client\build\run\clientGameTest-latest.json -Raw | ConvertFrom-Json).runDirectory`로 확인합니다. 클라이언트 스크린샷은 해당 폴더의 `screenshots/`에 있습니다. 디스크 정리는 테스트가 끝난 뒤 필요한 증거를 보존하고 별도로 수행합니다.
 
@@ -76,7 +75,7 @@ Linux에서는 `./gradlew`, 화면 없는 환경에서는 `xvfb-run -a ./gradlew
 
 전술·교리를 포함하는 `:client:runClientGameTest`와 `runGameTest`는 인접한 HOI의 권위 있는 서버 테스트를 먼저 실행해 현재 소스의 전술 입력 7종·교리 입력 10종을 `client/build/generated/authoritative-fixtures/`에 생성합니다. 수동 `HOI_TACTIC_PREVIEW`·`HOI_DOCTRINE_PREVIEW` 설정이나 기존 서버 `build/` 출력은 필요하지 않습니다. 준비 작업은 해당 환경 변수의 경로를 생성된 입력으로 덮어쓰고, Minecraft 실행 전에 원본 소스·입력 해시와 양쪽 프로토콜을 확인합니다. Gradle은 소스·콘텐츠·출력 변경을 추적하므로 누락되거나 변경된 입력을 다시 생성합니다. HOI가 다른 위치에 있으면 `-PhoiServerSource=<HOI 저장소 경로>`를 지정합니다. HOI 소스가 없으면 렌더러를 띄우기 전에 실패하며, 고정 JSON으로 대체하거나 검사를 생략하지 않습니다.
 
-외교는 `./gradlew :client:runClientGameTest -PhoiTestSuite=diplomacy`로 재현합니다. 무기대여 뷰 4종과 출처 메타데이터, 의용군 입력 4종도 같은 자동 생성·출처 검증을 거치며, 서버 공통 API가 컴파일 가능한 상태여야 합니다. 새 화면의 실제 렌더링 검증 한계는 [UI 안내](docs/ui.md#복수-장비-무기대여와-의용군-화면)를 참고하세요.
+외교는 `./gradlew :client:runClientGameTest -PhoiTestSuite=diplomacy`로 재현합니다. 무기대여 뷰 4종과 출처 메타데이터, 의용군 입력 4종도 같은 자동 생성·출처 검증을 거치며, 서버 공통 API가 컴파일 가능한 상태여야 합니다. 새 화면의 실제 렌더링 검증 한계는 [UI 안내](docs/ui.md#복수-장비-무기대여와-의용군-화면)를 참고하세요. 평화 회담 화면만 보려면 `-PhoiTestSuite=peace`를 씁니다([평화 회담 화면](docs/ui.md#평화-회담-화면)).
 
 전술만 재현하려면 `./gradlew :client:runClientGameTest -PhoiTestSuite=tactics`를 실행합니다. 이 과정은 개발 테스트만 실행하며 운영 HOI-server를 시작하지 않습니다.
 
@@ -90,9 +89,9 @@ HQ·포획 집중 검사는 `test runGameTest remapJar -PhoiTestSuite=captivity`
 
 전략 지도는 인벤토리 아이템 대신 원본처럼 오른쪽 아래 지도 모드 단추로 바꿉니다. `./gradlew :client:runClientGameTest -PhoiTestSuite=map-modes`가 원본 배치·툴팁·클릭·지도 전환을 GUI2 2560×1440·1920×1080·1280×720에서 검사합니다. 동작과 한계는 [전략 지도 HUD와 지도 모드 버튼](docs/ui.md#전략-지도-hud와-지도-모드-버튼)에 기록합니다.
 
-캠페인 HUD에서 `F`로 커서를 열고 상단 국기로 국가 메뉴를 엽니다. GUI scale 2가 화면 검증 기준이며 플레이어 배율을 강제하지 않습니다. 하단은 스킬 → 명령 → 군·함대 카드 순서입니다. 전략 지도 차원이거나 유효한 국가·지도의 캠페인 HUD가 있으면 실행·일시정지 여부와 관계없이 바닐라 핫바·생존 HUD·경험치/로케이터를 숨기고 카드 끝을 화면 아래에 붙입니다. 지도 또는 캠페인 HUD에서는 선택 아이템 이름·관전자 아이템 안내·액션바 설명도 숨깁니다. 일반 Minecraft 화면의 표시는 유지합니다. 카드는 좌측 패널과 독립된 한 줄에 표시하고, 긴 목록은 페이지 버튼·휠로 이동합니다. 시작·재개 전 빈 국가 응답은 생성 버튼과 명령 선택 캐시까지 숨깁니다. 드래그·빈 선택창·설명 글 규칙은 [대기열 이동과 군 카드 표시](docs/ui.md#대기열-이동과-군-카드-표시)를 참고하세요.
+캠페인 HUD에서 `F`로 커서를 열고 상단 국기로 국가 메뉴를 엽니다. GUI scale 2가 화면 검증 기준이며 플레이어 배율을 강제하지 않습니다. 하단은 스킬 → 명령 → 군·함대 카드 순서입니다. HOI 서버에 접속해 있는 동안에는 바닐라 핫바·생존 HUD·경험치/로케이터·아이템 이름·액션바를 그리지 않고 카드 끝을 화면 아래에 붙입니다. 지도 전환·로딩·서버 지연 중에도 HOI HUD가 남으며, 다른 서버와 싱글플레이의 표시는 바꾸지 않습니다([규칙](docs/ui.md#전략-지도-hud와-지도-모드-버튼)). 카드는 좌측 패널과 독립된 한 줄에 표시하고, 긴 목록은 페이지 버튼·휠로 이동합니다. 시작·재개 전 빈 국가 응답은 생성 버튼과 명령 선택 캐시까지 숨깁니다. 드래그·빈 선택창·설명 글 규칙은 [대기열 이동과 군 카드 표시](docs/ui.md#대기열-이동과-군-카드-표시)를 참고하세요.
 
-GUI2 1280×720·2560×1440에서 스킬·명령·군 카드·액션키·핫바가 분리되어 보이며 긴 편집 툴팁은 하단 조작부 옆에 배치된다. 서버의 실제 예약 1/5·예약 5/5·유료 완공 5/5 입력은 각각 노란 사선·파란 사선·파란 단색으로 렌더된다.
+GUI2 1280×720·2560×1440에서 스킬·명령·군 카드가 분리되어 보이며 긴 편집 툴팁은 하단 조작부 옆에 배치된다. 서버의 실제 예약 1/5·예약 5/5·유료 완공 5/5 입력은 각각 노란 사선·파란 사선·파란 단색으로 렌더된다.
 
 ## 저장소 안내
 

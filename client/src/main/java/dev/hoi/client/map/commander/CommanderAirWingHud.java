@@ -2,12 +2,12 @@ package dev.hoi.client.map.commander;
 
 import dev.hoi.client.map.agency.AgencyHud;
 import dev.hoi.client.screen.map.MapCursor;
+import dev.hoi.client.ui.hud.HudVisibility;
 import dev.hoi.client.ui.tooltip.TooltipDelay;
 import dev.hoi.protocol.commander.CommanderAirWingPayloads;
 import dev.hoi.protocol.commander.CommanderAirWingPayloads.*;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -20,7 +20,7 @@ public final class CommanderAirWingHud {
     static void register() {
         CommanderAirWingPayloads.registerPayloadTypes();
         ClientPlayNetworking.registerGlobalReceiver(Snapshot.TYPE,(packet,context)->accept(packet.view()));
-        HudElementRegistry.attachElementAfter(Identifier.parse("hoi:ship_window"),Identifier.parse("hoi:air_wing_window"),(g,delta)->{if(Minecraft.getInstance().gui.screen()==null)draw(g,g.guiWidth()/2,g.guiHeight()/2);});
+        HudVisibility.register(Identifier.parse("hoi:ship_window"),"hoi:air_wing_window",false,CommanderAirWingHud::draw);
     }
     static void send(Request request){if(requestObserver!=null)requestObserver.accept(request);else if(ClientPlayNetworking.canSend(Request.TYPE))ClientPlayNetworking.send(request);}
     public static CommanderAirWingWindow window(){return window;}
@@ -37,8 +37,8 @@ public final class CommanderAirWingHud {
         window.layout(width,height,CommanderLayout.units(width,height).scale()*.5f);
     }
     private static boolean visible() {
-        var client=Minecraft.getInstance();
-        return window!=null&&client.level!=null&&!client.gui.hud.isHidden()&&!AgencyHud.active()&&(client.gui.screen()==null||client.gui.screen() instanceof MapCursor);
+        var client=Minecraft.getInstance();var content=HudVisibility.content();
+        return window!=null&&client.level!=null&&!client.gui.hud.isHidden()&&!AgencyHud.active()&&(content==null||content instanceof MapCursor);
     }
     public static boolean covers(double x,double y){return visible()&&window.contains(x,y);}
     public static void draw(GuiGraphicsExtractor g,int mx,int my) {

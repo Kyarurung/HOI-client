@@ -46,7 +46,7 @@ public final class DialogStack extends Screen {
         var old = find(view.token());
         if (old != null) { old.update(view); return; }
         if (windows.size() >= 64) return;
-        var window = DialogLeaseNotification.matches(view) ? new DialogLeaseNotification(view, send) : DoctrineNotification.matches(view) ? new DoctrineNotification(view,send) : view.completion() ? new DialogCompletion(view,send) : view.leaderEvent() ? new DialogLeaderEvent(view,send) : new DialogScreen(view,send);
+        var window = DialogPeacePopup.matches(view) ? new DialogPeacePopup(view, send) : DialogLeaseNotification.matches(view) ? new DialogLeaseNotification(view, send) : DialogProposal.matches(view) ? new DialogProposal(view, send) : DoctrineNotification.matches(view) ? new DoctrineNotification(view,send) : view.completion() ? new DialogCompletion(view,send) : view.leaderEvent() ? new DialogLeaderEvent(view,send) : new DialogScreen(view,send);
         window.stacked = true;
         window.minimize = () -> minimize(view.token());
         windows.add(window);
@@ -110,7 +110,7 @@ public final class DialogStack extends Screen {
         boolean contentOwnsHud = backdrop instanceof dev.hoi.client.screen.focus.FocusScreen
                 || backdrop instanceof dev.hoi.client.screen.doctrine.DoctrineScreen
                 || backdrop instanceof dev.hoi.client.screen.research.ResearchScreen research && !research.allowsMovement();
-        if (!contentOwnsHud) dev.hoi.client.ClientCampaignHud.draw(g);
+        if (!contentOwnsHud && (dev.hoi.client.ui.hud.HudVisibility.content() != null || minecraft.gui.hud.isHidden())) dev.hoi.client.ClientCampaignHud.draw(g);
         g.nextStratum();
         contentPass = dev.hoi.client.ClientCampaignHud.visible() && !contentOwnsHud;
         try {

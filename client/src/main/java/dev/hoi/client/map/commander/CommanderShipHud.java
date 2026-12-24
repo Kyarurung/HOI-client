@@ -2,12 +2,12 @@ package dev.hoi.client.map.commander;
 
 import dev.hoi.client.map.agency.AgencyHud;
 import dev.hoi.client.screen.map.MapCursor;
+import dev.hoi.client.ui.hud.HudVisibility;
 import dev.hoi.client.ui.tooltip.TooltipDelay;
 import dev.hoi.protocol.commander.CommanderShipPayloads;
 import dev.hoi.protocol.commander.CommanderShipPayloads.*;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -21,9 +21,7 @@ public final class CommanderShipHud {
         CommanderShipPayloads.registerPayloadTypes();
         ClientPlayNetworking.registerGlobalReceiver(Snapshot.TYPE, (packet, context) -> accept(packet.view()));
         ClientPlayNetworking.registerGlobalReceiver(ForceSnapshot.TYPE, (packet, context) -> CommanderShipRows.accept(packet.force()));
-        HudElementRegistry.attachElementAfter(Identifier.parse("hoi:commander_hud"), Identifier.parse("hoi:ship_window"), (g, delta) -> {
-            if (Minecraft.getInstance().gui.screen() == null) draw(g, g.guiWidth() / 2, g.guiHeight() / 2);
-        });
+        HudVisibility.register(Identifier.parse("hoi:commander_hud"), "hoi:ship_window", false, CommanderShipHud::draw);
     }
     static void send(Request request) {
         if (requestObserver != null) requestObserver.accept(request);
@@ -47,7 +45,8 @@ public final class CommanderShipHud {
     }
     private static boolean visible() {
         var client = Minecraft.getInstance();
-        return window != null && client.level != null && !client.gui.hud.isHidden() && !AgencyHud.active() && (client.gui.screen() == null || client.gui.screen() instanceof MapCursor);
+        var content = HudVisibility.content();
+        return window != null && client.level != null && !client.gui.hud.isHidden() && !AgencyHud.active() && (content == null || content instanceof MapCursor);
     }
     public static boolean covers(double x, double y) { return visible() && window.contains(x, y); }
     public static void draw(GuiGraphicsExtractor g, int mx, int my) {

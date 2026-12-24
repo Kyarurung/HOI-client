@@ -58,7 +58,10 @@ final class IndustryProductionPresentationTest {
                 air.onPress(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN,0,0));
             });
             context.waitTicks(3);
-            context.takeScreenshot("hoi-production-air-missions-"+source.country().toLowerCase(java.util.Locale.ROOT)+"-gui2");
+            var airRows=context.takeScreenshot("hoi-production-air-missions-"+source.country().toLowerCase(java.util.Locale.ROOT)+"-gui2");
+            var tailed=context.computeOnClient(client->client.gui.screen().children().stream().filter(w->w instanceof net.minecraft.client.gui.components.Button b&&b.getMessage().getString().matches("생산: .*[gjpqy].*")).map(w->(net.minecraft.client.gui.components.Button)w).findFirst().map(b->{double unit=(b.getWidth()+25)/458.0,gui=client.getWindow().getGuiScale();return new double[]{(b.getX()+unit*206)*gui,b.getY()*gui,(b.getX()+unit*280)*gui,(b.getY()+unit*58)*gui};}).orElse(null));
+            if(tailed!=null)dev.hoi.client.ui.UiTextLines.separated(airRows,tailed[0],tailed[1],tailed[2],tailed[3],210);
+            else if(source.country().equals("PRC"))throw new AssertionError("The Chinese aircraft list must show a name with a letter that hangs below the line");
             researchedEquipment(context, source);
             for (String category : List.of("보병 및 포병 장비 제작", "기갑 차량 제작", "함선 건조")) {
                 context.setScreen(() -> new IndustryScreen(MenuTab.PRODUCTION, source.session(), source, request -> {}));
@@ -146,6 +149,20 @@ final class IndustryProductionPresentationTest {
         for (boolean up : new boolean[]{true, false}) {
             context.setScreen(() -> new IndustryScreen(MenuTab.PRODUCTION, fixture.session(), fixture, requests::add));
             context.waitTicks(3);
+            if (up) {
+                var first = context.computeOnClient(client -> {
+                    var button = client.gui.screen().children().stream().filter(w -> w instanceof net.minecraft.client.gui.components.Button b && b.getMessage().getString().equals("생산 라인 한 칸 위로")).map(w -> (net.minecraft.client.gui.components.Button) w).findFirst().orElseThrow();
+                    if (button.active) throw new AssertionError("First production line cannot move up");
+                    return new int[]{button.getX() + button.getWidth() / 2, button.getY() + button.getHeight() / 2};
+                });
+                context.getInput().setCursorPos(first[0] * 2, first[1] * 2);
+                context.waitTicks(3);
+                context.takeScreenshot("hoi-production-priority-disabled-gui2");
+                context.runOnClient(client -> {
+                    var shown = dev.hoi.client.ui.tooltip.TooltipProbe.at(client, first[0], first[1]);
+                    if (shown.isEmpty() || !shown.getFirst().startsWith("우선순위를 높이려면")) throw new AssertionError("A disabled arrow shows its own tooltip instead of the drag hint of its row: " + shown);
+                });
+            }
             var bounds = context.computeOnClient(client -> {
                 String name = up ? "생산 라인 한 칸 위로" : "생산 라인 한 칸 아래로";
                 var buttons = client.gui.screen().children().stream()
@@ -161,7 +178,8 @@ final class IndustryProductionPresentationTest {
                     var above = client.gui.screen().children().stream().filter(w -> w instanceof net.minecraft.client.gui.components.Button b && b.getMessage().getString().equals("생산 라인 한 칸 위로") && b.getY() < button.getY()).map(w -> (net.minecraft.client.gui.components.Button) w).reduce((a, b) -> b).orElseThrow();
                     if (above.getBottom() != button.getY()) throw new AssertionError("Priority buttons must remain adjacent without overlapping");
                 }
-                if (!up && (button.getBottom() > equipment.getBottom() || equipment.getBottom() - button.getBottom() > 2)) throw new AssertionError("Priority buttons must stay within the equipment bottom edge, allowing its one-GUI offset and rounding");
+                if (!up && Math.abs(equipment.getBottom() - button.getBottom()) > 1) throw new AssertionError("Priority buttons must end at the equipment bottom edge, allowing one GUI of rounding");
+                IndustryQueueDragTest.prioritySpacing((IndustryScreen) client.gui.screen());
                 return new int[]{button.getX(), button.getY(), button.getWidth(), button.getHeight()};
             });
             context.getInput().setCursorPos((bounds[0] + bounds[2] / 2.0) * 2, (bounds[1] + bounds[3] / 2.0) * 2);
@@ -196,7 +214,7 @@ final class IndustryProductionPresentationTest {
         long revision=fixture.revision();
         boolean opened=false;
         for(int target:new int[]{2,1,0,2}) {
-            line.getAsJsonObject().addProperty("needState",target);line.getAsJsonObject().addProperty("needValue",target==0?1234:1);
+            line.getAsJsonObject().addProperty("needState",target);line.getAsJsonObject().addProperty("needValue",target==0?1234:1);line.getAsJsonObject().addProperty("availableFactories",target==0?150:14);
             data.addProperty("revision",++revision);
             var next=new dev.hoi.protocol.industry.IndustryPayloads.Response(data.toString()).view();
             if(!opened)context.setScreen(()->new IndustryScreen(MenuTab.PRODUCTION,next.session(),next,request->{}));
@@ -205,6 +223,13 @@ final class IndustryProductionPresentationTest {
             context.waitTicks(3);
             var bounds=context.computeOnClient(client->{
                 var button=client.gui.screen().children().stream().filter(w->w instanceof net.minecraft.client.gui.components.Button b&&b.getMessage().getString().endsWith(" · 재고량 · 군수 보기")).map(w->(net.minecraft.client.gui.components.Button)w).findFirst().orElseThrow();
+                var screen=(IndustryScreen)client.gui.screen();float scale=screen.productionScale();
+                var shown=dev.hoi.client.ui.tooltip.TooltipProbe.at(client,screen.productionLeft()+Math.round(261*scale),screen.productionRowTop(0)+Math.round(64*scale));
+                String expected=dev.hoi.client.ui.tooltip.Tooltips.officerText(dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip(IndustryProductionIndicators.targetKey(target))).getString();
+                if(!shown.getFirst().replaceAll("\\s","").equals(expected.replaceAll("\\s","")))throw new AssertionError("The demand icon shows its own tooltip instead of the drag hint of its row: "+shown+" / "+expected);
+                var last=client.gui.screen().children().stream().filter(w->w instanceof net.minecraft.client.gui.components.Button b&&b.getMessage().getString().endsWith(" · 공장 15칸")).map(w->(net.minecraft.client.gui.components.Button)w).findFirst().orElseThrow();
+                var cell=dev.hoi.client.ui.tooltip.TooltipProbe.at(client,last.getX()+last.getWidth()/2,last.getY()+last.getHeight()/2);
+                if(last.active!=(target==0)||cell.isEmpty()!=last.active||!last.active&&!cell.getFirst().startsWith("드래그 앤 드롭"))throw new AssertionError("Only a factory cell beyond the available factories keeps the drag hint of its row: "+cell);
                 return new int[]{button.getX()*2-4,button.getY()*2,button.getWidth()*2+4,button.getHeight()*2};
             });
             try {

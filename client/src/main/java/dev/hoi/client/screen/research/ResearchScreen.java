@@ -124,9 +124,9 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
             if (index >= view.slots().size()) break;
             var slot = view.slots().get(index); var technology = view.technology(slot.technology());
             var slotButton = addRenderableWidget(new ResearchSlotButton(slot, technology, view.country(), frame.x(15), frame.y(SLOT_TOP + n * SLOT_PITCH), frame.scale(), () -> {
+                if (technology == null) { openSlot(index); return; }
                 selectedSlot = index; overview = false; scrollX = 0; scrollY = 0; focusedTech = null;
-                if (technology != null) { category = ResearchLayout.category(technology); showDetail(technology.id()); }
-                else rebuildWidgets();
+                category = ResearchLayout.category(technology); showDetail(technology.id());
             }));
             var team = view.designTeams().stream().filter(t -> t.id().equals(slot.designTeam())).findFirst().orElse(null);
             if (team != null) {
@@ -225,6 +225,13 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
                 if (hasTeam) UiAssets.drawContent(g,"mio/ui/gfx_design_team_icon/frame_0",getX()+getWidth()-13,getY()+1,11,getHeight()-2);
             }
         });
+    }
+    private void openSlot(int index) {
+        selectedSlot = index; overview = false; scrollX = 0; scrollY = 0; focusedTech = null; rebuildWidgets();
+    }
+    public void showFreeSlot() {
+        int slot = view.availableSlot(0);
+        if (slot >= 0) { detail = null; openSlot(slot); }
     }
     public void showDetail(String id) {
         var target = view.technology(id);
@@ -555,13 +562,14 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
             var t = hovered.tech();
             var child=subTechnologyAt(mx,my);
             if(child!=null)t=child;
-            g.setTooltipForNextFrame(font, hoverLines(t), mx, my);
+            g.setTooltipForNextFrame(font, hoverLines(t, dev.hoi.client.ui.tooltip.TooltipDelay.ready("research/" + t.id())), mx, my);
         }
     }
-    List<net.minecraft.util.FormattedCharSequence> hoverLines(Tech tech) {
+    List<net.minecraft.util.FormattedCharSequence> hoverLines(Tech tech) { return hoverLines(tech, true); }
+    List<net.minecraft.util.FormattedCharSequence> hoverLines(Tech tech, boolean detailed) {
         var source = tooltipLines(tech); int instructions = source.size() - interactionTooltip(tech).size();
         var lines = new ArrayList<net.minecraft.util.FormattedCharSequence>();
-        for (int i = 0; i < source.size(); i++) {
+        for (int i = 0; i < (detailed ? source.size() : instructions - 1); i++) {
             var line = i < instructions ? Tooltips.format(source.get(i)) : source.get(i);
             if (line.getString().isBlank()) lines.add(net.minecraft.util.FormattedCharSequence.EMPTY);
             else lines.addAll(Tooltips.wrap(font, Tooltips.sentences(ResearchText.decorateEffect(line)), Tooltips.width(width)));

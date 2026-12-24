@@ -12,12 +12,12 @@ import dev.hoi.protocol.research.ResearchPayloads;
 import dev.hoi.protocol.menu.MenuPayloads;
 import dev.hoi.protocol.agency.AgencyPayloads;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 
 public final class NetworkScreens {
     private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(NetworkScreens.class);
+    private static final String FREE_RESEARCH_SLOT = "#free-slot";
     private static final NetworkPendingScreen pendingResearch = new NetworkPendingScreen();
     private static final NetworkPendingScreen pendingMenu = new NetworkPendingScreen();
     private static dev.hoi.protocol.menu.MenuTab pendingTab;
@@ -153,14 +153,14 @@ public final class NetworkScreens {
             catch (IllegalArgumentException error) { LOGGER.warn("정보기관 데이터를 읽을 수 없습니다.", error); }
         });
         ClientPlayNetworking.registerGlobalReceiver(ResearchPayloads.Response.TYPE, (packet, context) -> receiveResearch(packet));
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
-            cancelOpen();
-            if (DialogCoordinator.contentScreen() instanceof dev.hoi.client.screen.raid.RaidScreen raid) raid.revoke();
-            if (DialogCoordinator.contentScreen() instanceof dev.hoi.client.screen.diplomacy.DiplomacyLease editor) editor.revoke();
-            if (DialogCoordinator.contentScreen() instanceof dev.hoi.client.screen.diplomacy.DiplomacyVolunteers editor) editor.revoke();
-            if (client.gui.screen() instanceof dev.hoi.client.screen.diplomacy.DiplomacyWorldTension) client.gui.setScreen(null);
-            if (client.gui.screen() instanceof dev.hoi.client.screen.focus.FocusScreen || client.gui.screen() instanceof dev.hoi.client.screen.decision.DecisionScreen || client.gui.screen() instanceof ResearchScreen || client.gui.screen() instanceof ScreenMenu || client.gui.screen() instanceof AgencyScreen || client.gui.screen() instanceof IndustryConstruction || client.gui.screen() instanceof DiplomacyCountryScreen || client.gui.screen() instanceof IndustryScreen || client.gui.screen() instanceof dev.hoi.client.screen.army.ArmyHeadquarters || client.gui.screen() instanceof dev.hoi.client.screen.commander.CommanderCaptivity) client.gui.setScreen(null);
-        }));
+    }
+    public static void reset(Minecraft client) {
+        cancelOpen();
+        if (DialogCoordinator.contentScreen() instanceof dev.hoi.client.screen.raid.RaidScreen raid) raid.revoke();
+        if (DialogCoordinator.contentScreen() instanceof dev.hoi.client.screen.diplomacy.DiplomacyLease editor) editor.revoke();
+        if (DialogCoordinator.contentScreen() instanceof dev.hoi.client.screen.diplomacy.DiplomacyVolunteers editor) editor.revoke();
+        if (client.gui.screen() instanceof dev.hoi.client.screen.diplomacy.DiplomacyWorldTension) client.gui.setScreen(null);
+        if (client.gui.screen() instanceof dev.hoi.client.screen.focus.FocusScreen || client.gui.screen() instanceof dev.hoi.client.screen.decision.DecisionScreen || client.gui.screen() instanceof ResearchScreen || client.gui.screen() instanceof ScreenMenu || client.gui.screen() instanceof AgencyScreen || client.gui.screen() instanceof IndustryConstruction || client.gui.screen() instanceof DiplomacyCountryScreen || client.gui.screen() instanceof IndustryScreen || client.gui.screen() instanceof dev.hoi.client.screen.army.ArmyHeadquarters || client.gui.screen() instanceof dev.hoi.client.screen.commander.CommanderCaptivity) client.gui.setScreen(null);
     }
     static void receiveResearch(ResearchPayloads.Response packet) {
             try {
@@ -182,7 +182,8 @@ public final class NetworkScreens {
                     cancelOpen();
                     var screen = new ResearchScreen(view);
                     DialogCoordinator.setContent(screen);
-                    if (target != null && view.technology(target) != null) screen.showDetail(target);
+                    if (FREE_RESEARCH_SLOT.equals(target)) screen.showFreeSlot();
+                    else if (target != null && view.technology(target) != null) screen.showDetail(target);
                 } else if (current instanceof ResearchScreen screen && screen.session().equals(view.session())) {
                     screen.update(view);
                 } else {
@@ -208,6 +209,16 @@ public final class NetworkScreens {
         if (DialogCoordinator.contentScreen() instanceof ResearchScreen screen) { screen.showDetail(id); return; }
         open();
         if (pendingResearch.waiting()) pendingResearch.target(id);
+    }
+    public static void openFreeResearchSlot() {
+        cancelOpen();
+        if (DialogCoordinator.contentScreen() instanceof ResearchScreen screen) { screen.showFreeSlot(); return; }
+        open();
+        if (pendingResearch.waiting()) pendingResearch.target(FREE_RESEARCH_SLOT);
+    }
+    public static void openFocus() {
+        if (!ClientPlayNetworking.canSend(dev.hoi.protocol.focus.FocusPayloads.Request.TYPE)) return;
+        cancelOpen(); DialogCoordinator.setContent(new dev.hoi.client.screen.focus.FocusScreen());
     }
     public static void cancelOpen() {
         pendingResearch.clear(); pendingMenu.clear(); pendingTab = null; menuOrigin = null; researchOrigin = null; researchCountry = "";
@@ -268,9 +279,10 @@ public final class NetworkScreens {
         if (!ClientPlayNetworking.canSend(dev.hoi.protocol.industry.IndustryPayloads.Request.TYPE)) return;
         cancelOpen(); var screen = new IndustryScreen(target); DialogCoordinator.setContent(screen); screen.open();
     }
-    public static void openWorldTension() {
+    public static void openWorldTension() { openWorldTension(dev.hoi.protocol.diplomacy.DiplomacyWorldTensionView.Sort.DATE); }
+    public static void openWorldTension(dev.hoi.protocol.diplomacy.DiplomacyWorldTensionView.Sort sort) {
         if (!ClientPlayNetworking.canSend(dev.hoi.protocol.diplomacy.DiplomacyWorldTensionPayloads.Request.TYPE)) return;
-        cancelOpen(); DialogCoordinator.setContent(new dev.hoi.client.screen.diplomacy.DiplomacyWorldTension());
+        cancelOpen(); DialogCoordinator.setContent(new dev.hoi.client.screen.diplomacy.DiplomacyWorldTension(sort));
     }
     public static void openConstruction() {
         if (!ClientPlayNetworking.canSend(dev.hoi.protocol.industry.IndustryConstructionPayloads.Request.TYPE)) return;
@@ -280,6 +292,10 @@ public final class NetworkScreens {
         if (!ClientPlayNetworking.canSend(dev.hoi.protocol.industry.IndustryPayloads.Request.TYPE)) return;
         cancelOpen(); var screen = new IndustryScreen(tab); DialogCoordinator.setContent(screen); screen.open();
     }
+    public static void openShortage(java.util.List<String> resources) {
+        if (!(DialogCoordinator.contentScreen() instanceof IndustryScreen screen && screen.trading())) openMenu(dev.hoi.protocol.menu.MenuTab.TRADE);
+        if (DialogCoordinator.contentScreen() instanceof IndustryScreen screen && screen.trading()) screen.selectShortage(resources);
+    }
     public static void openDesigner(String template) {
         openIndustry(dev.hoi.protocol.menu.MenuTab.RECRUITMENT);
         if (DialogCoordinator.contentScreen() instanceof IndustryScreen screen) screen.design(template);
@@ -288,10 +304,11 @@ public final class NetworkScreens {
         openIndustry(dev.hoi.protocol.menu.MenuTab.PRODUCTION);
         if (DialogCoordinator.contentScreen() instanceof IndustryScreen screen) screen.designEquipment(equipment);
     }
-    public static void openAgency() {
+    public static void openAgency() { openAgency("operations", ""); }
+    public static void openAgency(String group, String item) {
         dev.hoi.client.map.agency.AgencyHud.reset();
         if (!ClientPlayNetworking.canSend(AgencyPayloads.Request.TYPE)) return;
-        cancelOpen(); var screen = new AgencyScreen(null); DialogCoordinator.setContent(screen); screen.open();
+        cancelOpen(); var screen = new AgencyScreen(null); DialogCoordinator.setContent(screen); screen.open(group, item);
     }
     public static void openMenu(dev.hoi.protocol.menu.MenuTab tab) {
         if (!ClientCampaignHud.visible()) return;

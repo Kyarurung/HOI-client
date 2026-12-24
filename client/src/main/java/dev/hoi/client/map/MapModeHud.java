@@ -4,10 +4,12 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.hoi.client.audio.AudioUiSounds;
 import dev.hoi.client.input.InputSidebarMovement;
 import dev.hoi.client.map.agency.AgencyRaidHud;
+import dev.hoi.client.screen.dialog.DialogStack;
 import dev.hoi.client.screen.raid.RaidScreen;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.hud.HudMenuBar;
+import dev.hoi.client.ui.hud.HudVisibility;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.ProtocolTooltip;
 import dev.hoi.protocol.map.MapModePayloads;
@@ -16,9 +18,7 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
@@ -30,7 +30,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
 
 public final class MapModeHud {
@@ -66,7 +65,7 @@ public final class MapModeHud {
     private static boolean strategic,listOpen,raidFolded;
     private static List<MapModeButton> raidButtons=List.of();
     private static List<Object> raidKey=List.of();
-    private static String down="",pendingMode="",pendingSound="",pendingFrom="";
+    private static String down="",pendingMode="",pendingFrom="";
     private static long downUntil;
     private static Screen pendingScreen;
     private static BooleanSupplier pendingAfter;
@@ -86,30 +85,31 @@ public final class MapModeHud {
     static String tooltip(Mode mode,String action){return ProtocolTooltip.delayed(mode.title(),"\n\n",mode.description().isEmpty()?action:mode.description()+"\n\n"+action);}
     public static void accept(MapModePayloads.State state){strategic=state.strategic();if(!strategic)listOpen=false;}
     public static void reset(){strategic=false;listOpen=false;raidFolded=false;raidKey=List.of();raidButtons=List.of();down="";clearPending();}
-    private static void clearPending(){pendingMode="";pendingSound="";pendingFrom="";pendingScreen=null;pendingAfter=null;pendingTicks=0;}
+    private static void clearPending(){pendingMode="";pendingFrom="";pendingScreen=null;pendingAfter=null;pendingTicks=0;}
     public static void register(){
         MapModePayloads.registerPayloadTypes();
         ClientPlayNetworking.registerGlobalReceiver(MapModePayloads.State.TYPE,(packet,context)->accept(packet));
-        ClientPlayConnectionEvents.DISCONNECT.register((handler,client)->client.execute(MapModeHud::reset));
         ClientTickEvents.END_CLIENT_TICK.register(MapModeHud::tick);
-        HudElementRegistry.attachElementAfter(VanillaHudElements.BOSS_BAR,Identifier.parse("hoi:map_mode_bar"),(g,delta)->{if(Minecraft.getInstance().gui.screen()==null)draw(g,-1,-1);});
+        HudVisibility.register(VanillaHudElements.BOSS_BAR,"hoi:map_mode_bar",true,(g,mx,my)->draw(g,-1,-1));
         ScreenEvents.AFTER_INIT.register((client,screen,width,height)->{
             if(!(screen instanceof InputSidebarMovement.InputMovementScreen sidebar))return;
             var buttons=buttons(width,height);
-            ScreenEvents.afterExtract(screen).register((current,g,mx,my,delta)->{if(sidebar.allowsMovement()){draw(g,mx,my);extract(buttons,g,mx,my,delta);}});
-            ScreenMouseEvents.allowMouseClick(screen).register((current,event)->!sidebar.allowsMovement()||!click(buttons,event,current.width,current.height));
+            ScreenEvents.afterExtract(screen).register((current,g,mx,my,delta)->{if(sidebar.allowsMovement()){boolean covered=sidebar.covers(mx,my);int x=covered?-1:mx,y=covered?-1:my;draw(g,x,y);extract(buttons,g,x,y,delta);}});
+            ScreenMouseEvents.allowMouseClick(screen).register((current,event)->!sidebar.allowsMovement()||sidebar.covers(event.x(),event.y())||!click(buttons,event,current.width,current.height));
         });
     }
     public static boolean request(String mode,String sound,BooleanSupplier after){
         if(!available()||pendingMode.isEmpty()&&mode.equals(mode()))return false;
-        if(pendingMode.isEmpty()){var screen=Minecraft.getInstance().gui.screen();pendingScreen=screen instanceof InputSidebarMovement.InputMovementScreen?screen:null;}
+        if(pendingMode.isEmpty()){var screen=Minecraft.getInstance().gui.screen();if(screen instanceof DialogStack stack)screen=stack.backdrop();pendingScreen=screen instanceof InputSidebarMovement.InputMovementScreen?screen:null;}
         String previous=pendingMode;
-        pendingMode=mode;pendingSound=sound;pendingFrom=dimension();pendingAfter=after;pendingTicks=200;
+        pendingMode=mode;pendingFrom=dimension();pendingAfter=after;pendingTicks=200;
+        if(!mode.equals(previous))AudioUiSounds.mapMode(sound);
         if(!mode.equals(mode())&&!mode.equals(previous))transport.accept(mode);
         return true;
     }
     static void select(Mode mode,String sound){request(mode.id(),sound,null);}
     static String pending(){return pendingMode;}
+    public static Screen returning(){return pendingScreen;}
     private static void tick(Minecraft client){
         if(pendingMode.isEmpty())return;
         if(!available()){clearPending();return;}
@@ -117,7 +117,7 @@ public final class MapModeHud {
         if(!mouse.isMouseGrabbed()){pendingX=mouse.xpos();pendingY=mouse.ypos();}
         if(!dimension.equals(pendingFrom)){
             if(!pendingMode.equals(mode())){pendingFrom=dimension;transport.accept(pendingMode);return;}
-            pendingFrom="";if(!pendingSound.isEmpty()){AudioUiSounds.play(pendingSound);pendingSound="";}
+            pendingFrom="";
         }
         if(screen instanceof LevelLoadingScreen)return;
         if(--pendingTicks<0){clearPending();return;}

@@ -37,6 +37,7 @@ public final class HudTimeControls {
         if (level > 0) resume = level;
         return resume;
     }
+    public static void reset() { resume = 1; }
     static int litSteps() { return (selected() + 1) / 2; }
     static boolean control() { return ClientCampaignHud.clock().control(); }
     static void select(int target) {
@@ -117,7 +118,7 @@ public final class HudTimeControls {
         for (var branch : BRANCHES) {
             var button = new HudTimeButton(width, branch.x(), 46, 38, 38, IndustryEquipmentDesigns.tooltip(branch.label() + "_DESC"), "hud/topbar/" + branch.sprite() + "_button", "ui.close", "ui.menu_over", () -> true,
                     b -> CommanderHud.toggleOverview(branch.tab()));
-            button.setTooltip(Tooltips.createOfficer("§Y" + IndustryEquipmentDesigns.tooltip(branch.label()) + "§!\n" + IndustryEquipmentDesigns.tooltip(branch.label() + "_DESC")));
+            button.setTooltip(Tooltips.createOfficer(HudMenuBar.topbarTooltip(branch.label())));
             result.add(button);
         }
         return result;

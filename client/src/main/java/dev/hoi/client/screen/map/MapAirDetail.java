@@ -115,7 +115,7 @@ public final class MapAirDetail extends DialogScreen implements InputSidebarMove
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
         hovers.clear();
-        if (!DialogCoordinator.renderingContent()) dev.hoi.client.ClientCampaignHud.draw(g);
+        if (!DialogCoordinator.renderingContent() && dev.hoi.client.ClientCampaignHud.visible()) HudMenuBar.draw(g, width, dev.hoi.client.ClientCampaignHud.hud(), -1, -1, 0);
         frame.art(g, "air_detail/background", -ORIGIN_X, -ORIGIN_Y, WIDTH, HEIGHT);
         hover(tile("fighter_area"), frame, 10, 151, 525, 80);
         hover(tile("mission_area"), frame, 10, 255, 525, 100);

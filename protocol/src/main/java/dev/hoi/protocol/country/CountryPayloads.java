@@ -24,11 +24,11 @@ public final class CountryPayloads {
     private static void token(String value) { CountryView.text(value, 36); java.util.UUID.fromString(value); }
     public record Action(String token, String session, long revision, String id, long amount) implements CustomPacketPayload {
         public Action(String token,String session,long revision,String id) {this(token,session,revision,id,0);}
-        public Action { CountryPayloads.token(token); CountryPayloads.token(session); CountryView.text(id, 64); if (revision < 0 || amount < 0) throw new IllegalArgumentException("Invalid revision or amount"); }
+        public Action { CountryPayloads.token(token); CountryPayloads.token(session); CountryView.text(id, 2400); if (revision < 0 || amount < 0) throw new IllegalArgumentException("Invalid revision or amount"); }
         public static final Type<Action> TYPE = new Type<>(Identifier.fromNamespaceAndPath("hoi", "country_action_v2"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Action> CODEC = StreamCodec.of(
-                (b,p) -> { b.writeUtf(p.token,36); b.writeUtf(p.session,36); b.writeLong(p.revision); b.writeUtf(p.id,64); b.writeLong(p.amount); },
-                b -> new Action(b.readUtf(36), b.readUtf(36), b.readLong(), b.readUtf(64), b.readLong()));
+                (b,p) -> { b.writeUtf(p.token,36); b.writeUtf(p.session,36); b.writeLong(p.revision); b.writeUtf(p.id,2400); b.writeLong(p.amount); },
+                b -> new Action(b.readUtf(36), b.readUtf(36), b.readLong(), b.readUtf(2400), b.readLong()));
         @Override public Type<Action> type() { return TYPE; }
     }
     public record Request(String token, String target) implements CustomPacketPayload {

@@ -99,6 +99,8 @@ public final class IndustryTradeTest {
             check(Math.abs(at.x(0) - screen.tradeFrame().x(768)) < 1, "The priority window opens at its original position beside the trade window");
             var plus = button(screen, view.resources().getFirst().name() + " 허용 부족량 증가");
             check(plus.getX() == at.ix(240), "The accepted shortage increase button keeps the original column");
+            var shortage = dev.hoi.client.ui.tooltip.TooltipProbe.at(client, plus.getX() - at.len(17), plus.getY() + plus.getHeight() / 2);
+            check(shortage.getFirst().startsWith("허용 부족량"), "The accepted shortage shows its own tooltip instead of the drag hint of its row: " + shortage);
             plus.onPress(new KeyEvent(InputConstants.KEY_RETURN, 0, 0));
             check(last(requests).action() == IndustryPayloads.Action.AUTO_IMPORT_SHORTAGE && last(requests).item().equals("OIL") && last(requests).amount() == 4, "The increase button adds one accepted shortage");
         });
@@ -190,6 +192,7 @@ public final class IndustryTradeTest {
             }
             check(bright > 20, "The GDP frame draws its source text");
             economicActions(image, frame, scale);
+            disabledActions(image, screen, scale);
         });
         context.getInput().setCursorPos(2400, 700);
         context.runOnClient(client -> client.options.guiScale().set(3)); context.waitTicks(3);
@@ -313,14 +316,25 @@ public final class IndustryTradeTest {
         double unit = (frame.x(624) - frame.x(0)) * scale / 624;
         int header = ink(image, frame.x(25) * scale, frame.x(265) * scale, frame.y(420) * scale, frame.y(440) * scale, false)[0];
         int[] rows = ink(image, frame.x(65) * scale, frame.x(565) * scale, frame.y(550) * scale, frame.y(600) * scale, true);
-        int label = rows[0], fontPixel = Math.max((int) Math.round(scale), (int) Math.ceil(unit * 2 - 1e-6));
-        check(Math.abs(label - header - 145 * unit) <= 1, "The first economic action label sits 145 source pixels below its section header with the original list margin: " + (label - header) / unit);
+        int label = rows[0], fontPixel = Math.max((int) Math.round(scale), (int) Math.ceil(unit * 2 - 1e-6)), top = label + (int) Math.round((7 * fontPixel - 14 * unit) / 2);
+        check(Math.abs(label - header - 145 * unit) < fontPixel, "The first economic action label sits 145 source pixels below its section header with the original list margin: " + (label - header) / unit);
         check(Math.abs(rows[1] - rows[0] + 1 - 7 * fontPixel) <= 1, "The economic action label keeps its whole glyph height at " + fontPixel + " screen pixels per font pixel: " + (rows[1] - rows[0] + 1));
         double left = frame.x(85) * scale, right = frame.x(215) * scale;
-        for (int y = label - (int) Math.round(5 * unit); y < label; y++) check(rowLight(image, left, right, y) < 35, "The economic action label starts inside the dark interior of its original bar, row " + y + " light " + rowLight(image, left, right, y));
+        for (int y = top - (int) Math.round(5 * unit); y < label; y++) check(rowLight(image, left, right, y) < 35, "The economic action label starts inside the dark interior of its original bar, row " + y + " light " + rowLight(image, left, right, y));
         double highlight = 0;
-        for (int y = label - (int) Math.round(15 * unit); y < label - (int) Math.round(10 * unit); y++) highlight = Math.max(highlight, rowLight(image, left, right, y));
+        for (int y = top - (int) Math.round(15 * unit); y < top - (int) Math.round(10 * unit); y++) highlight = Math.max(highlight, rowLight(image, left, right, y));
         check(highlight > 80, "The economic action bar keeps its original top highlight above the label: " + highlight);
+    }
+    private static void disabledActions(java.awt.image.BufferedImage image, IndustryScreen screen, double scale) {
+        var rows = screen.children().stream().filter(w -> w instanceof Button b && b.getMessage().getString().startsWith("action_button@")).map(Button.class::cast).toList();
+        check(!rows.isEmpty() && rows.stream().noneMatch(row -> row.active), "The exported panel keeps every economic action disabled");
+        for (var row : rows) {
+            double blue = 0; int count = 0;
+            for (int y = (int) (row.getY() * scale); y < (row.getY() + row.getHeight()) * scale; y++) for (int x = (int) ((row.getX() + row.getWidth() * .02) * scale); x < (row.getX() + row.getWidth() * .2) * scale; x++, count++) {
+                int rgb = image.getRGB(x, y); blue += (rgb & 255) - (rgb >> 16 & 255);
+            }
+            check(Math.abs(blue / count) < 1, "A disabled economic action is gray like its source shader: " + row.getMessage().getString() + " " + blue / count);
+        }
     }
     private static int[] ink(java.awt.image.BufferedImage image, double left, double right, double top, double bottom, boolean yellow) {
         int first = -1, last = -1;

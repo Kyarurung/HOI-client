@@ -77,9 +77,31 @@ class UiDiplomacyAssetsTest {
         assertCoveredOnce(40, 30, tiles(40, 30, 190, 190, 64, 64, 1));
     }
     @Test void invalidTileGeometryCannotProduceQuads() {
-        assertTrue(tiles(100, 100, 190, 190, 95, 64, 1).isEmpty());
+        assertTrue(tiles(100, 100, 190, 190, -1, 64, 1).isEmpty());
         assertTrue(tiles(100, 100, 190, 190, 64, 64, Double.NaN).isEmpty());
         assertTrue(tiles(100, 0, 190, 190, 64, 64, 1).isEmpty());
+    }
+    @Test void bordersReachingHalfTheSourceStillFillThePlace() {
+        assertCoveredOnce(100, 100, tiles(100, 100, 190, 190, 95, 64, 1));
+        for (int[] frame : new int[][]{{605, 80, 350, 16}, {16, 16, 16, 16}, {10, 10, 14, 14}, {44, 230, 22, 12}, {460, 66, 228, 66}, {484, 128, 70, 70}, {794, 41, 61, 21},
+                {363, 96, 52, 52}, {190, 27, 14, 19}, {317, 444, 64, 222}, {60, 23, 20, 12}, {120, 23, 20, 12}}) {
+            for (int[] place : new int[][]{{frame[0], frame[1]}, {1306, 48}, {300, 250}}) {
+                assertCoveredOnce(place[0], place[1], tiles(place[0], place[1], frame[0], frame[1], frame[2], frame[3], 1));
+                assertCoveredOnce(place[0], place[1], tiles(place[0], place[1], frame[0], frame[1], frame[2], frame[3], .5));
+                assertCoveredOnce(place[0], place[1], UiAssets.tiles(place[0], place[1], frame[0], frame[1], Math.max(frame[2], frame[3]), 1, frame[0], frame[1]));
+                assertCoveredOnce(place[0], place[1], UiAssets.tiles(place[0], place[1], frame[0], frame[1], Math.max(frame[2], frame[3]), .5, frame[0], frame[1]));
+            }
+        }
+    }
+    @Test void peaceBarKeepsTheRowsOfItsPictureAndPaddedSourcesRepeatAtTheirPaddedSize() {
+        var bar = UiAssets.tiles(2631, 96, 363, 96, 52, 1, 364, 96);
+        assertFalse(bar.isEmpty());
+        for (Tile tile : bar) {
+            assertEquals(tile.y0(), tile.v0() * 96, .001f);
+            assertEquals(tile.y1(), tile.v1() * 96, .001f);
+        }
+        assertEquals(java.util.List.of(52, 312, 572), bar.stream().filter(tile -> tile.y0() == 0 && tile.x0() > 0).map(Tile::x0).limit(3).toList());
+        assertEquals(java.util.List.of(64, 128, 192), UiAssets.tiles(340, 290, 190, 190, 64, 1, 192, 192).stream().filter(tile -> tile.y0() == 0 && tile.x0() > 0).map(Tile::x0).limit(3).toList());
     }
     private static void assertCoveredOnce(int width, int height, java.util.List<Tile> tiles) {
         var coverage = new byte[width * height];

@@ -5,6 +5,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
+import java.util.Objects;
 
 public final class MapModePayloads {
     private static boolean registered;
@@ -14,6 +15,7 @@ public final class MapModePayloads {
         PayloadTypeRegistry.serverboundPlay().register(Select.TYPE, Select.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(Use.TYPE, Use.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(State.TYPE, State.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(Stripes.TYPE, Stripes.CODEC);
         registered = true;
     }
     public record Select(String mode) implements CustomPacketPayload {
@@ -35,5 +37,11 @@ public final class MapModePayloads {
         public static final Type<State> TYPE = new Type<>(Identifier.fromNamespaceAndPath("hoi", "map_mode_state_v1"));
         public static final StreamCodec<RegistryFriendlyByteBuf, State> CODEC = StreamCodec.of((b, p) -> b.writeBoolean(p.strategic()), b -> new State(b.readBoolean()));
         @Override public Type<State> type() { return TYPE; }
+    }
+    public record Stripes(MapAtlasScene.Page page) implements CustomPacketPayload {
+        public Stripes { Objects.requireNonNull(page); }
+        public static final Type<Stripes> TYPE = new Type<>(Identifier.fromNamespaceAndPath("hoi", "map_stripes_v1"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Stripes> CODEC = StreamCodec.of((b, p) -> MapAtlasScene.Page.CODEC.encode(b, p.page()), b -> new Stripes(MapAtlasScene.Page.CODEC.decode(b)));
+        @Override public Type<Stripes> type() { return TYPE; }
     }
 }

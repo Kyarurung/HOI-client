@@ -10,6 +10,6 @@ final class IndustryNavalDeployment {
         String name=target.name()+(target.fleet()?"":" ("+target.level()+")");
         String tooltip=IndustryEquipmentDesigns.tooltip(target.fleet()?"PRODUCTION_DEPLOY_TO_FLEET":"PRODUCTION_DEPLOY_TO_BASE")
                 .replace(target.fleet()?"$FLEET|H$":"$BASE|H$","§e"+name+"§r");
-        return tooltip+(target.port().isEmpty()?"":"\n\n"+IndustryEquipmentDesigns.tooltip("PRODUCTION_RIGHT_CLICK_TO_ZOOM"));
+        return dev.hoi.protocol.ProtocolTooltip.delayed(tooltip,"\n\n",target.port().isEmpty()?"":IndustryEquipmentDesigns.tooltip("PRODUCTION_RIGHT_CLICK_TO_ZOOM"));
     }
 }

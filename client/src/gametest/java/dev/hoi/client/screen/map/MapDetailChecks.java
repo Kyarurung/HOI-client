@@ -52,12 +52,12 @@ public final class MapDetailChecks {
         for (String id : List.of("civilian_factory", "military_factory", "dockyard", "office_park", "refinery", "fuel_silo", "rocket_site", "nuclear_reactor", "power_plant", "energy_farm")) own.add(tile("limits", id, "1/4", "construction/" + id));
         for (String id : List.of("oil", "aluminum", "rubber", "tungsten", "iron", "chromium")) own.add(tile("resources", id, id.equals("oil") ? "-12" : id.equals("iron") ? "1379" : "123456", "production/resources/" + id));
         int oilCell=java.util.stream.IntStream.range(0,own.size()).filter(i->own.get(i).icon().equals("production/resources/oil")).findFirst().orElseThrow();
-        own.set(oilCell,new DialogView.Tile("resources","석유","-12","production/resources/oil","§e석유§r\n기본: §e0§r £resources_strip|1\n건물: §e-12§r £resources_strip|1\n   기반시설: §ex2.00§r\n   보급 경로: §ex1.10§r\n---------------------\n석유는 연료, 윤활유, 화학 제품 등으로 정제되는 주요 자원입니다. 이는 수송망에 동력을 공급하고 산업 활동을 지원하며, 차량, 항공기, 해상 운송 운영에 필수적입니다."));
+        own.set(oilCell,new DialogView.Tile("resources","석유","-12","production/resources/oil","§e석유§r\n기본: §e0§r £resources_strip|1\n건물: §e-12§r £resources_strip|1\n   기반시설: §ex2.00§r\n   보급 경로: §ex1.10§r"+dev.hoi.protocol.ProtocolTooltip.DELAYED+"\n\n석유는 연료, 윤활유, 화학 제품 등으로 정제되는 주요 자원입니다. 이는 수송망에 동력을 공급하고 산업 활동을 지원하며, 차량, 항공기, 해상 운송 운영에 필수적입니다."));
         own.add(new DialogView.Tile("energy", "에너지 효율", "158", "map_detail/energy", "에너지 효율: §e1.67§r\n  사무단지: §c-2%§r\n  사무단지: §c-2%§r\n공장 에너지 소비량: §c-15%§r\n공장 에너지 사용량: §e157.67§r\n군수공장 에너지 사용량: §e67.57§r\n해군 조선소 에너지 사용량: §e7.50§r\n민간공장 에너지 사용량: §e82.59§r"));
         own.add(new DialogView.Tile("building_modifiers", "건설 주 변동치", "", "map_detail/building_modifiers", "건설 주 변동치\n§e민간공장:§r\n  강철 소비량: §c-3§r\n§e원자로:§r\n  주의 최대 공장: §a+1§r\n  주의 최대 공장: §a+40%§r\n  현지 건설 속도: §a+20%§r\n§e에너지 농장:§r\n  주의 최대 공장: §a+1§r\n  주의 최대 공장: §a+20%§r\n  현지 건설 속도: §a+10%§r\n§e사무단지:§r\n  현지 인력: §a+20%§r\n  현지 공장: §a+25%§r\n  지역 공장 에너지 소비량: §c+2%§r"));
         own.add(new DialogView.Tile("terrain", "지역", "도시", "", "§e부산§r\n§e부대 효과:§r\n이동: §e95.0%§r\n공격: §e30.0%§r\n방어: §e106.0%§r\n이 지형 내에서의 이동 비용 §e×3.20§r\n\n§e지역 주 효과:§r\n사단 공격: §c-10%§r\n돌파: §c-15%§r\n참호 부설 속도: §c-30%§r\n추위로 인한 손실: §c+25%§r"));
         own.add(new DialogView.Tile("province_status", "지역 상태", "", "map_detail/temperature_1", "§e보통 · 15.0°C§r"));
-        own.add(new DialogView.Tile("features", "부산광역시", "", "map_detail/art/gfx_modifiers_kor_busan", "주의 최대 공장: §a+1§r\n\n§e부산광역시장:§r\n[image:map_detail/art/gfx_oh_keo_don_portrait]\n[caption:§f오거돈§r]\n\n§e집권 정당: §#3659D9더불어민주당§r"));
+        own.add(new DialogView.Tile("features", "부산광역시", "", "map_detail/art/gfx_modifiers_kor_busan", "주의 최대 공장: §a+1§r"+dev.hoi.protocol.ProtocolTooltip.DELAYED+"\n\n§e부산광역시장:§r\n[image:map_detail/art/gfx_oh_keo_don_portrait]\n[caption:§f오거돈§r]\n\n§e집권 정당: §#3659D9더불어민주당§r"));
         for (String id : List.of("hub", "fort", "coastal_fort", "port")) own.add(tile("province", id, id.equals("hub") ? "1/1" : id.equals("port") ? "6/10" : id.equals("fort") ? "5/5" : "4/5", "construction/" + id));
         var hidden = new ArrayList<DialogView.Tile>();
         hidden.add(tile("owner", "주 소유국", "조선민주주의인민공화국", "country/prk/flag"));
@@ -111,9 +111,9 @@ public final class MapDetailChecks {
             occupied.addAll(new com.google.gson.Gson().fromJson(new java.io.InputStreamReader(Objects.requireNonNull(input),java.nio.charset.StandardCharsets.UTF_8),type));
         } catch(java.io.IOException error){throw new java.io.UncheckedIOException(error);}
         occupied.removeIf(t->t.section().equals("province_status"));
-        occupied.add(new DialogView.Tile("province_status","기온","","map_detail/temperature_0","§e혹독한 추위 · -18.0°C§r\n공격: §c-20.0%§r\n돌파: §c-30.0%§r\n조직력 회복: §c-5.0%§r\n보급 효율: §c-15.0%§r\n사단 손실: §c+20.0%§r"));
-        occupied.add(new DialogView.Tile("province_weather","날씨","","map_detail/weather_blizzard","§e눈보라§r\n조직력 회복: §c-10.0%§r\n보급 소비량: §c+15.0%§r\n보급 효율: §c-25.0%§r"));
-        occupied.add(new DialogView.Tile("province_surface","지면","","map_detail/surface_deep_snow","§e깊이 쌓인 눈§r\n공격: §c-40.0%§r\n돌파: §c-30.0%§r\n사단 속도: §c-50.0%§r\n조직력 회복: §c-5.0%§r\n보급 효율: §c-40.0%§r"));
+        occupied.add(new DialogView.Tile("province_status","기온","","map_detail/temperature_0","§e혹독한 추위 · -18.0°C§r"+dev.hoi.protocol.ProtocolTooltip.DELAYED+"\n\n공격: §c-20.0%§r\n돌파: §c-30.0%§r\n조직력 회복: §c-5.0%§r\n보급 효율: §c-15.0%§r\n사단 손실: §c+20.0%§r"));
+        occupied.add(new DialogView.Tile("province_weather","날씨","","map_detail/weather_blizzard","§e눈보라§r"+dev.hoi.protocol.ProtocolTooltip.DELAYED+"\n\n조직력 회복: §c-10.0%§r\n보급 소비량: §c+15.0%§r\n보급 효율: §c-25.0%§r"));
+        occupied.add(new DialogView.Tile("province_surface","지면","","map_detail/surface_deep_snow","§e깊이 쌓인 눈§r"+dev.hoi.protocol.ProtocolTooltip.DELAYED+"\n\n공격: §c-40.0%§r\n돌파: §c-30.0%§r\n사단 속도: §c-50.0%§r\n조직력 회복: §c-5.0%§r\n보급 효율: §c-40.0%§r"));
         int overlayIndex=0;
         for(int i=0;i<occupied.size();i++) {
             var t=occupied.get(i);
@@ -122,7 +122,7 @@ public final class MapDetailChecks {
         var seoul=new ArrayList<>(own);
         for(int i=0;i<seoul.size();i++) {
             var t=seoul.get(i);
-            if(t.section().equals("features"))seoul.set(i,new DialogView.Tile("features","서울특별시","","map_detail/art/gfx_modifiers_kor_seoul","§e서울특별시장:§r\n[image:map_detail/art/gfx_park_won_soon_portrait]\n[caption:§f박원순§r]\n\n§e집권 정당: §#3659D9더불어민주당§r"));
+            if(t.section().equals("features"))seoul.set(i,new DialogView.Tile("features","서울특별시","","map_detail/art/gfx_modifiers_kor_seoul",dev.hoi.protocol.ProtocolTooltip.DELAYED+"\n§e서울특별시장:§r\n[image:map_detail/art/gfx_park_won_soon_portrait]\n[caption:§f박원순§r]\n\n§e집권 정당: §#3659D9더불어민주당§r"));
         }
         for(int i=0;i<own.size();i++)if(own.get(i).section().equals("terrain"))own.set(i,new DialogView.Tile("terrain","지역","부산","","§e부산§r\n§e부대 효과:§r\n이동: §e95.0%§r\n공격: §e30.0%§r\n방어: §e106.0%§r\n전투 너비: §e96§r (추가 공격: §e32§r)\n적 공중 지원: §a-50%§r\n보급 물류 감소: §e0.0%§r\n이 지형 내에서의 이동 비용 §e×3.20§r\n\n----\n§#FCA97D대한민국 제2의 도시이자 최대 항구 도시인 부산은 남동쪽 해안에서 바다와 함께 숨 쉬는 역동적인 도시입니다. 한국 전쟁 당시 임시 수도로서 수많은 피난민을 끌어안으며 국가의 마지막 보루 역할을 했던 이곳은 강인한 생명력과 포용의 정신을 간직하고 있습니다.\n\n오늘날 부산은 세계적인 물류 허브이자 아시아 최대 영화 축제인 부산국제영화제(BIFF)가 열리는 '영화의 도시'로 국제적인 명성을 떨치고 있습니다. 해운대의 눈부신 해변과 광안대교의 야경, 자갈치 시장의 활기, 그리고 감천문화마을의 예술적인 풍경은 부산만의 다채로운 매력을 선사합니다. 거친 파도와 같은 열정과 드넓은 바다 같은 포용력을 지닌 부산은 사람과 문화, 산업이 어우러져 끊임없이 새로운 이야기를 만들어가는 곳입니다.§r\n\n§#FB607F돌아와요 부산항에..§r"));
         for(int i=0;i<seoul.size();i++)if(seoul.get(i).section().equals("terrain"))seoul.set(i,new DialogView.Tile("terrain","지역","서울","","§e서울§r\n§e부대 효과:§r\n이동: §e95.0%§r\n공격: §e30.0%§r\n방어: §e106.0%§r\n전투 너비: §e96§r (추가 공격: §e32§r)\n적 공중 지원: §a-50%§r\n보급 물류 감소: §e0.0%§r\n이 지형 내에서의 이동 비용 §e×3.20§r\n\n----\n§#FCA97D600년 넘게 한 민족의 심장 역할을 해온 수도 서울은 유구한 역사와 눈부신 현대성이 공존하는 역동적인 대도시입니다. 조선 왕조의 수도였던 한양에서 시작하여 한국 전쟁의 폐허를 딛고 '한강의 기적'을 이뤄낸 서울은 불굴의 의지와 끊임없는 혁신의 상징이 되었습니다.\n\n오늘날 서울은 대한민국 정부와 삼성, 현대 등 세계적인 기업들의 본사가 자리한 정치, 경제의 중심지이자, K팝과 영화를 필두로 한 한류 문화를 통해 전 세계에 막대한 영향력을 미치는 문화 도시입니다. 경복궁과 같은 고궁의 장엄함과 미래지향적인 동대문디자인플라자(DDP)가 어우러져 있으며, 세계적인 수준의 대중교통 시스템은 도시의 활기 넘치는 리듬을 뒷받침합니다. 서울은 24시간 잠들지 않는 에너지와 무한한 가능성으로 가득 찬, 과거와 미래가 만나는 도시입니다.§r\n\n§#FB607FSeoul, my soul§r"));
@@ -167,6 +167,7 @@ public final class MapDetailChecks {
                         });
                         context.getInput().setCursorPos(point[0],point[1]);context.waitTicks(3);
                         context.takeScreenshot("hoi-occupation-"+(cell[1]==209?"resistance":cell[1]==244?"compliance":cell[1]==197?"target":cell[0]==420?"temperature":cell[0]==382?"weather":"surface")+"-tooltip-gui2");
+                        if(cell[1]==550)late(context,cell[0]==420?"province_status":cell[0]==382?"province_weather":"province_surface","");
                     }
                     context.getInput().setCursorPos(1800,600);context.waitTicks(2);
                 }
@@ -184,7 +185,8 @@ public final class MapDetailChecks {
                             return new double[]{cell[0]*ratio*gui,(screen.panelTop()+cell[1]*ratio)*gui};
                         });
                         context.getInput().setCursorPos(point[0],point[1]);context.waitTicks(3);
-                        context.takeScreenshot("hoi-state-tooltip-"+cell[0]+"-gui2");
+                        context.takeScreenshot("hoi-state-tooltip-"+cell[0]+(cell[1]==302?"-resource":"")+"-gui2");
+                        if(cell[0]==35)late(context,cell[1]==302?"resources":"features",cell[1]==302?"석유":"부산광역시");
                     }
                     context.getInput().setCursorPos(1800,600);context.waitTicks(2);
                 }
@@ -197,6 +199,7 @@ public final class MapDetailChecks {
                         });
                         context.getInput().setCursorPos(point[0],point[1]);context.waitTicks(3);
                         context.takeScreenshot("hoi-seoul-"+(cell[0]==35?"modifier":"terrain")+"-tooltip-gui2");
+                        if(cell[0]==35)late(context,"features","서울특별시");
                     }
                     context.getInput().setCursorPos(1800,600);context.waitTicks(2);
                 }
@@ -284,6 +287,15 @@ public final class MapDetailChecks {
             }
         }
         context.setScreen(() -> null);
+    }
+    private static void late(ClientGameTestContext context, String section, String name) {
+        context.waitTicks(28);
+        context.runOnClient(client -> {
+            var tile=((MapDetail)client.gui.screen()).view().tiles().stream().filter(t->t.section().equals(section)&&(name.isEmpty()||t.name().equals(name))).findFirst().orElseThrow();
+            String text=section.equals("features")?"§e"+tile.name()+"§r\n"+tile.detail():tile.detail();
+            if(!dev.hoi.client.ui.tooltip.TooltipDelay.delayed(text)||!dev.hoi.client.ui.tooltip.TooltipDelay.visible(text).equals(dev.hoi.client.ui.tooltip.TooltipDelay.full(text)))throw new AssertionError("The description must follow after one second: "+section);
+        });
+        context.takeScreenshot("hoi-state-tooltip-late-"+(name.equals("서울특별시")?"seoul":section)+"-gui2");
     }
     private static void open(ClientGameTestContext context, DialogView view) {
         context.setScreen(() -> null);

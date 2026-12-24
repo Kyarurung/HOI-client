@@ -31,6 +31,7 @@ import net.minecraft.client.gui.components.WidgetTooltipHolder;
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.client.sounds.SoundEventListener;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -47,6 +48,11 @@ public final class MapModeHudTest {
     private static ResourceKey<Level> key(String mode){return ResourceKey.create(Registries.DIMENSION,Identifier.parse("hoi:atlas_"+mode+"_test"));}
     private static final String EXPLANATION="§H습격§!으로 주요 목표에 정밀 타격을 가해 전략적 우위를 확보할 수 있습니다.",EXTRA="§H습격 목표§!는 지도에 표시됩니다. 아래의 필터 버튼을 사용하여 표시되는 목표를 설정할 수 있습니다.";
     public static float[] bounds(int width,int height){var area=MapModeHud.bar(width,height,557,7,74,191);return new float[]{area.x(),area.y(),area.width(),area.height()};}
+    public static void press(ClientGameTestContext game,String mode){
+        var slot=MapModeHud.SLOTS.stream().filter(entry->entry.mode().id().equals(mode)).findFirst().orElseThrow();
+        cursor(game,game.computeOnClient(client->MapModeHud.bar(client.getWindow().getGuiScaledWidth(),client.getWindow().getGuiScaledHeight(),slot.x(),slot.y(),slot.width(),slot.height())),2);
+        game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+    }
     private static RaidView raidView(String session,long revision,boolean creating){
         var categories=new ArrayList<RaidView.Category>();
         String[][] rows={{"air_raids","공습","§H공습 폭격§!\n특정 목표를 대상으로 비행단 하나가 공습을 수행합니다."},{"paratrooper_raids","공수부대 습격","§H공수부대 습격§!\n특수부대를 적군 후방에 강하시켜 위험도가 높은 사보타주 임무 등 소규모 습격을 수행합니다."},{"land_infiltration_raids","지상 습격","§H육지 습격§! \n적진 내에서 육상 부대가 수행하는 소규모 공격으로, 은밀 행동과 기만책을 이용해 빠르게 공격하고 도망치는 전술을 구사합니다."}};
@@ -118,14 +124,15 @@ public final class MapModeHudTest {
         var gameMode=onServer(game,server,()->player.gameMode.getGameModeForPlayer());
         var previousHud=game.computeOnClient(client->ClientCampaignHud.visible()?HudPayloads.State.of(ClientCampaignHud.country(),ClientCampaignHud.hud()):HudPayloads.State.HIDDEN);
         var previousTransport=MapModeHud.transport;
-        var requests=new ArrayList<String>();var overviews=new ArrayList<CommanderOverviewPayloads.Request>();var raids=new ArrayList<RaidPayloads.Request>();var deferred=new ArrayList<Runnable>();boolean[] hold={false};
+        var requests=new ArrayList<String>();var overviews=new ArrayList<CommanderOverviewPayloads.Request>();var raids=new ArrayList<RaidPayloads.Request>();var deferred=new ArrayList<Runnable>();var heard=new ArrayList<String>();boolean[] hold={false};
+        SoundEventListener listener=(sound,event,range)->{String path=sound.getIdentifier().getPath();if(path.startsWith("ui.map."))heard.add(path+"@"+MapModeHud.mode());};
         var previousRaids=game.computeOnClient(client->raidTransport((Consumer<RaidPayloads.Request>)raids::add));
         try{
             game.getInput().resizeWindow(2560,1440);
             game.runOnClient(client->{
                 client.options.guiScale().set(2);MapModeHud.reset();
                 ClientCampaignHud.accept(HudPayloads.State.of("KOR",menu.hud()));
-                CommanderOverview.requestObserver=overviews::add;
+                CommanderOverview.requestObserver=overviews::add;client.getSoundManager().addListener(listener);
                 MapModeHud.transport=mode->{requests.add(mode);Runnable move=()->{var level=server.getLevel(key(mode));if(level!=null)player.teleportTo(level,.5,90,.5,Set.of(),0,70,false);};if(hold[0])deferred.add(move);else server.execute(move);};
             });
             onServer(game,server,()->{player.setGameMode(GameType.SPECTATOR);return player.teleportTo(server.getLevel(key("army")),.5,90,.5,Set.of(),0,70,false);});
@@ -177,7 +184,7 @@ public final class MapModeHudTest {
             var pressed=shot(game,"hoi-map-modes-supply-pressed-2560x1440-gui2");
             game.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);game.waitTicks(3);
             check(changed(selected,pressed,supply,2)>.1,"Pressing a map button draws the original down frame");
-            game.runOnClient(client->check(requests.size()==1&&"supply".equals(MapModeHud.mode())&&MapModeHud.pending().isEmpty(),"Repeating the current map sends no request"));
+            game.runOnClient(client->check(requests.size()==1&&"supply".equals(MapModeHud.mode())&&MapModeHud.pending().isEmpty()&&heard.equals(List.of("ui.map.supply@army")),"The click sound plays once, before the map changes, and repeating the current map sends no request: "+heard));
             game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
             cursor(game,MapModeHud.bar(1280,720,608,63,20,18),2);game.waitTicks(1);game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);game.waitTicks(3);
             game.runOnClient(client->check(requests.size()==1&&"supply".equals(MapModeHud.mode())&&!MapModeHud.listOpen()&&client.gui.screen() instanceof MapCursor,"Right-clicking the fixed small buttons neither switches nor reassigns them"));
@@ -283,10 +290,13 @@ public final class MapModeHudTest {
             game.takeScreenshot("hoi-map-modes-supply-raids-2560x1440-gui2");
             cursor(game,armySlot,2);game.waitTicks(2);game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
             arrive(game,"army");
-            int before=requests.size();
+            int before=requests.size(),played=heard.size();
             game.runOnClient(client->hold[0]=true);
             cursor(game,supply,2);game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);cursor(game,armySlot,2);game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
-            game.runOnClient(client->{hold[0]=false;deferred.forEach(server::execute);deferred.clear();});
+            game.runOnClient(client->{
+                check(heard.subList(played,heard.size()).equals(List.of("ui.map.supply@army","ui.map.army@army")),"Every accepted click sounds at the click while the map is still changing: "+heard);
+                hold[0]=false;deferred.forEach(server::execute);deferred.clear();
+            });
             arrive(game,"army");
             game.runOnClient(client->check(requests.subList(before,requests.size()).equals(List.of("supply","army")),"The last of two quick clicks wins: "+requests.subList(before,requests.size())));
             game.getInput().setCursorPos(1280,700);
@@ -315,7 +325,7 @@ public final class MapModeHudTest {
             game.setScreen(()->null);
             onServer(game,server,()->{player.setGameMode(gameMode);return player.teleportTo(server.getLevel(home),position.x,position.y,position.z,Set.of(),0,0,false);});
             game.waitFor(client->client.level.dimension().equals(home)&&!(client.gui.screen() instanceof LevelLoadingScreen));
-            game.runOnClient(client->{MapModeHud.transport=previousTransport;raidTransport(previousRaids);MapModeHud.reset();AgencyRaidHud.reset();CommanderOverview.requestObserver=null;ClientCampaignHud.accept(previousHud);client.options.guiScale().set(2);});
+            game.runOnClient(client->{client.getSoundManager().removeListener(listener);MapModeHud.transport=previousTransport;raidTransport(previousRaids);MapModeHud.reset();AgencyRaidHud.reset();CommanderOverview.requestObserver=null;ClientCampaignHud.accept(previousHud);client.options.guiScale().set(2);});
             game.getInput().resizeWindow(2560,1440);
         }
     }

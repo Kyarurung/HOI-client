@@ -72,9 +72,11 @@ public final class ScreenPoliticsTooltipsTest {
                     var point = context.computeOnClient(c -> {
                         var screen = (ScreenMenu)c.gui.screen();
                         var box = screen.politicsLayout().parties();
-                        int x = box.x() + box.width() / 2, y = box.y() + 8 + row * 11;
-                        var hovered = screen.politicsHover(x, y);
-                        if (hovered == null || !hovered.detail().contains("국가 원수: §e" + expected.getValue() + "§r"))
+                        int x = box.x() + box.width() / 2;
+                        int y = java.util.stream.IntStream.range(box.y(), box.y() + box.height())
+                                .filter(i -> screen.politicsHover(x, i) instanceof MenuView.Entry entry && entry.name().equals(expected.getKey())).findFirst()
+                                .orElseThrow(() -> new AssertionError("Party row is out of reach: " + expected.getKey()));
+                        if (!screen.politicsHover(x, y).detail().contains("국가 원수: §e" + expected.getValue() + "§r"))
                             throw new AssertionError("Party hover lost its authoritative leader: " + expected.getKey());
                         double scale = c.getWindow().getGuiScale();
                         return new double[]{x * scale, y * scale};

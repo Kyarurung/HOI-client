@@ -3,15 +3,14 @@ package dev.hoi.client.map.agency;
 import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.client.screen.map.MapCursor;
 import dev.hoi.client.screen.raid.RaidScreen;
+import dev.hoi.client.ui.hud.HudVisibility;
 import dev.hoi.protocol.raid.RaidPayloads;
 import dev.hoi.protocol.raid.RaidView;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -28,10 +27,7 @@ public final class AgencyRaidHud {
     private AgencyRaidHud() {}
     public static void register() {
         ClientTickEvents.END_CLIENT_TICK.register(client -> tick());
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> { reset(); HIDDEN.clear(); });
-        HudElementRegistry.attachElementAfter(Identifier.parse("hoi:agency_hud"), Identifier.parse("hoi:raid_hud"), (g, delta) -> {
-            if (Minecraft.getInstance().gui.screen() == null) draw(g, g.guiWidth() / 2, g.guiHeight() / 2, 0);
-        });
+        HudVisibility.register(Identifier.parse("hoi:agency_hud"), "hoi:raid_hud", false, (g, mx, my) -> draw(g, mx, my, 0));
         ScreenEvents.AFTER_INIT.register((client, current, width, height) -> {
             if (current instanceof MapCursor) ScreenEvents.afterExtract(current).register((s, g, mx, my, delta) -> draw(g, mx, my, delta));
         });
@@ -45,8 +41,8 @@ public final class AgencyRaidHud {
         return screen != null && active() && country.equals(ClientCampaignHud.country());
     }
     private static boolean visible() {
-        var client = Minecraft.getInstance();
-        return current() && !client.gui.hud.isHidden() && (client.gui.screen() == null || client.gui.screen() instanceof MapCursor);
+        var content = HudVisibility.content();
+        return current() && !Minecraft.getInstance().gui.hud.isHidden() && (content == null || content instanceof MapCursor);
     }
     private static void tick() {
         if (!active()) { reset(); return; }
@@ -67,6 +63,7 @@ public final class AgencyRaidHud {
         if (screen != null) screen.removed();
         screen = null; country = "";
     }
+    public static void clear() { reset(); HIDDEN.clear(); }
     public static void accept(RaidView view) { if (current()) screen.update(view); }
     public static void accept(RaidPayloads.Highlight packet) { if (current()) screen.accept(packet); }
     public static List<RaidView.Category> categories() { return visible() && screen.snapshot() != null ? screen.snapshot().categories() : List.of(); }
@@ -75,7 +72,7 @@ public final class AgencyRaidHud {
     public static void toggle(String category) { if (!HIDDEN.add(category)) HIDDEN.remove(category); }
     public static dev.hoi.client.screen.raid.RaidSources sources() { return visible() && screen.showingSources() ? screen.sources() : null; }
     public static void draw(GuiGraphicsExtractor g, int mx, int my, float delta) {
-        if (visible()) { resize(); screen.extractMapState(g); screen.extractRenderState(g, mx, my, delta); }
+        if (visible() && !HudVisibility.loading()) { resize(); screen.extractMapState(g); screen.extractRenderState(g, mx, my, delta); }
     }
     public static boolean click(MouseButtonEvent event, boolean twice) {
         return visible() && screen.mouseClicked(event, twice);

@@ -97,7 +97,7 @@ public final class IndustryConstructionTest {
         context.runOnClient(client->{
             var old=buildings.stream().filter(b->b.id().equals("refinery")).findFirst().orElseThrow();
             int index=buildings.indexOf(old);
-            buildings.set(index,new IndustryConstructionView.Building(old.id(),old.name(),old.texture(),true,old.reason(),"§e합성 정제소§r\n클릭하여 건설을 시작하십시오."));
+            buildings.set(index,new IndustryConstructionView.Building(old.id(),old.name(),old.texture(),true,old.reason(),"§e합성 정제소§r"+dev.hoi.protocol.ProtocolTooltip.DELAYED+"\n\n클릭하여 건설을 시작하십시오."));
             ref.get().update(new IndustryConstructionView(token,2,"KOR",hud,"civilian_factory",summary,buildings,projects,""));
             if(!buildingButton(ref.get(),"refinery").active)throw new AssertionError("Research unlock activates the existing palette button");
         });
@@ -209,6 +209,7 @@ public final class IndustryConstructionTest {
             if(!screen.repairWindowOpen())throw new AssertionError("The repair order button opens the repair order window");
         });
         context.waitTicks(3);ResearchScreenTest.gui2Screenshot(context,"hoi-construction-repair-order");
+        context.getInput().setCursorPos(cursor[0]*2,cursor[1]*2);context.waitTicks(28);context.takeScreenshot("hoi-construction-repair-palette-tooltip-gui2");context.getInput().setCursorPos(800,500);context.waitTicks(2);
         context.runOnClient(client->{
             var screen=ref.get();requests.clear();
             buildingButton(screen,"air_base").onPress(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN,0,0));
@@ -231,6 +232,7 @@ public final class IndustryConstructionTest {
             if(screen.children().stream().anyMatch(w->w instanceof Button b&&b.getMessage().getString().equals("수동 배치 해제")&&b.active))throw new AssertionError("Clear placement is disabled without manual repair positions");
         });
         context.waitTicks(3);ResearchScreenTest.gui2Screenshot(context,"hoi-construction-repair-order-unpinned");
+        coveredByRepairWindow(context,ref.get());
         context.runOnClient(client->{
             var screen=ref.get();requests.clear();
             var at=screen.repairFrame();
@@ -252,7 +254,22 @@ public final class IndustryConstructionTest {
         context.runOnClient(client->{
             var screen=ref.get();press(screen,"확장");
             if(screen.minimized()||screen.panelRight()!=screen.panelWidth())throw new AssertionError("Expand restores the construction queue");
+            screen.update(new IndustryConstructionView(token,2010,"KOR",hud,"civilian_factory",new IndustryConstructionView.Summary(43,7,2,30,0,4,0,1.31,10,21.8625,2),buildings,projects,""));
         });
+        context.getInput().resizeWindow(2560,1440);context.waitTicks(3);
+        for(String name:List.of("↑","−")) {
+            var position=context.computeOnClient(client->{
+                var button=(Button)ref.get().children().stream().filter(w->w instanceof Button b&&b.getMessage().getString().equals(name)).findFirst().orElseThrow();
+                if(button.active)throw new AssertionError("The first project cannot move up and an empty repair priority cannot shrink");
+                return new int[]{button.getX()+button.getWidth()/2,button.getY()+button.getHeight()/2};
+            });
+            context.getInput().setCursorPos(position[0]*2,position[1]*2);context.waitTicks(3);
+            context.takeScreenshot("hoi-construction-"+(name.equals("↑")?"priority":"repair")+"-disabled-gui2");
+            context.runOnClient(client->{
+                var shown=dev.hoi.client.ui.tooltip.TooltipProbe.at(client,position[0],position[1]);
+                if(shown.isEmpty()||!shown.getFirst().startsWith(name.equals("↑")?"우선순위를 높이려면":"클릭하여 1 감소"))throw new AssertionError("A disabled button shows its own tooltip instead of the hint behind it: "+shown);
+            });
+        }
         context.runOnClient(client->{
             ref.get().update(new IndustryConstructionView(token,0,"",null,"",null,List.of(),List.of(),"권한 만료"));
             if(client.gui.screen()!=null)throw new AssertionError("Revoked construction must close");
@@ -260,6 +277,36 @@ public final class IndustryConstructionTest {
         context.getInput().resizeWindow(1600,1000);context.waitTicks(3);
     }
     private static String buildingName(String id) { return switch(id) {case "infrastructure"->"기반시설";case "air_base"->"공군기지";case "anti_air"->"대공포";case "radar"->"레이더";case "military_factory"->"군수공장";case "civilian_factory"->"민간공장";case "dockyard"->"해군 조선소";case "office_park"->"사무단지";case "refinery"->"합성 정제소";case "fuel_silo"->"연료 저장고";case "rocket_site"->"드론 발사장";case "nuclear_reactor"->"원자로";case "power_plant"->"발전소";case "energy_farm"->"에너지 농장";case "conversion"->"전환";case "fort"->"요새";case "coastal_fort"->"해안 요새";case "port"->"해군기지";case "hub"->"보급 중심지";case "railway"->"철도";case "dam","dam_mountain"->"댐";default->id;}; }
+    private static void moveRepairWindow(IndustryConstruction screen,double distance) {
+        var at=screen.repairFrame();double x=at.x(100),y=at.y(20);var left=new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0);
+        screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(x,y,left),false);
+        screen.mouseDragged(new net.minecraft.client.input.MouseButtonEvent(x+distance,y,left),distance,0);
+        screen.mouseReleased(new net.minecraft.client.input.MouseButtonEvent(x+distance,y,left));
+    }
+    private static void coveredByRepairWindow(ClientGameTestContext context,IndustryConstruction screen) {
+        double distance=context.computeOnClient(client->screen.repairFrame().size(-230));
+        context.runOnClient(client->moveRepairWindow(screen,distance));context.waitTicks(2);
+        var cursor=context.computeOnClient(client->{
+            var at=screen.repairFrame();
+            var covered=screen.children().stream().filter(w->w instanceof Button).map(w->(Button)w).filter(b->{
+                int x=b.getX()+b.getWidth()/2,y=b.getY()+b.getHeight()/2;return x>=at.x(0)&&x<at.x(295)&&y>=at.y(312)&&y<at.y(588);
+            }).toList();
+            if(covered.stream().noneMatch(b->b.getMessage().getString().equals("×"))||covered.stream().noneMatch(b->b.getX()>=screen.frame().ix(446)))throw new AssertionError("The moved repair window must lie over queue and palette buttons: "+covered.size());
+            for(var button:covered) {
+                int x=button.getX()+button.getWidth()/2,y=button.getY()+button.getHeight()/2;
+                var shown=dev.hoi.client.ui.tooltip.TooltipProbe.hovered(client,x,y);
+                if(!shown.isEmpty()||screen.getChildAt(x,y).isPresent())throw new AssertionError("A button under the repair window takes no mouse: "+button.getMessage().getString()+" "+shown);
+            }
+            int icon=Math.round(at.x(29)),gun=Math.round(at.y(175));
+            var own=dev.hoi.client.ui.tooltip.TooltipProbe.hovered(client,icon,gun);
+            if(own.size()!=1||!own.getFirst().contains("열차포를 수리 우선순위 대기열")||!(screen.getChildAt(icon,gun).orElseThrow() instanceof Button b)||!b.getMessage().getString().equals("열차포"))throw new AssertionError("The repair window keeps its own buttons: "+own);
+            var entry=dev.hoi.client.ui.tooltip.TooltipProbe.at(client,Math.round(at.x(168)),Math.round(at.y(285)));
+            if(entry.size()!=1||!entry.getFirst().startsWith("드래그 앤 드롭"))throw new AssertionError("A repair entry over a palette button keeps its own tooltip: "+entry);
+            var last=covered.getLast();return new int[]{last.getX()+last.getWidth()/2,last.getY()+last.getHeight()/2};
+        });
+        context.getInput().setCursorPos(cursor[0]*2,cursor[1]*2);context.waitTicks(3);ResearchScreenTest.gui2Screenshot(context,"hoi-construction-repair-order-over-queue");
+        context.getInput().setCursorPos(2500,1400);context.runOnClient(client->moveRepairWindow(screen,-distance));context.waitTicks(2);
+    }
     private static void press(IndustryConstruction screen,String name) {
         var button=(Button)screen.children().stream().filter(w->w instanceof Button b&&b.getMessage().getString().equals(name)).findFirst().orElseThrow(()->new AssertionError("Missing control: "+name));
         button.onPress(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN,0,0));

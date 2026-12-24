@@ -61,7 +61,7 @@ public final class PoliticsTooltip {
         if (!compact) for (var line : font.split(Tooltips.officerText(entry.value().isBlank() ? entry.name() : entry.value())
                 .copy().withColor(Tooltips.GOLD), width)) rows.add(new PoliticsTooltipRow(line, "", font.lineHeight + 3));
         if (!flag.isEmpty() && compact) {
-            var lines = Tooltips.wrap(font,Component.literal(detail), width - 15);
+            var lines = Tooltips.wrap(font,Tooltips.styled(Component.literal(detail),false), width - 15);
             for (int i = 0; i < lines.size(); i++) rows.add(new PoliticsTooltipRow(lines.get(i), i == 0 ? flag : "", font.lineHeight + 1));
             detail = "";
         } else if (!flag.isEmpty()) {

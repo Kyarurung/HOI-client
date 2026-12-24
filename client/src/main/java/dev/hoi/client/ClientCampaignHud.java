@@ -1,14 +1,12 @@
 package dev.hoi.client;
 
 import dev.hoi.client.ui.hud.HudMenuBar;
+import dev.hoi.client.ui.hud.HudVisibility;
 import dev.hoi.protocol.country.CountryHud;
 import dev.hoi.protocol.hud.HudPayloads;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.Identifier;
 
 public final class ClientCampaignHud {
     private static String country = "";
@@ -34,14 +32,13 @@ public final class ClientCampaignHud {
         dev.hoi.client.ui.hud.HudMenuBar.register();
         ClientPlayNetworking.registerGlobalReceiver(HudPayloads.State.TYPE, (packet, context) -> {
             try { accept(packet); }
-            catch (IllegalArgumentException error) { accept(HudPayloads.State.HIDDEN); }
+            catch (IllegalArgumentException error) {
+                org.slf4j.LoggerFactory.getLogger(ClientCampaignHud.class).warn("국가 상태를 읽지 못했습니다", error);
+                if (!packet.country().equals(country)) accept(HudPayloads.State.HIDDEN);
+            }
         });
         ClientPlayNetworking.registerGlobalReceiver(HudPayloads.Clock.TYPE, (packet, context) -> accept(packet));
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> accept(HudPayloads.State.HIDDEN)));
-        HudElementRegistry.attachElementAfter(VanillaHudElements.BOSS_BAR, Identifier.fromNamespaceAndPath("hoi", "country_hud"), (g, delta) -> {
-            var client = Minecraft.getInstance();
-            if (visible() && client.level != null && client.gui.screen() == null)
-                HudMenuBar.drawPassive(g, g.guiWidth(), hud, country);
-        });
+        ClientPlayNetworking.registerGlobalReceiver(HudPayloads.Selection.TYPE, (packet, context) -> dev.hoi.client.map.commander.CommanderHud.select(packet));
+        HudVisibility.register(VanillaHudElements.BOSS_BAR, "hoi:country_hud", true, (g, mx, my) -> { if (Minecraft.getInstance().level != null) draw(g); });
     }
 }

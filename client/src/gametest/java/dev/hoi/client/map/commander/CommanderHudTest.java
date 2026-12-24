@@ -21,7 +21,7 @@ public final class CommanderHudTest {
         try{CommanderOrdersTest.run(context,menu,directory);CommanderMissionButtonsTest.run(context,menu,directory);}catch(java.io.IOException error){throw new java.io.UncheckedIOException(error);}
         CommanderHierarchySelectionTest.run(context,menu);CommanderSelectionDetailsTest.run(context,menu);CommanderRightClickTest.run(context,command);
     }
-    public static void runArmyGroups(ClientGameTestContext context,MenuView menu){CommanderGroupHeadquartersTest.run(context,menu);CommanderGroupsRenderTest.run(context,menu);}
+    public static void runArmyGroups(ClientGameTestContext context,MenuView menu){CommanderGroupHeadquartersTest.run(context,menu);CommanderDivisionStateTest.run(context,menu);CommanderGroupsRenderTest.run(context,menu);}
     public static void runArmyLayout(ClientGameTestContext context,MenuView menu){CommanderPanelsTest.runArmyLayout(context,menu);CommanderGroupsRenderTest.run(context,menu);CommanderCombatLogTest.run(context,menu);}
     public static void runHeadquartersLayout(ClientGameTestContext context,MenuView menu){CommanderGroupsRenderTest.run(context,menu);}
     public static void runTraitOverlay(ClientGameTestContext game,MenuView menu){
@@ -147,7 +147,7 @@ public final class CommanderHudTest {
             if(CommanderHud.boxes().stream().noneMatch(b->b.request()!=null&&b.request().target().equals("hoi:army/0")))throw new AssertionError("Previous page must restore first card");
             var forward=new net.minecraft.world.phys.Vec3(client.gameRenderer.mainCamera().forwardVector());
             var center=client.gameRenderer.mainCamera().position().add(forward.scale(12));
-            var counter=new UnitHud.Counter("commander-test-stack","KOR","대한민국","infantry","제1사단",1,center.x,center.y-3.1,center.z,1,1,1,Map.of()).withAllegiance(UnitHud.Allegiance.OURS);
+            var counter=new UnitHud.Counter("commander-test-stack","KOR","infantry",1,center.x,center.y-3.1,center.z,1,1,0,UnitHud.Status.IDLE).withAllegiance(UnitHud.Allegiance.OURS);
             CommanderUnitHud.accept(new UnitHud.Snapshot(client.level.dimension().identifier().toString(),List.of(counter)));
         });
         context.waitTicks(3);context.runOnClient(client->{
@@ -185,7 +185,6 @@ public final class CommanderHudTest {
                 var mode=branch==Mode.NAVY_HQ?Mode.NAVAL_TASK_FORCES:Mode.AIR_MISSION;
                 var box=CommanderHud.boxes().stream().filter(b->b.request()!=null&&b.request().mode()==mode).findFirst().orElseThrow();
                 if(!box.request().target().equals(id)||!box.request().selection().isEmpty())throw new AssertionError("Mission HUD must send only its owned card target");
-                if(CommanderHud.boxes().stream().anyMatch(b->b.request()!=null&&b.request().mode()==Mode.ASSIGN_MARSHAL))throw new AssertionError("Naval/air branches must not invent army marshal slots");
                 if(!CommanderHud.clickAt(box.x()+2,box.y()+2))throw new AssertionError("Mission strip must consume HUD input");
             });
             context.takeScreenshot("hoi-mission-map-"+branch.name().toLowerCase(java.util.Locale.ROOT)+"-entry-gui2");

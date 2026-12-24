@@ -31,7 +31,7 @@ public final class CommanderRightClickTest {
                     context.setScreen(MapCursor::new);context.runOnClient(client->{source.cards().forEach(CommanderHud.groups::reveal);if(source.branch()==Mode.AIR&&!counter)CommanderPanels.showWings(List.of(member.id()));});context.waitTicks(3);
                     if(counter) {
                         String key=member.selectionKey();if(key.isEmpty())key=member.id()+"|"+(source.branch()==Mode.NAVY_HQ?"navy_destroyer":member.icon().substring("unit_hud/".length()));int split=key.lastIndexOf('|');
-                        var marker=new UnitHud.Counter(key.substring(0,split),"KOR","대한민국",key.substring(split+1),member.name(),1,8,250,8,1,1,1,Map.of());
+                        var marker=new UnitHud.Counter(key.substring(0,split),"KOR",key.substring(split+1),1,8,250,8,1,1,0,UnitHud.Status.IDLE);
                         context.runOnClient(client->CommanderUnitHud.accept(new UnitHud.Snapshot(client.level.dimension().identifier().toString(),List.of(marker))));context.waitTicks(3);
                         context.runOnClient(client->{var box=CommanderUnitHud.boxes().getFirst();if(!CommanderUnitHud.selectAt(box.x()+box.width()/2.,box.y()+box.height()/2.))throw new AssertionError("Counter click must select");});
                     }else {
@@ -41,9 +41,9 @@ public final class CommanderRightClickTest {
                     String suffix=kind+"-"+(counter?"counter":"card")+"-"+size[0]+"x"+size[1]+"-gui2";
                     var requests=new ArrayList<CommanderOrderPayloads.Command>();
                     context.runOnClient(client->{CommanderOrders.commandObserver=requests::add;CommanderOrders.selectionObserver=value->{};CommanderOrders.accept(new CommanderOrderPayloads.Context(UUID.randomUUID().toString(),0,"KOR",client.level.dimension().identifier().toString(),""));var screen=client.gui.screen();var right=new MouseButtonEvent(screen.width*.78,screen.height*.65,new MouseButtonInfo(InputConstants.MOUSE_BUTTON_RIGHT,0));screen.mouseClicked(right,false);screen.mouseReleased(right);screen.mouseReleased(right);assertMap(requests,1);});
-                    if(!counter&&size[0]==2560)for(var held:List.of(Map.entry(InputConstants.KEY_LCONTROL,"MAP/CTRL"),Map.entry(InputConstants.KEY_LSHIFT,"MAP/SHIFT"))) {
+                    if(size[0]==2560)for(var held:List.of(Map.entry(InputConstants.KEY_LCONTROL,"MAP/CTRL"),Map.entry(InputConstants.KEY_LSHIFT,"MAP/SHIFT"))) {
                         context.getInput().holdKey(held.getKey());
-                        context.runOnClient(client->{requests.clear();CommanderOrders.accept(new CommanderOrderPayloads.Context(UUID.randomUUID().toString(),0,"KOR",client.level.dimension().identifier().toString(),""));var screen=client.gui.screen();var right=new MouseButtonEvent(screen.width*.78,screen.height*.65,new MouseButtonInfo(InputConstants.MOUSE_BUTTON_RIGHT,0));screen.mouseClicked(right,false);screen.mouseReleased(right);assertMap(requests,1,held.getValue());});
+                        context.runOnClient(client->{requests.clear();CommanderOrders.accept(new CommanderOrderPayloads.Context(UUID.randomUUID().toString(),0,"KOR",client.level.dimension().identifier().toString(),""));var screen=client.gui.screen();var box=counter?CommanderUnitHud.boxes().getFirst():null;var right=new MouseButtonEvent(counter?box.x()+box.width()/2.:screen.width*.78,counter?box.y()+box.height()/2.:screen.height*.65,new MouseButtonInfo(InputConstants.MOUSE_BUTTON_RIGHT,0));screen.mouseClicked(right,false);screen.mouseReleased(right);assertMap(requests,1,held.getValue());});
                         context.getInput().releaseKey(held.getKey());
                     }
                     Path cursor=context.takeScreenshot("hoi-map-right-cursor-"+suffix);

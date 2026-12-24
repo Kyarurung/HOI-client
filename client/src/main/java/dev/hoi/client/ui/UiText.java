@@ -81,8 +81,11 @@ public final class UiText {
         return centeredY(font, Component.literal(text).getVisualOrderText(), y, height, scale);
     }
     public static float scale(Font font) { return Math.max(1f, MIN_HEIGHT / (float)font.lineHeight); }
+    public static float sourceNumberScale(float unit) {
+        return Math.max(unit * 9f / 7f, 1f / (float)Minecraft.getInstance().getWindow().getGuiScale());
+    }
     public static void sourceNumber(GuiGraphicsExtractor g, Font font, FormattedCharSequence text, float center, float top, float unit, int color) {
-        float pixel = (float)Minecraft.getInstance().getWindow().getGuiScale(), scale = Math.max(unit * 9f / 7f, 1f / pixel);
+        float pixel = (float)Minecraft.getInstance().getWindow().getGuiScale(), scale = sourceNumberScale(unit);
         g.pose().pushMatrix();
         g.pose().translate(Math.round((center - font.width(text) * scale / 2) * pixel) / pixel, Math.round(top * pixel) / pixel);
         g.pose().scale(scale);

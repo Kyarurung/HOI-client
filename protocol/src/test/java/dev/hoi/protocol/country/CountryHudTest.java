@@ -20,4 +20,20 @@ class CountryHudTest {
         assertNull(CountryHud.NationalIndicators.UNKNOWN.fuelDuration());
         assertEquals(1825, CountryHud.NationalIndicators.FUEL_STOCKPILE_DURATION_MAX);
     }
+    @Test
+    void alertRegionsAreValidatedAndShareTheAlertBudget() {
+        var alert = new CountryHud.Alerts.Alert(7, "제목", "글", 2);
+        var region = new CountryHud.Alerts.Region("region/75", "남중국해", true, 0, false, java.util.List.of(alert));
+        assertEquals(java.util.List.of(region), new CountryHud.Alerts(null, null, 0, java.util.List.of(region)).regions());
+        assertEquals(java.util.List.of(), new CountryHud.Alerts(null, null, 0).regions());
+        assertThrows(IllegalArgumentException.class, () -> new CountryHud.Alerts(null, null, 0, java.util.List.of(region, region)));
+        assertThrows(IllegalArgumentException.class, () -> new CountryHud.Alerts.Region("region/75", "남중국해", true, 3, false, null));
+        assertThrows(IllegalArgumentException.class, () -> new CountryHud.Alerts.Region("region/75", "남중국해", true, -1, false, java.util.List.of(alert, alert)));
+        var large = new CountryHud.Alerts.Alert(7, "가".repeat(4000), "", 2);
+        var regions = new java.util.ArrayList<CountryHud.Alerts.Region>();
+        for (int n = 0; n < 6; n++) regions.add(new CountryHud.Alerts.Region("region/" + n, "", false, -1, false, java.util.List.of(large)));
+        assertEquals(6, new CountryHud.Alerts(null, null, 0, regions).regions().size());
+        regions.add(new CountryHud.Alerts.Region("region/6", "", false, -1, false, java.util.List.of(large)));
+        assertThrows(IllegalArgumentException.class, () -> new CountryHud.Alerts(null, null, 0, regions));
+    }
 }

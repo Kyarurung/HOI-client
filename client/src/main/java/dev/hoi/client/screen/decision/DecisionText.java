@@ -113,16 +113,26 @@ public final class DecisionText {
         if(outline)UiText.outlined(graphics,font,text,x,y,font.width(text),1,color,shadow,-1);
         else graphics.text(font,text,x,y,color,shadow);
     }
-    void scrollingCell(GuiGraphicsExtractor graphics,Font font,Component value,int x,int y,int width,int height,int color,boolean centered,long elapsedMillis,boolean outline) {
+    void line(GuiGraphicsExtractor graphics,Font font,UiMenuStyle.Frame at,FormattedCharSequence line,int x,double center,int color) {
+        line(graphics,font,at,line,x,center,color,false);
+    }
+    void line(GuiGraphicsExtractor graphics,Font font,UiMenuStyle.Frame at,FormattedCharSequence line,int x,double center,int color,boolean outline) {
+        graphics.pose().pushMatrix();graphics.pose().translate(0,at.y(center-font.lineHeight/2.0/at.scale()));
+        draw(graphics,font,line,x,0,color,false,outline);
+        graphics.pose().popMatrix();
+    }
+    void scrollingCell(GuiGraphicsExtractor graphics,Font font,UiMenuStyle.Frame at,Component value,double x,double center,double width,int color,boolean centered,long elapsedMillis,boolean outline) {
+        if(width<=0)return;
         value=TooltipKeywordIcons.decorateLines(value,false);
         var sequence=value.getVisualOrderText();
         var bounds=font.prepareText(sequence,0,0,color,false,false,0).bounds();
         int inset=bounds==null?0:Math.min(0,bounds.left());
-        int textWidth=Math.max(font.width(value),bounds==null?0:bounds.right())-inset,overflow=Math.max(0,textWidth-width);
-        int left=overflow>0?x-UiText.scrollingOffset(overflow,elapsedMillis):centered?x+(width-textWidth)/2:x;
+        int cell=at.ix(x),room=Math.max(1,at.ix(x+width)-cell),middle=at.iy(center);
+        int textWidth=Math.max(font.width(value),bounds==null?0:bounds.right())-inset,overflow=Math.max(0,textWidth-room);
+        int left=overflow>0?cell-UiText.scrollingOffset(overflow,elapsedMillis):centered?cell+(room-textWidth)/2:cell;
         int edge=outline?1:0;
-        graphics.enableScissor(x-edge,y-edge,x+width+edge,y+height+edge);
-        draw(graphics,font,sequence,left-inset,Math.round(UiText.centeredY(font,sequence,y,height,1)),color,false,outline);
+        graphics.enableScissor(cell-edge,middle-font.lineHeight,cell+room+edge,middle+font.lineHeight);
+        line(graphics,font,at,sequence,left-inset,center,color,outline);
         graphics.disableScissor();
     }
     private Component sourceComponent(String text,boolean preserveImages) {
@@ -244,8 +254,10 @@ public final class DecisionText {
         cache.put(key,lines);
         return lines;
     }
-    public Tooltips.ScrolledTooltip tooltip(GuiGraphicsExtractor graphics,Font font,String text,int mouseX,int mouseY,
+    public Tooltips.ScrolledTooltip tooltip(GuiGraphicsExtractor graphics,Font font,String source,int mouseX,int mouseY,
             int viewportWidth,int viewportHeight,int scroll) {
+        String text=TooltipDelay.visible(source);
+        if(text.isEmpty())return null;
         String prose=Tooltips.sentences(text);
         int imageWidth=0;
         for(var row:sourceRows(prose)) {
@@ -314,7 +326,7 @@ public final class DecisionText {
                 }
                 result.add(new Block(caption,image,imageWidth,imageHeight,captionOffset));
             } else {
-                var lines=TooltipWrap.split(font,TooltipKeywordIcons.decorateLines(row,false),width);
+                var lines=TooltipWrap.split(font,TooltipKeywordIcons.decorateLines(Tooltips.operations(row),false),width);
                 if(lines.isEmpty())result.add(new Block(FormattedCharSequence.EMPTY,null,0,font.lineHeight+1,0));
                 else for(var line:lines)result.add(new Block(line,null,font.width(line),font.lineHeight+1,0));
             }

@@ -1,0 +1,31 @@
+package dev.hoi.client.ui;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import javax.imageio.ImageIO;
+
+public final class UiTextLines {
+    private UiTextLines() {}
+    public static void separated(Path screenshot,double left,double top,double right,double bottom,int light) {
+        var rows=rows(screenshot,left,top,right,bottom,light);
+        if(rows.size()!=2 || rows.getLast()[0]-rows.getFirst()[1]<2 || rows.stream().anyMatch(row->row[1]-row[0]<5))throw new AssertionError("Two text lines must stay apart in "+screenshot.getFileName()+": "+rows.stream().map(java.util.Arrays::toString).toList());
+    }
+    public static List<int[]> rows(Path screenshot,double left,double top,double right,double bottom,int light) {
+        try {
+            var image=ImageIO.read(screenshot.toFile());
+            var rows=new ArrayList<int[]>();
+            for(int y=(int)Math.round(top);y<bottom;y++) {
+                boolean ink=false;
+                for(int x=(int)Math.round(left);x<right && !ink;x++) {
+                    int color=image.getRGB(x,y);
+                    ink=Math.min(color>>16&255,Math.min(color>>8&255,color&255))>=light;
+                }
+                if(!ink)continue;
+                if(!rows.isEmpty() && rows.getLast()[1]==y-1)rows.getLast()[1]=y;else rows.add(new int[]{y,y});
+            }
+            return rows;
+        } catch(IOException error) {throw new java.io.UncheckedIOException(error);}
+    }
+}

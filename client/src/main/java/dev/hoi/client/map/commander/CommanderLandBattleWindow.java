@@ -82,7 +82,7 @@ public final class CommanderLandBattleWindow extends CommanderBattleWindow {
         text(g, font, side.committedLabel(), attacker ? 60 : 343, 320, 165, 0);
         hit(attacker ? 60 : 343, 310, 165, 20, side.committedTooltip());
         text(g, font, side.reservesLabel(), attacker ? 27 : 295, 506, 245, 0);
-        hit(attacker ? 87 : 355, 496, 125, 20, land.label("COMBAT_RESERVES"));
+        hit(attacker ? 87 : 355, 496, 125, 20, land.label(attacker ? "COMBAT_RESERVES/ATTACK" : "COMBAT_RESERVES/DEFENCE"));
         divisions(g, font, side.committed(), attacker);
         reserves(g, font, side.reserves(), attacker);
     }

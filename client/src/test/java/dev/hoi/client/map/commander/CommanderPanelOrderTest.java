@@ -57,6 +57,8 @@ class CommanderPanelOrderTest {
         var rows=new ArrayList<>(ROWS);rows.add(hq);
         assertEquals(List.of("01","06","hqB","02","05","03","04"),ids(CommanderPanels.armyRows(group,cards,rows)));
         assertEquals(List.of("02","05"),ids(CommanderPanels.armyRows(SECOND,cards,rows)));
+        assertEquals(List.of(SECOND),CommanderPanels.dragPanels(cards,Set.of("unit/hqB")));
+        assertEquals(List.of(group,FIRST,SECOND),CommanderPanels.dragPanels(cards,Set.of("unit/01","unit/hqB")));
     }
     @Test void partialSelectionAndArmyRowsKeepTheirExistingOrder(){
         var rows=ROWS.stream().filter(m->Set.of("00","02","04","06").contains(m.id())).toList();var cards=List.of(GROUP,THIRD,SECOND,FIRST);
@@ -73,5 +75,13 @@ class CommanderPanelOrderTest {
         assertEquals(List.of(THIRD,FIRST,other),CommanderPanels.dragPanels(List.of(GROUP,THIRD,FIRST,other),keys));
         assertEquals(List.of(FIRST),CommanderPanels.dragPanels(List.of(GROUP,FIRST,SECOND),Set.of("unit/01")));
         assertEquals(List.of(),CommanderPanels.dragPanels(List.of(GROUP,FIRST,SECOND),Set.of("unit/unassigned")));
+    }
+    @Test void transportWeightRoundsTheFixedPointTotalUpLikeTheOriginal(){
+        java.util.function.Function<double[],String> total=weights->CommanderPanels.transportWeight(Arrays.stream(weights).mapToObj(w->new Member("d","d","","","",1,new Open(Mode.ARMY_UNITS,"d",List.of()),"",null,Map.of(),"","",new MemberData("","",1,null,null,null,null,null,null,"",null,null,null,null,null,w,null))).toList());
+        assertEquals("1",total.apply(new double[]{.5,.5}));
+        assertEquals("1",total.apply(new double[]{.2,.2}));
+        assertEquals("83",total.apply(new double[]{4.85,4.85,4.85,4.85,4.85,4.85,4.85,4.85,4.85,4.85,4.85,4.85,4.85,4.85,4.85,4.85,4.85}));
+        assertEquals("3",total.apply(new double[]{.1,.2,2.7}));
+        assertEquals("0",total.apply(new double[]{}));
     }
 }

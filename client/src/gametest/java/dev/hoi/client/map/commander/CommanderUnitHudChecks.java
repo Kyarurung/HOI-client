@@ -8,27 +8,26 @@ import net.minecraft.network.chat.Component;
 import java.util.*;
 
 public final class CommanderUnitHudChecks {
-    private static Snapshot fixture(net.minecraft.client.Minecraft client) {
+    static Snapshot fixture(net.minecraft.client.Minecraft client) {
         var camera=client.gameRenderer.mainCamera();
         var forward=new net.minecraft.world.phys.Vec3(camera.forwardVector());
         var center=camera.position().add(forward.scale(12));
         var rows=new ArrayList<Counter>();
         for(String type:List.of("tank","infantry","mechanized_infantry"))
-            rows.add(new Counter("stack","KOR","대한민국",type,"제1사단",type.equals("infantry")?20:2,
-                    center.x,center.y-3.1,center.z,.777,.941,.853,Map.of(type,type.equals("infantry")?140:14)));
+            rows.add(new Counter("stack","KOR",type,type.equals("infantry")?20:2,center.x,center.y-3.1,center.z,.777,.941,0,Status.IDLE));
         var right=new net.minecraft.world.phys.Vec3(camera.leftVector()).scale(-2.5);
         var naval=center.add(right);var aerial=center.subtract(right);
-        rows.add(new Counter("fleet","KOR","대한민국","navy_heavy_cruiser","제1함대",24,naval.x,naval.y-3.1,naval.z,.77,.94,.8,Map.of(),5,Status.OPERATING));
-        rows.add(new Counter("wing-a","KOR","대한민국","air_fighter","F-16",60,aerial.x,aerial.y-3.1,aerial.z,1,.6,.83,Map.of(),0,Status.IDLE));
-        rows.add(new Counter("wing-b","KOR","대한민국","air_cas","FA-50",40,aerial.x,aerial.y-3.1,aerial.z,1,.4,.8,Map.of(),0,Status.TRAINING));
+        rows.add(new Counter("fleet","KOR","navy_heavy_cruiser",24,naval.x,naval.y-3.1,naval.z,.77,.94,5,Status.OPERATING));
+        rows.add(new Counter("wing-a","KOR","air_fighter",100,aerial.x,aerial.y-3.1,aerial.z,1,.6,0,Status.IDLE));
+        rows.add(new Counter("wing-b","KOR","air_cas",40,aerial.x,aerial.y-3.1,aerial.z,1,.4,0,Status.TRAINING));
         var behind=camera.position().subtract(forward.scale(12));
-        rows.add(new Counter("behind","KOR","대한민국","tank","후방",1,behind.x,behind.y-3.1,behind.z,1,1,1,Map.of()));
-        rows.add(new Counter("distant","KOR","대한민국","tank","원거리",1,client.player.getX()+1000,center.y,center.z,1,1,1,Map.of()));
+        rows.add(new Counter("behind","KOR","tank",1,behind.x,behind.y-3.1,behind.z,1,1,0,Status.IDLE));
+        rows.add(new Counter("distant","KOR","tank",1,client.player.getX()+1000,center.y,center.z,1,1,0,Status.IDLE));
         return new Snapshot(client.level.dimension().identifier().toString(),rows.stream().map(c->c.withAllegiance(Allegiance.OURS)).toList());
     }
     public static void run(ClientGameTestContext context) {
-        if(!List.of(.777,.8565,.5699999999999998,1.0,0.0).stream().map(CommanderUnitHud::percent).toList().equals(List.of("77%","85%","57%","100%","0%")))throw new AssertionError("Unit HUD averages truncate to the original whole percent");
         context.setScreen(()->null);
+        context.runOnClient(client->{CommanderUnitHudPicturesTest.answers();CommanderUnitHover.queryObserver=CommanderUnitHudPicturesTest::answer;});
         context.runOnClient(client->{
             client.player.getAbilities().flying=true;
             client.player.onUpdateAbilities();
@@ -68,14 +67,23 @@ public final class CommanderUnitHudChecks {
         context.getInput().resizeWindow(2560,1440);
         context.runOnClient(client->{client.options.guiScale().set(2);CommanderUnitHud.accept(fixture(client));});
         context.waitTicks(3);context.takeScreenshot("hoi-unit-hud-counters-and-hover-gui2");
-        for(var allegiance:Allegiance.values()) {
-            context.runOnClient(client->{
-                var source=fixture(client);
-                CommanderUnitHud.accept(new Snapshot(source.dimension(),source.counters().stream().map(c->c.withAllegiance(allegiance)).toList()));
-            });
-            context.waitTicks(3);
-            context.takeScreenshot("hoi-unit-tooltip-"+allegiance.name().toLowerCase(Locale.ROOT)+"-gui2");
-        }
+        context.runOnClient(client->{
+            var source=fixture(client);var stack=source.counters().getFirst();var rows=new ArrayList<>(source.counters());
+            rows.add(new Counter("enemy","PRK","infantry",1,stack.x(),stack.y(),stack.z(),.5,.7,0,Status.IDLE).withAllegiance(Allegiance.ENEMY));
+            CommanderUnitHud.accept(new Snapshot(source.dimension(),rows));
+        });
+        context.waitTicks(3);
+        context.runOnClient(client->{
+            var boxes=CommanderUnitHud.boxes();
+            var enemy=boxes.stream().filter(b->b.counter().country().equals("PRK")).toList();
+            var own=boxes.stream().filter(b->b.counter().stack().equals("stack")).toList();
+            if(enemy.size()!=1||own.size()!=3)throw new AssertionError("Shared province counters: "+boxes);
+            var e=enemy.getFirst();
+            for(var b:own)if(e.x()<b.x()+b.width()&&b.x()<e.x()+e.width()&&e.y()<b.y()+b.height()&&b.y()<e.y()+e.height())throw new AssertionError("Counters of two countries in one province must not overlap: "+boxes);
+            int left=own.stream().mapToInt(CommanderUnitHud.CommanderHudBox::x).min().orElseThrow(),right=own.stream().mapToInt(b->b.x()+b.width()).max().orElseThrow();
+            if(e.x()!=right||Math.abs((left+e.x()+e.width())/2-client.getWindow().getGuiScaledWidth()/2)>1)throw new AssertionError("Shared province counters must sit side by side around the province: "+boxes);
+        });
+        context.takeScreenshot("hoi-unit-hud-shared-province-gui2");
         context.runOnClient(client->{
             var rows=fixture(client).counters();
             for(var c:rows) {
@@ -149,7 +157,9 @@ public final class CommanderUnitHudChecks {
         context.runOnClient(client->{
             if(CommanderUnitHud.selectAt(0,0)||!CommanderUnitHud.selected().isEmpty())throw new AssertionError("Blank map must clear selection");
         });
-        for (int[] viewport : new int[][]{{1920,1080,2},{2560,1080,2},{1080,1440,2},{1920,1080,3}}) {
+        var failures=new ArrayList<String>();
+        for (int[] viewport : new int[][]{{1920,1080,2},{2560,1080,2},{1080,1440,2},{1920,1080,3},{1280,720,2},{2560,1369,2},{2560,1440,2}}) {
+            String name=viewport[0]+"x"+viewport[1]+"-gui"+viewport[2];
             context.runOnClient(client->client.options.guiScale().set(viewport[2]));
             context.getInput().resizeWindow(viewport[0],viewport[1]);
             context.waitTicks(3);
@@ -159,14 +169,18 @@ public final class CommanderUnitHudChecks {
                 var units=new dev.hoi.client.ui.UiUnits(client.getWindow().getGuiScaledWidth(),client.getWindow().getGuiScaledHeight());
                 if(CommanderUnitHud.boxes().size()!=6)throw new AssertionError("Responsive HUD lost counters");
                 for(var box:CommanderUnitHud.boxes()) {
-                    if(box.width()!=units.size(box.counter().navy()?37:33))throw new AssertionError("Responsive HUD width");
+                    boolean navy=box.counter().navy();
+                    if(box.width()!=units.size((navy?37:33)*1.75)||box.height()!=units.size((navy?18:14)*1.75))failures.add(name+": "+box.counter().key()+" box is "+box.width()+"x"+box.height());
                     if(!box.contains(box.x()+box.width()-1,box.y()+box.height()-1)||box.contains(box.x()+box.width(),box.y()))throw new AssertionError("Responsive hover bounds");
                     if(!CommanderUnitHud.selectAt(box.x()+box.width()/2.0,box.y()+box.height()/2.0)||!CommanderUnitHud.selected().equals(box.counter().key()))throw new AssertionError("Responsive selection bounds");
                 }
                 if(client.options.guiScale().get()!=viewport[2])throw new AssertionError("HUD changed the user's GUI scale");
             });
-            context.takeScreenshot("hoi-unit-hud-responsive-"+viewport[0]+"x"+viewport[1]+"-gui"+viewport[2]);
+            context.takeScreenshot("hoi-unit-hud-responsive-"+name);
+            failures.addAll(CommanderUnitHudNumbersTest.run(context,name,viewport[1]==1369));
+            failures.addAll(CommanderUnitHudPicturesTest.run(context,name,viewport[1]>=1369&&viewport[0]==2560));
         }
+        if(!failures.isEmpty())throw new AssertionError("Unit HUD size, numbers, pictures or pointer bounds:\n"+String.join("\n",failures));
         context.getInput().resizeWindow(1600,1000);
         context.runOnClient(client->{client.options.guiScale().set(2);CommanderUnitHud.accept(fixture(client));});
         context.setScreen(()->new CommanderTestSidebar(true));context.waitTicks(3);
@@ -184,11 +198,17 @@ public final class CommanderUnitHudChecks {
         });
         context.waitTicks(2);
         context.runOnClient(client->{
-            if(!CommanderUnitHud.boxes().isEmpty()||!CommanderUnitHud.selectedKeys().equals(delayedSelection))throw new AssertionError("Delayed snapshot must hide stale counters and preserve the exact selection");
+            if(CommanderUnitHud.boxes().size()!=6||!CommanderUnitHud.selectedKeys().equals(delayedSelection))throw new AssertionError("A delayed snapshot keeps the last counters and the exact selection while the campaign HUD is visible");
+            dev.hoi.client.ClientCampaignHud.accept(dev.hoi.protocol.hud.HudPayloads.State.HIDDEN);for(int i=0;i<40;i++)CommanderUnitHud.tick();
+        });
+        context.waitTicks(2);
+        context.runOnClient(client->{
+            if(!CommanderUnitHud.boxes().isEmpty()||!CommanderUnitHud.selectedKeys().equals(delayedSelection))throw new AssertionError("Without a campaign HUD a delayed snapshot must hide stale counters and preserve the exact selection");
+            dev.hoi.client.ClientCampaignHud.accept(dev.hoi.protocol.hud.HudPayloads.State.of("KOR",dev.hoi.protocol.country.CountryHud.UNKNOWN));
             CommanderUnitHud.accept(fixture(client));if(!CommanderUnitHud.selectedKeys().equals(delayedSelection))throw new AssertionError("A delayed authoritative refresh must retain the surviving selection");
             CommanderUnitHud.accept(new Snapshot("hoi:elsewhere",List.of()));
             if(!CommanderUnitHud.boxes().isEmpty()||!CommanderUnitHud.selectedKeys().isEmpty())throw new AssertionError("Dimension change must clear both private HUD and selection");
-            CommanderUnitHud.reset();
+            CommanderUnitHud.reset();CommanderUnitHover.reset();CommanderUnitHover.queryObserver=null;
         });
         context.getInput().resizeWindow(1600,1000);context.waitTicks(3);
     }

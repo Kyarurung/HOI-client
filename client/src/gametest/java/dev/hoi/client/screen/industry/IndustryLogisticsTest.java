@@ -133,6 +133,7 @@ public final class IndustryLogisticsTest {
             String needs = IndustryLogisticsTooltips.row(truck, 4, next.lines());
             check(needs.contains("평균 수요량") && needs.contains("사단 보충을 위해 하루 평균") && needs.contains("0.2"), "The needs tooltip follows the official reinforcement text: " + needs);
             check(!IndustryLogisticsTooltips.row(truck, 6, next.lines()).contains("$"), "The in stock tooltip has no raw placeholders");
+            check(dev.hoi.client.ui.tooltip.TooltipDelay.delayed(IndustryLogisticsTooltips.row(truck, 6, next.lines())), "The production estimate follows after one second");
             button(screen, IndustryLogisticsTooltips.plain("LOGISTICS_NEEDS_SORT_BY")).onPress(new KeyEvent(InputConstants.KEY_RETURN, 0, 0));
             check(screen.logisticsRows().getFirst().models().stream().anyMatch(m -> m.id().equals("hoi:infantry_gear")), "Sorting by needs puts the largest daily need first");
             button(screen, IndustryLogisticsTooltips.plain("LOGISTICS_NEEDS_SORT_BY")).onPress(new KeyEvent(InputConstants.KEY_RETURN, 0, 0));

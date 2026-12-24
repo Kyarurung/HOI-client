@@ -49,8 +49,10 @@ public final class DecisionScreenChecks {
         context.getInput().resizeWindow(1600,1000);context.waitTicks(3);
         DecisionScreenInteractionTest.run(context,hud);
         DecisionPanelTest.run(context,hud);
+        DecisionPanelWindowsTest.run(context,hud);
         DecisionScreenTargetTest.run(context,hud);
         DecisionScreenStateTest.run(context,hud);
+        DecisionRowAlignmentTest.run(context,hud);
         DecisionScreenSourceTest.run(context);
         DecisionNamelessTest.run(context);
         DecisionFinalNukesTest.run(context);

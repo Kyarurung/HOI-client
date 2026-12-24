@@ -55,14 +55,14 @@ public final class CommanderHud {
         Box(int x,int y,int width,int height,Open request,String tip){this(x,y,width,height,request,0,tip);}
         boolean contains(double mx,double my){return mx>=x+horizontalInset-pixelShift&&mx<x+width-horizontalInset-pixelShift&&my>=y+pixelShift&&my<y+height+pixelShift;}
     }
-    static String cardTooltip(Card card){
-        String tip=UiCommandLabels.text("SELECT_GROUP_TOOLTIP","");
+    static String cardTooltip(Card card){return cardTooltip(card,"");}
+    private static String cardTooltip(Card card,String attach){
+        String tip=UiCommandLabels.text("SELECT_GROUP_TOOLTIP","")+attach;
         if(CommanderUnitHud.selectedKeys().stream().anyMatch(id->id.startsWith("unit/")))tip+="\n"+UiCommandLabels.text("SELECT_GROUP_WITH_UNITS_SELECTED_TOOLTIP","");
         tip+="\n§H"+card.name()+"§!";
         if(card.panel()!=null&&!card.panel().divisionTypes().isEmpty()){tip+="\n";for(var entry:card.panel().divisionTypes().entrySet().stream().sorted(Map.Entry.<String,Integer>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey())).toList()){String asset=CommanderPanels.armyUnitIcon(entry.getKey());String sprite=asset.replace("commander/commands/","").replace("/frame_0","").replace('/','_');tip+="£"+sprite+"£ "+entry.getValue()+"  ";}}
         tip+="\n\n"+UiCommandLabels.text(card.role()==Mode.ARMY_GROUP?"COMMAND_ARMY_GROUP_DESC":"COMMAND_GROUP_DESC","");
-        if(!card.tooltip().isEmpty())tip+="\n"+card.tooltip();
-        return tip;
+        return dev.hoi.protocol.ProtocolTooltip.delayed(tip,"\n",card.tooltip());
     }
     private static void cardOrders(GuiGraphicsExtractor g,UiUnits units,List<Box> list,Card card,int bx,int by,boolean group){
         var controls=card.panel().controls();var defense=controls.stream().filter(c->c.id().equals("DEFENDING_AREA")).findFirst().orElse(null);
@@ -89,6 +89,7 @@ public final class CommanderHud {
     public static List<Box> boxes(){return boxes;}
     private static int[] cardArea;
     public static boolean covers(double x,double y){
+        if(retaining())return retained.covers(x,y);
         if(AgencyHud.active())return AgencyHud.containsControl(x,y);
         var area=cardArea;
         if(area!=null&&x>=area[0]&&x<area[0]+area[2]&&y>=area[1]&&y<area[1]+area[3])return true;
@@ -97,7 +98,15 @@ public final class CommanderHud {
     private static List<Box> boxes=List.of();
     private CommanderHud() {}
     static boolean running(){return view!=null&&Boolean.TRUE.equals(view.running());}
-    static boolean hidesVanillaHud(){var client=Minecraft.getInstance();return view!=null&&client.level!=null&&!client.gui.hud.isHidden()&&view.country().equals(ClientCampaignHud.country())&&view.dimension().equals(client.level.dimension().identifier().toString());}
+    private static HudPicture retained;
+    private static boolean retaining(){if(retained!=null&&(!retained.valid()||(AgencyHud.active()?AgencyHud.snapshot()!=null:view!=null)))retained=null;return retained!=null;}
+    public static void retain(){
+        if(Minecraft.getInstance().level==null)return;
+        CommanderCardDrag.cancel();
+        int left=dev.hoi.client.map.MapModeHud.returning() instanceof InputSidebarMovement.InputMovementScreen sidebar&&sidebar.allowsMovement()?sidebar.unitHudLeft():0;
+        var picture=HudPicture.capture(g->{if(AgencyHud.active()&&!retaining())AgencyHud.draw(g,left,-1,-1);else drawBackdrop(g,left);});
+        reset();retained=picture;
+    }
     public static boolean cardsVisible(){var client=Minecraft.getInstance();var screen=client.gui.screen();return view!=null&&client.level!=null&&!client.gui.hud.isHidden()&&view.country().equals(ClientCampaignHud.country())&&view.dimension().equals(client.level.dimension().identifier().toString())&&(screen==null||screen instanceof InputSidebarMovement.InputMovementScreen sidebar&&sidebar.allowsMovement());}
     public static boolean overviewShown(CommanderOverviewPayloads.Tab tab){return dev.hoi.client.screen.dialog.DialogCoordinator.contentScreen() instanceof dev.hoi.client.screen.commander.CommanderOverview overview&&overview.tab()==tab;}
     public static void toggleOverview(CommanderOverviewPayloads.Tab tab){
@@ -112,6 +121,13 @@ public final class CommanderHud {
         if(dev.hoi.client.map.MapModeHud.request(tab.name().toLowerCase(Locale.ROOT),"",()->{var client=Minecraft.getInstance();if(view==null||client.level==null||!view.dimension().equals(client.level.dimension().identifier().toString()))return false;applyOverview(tab,id,additive);return true;}))return;
         applyOverview(tab,id,additive);
     }
+    public static void select(dev.hoi.protocol.hud.HudPayloads.Selection selection){
+        switch(CommanderOverviewPayloads.Tab.valueOf(selection.tab())) {
+            case ARMY -> CommanderUnitHud.selectDivisions(selection.ids(),false);
+            case NAVY -> CommanderPanels.selectForces(selection.ids());
+            case AIR -> CommanderPanels.showWings(selection.ids());
+        }
+    }
     private static void applyOverview(CommanderOverviewPayloads.Tab tab,String id,boolean additive){
         switch(tab) {
             case ARMY -> CommanderUnitHud.selectDivisions(List.of(id),additive);
@@ -123,19 +139,16 @@ public final class CommanderHud {
         return switch(tab){case ARMY->CommanderUnitHud.selectedKeys().stream().filter(key->key.startsWith("unit/")).map(key->key.substring(5)).collect(java.util.stream.Collectors.toSet());case NAVY->CommanderPanels.overviewSelection(true);case AIR->CommanderPanels.overviewSelection(false);};
     }
     public static String overviewMissionIcon(CommanderOverviewPayloads.Tab tab,String mission){return CommanderPanels.missionIcon(tab==CommanderOverviewPayloads.Tab.NAVY,mission);}
-    static boolean hidesMessages(){return dev.hoi.client.map.MapModeHud.atlas()||hidesVanillaHud();}
     public static void register(){
-        for(var id:List.of(VanillaHudElements.HOTBAR,VanillaHudElements.SPECTATOR_MENU,VanillaHudElements.ARMOR_BAR,VanillaHudElements.HEALTH_BAR,VanillaHudElements.FOOD_BAR,VanillaHudElements.AIR_BAR,VanillaHudElements.MOUNT_HEALTH,VanillaHudElements.INFO_BAR,VanillaHudElements.EXPERIENCE_LEVEL))HudElementRegistry.replaceElement(id,original->(g,delta)->{if(!hidesMessages())original.extractRenderState(g,delta);});
-        for(var id:List.of(VanillaHudElements.HELD_ITEM_TOOLTIP,VanillaHudElements.SPECTATOR_TOOLTIP,VanillaHudElements.OVERLAY_MESSAGE))HudElementRegistry.replaceElement(id,original->(g,delta)->{if(!hidesMessages())original.extractRenderState(g,delta);});
         CommanderHudPayloads.registerPayloadTypes();CommanderOrders.register();NavalSeaHover.register();
-        ClientPlayNetworking.registerGlobalReceiver(Snapshot.TYPE,(packet,context)->{try{accept(packet.view());}catch(IllegalArgumentException error){reset();}});
-        ClientPlayConnectionEvents.DISCONNECT.register((handler,client)->client.execute(CommanderHud::reset));
-        ClientTickEvents.END_CLIENT_TICK.register(client->{NavalSeaHover.tick();if(view!=null&&(client.level==null||!view.dimension().equals(client.level.dimension().identifier().toString())||!view.country().equals(ClientCampaignHud.country())))reset();});
+        ClientPlayNetworking.registerGlobalReceiver(Snapshot.TYPE,(packet,context)->{try{accept(packet.view());}catch(IllegalArgumentException error){org.slf4j.LoggerFactory.getLogger(CommanderHud.class).warn("명령 카드를 읽지 못했습니다",error);}});
+        ClientTickEvents.END_CLIENT_TICK.register(client->{NavalSeaHover.tick();expire();});
         CommanderOverviewPayloads.registerPayloadTypes();
         ClientPlayNetworking.registerGlobalReceiver(CommanderOverviewPayloads.Snapshot.TYPE,(packet,context)->{if(dev.hoi.client.screen.dialog.DialogCoordinator.contentScreen() instanceof dev.hoi.client.screen.commander.CommanderOverview overview)overview.accept(packet.view());});
         dev.hoi.protocol.commander.CommanderDivisionPayloads.registerPayloadTypes();
         ClientPlayNetworking.registerGlobalReceiver(dev.hoi.protocol.commander.CommanderDivisionPayloads.Snapshot.TYPE,(packet,context)->{if(dev.hoi.client.screen.dialog.DialogCoordinator.contentScreen() instanceof dev.hoi.client.screen.commander.CommanderOverview overview)overview.accept(packet.view());dev.hoi.client.screen.commander.CommanderDivisionHud.accept(packet.view());});
-        HudElementRegistry.attachElementAfter(VanillaHudElements.BOSS_BAR,Identifier.parse("hoi:commander_hud"),(g,delta)->{if(Minecraft.getInstance().gui.screen()==null){int mx=g.guiWidth()/2,my=g.guiHeight()/2;boolean covered=CommanderShipHud.covers(mx,my)||CommanderAirWingHud.covers(mx,my)||dev.hoi.client.screen.commander.CommanderDivisionHud.covers(mx,my)||CommanderCombatLogHud.covers(mx,my)||CommanderBattleHud.covers(mx,my);draw(g,0,covered?-1:mx,covered?-1:my);}});
+        HudElementRegistry.addFirst(Identifier.parse("hoi:map_labels"),(g,delta)->HudVisibility.draw(()->{CommanderPlanOverlay.labels(g);dev.hoi.client.map.naval.NavalInvasionOverlay.labels(g);dev.hoi.client.map.air.AirParadropOverlay.labels(g);}));
+        HudVisibility.register(VanillaHudElements.BOSS_BAR,"hoi:commander_hud",true,(g,mx,my)->{boolean covered=CommanderShipHud.covers(mx,my)||CommanderAirWingHud.covers(mx,my)||dev.hoi.client.screen.commander.CommanderDivisionHud.covers(mx,my)||CommanderCombatLogHud.covers(mx,my)||CommanderBattleHud.covers(mx,my);draw(g,0,covered?-1:mx,covered?-1:my);});
         CommanderShipHud.register();
         CommanderAirWingHud.register();
         dev.hoi.client.screen.commander.CommanderDivisionHud.register();
@@ -144,19 +157,22 @@ public final class CommanderHud {
         CommanderInsigniaWindow.register();
         ScreenEvents.AFTER_INIT.register((client,screen,w,h)->{if(screen instanceof InputSidebarMovement.InputMovementScreen sidebar){if(screen instanceof dev.hoi.client.screen.commander.CommanderTraits)ScreenEvents.beforeExtract(screen).register((s,g,mx,my,delta)->{if(sidebar.allowsMovement()){draw(g,sidebar.unitHudLeft(),-1,-1);g.nextStratum();}});else if(!(screen instanceof dev.hoi.client.screen.commander.CommanderConfirmation))ScreenEvents.afterExtract(screen).register((s,g,mx,my,delta)->{boolean covered=sidebar.covers(mx,my);if(sidebar.allowsMovement())draw(g,sidebar.unitHudLeft(),covered?-1:mx,covered?-1:my);});}});
     }
-    public static void accept(View received){var next=visibleCards(received);var client=Minecraft.getInstance();if(next.country().isEmpty()||client.level==null||!next.dimension().equals(client.level.dimension().identifier().toString())||!next.country().equals(ClientCampaignHud.country())){reset();return;}if(view==null||!view.country().equals(next.country())||!view.dimension().equals(next.dimension())||view.branch()!=next.branch()){NavalSeaHover.reset();CommanderTheaters.reset();page=0;}CommanderCardDrag.accept(next);groups.accept(next);theaters.selected(next);view=next;CommanderPanels.accept(next);if(next.cards().stream().noneMatch(card->CommanderPanels.selected(card.id())))selectedCard="";boxes=List.of();}
+    public static void accept(View received){var next=visibleCards(received);var client=Minecraft.getInstance();if(next.country().isEmpty()){reset();return;}if(client.level==null||!next.dimension().equals(client.level.dimension().identifier().toString())||!next.country().equals(ClientCampaignHud.country())){expire();return;}if(view==null||!view.country().equals(next.country())||!view.dimension().equals(next.dimension())||view.branch()!=next.branch()){NavalSeaHover.reset();CommanderTheaters.reset();page=0;}CommanderCardDrag.accept(next);groups.accept(next);theaters.selected(next);view=next;CommanderPanels.accept(next);if(next.cards().stream().noneMatch(card->CommanderPanels.selected(card.id())))selectedCard="";boxes=List.of();}
+    private static void expire(){var client=Minecraft.getInstance();if(view!=null&&(client.level==null||!view.dimension().equals(client.level.dimension().identifier().toString())||!view.country().equals(ClientCampaignHud.country())))reset();}
     static View visibleCards(View view){var cards=view.cards().stream().filter(card->card.role()!=Mode.ASSIGN_ARMY||card.count()>0).toList();return new View(view.country(),view.dimension(),view.branch(),cards,view.wings(),view.running(),view.theaters(),view.armyTheaters(),view.orderToken(),view.orderRevision(),view.insignia());}
     static View view(){return view;}
-    public static void reset(){CommanderInsigniaWindow.reset();CommanderShipRows.reset();CommanderShipHud.reset();CommanderAirWingHud.reset();dev.hoi.client.screen.commander.CommanderDivisionHud.reset();CommanderCombatLogHud.reset();CommanderBattleHud.reset();theaters.clear();NavalSeaHover.reset();CommanderTheaters.reset();CommanderCardDrag.reset();groups.clear();bands=List.of();tooltipBounds=null;renderedTooltip="";hovered="";CommanderOrders.reset();CommanderPanels.reset();selectedCard="";view=null;boxes=List.of();page=0;}
+    public static boolean arrived(){var client=Minecraft.getInstance();return view!=null&&client.level!=null&&view.dimension().equals(client.level.dimension().identifier().toString());}
+    public static void reset(){CommanderInsigniaWindow.reset();CommanderShipRows.reset();CommanderShipHud.reset();CommanderAirWingHud.reset();dev.hoi.client.screen.commander.CommanderDivisionHud.reset();CommanderCombatLogHud.reset();CommanderBattleHud.reset();theaters.clear();NavalSeaHover.reset();CommanderTheaters.reset();CommanderCardDrag.reset();groups.clear();bands=List.of();tooltipBounds=null;renderedTooltip="";hovered="";CommanderOrders.reset();CommanderPanels.reset();selectedCard="";view=null;retained=null;boxes=List.of();cardArea=null;page=0;}
     public static void open(Open request){if(request.mode()==Mode.AIR_ATTACH){CommanderOrders.route(request);return;}if(requestObserver!=null){requestObserver.accept(request);return;}if(CommanderOrders.route(request))return;if(ClientPlayNetworking.canSend(Open.TYPE))ClientPlayNetworking.send(request);}
-    public static boolean pressAt(double x,double y,int button,boolean twice){if(AgencyHud.active())return AgencyHud.clickAt(x,y,button);if(button==InputConstants.MOUSE_BUTTON_LEFT&&view!=null&&!Minecraft.getInstance().gui.hud.isHidden()&&view.country().equals(ClientCampaignHud.country())&&(CommanderPanels.pressScroll(x,y)||CommanderCardDrag.begin(view,boxes,x,y)))return true;return clickAt(x,y,button,twice);}
+    public static boolean pressAt(double x,double y,int button,boolean twice){if(retaining())return retained.covers(x,y);if(AgencyHud.active())return AgencyHud.clickAt(x,y,button);if(button==InputConstants.MOUSE_BUTTON_LEFT&&view!=null&&!Minecraft.getInstance().gui.hud.isHidden()&&view.country().equals(ClientCampaignHud.country())&&(CommanderPanels.pressScroll(x,y)||CommanderCardDrag.begin(view,boxes,x,y)))return true;return clickAt(x,y,button,twice);}
     public static boolean dragAt(double x,double y){return CommanderPanels.dragScroll(y)||CommanderCardDrag.move(x);}
     public static boolean dragAt(double x){return CommanderCardDrag.move(x);}
     public static boolean releaseAt(double x,int button){return button==InputConstants.MOUSE_BUTTON_LEFT&&(CommanderPanels.releaseScroll()||CommanderCardDrag.release(x));}
     public static void cancelDrag(){CommanderCardDrag.cancel();}
     static void reconcileCardOrder(){if(view!=null)CommanderCardDrag.reconcile(view);}
-    public static boolean closeSelection(){if(AgencyHud.active())return AgencyHud.deselect();boolean closed=CommanderInsigniaWindow.closeWindow()||CommanderBattleHud.closeWindow()||CommanderCombatLogHud.closeWindow()||CommanderShipHud.closeWindow()||CommanderAirWingHud.closeWindow()||dev.hoi.client.screen.commander.CommanderDivisionHud.closeWindow()||CommanderTheaters.closeSettings()||CommanderPanels.closeSelection();if(closed)dev.hoi.client.audio.AudioUiSounds.play("ui.close");return closed;}
+    public static boolean closeSelection(){if(AgencyHud.active())return AgencyHud.deselect();boolean closed=CommanderInsigniaWindow.closeWindow()||CommanderBattleHud.closeWindow()||CommanderCombatLogHud.closeWindow()||CommanderShipHud.closeWindow()||CommanderAirWingHud.closeWindow()||dev.hoi.client.screen.commander.CommanderDivisionHud.closeWindow()||CommanderTheaters.closeSettings()||CommanderPanels.closeNavalMenu()||CommanderPanels.closeSelection();if(closed)dev.hoi.client.audio.AudioUiSounds.play("ui.close");return closed;}
     public static boolean scrollAt(double x,double y,double amount){
+        if(retaining())return retained.covers(x,y);
         if(AgencyHud.active())return AgencyHud.scrollAt(x,y,amount);
         CommanderCardDrag.cancel();
         if(CommanderPanels.scrollAt(x,y,amount))return true;
@@ -165,8 +181,8 @@ public final class CommanderHud {
         if(delta!=0&&boxes.stream().anyMatch(box->box.pageDelta()==delta)){page+=delta;boxes=List.of();}
         return true;
     }
-    public static boolean clickAt(double x,double y,int button,boolean twice){if(AgencyHud.active())return AgencyHud.clickAt(x,y,button);if(view==null||!view.country().equals(ClientCampaignHud.country())||Minecraft.getInstance().gui.hud.isHidden())return false;if(CommanderPanels.click(x,y,button,twice))return true;if(button==InputConstants.MOUSE_BUTTON_RIGHT){for(var box:boxes)if(box.contains(x,y)&&box.request()!=null&&box.request().mode()==Mode.AIR_ATTACH&&box.request().selection().contains("action/detach")){dev.hoi.client.audio.AudioUiSounds.play("ui.checkbox");open(box.request());return true;}if(boxes.stream().anyMatch(box->box.action()!=null&&box.contains(x,y)))return true;if(formationAt(x,y))return true;var wings=CommanderPanels.attachmentWings();if(!wings.isEmpty())for(var box:boxes)if(box.contains(x,y)&&box.request()!=null&&box.request().mode()==Mode.ASSIGN_ARMY&&view.cards().stream().anyMatch(c->c.id().equals(box.request().target())&&c.role()==Mode.ASSIGN_ARMY)){var values=new ArrayList<String>();values.add("army/"+box.request().target());values.addAll(wings);dev.hoi.client.audio.AudioUiSounds.play("ui.click");open(new Open(Mode.AIR_ATTACH,"",values));return true;}}return button==InputConstants.MOUSE_BUTTON_LEFT?clickAt(x,y):boxes.stream().anyMatch(box->box.contains(x,y));}
-    public static boolean clickAt(double x,double y){if(AgencyHud.active())return AgencyHud.clickAt(x,y,InputConstants.MOUSE_BUTTON_LEFT);if(view==null||!view.country().equals(ClientCampaignHud.country())||Minecraft.getInstance().gui.hud.isHidden())return false;if(CommanderPanels.click(x,y))return true;for(var box:boxes)if(box.contains(x,y)){dev.hoi.client.audio.AudioUiSounds.play(box.request()!=null&&box.request().mode()==Mode.AIR_ATTACH||box.tip().equals(UiCommandLabels.text("ATTACH_AIR_WING_DESC",""))||box.tip().equals(UiCommandLabels.text("ATTACH_AIR_WING_SELECT_SOME",""))?"ui.checkbox":box.request()!=null&&(box.request().mode()==Mode.ASSIGN_ARMY||box.request().mode()==Mode.ASSIGN_GROUP_MARSHAL||box.request().mode()==Mode.NAVY_FLEET)?dev.hoi.client.audio.AudioUiSounds.selection(box.request().mode()):box.request()!=null&&box.request().mode()==Mode.ARMY_TOOLBAR?"ui.battleplan":"ui.click");if(box.action()!=null){box.action().run();}else if(box.pageDelta()!=0){page+=box.pageDelta();boxes=List.of();}else {selectedCard=box.request().target();if(view.cards().stream().anyMatch(c->c.id().equals(selectedCard))&&(box.request().mode()==Mode.ASSIGN_ARMY||box.request().mode()==Mode.ASSIGN_GROUP_MARSHAL||box.request().mode()==Mode.NAVY_FLEET))CommanderPanels.select(selectedCard);else open(box.request());}return true;}return false;}
+    public static boolean clickAt(double x,double y,int button,boolean twice){if(retaining())return retained.covers(x,y);if(AgencyHud.active())return AgencyHud.clickAt(x,y,button);if(view==null||!view.country().equals(ClientCampaignHud.country())||Minecraft.getInstance().gui.hud.isHidden())return false;if(CommanderPanels.click(x,y,button,twice))return true;if(button==InputConstants.MOUSE_BUTTON_RIGHT){for(var box:boxes)if(box.contains(x,y)&&box.request()!=null&&box.request().mode()==Mode.AIR_ATTACH&&box.request().selection().contains("action/detach")){dev.hoi.client.audio.AudioUiSounds.play("ui.checkbox");open(box.request());return true;}if(boxes.stream().anyMatch(box->box.action()!=null&&box.contains(x,y)))return true;if(formationAt(x,y))return true;var wings=CommanderPanels.attachmentWings();if(!wings.isEmpty())for(var box:boxes)if(box.contains(x,y)&&box.request()!=null&&box.request().mode()==Mode.ASSIGN_ARMY&&view.cards().stream().anyMatch(c->c.id().equals(box.request().target())&&c.role()==Mode.ASSIGN_ARMY)){var values=new ArrayList<String>();values.add("army/"+box.request().target());values.addAll(wings);dev.hoi.client.audio.AudioUiSounds.play("ui.click");open(new Open(Mode.AIR_ATTACH,"",values));return true;}}return button==InputConstants.MOUSE_BUTTON_LEFT?clickAt(x,y):boxes.stream().anyMatch(box->box.contains(x,y));}
+    public static boolean clickAt(double x,double y){if(retaining())return retained.covers(x,y);if(AgencyHud.active())return AgencyHud.clickAt(x,y,InputConstants.MOUSE_BUTTON_LEFT);if(view==null||!view.country().equals(ClientCampaignHud.country())||Minecraft.getInstance().gui.hud.isHidden())return false;if(CommanderPanels.click(x,y))return true;for(var box:boxes)if(box.contains(x,y)){dev.hoi.client.audio.AudioUiSounds.play(box.request()!=null&&box.request().mode()==Mode.AIR_ATTACH||box.tip().equals(UiCommandLabels.text("ATTACH_AIR_WING_DESC",""))||box.tip().equals(UiCommandLabels.text("ATTACH_AIR_WING_SELECT_SOME",""))?"ui.checkbox":box.request()!=null&&(box.request().mode()==Mode.ASSIGN_ARMY||box.request().mode()==Mode.ASSIGN_GROUP_MARSHAL||box.request().mode()==Mode.NAVY_FLEET)?dev.hoi.client.audio.AudioUiSounds.selection(box.request().mode()):box.request()!=null&&box.request().mode()==Mode.ARMY_TOOLBAR?"ui.battleplan":"ui.click");if(box.action()!=null){box.action().run();}else if(box.pageDelta()!=0){page+=box.pageDelta();boxes=List.of();}else {selectedCard=box.request().target();if(view.cards().stream().anyMatch(c->c.id().equals(selectedCard))&&(box.request().mode()==Mode.ASSIGN_ARMY||box.request().mode()==Mode.ASSIGN_GROUP_MARSHAL||box.request().mode()==Mode.NAVY_FLEET))CommanderPanels.select(selectedCard);else open(box.request());}return true;}return false;}
     static String countLabel(Card card){if(card.role()==Mode.NAVY_HQ)return Integer.toString(card.count());return card.role()==Mode.ARMY_GROUP||hasCommander(card)?card.count()+"/"+card.capacity():Integer.toString(card.count());}
     private static boolean hasCommander(Card card){return card.panel()!=null?!card.panel().commander().isEmpty():!card.portrait().equals("politics/empty/leader");}
     static String divisionCountLabel(Card card){if(card.role()!=Mode.ARMY_GROUP)return Integer.toString(card.count());var panel=card.panel();if(panel==null)return "0";if(!panel.divisionTypes().isEmpty())return Integer.toString(panel.divisionTypes().values().stream().mapToInt(Integer::intValue).sum());return panel.divisionIds()==null?"0":Integer.toString(panel.divisionIds().size()-(view==null?0:CommanderPanels.headquarterIds(card,view.cards()).size()));}
@@ -190,11 +206,11 @@ public final class CommanderHud {
     public static void drawBackdrop(GuiGraphicsExtractor g,int left){backdropPass=true;try{draw(g,left,-1,-1);}finally{backdropPass=false;}}
     private static int[] offsets(UiUnits units,List<Card> cards){int[] offsets=new int[cards.size()+1];for(int i=0;i<cards.size();i++){boolean group=cards.get(i).role()==Mode.ARMY_GROUP,nextGroup=i+1<cards.size()&&cards.get(i+1).role()==Mode.ARMY_GROUP;offsets[i+1]=offsets[i]+units.size(group?45:42)-units.size(group?2:.5)-units.size(nextGroup?2:.5);}return offsets;}
     private static void draw(GuiGraphicsExtractor g,int left,int mx,int my){
+        if(retaining()){if(!Minecraft.getInstance().gui.hud.isHidden())retained.draw(g);return;}
         if(AgencyHud.active()){boxes=List.of();CommanderCardDrag.cancel();return;}
         tooltipBounds=null;renderedTooltip="";cardArea=null;int sidebar=left;left=0;
         boxes=List.of();bands=List.of();var client=Minecraft.getInstance();if(view==null||client.level==null||client.gui.hud.isHidden()||!view.country().equals(ClientCampaignHud.country())||!view.dimension().equals(client.level.dimension().identifier().toString())||left>=g.guiWidth()-65){updateHover("");return;}
         var units=CommanderLayout.units(g.guiWidth(),g.guiHeight());
-        if(!backdropPass)dev.hoi.client.map.air.AirParadropOverlay.labels(g);
         boolean navalBranch=view.branch()==Mode.NAVY_HQ;
         int cardWidth=units.size(42),cardHeight=units.size(58.5),footHeight=units.size(14),pitch=units.size(45);
         int creationSlots=navalBranch?1:2;
@@ -281,11 +297,12 @@ public final class CommanderHud {
                 list.add(new Box(controlX,foldY,controlWidth,controlHeight,null,0,tip,()->{groups.toggle(card);boxes=List.of();}));
             }
             var mode=card.role()==Mode.ARMY_GROUP?Mode.ASSIGN_GROUP_MARSHAL:(view.branch()==Mode.ARMY||card.role()==Mode.ASSIGN_ARMY)?Mode.ASSIGN_ARMY:view.branch()==Mode.NAVY_HQ?Mode.NAVY_FLEET:view.branch();
-            list.add(new Box(bx,by,cw,ch-footHeight,new Open(mode,card.id()),0,(view.branch()==Mode.ARMY?cardTooltip(card):(card.panel()!=null&&card.panel().fleet()!=null&&card.panel().fleet().reserve()?card.panel().fleet().reserveTooltip():card.name()+"\n"+card.leader()+"\n"+card.detail()))+(mode==Mode.ASSIGN_ARMY&&!CommanderPanels.attachmentWings().isEmpty()?"\n\n"+UiCommandLabels.text("ATTACH_AIRWING_TO_GROUP_TOOLTIP","우클릭하여 비행단을 군에 배치"):""),null,units.size(group?2:.5)));
+            String attach=mode==Mode.ASSIGN_ARMY&&!CommanderPanels.attachmentWings().isEmpty()?UiCommandLabels.text("ATTACH_AIRWING_TO_GROUP_TOOLTIP","우클릭하여 비행단을 군에 배치"):"";
+            list.add(new Box(bx,by,cw,ch-footHeight,new Open(mode,card.id()),0,view.branch()==Mode.ARMY?cardTooltip(card,attach.isEmpty()?"":"\n"+attach):(card.panel()!=null&&card.panel().fleet()!=null&&card.panel().fleet().reserve()?card.panel().fleet().reserveTooltip():card.name()+"\n"+card.leader()+"\n"+card.detail())+(attach.isEmpty()?"":"\n\n"+attach),null,units.size(group?2:.5)));
             var membership=view.branch()==Mode.AIR&&!wing?new Open(mode,card.id()):card.role()==Mode.ARMY_GROUP?new Open(Mode.ARMY_GROUP,card.id()):(view.branch()==Mode.ARMY||card.role()==Mode.ASSIGN_ARMY)&&!selected.isEmpty()?new Open(Mode.MOVE_DIVISIONS,card.id(),selected)
                     :view.branch()==Mode.NAVY_HQ?new Open(Mode.NAVAL_TASK_FORCES,card.id())
                     :view.branch()==Mode.AIR&&card.role()!=Mode.ASSIGN_ARMY?new Open(Mode.AIR_MISSION,card.id()):new Open(Mode.ARMY_PLANS,card.id());
-            list.add(new Box(bx,by+ch-footHeight,cw,footHeight,membership,0,!naval&&!wing&&card.panel()!=null&&mx>=bx+units.size(group?8:5)&&mx<bx+units.size(group?8:5)+units.size(29.5)&&my>=by+ch-units.size(6.5)&&my<by+ch-units.size(2)?card.panel().tooltips().getOrDefault("forces",""):view.branch()==Mode.ARMY?cardTooltip(card):membership.mode()==Mode.MOVE_DIVISIONS?"선택한 자국 사단을 이 군으로 이동":view.branch()==Mode.NAVY_HQ?"태스크 포스 임무 선택":view.branch()==Mode.AIR?cardTooltip(card):"전투 계획 · "+card.name()+"\n"+card.leader()+"\n"+card.detail(),null,units.size(group?2:.5)));
+            list.add(new Box(bx,by+ch-footHeight,cw,footHeight,membership,0,!naval&&!wing&&card.panel()!=null&&mx>=bx+units.size(group?8:5)&&mx<bx+units.size(group?8:5)+units.size(29.5)&&my>=by+ch-units.size(6.5)&&my<by+ch-units.size(2)?card.panel().tooltips().getOrDefault("forces",""):view.branch()==Mode.ARMY?cardTooltip(card):membership.mode()==Mode.MOVE_DIVISIONS?"선택한 자국 사단을 이 군으로 이동":view.branch()==Mode.NAVY_HQ?"태스크 포스 임무 선택":cardTooltip(card),null,units.size(group?2:.5)));
         }
         list.addAll(creationBoxes);
         if(lastPage>0) {
@@ -303,7 +320,9 @@ public final class CommanderHud {
         CommanderPanels.draw(g,sidebar,mx,my,list.stream().mapToInt(Box::y).min().orElse(y));
         String tooltip=CommanderPanels.tooltipAt(mx,my);
         if(tooltip.isEmpty()){for(var box:boxes)if(box.contains(mx,my)){tooltip=box.tip();break;}}
-        NavalSeaHover.update(view,mx,my,g.guiWidth(),g.guiHeight(),mx>=sidebar&&my>=HudMenuBar.height(g.guiWidth())&&boxes.stream().noneMatch(b->b.contains(mx,my))&&CommanderPanels.hits().stream().noneMatch(h->h.contains(mx,my)));
+        var pointed=boxes.stream().filter(b->b.contains(mx,my)).toList();boolean open=mx>=sidebar&&my>=HudMenuBar.height(g.guiWidth())&&pointed.isEmpty()&&CommanderPanels.hits().stream().noneMatch(h->h.contains(mx,my));
+        CommanderPlanOverlay.pointer(mx,my,g.guiWidth(),g.guiHeight(),open,pointed.stream().filter(b->b.request()!=null).map(b->b.request().target()).filter(id->view.cards().stream().anyMatch(c->c.id().equals(id))).findFirst().orElse(""));
+        NavalSeaHover.update(view,mx,my,g.guiWidth(),g.guiHeight(),open&&!CommanderPlanDraft.active()&&!CommanderUnitHud.covers(mx,my));
         if(tooltip.isEmpty())tooltip=NavalInvasionOverlay.tooltip(mx,my);
         if(tooltip.isEmpty())tooltip=dev.hoi.client.map.air.AirParadropOverlay.tooltip(mx,my);
         if(tooltip.isEmpty())tooltip=NavalSeaHover.text();
@@ -311,7 +330,7 @@ public final class CommanderHud {
         String hover=CommanderPanels.hoverKey(mx,my);if(hover.isEmpty())for(var box:boxes)if(box.contains(mx,my)){hover="hud/"+box.x()+"/"+box.y()+"/"+box.width()+"/"+box.height();break;}if(updateHover(hover))dev.hoi.client.audio.AudioUiSounds.play("ui.menu_over");
     }
     static void drawTooltip(GuiGraphicsExtractor g,int mx,int my,String tooltip){
-        if(dev.hoi.client.ui.tooltip.TooltipLayer.defer(g,()->drawTooltip(g,mx,my,tooltip)))return;
+        if(tooltip.isEmpty()||dev.hoi.client.ui.tooltip.TooltipLayer.defer(g,()->drawTooltip(g,mx,my,tooltip)))return;
         var font=Minecraft.getInstance().font;
         var attachment=boxes.stream().filter(box->box.contains(mx,my)&&box.request()!=null&&box.request().mode()==Mode.AIR_ATTACH&&box.request().selection().contains("action/detach")).findFirst().orElse(null);var tooltipWings=attachment==null?List.<Member>of():view.wings().stream().filter(wing->attachment.request().selection().contains(wing.id())).toList();
         var components=new ArrayList<ClientTooltipComponent>();int plane=0;
@@ -331,7 +350,7 @@ public final class CommanderHud {
                 boxes.add(new Box(left,top,cellWidth,u.size(18),null,0,tip,()->{if(!selected.isEmpty()){var values=new ArrayList<String>();values.add("army/"+card.id());values.addAll(selected);open(new Open(Mode.AIR_ATTACH,"",values));}}));
                 continue;
             }
-            String tip=UiCommandLabels.text("AIRWING_ATTACHED","")+"\n\n"+members.stream().map(wing->{String amount="0";if(wing.data()!=null&&wing.data().air()!=null&&wing.data().air().wing()!=null){int count=wing.data().quantity(),target=wing.data().air().wing().target();amount=UiCommandLabels.text("AIRWING_G_STR","").replace("$COUNT|G0$","§G"+count+"§!").replace("$LIMIT|0$",Integer.toString(target)).replace("$VALUE|%0G$","§G"+Math.round(count*100.0/target)+"%§!");}return wing.name()+"\n    "+amount;}).collect(java.util.stream.Collectors.joining("\n\n"))+"\n\n"+UiCommandLabels.text("ATTACH_AIR_WING_SELECT_DESC","");
+            String tip=UiCommandLabels.text("AIRWING_ATTACHED","")+"\n\n"+members.stream().map(wing->{String amount="0";if(wing.data()!=null&&wing.data().air()!=null&&wing.data().air().wing()!=null){int count=wing.data().quantity(),target=wing.data().air().wing().target();amount=UiCommandLabels.text("AIRWING_G_STR","").replace("$COUNT|G0$","§G"+count+"§!").replace("$LIMIT|0$",Integer.toString(target)).replace("$VALUE|%0G$","§G"+Math.round(count*100.0/target)+"%§!");}return wing.name()+"\n    "+amount;}).collect(java.util.stream.Collectors.joining("\n\n"))+dev.hoi.protocol.ProtocolTooltip.DELAYED+"\n\n"+UiCommandLabels.text("ATTACH_AIR_WING_SELECT_DESC","");
             var font=Minecraft.getInstance().font;String count=Integer.toString(members.stream().mapToInt(wing->wing.data().quantity()).sum());count=count.substring(0,Math.min(3,count.length()));float scale=Math.min(UiText.scale(font),u.size(6)/(float)font.lineHeight);g.pose().pushMatrix();g.pose().translate(left+(cellWidth-font.width(count)*scale)/2,top+u.size(11.5)+(u.size(6)-font.lineHeight*scale)/2);g.pose().scale(scale);g.text(font,count,0,0,UiMenuStyle.TEXT);g.pose().popMatrix();var values=new ArrayList<String>();values.add("action/detach");members.stream().map(Member::id).forEach(values::add);boxes.add(new Box(left,top,cellWidth,u.size(18),new Open(Mode.AIR_ATTACH,"",values),0,tip,()->CommanderPanels.showWings(members.stream().map(Member::id).toList())));
         }
     }

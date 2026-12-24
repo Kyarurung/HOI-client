@@ -1,10 +1,8 @@
 package dev.hoi.client.screen.commander;
 
 import dev.hoi.client.ui.*;
-import dev.hoi.client.screen.army.ArmyLandPlanGesture;
 import dev.hoi.client.screen.dialog.DialogCoordinator;
 import dev.hoi.client.screen.dialog.DialogScreen;
-import dev.hoi.protocol.commander.*;
 import dev.hoi.protocol.dialog.*;
 import dev.hoi.protocol.menu.*;
 import dev.hoi.client.ui.country.*;
@@ -23,8 +21,6 @@ import java.util.function.Consumer;
 public final class CommanderRoster extends DialogScreen implements dev.hoi.client.input.InputSidebarMovement.InputMovementScreen {
     private final Screen parent;
     private final Consumer<DialogPayloads.Action> sender;
-    private final Consumer<CommanderHudPayloads.PlanMapPick> mapSender;
-    private final ArmyLandPlanGesture landGesture=new ArmyLandPlanGesture();
     private boolean pending,nativeRows,descending=true,showAssigned=true;
     private boolean promoting(){return view().tiles().size()==1&&view().tiles().getFirst().section().equals("promote")&&view().choices().stream().anyMatch(c->c.id().equals("cancel"));}
     private String leaderChoice(String prefix,DialogView.Tile tile){return prefix+(tile.section().startsWith("admiral/")?tile.section().substring(8):tile.section());}
@@ -51,13 +47,12 @@ public final class CommanderRoster extends DialogScreen implements dev.hoi.clien
     public AbstractWidget choiceButton(String id){return choiceButtons.get(id);}
     private List<DialogView.Tile> rows=List.of();
     public CommanderRoster(DialogView view,Screen parent){this(view,parent,null);}
-    public CommanderRoster(DialogView view,Screen parent,Consumer<DialogPayloads.Action> sender){this(view,parent,sender,null);}
-    CommanderRoster(DialogView view,Screen parent,Consumer<DialogPayloads.Action> sender,Consumer<CommanderHudPayloads.PlanMapPick> mapSender){super(view);this.parent=parent;this.sender=sender;this.mapSender=mapSender;}
+    public CommanderRoster(DialogView view,Screen parent,Consumer<DialogPayloads.Action> sender){super(view);this.parent=parent;this.sender=sender;}
     public Screen backdrop(){return parent;}
     public void dismiss(){DialogCoordinator.setContent(parent);}
     @Override public boolean allowsMovement(){return true;}
     @Override public int unitHudLeft(){return parent instanceof dev.hoi.client.input.InputSidebarMovement.InputMovementScreen sidebar?sidebar.unitHudLeft():0;}
-    @Override public void update(DialogView next){if(!next.token().equals(view().token())||next.revision()<view().revision()||pending&&next.revision()==view().revision())return;pending=false;landGesture.clear();super.update(next);}
+    @Override public void update(DialogView next){if(!next.token().equals(view().token())||next.revision()<view().revision()||pending&&next.revision()==view().revision())return;pending=false;super.update(next);}
     private void submit(String id){
         if(id.equals("remove")&&view().choices().stream().noneMatch(c->c.id().equals(id)))return;
         if(pending||view().token().isEmpty()||sender==null&&!ClientPlayNetworking.canSend(DialogPayloads.Action.TYPE))return;
@@ -217,31 +212,21 @@ public final class CommanderRoster extends DialogScreen implements dev.hoi.clien
             for(var line:lines){g.text(font,line,left+11,lineY,UiMenuStyle.TEXT,false);lineY+=11;}
         }
         if(nativeRows&&!promoting())scrollbar().draw(g,scroll);
-        landGesture.draw(g);
         if(detailRow>=0){detailTooltip=Tooltips.drawOfficerScrollable(g,font,detailText,mx,my,width,height,detailScroll);detailScroll=detailTooltip.scroll();}
         renderedTooltip=hovered;
         if(!hovered.isEmpty())Tooltips.drawExact(g,font,hovered,mx,my);
     }
-    private boolean mapPicking(){return view().image().startsWith("mission/land-target/")&&!view().token().isEmpty();}
-    private void sendMapPick(boolean toggle) {
-        var rays=landGesture.finish(minecraft);if(rays.isEmpty())return;
-        pending=true;children().stream().filter(c->c instanceof AbstractWidget).map(c->(AbstractWidget)c).forEach(w->w.active=false);
-        var request=new CommanderHudPayloads.PlanMapPick(view().token(),view().revision(),toggle,rays);
-        if(mapSender==null)ClientPlayNetworking.send(request);else mapSender.accept(request);
-    }
     @Override public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event,double dx,double dy) {
         if(dragging){dragScroll(event.y());return true;}
         if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&dev.hoi.client.map.commander.CommanderHud.dragAt(event.x()))return true;
-        if(landGesture.active()&&event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT){landGesture.sample(minecraft,Math.clamp(event.x(),left+pane,width),Math.clamp(event.y(),top,height),width,height,false);return true;}
         return super.mouseDragged(event,dx,dy);
     }
     @Override public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
         if(dragging){dragging=false;return true;}
         if(dev.hoi.client.map.commander.CommanderHud.releaseAt(event.x(),event.button()))return true;
-        if(landGesture.active()&&event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT){landGesture.sample(minecraft,Math.clamp(event.x(),left+pane,width),Math.clamp(event.y(),top,height),width,height,true);sendMapPick(false);return true;}
         return super.mouseReleased(event);
     }
-    @Override public void removed(){dev.hoi.client.map.commander.CommanderHud.cancelDrag();landGesture.clear();super.removed();}
+    @Override public void removed(){dev.hoi.client.map.commander.CommanderHud.cancelDrag();super.removed();}
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice){
         if(nativeRows&&!promoting()&&event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&scrollbar().contains(event.x(),event.y())){if(scrollbar().arrow(event.y())){scroll=scrollbar().step(event.y(),scroll,rowHeight);rebuildWidgets();}else{dragging=true;dragScroll(event.y());}return true;}
         if(nativeRows&&!promoting()&&event.y()>=bottom-30&&event.y()<bottom-26)return true;
@@ -262,13 +247,6 @@ public final class CommanderRoster extends DialogScreen implements dev.hoi.clien
                 &&view().choices().stream().anyMatch(c->c.id().equals("mission/EXERCISE_UNTIL_TRAINED"))) {
             var exercise=choiceButtons.get("mission/EXERCISE");
             if(exercise!=null&&exercise.active&&exercise.isMouseOver(event.x(),event.y())){submit("mission/EXERCISE_UNTIL_TRAINED");return true;}
-        }
-        if(mapPicking()&&event.x()>=left+pane&&event.y()>=top) {
-            if(pending)return true;
-            if(dev.hoi.client.map.commander.CommanderHud.pressAt(event.x(),event.y(),event.button(),twice))return true;
-            if(mapSender==null&&!ClientPlayNetworking.canSend(CommanderHudPayloads.PlanMapPick.TYPE))return true;
-            if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT){if(landGesture.begin(minecraft,event.x(),event.y(),width,height,false))sendMapPick(true);return true;}
-            if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT){landGesture.begin(minecraft,event.x(),event.y(),width,height,false);return true;}
         }
 if(event.x()<left||event.x()>=left+pane||event.y()<top||event.y()>=bottom){if(parent!=null&&event.x()<unitHudLeft()){onClose();return parent.mouseClicked(event,twice);}return dev.hoi.client.input.InputMapInfo.clickAt(minecraft,event.x(),event.y(),width,height);}return super.mouseClicked(event,twice);}
     @Override public boolean mouseScrolled(double x,double y,double horizontal,double vertical){

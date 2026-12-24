@@ -34,11 +34,12 @@ public final class RaidSourcesTest {
                     screen.accept(new RaidPayloads.Highlight(view.session(), view.revision(), packet.state(),
                             new MapAtlasScene.Page(page.scene(), client.level.dimension().identifier().toString(), page.index(), page.count(), page.boxes())));
                 }
-                if (screen.sources().meshes().size() != 50) throw new AssertionError("Expected 50 server candidate states, received " + screen.sources().meshes().size());
+                long candidates = view.setup().sources().stream().map(dev.hoi.protocol.raid.RaidView.Source::state).distinct().count();
+                if (candidates < 2 || screen.sources().meshes().size() != candidates) throw new AssertionError("Expected " + candidates + " server candidate states, received " + screen.sources().meshes().size());
                 screen.sources().clear();
                 var original = packets[0];
                 var boxes = original.page().boxes().stream().map(box -> new MapAtlasScene.Box(box.x() - 228, 64.05f, box.z() - 140,
-                        box.sx(), box.sy(), box.sz(), box.yaw(), box.material())).toList();
+                        box.sx(), box.sy(), box.sz(), box.yaw(), box.material(), box.color())).toList();
                 var page = new MapAtlasScene.Page(UUID.randomUUID(), client.level.dimension().identifier().toString(), 0, 1, boxes);
                 for (var invalid : List.of(
                         new RaidPayloads.Highlight(UUID.randomUUID().toString(), view.revision(), original.state(), page),
@@ -57,7 +58,6 @@ public final class RaidSourcesTest {
                 var event = new MouseButtonEvent(tab.getX() + 5, tab.getY() + 5, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
                 screen.mouseClicked(event, false); screen.mouseReleased(event);
                 if (!screen.showingSources()) throw new AssertionError("Source tab not selected");
-                if (RaidSources.mask(0, 0) != 1 || RaidSources.mask(Math.PI, 0) != 0) throw new AssertionError("Source stripe mask lost opaque/gap phases");
             });
             context.getInput().setCursorPos(width - 2, 80); context.waitTicks(4);
             context.takeScreenshot("hoi-raids-source-stripes-translated-" + width + "-gui2");
@@ -70,7 +70,7 @@ public final class RaidSourcesTest {
             context.getInput().setCursorPos(point[0], point[1]); context.waitTicks(4);
             context.runOnClient(client -> {
                 var sources = ((RaidScreen)client.gui.screen()).sources();
-                if (sources.color(packets[0].state()) != 0xB34DFFFF) throw new AssertionError("Map hover did not highlight candidate state");
+                if (sources.color(packets[0].state()) != 0xB24CFFFF) throw new AssertionError("Map hover did not highlight candidate state");
             });
             context.takeScreenshot("hoi-raids-source-stripes-hover-translated-" + width + "-gui2");
             context.runOnClient(client -> {

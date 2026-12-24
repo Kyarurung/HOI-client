@@ -32,7 +32,7 @@ public final class NavalInvasionOrders {
     }
     static boolean targeting(){return !armies.isEmpty();}
     public static boolean cancel(){boolean active=targeting();armies=Set.of();return active;}
-    public static void reset(){cancel();view=null;NavalInvasionOverlay.clearHits();}
+    public static void reset(){cancel();view=null;NavalInvasionOverlay.clear();}
     static boolean execute(String id){
         if(!targeting()||!CommanderOrders.ready())return false;
         var plan=plans().stream().filter(p->p.id().equals(id)&&armies.contains(p.army())).findFirst().orElse(null);

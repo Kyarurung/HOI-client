@@ -209,7 +209,7 @@ public final class AgencyPresentationTest {
                     var hit = overlay.hits().getFirst();
                     if (!source.operations().getFirst().detail().isEmpty() && !hit.tooltip().equals(source.operations().getFirst().detail())) throw new AssertionError("Server operation detail must be preserved exactly");
                     if (!hit.item().equals(source.operations().getFirst().item())) throw new AssertionError("Operation icon lost issued id");
-                    if (!hit.tooltip().equals("§Y" + source.operations().getFirst().name() + "§!\n작전이 §H" + source.operations().getFirst().completes() + "§!에 완료될 것입니다\n\n세부사항을 보려면 §G클릭§!.")) throw new AssertionError("Original operation tooltip or authoritative completion date changed");
+                    if (!hit.tooltip().equals("§Y" + source.operations().getFirst().name() + "§!\n작전이 §H" + source.operations().getFirst().completes() + "§!에 완료될 것입니다" + dev.hoi.protocol.ProtocolTooltip.DELAYED + "\n\n세부사항을 보려면 §G클릭§!.")) throw new AssertionError("Original operation tooltip or authoritative completion date changed");
                     var screen = (AgencyScreen)client.gui.screen();
                     var right = new net.minecraft.client.input.MouseButtonEvent(hit.x(), hit.y(), new net.minecraft.client.input.MouseButtonInfo(InputConstants.MOUSE_BUTTON_RIGHT, 0));
                     screen.mouseClicked(right, false);
@@ -421,7 +421,7 @@ public final class AgencyPresentationTest {
                     packets = new com.google.gson.Gson().fromJson(Files.readString(Path.of(System.getenv("HOI_AGENCY_OPERATION_PREVIEW"))
                             .resolveSibling("agency-highlight-source-fixtures").resolve(filename)), AgencyPayloads.Highlight[].class);
                 } catch (java.io.IOException failure) { throw new java.io.UncheckedIOException(failure); }
-                int expected = mission.equals("COUNTER_INTELLIGENCE") ? 59 : 2632;
+                int expected = mission.equals("COUNTER_INTELLIGENCE") ? 43 : 1482;
                 if (java.util.Arrays.stream(packets).mapToInt(packet -> packet.page().boxes().size()).sum() != expected) throw new AssertionError("Authoritative highlight fixture changed");
                 context.runOnClient(client -> {
                     clickMission(prefix + mission, InputConstants.MOUSE_BUTTON_LEFT);
@@ -432,7 +432,12 @@ public final class AgencyPresentationTest {
                                 new MapAtlasScene.Page(page.scene(), client.level.dimension().identifier().toString(), page.index(), page.count(), page.boxes())));
                     }
                     var mesh = AgencyHud.highlight();
-                    if (mesh == null || mesh.tiles().stream().mapToInt(tile -> tile.vertices().length).sum() != expected * 6 * 4 * 8) throw new AssertionError("Actual highlight pages lost source geometry");
+                    double area = java.util.Arrays.stream(packets).flatMap(packet -> packet.page().boxes().stream()).mapToDouble(box -> box.sx() * box.sz()).sum();
+                    if (mesh == null || Math.abs(mesh.tiles().stream().mapToDouble(tile -> {
+                        var quads = tile.vertices(); double total = 0;
+                        for (int i = 0; i < quads.length; i += 32) total += (quads[i + 16] - quads[i]) * (quads[i + 18] - quads[i + 2]);
+                        return total;
+                    }).sum() - area) > .01) throw new AssertionError("Actual highlight pages lost source geometry");
                 });
                 context.waitTicks(3);
                 context.takeScreenshot("hoi-agency-highlight-" + mission.toLowerCase(java.util.Locale.ROOT) + "-" + width + "-gui2");
@@ -500,7 +505,7 @@ public final class AgencyPresentationTest {
     private static void highlightPages(AgencyView source, String item) {
         String dimension = net.minecraft.client.Minecraft.getInstance().level.dimension().identifier().toString();
         var scene = java.util.UUID.randomUUID();
-        var box = new MapAtlasScene.Box(0, 70, 0, 1, .1f, 1, 0, MapAtlasScene.Material.DEPLOYMENT);
+        var box = new MapAtlasScene.Box(0, 70, 0, 1, .1f, 1, 0, MapAtlasScene.Material.STRIPES, 0xff197fcc);
         var first = new MapAtlasScene.Page(scene, dimension, 0, 2, List.of(box));
         var last = new MapAtlasScene.Page(scene, dimension, 1, 2, List.of(box));
         AgencyHud.accept(new AgencyPayloads.Highlight("wrong", source.revision(), item, first));

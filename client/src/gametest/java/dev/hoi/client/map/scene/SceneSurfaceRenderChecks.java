@@ -9,40 +9,6 @@ import java.nio.charset.StandardCharsets;
 
 public final class SceneSurfaceRenderChecks {
     private SceneSurfaceRenderChecks() {}
-    private static void landPlanOverlay(ClientGameTestContext context,java.util.function.Consumer<String> command) {
-        String fixture=System.getenv("HOI_LAND_PLAN_PREVIEW");if(fixture==null||fixture.isBlank())return;
-        java.util.List<dev.hoi.protocol.map.MapAtlasScene.Box> boxes;
-        try(var reader=java.nio.file.Files.newBufferedReader(java.nio.file.Path.of(fixture))) {
-            boxes=java.util.List.of(new Gson().fromJson(reader,dev.hoi.protocol.map.MapAtlasScene.Box[].class));
-        }catch(java.io.IOException e){throw new java.io.UncheckedIOException(e);}
-        if(boxes.isEmpty())throw new AssertionError("Original plan geometry fixture must not be empty");
-        double maximumX=boxes.stream().mapToDouble(b->b.x()+b.sz()+b.sx()).max().orElseThrow(),maximumZ=boxes.stream().mapToDouble(b->b.z()+b.sz()+b.sx()).max().orElseThrow();
-        int size=(int)Math.ceil(Math.max(maximumX,maximumZ))+4;if(size>128)throw new AssertionError("Plan render fixture must stay local");
-        command.accept("fill 0 64 0 "+size+" 64 "+size+" minecraft:stone strict");
-        command.accept("tp @a "+size/2.0+" "+(65+size*.9)+" "+size/2.0+" 0 90");
-        context.runOnClient(client->{
-            SceneRenderer.clear();dev.hoi.client.ClientCampaignHud.accept(dev.hoi.protocol.hud.HudPayloads.State.HIDDEN);
-            SceneRenderer.receivePlans("",new dev.hoi.protocol.map.MapAtlasScene.Page(java.util.UUID.randomUUID(),"minecraft:overworld",0,1,boxes));
-        });
-        context.waitFor(client->SceneRenderer.visibleTileCount()>0);context.waitTicks(5);var screenshot=context.takeScreenshot("hoi-land-plan-persistent-front-arrow");
-        try {
-            var picture=javax.imageio.ImageIO.read(screenshot.toFile());int green=0;
-            for(int y=0;y<picture.getHeight();y++)for(int x=0;x<picture.getWidth();x++){int pixel=picture.getRGB(x,y),r=pixel>>16&255,g=pixel>>8&255,b=pixel&255;if(g>70&&g>r*1.3&&g>b*1.15)green++;}
-            if(green<20)throw new AssertionError("Persistent front and objective arrow did not render: "+green);
-        }catch(java.io.IOException e){throw new java.io.UncheckedIOException(e);}
-        context.runOnClient(client->SceneRenderer.receivePlans("PRK",new dev.hoi.protocol.map.MapAtlasScene.Page(java.util.UUID.randomUUID(),"minecraft:overworld",0,1,java.util.List.of())));
-        context.waitTicks(2);context.runOnClient(client->{if(SceneRenderer.visibleTileCount()==0)throw new AssertionError("Foreign plan update must not clear owned geometry");});
-        try(var reader=java.nio.file.Files.newBufferedReader(java.nio.file.Path.of(fixture).resolveSibling("land-plan-preview.json"))) {
-            var preview=java.util.List.of(new Gson().fromJson(reader,dev.hoi.protocol.map.MapAtlasScene.Box[].class));
-            context.runOnClient(client->{if(client.options.guiScale().get()!=2||client.getWindow().getGuiScale()!=2)throw new AssertionError("Plan preview capture requires actual GUI scale 2");SceneRenderer.receivePlans("",new dev.hoi.protocol.map.MapAtlasScene.Page(java.util.UUID.randomUUID(),"minecraft:overworld",0,1,preview));});
-            context.waitTicks(5);var picture=javax.imageio.ImageIO.read(context.takeScreenshot("hoi-land-plan-edit-draft-gui2").toFile());int blue=0;
-            for(int y=0;y<picture.getHeight();y++)for(int x=0;x<picture.getWidth();x++){int pixel=picture.getRGB(x,y),r=pixel>>16&255,g=pixel>>8&255,b=pixel&255;if(b>80&&b>r*1.4&&b>g*1.2)blue++;}
-            if(blue<20)throw new AssertionError("Uncommitted blue plan preview did not render: "+blue);
-        }catch(java.io.IOException e){throw new java.io.UncheckedIOException(e);}
-        context.runOnClient(client->SceneRenderer.receivePlans("",new dev.hoi.protocol.map.MapAtlasScene.Page(java.util.UUID.randomUUID(),"minecraft:overworld",0,1,java.util.List.of())));
-        context.waitFor(client->SceneRenderer.visibleTileCount()==0);context.takeScreenshot("hoi-land-plan-deleted-clears-map");
-        context.runOnClient(client->SceneRenderer.clearPlans());command.accept("fill 0 64 0 "+size+" 64 "+size+" minecraft:air strict");
-    }
     private static void constructionPalette(ClientGameTestContext context,java.util.function.Consumer<String> command) {
         String fixture=System.getenv("HOI_CONSTRUCTION_PALETTE_PREVIEW");if(fixture==null||fixture.isBlank())return;
         try {
@@ -106,7 +72,6 @@ public final class SceneSurfaceRenderChecks {
             context.setScreen(()->null);
             context.runOnClient(client->{client.options.fov().set(60);client.options.guiScale().set(2);});
             CommanderMissionOverlayRenderTest.run(context,command);
-            landPlanOverlay(context,command);
             constructionPalette(context,command);
             countryNamesAboveWater(context,command);
             command.accept("tp @a 6 70 -8 0 0");
@@ -130,25 +95,19 @@ public final class SceneSurfaceRenderChecks {
             context.runOnClient(client -> {
                 SceneRenderer.clear();
                 SceneRenderer.receive(new dev.hoi.protocol.map.MapAtlasScene.Page(java.util.UUID.randomUUID(), "minecraft:overworld", 0, 1, java.util.List.of(
-                    new dev.hoi.protocol.map.MapAtlasScene.Box(0, 72, 8, 12, .2f, .2f, 0, dev.hoi.protocol.map.MapAtlasScene.Material.DMZ),
                     new dev.hoi.protocol.map.MapAtlasScene.Box(0, 69, 8, 12, .2f, .2f, 0, dev.hoi.protocol.map.MapAtlasScene.Material.RED))));
             });
-            command.accept("time set midnight"); context.waitTicks(5); context.takeScreenshot("hoi-dmz-emissive-night");
+            command.accept("time set midnight"); context.waitTicks(5); context.takeScreenshot("hoi-crossing-emissive-night");
             context.runOnClient(client -> SceneRenderer.clear()); command.accept("time set noon");
-            for(var material:java.util.List.of(dev.hoi.protocol.map.MapAtlasScene.Material.RESISTANCE,dev.hoi.protocol.map.MapAtlasScene.Material.COMPLIANCE)) {
-                context.runOnClient(client->{
-                    var stripes=new java.util.ArrayList<dev.hoi.protocol.map.MapAtlasScene.Box>();
-                    for(int z=0;z<16;z++)for(int x=0;x<16;x++)if((x+z)%8<3)
-                        stripes.add(new dev.hoi.protocol.map.MapAtlasScene.Box(x,70.03f,z,1,.015f,1,0,material));
-                    SceneRenderer.receiveOccupation(new dev.hoi.protocol.map.MapAtlasScene.Page(java.util.UUID.randomUUID(),"minecraft:overworld",0,1,stripes));
-                });
+            for(int color:new int[]{0x4cffffff,0x59ffff00,0x72ff0000,0xffffd800}) {
+                context.runOnClient(client->SceneRenderer.receiveStripes(new dev.hoi.protocol.map.MapAtlasScene.Page(java.util.UUID.randomUUID(),"minecraft:overworld",0,1,java.util.List.of(
+                        new dev.hoi.protocol.map.MapAtlasScene.Box(0,70.03f,0,16,.015f,16,0,dev.hoi.protocol.map.MapAtlasScene.Material.STRIPES,color)))));
                 command.accept("tp @a 8 90 8 0 90");
                 context.waitFor(client->SceneRenderer.visibleTileCount()>0);
-                context.takeScreenshot("hoi-occupation-stripes-"+material.name().toLowerCase(java.util.Locale.ROOT));
-                context.runOnClient(client->SceneRenderer.receiveOccupation(new dev.hoi.protocol.map.MapAtlasScene.Page(java.util.UUID.randomUUID(),"minecraft:overworld",0,1,java.util.List.of())));
+                context.takeScreenshot("hoi-map-stripes-"+Integer.toHexString(color));
+                context.runOnClient(client->SceneRenderer.receiveStripes(new dev.hoi.protocol.map.MapAtlasScene.Page(java.util.UUID.randomUUID(),"minecraft:overworld",0,1,java.util.List.of())));
                 context.waitFor(client->SceneRenderer.visibleTileCount()==0);
             }
-            context.runOnClient(client->SceneRenderer.clearOccupation());
             JsonObject scene;
             try(var input=SceneSurfaceRenderChecks.class.getResourceAsStream("/atlas-client-scene.json")) {
                 if(input==null)throw new AssertionError("Production atlas geometry fixture missing");
@@ -217,6 +176,7 @@ public final class SceneSurfaceRenderChecks {
                 }
                 command.accept("tp @a 28 111 28 180 90");context.waitTicks(25);
                 var screenshot=context.takeScreenshot("hoi-atlas-"+mode.toLowerCase()+"-coasts");checkPixels(screenshot,false);
+                if(mode.equals("AIR"))airView(context,command,data,boxes.size());
                 if(java.util.Set.of("ARMY","NAVY","AIR").contains(mode)) {
                     context.getInput().resizeWindow(2560,1440);
                     var counters=new Gson().fromJson(data.get("unitCounters"),dev.hoi.protocol.unit.UnitHud.Counter[].class);
@@ -286,6 +246,32 @@ public final class SceneSurfaceRenderChecks {
             context.runOnClient(client->{client.options.fov().set(70);SceneRenderer.clear();});
         }
     }
+    private static void airView(ClientGameTestContext context,java.util.function.Consumer<String> command,JsonObject data,int boxes) {
+        var names=data.has("regionNames")?data.getAsJsonArray("regionNames"):new JsonArray();
+        for(int[] window:new int[][]{{1920,1080},{2560,1440}})for(boolean labelled:names.isEmpty()?new boolean[]{false}:new boolean[]{false,true}) {
+            context.getInput().resizeWindow(window[0],window[1]);
+            command.accept("kill @e[type=minecraft:text_display]");
+            if(labelled)for(var entry:names) {
+                var row=entry.getAsJsonArray();
+                command.accept("summon minecraft:text_display "+row.get(0).getAsDouble()+" "+row.get(1).getAsDouble()+" "+row.get(2).getAsDouble()+" "+row.get(3));
+            }
+            command.accept("tp @a 28 111 28 180 90");context.waitTicks(60);
+            String name="hoi-atlas-air-"+(labelled?"names-":"")+window[0]+"x"+window[1]+"-gui2";
+            context.runOnClient(client->{if(client.getWindow().getGuiScale()!=2)throw new AssertionError("Air map capture requires GUI scale 2");});
+            checkPixels(context.takeScreenshot(name),false);
+            var frames=new long[240];
+            for(int i=0;i<frames.length;i++){context.waitTick();frames[i]=context.computeOnClient(client->client.getFrameTimeNs());}
+            double mean=java.util.Arrays.stream(frames).average().orElseThrow()/1e6;
+            java.util.Arrays.sort(frames);
+            String line=String.format(java.util.Locale.ROOT,"%s frames=%d mean=%.3f median=%.3f p95=%.3f p99=%.3f max=%.3f ms meshes=%d names=%d%n",name,frames.length,mean,
+                    frames[frames.length/2]/1e6,frames[(int)Math.ceil(frames.length*.95)-1]/1e6,frames[(int)Math.ceil(frames.length*.99)-1]/1e6,frames[frames.length-1]/1e6,boxes,labelled?names.size():0);
+            System.out.print("HOI_AIR_FRAME_TIME "+line);
+            try{java.nio.file.Files.writeString(Path.of("hoi-air-frame-times.txt"),line,StandardCharsets.UTF_8,java.nio.file.StandardOpenOption.CREATE,java.nio.file.StandardOpenOption.APPEND);}
+            catch(java.io.IOException e){throw new java.io.UncheckedIOException(e);}
+        }
+        command.accept("kill @e[type=minecraft:text_display]");
+        context.getInput().resizeWindow(1400,1000);
+    }
     private static void checkRegionNames(ClientGameTestContext context,java.util.function.Consumer<String> command) {
         JsonObject scenes;
         try(var input=SceneSurfaceRenderChecks.class.getResourceAsStream("/region-names-client-scene.json")) {
@@ -296,7 +282,6 @@ public final class SceneSurfaceRenderChecks {
         int renderDistance=context.computeOnClient(client->client.options.renderDistance().get());
         context.runOnClient(client->client.options.renderDistance().set(12));
         context.runOnClient(client->SceneRenderer.clear());
-        context.getInput().resizeWindow(2560,1440);
         for(String region:java.util.List.of("186","193","76","77","79","80","72","93")) {
             var data=scenes.getAsJsonObject(region);int width=data.get("width").getAsInt(),depth=data.get("depth").getAsInt();
             command.accept("kill @e[type=minecraft:block_display]");command.accept("kill @e[type=minecraft:item_display]");command.accept("kill @e[type=minecraft:text_display]");
@@ -310,18 +295,21 @@ public final class SceneSurfaceRenderChecks {
                 command.accept("summon minecraft:text_display "+row.get(0).getAsDouble()+" "+row.get(1).getAsDouble()+" "+row.get(2).getAsDouble()+" "+row.get(3));
             }
             double height=68+Math.max(depth*.95,width*.6);
-            command.accept("tp @a "+width/2.0+" "+height+" "+depth/2.0+" 180 90");context.waitTicks(30);
-            var screenshot=context.takeScreenshot("hoi-region-name-"+region+"-gui2");
-            checkPixels(screenshot,false);
-            if(whitePixels(screenshot)<500)throw new AssertionError("Region name is not visible: "+region);
-            try {
-                var pixels=javax.imageio.ImageIO.read(screenshot.toFile());int terrain=0;
-                for(int y=0;y<pixels.getHeight();y++)for(int x=0;x<pixels.getWidth();x++) {
-                    int rgb=pixels.getRGB(x,y);
-                    if(((rgb>>16)&255)<190&&((rgb>>8)&255)<190&&(rgb&255)<190)terrain++;
-                }
-                if(terrain<pixels.getWidth()*pixels.getHeight()/20)throw new AssertionError("Region terrain is outside the camera range: "+region);
-            } catch(java.io.IOException e){throw new java.io.UncheckedIOException(e);}
+            for(int[] window:new int[][]{{1920,1080},{2560,1440}}) {
+                context.getInput().resizeWindow(window[0],window[1]);
+                command.accept("tp @a "+width/2.0+" "+height+" "+depth/2.0+" 180 90");context.waitTicks(30);
+                var screenshot=context.takeScreenshot("hoi-region-name-"+region+"-"+window[0]+"x"+window[1]+"-gui2");
+                checkPixels(screenshot,false);
+                if(whitePixels(screenshot)<500)throw new AssertionError("Region name is not visible: "+region);
+                try {
+                    var pixels=javax.imageio.ImageIO.read(screenshot.toFile());int terrain=0;
+                    for(int y=0;y<pixels.getHeight();y++)for(int x=0;x<pixels.getWidth();x++) {
+                        int rgb=pixels.getRGB(x,y);
+                        if(((rgb>>16)&255)<190&&((rgb>>8)&255)<190&&(rgb&255)<190)terrain++;
+                    }
+                    if(terrain<pixels.getWidth()*pixels.getHeight()/20)throw new AssertionError("Region terrain is outside the camera range: "+region);
+                } catch(java.io.IOException e){throw new java.io.UncheckedIOException(e);}
+            }
         }
         command.accept("kill @e[type=minecraft:text_display]");
         context.runOnClient(client->client.options.renderDistance().set(renderDistance));
@@ -453,7 +441,7 @@ public final class SceneSurfaceRenderChecks {
             var boxes=new java.util.ArrayList<dev.hoi.protocol.map.MapAtlasScene.Box>();
             int index=0;
             for(var material:dev.hoi.protocol.map.MapAtlasScene.Material.values()) {
-                boxes.add(new dev.hoi.protocol.map.MapAtlasScene.Box(4+index++*2,70,8,1,1,1,0,material));
+                boxes.add(new dev.hoi.protocol.map.MapAtlasScene.Box(4+index++*2,70,8,1,1,1,0,material,material.colored()?0xffffffff:0));
             }
             for(int i=0;i<256;i++)boxes.add(new dev.hoi.protocol.map.MapAtlasScene.Box(
                     512+(i%16)*32,70,512+(i/16)*32,1,1,1,0,dev.hoi.protocol.map.MapAtlasScene.Material.BLACK));
@@ -525,7 +513,7 @@ public final class SceneSurfaceRenderChecks {
             return count;
         } catch(java.io.IOException e){throw new java.io.UncheckedIOException(e);}
     }
-    private static void checkPixels(Path path,boolean victory) {
+    static void checkPixels(Path path,boolean victory) {
         try {
             var image=javax.imageio.ImageIO.read(path.toFile());int missing=0,green=0,red=0;
             for(int y=image.getHeight()/8;y<image.getHeight()*7/8;y++)for(int x=image.getWidth()/8;x<image.getWidth()*7/8;x++) {

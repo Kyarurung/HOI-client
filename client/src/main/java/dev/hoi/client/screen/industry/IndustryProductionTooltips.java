@@ -19,7 +19,9 @@ final class IndustryProductionTooltips {
         var cap=view.modifiers().stream().filter(m->m.id().equals("cap")).findFirst();
         if(line.efficiencyGain()!=null&&cap.map(value->line.efficiency()+1e-12<value.value()).orElse(true))
             text.append(" (매일 §e").append(percent(line.efficiencyGain(),2)).append("§r)");
-        cap.ifPresent(value->text.append("\n").append(value.name()).append(": §e").append(percent(value.value(),2)).append("§r\n\n").append(contributions(value)));
+        cap.ifPresent(value->text.append("\n").append(value.name()).append(": §e").append(percent(value.value(),2)).append("§r"));
+        text.append(dev.hoi.protocol.ProtocolTooltip.DELAYED);
+        cap.ifPresent(value->text.append("\n\n").append(contributions(value)));
         text.append("\n\n§e효율 획득 속도 변동치:§r");
         if(line.efficiencyBaseGain()!=null)text.append("\n매일 기본 획득량: §e").append(percent(line.efficiencyBaseGain(),2)).append("§r");
         view.modifiers().stream().filter(m->m.id().equals("growth")).findFirst().ifPresent(growth->{
@@ -28,12 +30,12 @@ final class IndustryProductionTooltips {
         });
         if(line.efficiencyResourcePenalty()!=null&&line.efficiencyResourcePenalty()>0)
             text.append("\n자원 부족: §c-").append(percent(line.efficiencyResourcePenalty(),2)).append("§r");
-        cap.ifPresent(value->{int split=value.detail().lastIndexOf("\n\n");if(split>=0)text.append("\n\n").append(value.detail().substring(split+2));});
+        cap.ifPresent(value->{String detail=dev.hoi.client.ui.tooltip.TooltipDelay.full(value.detail());int split=detail.lastIndexOf("\n\n");if(split>=0)text.append("\n\n").append(detail.substring(split+2));});
         return text.toString();
     }
     private static String contributions(IndustryView.Modifier modifier) {
-        int split=modifier.detail().lastIndexOf("\n\n");
-        return split<0?"":modifier.detail().substring(0,split);
+        String detail=dev.hoi.client.ui.tooltip.TooltipDelay.full(modifier.detail());int split=detail.lastIndexOf("\n\n");
+        return split<0?"":detail.substring(0,split);
     }
     static String equipment(IndustryView view,IndustryView.Line line,IndustryView.Equipment equipment) {
         return equipment(view,line,equipment,shortage(line));
@@ -46,7 +48,7 @@ final class IndustryProductionTooltips {
         if(equipment.familyName()!=null&&!equipment.familyName().equals(equipment.name()))text.append("\n§e").append(equipment.familyName()).append("§r");
         text.append("\n\n일일 생산량: §e").append(dev.hoi.protocol.ProtocolNumberBounds.fixed(line.daily(), 2)).append("§r");
         if(shortage!=null)text.append(shortage==0?"\n현재로서는 수요가 §a충족§r된 상태입니다.":"\n충원 수요 부족: §c"+shortage+"§r");
-        appendStats(text,equipment);
+        text.append(dev.hoi.protocol.ProtocolTooltip.DELAYED);appendStats(text,equipment);
         boolean conversion=line.conversion()!=null&&line.conversion().source()!=null;
         text.append("\n생산 비용: §e").append(dev.hoi.protocol.ProtocolNumberBounds.fixed(conversion?line.conversion().cost():equipment.cost(), 2)).append("§r");
         text.append("\n\n§e공장당 자원 사용:§r");
@@ -61,7 +63,7 @@ final class IndustryProductionTooltips {
     static String equipment(IndustryView view,IndustryView.Equipment equipment) {
         var text=new StringBuilder("§e").append(equipment.name()).append("§r");
         if(equipment.familyName()!=null&&!equipment.familyName().equals(equipment.name()))text.append("\n§e").append(equipment.familyName()).append("§r");
-        appendStats(text,equipment);
+        text.append(dev.hoi.protocol.ProtocolTooltip.DELAYED);appendStats(text,equipment);
         text.append("\n생산 비용: §e").append(dev.hoi.protocol.ProtocolNumberBounds.fixed(equipment.cost(),2)).append("§r");
         text.append("\n\n§e공장당 자원 사용:§r");
         for(var resource:view.resources()) {

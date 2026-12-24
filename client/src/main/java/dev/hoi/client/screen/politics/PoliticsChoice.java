@@ -93,9 +93,14 @@ public final class PoliticsChoice extends DialogScreen {
             if (sourceTooltips()) {
                 button.setTooltip(null);
                 officerTooltips.put(button, "§e" + tile.name() + "§r\n" + tile.detail());
-            } else button.setTooltip(tile.name().equals("공석") || tile.icon().equals("politics/vacant") ? null : dev.hoi.client.ui.tooltip.Tooltips.create(Component.empty().append(Component.literal(tile.name()).withColor(dev.hoi.client.ui.tooltip.Tooltips.GOLD)).append(Component.literal("\n"+tile.detail().replace("적용 중\n", "").stripTrailing()))));
+            } else button.setTooltip(tile.name().equals("공석") || tile.icon().equals("politics/vacant") ? null : choiceTooltip(tile.name(), tile.detail().replace("적용 중\n", "").stripTrailing()));
             addRenderableWidget(button);
         }
+    }
+    private static net.minecraft.client.gui.components.Tooltip choiceTooltip(String name, String detail) {
+        var title = Component.literal(name).withColor(dev.hoi.client.ui.tooltip.Tooltips.GOLD);
+        var full = Component.empty().append(title).append("\n" + dev.hoi.client.ui.tooltip.TooltipDelay.full(detail));
+        return dev.hoi.client.ui.tooltip.TooltipDelay.delayed(detail) ? dev.hoi.client.ui.tooltip.Tooltips.delayed(Component.empty().append(title).append(("\n" + dev.hoi.client.ui.tooltip.TooltipDelay.summary(detail)).stripTrailing()), full) : dev.hoi.client.ui.tooltip.Tooltips.create(full);
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
         if (parent != null) { parent.extractRenderState(g, mx < left ? mx : -1, mx < left ? my : -1, delta); g.nextStratum(); }

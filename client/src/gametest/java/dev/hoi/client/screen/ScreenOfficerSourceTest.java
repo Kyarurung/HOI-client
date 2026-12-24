@@ -1,5 +1,6 @@
 package dev.hoi.client.screen;
 
+import dev.hoi.client.ui.tooltip.TooltipDelay;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.client.screen.commander.CommanderOfficerComparisonTest;
 import dev.hoi.client.screen.commander.CommanderPreferredTactics;
@@ -84,7 +85,7 @@ public final class ScreenOfficerSourceTest {
                     expected.put(armyEntries.getFirst().name() + " · " + armyEntries.getFirst().value(), armyEntries.getFirst().detail());
                     expected.put(command.name() + " · " + command.value(), command.detail());
                     expected.put(counter.name(), counter.detail());
-                    if (!armyEntries.get(1).detail().startsWith("§H육군 교리§!\n\n대교리: §H") || !armyEntries.get(1).detail().endsWith("\n\n§G클릭§!하여 교리 화면 열기")
+                    if (!armyEntries.get(1).detail().startsWith("§H육군 교리§!\n\n대교리: §H") || !TooltipDelay.full(armyEntries.get(1).detail()).endsWith("\n\n§G클릭§!하여 교리 화면 열기")
                             || !armyEntries.getFirst().value().equals("미지정") || !armyEntries.getFirst().detail().equals("§G클릭§!하여 §H육군참모총장§G 추가")
                             || !command.detail().equals("§G클릭§!하여 §H최고사령부§G 추가") || !counter.detail().startsWith("배치된 §Y육군 사령부§!: §Y"))
                         throw new AssertionError("Officer source fixture must carry the native doctrine, staff and headquarters tooltips");

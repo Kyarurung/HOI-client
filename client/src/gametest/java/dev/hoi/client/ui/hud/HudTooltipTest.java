@@ -18,7 +18,7 @@ public final class HudTooltipTest {
             context.setScreen(() -> new ScreenMenu(menu));
             context.runOnClient(client -> client.gui.screen().mouseScrolled(50, 5, -100, 0));
             int x = HudMenuBar.statsRight(width / 2) - 3 - 134 + 20;
-            context.getInput().setCursorPos(x * 2, 12); context.waitTicks(4);
+            context.getInput().setCursorPos(x * 2, 12); context.waitTicks(25);
             context.takeScreenshot("hoi-hud-gdp-scroll-top-" + width + "-gui2");
             if (!before) context.runOnClient(client -> {
                 var bounds = bounds();

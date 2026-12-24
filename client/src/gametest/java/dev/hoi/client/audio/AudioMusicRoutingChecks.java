@@ -40,6 +40,13 @@ public final class AudioMusicRoutingChecks {
                     throw new AssertionError("Korean playlist stays off until the station is turned on: "+country);
             });
         }
+        context.runOnClient(client->{
+            var sounds=client.getSoundManager();sounds.play(AudioUiSounds.instance("ui.map.army"));
+            AudioUiSounds.mapMode("ui.map.navy");AudioUiSounds.stopWorldSounds(sounds);
+            var engine=((dev.hoi.client.mixin.audio.AudioManagerAccess)sounds).hoiSoundEngine();
+            var kept=((dev.hoi.client.mixin.audio.AudioEngineAccess)engine).hoiChannels().keySet().stream().map(sound->sound.getIdentifier().getPath()).toList();
+            if(!kept.equals(java.util.List.of("ui.map.navy")))throw new AssertionError("A map switch without music keeps only the pressed map button's click sound: "+kept);
+        });
         context.runOnClient(client->AudioKoreanMusic.toggleStation());
         context.waitTicks(25);
         context.runOnClient(client->{

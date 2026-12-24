@@ -52,6 +52,7 @@ public final class DecisionPanelTest {
         String fixtureHash = source.sha256();
         var evidence = new ArrayList<Evidence>();
         try {
+            allKoreanPanels(context, hud);
             for (int[] size : List.of(new int[]{2560, 1440}, new int[]{1280, 720})) {
                 context.getInput().resizeWindow(size[0], size[1]);
                 context.runOnClient(client -> client.options.guiScale().set(2));
@@ -80,22 +81,20 @@ public final class DecisionPanelTest {
                         require(field(screen, "hover").equals(expected == null ? "" : "panel/" + fixture.id() + "/" + expected.id()), "Source panel hover missing: " + hit.id());
                         if (expected == null || expected != hit) return;
                             require(field(screen, "tooltipBounds") != null, "Source panel tooltip not rendered: " + hit.id());
-                            verifyTooltipSpacing(client.font,(DecisionText)field(screen,"text"),hit.immediate()+hit.delayed());
+                            verifyTooltipSpacing(client.font,(DecisionText)field(screen,"text"),dev.hoi.client.ui.tooltip.TooltipDelay.full(hit.tooltip()));
                             if(fixture.id().equals("ldp")) {
-                                var blocks=((DecisionText)field(screen,"text")).blocks(client.font,hit.immediate()+hit.delayed(),150);
+                                var blocks=((DecisionText)field(screen,"text")).blocks(client.font,dev.hoi.client.ui.tooltip.TooltipDelay.full(hit.tooltip()),150);
                                 var banner=blocks.stream().filter(block->block.image()!=null).findFirst().orElseThrow();
                                 require(banner.width()==150&&banner.height()==64,"LDP banner must retain half scale while excluding its 108 transparent source rows");
                             }
-                            var imageToken=java.util.regex.Pattern.compile("£([A-Za-z0-9_]+)£?").matcher(hit.immediate()+hit.delayed());
-                            int imageWidth=0;
-                            while(imageToken.find()) {
-                                var image=assets.root().getAsJsonObject("textImages").getAsJsonObject(imageToken.group(1));
-                                if(image!=null)imageWidth=Math.max(imageWidth,(int)Math.round(image.get("width").getAsInt()/2d));
-                            }
-                            if(imageWidth>0)require(((dev.hoi.client.ui.tooltip.Tooltips.ScrolledTooltip)field(screen,"tooltipBounds")).width()==Math.min(imageWidth,screen.width-20),"Image tooltip must wrap to its configured image width: "+hit.id());
+                            if(!dev.hoi.client.ui.tooltip.TooltipDelay.delayed(hit.tooltip()))imageWrap(screen,assets,hit.tooltip(),hit.id());
                         });
                         String hoverImage=screenshot(context, "hoi-decision-panel-hover-" + hit.id().toLowerCase(java.util.Locale.ROOT) + "-" + hitIndex + "-" + suffix, size);
                         screenshots.put(hit.id() + "/" + hitIndex,hoverImage);
+                        if(dev.hoi.client.ui.tooltip.TooltipDelay.delayed(hit.tooltip()) && hit.tooltip().contains("£")) {
+                            context.waitTicks(32);
+                            context.runOnClient(client -> imageWrap((DecisionScreen)client.gui.screen(),assets,dev.hoi.client.ui.tooltip.TooltipDelay.full(hit.tooltip()),hit.id()));
+                        }
                         if(fixture.id().equals("national_assembly")&&hit.id().equals("NatAsm_logo"))speakerNameplate(context,hoverImage);
                     }
                     context.getInput().setCursorPos(2, 2);
@@ -149,7 +148,6 @@ public final class DecisionPanelTest {
                     context.runOnClient(client -> require(textures(closed).isEmpty(), "Closed panel must release its radial cache"));
                 }
             }
-            allKoreanPanels(context, hud);
         } catch (IOException error) {
             throw new UncheckedIOException(error);
         } finally {
@@ -163,7 +161,7 @@ public final class DecisionPanelTest {
         String directory = System.getenv("HOI_DECISION_PREVIEW");
         var root = JsonParser.parseString(Files.readString(Path.of(directory).resolve("decision-kor-panels.json"), StandardCharsets.UTF_8)).getAsJsonObject();
         var missing = new ArrayList<String>();
-        for (int[] size : List.of(new int[]{2560, 1440, 2}, new int[]{1280, 720, 2}, new int[]{2560, 1440, 3})) {
+        for (int[] size : List.of(new int[]{2560, 1440, 2}, new int[]{1920, 1080, 2}, new int[]{1280, 720, 2}, new int[]{2560, 1440, 3})) {
             context.getInput().resizeWindow(size[0], size[1]);
             context.runOnClient(client -> client.options.guiScale().set(size[2]));
             context.waitTicks(3);
@@ -182,15 +180,97 @@ public final class DecisionPanelTest {
                     }
                 });
                 var requests = new ArrayList<DecisionPayloads.Request>();
-                context.setScreen(() -> new DecisionScreen(view(fixture, fixture.panel(), UUID.randomUUID().toString(), 1, hud), requests::add));
+                var category = item.has("category") ? item.getAsJsonObject("category") : null;
+                context.setScreen(() -> new DecisionScreen(view(fixture, category, fixture.panel(), UUID.randomUUID().toString(), 1, hud), requests::add));
                 context.getInput().setCursorPos(2, 2);
                 context.waitTicks(3);
-                screenshot(context, "hoi-decision-kor-panel-" + fixture.id().toLowerCase(java.util.Locale.ROOT) + "-" + size[0] + "x" + size[1] + "-gui" + size[2], size);
+                String name = "hoi-decision-kor-panel-" + fixture.id().toLowerCase(java.util.Locale.ROOT) + "-" + size[0] + "x" + size[1] + "-gui" + size[2];
+                String shot = screenshot(context, name, size);
+                boolean scrolled = context.computeOnClient(client -> {
+                    var screen = (DecisionScreen)client.gui.screen();
+                    for (int step = 0; step < 200; step++) {
+                        int before = screen.scrollOffset();
+                        screen.mouseScrolled(3, HudMenuBar.height(screen.width) + 53, 0, -3);
+                        if (screen.scrollOffset() == before) break;
+                    }
+                    return screen.scrollOffset() > 0;
+                });
+                if (scrolled) {
+                    context.waitTicks(2);
+                    screenshot(context, name + "-end", size);
+                }
+                if (size[2] == 2 && size[0] >= 1920 && fixture.id().equalsIgnoreCase("TFR_KOR_LJS_blue_marble")) middleTitle(context, fixture, category, hud, name, shot, size);
+                if (size[2] == 2 && size[0] >= 1920 && fixture.id().equals("kimminseok_korea_war_ui_v3")) eastSeaZones(context, name, size);
                 require(requests.isEmpty(), "Panel rendering must not issue gameplay requests: " + fixture.id());
                 context.setScreen(() -> null);
             }
         }
         require(missing.isEmpty(), "Visible source panel sprites without pack art: " + missing);
+    }
+    private static void middleTitle(ClientGameTestContext context, Fixture fixture, JsonObject category, CountryHud hud, String name, String shot, int[] size) throws IOException {
+        var full = javax.imageio.ImageIO.read(Path.of(shot).toFile());
+        var without = new java.awt.image.BufferedImage[2];
+        String[] hidden = {DecisionPanel.MIDDLE_TITLE, "background"};
+        for (int index = 0; index < hidden.length; index++) {
+            var source = fixture.panel();
+            var panel = new DecisionPanelView(source.scriptedGui(), source.windowName(), source.source(), source.line(), hide(source.elements(), "", hidden[index]), source.unresolved());
+            context.setScreen(() -> new DecisionScreen(view(fixture, category, panel, UUID.randomUUID().toString(), 1, hud), request -> {}));
+            context.getInput().setCursorPos(2, 2);
+            context.waitTicks(3);
+            without[index] = javax.imageio.ImageIO.read(Path.of(screenshot(context, name + "-without-" + index, size)).toFile());
+        }
+        int left = Integer.MAX_VALUE, right = -1, top = Integer.MAX_VALUE, bottom = -1;
+        for (int y = 200; y < full.getHeight(); y++) for (int x = 0; x < 540; x++) {
+            int rgb = full.getRGB(x, y);
+            if (rgb != without[0].getRGB(x, y) && Math.min(rgb >> 16 & 255, Math.min(rgb >> 8 & 255, rgb & 255)) > 150) {
+                left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y);
+            }
+        }
+        require(right >= 0, "Blue marble title must render: " + name);
+        int first = Integer.MAX_VALUE, last = -1;
+        for (int y = Math.max(200, top - 40); y < Math.min(full.getHeight(), bottom + 40); y++) for (int x = left; x <= right; x++)
+            if (full.getRGB(x, y) != without[1].getRGB(x, y)) {first = Math.min(first, y); last = Math.max(last, y);}
+        int above = top - first, below = last - bottom;
+        Files.writeString(Path.of(shot).resolveSibling("hoi-blue-marble-title-middle.txt"), name + " header " + first + "-" + last + " text " + top + "-" + bottom
+                + " above " + above + " below " + below + System.lineSeparator(), StandardCharsets.UTF_8, java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+        require(last >= 0 && Math.abs(above - below) <= 1, "Blue marble title must sit on the header's vertical middle: " + above + " above, " + below + " below");
+    }
+    private static void eastSeaZones(ClientGameTestContext context, String name, int[] size) throws IOException {
+        String prefix = "panel/kimminseok_korea_war_confrontation/";
+        int[][] points = context.computeOnClient(client -> {
+            DecisionPanel.Hit north = null, east = null;
+            for (var hit : (List<?>)field(client.gui.screen(), "hits")) {
+                if (field(hit, "id").equals(prefix + "kmsw3_zone_north")) north = (DecisionPanel.Hit)field(hit, "panel");
+                if (field(hit, "id").equals(prefix + "kmsw3_zone_eastsea")) east = (DecisionPanel.Hit)field(hit, "panel");
+            }
+            require(north != null && east != null && north.pierce() != null && east.pierce() != null, "The East Sea zones carry their source transparency masks");
+            int[] through = null, above = null;
+            for (int y = east.y(); y < east.y() + east.height(); y++) for (int x = east.x(); x < east.x() + east.width(); x++) {
+                if (x < north.x() || x >= north.x() + north.width() || y < north.y() || y >= north.y() + north.height() || !north.contains(x, y)) continue;
+                if (through == null && !east.contains(x, y)) through = new int[]{x, y};
+                if (above == null && east.contains(x, y)) above = new int[]{x, y};
+            }
+            require(through != null && above != null, "The East Sea rectangle covers both see-through and opaque parts of North Korea");
+            return new int[][]{through, above};
+        });
+        String[] expected = {"kmsw3_zone_north", "kmsw3_zone_eastsea"}, photos = {"-north-through-eastsea", "-eastsea-tooltip"};
+        for (int index = 0; index < 2; index++) {
+            int[] point = points[index];
+            context.getInput().setCursorPos(point[0] * 2, point[1] * 2);
+            context.waitTicks(3);
+            String want = prefix + expected[index];
+            context.runOnClient(client -> require(field(client.gui.screen(), "hover").equals(want) && field(client.gui.screen(), "tooltipBounds") != null,
+                    "The source transparency check picks " + want + " at " + point[0] + "," + point[1] + " but got " + field(client.gui.screen(), "hover")));
+            screenshot(context, name + photos[index], size);
+        }
+        context.getInput().setCursorPos(2, 2);
+        context.waitTicks(2);
+    }
+    private static List<DecisionPanelView.Element> hide(List<DecisionPanelView.Element> elements, String parent, String name) {
+        var result = new ArrayList<DecisionPanelView.Element>();
+        for (var e : elements) result.add(new DecisionPanelView.Element(e.name(), e.kind(), e.source(), e.line(), e.layout(), e.sprite(), e.frame(), e.frameVariable(), e.text(), e.tooltip(),
+                Boolean.TRUE.equals(e.visible()) && !(parent.equals("TFR_KOR_LJS_blue_marble_map_title_container") && e.name().equals(name)), e.grid(), hide(e.children(), e.name(), name), e.enabled(), e.clickable()));
+        return result;
     }
     private static void visibleSprites(List<DecisionPanelView.Element> elements, java.util.function.Consumer<String> consumer) {
         for (var element : elements) {
@@ -285,8 +365,22 @@ public final class DecisionPanelTest {
         }
     }
     private static DecisionPayloads.View view(Fixture fixture, DecisionPanelView panel, String session, long revision, CountryHud hud) {
-        var category = new DecisionPayloads.Category(fixture.id(), fixture.id(), "", "", "", panel.scriptedGui(), true, panel);
+        return view(fixture, null, panel, session, revision, hud);
+    }
+    private static DecisionPayloads.View view(Fixture fixture, JsonObject source, DecisionPanelView panel, String session, long revision, CountryHud hud) {
+        var category = source == null ? new DecisionPayloads.Category(fixture.id(), fixture.id(), "", "", "", panel.scriptedGui(), true, panel)
+                : new DecisionPayloads.Category(source.get("id").getAsString(), source.get("name").getAsString(), source.get("description").getAsString(),
+                        source.get("icon").getAsString(), source.get("picture").getAsString(), panel.scriptedGui(), true, panel);
         return new DecisionPayloads.View(fixture.country(), session, revision, "", 0, 0, hud, List.of(), List.of(category), 1);
+    }
+    private static void imageWrap(DecisionScreen screen, Assets assets, String shown, String id) {
+        var imageToken = java.util.regex.Pattern.compile("£([A-Za-z0-9_]+)£?").matcher(shown);
+        int imageWidth = 0;
+        while (imageToken.find()) {
+            var image = assets.root().getAsJsonObject("textImages").getAsJsonObject(imageToken.group(1));
+            if (image != null) imageWidth = Math.max(imageWidth, (int)Math.round(image.get("width").getAsInt() / 2d));
+        }
+        if (imageWidth > 0) require(((dev.hoi.client.ui.tooltip.Tooltips.ScrolledTooltip)field(screen, "tooltipBounds")).width() == Math.min(imageWidth, screen.width - 20), "Image tooltip must wrap to its configured image width: " + id);
     }
     private static Assets assets(Minecraft client) {
         var resource = client.getResourceManager().getResource(Identifier.parse("hoi:ui/decision_assets.json")).orElseThrow();
@@ -396,7 +490,7 @@ public final class DecisionPanelTest {
         DecisionPanel.Hit found = null;
         int x = point[0], y = hit.y() + Math.min(hit.height() / 2, 8);
         for (var value : probe.result().hits())
-            if (!(value.immediate() + value.delayed()).isEmpty() && x >= value.x() && x < value.x() + value.width() && y >= value.y() && y < value.y() + value.height()) found = value;
+            if (!(value.immediate() + value.delayed()).isEmpty() && value.contains(x, y)) found = value;
         return found;
     }
     private static int[] clickPoint(DecisionScreen screen, Probe probe, DecisionPanel.Hit hit) {
@@ -405,7 +499,7 @@ public final class DecisionPanelTest {
             int x = hit.x() + dx, y = hit.y() + dy;
             DecisionPanel.Hit top = null;
             for (var value : probe.result().hits())
-                if (!value.button().isEmpty() && x >= value.x() && x < value.x() + value.width() && y >= value.y() && y < value.y() + value.height()) top = value;
+                if (!value.button().isEmpty() && value.contains(x, y)) top = value;
             if (top != hit) continue;
             for (int step = 0; y - screen.scrollOffset() > screen.height - 20 && step < 30; step++) {
                 int before = screen.scrollOffset();

@@ -53,6 +53,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
     private static final KeyEvent ESCAPE = new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE, 0, 0);
     @Override public void runTest(ClientGameTestContext context) {
         context.runOnClient(client -> dev.hoi.client.ui.UiText.holdMarquee(true));
+        dev.hoi.client.ui.hud.HudFrameChecks.server(true);
         context.runOnClient(client -> {
             var dispatcher = new com.mojang.brigadier.CommandDispatcher<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource>();
             HoiClient.registerCommands(dispatcher);
@@ -71,6 +72,10 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             return;
         }
         loadPack(context);
+        if(Set.of("all","map-models").contains(System.getProperty("hoi.testSuite","all"))){
+            try(var world=context.worldBuilder().create()){dev.hoi.client.map.scene.SceneMapModelTest.run(context,world.getServer()::runCommand);}
+            if(System.getProperty("hoi.testSuite","all").equals("map-models"))return;
+        }
         if(Set.of("all","v34").contains(System.getProperty("hoi.testSuite","all"))&&System.getenv("HOI_V34_PREVIEW")!=null){
             try(var world=context.worldBuilder().create()){dev.hoi.client.screen.ScreenServerChangesTest.run(context,fixtureMenu());}
             if(System.getProperty("hoi.testSuite","all").equals("v34"))return;
@@ -101,6 +106,26 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             try (var world = context.worldBuilder().create()) { hudHover(context, fixtureMenu()); }
             return;
         }
+        if (Set.of("all", "hud-glow").contains(System.getProperty("hoi.testSuite", "all"))) {
+            try (var world = context.worldBuilder().create()) { dev.hoi.client.ui.hud.HudMenuGlowTest.run(context, fixtureMenu()); }
+            if (System.getProperty("hoi.testSuite", "all").equals("hud-glow")) return;
+        }
+        if (Set.of("all", "hud-menu-tooltips").contains(System.getProperty("hoi.testSuite", "all"))) {
+            try (var world = context.worldBuilder().create()) { dev.hoi.client.ui.hud.HudMenuTooltipTest.run(context, fixtureMenu()); }
+            if (System.getProperty("hoi.testSuite", "all").equals("hud-menu-tooltips")) return;
+        }
+        if (Set.of("all", "hud-alerts").contains(System.getProperty("hoi.testSuite", "all"))) {
+            try (var world = context.worldBuilder().create()) { dev.hoi.client.ui.hud.HudAlertBarTest.run(context, fixtureMenu(), fixtureResearch()); }
+            if (System.getProperty("hoi.testSuite", "all").equals("hud-alerts")) return;
+        }
+        if (Set.of("all", "hud-continuity").contains(System.getProperty("hoi.testSuite", "all"))) {
+            try (var world = context.worldBuilder().create()) { dev.hoi.client.map.commander.CommanderHudContinuityTest.run(context, fixtureMenu()); }
+            if (System.getProperty("hoi.testSuite", "all").equals("hud-continuity")) return;
+        }
+        if (Set.of("all", "session").contains(System.getProperty("hoi.testSuite", "all"))) {
+            ClientSessionResetTest.run(context, fixtureMenu().hud());
+            if (System.getProperty("hoi.testSuite", "all").equals("session")) return;
+        }
         if (Set.of("all", "hud-time").contains(System.getProperty("hoi.testSuite", "all"))) {
             try (var world = context.worldBuilder().create()) { dev.hoi.client.ui.hud.HudTimeControlsTest.run(context, fixtureMenu()); }
             if (System.getProperty("hoi.testSuite", "all").equals("hud-time")) return;
@@ -110,12 +135,16 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             if (System.getProperty("hoi.testSuite", "all").equals("overview")) return;
         }
         if(Set.of("all","naval-invasion-map").contains(System.getProperty("hoi.testSuite","all"))){
-            try(var world=context.worldBuilder().create()){dev.hoi.client.map.naval.NavalInvasionOrdersTest.run(context,fixtureMenu(),world.getServer()::runCommand);}
+            try(var world=context.worldBuilder().create()){dev.hoi.client.map.naval.NavalInvasionOrdersTest.run(context,fixtureMenu(),world.getServer()::runCommand);dev.hoi.client.map.naval.NavalInvasionSourceTest.run(context,fixtureMenu(),world.getServer()::runCommand);}
             if(System.getProperty("hoi.testSuite","all").equals("naval-invasion-map"))return;
         }
         if(Set.of("all","paradrop-map").contains(System.getProperty("hoi.testSuite","all"))){
-            try(var world=context.worldBuilder().create()){dev.hoi.client.map.air.AirParadropOverlayTest.run(context,fixtureMenu(),world.getServer()::runCommand);}
+            try(var world=context.worldBuilder().create()){dev.hoi.client.map.air.AirParadropOverlayTest.run(context,fixtureMenu(),world.getServer()::runCommand);dev.hoi.client.map.air.AirParadropSourceTest.run(context,fixtureMenu(),world.getServer()::runCommand);}
             if(System.getProperty("hoi.testSuite","all").equals("paradrop-map"))return;
+        }
+        if(Set.of("all","plan-map").contains(System.getProperty("hoi.testSuite","all"))){
+            try(var world=context.worldBuilder().create()){dev.hoi.client.map.commander.CommanderPlanRenderTest.run(context,fixtureMenu(),world.getServer());}
+            if(System.getProperty("hoi.testSuite","all").equals("plan-map"))return;
         }
         if (Set.of("all", "campaign-source").contains(System.getProperty("hoi.testSuite", "all")) && System.getenv("HOI_CAMPAIGN_PREVIEW") != null) {
             try (var world = context.worldBuilder().create()) { dev.hoi.client.screen.ScreenCampaignSourceTest.run(context); }
@@ -135,6 +164,10 @@ public final class ResearchScreenTest implements FabricClientGameTest {
                 dev.hoi.client.screen.research.ResearchSlotTooltipTest.runSource(context);
             }
             if(System.getProperty("hoi.testSuite","all").equals("design-team-candidates"))return;
+        }
+        if(Set.of("all","variant-window").contains(System.getProperty("hoi.testSuite","all"))) {
+            try(var world=context.worldBuilder().create()) { dev.hoi.client.screen.industry.IndustryVariantWindowTest.run(context); }
+            if(System.getProperty("hoi.testSuite","all").equals("variant-window"))return;
         }
         if(System.getProperty("hoi.testSuite","all").equals("selection-review")) {
             try(var world=context.worldBuilder().create()){dev.hoi.client.map.commander.CommanderSelectionTest.run(context,fixtureMenu());dev.hoi.client.map.commander.CommanderHudTest.runArmyGroups(context,fixtureMenu());}
@@ -299,6 +332,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
                 if (System.getProperty("hoi.testSuite", "all").equals("asset-preparation")) dev.hoi.client.ui.country.CountryDisplaysRenderTest.run(context, fixtureMenu());
                 dev.hoi.client.screen.research.ResearchBackgroundTest.run(context);
                 dev.hoi.client.map.scene.SceneTransportModelTest.run(context, world.getServer()::runCommand);
+                if(System.getProperty("hoi.testSuite","all").equals("all"))dev.hoi.client.map.scene.SceneNuclearBlastTest.run(context,world.getServer()::runCommand);
                 if(System.getProperty("hoi.testSuite","all").equals("all"))dev.hoi.client.map.commander.CommanderSeaTransferTest.run(context,world.getServer()::runCommand);
             }
             if (System.getProperty("hoi.testSuite", "all").equals("asset-preparation")) return;
@@ -410,6 +444,10 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             try(var world=context.worldBuilder().create()){dev.hoi.client.map.commander.CommanderNavyLayoutTest.run(context,fixtureMenu());}
             return;
         }
+        if(System.getProperty("hoi.testSuite","all").equals("nuclear-blast")){
+            try(var world=context.worldBuilder().create()){dev.hoi.client.map.scene.SceneNuclearBlastTest.run(context,world.getServer()::runCommand);}
+            return;
+        }
         if(System.getProperty("hoi.testSuite","all").equals("combat-log")){
             try(var world=context.worldBuilder().create()){dev.hoi.client.map.commander.CommanderCombatLogTest.run(context,fixtureMenu());}
             return;
@@ -424,6 +462,10 @@ public final class ResearchScreenTest implements FabricClientGameTest {
         }
         if(System.getProperty("hoi.testSuite","all").equals("army-layout")){
             try(var world=context.worldBuilder().create()){dev.hoi.client.map.commander.CommanderPresentationTest.run(context,fixtureMenu());dev.hoi.client.screen.commander.CommanderRosterTest.run(context);dev.hoi.client.map.commander.CommanderHudTest.runArmyLayout(context,fixtureMenu());}
+            return;
+        }
+        if(System.getProperty("hoi.testSuite","all").equals("army-abilities")){
+            try(var world=context.worldBuilder().create()){dev.hoi.client.map.commander.CommanderAbilityCellsTest.run(context,fixtureMenu());}
             return;
         }
         if(System.getProperty("hoi.testSuite","all").equals("map-orders")){
@@ -482,13 +524,25 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             return;
         }
         if (System.getProperty("hoi.testSuite", "all").equals("diplomacy")) {
-            try (var world = context.worldBuilder().create()) { dev.hoi.client.screen.diplomacy.DiplomacyWorldTensionChecks.run(context); dev.hoi.client.screen.diplomacy.DiplomacyActionsTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyCountryListTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyLeaseTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyLeaseTest.runSource(context); dev.hoi.client.screen.diplomacy.DiplomacyLeaseRequestTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyVolunteersTest.run(context); }
+            try (var world = context.worldBuilder().create()) { dev.hoi.client.screen.diplomacy.DiplomacyWorldTensionChecks.run(context); dev.hoi.client.screen.diplomacy.DiplomacyActionsTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyCountryListTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyLeaseTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyLeaseTest.runSource(context); dev.hoi.client.screen.diplomacy.DiplomacyLeaseRequestTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyVolunteersTest.run(context); dev.hoi.client.screen.peace.PeaceScreenTest.run(context); }
+            return;
+        }
+        if (System.getProperty("hoi.testSuite", "all").equals("peace")) {
+            try (var world = context.worldBuilder().create()) { dev.hoi.client.screen.peace.PeaceScreenTest.run(context); }
             return;
         }
         if (System.getProperty("hoi.testSuite", "all").equals("decision-targets")) {
             try (var world = context.worldBuilder().create()) {
                 dev.hoi.client.screen.decision.DecisionScreenTargetTest.run(context, fixtureMenu().hud());
             }
+            return;
+        }
+        if (System.getProperty("hoi.testSuite", "all").equals("decision-alignment")) {
+            try (var world = context.worldBuilder().create()) { dev.hoi.client.screen.decision.DecisionRowAlignmentTest.run(context, fixtureMenu().hud()); }
+            return;
+        }
+        if (System.getProperty("hoi.testSuite", "all").equals("decision-windows")) {
+            try (var world = context.worldBuilder().create()) { dev.hoi.client.screen.decision.DecisionPanelWindowsTest.run(context, fixtureMenu().hud()); }
             return;
         }
         if (System.getProperty("hoi.testSuite", "all").equals("decisions")) {
@@ -507,7 +561,6 @@ public final class ResearchScreenTest implements FabricClientGameTest {
         }
         if (System.getProperty("hoi.testSuite", "all").equals("missions")) {
             try (var world = context.worldBuilder().create()) {
-                dev.hoi.client.screen.commander.CommanderLandMissionSourceTest.run(context);
                 dev.hoi.client.map.commander.CommanderHudTest.run(context,fixtureMenu());
             }
             return;
@@ -537,7 +590,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             }
             return;
         }
-        if (System.getProperty("hoi.testSuite", "all").equals("country-names")) { dev.hoi.client.map.MapCountryNameVisibilityTest.run(context); return; }
+        if (System.getProperty("hoi.testSuite", "all").equals("country-names")) { dev.hoi.client.map.MapCountryNameVisibilityTest.run(context); dev.hoi.client.map.MapCountryNamePlacementTest.run(context); return; }
         if (System.getProperty("hoi.testSuite", "all").equals("chunk-fade")) { dev.hoi.client.map.scene.SceneChunkFadeTest.run(context); return; }
         if (System.getProperty("hoi.testSuite", "all").equals("construction")) {
             try (var world = context.worldBuilder().create()) {
@@ -566,6 +619,10 @@ public final class ResearchScreenTest implements FabricClientGameTest {
         if (Set.of("all", "map-modes").contains(System.getProperty("hoi.testSuite", "all"))) {
             try (var world = context.worldBuilder().create()) { dev.hoi.client.map.MapModeHudTest.run(context, fixtureMenu()); }
             if (System.getProperty("hoi.testSuite", "all").equals("map-modes")) return;
+        }
+        if (Set.of("all", "map-stripes").contains(System.getProperty("hoi.testSuite", "all"))) {
+            try (var world = context.worldBuilder().create()) { dev.hoi.client.map.scene.SceneStripeRenderTest.run(context, world); }
+            if (System.getProperty("hoi.testSuite", "all").equals("map-stripes")) return;
         }
         if (Set.of("all", "supply-hub").contains(System.getProperty("hoi.testSuite", "all"))) {
             dev.hoi.client.map.supply.SupplyHubHoverTest.run(context);
@@ -606,8 +663,12 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             }
             return;
         }
+        if (System.getProperty("hoi.testSuite", "all").equals("politics-parties")) {
+            try (var world = context.worldBuilder().create()) { dev.hoi.client.screen.politics.PoliticsPartyRowsTest.run(context); }
+            return;
+        }
         if (System.getProperty("hoi.testSuite", "all").equals("politics")) {
-            try (var world = context.worldBuilder().create()) { DiplomacyCountryScreenChecks.authoritativePoliticsTooltips(context); dev.hoi.client.screen.ScreenAlertGlowTest.run(context, fixtureMenu()); dev.hoi.client.screen.ScreenOfficerSpiritTest.run(context, fixtureMenu()); }
+            try (var world = context.worldBuilder().create()) { DiplomacyCountryScreenChecks.authoritativePoliticsTooltips(context); dev.hoi.client.screen.diplomacy.DiplomacyArtTest.politics(context); dev.hoi.client.screen.ScreenAlertGlowTest.run(context, fixtureMenu()); dev.hoi.client.screen.ScreenOfficerSpiritTest.run(context, fixtureMenu()); }
             return;
         }
         if (System.getProperty("hoi.testSuite", "all").equals("power-balance")) {
@@ -664,12 +725,17 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             }
             return;
         }
+        if (System.getProperty("hoi.testSuite", "all").equals("map-detail")) {
+            try (var world = context.worldBuilder().create()) { dev.hoi.client.screen.map.MapDetailChecks.run(context); }
+            return;
+        }
         if (System.getProperty("hoi.testSuite", "all").equals("maps")) {
             SceneSurfaceRenderChecks.run(context);
             return;
         }
         AudioChecks.run(context);
         dev.hoi.client.map.MapCountryNameVisibilityTest.run(context);
+        dev.hoi.client.map.MapCountryNamePlacementTest.run(context);
         dev.hoi.client.map.scene.SceneChunkFadeTest.run(context);
         SceneSurfaceRenderChecks.run(context);
         context.getInput().resizeWindow(1600, 1000);
@@ -729,6 +795,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             dev.hoi.client.screen.occupation.OccupationScreenTest.run(context); dev.hoi.client.screen.ScreenPoliticsTooltipsTest.run(context,fixtureMenu()); dev.hoi.client.screen.ScreenAlertGlowTest.run(context,fixtureMenu()); dev.hoi.client.screen.ScreenOfficerSpiritTest.run(context,fixtureMenu()); dev.hoi.client.map.MapOccupationHudTest.run(context);
             DiplomacyCountryScreenChecks.run(context,menu.hud());
             dev.hoi.client.screen.diplomacy.DiplomacyActionsTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyCountryListTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyLeaseTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyLeaseTest.runSource(context); dev.hoi.client.screen.diplomacy.DiplomacyLeaseRequestTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyVolunteersTest.run(context);
+            dev.hoi.client.screen.peace.PeaceScreenTest.run(context);
             dev.hoi.client.screen.ScreenAuthoritativeFieldsTest.run(context,menu);
             dev.hoi.client.screen.decision.DecisionScreenChecks.run(context,menu.hud());
             dev.hoi.client.screen.focus.FocusScreenChecks.run(context);
@@ -740,7 +807,6 @@ public final class ResearchScreenTest implements FabricClientGameTest {
                 dev.hoi.client.screen.commander.CommanderPreferredTacticsTest.run(context);
                 dev.hoi.client.screen.commander.CommanderSourceTest.run(context);
             dev.hoi.client.screen.doctrine.DoctrineScreenSourceTest.run(context);
-                dev.hoi.client.screen.commander.CommanderLandMissionSourceTest.run(context);
             world.getServer().runCommand("gamemode creative @a");context.waitTicks(3);
             dev.hoi.client.map.commander.CommanderHudTest.run(context,menu);
             dev.hoi.client.map.commander.CommanderNavyLayoutTest.run(context,menu);
@@ -801,12 +867,15 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             context.runOnClient(client -> {
                 ClientCampaignHud.accept(dev.hoi.protocol.hud.HudPayloads.State.of(menu.country(), alerted));
                 HudMenuBar.clear();
-                check(HudMenuBar.decisionTooltip(alerted, menu.country()).equals("§Y결정§!\n결정을 내리고 국가에 일어나는 사건에 대응합니다.\n\n§Y사건 혹은 결정의 시간제한§! (§R1§!)\n공적들의 움직임 (§R20§!일 남음)\n§Y내릴 수 있는 결정§! (§G2§!)\n가 결정\n나 결정\n\n§G우클릭§!하여 현재 내릴 수 있는 모든 결정의 알림을 끕니다"),
-                        "Decisions tooltip follows the original sections, red timeout values and one blank line per separator");
+                check(HudMenuBar.decisionTooltip(alerted, menu.country()).equals("§Y결정§!\n\n§Y사건 혹은 결정의 시간제한§! (§R1§!)\n공적들의 움직임 (§R20§!일 남음)\n§Y내릴 수 있는 결정§! (§G2§!)\n가 결정\n나 결정\n" + dev.hoi.protocol.ProtocolTooltip.DELAYED + "\n결정을 내리고 국가에 일어나는 사건에 대응합니다.\n\n§G우클릭§!하여 현재 내릴 수 있는 모든 결정의 알림을 끕니다"),
+                        "Decisions tooltip shows the name and the lists first and delays the description and the click hint");
+                check(HudMenuBar.decisionTooltip(alerted.withDecisionAlerts(0, new CountryHud.DecisionAlerts(List.of(), List.of(), texts)), menu.country()).equals("§Y결정§!" + dev.hoi.protocol.ProtocolTooltip.DELAYED + "\n결정을 내리고 국가에 일어나는 사건에 대응합니다.\n\n§G우클릭§!하여 현재 내릴 수 있는 모든 결정의 알림을 끕니다"),
+                        "Without any listed decision the name stands alone before the delayed description");
                 for (String asset : List.of("decisions_over", "decisions_down", "decisions_selected_over", "decisions_selected_down", "officer_corps_over", "officer_corps_selected_down", "glow/decisions/frame_1", "glow/production/frame_1"))
                     check(client.getResourceManager().getResource(net.minecraft.resources.Identifier.parse("hoi:textures/gui/menu/" + asset + ".png")).isPresent(), "Original top bar button state " + asset);
-                check(!HudMenuBar.added(MenuTab.PRODUCTION, alerted, menu.country()), "The first unlocked-equipment count is the seen baseline");
-                check(HudMenuBar.added(MenuTab.PRODUCTION, alerted.withUnlockedEquipment(12), menu.country()), "Newly unlocked equipment lights the production glow");
+                check(!HudMenuBar.added(MenuTab.PRODUCTION, alerted), "The first unlocked-equipment count is the seen baseline");
+                check(HudMenuBar.added(MenuTab.PRODUCTION, alerted.withUnlockedEquipment(12)), "Newly unlocked equipment lights the production glow");
+                check(!HudMenuBar.added(MenuTab.DECISIONS, alerted), "A timing-out mission does not light the decisions glow");
                 var decisions = client.gui.screen().children().stream().filter(c -> c instanceof HudMenuBar.HudTabButton b && b.getMessage().getString().equals(MenuTab.DECISIONS.label() + " 메뉴")).map(c -> (HudMenuBar.HudTabButton)c).findFirst().orElseThrow();
                 decisions.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(decisions.getX() + decisions.getWidth() / 2.0, decisions.getY() + decisions.getHeight() / 2.0,
                         new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT, 0)), false);
@@ -837,6 +906,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             context.runOnClient(c -> check(c.gui.screen().children().stream().noneMatch(child -> child instanceof Button b && b.getMessage().getString().equals("권력의 균형")), "Revoked power balance closes its controls"));
             DiplomacyCountryScreenChecks.adviserFrames(context);
             DiplomacyCountryScreenChecks.authoritativePoliticsTooltips(context);
+            dev.hoi.client.screen.diplomacy.DiplomacyArtTest.politics(context);
             DiplomacyCountryScreenChecks.politicsHover(context, menu);
             click(context, "정부 선택 0 · 미지정"); context.waitTicks(2); context.takeScreenshot("hoi-politics-slot-detail");
             context.runOnClient(client -> client.gui.screen().keyPressed(ESCAPE));
@@ -1012,12 +1082,9 @@ public final class ResearchScreenTest implements FabricClientGameTest {
         context.setScreen(()->new ResearchScreen(researching,ignored::add)); context.waitTicks(3);
         clickSlot(context, 0); context.waitTicks(2); closeTop(context); context.waitTicks(2);
         click(context, "보병"); context.getInput().setCursorPos(2550, 1430); context.waitTicks(3);
-        var first = context.takeScreenshot("hoi-research-researching-frame-0-gui2");
         long frameBefore = context.computeOnClient(c -> (long) ResearchTreeLines.frame(net.minecraft.util.Util.getMillis()));
-        try { Thread.sleep(250); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
-        context.waitTicks(6);
-        long frameAfter = context.computeOnClient(c -> (long) ResearchTreeLines.frame(net.minecraft.util.Util.getMillis()));
-        check(frameBefore != frameAfter, "The connector frame advances with time: " + frameBefore + " -> " + frameAfter);
+        var first = context.takeScreenshot("hoi-research-researching-frame-0-gui2");
+        context.waitFor(c -> Math.abs(Math.floorMod(ResearchTreeLines.frame(net.minecraft.util.Util.getMillis()) - frameBefore, 12) - 6) <= 1);
         var second = context.takeScreenshot("hoi-research-researching-frame-1-gui2");
         java.awt.image.BufferedImage before, after;
         try { before = javax.imageio.ImageIO.read(first.toFile()); after = javax.imageio.ImageIO.read(second.toFile()); } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
@@ -1222,26 +1289,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
         });
     }
     private static void agency(ClientGameTestContext context) {
-        var create = new AgencyView.Item("create", "agents", "정보기관 설립", "민간공장 5개 · 30일", "", "agency/recruit", "설립", true, -1, List.of());
-        var before = new AgencyView("agency-create", 1, "KOR", "국가정보원", "미설립", List.of(create), "");
-        var creationRequests = new ArrayList<AgencyPayloads.Request>();
-        context.setScreen(() -> new AgencyScreen(null, before.session(), before, creationRequests::add)); context.waitTicks(2);
-        gui2Screenshot(context, "hoi-agency-before-creation");
-        context.runOnClient(client -> check(client.gui.screen().children().stream().anyMatch(c -> c instanceof Button b && b.getMessage().getString().equals("정보공동체") && !b.active), "Unestablished agency disables upgrades"));
-        click(context, "정보기관 창설");
-        context.runOnClient(client -> {
-            check(creationRequests.getLast().item().equals("create") && creationRequests.getLast().revision() == 1, "Creation uses issued action and revision");
-            var project = new AgencyView.Item("cancel_project", "upgrades", "기관 설립", "기관 설립 · 15일 남음", "", "agency/upgrade", "취소", true, .5, List.of());
-            ((AgencyScreen) client.gui.screen()).update(new AgencyView(before.session(), 2, "KOR", before.name(), "창설 중", List.of(project), ""));
-        });
-        context.waitTicks(2); gui2Screenshot(context, "hoi-agency-creation-progress");
-        context.getInput().setCursorPos(220, 155); context.waitTicks(3);
-        context.takeScreenshot("hoi-agency-creation-hover");
-        context.getInput().setCursorPos(520, 96); context.waitTicks(3);
-        context.takeScreenshot("hoi-agency-close-tooltip");
-        context.getInput().setCursorPos(1500, 800);
-        click(context, "기관 창설 취소");
-        context.runOnClient(client -> check(creationRequests.getLast().item().equals("cancel_project") && creationRequests.getLast().revision() == 2, "Creation cancellation uses latest revision"));
+        dev.hoi.client.screen.agency.AgencyScreenCreationTest.run(context);
         var items = new ArrayList<AgencyView.Item>();
         items.add(new AgencyView.Item("recruit", "agents", "첩보원 고용", "1 / 2", "새로운 요원을 고용합니다.", "agency/recruit", "고용", true, -1, List.of()));
         items.add(new AgencyView.Item("spy_master", "agents", "세력 첩보장", "", "", "agency/spy_master", "취임", false, -1, List.of()));
@@ -1341,7 +1389,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
                 && HudMenuBar.tensionX(screen.width) > HudMenuBar.dockWidth(screen.width), "Original tension plate stays at the far right");
         check(tabs.getLast().getRight() <= dev.hoi.client.ui.hud.HudTimeControls.left(screen.width), "The time controls never cover a menu tab");
         String flag = HudMenuBar.flagTooltip("대한민국");
-        check(flag.startsWith("대한민국\n") && flag.contains("정치") && flag.contains("외교") && !flag.contains("단축키") && !flag.contains("TOPBAR_"), "The flag tooltip uses TOPBAR_FLAG_DESC without the shortcut line: " + flag);
+        check(flag.startsWith("대한민국" + dev.hoi.protocol.ProtocolTooltip.DELAYED + "\n") && flag.contains("정치") && flag.contains("외교") && !flag.contains("단축키") && !flag.contains("TOPBAR_"), "The flag tooltip uses TOPBAR_FLAG_DESC without the shortcut line: " + flag);
     }
     private static ScreenMenu fixtureMainMenu(MenuView menu, MenuTab selected, ResearchView research, List<ResearchPayloads.Request> requests) {
         return new ScreenMenu(menu, selected, () -> net.minecraft.client.Minecraft.getInstance().gui.setScreen(
@@ -1431,6 +1479,14 @@ public final class ResearchScreenTest implements FabricClientGameTest {
         context.getInput().resizeWindow(1600,1000);
         context.waitTicks(3);
     }
+    private static void checkHudBody(net.minecraft.client.gui.Font font, String key, List<net.minecraft.util.FormattedCharSequence> body, String shown) {
+        check(body.stream().allMatch(line -> font.width(line) + 2 * dev.hoi.client.ui.tooltip.Tooltips.PADDING <= dev.hoi.client.ui.tooltip.Tooltips.MAX_WIDTH), "HUD tooltip keeps the common maximum width: " + key);
+        long expected = shown.strip().lines().filter(dev.hoi.client.ui.tooltip.TooltipText::blank).count();
+        check(body.stream().filter(line -> line == net.minecraft.util.FormattedCharSequence.EMPTY).count() == expected, "Original HUD paragraph breaks survive rendering: " + key);
+        var last = new StringBuilder();
+        body.getLast().accept((index, style, character) -> { last.appendCodePoint(character); return true; });
+        check(shown.replaceAll("§.|£\\w+(?:\\|\\d+\\.?)?|\\s", "").endsWith(last.toString().replaceAll("[\\s\\uE000-\\uF8FF]", "")), "HUD tooltip ends with the expected paragraph: " + key + " / " + last);
+    }
     private static void hudHover(ClientGameTestContext context, MenuView menu) {
         context.runOnClient(client->{
             var rows=List.of(new dev.hoi.protocol.hud.HudDetail.Row("증감", "+0.125", dev.hoi.protocol.hud.HudDetail.Tone.GOOD),new dev.hoi.protocol.hud.HudDetail.Row("---", "", dev.hoi.protocol.hud.HudDetail.Tone.NORMAL),new dev.hoi.protocol.hud.HudDetail.Row("영점", "0.00", dev.hoi.protocol.hud.HudDetail.Tone.NORMAL),new dev.hoi.protocol.hud.HudDetail.Row("---", "", dev.hoi.protocol.hud.HudDetail.Tone.NORMAL));
@@ -1486,9 +1542,17 @@ public final class ResearchScreenTest implements FabricClientGameTest {
                 context.runOnClient(client -> {
                     var indicator = HudMenuBar.indicators(original).stream().filter(i -> i.icon().equals(key)).findFirst().orElseThrow();
                     var body = dev.hoi.client.ui.hud.HudTooltip.body(client.font,1280,original,indicator);
-                    check(body.stream().allMatch(line -> client.font.width(line) + 2 * dev.hoi.client.ui.tooltip.Tooltips.PADDING <= dev.hoi.client.ui.tooltip.Tooltips.MAX_WIDTH), "HUD tooltip keeps the common maximum width: " + key);
-                    long expected = original.details().get(key).sourceText().strip().lines().filter(String::isEmpty).count();
-                    check(body.stream().filter(line -> line == net.minecraft.util.FormattedCharSequence.EMPTY).count() == expected,"Original HUD paragraph breaks survive rendering: " + key);
+                    checkHudBody(client.font, key, body, dev.hoi.client.ui.tooltip.TooltipDelay.summary(original.details().get(key).sourceText()));
+                });
+                int point=HudMenuBar.statsLeft(1280)+HudMenuBar.indicators(original).stream().takeWhile(i->!i.icon().equals(key)).mapToInt(HudMenuBar.HudIndicator::width).sum()+20;
+                if (List.of("gdp", "debt").contains(key)) point += Math.max(0, HudMenuBar.statsRight(1280) - HudMenuBar.statsLeft(1280) - HudMenuBar.indicators(original).stream().mapToInt(HudMenuBar.HudIndicator::width).sum() - 3);
+                context.getInput().setCursorPos(point*2,12); context.waitTicks(3);
+                context.takeScreenshot("hoi-source-"+key+"-tooltip-first-gui2");
+                context.waitTicks(25);
+                context.runOnClient(client -> {
+                    var indicator = HudMenuBar.indicators(original).stream().filter(i -> i.icon().equals(key)).findFirst().orElseThrow();
+                    var body = dev.hoi.client.ui.hud.HudTooltip.body(client.font,1280,original,indicator);
+                    checkHudBody(client.font, key, body, dev.hoi.client.ui.tooltip.TooltipDelay.full(original.details().get(key).sourceText()));
                     var text = new StringBuilder();
                     boolean[] white = {false}, gold = {false}, icon = {false};
                     for (var line : body) line.accept((index,style,character) -> {
@@ -1502,9 +1566,6 @@ public final class ResearchScreenTest implements FabricClientGameTest {
                     check(white[0] && (gold[0] || key.equals("party_support")),"Source descriptions stay white with gold highlights: " + key);
                     if (original.details().get(key).sourceText().contains("£pol_idea")) check(icon[0],"Yellow political icon is rendered: " + key);
                 });
-                int point=HudMenuBar.statsLeft(1280)+HudMenuBar.indicators(original).stream().takeWhile(i->!i.icon().equals(key)).mapToInt(HudMenuBar.HudIndicator::width).sum()+20;
-                if (List.of("gdp", "debt").contains(key)) point += Math.max(0, HudMenuBar.statsRight(1280) - HudMenuBar.statsLeft(1280) - HudMenuBar.indicators(original).stream().mapToInt(HudMenuBar.HudIndicator::width).sum() - 3);
-                context.getInput().setCursorPos(point*2,12); context.waitTicks(3);
                 context.takeScreenshot("hoi-source-"+key+"-tooltip-gui2");
             }
             dev.hoi.client.ui.hud.HudTooltipTest.run(context, sourceMenu);
@@ -1556,7 +1617,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
         context.setScreen(() -> new ScreenMenu(new MenuView(menu.country(), menu.countryName(), menu.date(), menu.speed(), menu.pages(), menu.hud(), menu.manufacturers(), balance)));
         click(context, "권력의 균형"); context.waitTicks(2);
         check(balanceRequests.size() == 1 && balanceRequests.getFirst().action() == dev.hoi.protocol.decision.DecisionPayloads.Action.OPEN
-                && balanceRequests.getFirst().id().equals("category:PRC_balance_of_power_category"), "Opening the balance asks for its decision category");
+                && balanceRequests.getFirst().id().equals("politics:PRC_balance_of_power_category"), "The politics tab asks once for its balance category and its windows");
         var balanceRows = new ArrayList<dev.hoi.protocol.decision.DecisionPayloads.Row>();
         String[][] decisions = {{"사교육 금지","50"},{"특허학교 확대","50"},{"CEO 통제","75"},{"정부 고용 계획","100"},{"금융 투기 규제","75"},{"알타이 석유 계약","90"},{"호탄 석유 계약","90"},{"카슈가르 석유 계약","50"},{"신장 석유 계약","40"}};
         for (int i = 0; i < decisions.length; i++) balanceRows.add(new dev.hoi.protocol.decision.DecisionPayloads.Row("PRC_bop_decision_" + i, "PRC_balance_of_power_category", "", "",

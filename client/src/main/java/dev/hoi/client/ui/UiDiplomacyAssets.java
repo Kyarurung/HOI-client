@@ -200,8 +200,9 @@ public final class UiDiplomacyAssets implements AutoCloseable {
         return true;
     }
     static List<Tile> tiles(int width, int height, int sourceWidth, int sourceHeight, int borderX, int borderY, double scale) {
-        if (width <= 0 || height <= 0 || sourceWidth <= 0 || sourceHeight <= 0 || borderX < 0 || borderY < 0
-                || borderX * 2 >= sourceWidth || borderY * 2 >= sourceHeight || !Double.isFinite(scale) || scale <= 0) return List.of();
+        if (width <= 0 || height <= 0 || sourceWidth <= 0 || sourceHeight <= 0 || borderX < 0 || borderY < 0 || !Double.isFinite(scale) || scale <= 0) return List.of();
+        borderX = Math.min(borderX, (sourceWidth - 1) / 2);
+        borderY = Math.min(borderY, (sourceHeight - 1) / 2);
         int edgeX = Math.min(width / 2, Math.max(0, (int)Math.round(borderX * scale)));
         int edgeY = Math.min(height / 2, Math.max(0, (int)Math.round(borderY * scale)));
         int[] xs = {0, edgeX, width - edgeX, width}, ys = {0, edgeY, height - edgeY, height};

@@ -1,6 +1,7 @@
 package dev.hoi.client.screen.occupation;
 
 import dev.hoi.client.ResearchScreenTest;
+import dev.hoi.client.ui.UiTextLines;
 import dev.hoi.protocol.occupation.OccupationPayloads.*;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.gui.components.Button;
@@ -21,6 +22,9 @@ public final class OccupationScreenTest {
         var laws=laws();
         var labels=labels();
         var view=new View(token,1,"JAP",rows,templates,laws,"infantry","CIVILIAN_OVERSIGHT","",labels);
+        countryLines(context,token,view);
+        coreCount(context,token,view);
+        comparison(context,token,view);
         context.setScreen(()->new OccupationScreen(token,view,requests::add));context.waitTicks(2);
         context.getInput().setCursorPos(1500,900); ResearchScreenTest.gui2Screenshot(context,"hoi-occupation");
         for(int[] size:List.of(new int[]{2560,1440},new int[]{1280,720})){
@@ -72,6 +76,10 @@ public final class OccupationScreenTest {
         context.getInput().setCursorPos(point[0],point[1]);context.waitTicks(12);context.takeScreenshot("hoi-occupation-law-tooltip-gui2");
         var civilian=context.computeOnClient(client->{var b=(Button)client.gui.screen().children().stream().filter(w->w instanceof Button button&&button.getMessage().getString().equals("민간 감독")).findFirst().orElseThrow();double scale=client.getWindow().getGuiScale();return new double[]{(b.getX()+b.getWidth()/2.0)*scale,(b.getY()+b.getHeight()/2.0)*scale};});
         context.getInput().setCursorPos(civilian[0],civilian[1]);context.waitTicks(12);context.takeScreenshot("hoi-occupation-civilian-oversight-tooltip-gui2");
+        context.runOnClient(client->{
+            var screen=(OccupationScreen)client.gui.screen();String hint=labels.get("OCCUPATION_POLICY_HOLD_CONTROL_TO_SHOW_DELTAS"),tip=screen.lawTooltip(null,"CIVILIAN_OVERSIGHT");
+            if(hint==null||dev.hoi.client.ui.tooltip.TooltipDelay.summary(tip).contains(hint)||!dev.hoi.client.ui.tooltip.TooltipDelay.full(tip).endsWith("\n\n"+hint)||screen.currentLawTooltip(null,"CIVILIAN_OVERSIGHT").contains(hint))throw new AssertionError("The Ctrl hint follows the law effects after one second and stays off the current law: "+tip);
+        });
         context.runOnClient(client->{
             press((OccupationScreen)client.gui.screen(),"지역 자치");
             if(requests.size()!=1||requests.getFirst().action()!=Action.LAW||!requests.getFirst().state().equals("*"))throw new AssertionError("Default law selection must use the authenticated session");
@@ -144,6 +152,24 @@ public final class OccupationScreenTest {
             return new com.google.gson.Gson().fromJson(new java.io.InputStreamReader(Objects.requireNonNull(input),java.nio.charset.StandardCharsets.UTF_8),Option.class);
         }catch(java.io.IOException error){throw new java.io.UncheckedIOException(error);}
     }
+    private static void comparison(ClientGameTestContext context,String token,View view) {
+        context.setScreen(()->new OccupationScreen(token,view,request->{}));context.waitTicks(2);
+        context.runOnClient(client->press((OccupationScreen)client.gui.screen(),"민간 감독"));
+        var point=context.computeOnClient(client->{var law=law((OccupationScreen)client.gui.screen());return new int[]{law.getX()+law.getWidth()/2,law.getY()+law.getHeight()/2};});
+        context.getInput().setCursorPos(point[0]*2,point[1]*2);context.getInput().holdKey(com.mojang.blaze3d.platform.InputConstants.KEY_LCONTROL);context.waitTicks(2);
+        context.runOnClient(client->{
+            var screen=(OccupationScreen)client.gui.screen();
+            for(boolean waiting:new boolean[]{false,true}) {
+                for(int i=0;waiting&&i<60&&law(screen).active;i++)screen.tick();
+                var shown=dev.hoi.client.ui.tooltip.TooltipProbe.hovered(client,point[0],point[1]);
+                if(law(screen).active==waiting||shown.isEmpty()||!shown.getFirst().startsWith("지역 자치 (민간 감독에 비해)"))throw new AssertionError("Ctrl compares a law with the current one even while it cannot be chosen: waiting="+waiting+" active="+law(screen).active+" "+shown);
+            }
+        });
+        context.getInput().releaseKey(com.mojang.blaze3d.platform.InputConstants.KEY_LCONTROL);
+    }
+    private static Button law(OccupationScreen screen) {
+        return (Button)screen.children().stream().filter(w->w instanceof Button b&&b.getMessage().getString().equals("지역 자치")).findFirst().orElseThrow();
+    }
     private static List<Option> laws() {
         try(var input=OccupationScreenTest.class.getResourceAsStream("/occupation-laws-fixture.json")) {
             return new com.google.gson.Gson().fromJson(new java.io.InputStreamReader(Objects.requireNonNull(input),java.nio.charset.StandardCharsets.UTF_8),new com.google.gson.reflect.TypeToken<List<Option>>(){}.getType());
@@ -167,6 +193,32 @@ public final class OccupationScreenTest {
             var values=new com.google.gson.Gson().fromJson(new java.io.InputStreamReader(Objects.requireNonNull(input),java.nio.charset.StandardCharsets.UTF_8),Economy[].class);
             return values[Integer.parseInt(id.substring(1))-1];
         }catch(java.io.IOException error){throw new java.io.UncheckedIOException(error);}
+    }
+    private static void countryLines(ClientGameTestContext context,String token,View view) {
+        for(int[] size:List.of(new int[]{1920,1080,2},new int[]{2560,1440,2},new int[]{1280,720,2},new int[]{2560,1440,3},new int[]{1920,1080,1})) {
+            context.getInput().resizeWindow(size[0],size[1]);context.runOnClient(client->client.options.guiScale().set(size[2]));context.setScreen(()->new OccupationScreen(token,view,request->{}));
+            context.getInput().setCursorPos(size[0]-4,size[1]-4);context.waitTicks(3);
+            var row=context.computeOnClient(client->{var button=(Button)client.gui.screen().children().stream().filter(w->w instanceof Button b&&b.getMessage().getString().equals("대한민국")).findFirst().orElseThrow();return new double[]{button.getWidth()/282.0*size[2],button.getY()*size[2]};});
+            var photo=context.takeScreenshot("hoi-occupation-country-lines-"+size[0]+"x"+size[1]+"-gui"+size[2]);
+            double left=row[0]*92,right=row[0]*157,bottom=row[1]+row[0]*38,middle=row[1]+size[2]+row[0]*18;
+            UiTextLines.separated(photo,left,row[1],right,bottom,180);
+            var lines=UiTextLines.rows(photo,left,row[1],right,bottom,180);
+            double center=(lines.getFirst()[0]+lines.getLast()[1]+1)/2.0;
+            if(Math.abs(center-middle)>1)throw new AssertionError("The country name and core states stay centred where the original draws them: "+center+" instead of "+middle+" in "+photo.getFileName());
+        }
+    }
+    private static void coreCount(ClientGameTestContext context,String token,View view) {
+        context.runOnClient(client->client.options.guiScale().set(2));
+        for(int[] size:List.of(new int[]{2560,1440},new int[]{1280,720})) {
+            context.getInput().resizeWindow(size[0],size[1]);context.setScreen(()->new OccupationScreen(token,view,request->{}));context.waitTicks(3);
+            var count=context.computeOnClient(client->{var button=(Button)client.gui.screen().children().stream().filter(w->w instanceof Button b&&b.getMessage().getString().equals("대한민국")).findFirst().orElseThrow();double unit=button.getWidth()/282.0;return new int[]{(int)(unit*113),(int)(button.getY()+unit*31)};});
+            double scale=context.computeOnClient(client->(double)client.getWindow().getGuiScale());
+            context.getInput().setCursorPos(count[0]*scale,count[1]*scale);context.waitTicks(12);context.takeScreenshot("hoi-occupation-core-count-tooltip-"+size[0]+"x"+size[1]+"-gui2");
+            context.runOnClient(client->{
+                var shown=dev.hoi.client.ui.tooltip.TooltipProbe.at(client,count[0],count[1]);
+                if(shown.size()!=2||!shown.getFirst().startsWith("이 국가에는 총")||!shown.getLast().startsWith("클릭하여 점령한 주로"))throw new AssertionError("The number of core states keeps its own tooltip in front of the zoom hint: "+shown);
+            });
+        }
     }
     private static void press(OccupationScreen screen,String name) {
         ((Button)screen.children().stream().filter(w->w instanceof Button b&&b.active&&b.getMessage().getString().equals(name)).findFirst().orElseThrow()).onPress(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN,0,0));

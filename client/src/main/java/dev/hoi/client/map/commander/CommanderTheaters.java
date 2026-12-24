@@ -2,7 +2,10 @@ package dev.hoi.client.map.commander;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.hoi.client.ui.*;
+import dev.hoi.client.ui.hud.HudAlertRegions;
 import dev.hoi.protocol.commander.CommanderHudPayloads.*;
+import dev.hoi.protocol.country.CountryHud;
+import dev.hoi.protocol.hud.HudPayloads;
 import java.util.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -20,15 +23,22 @@ final class CommanderTheaters {
     private static String art(String name){return "commander/commands/"+name+"/frame_0";}
     private static Control control(Theater theater,String id){return theater.controls().stream().filter(c->c.id().equals(id)||c.id().startsWith(id+"/")).findFirst().orElse(null);}
     private static List<String> selection(View view){return view.cards().stream().filter(c->CommanderPanels.selected(c.id())&&(c.role()==Mode.ASSIGN_ARMY||c.role()==Mode.ARMY_GROUP)).map(Card::id).toList();}
+    static boolean creatable(View view){
+        var armies=new HashSet<String>();for(var c:view.cards())if(c.role()==Mode.ASSIGN_ARMY&&(CommanderPanels.selected(c.id())||c.panel()!=null&&CommanderPanels.selected(c.panel().parent())))armies.add(c.id());
+        var theaters=view.theaters().stream().filter(t->t.armies().stream().anyMatch(armies::contains)).toList();
+        return theaters.size()>1||theaters.size()==1&&theaters.getFirst().armies().size()!=armies.size();
+    }
     static void draw(GuiGraphicsExtractor g,UiUnits u,View view,List<CommanderPanels.Hit> hits,int limit){
         if(view.branch()==Mode.NAVY_HQ||view.branch()==Mode.AIR){drawBranch(g,u,view,hits,limit);return;}
-        if(view.branch()!=Mode.ARMY||view.theaters().isEmpty()){reset();return;}
+        var regions=HudAlertRegions.rows();
+        if(view.branch()!=Mode.ARMY||view.theaters().isEmpty()&&regions.isEmpty()){reset();return;}
         left=g.guiWidth()-u.size(164);right=left+u.size(152.5);top=u.size(55.5);bottom=Math.max(top,limit-u.size(4));int y=top-scroll;var out=new ArrayList<CommanderPanels.Hit>();
         if(view.theaters().stream().noneMatch(t->t.id().equals(settings)))settings="";
         int settingsY=top;Theater settingsTheater=null;
-        var cards=new HashMap<String,Card>();view.cards().forEach(c->cards.put(c.id(),c));g.enableScissor(left,top,right,bottom);
+        var cards=new HashMap<String,Card>();view.cards().forEach(c->cards.put(c.id(),c));g.enableScissor(left-u.size(19),top,right,bottom);
         for(var theater:view.theaters()){
             int header=y;UiAssets.draw(g,art("theater_group_bg"),left,y,u.size(152.5),u.size(38.5));
+            int slot=0;for(var alert:HudAlertRegions.theater(theater.id()))alert(g,u,out,theater.id(),alert,left-u.size(18+18.5*slot++),header);
             if(theater.id().equals(settings)){settingsY=y;settingsTheater=theater;}
             label(g,theater.name(),left+u.size(19),y+u.size(3.5),u.size(84),u.size(16),false);
             if(view.branch()!=Mode.AIR)out.add(new CommanderPanels.Hit(left+u.size(19),y+u.size(3.5),u.size(84),u.size(16),theater.name(),()->choose(view,theater.id()),null,dev.hoi.client.audio.AudioUiSounds.selection(view.branch()),"theater_title/"+theater.id()));
@@ -51,7 +61,8 @@ final class CommanderTheaters {
             y+=u.size(6);
         }
         var create=view.theaters().stream().map(t->control(t,"THEATER_CREATE")).filter(Objects::nonNull).findFirst().orElse(null);
-        if(create!=null&&view.cards().stream().anyMatch(c->CommanderPanels.selected(c.id())&&c.role()==Mode.ASSIGN_ARMY&&c.panel()!=null&&!c.panel().parent().isEmpty())){int createY=y-u.size(2.5);g.pose().pushMatrix();g.pose().translate(0,u.length(.5));UiAssets.nineSlice(g,art("theater_group_assign_btn"),left,createY,u.size(151.5),u.size(18.5),3,u.scale()*.5);label(g,UiCommandLabels.text("NEW_THEATER_GROUP",""),left+u.size(5),createY+u.size(2.5),u.size(140),u.size(14),true);g.pose().popMatrix();out.add(new CommanderPanels.Hit(left,createY,u.size(151.5),u.size(18.5),create.tooltip(),()->{if(create.enabled())CommanderOrders.formation("THEATER_CREATE","",selection(view));},null,create.enabled()?"ui.click":"","theater_create"));y+=u.size(17);}
+        if(create!=null&&creatable(view)){int createY=y-u.size(2.5);g.pose().pushMatrix();g.pose().translate(0,u.length(.5));UiAssets.nineSlice(g,art("theater_group_assign_btn"),left,createY,u.size(151.5),u.size(18.5),3,u.scale()*.5);label(g,UiCommandLabels.text("NEW_THEATER_GROUP",""),left+u.size(5),createY+u.size(2.5),u.size(140),u.size(14),true);g.pose().popMatrix();out.add(new CommanderPanels.Hit(left,createY,u.size(151.5),u.size(18.5),create.tooltip(),()->{if(create.enabled())CommanderOrders.formation("THEATER_CREATE","",selection(view));},null,create.enabled()?"ui.click":"","theater_create"));y+=u.size(17);}
+        y=regions(g,u,out,regions,y);
         g.disableScissor();maximum=Math.max(0,y+scroll-bottom);scroll=Math.clamp(scroll,0,maximum);out.stream().filter(h->h.y()>=top&&h.y()+h.h()<=bottom).sorted(Comparator.comparingInt(h->h.icon().equals("theater_assign")?1:0)).forEach(hits::add);
         if(settingsTheater!=null&&settingsY>=top&&settingsY<bottom)settings(g,u,hits,settingsTheater,Math.max(0,left-u.size(153)),Math.clamp(settingsY,top,Math.max(top,bottom-u.size(38.5))));
     }
@@ -64,17 +75,16 @@ final class CommanderTheaters {
         CommanderOrders.send(branchPrefix(view)+"/"+action,ids,List.of());
     }
     private static void drawBranch(GuiGraphicsExtractor g,UiUnits u,View view,List<CommanderPanels.Hit> hits,int limit){
-        if(view.theaters().isEmpty()){reset();return;}
-        boolean navy=view.branch()==Mode.NAVY_HQ;String prefix=branchPrefix(view);var ids=view.theaters().stream().map(Theater::id).toList();if(!ids.contains(settings))settings="";
-        left=g.guiWidth()-u.size(164);right=left+u.size(152.5);top=u.size(55.5);bottom=Math.max(top,limit-u.size(4));int y=top-scroll,settingsY=top;Theater settingsTheater=null;
+        var regions=HudAlertRegions.rows();
+        if(view.theaters().isEmpty()&&regions.isEmpty()){reset();return;}
+        boolean navy=view.branch()==Mode.NAVY_HQ;String prefix=branchPrefix(view);settings="";
+        left=g.guiWidth()-u.size(164);right=left+u.size(152.5);top=u.size(55.5);bottom=Math.max(top,limit-u.size(4));int y=top-scroll;
         var out=new ArrayList<CommanderPanels.Hit>();var cards=new LinkedHashMap<String,Card>();view.cards().forEach(c->cards.put(c.id(),c));g.enableScissor(left,top,right,bottom);
         for(var theater:view.theaters()){
             int header=y;var assign=control(theater,prefix+"_ASSIGN");var fleets=theater.fleets().stream().map(cards::get).filter(Objects::nonNull).toList();var wings=view.wings().stream().filter(w->theater.wings().contains(w.id())).toList();
             UiAssets.draw(g,art("theater_group_bg").replace("frame_0",navy?"frame_2":"frame_4"),left,y,u.size(152.5),u.size(38.5));
             label(g,theater.name(),left+u.size(19),y+u.size(3.5),u.size(84),u.size(16),false);
             if(view.branch()!=Mode.AIR)out.add(new CommanderPanels.Hit(left+u.size(19),y+u.size(3.5),u.size(84),u.size(16),theater.name(),()->choose(view,theater.id()),null,dev.hoi.client.audio.AudioUiSounds.selection(view.branch()),"theater_title/"+theater.id()));
-            int titleY=y;
-            var disband=control(theater,prefix+"_DISBAND");if(disband!=null){UiAssets.draw(g,art("theater_group_settings_btn"),left+u.size(4.5),y+u.size(5.5),u.size(11.5),u.size(11.5));out.add(new CommanderPanels.Hit(left+u.size(4.5),y+u.size(5.5),u.size(11.5),u.size(11.5),theater.name(),()->settings=settings.equals(theater.id())?"":theater.id(),null,"ui.click","theater_settings/"+theater.id()));}
             if(navy){
                 var c=control(theater,"NAVAL_THEATER_ALERT");boolean high="HIGH".equals(theater.priority());int bx=left+u.size(132.5),by=y+u.size(2);String asset=art("fleet_theatre_priority_strip").replace("frame_0",high?"frame_1":"frame_0");
                 if(c!=null&&c.enabled())UiAssets.draw(g,asset,bx,by,u.size(18),u.size(18.5));else UiAssets.drawGrayscale(g,asset,bx,by,u.size(18),u.size(18.5));
@@ -104,12 +114,33 @@ final class CommanderTheaters {
                 var groups=wingGroups(wings);
                 for(var group:groups.values()){branchRow(g,u,group.stream().anyMatch(w->CommanderPanels.selectedWingIds().contains(w.id()))?1:0,y);airGroupBadge(g,u,out,group,left+u.size(3),y-u.size(3));airTypes(g,u,out,group,left+u.size(22),y-u.size(3),u.size(116));y+=u.size(16.5);}
             }
-            if(theater.id().equals(settings)){settingsTheater=theater;settingsY=titleY;}y+=u.size(6);
+            y+=u.size(6);
         }
         var create=view.theaters().stream().filter(t->control(t,prefix+"_CREATE")!=null).findFirst().orElse(null);
         if(create!=null){var c=control(create,prefix+"_CREATE");boolean enabled=c.enabled()&&!branchSelection(view).isEmpty();String asset=art("theater_group_assign_btn");if(enabled)UiAssets.draw(g,asset,left,y,u.size(151.5),u.size(18.5));else UiAssets.drawGrayscale(g,asset,left,y,u.size(151.5),u.size(18.5));label(g,UiCommandLabels.text("NEW_THEATER_GROUP",""),left+u.size(5),y+u.size(2.5),u.size(140),u.size(14),true);out.add(new CommanderPanels.Hit(left,y,u.size(151.5),u.size(18.5),c.tooltip(),()->branchCommand(view,create,"CREATE"),null,enabled?"ui.click":"","theater_create"));y+=u.size(20);}
+        y=regions(g,u,out,regions,y);
         g.disableScissor();maximum=Math.max(0,y+scroll-bottom);scroll=Math.clamp(scroll,0,maximum);out.stream().filter(h->h.y()>=top&&h.y()+h.h()<=bottom).sorted(Comparator.comparingInt(h->h.icon().startsWith("theater_assign/")?0:1)).forEach(hits::add);
-        if(settingsTheater!=null&&settingsY>=top&&settingsY<bottom)branchSettings(g,u,view,hits,settingsTheater,Math.max(0,left-u.size(153)),Math.clamp(settingsY,top,Math.max(top,bottom-u.size(38.5))));
+    }
+    private static void alert(GuiGraphicsExtractor g,UiUnits u,List<CommanderPanels.Hit> out,String place,CountryHud.Alerts.Alert alert,int x,int y){
+        int frame=HudAlertRegions.frame(alert.index())-1;
+        g.blit(net.minecraft.resources.Identifier.parse("hoi:textures/gui/commander/commands/alerts/atlas.png"),x,y,x+u.size(19),y+u.size(24.5),frame/14f,(frame+1)/14f,0,1);
+        String glow=alert.category()==CountryHud.Alerts.Alert.HIGH?"red":alert.category()==1?"yellow":"green";
+        UiAssets.draw(g,art("theatre_alert_"+glow+"_glow").replace("frame_0","frame_"+net.minecraft.util.Util.getMillis()/1000%2),x-u.size(1),y-u.size(.5),u.size(18.5),u.size(24.5));
+        out.add(new CommanderPanels.Hit(x,y,u.size(18),u.size(24.5),HudAlertRegions.tooltip(alert),()->{},(button,twice)->HudAlertRegions.click(place,alert,button),"","alert/"+alert.index()+"/"+place));
+    }
+    private static int regions(GuiGraphicsExtractor g,UiUnits u,List<CommanderPanels.Hit> out,List<CountryHud.Alerts.Region> rows,int y){
+        for(var row:rows){
+            var hits=new ArrayList<CommanderPanels.Hit>();
+            UiAssets.draw(g,art("theatre_selection_background").replace("frame_0","frame_"+(row.deep()?1:2)),left+u.size(41),y+u.size(2),u.size(99),u.size(19.5));
+            UiAssets.draw(g,art("pinned_theatre_checkbox").replace("frame_0","frame_"+(row.pinned()?1:0)),left+u.size(135),y+u.size(3),u.size(12),u.size(17.5));
+            hits.add(new CommanderPanels.Hit(left+u.size(135),y+u.size(3),u.size(12),u.size(17.5),dev.hoi.protocol.ProtocolTooltip.delayed(HudAlertRegions.text("THEATRE_PIN_AREA"),"\n",HudAlertRegions.text("THEATRE_PIN_AREA_DESC")),()->HudAlertRegions.send(row,HudPayloads.Region.PIN),null,"","region_pin/"+row.id()));
+            label(g,row.name(),left+u.size(59),y+u.size(2),u.size(77.5),u.size(19.5),false);
+            for(int n=row.alerts().size()-1,slot=0;n>=0;n--,slot++)alert(g,u,hits,row.id(),row.alerts().get(n),left+u.size(23.5+18.5*slot),y);
+            if(row.access()>=0){UiAssets.draw(g,art("naval_access_rule").replace("frame_0","frame_"+row.access()),left+u.size(42.5),y+u.size(3.5),u.size(15.5),u.size(16.5));hits.addFirst(new CommanderPanels.Hit(left+u.size(42.5),y+u.size(3.5),u.size(15.5),u.size(16.5),HudAlertRegions.text("NAVAL_ACCESS_"+row.access()),()->HudAlertRegions.send(row,HudPayloads.Region.ACCESS),null,"","region_access/"+row.id()));}
+            hits.add(new CommanderPanels.Hit(left+u.size(41),y+u.size(2),u.size(99),u.size(19.5),"",()->{},(button,twice)->HudAlertRegions.background(row,button),"","region/"+row.id()));
+            out.addAll(hits);y+=u.size(25);
+        }
+        return y;
     }
     private static void branchRow(GuiGraphicsExtractor g,UiUnits u,int frame,int y){UiAssets.nineSlice(g,art("theatre_dropdown_bottom").replace("frame_0","frame_"+frame),left,y-u.size(4),u.size(150.5),u.size(16.5),2,u.scale()*.5);}
     private static void fleetBadge(GuiGraphicsExtractor g,UiUnits u,List<CommanderPanels.Hit> out,Card fleet,float exact,int y){int x=(int)Math.floor(exact);float shift=exact-x;g.pose().pushMatrix();g.pose().translate(shift,0);
@@ -130,11 +161,6 @@ final class CommanderTheaters {
     private static void airTypes(GuiGraphicsExtractor g,UiUnits u,List<CommanderPanels.Hit> out,List<Member> wings,int x,int y,int width){
         var types=new LinkedHashMap<String,List<Member>>();for(var wing:wings)types.computeIfAbsent(wing.icon(),ignored->new ArrayList<>()).add(wing);double step=types.size()<2?u.size(19):Math.min(u.size(19),(width-u.size(21))/(double)(types.size()-1));int n=0;
         for(var entry:types.entrySet()){int bx=x+(int)Math.round(n++*step);String role=entry.getKey().replace("unit_hud/air_","");if(!UiAssets.draw(g,"production/design/roles/"+role,bx,y,u.size(15),u.size(6)))UiAssets.draw(g,entry.getKey(),bx,y,u.size(15),u.size(6));label(g,Integer.toString(entry.getValue().size()),bx+u.size(3),y+u.size(4),u.size(18),u.size(11.5),true);String tip=entry.getValue().stream().map(w->w.name()+"\n"+w.status()).collect(java.util.stream.Collectors.joining("\n\n"));out.add(new CommanderPanels.Hit(bx,y,u.size(21),u.size(16.5),tip,()->CommanderPanels.showWings(entry.getValue().stream().map(Member::id).toList()),null,"ui.aircraft.select","theater_air_type/"+role));}
-    }
-    private static void branchSettings(GuiGraphicsExtractor g,UiUnits u,View view,List<CommanderPanels.Hit> hits,Theater theater,int x,int y){
-        var out=new ArrayList<CommanderPanels.Hit>();UiAssets.draw(g,art("theatre_settings_bg"),x,y,u.size(152.5),u.size(38.5));label(g,theater.name(),x+u.size(31),y+u.size(6.5),u.size(90),u.size(10),false);var disband=control(theater,branchPrefix(view)+"_DISBAND");boolean enabled=disband!=null&&disband.enabled();
-        if(enabled)UiAssets.draw(g,art("nv_btn_delete"),x+u.size(3),y+u.size(3),u.size(15.5),u.size(15.5));else UiAssets.drawGrayscale(g,art("nv_btn_delete"),x+u.size(3),y+u.size(3),u.size(15.5),u.size(15.5));out.add(new CommanderPanels.Hit(x+u.size(3),y+u.size(3),u.size(15.5),u.size(15.5),disband==null?"":disband.tooltip(),()->branchCommand(view,theater,"DISBAND"),null,enabled?"ui.disband":"","theater_disband"));
-        UiAssets.draw(g,art("nv_btn_close"),x+u.size(134.5),y+u.size(3),u.size(15.5),u.size(15.5));out.add(new CommanderPanels.Hit(x+u.size(134.5),y+u.size(3),u.size(15.5),u.size(15.5),UiCommandLabels.text("CLOSE",""),()->settings="",null,"ui.close","theater_settings_close"));out.add(new CommanderPanels.Hit(x,y,u.size(152.5),u.size(38.5),"",()->{},null,"","theater_settings_background"));hits.addAll(0,out);
     }
     private static void icon(GuiGraphicsExtractor g,UiUnits u,List<CommanderPanels.Hit> out,Theater theater,String id,String name,int frame,int x,int y,double width,double height){
         var control=control(theater,id);String asset=art(name).replace("frame_0","frame_"+frame);if(id.equals("THEATER_SETTINGS")&&(control==null||!control.enabled()))UiAssets.drawGrayscale(g,asset,x,y,u.size(width),u.size(height));else UiAssets.draw(g,asset,x,y,u.size(width),u.size(height));

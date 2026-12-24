@@ -4,6 +4,7 @@ import dev.hoi.client.screen.ScreenMenu;
 import dev.hoi.client.screen.dialog.DialogCoordinator;
 import dev.hoi.client.screen.dialog.DialogStack;
 import dev.hoi.client.screen.map.MapCursor;
+import dev.hoi.client.ui.tooltip.TooltipDelay;
 import dev.hoi.protocol.commander.*;
 import dev.hoi.protocol.dialog.*;
 import dev.hoi.protocol.hud.*;
@@ -21,6 +22,13 @@ public final class ArmyHeadquartersTest {
         try{
             var field=ArmyHeadquarters.class.getDeclaredField("tooltipText");field.setAccessible(true);
             if(expected.isEmpty()||!expected.equals(field.get(screen)))throw new AssertionError("HQ must render the server tooltip verbatim without client additions");
+        }catch(ReflectiveOperationException failure){throw new AssertionError(failure);}
+    }
+    private static void checkLate(ArmyHeadquarters screen,String region,boolean late){
+        try{
+            var field=AbstractWidget.class.getDeclaredField("tooltip");field.setAccessible(true);
+            var widget=screen.children().stream().filter(c->c instanceof dev.hoi.client.ui.UiHoverRegion r&&r.getMessage().getString().equals(region)).findFirst().orElseThrow();
+            if(TooltipDelay.full(((WidgetTooltipHolder)field.get(widget)).get())!=null!=late)throw new AssertionError("HQ tooltip delay differs from the source designer: "+region);
         }catch(ReflectiveOperationException failure){throw new AssertionError(failure);}
     }
     public static void run(ClientGameTestContext context,MenuView menu)throws java.io.IOException{
@@ -48,6 +56,7 @@ public final class ArmyHeadquartersTest {
                     if(Math.abs(slotCenter+5*scale-supportCenter)>1)throw new AssertionError("HQ visible battalion backgrounds and support row must share their center");
                     for(String field:List.of("HQ 배치 일수","HQ 배치 지휘력","HQ 생산 자원","HQ 예상 생산 비용"))if(screen.children().stream().noneMatch(c->c instanceof dev.hoi.client.ui.UiHoverRegion r&&r.getMessage().getString().equals(field)))throw new AssertionError("Missing authoritative HQ cost field: "+field);
                     for(String id:List.of("HARDNESS","ORGANIZATION","HP","SPEED"))if(screen.children().stream().noneMatch(c->c instanceof dev.hoi.client.ui.UiHoverRegion r&&r.getMessage().getString().equals("HQ 요약 · "+id)))throw new AssertionError("Missing authoritative HQ summary: "+id);
+                    checkLate(screen,"HQ 요약 · HARDNESS",true);checkLate(screen,"HQ 요약 · ORGANIZATION",false);checkLate(screen,"HQ 배치 일수",true);
                     var terrain=screen.children().stream().filter(c->c instanceof dev.hoi.client.ui.UiHoverRegion r&&r.getMessage().getString().startsWith("HQ 지역 변동치")).map(dev.hoi.client.ui.UiHoverRegion.class::cast).toList();
                     if(terrain.get(0).getY()!=terrain.get(4).getY()||terrain.get(5).getY()!=terrain.get(9).getY()||terrain.get(10).getY()<=terrain.get(9).getY())throw new AssertionError("HQ terrain must use the shared five/five/one arrangement");
                     double center=(terrain.get(0).getX()+terrain.get(4).getX()+terrain.get(4).getWidth())/2d;

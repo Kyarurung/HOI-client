@@ -27,11 +27,12 @@ public final class CommanderCursorTooltipTest {
                 var idle=game.takeScreenshot("hoi-card-idle-"+suffix);
                 if(!navy){if(card.panel().forces()!=null)throw new AssertionError("Gauge check expects the fixture army without a plan force ratio");gauge(game,idle,box);}
                 Files.writeString(idle.resolveSibling(idle.getFileName()+".json"),new com.google.gson.Gson().toJson(Map.of("x",box.x()*2,"y",box.y()*2,"width",box.width()*2,"height",box.height()*2)));
+                game.getInput().setCursorPos((box.x()+box.width()/2)*2,(box.y()+box.height()/2)*2);game.waitTicks(3);game.runOnClient(client->{if(!CommanderHud.renderedTooltip().equals(dev.hoi.client.ui.tooltip.TooltipDelay.summary(box.tip())))throw new AssertionError("Card hover must start with its summary");});
                 CommanderHud.TooltipBounds previous=null;
                 for(int step=0;step<2;step++) {
                     int mx=box.x()+box.width()/2+step*6,my=box.y()+box.height()/2;
-                    game.getInput().setCursorPos(mx*2,my*2);game.waitTicks(3);
-                    var bounds=game.computeOnClient(client->{if(CommanderPanels.selected(card.id()))throw new AssertionError("Hover must not select a card");if(!CommanderHud.renderedTooltip().equals(box.tip()))throw new AssertionError("Card hover must preserve its tooltip");var b=CommanderHud.tooltipBounds();if(b==null||b.x()<0||b.y()<0||b.x()+b.width()>client.getWindow().getGuiScaledWidth()||b.y()+b.height()>client.getWindow().getGuiScaledHeight())throw new AssertionError("Cursor tooltip must fit viewport");return b;});
+                    game.getInput().setCursorPos(mx*2,my*2);game.waitTicks(28);
+                    var bounds=game.computeOnClient(client->{if(CommanderPanels.selected(card.id()))throw new AssertionError("Hover must not select a card");if(!CommanderHud.renderedTooltip().equals(dev.hoi.client.ui.tooltip.TooltipDelay.full(box.tip())))throw new AssertionError("Card hover must preserve its tooltip");var b=CommanderHud.tooltipBounds();if(b==null||b.x()<0||b.y()<0||b.x()+b.width()>client.getWindow().getGuiScaledWidth()||b.y()+b.height()>client.getWindow().getGuiScaledHeight())throw new AssertionError("Cursor tooltip must fit viewport");return b;});
                     if(previous!=null&&bounds.x()-previous.x()!=6)throw new AssertionError("Card tooltip must follow motion within the same card");previous=bounds;
                     var shot=game.takeScreenshot("hoi-card-hover-"+step+"-"+suffix);
                     Files.writeString(shot.resolveSibling(shot.getFileName()+".json"),new com.google.gson.Gson().toJson(Map.of("cursor",List.of(mx*2,my*2),"tooltip",bounds)));
@@ -59,7 +60,7 @@ public final class CommanderCursorTooltipTest {
             var hit=CommanderPanels.hits().stream().filter(h->(army||h.icon().isEmpty()&&h.sound().equals(dev.hoi.client.audio.AudioUiSounds.selection(member.request().mode())))&&h.tip().contains(member.name())&&h.tip().contains(member.detail())).findFirst().orElseThrow();
             if(army){String prefix=String.join("\n",dev.hoi.client.ui.UiCommandLabels.text("ARMY_LIST_CLICK_SELECT_DIVISION",""),dev.hoi.client.ui.UiCommandLabels.text("ARMY_LIST_RIGHT_CLICK_PAN",""),dev.hoi.client.ui.UiCommandLabels.text("ARMY_LIST_DOUBLE_CLICK_TEMPLATE",""),dev.hoi.client.ui.UiCommandLabels.text("ARMY_LIST_CTRL_CLICK_TOGGLE",""))+"\n\n§Y"+member.name()+"§!\n";if(!hit.tip().equals(prefix+member.detail()))throw new AssertionError("Division tooltip must preserve native click lines and server detail without status");}
             else if(!hit.tip().equals("§e"+member.name()+"§r\n"+member.detail()))throw new AssertionError("Fleet and wing row tooltips must contain one yellow name and the server body without repeated status");
-            for(int y=hit.y()+1;y<hit.y()+hit.h();y+=2)for(int x=hit.x()+1;x<hit.x()+hit.w();x+=2)if(CommanderPanels.tooltipAt(x,y).equals(hit.tip()))return new int[]{x,y};
+            for(int y=(int)hit.y()+1;y<hit.y()+hit.h();y+=2)for(int x=(int)hit.x()+1;x<hit.x()+hit.w();x+=2)if(CommanderPanels.tooltipAt(x,y).equals(hit.tip()))return new int[]{x,y};
             throw new AssertionError("Member tooltip has no reachable hover area");
         });
         game.getInput().setCursorPos(point[0]*2,point[1]*2);game.waitTicks(3);

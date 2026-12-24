@@ -92,6 +92,8 @@ public final class ResearchInteractionTest {
         var text=screen.hoverLines(tech).stream().map(ResearchInteractionTest::visible).toList();int index=text.indexOf("클릭하여 세부 사항 보기");
         if(index<2||!text.get(index-1).isEmpty()||text.get(index-2).isBlank()||text.contains("--------------")||java.util.stream.IntStream.range(1,text.size()).anyMatch(i->text.get(i).isEmpty()&&text.get(i-1).isEmpty())
                 ||!expected.stream().allMatch(line->text.stream().anyMatch(row->row.startsWith(line.substring(0,Math.min(10,line.length()))))))throw new AssertionError("The separator renders as one blank line before all four instructions and no blank lines double: "+text);
+        var brief=screen.hoverLines(tech,false).stream().map(ResearchInteractionTest::visible).toList();
+        if(!brief.equals(text.subList(0,index-1)))throw new AssertionError("The first second shows everything above the separator and none of the instructions: "+brief);
     }
     private static String visible(net.minecraft.util.FormattedCharSequence row) {
         var text=new StringBuilder();row.accept((i,s,c)->{text.appendCodePoint(c);return true;});return text.toString();
@@ -99,7 +101,7 @@ public final class ResearchInteractionTest {
     static void hover(ClientGameTestContext game,ResearchView view,String technology,int width,String kind) {
         var screen=game.computeOnClient(c->new ResearchScreen(view,r->{if(r.action()!=ResearchPayloads.Action.CLOSE)throw new AssertionError("Hover must not send a research action");}));game.setScreen(()->screen);
         double[] point=game.computeOnClient(c->{screen.showDetail(technology);screen.keyPressed(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE,0,0));var layout=(ResearchLayout)field(screen,"layout");var node=layout.nodes().stream().filter(n->n.tech().id().equals(technology)).findFirst().orElseThrow();return new double[]{node.x()+node.width()/2-(double)field(screen,"scrollX"),(int)field(screen,"treeTop")+node.y()+node.height()/2-(double)field(screen,"scrollY")};});
-        game.getInput().setCursorPos(point[0]*2,point[1]*2);game.waitTicks(3);game.takeScreenshot("hoi-research-hover-source-"+kind+"-"+width+"-gui2");
+        game.getInput().setCursorPos(point[0]*2,point[1]*2);game.waitTicks(3);game.takeScreenshot("hoi-research-hover-source-"+kind+"-"+width+"-gui2");game.waitTicks(28);game.takeScreenshot("hoi-research-hover-source-"+kind+"-detail-"+width+"-gui2");
     }
     private static ResearchView.DesignTeam team(String id,String technology,double rate,int size) {
         return new ResearchView.DesignTeam(id,id,"",size,"",List.of(),rate-1,0,0,"",List.of(technology),List.of(rate),List.of(0),"");

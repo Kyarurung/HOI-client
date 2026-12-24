@@ -3,18 +3,16 @@ package dev.hoi.client.map.commander;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.hoi.client.audio.AudioUiSounds;
 import dev.hoi.client.input.InputSidebarMovement;
-import dev.hoi.client.screen.map.MapCursor;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.hud.HudMenuBar;
+import dev.hoi.client.ui.hud.HudVisibility;
 import dev.hoi.client.ui.tooltip.TooltipDelay;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.commander.CommanderBattlePayloads;
 import dev.hoi.protocol.commander.CommanderBattlePayloads.*;
 import java.util.*;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -36,12 +34,7 @@ public final class CommanderBattleMarkers {
     static void register() {
         CommanderBattlePayloads.registerPayloadTypes();
         ClientPlayNetworking.registerGlobalReceiver(Markers.TYPE, (packet, context) -> accept(packet));
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> { accept(null); CommanderBattleHud.reset(); }));
-        HudElementRegistry.attachElementAfter(Identifier.parse("hoi:unit_hud"), Identifier.parse("hoi:battle_markers"), (g, delta) -> {
-            if (Minecraft.getInstance().gui.screen() != null) return;
-            draw(g, 0);
-            tooltip(g, g.guiWidth() / 2, g.guiHeight() / 2);
-        });
+        HudVisibility.register(Identifier.parse("hoi:unit_hud"), "hoi:battle_markers", false, (g, mx, my) -> { draw(g, 0); tooltip(g, mx, my); });
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
             if (!(screen instanceof InputSidebarMovement.InputMovementScreen sidebar)) return;
             ScreenEvents.afterBackground(screen).register((s, g, mx, my, delta) -> draw(g, left()));
@@ -55,7 +48,7 @@ public final class CommanderBattleMarkers {
         var client = Minecraft.getInstance();
         return markers != null && !markers.markers().isEmpty() && client.level != null && client.player != null && !client.gui.hud.isHidden() && markers.dimension().equals(client.level.dimension().identifier().toString());
     }
-    private static float[] project(GuiGraphicsExtractor g, Matrix4f matrix, Vec3 camera, Vector3f forward, Vec3 point) {
+    public static float[] project(GuiGraphicsExtractor g, Matrix4f matrix, Vec3 camera, Vector3f forward, Vec3 point) {
         var relative = point.subtract(camera);
         if (relative.x * forward.x() + relative.y * forward.y() + relative.z * forward.z() <= 0) return null;
         var projected = matrix.transformProject(relative.toVector3f());
@@ -209,9 +202,7 @@ public final class CommanderBattleMarkers {
             return true;
         }
         if (button != InputConstants.MOUSE_BUTTON_LEFT) return false;
-        CommanderBattleHud.open(marker.kind(), marker.id());
-        var client = Minecraft.getInstance();
-        if (client.gui.screen() == null) client.gui.setScreen(new MapCursor());
+        CommanderBattleHud.show(marker.kind(), marker.id());
         return true;
     }
 }

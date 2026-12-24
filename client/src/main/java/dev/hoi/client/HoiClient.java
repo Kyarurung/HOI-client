@@ -13,7 +13,6 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.resources.Identifier;
 
@@ -23,13 +22,16 @@ public final class HoiClient implements ClientModInitializer {
         ResearchPayloads.registerPayloadTypes();
         ClientCampaignHud.register();
         dev.hoi.client.input.InputMapInfo.register();
+        dev.hoi.client.ui.hud.HudVisibility.register();
         dev.hoi.client.map.commander.CommanderHud.register();
         dev.hoi.client.map.agency.AgencyHud.register();
         dev.hoi.client.map.agency.AgencyRaidHud.register();
+        dev.hoi.client.screen.peace.PeaceScreen.register();
         dev.hoi.client.map.commander.CommanderUnitHud.register();
         dev.hoi.client.map.MapOccupationHud.register();
-        InputSidebarMovement.register();
         dev.hoi.client.map.MapModeHud.register();
+        InputSidebarMovement.register();
+        dev.hoi.client.map.MapCountryNameRender.register();
         DialogCoordinator.register();
         dev.hoi.protocol.audio.AudioPayloads.registerPayloadTypes();
         ClientPlayNetworking.registerGlobalReceiver(dev.hoi.protocol.audio.AudioPayloads.Signal.TYPE, (packet, context) -> AudioUiSounds.receive(packet.cue()));
@@ -48,11 +50,7 @@ public final class HoiClient implements ClientModInitializer {
         NetworkScreens.register();
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registry) -> registerCommands(dispatcher));
         ClientTickEvents.END_CLIENT_TICK.register(client -> { UiText.tick(client); dev.hoi.client.audio.AudioUnitVoices.tick(); dev.hoi.client.audio.AudioStoryMusic.tick(); dev.hoi.client.audio.AudioKoreanMusic.tick(); });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
-            dev.hoi.client.screen.industry.IndustryScreen.clearPreferences();
-            dev.hoi.client.ui.country.CountryDisplays.clear(); dev.hoi.client.audio.AudioStorySounds.clear();
-            dev.hoi.client.input.InputMenuShortcut.reset(); AudioUiSounds.reset(); dev.hoi.client.audio.AudioUnitVoices.reset(); dev.hoi.client.audio.AudioStoryMusic.reset(); dev.hoi.client.audio.AudioKoreanMusic.PLAYBACK.stop(); InputSidebarMovement.release(client); dev.hoi.client.ui.hud.HudMenuBar.clear();
-        }));
+        ClientSessionReset.register();
     }
     static void registerCommands(com.mojang.brigadier.CommandDispatcher<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource> dispatcher) {
         dispatcher.register(ClientCommands.literal("hoi-music").executes(context -> { var client = net.minecraft.client.Minecraft.getInstance(); client.gui.setScreen(new dev.hoi.client.screen.ScreenKoreanMusic(client.gui.screen())); return 1; }));

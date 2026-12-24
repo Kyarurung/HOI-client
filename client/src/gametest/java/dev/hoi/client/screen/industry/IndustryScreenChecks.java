@@ -258,6 +258,18 @@ public final class IndustryScreenChecks {
         context.takeScreenshot("hoi-tank-engine-upgrade-tooltip-gui2");
         context.getInput().setCursorPos((enginePoint[0]-enginePoint[2])*2,enginePoint[1]*2);context.waitTicks(5);
         context.takeScreenshot("hoi-tank-engine-level-tooltip-gui2");
+        String engineName=ready.tankDesigner().upgrades().getFirst().name();
+        int[] level=context.computeOnClient(client->{var screen=(IndustryScreen)client.gui.screen();var minus=button(screen,engineName+" 감소");var plus=button(screen,engineName+" 증가");return new int[]{(minus.getX()+plus.getRight())/2,plus.getY()+plus.getHeight()/2,plus.getY()-3};});
+        for(int levelY:new int[]{level[1],level[2]}) {
+            context.getInput().setCursorPos(2400,1300);context.waitTicks(10);
+            context.getInput().setCursorPos(level[0]*2,levelY*2);context.waitTicks(3);
+            var early=context.computeOnClient(client->dev.hoi.client.ui.tooltip.TooltipProbe.at(client,level[0],levelY));
+            check(early.size()==1&&early.getFirst().startsWith("레벨마다 획득:")&&!early.getFirst().contains("레벨 이상")&&!early.getFirst().contains("최대 레벨"),"The upgrade name and level show only the change per level at once: "+early);
+            context.waitTicks(32);
+            var late=context.computeOnClient(client->dev.hoi.client.ui.tooltip.TooltipProbe.at(client,level[0],levelY));
+            check(late.size()==1&&late.getFirst().startsWith(early.getFirst())&&late.getFirst().contains("\n현재 최대 레벨: 14\n")&&late.getFirst().indexOf("5 레벨 이상:")>late.getFirst().indexOf("최대 레벨"),"The highest level and its requirements follow after one second: "+late);
+        }
+        context.takeScreenshot("hoi-tank-engine-level-tooltip-late-gui2");
         var armorPoint=context.computeOnClient(client->{
             var plus=button((IndustryScreen)client.gui.screen(),ready.tankDesigner().upgrades().getLast().name()+" 증가");
             return new double[]{plus.getX()+plus.getWidth()/2.0,plus.getY()+plus.getHeight()/2.0,plus.getWidth()*37.5/29};
@@ -418,6 +430,7 @@ public final class IndustryScreenChecks {
             check(stats.contains("§e1.5")&&stats.contains("§a+10.0%")&&stats.contains("§c-0.5%"),"Installed naval modules distinguish base values and signed modifiers");
             check(!stats.contains("kn")&&!stats.contains("km/h"),"Multipliers never include speed units");
             String category=dev.hoi.client.ui.industry.IndustryEquipmentDesigns.shipCategoryTooltip("screen");
+            check(!dev.hoi.client.ui.tooltip.TooltipDelay.summary(category).contains("장비 모듈 선택은")&&dev.hoi.client.ui.tooltip.TooltipDelay.summary(category).contains("§e보조함§f"),"Screen ship tooltip starts with its first paragraph");
             check(category.split("\n\n").length==3&&category.contains("§e보조함§f")&&category.contains("\n\n§e장비 모듈 선택은"),"Screen ship tooltip retains all three source paragraphs and yellow emphasis");
             String personnel=dev.hoi.client.ui.industry.IndustryEquipmentDesigns.statTooltip(new IndustryTankDesigner.Stat("manpower","인력",250,false));
             check(!personnel.contains("\n")&&personnel.startsWith("§f"),"Personnel tooltip is the original white caption only");
@@ -582,8 +595,8 @@ public final class IndustryScreenChecks {
         context.runOnClient(client->{
             String retired=dev.hoi.client.ui.industry.IndustryEquipmentDesigns.productionObsoleteTooltip(false);
             String restored=dev.hoi.client.ui.industry.IndustryEquipmentDesigns.productionObsoleteTooltip(true);
-            check(retired.startsWith("퇴역\n\n§a클릭§f"),"Retirement preserves source title, blank line and green click instruction");
-            check(restored.startsWith("재취역\n\n§a클릭§f"),"Recommission preserves source title, blank line and green click instruction");
+            check(dev.hoi.client.ui.tooltip.TooltipDelay.summary(retired).equals("퇴역")&&dev.hoi.client.ui.tooltip.TooltipDelay.full(retired).startsWith("퇴역\n\n§a클릭§f"),"Retirement shows its source title at once and the green click instruction after the delay");
+            check(dev.hoi.client.ui.tooltip.TooltipDelay.summary(restored).equals("재취역")&&dev.hoi.client.ui.tooltip.TooltipDelay.full(restored).startsWith("재취역\n\n§a클릭§f"),"Recommission shows its source title at once and the green click instruction after the delay");
             check(dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("PRODUCTION_CREATE_VARIANT").equals("§e파생형 제작§f"),"Variant title uses source gold");
         });
         for(String category:List.of("보병 및 포병 장비 제작","기갑 차량 제작","항공기 제작","함선 건조")) {
@@ -597,6 +610,7 @@ public final class IndustryScreenChecks {
                 });
                 context.getInput().setCursorPos(point[0],point[1]);context.waitTicks(5);
                 context.takeScreenshot("hoi-production-"+category+"-"+(obsolete?"retire":"variant")+"-gui2");
+                if(obsolete){context.waitTicks(28);context.takeScreenshot("hoi-production-"+category+"-retire-late-gui2");}
             }
             if(category.equals("함선 건조")) {
                 var models=new LinkedHashMap<String,IndustryView.Equipment>();
@@ -691,7 +705,8 @@ public final class IndustryScreenChecks {
             int column = col;
             var point = context.computeOnClient(client -> {
                 var screen = (IndustryScreen) client.gui.screen();
-                String tooltip = IndustryLogisticsTooltips.header(column);
+                String heading = IndustryLogisticsTooltips.header(column), tooltip = dev.hoi.client.ui.tooltip.TooltipDelay.full(heading);
+                check(!dev.hoi.client.ui.tooltip.TooltipDelay.summary(heading).contains("\n\n") && dev.hoi.client.ui.tooltip.TooltipDelay.delayed(heading), "Logistics headers start with their title " + column);
                 check(tooltip.startsWith("§e") && !tooltip.contains("LOGISTICS_"), "Original gold logistics title " + column);
                 check(tooltip.contains("§f\n\n") && (column == 2) != tooltip.contains("정렬"), "Original logistics blank line and sort hint " + column);
                 double[][] header = {{18, 53, 24, 21}, {48, 55, 125, 20}, {174, 53, 32, 21}, {201, 55, 70, 20}, {272, 56, 27, 16}, {313, 52, 30, 23}, {373, 52, 24, 23}, {423, 55, 100, 20}};
@@ -920,6 +935,7 @@ public final class IndustryScreenChecks {
             context.runOnClient(client -> check(client.gui.screen().width == size[0] / 2 && client.gui.screen().height == size[1] / 2, "Reference captures require effective GUI scale 2"));
             context.takeScreenshot("hoi-recruitment-multiple-lines-" + size[0] + "-gui2");
             context.runOnClient(client -> checkBounds((IndustryScreen)client.gui.screen()));
+            templateRowTooltips(context, v.templates().getFirst().name(), size[0]);
             click(context, "클릭하여 접기");
             context.waitTicks(2); context.takeScreenshot("hoi-recruitment-collapsed-" + size[0] + "-gui2");
             context.runOnClient(client -> {
@@ -933,6 +949,7 @@ public final class IndustryScreenChecks {
             context.runOnClient(client -> check(requests.getLast().action() == IndustryPayloads.Action.SERIES && requests.getLast().amount() == 1, "Infinity increments to one, without adding a line"));
         }
         colonialTemplates(context, v, requests);
+        retiredTemplates(context, v, requests);
         context.getInput().resizeWindow(1600, 1000);
         context.setScreen(() -> new IndustryScreen(MenuTab.RECRUITMENT, v.session(), v, requests::add));
         context.waitTicks(2);
@@ -1140,8 +1157,12 @@ public final class IndustryScreenChecks {
             String equipmentTip=IndustryProductionTooltips.equipment(issued,lines.getFirst(),sourceGun);
             check(!equipmentTip.contains("원본 기본 능력치")&&equipmentTip.contains("§e1.5§r")&&equipmentTip.contains("§e0.40§r"),"Equipment reference stats retain source precision");
             check(equipmentTip.contains("일일 생산량")&&equipmentTip.contains("공장당 자원 사용:"),"Equipment tooltip uses actual production and resources");
+            String change=dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("PRODUCTION_LINE_CHANGE");
+            check(!change.isBlank()&&!dev.hoi.client.ui.tooltip.TooltipDelay.summary(equipmentTip).contains(change)&&dev.hoi.client.ui.tooltip.TooltipDelay.full(equipmentTip).endsWith(change),"The line change hint follows after one second");
+            check(dev.hoi.client.ui.tooltip.TooltipDelay.summary(equipmentTip).contains("일일 생산량")&&!dev.hoi.client.ui.tooltip.TooltipDelay.summary(equipmentTip).contains("생산 비용")&&dev.hoi.client.ui.tooltip.TooltipDelay.full(equipmentTip).contains("생산 비용"),"Equipment stats, cost and resources follow after one second");
             String gauge=IndustryProductionTooltips.efficiency(issued,lines.getFirst());
             check(gauge.contains("96.38%")&&gauge.contains("0.00%")&&!gauge.contains("0.003%"),"Gauge precision is two decimal places");
+            check(dev.hoi.client.ui.tooltip.TooltipDelay.summary(gauge).endsWith("%§r")&&!dev.hoi.client.ui.tooltip.TooltipDelay.summary(gauge).contains("효율 획득 속도 변동치")&&dev.hoi.client.ui.tooltip.TooltipDelay.full(gauge).contains("§r\n\n기본 한도: §e50.00%"),"The gauge starts with the efficiency and its cap");
             check(gauge.contains("매일 기본 획득량: §e0.01%")&&gauge.contains("자원 부족: §c-64.53%"),"Gauge includes server base gain and shortage with two decimals");
             for(double efficiency:new double[]{.9674,.9674-1e-15,.98}) {
                 var capped=new IndustryView.Line("military",gun.id(),15,150,efficiency,10,.2,.8,null,10,2,0.0,0.0,.6453);
@@ -1162,6 +1183,13 @@ public final class IndustryScreenChecks {
         var gaugePoint=context.computeOnClient(client->{var screen=(IndustryScreen)client.gui.screen();double scale=client.getWindow().getGuiScale();return new double[]{(screen.productionLeft()+Math.round(297*screen.productionScale()))*scale,(screen.productionRowTop(0)+Math.round(12*screen.productionScale()))*scale};});
         context.getInput().setCursorPos(gaugePoint[0],gaugePoint[1]);context.waitTicks(2);
         context.takeScreenshot("hoi-production-efficiency-tooltip-gui2");
+        context.runOnClient(client->{
+            var screen=(IndustryScreen)client.gui.screen();float scale=screen.productionScale();int left=screen.productionLeft(),top=screen.productionRowTop(0);
+            var gauge=dev.hoi.client.ui.tooltip.TooltipProbe.at(client,left+Math.round(297*scale),top+Math.round(12*scale));
+            var row=dev.hoi.client.ui.tooltip.TooltipProbe.at(client,left+Math.round(500*scale),top+Math.round(100*scale));
+            check(gauge.getFirst().contains("생산 효율:"),"The efficiency gauge shows its own tooltip instead of the drag hint of its row: "+gauge);
+            check(row.getFirst().startsWith("드래그 앤 드롭"),"The rest of the row keeps the drag hint: "+row);
+        });
         var equipmentPoint=context.computeOnClient(client->{var b=button((IndustryScreen)client.gui.screen(),gun.name()+" · 장비 교체");double scale=client.getWindow().getGuiScale();return new double[]{(b.getX()+b.getWidth()/2.0)*scale,(b.getY()+b.getHeight()/2.0)*scale};});
         context.getInput().setCursorPos(equipmentPoint[0],equipmentPoint[1]);context.waitTicks(3);
         context.takeScreenshot("hoi-production-equipment-tooltip-gui2");
@@ -1342,6 +1370,47 @@ public final class IndustryScreenChecks {
             check(requests.getLast().action() == IndustryPayloads.Action.RECRUIT && requests.getLast().item().equals(copy.id()), "A click outside the open dropdown still reaches the template list");
             check(screen.children().stream().noneMatch(w -> w instanceof Button b && b.getMessage().getString().equals("북한")), "A click outside closes the dropdown");
         });
+    }
+    private static void retiredTemplates(ClientGameTestContext context, IndustryView v, List<IndustryPayloads.Request> requests) {
+        var retired = v.templates().getFirst();
+        var view = new IndustryView(v.session(), v.revision(), v.country(), v.hud(), v.economy(), v.resources(), v.modifiers(), v.equipment(), v.lines(), v.partners(), v.trades(), v.templates(), v.battalions(), v.companies(), v.locations(), List.of(), List.of(), null, "", v.navalRepairs(), v.specialForces(),
+                new IndustryView.RecruitmentPolicy(Set.of(retired.id()), Map.of(), 1.0, Map.of()));
+        context.getInput().resizeWindow(1920, 1080);
+        context.setScreen(() -> new IndustryScreen(MenuTab.RECRUITMENT, view.session(), view, requests::add));
+        context.waitTicks(3);
+        click(context, "퇴역된 편제 보기");
+        context.waitTicks(2);
+        var mark = context.computeOnClient(client -> {
+            var screen = (IndustryScreen)client.gui.screen();
+            var train = button(screen, retired.name() + " 훈련"); var retrain = button(screen, retired.name() + " 편제 재취역");
+            double scale = (retrain.getX() - train.getX()) / 142.0;
+            return new int[]{(int)Math.round(train.getX() - (158 - 14 - 8) * scale), (int)Math.round(retrain.getY() - (48 - 15 - 7) * scale), (int)(20 * scale)};
+        });
+        context.getInput().setCursorPos(mark[0] * 2, mark[1] * 2);
+        context.waitTicks(3);
+        context.takeScreenshot("hoi-recruitment-retired-template-gui2");
+        context.runOnClient(client -> {
+            var shown = dev.hoi.client.ui.tooltip.TooltipProbe.at(client, mark[0], mark[1]);
+            check(shown.equals(List.of("해당 편제는 사용이 중지되었습니다!")), "The retired mark shows the original warning: " + shown);
+            var beside = dev.hoi.client.ui.tooltip.TooltipProbe.at(client, mark[0] + mark[2], mark[1]);
+            check(beside.isEmpty(), "The warning belongs to its mark only: " + beside);
+            check(!button((IndustryScreen)client.gui.screen(), retired.name() + " 훈련").active, "Retired templates cannot be trained");
+        });
+        context.getInput().setCursorPos(1900, 1070);
+    }
+    private static void templateRowTooltips(ClientGameTestContext context, String template, int width) {
+        for (String[] row : new String[][]{{" 훈련", "train", "클릭하여 배치 대기열에 추가"}, {" 편제", "edit", "클릭하여 사단 편제 편집"}, {" 편제를 목록에서 삭제", "retire", "퇴역"}}) {
+            var at = context.computeOnClient(client -> { var b = button((IndustryScreen)client.gui.screen(), template + row[0]); return new int[]{b.getX(), b.getY(), b.getWidth()}; });
+            context.getInput().setCursorPos(at[0] * 2 + at[2], at[1] * 2); context.waitTicks(3);
+            context.takeScreenshot("hoi-recruitment-template-" + row[1] + "-" + width + "-gui2");
+            context.runOnClient(client -> {
+                var shown = dev.hoi.client.ui.tooltip.TooltipProbe.at(client, at[0] + at[2] / 2, at[1]);
+                check(shown.size() == 1 && shown.getFirst().startsWith(row[2]), "A button in a template row shows its own tooltip instead of the row tooltip: " + shown);
+                var above = dev.hoi.client.ui.tooltip.TooltipProbe.at(client, at[0] + at[2] / 2, at[1] - 6);
+                check(above.size() == 1 && above.getFirst().startsWith(template), "The template name above the button keeps the row tooltip: " + above);
+            });
+        }
+        context.getInput().setCursorPos(1500, 1000); context.waitTicks(2);
     }
     private static void click(ClientGameTestContext context, String name) {
         context.runOnClient(client -> { var b = button((IndustryScreen)client.gui.screen(), name); check(b.active, "Enabled control: " + name); b.onPress(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, 0, 0)); });
