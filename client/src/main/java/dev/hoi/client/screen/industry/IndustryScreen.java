@@ -727,7 +727,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             graphics.pose().pushMatrix();graphics.pose().translate(productionLeft(),y);graphics.pose().scale(scale);
             IndustryProductionRender.startEnd(graphics,"production/line/progress_fill","production/line/progress_bg",157,34,118,21,line.progress());
             graphics.pose().popMatrix();
-            IndustryProductionRender.text(graphics,font,IndustryProductionIndicators.speed(line,equipment.naval()),productionLeft()+157*scale,y+34*scale,120*scale,21*scale,line.daily()>0?TEXT:BAD,false);
+            IndustryProductionRender.text(graphics,font,IndustryProductionIndicators.speed(line,equipment.naval()),productionLeft()+157*scale,y+34*scale,120*scale,21*scale,line.daily()>0?TEXT:BAD,0);
         }
         if (!equipment.naval()) {
             productionStock(line,equipment,productionLeft()+Math.round(281*scale),y+Math.round(34*scale),Math.round(39*scale),Math.round(23*scale));
@@ -786,13 +786,13 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 if(!role.isEmpty())UiAssets.draw(g,role,x+w-Math.round(36*scale)-left,y+Math.round(25*scale)+down,Math.round(36*scale),Math.round(35*scale));
                 if(equipment.outdated())UiAssets.draw(g,"production/outdated_overlay",x,y+down,w,h);
                 g.fill(x,labelY,x+w,bottom,0x88000000);
-                IndustryProductionRender.text(g,font,familyName(equipment),x+2,labelY,w-4,bottom-labelY,TEXT);
+                IndustryProductionRender.text(g,font,dev.hoi.client.ui.industry.IndustryEquipmentDesigns.generalName(equipment),x+2,labelY,w-4,bottom-labelY,TEXT,-1);
                 int lineY=y-Math.round(30*scale),barX=equipment.naval()?158:157,barY=progressTop(equipment);
                 g.pose().pushMatrix();g.pose().translate(productionLeft(),lineY);g.pose().scale(scale);
                 IndustryProductionRender.startEnd(g,"production/line/progress_fill","production/line/progress_bg",barX,barY,118,21,line.progress());
                 g.pose().popMatrix();
-                if(line.refit()!=null)IndustryProductionRender.text(g,font,line.refit().name(),productionLeft()+324*scale,lineY+77*scale,133*scale,22*scale,TEXT,false);
-                IndustryProductionRender.text(g,font,waiting?dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("PRODUCTION_NAVAL_DEPLOYMENT_NOT_DEPLOYABLE"):IndustryProductionIndicators.speed(line,equipment.naval()),productionLeft()+160*scale,lineY+barY*scale,115*scale,21*scale,!waiting&&line.daily()>0?TEXT:BAD,true);
+                if(line.refit()!=null)IndustryProductionRender.text(g,font,line.refit().name(),productionLeft()+324*scale,lineY+77*scale,133*scale,22*scale,TEXT,0);
+                IndustryProductionRender.text(g,font,waiting?dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("PRODUCTION_NAVAL_DEPLOYMENT_NOT_DEPLOYABLE"):IndustryProductionIndicators.speed(line,equipment.naval()),productionLeft()+160*scale,lineY+barY*scale,115*scale,21*scale,!waiting&&line.daily()>0?TEXT:BAD,1);
             }
         };
         button.active=pending==0&&line.refit()==null;button.setTooltip(Tooltips.createExact(waiting?IndustryProductionTooltips.navalWaiting(view,line):IndustryProductionTooltips.equipment(view,line,equipment,IndustryProductionTooltips.shortage(line))));addRenderableWidget(button);
@@ -2495,9 +2495,10 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 boolean crowded=equipment.group().equals("air")&&equipment.designer()!=null&&equipment.designer().missions().size()>6;
                 if(crowded)familyY=Math.min(familyY,y+Math.round(40*scale)-UiText.MIN_HEIGHT);
                 UiText.marquee(g,font,Tooltips.officerText(equipment.name()),labelX,pickerTextY(y+11.5f*row-UiText.MIN_HEIGHT/2f),right-labelX,textScale,TEXT,true,align);
-                var family=Tooltips.officerText(familyName(equipment));
-                var lines=Tooltips.split(font,family,Math.max(1,(int)((right-labelX)/textScale)));
-                if(lines.size()>(crowded?1:2))lines=List.of(family.getVisualOrderText());
+                String general=dev.hoi.client.ui.industry.IndustryEquipmentDesigns.generalName(equipment);
+                var type=Tooltips.officerText(general.equals(equipment.name())?"":general);
+                var lines=Tooltips.split(font,type,Math.max(1,(int)((right-labelX)/textScale)));
+                if(lines.size()>(crowded?1:2))lines=List.of(type.getVisualOrderText());
                 for(int i=0;i<lines.size();i++)UiText.marquee(g,font,lines.get(i),labelX,pickerTextY(familyY)+i*UiText.MIN_HEIGHT,right-labelX,textScale,TEXT,true,align);
                 int costX=x+5,costY=y+h-13,iconSize=10;
                 UiAssets.draw(g,equipment.naval()?"production/picker/naval_cost":"keywords/stat_common_build_cost_ic",costX,costY,iconSize,iconSize);
@@ -3257,9 +3258,9 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                             UiAssets.draw(g,"production/picker/repair_state"+(port.disabled()?"_disabled":port.priority()==0?"_low":port.priority()==2?"_high":""),getX()+Math.round(getWidth()*35f/400),py+2,Math.round(getWidth()*22f/400),getHeight()-4);
                             UiText.marqueeCell(g,font,Tooltips.officerText(port.name()),getX()+Math.round(60*unit),textY,140*unit,textHeight,TEXT,true,-1);
                             UiAssets.draw(g,"production/picker/ships",getX()+getWidth()/2,py+3,15,10);
-                            IndustryProductionRender.text(g,font,Long.toString(waiting),getX()+getWidth()*59/100,textY+unit,w*9/100,textHeight,TEXT,false);
+                            IndustryProductionRender.text(g,font,Long.toString(waiting),getX()+getWidth()*59/100,textY+unit,w*9/100,textHeight,TEXT,0);
                             UiAssets.draw(g,"production/summary/dockyard_icon",getX()+getWidth()*68/100,py+2,12,12);
-                            IndustryProductionRender.text(g,font,port.capacity()==0?"—":port.activeShips()+" / "+port.capacity(),getX()+getWidth()*75/100,textY+unit,w*18/100,textHeight,TEXT,false);
+                            IndustryProductionRender.text(g,font,port.capacity()==0?"—":port.activeShips()+" / "+port.capacity(),getX()+getWidth()*75/100,textY+unit,w*18/100,textHeight,TEXT,0);
                         }
                     };
                     button.setTooltip(listTip);addRenderableWidget(button);

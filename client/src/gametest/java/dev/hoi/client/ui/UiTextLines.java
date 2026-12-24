@@ -8,9 +8,9 @@ import javax.imageio.ImageIO;
 
 public final class UiTextLines {
     private UiTextLines() {}
-    public static void separated(Path screenshot,double left,double top,double right,double bottom,int light) {
+    public static void separated(Path screenshot,double left,double top,double right,double bottom,int light,int lines) {
         var rows=rows(screenshot,left,top,right,bottom,light);
-        if(rows.size()!=2 || rows.getLast()[0]-rows.getFirst()[1]<2 || rows.stream().anyMatch(row->row[1]-row[0]<5))throw new AssertionError("Two text lines must stay apart in "+screenshot.getFileName()+": "+rows.stream().map(java.util.Arrays::toString).toList());
+        if(rows.size()!=lines || java.util.stream.IntStream.range(1,lines).anyMatch(i->rows.get(i)[0]-rows.get(i-1)[1]<2) || rows.stream().anyMatch(row->row[1]-row[0]<5))throw new AssertionError(lines+" text lines must stay apart in "+screenshot.getFileName()+": "+rows.stream().map(java.util.Arrays::toString).toList());
     }
     public static List<int[]> rows(Path screenshot,double left,double top,double right,double bottom,int light) {
         try {

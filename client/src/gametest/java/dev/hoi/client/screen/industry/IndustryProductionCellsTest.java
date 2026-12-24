@@ -3,12 +3,14 @@ package dev.hoi.client.screen.industry;
 import com.google.gson.*;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.hoi.client.ui.UiMenuStyle;
+import dev.hoi.client.ui.industry.IndustryEquipmentDesigns;
 import dev.hoi.protocol.industry.IndustryView;
 import dev.hoi.protocol.menu.MenuTab;
 import java.awt.image.BufferedImage;
 import java.util.*;
 import java.util.stream.*;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.input.KeyEvent;
 
@@ -18,6 +20,8 @@ public final class IndustryProductionCellsTest {
     static {LISTS.put("infantry","보병 및 포병 장비 제작");LISTS.put("armor","기갑 차량 제작");LISTS.put("air","항공기 제작");LISTS.put("navy","함선 건조");}
     private static final List<String> MISSIONS=List.of("air_superiority","attack_logistics","cas","interception","naval_bomber","naval_patrol","port_strike","strategic_bomber");
     private static final Map<String,Integer> CROWDED=Map.of("P-8",7,"F-4E",8);
+    private static final Map<String,String> GENERAL=Map.of("K2C1","개선된 현대식 보병장비","지휘 장비","지휘 장비","K-711","수송 차량화 I","K-3","3세대 주력전차","K-21","2세대 기계화",
+            "Daegu-class","2020년형 구축함 함체","F-15K Slam Eagle","기초 다목적 기체","ZTZ-99A","3세대 주력전차","Shenyang J-15 Flying Shark","기초 함재기 기체","Xian H-6K","기초 대형 기체");
     private IndustryProductionCellsTest() {}
     public static List<String> run(ClientGameTestContext game) {
         int previous=game.computeOnClient(c->c.options.guiScale().get());var failures=new ArrayList<String>();
@@ -26,6 +30,8 @@ public final class IndustryProductionCellsTest {
             String suffix="-"+size[0]+"x"+size[1];boolean all=size[1]==1369;
             for(String file:List.of("production-source-fixture.json","production-china-fixture.json")) {
                 var view=mixed(file);String country=view.country().toLowerCase(Locale.ROOT);
+                game.runOnClient(c->view.lines().stream().map(line->equipment(view,line)).filter(e->GENERAL.containsKey(e.name())&&!GENERAL.get(e.name()).equals(IndustryEquipmentDesigns.generalName(e)))
+                        .forEach(e->failures.add(country+" "+e.name()+": general name is "+IndustryEquipmentDesigns.generalName(e)+", not "+GENERAL.get(e.name()))));
                 lines(game,view,country+suffix,failures);
                 for(String group:LISTS.keySet())list(game,view,group,view.lines().stream().map(line->equipment(view,line)).filter(e->e.group().equals(group)).findFirst().orElseThrow().name(),all,country+"-"+group+suffix,failures);
             }
@@ -97,7 +103,10 @@ public final class IndustryProductionCellsTest {
         if(ink.length==0) {failures.add(label+": no name and no type");return;}
         cell(Arrays.stream(ink).filter(y->y<ink[0]+8*gui).toArray(),gui,top+3*unit,top+20*unit,label+": name",failures);
         int[] type=Arrays.stream(ink).filter(y->y>=ink[0]+8*gui).toArray();
-        if(type.length==0) {failures.add(label+": type is missing");return;}
+        var general=view.equipment().stream().filter(e->e.unlocked()&&e.group().equals(group)&&e.name().equals(name)).map(IndustryEquipmentDesigns::generalName).distinct().toList();
+        if(type.length==0) {if(!general.contains(name))failures.add(label+": general name is missing");return;}
+        int[] drawn=columns(image,left*gui,type[0],right*gui,Math.min(type[type.length-1]+1,type[0]+9*gui));int room=right-left;
+        if(general.stream().noneMatch(text->!text.equals(name)&&(width(text)>room||Math.abs(drawn[1]-drawn[0]+1-width(text)*gui)<=2*gui)))failures.add(label+": draws "+(drawn[1]-drawn[0]+1)+" pixels, not "+general);
         int gap=type[0]-ink[0]-7*gui,want=(int)Math.round((crowded?6:8)*unit);
         if(gap!=want)failures.add(label+": type starts "+gap+" pixels below the name, not "+want);
         inside(type,gui,top+21*unit,top+(crowded?38:58)*unit,label+": type",failures);
@@ -120,7 +129,12 @@ public final class IndustryProductionCellsTest {
                 }
                 for(var picture:buttons(screen).filter(b->b.getMessage().getString().endsWith(" · 장비 교체")&&b.getHeight()>Math.round(30*scale)).toList()) {
                     int strip=picture.getY()+Math.round(53*scale),bottom=picture.getY()+picture.getHeight();
-                    cell(ink(image,(picture.getX()+2)*gui,strip*gui,(picture.getX()+picture.getWidth()-2)*gui,bottom*gui),gui,strip*gui,bottom*gui,name+" "+picture.getMessage().getString()+": type",failures);
+                    String equipment=picture.getMessage().getString().replace(" · 장비 교체",""),label=name+" "+equipment+": type";
+                    int first=(picture.getX()+2)*gui,last=(picture.getX()+picture.getWidth()-2)*gui;
+                    cell(ink(image,first,strip*gui,last,bottom*gui),gui,strip*gui,bottom*gui,label,failures);
+                    int[] drawn=columns(image,first,strip*gui,last,bottom*gui);
+                    var general=view.equipment().stream().filter(e->e.name().equals(equipment)).map(IndustryEquipmentDesigns::generalName).distinct().toList();
+                    if(general.stream().noneMatch(text->width(text)*gui>last-first||drawn[0]-first<=2*gui&&Math.abs(drawn[1]-drawn[0]+1-width(text)*gui)<=2*gui))failures.add(label+" is drawn at "+(drawn[0]-first)+"-"+(drawn[1]-first)+", not from the left as "+general);
                 }
             });
         }
@@ -128,6 +142,11 @@ public final class IndustryProductionCellsTest {
     private static int[] ink(BufferedImage image,double left,double top,double right,double bottom) {
         return IntStream.range((int)Math.round(top),(int)Math.round(bottom)).filter(y->IntStream.range((int)Math.round(left),(int)Math.round(right)).anyMatch(x->(image.getRGB(x,y)|0xFF000000)==UiMenuStyle.TEXT)).toArray();
     }
+    private static int[] columns(BufferedImage image,int left,int top,int right,int bottom) {
+        int[] found=IntStream.range(left,right).filter(x->IntStream.range(top,bottom).anyMatch(y->(image.getRGB(x,y)|0xFF000000)==UiMenuStyle.TEXT)).toArray();
+        return found.length==0?new int[]{left,left}:new int[]{found[0],found[found.length-1]};
+    }
+    private static int width(String text) {return Minecraft.getInstance().font.width(text);}
     private static void cell(int[] ink,int gui,double top,double bottom,String label,List<String> failures) {
         if(ink.length==0) {failures.add(label+" is missing");return;}
         if(Math.abs(ink[0]+7*gui/2.0-(top+bottom)/2)>1)failures.add(label+" is not centred: rows "+ink[0]+"-"+ink[ink.length-1]+", cell "+top+"-"+bottom);

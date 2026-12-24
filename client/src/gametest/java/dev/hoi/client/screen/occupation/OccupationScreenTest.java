@@ -201,7 +201,7 @@ public final class OccupationScreenTest {
             var row=context.computeOnClient(client->{var button=(Button)client.gui.screen().children().stream().filter(w->w instanceof Button b&&b.getMessage().getString().equals("대한민국")).findFirst().orElseThrow();return new double[]{button.getWidth()/282.0*size[2],button.getY()*size[2]};});
             var photo=context.takeScreenshot("hoi-occupation-country-lines-"+size[0]+"x"+size[1]+"-gui"+size[2]);
             double left=row[0]*92,right=row[0]*157,bottom=row[1]+row[0]*38,middle=row[1]+size[2]+row[0]*18;
-            UiTextLines.separated(photo,left,row[1],right,bottom,180);
+            UiTextLines.separated(photo,left,row[1],right,bottom,180,2);
             var lines=UiTextLines.rows(photo,left,row[1],right,bottom,180);
             double center=(lines.getFirst()[0]+lines.getLast()[1]+1)/2.0;
             if(Math.abs(center-middle)>1)throw new AssertionError("The country name and core states stay centred where the original draws them: "+center+" instead of "+middle+" in "+photo.getFileName());
