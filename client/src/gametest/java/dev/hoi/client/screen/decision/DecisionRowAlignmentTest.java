@@ -36,7 +36,7 @@ public final class DecisionRowAlignmentTest {
                 "KOR_coronavirus_death_mission","KOR_coronavirus_infection_mission","KOR_arms_factory_gyungnam","KOR_arms_factory_ulsan","KOR_export_to_pol_k2"));
     }
     private record Scene(List<DecisionPayloads.Row> rows,List<DecisionPayloads.Category> categories,List<DialogView> events) {}
-    private record Box(int left,int top,int right,int bottom) {}
+    record Box(int left,int top,int right,int bottom) {}
     private record Ink(int first,int last) { double center() { return (first+last+1)/2.0; } }
     private DecisionRowAlignmentTest() {}
     public static void run(ClientGameTestContext context,CountryHud hud) {
@@ -213,7 +213,7 @@ public final class DecisionRowAlignmentTest {
         context.waitTicks(3);
         return image(context.takeScreenshot("hoi-decisions-alignment-"+name+"-gui2"));
     }
-    private static int top(BufferedImage screen,BufferedImage art,int left,int from,int to,int guess) {
+    static int top(BufferedImage screen,BufferedImage art,int left,int from,int to,int guess) {
         int best=guess,pixels=0;
         long least=Long.MAX_VALUE;
         for(int shift=-3;shift<=3;shift++)for(int top=guess-8;top<=guess+8;top++) {
@@ -259,8 +259,8 @@ public final class DecisionRowAlignmentTest {
         return Math.max(Math.abs((one>>16&255)-(two>>16&255)),Math.max(Math.abs((one>>8&255)-(two>>8&255)),Math.abs((one&255)-(two&255))));
     }
     private static int light(int color) { return ((color>>16&255)+(color>>8&255)+(color&255))/3; }
-    private static BufferedImage image(Path path) throws IOException { return ImageIO.read(path.toFile()); }
-    private static BufferedImage resource(Minecraft client,String path) {
+    static BufferedImage image(Path path) throws IOException { return ImageIO.read(path.toFile()); }
+    static BufferedImage resource(Minecraft client,String path) {
         try(var input=client.getResourceManager().getResource(Identifier.parse("hoi:textures/gui/"+path+".png")).orElseThrow().open()) {return ImageIO.read(input);}
         catch(IOException error) {throw new UncheckedIOException(error);}
     }
@@ -285,7 +285,7 @@ public final class DecisionRowAlignmentTest {
             return UiAssets.imageHeight(path,20)>0?path:(String)method.invoke(screen,"GFX_decision_unknown","icon");
         } catch(ReflectiveOperationException error) {throw new AssertionError(error);}
     }
-    private static Map<String,Box> hits(Minecraft client) {
+    static Map<String,Box> hits(Minecraft client) {
         try {
             var field=DecisionScreen.class.getDeclaredField("hits");
             field.setAccessible(true);

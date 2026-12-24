@@ -53,6 +53,7 @@ public final class DecisionScreenChecks {
         DecisionScreenTargetTest.run(context,hud);
         DecisionScreenStateTest.run(context,hud);
         DecisionRowAlignmentTest.run(context,hud);
+        DecisionPicturedCategoryTest.run(context,hud);
         DecisionScreenSourceTest.run(context);
         DecisionNamelessTest.run(context);
         DecisionFinalNukesTest.run(context);

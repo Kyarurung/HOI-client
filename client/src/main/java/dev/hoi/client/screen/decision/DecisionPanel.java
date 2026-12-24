@@ -122,17 +122,22 @@ public final class DecisionPanel {
     public Result render(GuiGraphicsExtractor graphics,Font font,DecisionPanelView panel,Map<String,String> assets,
             DecisionText text,int x,int y,int width) {
         if(panel==null || panel.elements().isEmpty())return new Result(0,List.of(),List.of());
-        return render(graphics,font,panel.elements().getFirst(),panel.scriptedGui().equals("TFR_KOR_coronavirus"),assets,text,x,y,width,0);
+        return render(graphics,font,panel.elements().getFirst(),panel.scriptedGui().equals("TFR_KOR_coronavirus"),assets,text,x,y,width,0,false);
     }
     Result window(GuiGraphicsExtractor graphics,Font font,DecisionPanelView.Element root,Map<String,String> assets,DecisionText text,double x,double y,double scale,double offset) {
         scrollTop=offset/scale;
-        return render(graphics,font,root,false,assets,text,x,y,0,scale);
+        return render(graphics,font,root,false,assets,text,x,y,0,scale,false);
+    }
+    Result embedded(GuiGraphicsExtractor graphics,Font font,DecisionPanelView panel,Map<String,String> assets,DecisionText text,double x,double y,double scale) {
+        if(panel.elements().isEmpty() || !Boolean.TRUE.equals(panel.elements().getFirst().visible()))return new Result(0,List.of(),List.of());
+        scrollTop=0;
+        return render(graphics,font,panel.elements().getFirst(),false,assets,text,x,y,0,scale,true);
     }
     private Result render(GuiGraphicsExtractor graphics,Font font,DecisionPanelView.Element root,boolean coronavirus,Map<String,String> assets,
-            DecisionText text,double x,double y,int width,double fixed) {
+            DecisionText text,double x,double y,int width,double fixed,boolean embedded) {
         boolean window=fixed>0;
         double sourceWidth=measure(root.layout().width(),width,0),sourceHeight=measure(root.layout().height(),width,0);
-        boolean sized=window && sourceWidth>0 && sourceHeight>0;
+        boolean sized=window && !embedded && sourceWidth>0 && sourceHeight>0;
         var bounds=new Rect(0,0,sourceWidth,sourceHeight);
         var draws=new ArrayList<Draw>();
         owner=root.name();
@@ -297,7 +302,7 @@ public final class DecisionPanel {
             graphics.pose().popMatrix();
             graphics.disableScissor();
         }
-        return new Result((int)Math.ceil(canvas.height()*scale),List.copyOf(hits),List.copyOf(areas));
+        return new Result((int)Math.ceil((embedded?frame.y()+frame.height():canvas.height())*scale),List.copyOf(hits),List.copyOf(areas));
     }
     private Rect canvas(List<Draw> draws,Rect root,Font font,DecisionText text,boolean coronavirus) {
         double left=root.x(),top=root.y(),right=root.x()+root.width(),bottom=root.y()+root.height();

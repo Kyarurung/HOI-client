@@ -538,7 +538,10 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             return;
         }
         if (System.getProperty("hoi.testSuite", "all").equals("decision-alignment")) {
-            try (var world = context.worldBuilder().create()) { dev.hoi.client.screen.decision.DecisionRowAlignmentTest.run(context, fixtureMenu().hud()); }
+            try (var world = context.worldBuilder().create()) {
+                dev.hoi.client.screen.decision.DecisionRowAlignmentTest.run(context, fixtureMenu().hud());
+                dev.hoi.client.screen.decision.DecisionPicturedCategoryTest.run(context, fixtureMenu().hud());
+            }
             return;
         }
         if (System.getProperty("hoi.testSuite", "all").equals("decision-windows")) {

@@ -202,7 +202,8 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
             return DecisionPanel.sprites(root);
         } catch(Exception invalid) {return Map.of();}
     }
-    private static final int LIST_X=5,LIST_Y=45,LIST_WIDTH=544,GRID_X=14,SCROLL_X=526,EVENT_HEADER=65,EVENT_ROW=33,CATEGORY_HEADER=60,CATEGORY_END=20,DESC_WIDTH=510,TEXT_X=28,TEXT_WIDTH=470,PANEL_WIDTH=486,WHEEL=40;
+    private static final int LIST_X=5,LIST_Y=45,LIST_WIDTH=544,GRID_X=14,SCROLL_X=526,EVENT_HEADER=65,EVENT_ROW=33,CATEGORY_HEADER=60,CATEGORY_END=20,DESC_WIDTH=510,TEXT_X=28,TEXT_WIDTH=470,PANEL_WIDTH=486,WHEEL=40,
+            PICTURED_TEXT_X=125,PICTURED_TEXT_Y=9,PICTURED_TEXT_WIDTH=380,PICTURED_LINE=15,PICTURED_END=15;
     private int listBottom() { return (int)Math.ceil((height-frame.y())/frame.scale())+2; }
     int contentTop() { return frame.iy(LIST_Y); }
     int contentBottom() { return legacy?height-32:Math.min(height,frame.iy(listBottom())); }
@@ -350,17 +351,13 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
             int bodyHeight=body(null,category,y,false)-y;
             if(bodyHeight>0)frame.tile(g,assets.getOrDefault("GFX_tiled_decisions_bg_small","doctrine/gfx_tiled_decisions_bg_small"),GRID_X,y-1,DESC_WIDTH,bodyHeight,16,48);
         }
-        int lineHeight=Math.round((font.lineHeight+2)/scale);
         String picture=asset(category.picture(),"picture");
-        int[] pictureSize=UiAssets.imageSize(picture);
-        if(pictureSize[0]>0 && pictureSize[1]>0) {
-            int pictureWidth=Math.min(TEXT_WIDTH,pictureSize[0]),pictureHeight=Math.min(DESC_WIDTH,Math.round(pictureSize[1]*pictureWidth/(float)pictureSize[0]));
-            if(g!=null)frame.art(g,picture,TEXT_X+(TEXT_WIDTH-pictureWidth)/2.0,y+6,pictureWidth,pictureHeight);
-            y+=pictureHeight+14;
-        }
+        int pictureHeight=UiAssets.imageSize(picture)[1];
+        if(pictureHeight>0)return pictured(g,category,picture,pictureHeight,y,widgets);
+        int lineHeight=Math.round((font.lineHeight+2)/scale);
         boolean banner=false;
         if(!category.description().isEmpty()) {
-            if(y==start)y+=6;
+            y+=6;
             int bodyWidth=frame.len(TEXT_WIDTH);
             var rows=text.sourceRows(category.description());
             int mark=mark(category,rows);
@@ -414,19 +411,40 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
             }
             y-=reserved;
             var result=panels.render(g,font,category.panel(),assets,text,frame.ix(TEXT_X),frame.iy(y),frame.len(PANEL_WIDTH));
-            if(widgets)for(var hit:result.hits()) {
-                String tooltip=hit.tooltip();
-                if(!tooltip.isEmpty())hits.add(new DecisionHit("panel/"+category.id()+"/"+hit.id(),tooltip,hit.x(),hit.y(),hit.width(),hit.height(),hit));
-            }
-            if(widgets)for(var hit:result.hits().reversed()) {
-                if(!hit.button().isEmpty()) {
-                    String click=category.panel().scriptedGui()+"/"+hit.button();
-                    control(hit.button(),hit.x(),hit.y(),hit.width(),hit.height(),hit.enabled() && ready(),hit.sound(),() -> click(click),hit);
-                }
-            }
+            if(widgets)controls(category,result);
             y+=Math.round(result.height()/scale);
         }
         return y==start?y:y+10;
+    }
+    private int pictured(GuiGraphicsExtractor g,DecisionPayloads.Category category,String picture,int height,int y,boolean widgets) {
+        double scale=frame.scale(),pitch=Math.max(PICTURED_LINE,(font.lineHeight-1)/scale),line=y+PICTURED_TEXT_Y;
+        if(g!=null)frame.art(g,picture,GRID_X+3,y+3);
+        for(var row:text.sourceRows(category.description())) {
+            String path=bodyImage(row);
+            int image=UiAssets.imageSize(path)[1];
+            boolean banner=image>PICTURED_LINE*2;
+            var parts=banner?List.<net.minecraft.util.FormattedCharSequence>of():font.split(TooltipKeywordIcons.decorateLines(row,false),frame.len(PICTURED_TEXT_WIDTH));
+            if(g!=null && banner)frame.art(g,path,GRID_X+PICTURED_TEXT_X,line+(PICTURED_LINE-image)/2.0);
+            if(g!=null)for(int index=0;index<parts.size();index++)text.line(g,font,frame,parts.get(index),frame.ix(GRID_X+PICTURED_TEXT_X),line+(index+.5)*pitch,UiMenuStyle.TEXT);
+            line+=banner || TooltipText.blank(row.getString())?PICTURED_LINE:parts.size()*pitch;
+        }
+        y+=(int)Math.ceil(Math.max(height,line-y));
+        if(category.panel()!=null) {
+            var result=panels.embedded(g,font,category.panel(),assets,text,frame.x(GRID_X),frame.y(y),scale);
+            if(widgets)controls(category,result);
+            y+=(int)Math.ceil(result.height()/scale);
+        }
+        return y+PICTURED_END;
+    }
+    private void controls(DecisionPayloads.Category category,DecisionPanel.Result result) {
+        for(var hit:result.hits()) {
+            String tooltip=hit.tooltip();
+            if(!tooltip.isEmpty())hits.add(new DecisionHit("panel/"+category.id()+"/"+hit.id(),tooltip,hit.x(),hit.y(),hit.width(),hit.height(),hit));
+        }
+        for(var hit:result.hits().reversed())if(!hit.button().isEmpty()) {
+            String click=category.panel().scriptedGui()+"/"+hit.button();
+            control(hit.button(),hit.x(),hit.y(),hit.width(),hit.height(),hit.enabled() && ready(),hit.sound(),() -> click(click),hit);
+        }
     }
     private static int mark(DecisionPayloads.Category category,List<Component> rows) {
         int last=rows.size()-1;
