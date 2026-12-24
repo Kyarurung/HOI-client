@@ -931,7 +931,7 @@ public final class CommanderPanels {
     }
     static String navalActivityIcon(Member member){var state=member.data()==null?null:member.data().navy();String activity=state==null?"":state.activityIcon();boolean mission=activity.isEmpty()||activity.equals("ship_activity_docked")||activity.equals("ship_activity_holding")||activity.startsWith("ship_activity_mission_");return mission?source("nv_all_missions").replace("frame_0","frame_"+navalMissionFrame(activity.equals("ship_activity_docked")?"HOLD":member.mission())):source(activity);}
     private static void navalActivityLabel(GuiGraphicsExtractor g,String text,int x,int y,int w,int h,int color){
-        var flag=java.util.regex.Pattern.compile("£flag_([A-Z]{3})£?").matcher(text);if(!flag.find()){sourceLabel(g,text,x,y,w,h,color,-1);return;}
+        var flag=java.util.regex.Pattern.compile("£flag_([A-Z][A-Z0-9]{2})£?").matcher(text);if(!flag.find()){sourceLabel(g,text,x,y,w,h,color,-1);return;}
         String before=text.substring(0,flag.start()).stripTrailing();var font=Minecraft.getInstance().font;float prefix=font.width(TooltipKeywordIcons.decorateLines(Tooltips.officerText(before),false))*UiText.scale(font)/sourceUnit(g),left=x+prefix+(before.matches("£\\w+")?0:3);
         sourceLabel(g,before,x,y,Math.min(w,prefix),h,color,-1);UiAssets.drawExact(g,HudMenuBar.flagTexture(flag.group(1)),left,y+(h-7)/2f,10,7);sourceLabel(g,text.substring(flag.end()).stripLeading(),left+14,y,Math.max(1,x+w-left-14),h,color,-1);
     }

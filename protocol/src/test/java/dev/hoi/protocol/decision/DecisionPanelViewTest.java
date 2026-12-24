@@ -196,8 +196,8 @@ class DecisionPanelViewTest {
     }
     @Test void exactTreeAndTextBoundsAreAcceptedAndNextValueIsRejected() {
         var elements = new ArrayList<DecisionPanelView.Element>();
-        for (int i = 0; i < 128; i++) elements.add(element("icon" + i,"icon",null,null,null,List.of()));
-        assertEquals(128,response(panel(elements)).view().categories().getFirst().panel().elements().size());
+        for (int i = 0; i < DecisionPanelView.MAX_ELEMENTS; i++) elements.add(element("icon" + i,"icon",null,null,null,List.of()));
+        assertEquals(DecisionPanelView.MAX_ELEMENTS,response(panel(elements)).view().categories().getFirst().panel().elements().size());
         var excessive = json(panel(elements));
         panel(excessive).getAsJsonArray("elements").add(element(excessive).deepCopy());
         assertThrows(IllegalArgumentException.class,() -> new DecisionPayloads.Response(TOKEN,excessive.toString()).view());

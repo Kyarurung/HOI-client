@@ -100,7 +100,7 @@ public final class DecisionScreenSourceTest {
                     if(lines.stream().anyMatch(line->client.font.width(line)>22) || lines.stream().noneMatch(line->line==net.minecraft.util.FormattedCharSequence.EMPTY))
                         throw new AssertionError("Flag wrapping must preserve paragraph breaks and bounded width");
                 }
-                if(!text.component("[ZZX.GetFlag]").getString().equals("[ZZX.GetFlag]"))
+                if(!text.component("[QQQ.GetFlag]").getString().equals("[QQQ.GetFlag]"))
                     throw new AssertionError("Unmapped flags must retain the source token");
             });
             for (int[] size : List.of(new int[]{2560, 1440}, new int[]{1280, 720})) {
@@ -502,7 +502,7 @@ public final class DecisionScreenSourceTest {
         var button=(Button)screen.children().stream().filter(child->child instanceof Button control&&control.getMessage().getString().equals(name)).findFirst().orElseThrow();
         return new int[]{button.getX()+button.getWidth()/2,button.getY()+button.getHeight()/2};
     }
-    private static boolean scroll(DecisionScreen screen) {
+    static boolean scroll(DecisionScreen screen) {
         int before = screen.scrollOffset();
         int top = HudMenuBar.height(screen.width) + 52;
         screen.mouseScrolled(3, top + 1, 0, -Math.max(28, screen.height - top - 74) / 28.0);
@@ -517,7 +517,7 @@ public final class DecisionScreenSourceTest {
         } catch(IOException error) {throw new UncheckedIOException(error);}
         return text;
     }
-    private static void resetScroll(DecisionScreen screen) {
+    static void resetScroll(DecisionScreen screen) {
         screen.mouseScrolled(3, HudMenuBar.height(screen.width) + 53, 0, Integer.MAX_VALUE / 28.0);
         if (screen.scrollOffset() != 0) throw new AssertionError("Source preview margin scroll was consumed by a tooltip");
     }
@@ -550,12 +550,12 @@ public final class DecisionScreenSourceTest {
         Path shot=context.takeScreenshot("hoi-decisions-outline-metrics-"+size[0]+"x"+size[1]+"-gui2");
         Files.writeString(shot.resolveSibling("hoi-decisions-outline-metrics-"+size[0]+".json"),new Gson().toJson(metrics));
     }
-    private static void margin(ClientGameTestContext context) {
+    static void margin(ClientGameTestContext context) {
         int y = context.computeOnClient(client -> HudMenuBar.height(client.gui.screen().width) + 53);
         context.getInput().setCursorPos(6, y * 2);
         context.waitTicks(2);
     }
-    private static String screenshot(ClientGameTestContext context, String name, int[] size) throws IOException {
+    static String screenshot(ClientGameTestContext context, String name, int[] size) throws IOException {
         Path path = context.takeScreenshot(name);
         var image = javax.imageio.ImageIO.read(path.toFile());
         if (image == null || image.getWidth() != size[0] || image.getHeight() != size[1])

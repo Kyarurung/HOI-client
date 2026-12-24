@@ -13,6 +13,6 @@ class CountryDisplayTest {
         assertThrows(IllegalArgumentException.class,()->new Table(List.of(new Entry("KOR","a","KOR"),new Entry("KOR","b","KOR"))));
         for(String flag:new String[]{"","bad flag","x".repeat(129)})assertThrows(IllegalArgumentException.class,()->new Entry("KOR","a",flag));
         assertThrows(IllegalArgumentException.class,()->new Entry("kor","a","KOR"));
-        assertThrows(IllegalArgumentException.class,()->new Entry("KOR"," ","KOR"));
+        assertThrows(IllegalArgumentException.class,()->new Entry("KOR",null,"KOR"));assertEquals("",new Entry("ZZX","","ZZX").name());
     }
 }

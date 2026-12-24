@@ -507,7 +507,7 @@ public final class HudMenuBar {
         }
         var tracked = trackedDecisions(alerts, country);
         if (!tracked.isEmpty())
-            sections.append(fill(texts.getOrDefault("TOPBAR_DECISIONS_CAN_TAKE_DESC", ""), java.util.Map.of("AMOUNT", Integer.toString(tracked.size()), "LIST", String.join("\n", tracked.stream().map(CountryHud.DecisionAlerts.Item::name).toList()))));
+            sections.append(fill(texts.getOrDefault("TOPBAR_DECISIONS_CAN_TAKE_DESC", ""), java.util.Map.of("AMOUNT", Integer.toString(tracked.size()), "LIST", String.join("\n", tracked.stream().map(CountryHud.DecisionAlerts.Item::name).filter(name -> !name.isEmpty()).toList()))));
         if (!sections.isEmpty()) text.append("\n\n").append(sections);
         return ProtocolTooltip.delayed(text.toString(), "\n", (texts.getOrDefault("TOPBAR_DECISIONVIEW_DESC", "") + "\n" + texts.getOrDefault("TOPBAR_DECISIONS_DESC", "")).strip());
     }

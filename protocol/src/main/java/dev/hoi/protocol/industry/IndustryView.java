@@ -518,7 +518,7 @@ public record IndustryView(String session, long revision, String country, Countr
         if(hud==null)hud=CountryHud.UNKNOWN;
         if(!country.isEmpty()&&economy==null)throw new IllegalArgumentException("Missing country economy");
         resources=bounded(resources,8);modifiers=bounded(modifiers,32);equipment=bounded(equipment,512);
-        lines=bounded(lines,512);partners=bounded(partners,64);trades=bounded(trades,512);templates=bounded(templates,256);
+        lines=bounded(lines,512);partners=bounded(partners,128);trades=bounded(trades,512);templates=bounded(templates,256);
         battalions=bounded(battalions,64);companies=bounded(companies,32);locations=bounded(locations,2048);
         recruits=bounded(recruits,512);deployed=bounded(deployed,4096);
         if(viewing!=null&&(country.isEmpty()||viewing.country().equals(country)))throw new IllegalArgumentException("Invalid viewed country");

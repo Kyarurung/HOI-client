@@ -33,7 +33,7 @@ public final class DialogEventTooltipTest {
                     ClientCampaignHud.accept(HudPayloads.State.of("KOR", CountryHud.UNKNOWN));
                     CommanderHud.accept(new CommanderHudPayloads.View("KOR", c.level.dimension().identifier().toString(), CommanderHudPayloads.Mode.ARMY, List.of(), List.of(), false));
                 });
-                for (String name : List.of("event-korea-21", "event-korea-504", "event-china-98", "china-705", "china-182", "event-korea-356", "news-turkey-2", "event-korea-782", "event-korea-106")) {
+                for (String name : List.of("event-korea-21", "event-korea-504", "event-china-98", "china-705", "china-182", "event-korea-356", "news-turkey-2", "event-korea-782", "event-korea-106", "news-pakistan-7", "event-pakistan-10", "event-pakistan-16")) {
                     var view = new DialogPayloads.Show(Files.readString(directory.resolve(name + ".json")), true).view();
                     var sent = new ArrayList<DialogPayloads.Action>();
                     context.setScreen(() -> { var stack = new DialogStack(null, (v, id) -> sent.add(new DialogPayloads.Action(v.token(), v.revision(), id))); stack.add(view); return stack; });
@@ -41,7 +41,7 @@ public final class DialogEventTooltipTest {
                         final int option = i;
                         int[] cursor = context.computeOnClient(c -> {
                             var screen = ((DialogStack)c.gui.screen()).find(view.token());
-                            var button = choice(screen, view.choices().get(option));
+                            var button = choice(screen, view, option);
                             return new int[]{button.getX() * 2 + button.getWidth(), button.getY() * 2 + button.getHeight()};
                         });
                         context.getInput().setCursorPos(cursor[0], cursor[1]); context.waitTicks(4);
@@ -65,6 +65,15 @@ public final class DialogEventTooltipTest {
                             if (!sent.isEmpty()) throw new AssertionError("Hovering cannot choose or dismiss an event");
                         });
                     }
+                    if (view.title().isEmpty()) for (int i = 0; i < view.choices().size(); i++) {
+                        final int option = i;
+                        context.setScreen(() -> { sent.clear(); var stack = new DialogStack(null, (v, id) -> sent.add(new DialogPayloads.Action(v.token(), v.revision(), id))); stack.add(view); return stack; });
+                        context.runOnClient(c -> {
+                            var stack = (DialogStack)c.gui.screen();
+                            stack.mouseClicked(mouse(choice(stack.find(view.token()), view, option), InputConstants.MOUSE_BUTTON_LEFT), false);
+                            if (!sent.equals(List.of(new DialogPayloads.Action(view.token(), view.revision(), view.choices().get(option).id())))) throw new AssertionError("A choice without text must send its own option: " + name + "/" + option + " " + sent);
+                        });
+                    }
                 }
                 var source = new DialogPayloads.Show(Files.readString(directory.resolve("event-korea-356.json")), true).view();
                 var second = new DialogPayloads.Show(Files.readString(directory.resolve("event-korea-504.json")), true).view();
@@ -83,6 +92,11 @@ public final class DialogEventTooltipTest {
     }
     private static Button choice(DialogScreen screen, DialogView.Choice choice) {
         return screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast).filter(b -> b.getMessage().getString().equals(choice.label())).findFirst().orElseThrow();
+    }
+    private static Button choice(DialogScreen screen, DialogView view, int option) {
+        String label = view.choices().get(option).label();
+        return screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast).filter(b -> b.getMessage().getString().equals(label))
+                .skip(view.choices().stream().limit(option).filter(c -> c.label().equals(label)).count()).findFirst().orElseThrow();
     }
     private static void sourceText() {
         var text = new DecisionText();

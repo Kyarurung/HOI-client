@@ -54,6 +54,7 @@ public final class DecisionScreenChecks {
         DecisionScreenStateTest.run(context,hud);
         DecisionRowAlignmentTest.run(context,hud);
         DecisionScreenSourceTest.run(context);
+        DecisionNamelessTest.run(context);
     }
     private static Button button(DecisionScreen screen,String name) {
         return (Button)screen.children().stream().filter(c -> c instanceof Button b && b.getMessage().getString().equals(name)).findFirst().orElseThrow();
