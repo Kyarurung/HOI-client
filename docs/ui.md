@@ -383,7 +383,7 @@ The production-source and production-china fixtures are generated server snapsho
 
 ### 지휘관 이벤트 보고서
 
-국가·지휘관·국제 뉴스·슈퍼 이벤트 본문과 선택지 툴팁은 기존 `DecisionText`의 대소문자 구분 원본 색을 사용한다. TFR `interface/core.gfx`의 `§A=CD3737`, `§g=B0B0B0`, `§8=CCA333`, `§3=518FDC`를 Minecraft 색 코드로 소문자 변환하지 않는다. `£GFX_x`와 `£x`는 외부 팩의 동일 글리프를 사용하며 미등록 아이콘 토큰은 숨긴다. 결정 팩의 `textImages` 또는 `sprites`에 등록된 배너·큰 그림 토큰은 그림 렌더용으로 유지한다. `GFX_kor_diffusion`처럼 `sprites`에만 있는 배너도 미등록 아이콘으로 지우지 않는다. 한국 국회·무소속 글리프는 TFRKP `TFR_interface_texticons_KOR.gfx`에서 추가하고 기존 국민의힘·더불어민주당 글리프는 재사용한다. 숫자·문장·공백·빈줄 순서는 원문을 유지한다.
+국가·지휘관·국제 뉴스·슈퍼 이벤트 본문과 선택지 툴팁은 기존 `DecisionText`의 대소문자 구분 원본 색을 사용한다. TFR `interface/core.gfx`의 `§A=CD3737`, `§g=B0B0B0`, `§8=CCA333`, `§3=518FDC`를 Minecraft 색 코드로 소문자 변환하지 않는다. `£GFX_x`와 `£x`는 외부 팩의 동일 글리프를 사용하며 미등록 아이콘 토큰은 숨긴다. 결정 팩의 `textImages` 또는 `sprites`에 등록된 배너·큰 그림 토큰은 그림 렌더용으로 유지한다. `GFX_kor_diffusion`처럼 `sprites`에만 있는 배너도 미등록 아이콘으로 지우지 않는다. 한국 국회·무소속 글리프는 TFRKP `TFR_interface_texticons_KOR.gfx`에서 추가하고 기존 국민의힘·더불어민주당 글리프는 재사용한다. 이벤트 본문에서 그림 토큰 하나만 있는 줄은 원본 높이가 두 줄(48픽셀)을 넘으면 원본 크기 절반의 그림으로 앞뒤에 빈 줄을 두고 그리고, 신문사 로고처럼 그보다 낮은 그림은 글자 사이의 글리프로 둔다. 숫자·문장·공백·빈줄 순서는 원문을 유지한다.
 
 국제 뉴스의 서버 `ack` 선택지도 기존 국가 이벤트 선택지 배경·입력 경로로 그린다. 선택은 서버 토큰·리비전·선택 ID를 보내고 `Close` 응답이 해당 이벤트 창과 사건·결정 목록을 제거한다. 오류 후 재시도에는 서버의 새 리비전 응답이 필요하며 같은/오래된 리비전의 갱신으로는 중복 클릭 잠금을 풀지 않는다. 최소화는 선택을 보내지 않고 사건·결정 목록에서 다시 열 수 있다.
 
@@ -1014,7 +1014,7 @@ ull-validation.json을 사용한다. 전체 실행의 이벤트 프레임 검사
 python scripts/compare_event_tooltips.py --run <성공한 전체 실행 폴더> --baseline <CMP-12 마지막 전체 실행 폴더> --output <비교 결과 폴더>
 ```
 
-이벤트 선택지 툴팁은 결정 화면과 같은 `hoi:ui/decision_flags.json`·`decision_assets.json`을 `DecisionText.load`로 창마다 한 번 읽는다. 원문 줄에 텍스트 그림 토큰만 있으면 `textImages`의 원본 크기 절반으로 그림 블록을 그리며, 후보 선택(`korea.115`)의 `GFX_KOR_{lee,yoon,sin}_election_poster_texticon`(원본 250×365)이 이 경로로 후보 사진을 표시한다. 등록되지 않은 토큰은 기존 키워드 글리프로 남는다. `decision_assets.json` 읽기 한도는 4 MiB이다.
+이벤트 선택지 툴팁은 결정 화면과 같은 `hoi:ui/decision_flags.json`·`decision_assets.json`을 `DecisionText.load`로 창마다 한 번 읽는다. 원문 줄에 텍스트 그림 토큰만 있으면 `textImages`의 원본 크기 절반으로 그림 블록을 그리며, 후보 선택(`korea.115`)의 `GFX_KOR_{lee,yoon,sin}_election_poster_texticon`(원본 250×365)이 이 경로로 후보 사진을 표시한다. 등록되지 않은 토큰은 기존 키워드 글리프로 남는다. 한 변이 256픽셀을 넘는 글리프는 Minecraft 글꼴 판에 들어가지 않아 `▯`로 나오므로, 결정·분류 설명과 이벤트 선택지 툴팁이 한 줄에 하나씩 쓰는 큰 원본 그림 272개는 리소스팩 `textImages`에 등록해 두었다(한국 결말 배너 `GFX_kor_ending_*_texticon`, 「핵무기 사용」의 `GFX_KOR_nuke_descison` 등). `DialogEventFrameTest`가 결말 배너를, `DecisionFinalNukesTest`가 핵무기 결정의 그림을 확인한다. `decision_assets.json` 읽기 한도는 4 MiB이다.
 
 `DialogEventTooltipTest`는 권위 있는 서버가 만든 사건 입력 9개(`fixture-groups.gradle`의 `leaderEvent`)에서 각 선택지 호버·빈 효과·아이콘과 GUI2 2560×1440/1280×720 경계를 검사한다. 정부수반 임명 `event-korea-782`는 원본 `20261201080914_1.jpg`와 같은 묶음·들여쓰기·숫자(`+0.08`·`+2.30%`·`+5.00%`·`+5.00%`·`+4.0%`)이고, 내각 교체 `event-korea-106`은 여러 임명이 이어져 1280×720에서 스크롤되는 긴 툴팁이다. 최소화·재열기·두 사건·서버 Close·refresh/revision·반복 제출·좌/우클릭·드래그·reset은 실제 클라이언트 입력 경로와 관측 요청으로 검사한다. 국제 뉴스 접기 입력은 기존 원본 프레임 카탈로그의 합성 클라이언트 사례이며 운영 뉴스 발급/기한 만료를 증명하지 않는다. 기본 Minecraft 글꼴의 폭·줄높이와 원본 글꼴은 같다고 주장하지 않는다. 운영 접속·다중 사용자 동기화·직접 효과음 청취는 별도 미수행이다. 비교 이미지는 실제 렌더 캡처와 원본 Steam 화면을 사용하며 3배 확대는 최근접 보간이다.
 
