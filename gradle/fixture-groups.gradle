@@ -34,7 +34,8 @@ ext.hoiRendererFixtureGroups = [
             'kor-scene-mission-timeout-metadata', 'kor-scene-target-active-pages', 'kor-scene-target-active-metadata',
             'pak-nukes-pages', 'pak-nukes-metadata', 'pak-nukes-details', 'prc-nameless-category-pages', 'prc-nameless-category-metadata',
             'kor-final-gori-nine-pages', 'kor-final-gori-nine-detail', 'kor-final-gori-ten-pages', 'kor-final-gori-ten-detail', 'kor-final-gori-pressed-pages',
-            'kor-final-arsenal-nine-pages', 'kor-final-arsenal-nine-detail', 'kor-final-arsenal-ten-pages', 'kor-final-arsenal-ten-detail', 'kor-final-arsenal-pressed-pages'
+            'kor-final-arsenal-nine-pages', 'kor-final-arsenal-nine-detail', 'kor-final-arsenal-ten-pages', 'kor-final-arsenal-ten-detail', 'kor-final-arsenal-pressed-pages',
+            'prk-black-market-pages'
         ],
         suites: ['all', 'decisions', 'trade']
     ],

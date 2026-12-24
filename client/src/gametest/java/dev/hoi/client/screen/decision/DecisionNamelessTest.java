@@ -100,7 +100,7 @@ public final class DecisionNamelessTest {
         try {var method=hit.getClass().getDeclaredMethod(name);method.setAccessible(true);return method.invoke(hit);}
         catch(ReflectiveOperationException failure) {throw new AssertionError(failure);}
     }
-    private static Object value(Object screen,String name) {
+    static Object value(Object screen,String name) {
         try {var field=DecisionScreen.class.getDeclaredField(name);field.setAccessible(true);return field.get(screen);}
         catch(ReflectiveOperationException failure) {throw new AssertionError(failure);}
     }

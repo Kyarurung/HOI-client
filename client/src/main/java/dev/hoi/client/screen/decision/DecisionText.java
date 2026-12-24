@@ -25,7 +25,7 @@ public final class DecisionText {
             Map.entry('3',0x518FDC),Map.entry('4',0x5ABEE7),Map.entry('5',0x3FB5C2),Map.entry('6',0x77CCBA),
             Map.entry('7',0x99D199),Map.entry('8',0xCCA333),Map.entry('9',0xFCA97D),Map.entry('t',0xFF4C4D));
     public record Run(String text,Integer color) {}
-    private static final Pattern TOKENS = Pattern.compile("£([A-Za-z0-9_]+(?:\\|[0-9]+)?)£?|\\[([A-Z][A-Z0-9]{2})\\.GetFlag\\]");
+    private static final Pattern TOKENS = Pattern.compile("£([A-Za-z0-9_]+(?:\\|[0-9]+)?)£?|\\[([A-Z][A-Z0-9]{2})\\.GetFlag\\]|@([A-Z][A-Z0-9]{2})(?![A-Za-z0-9_])");
     private static final FontDescription FLAG_FONT = new FontDescription.Resource(Identifier.parse("hoi:decision_flags"));
     private Map<String,String> flags=Map.of();
     private Map<Integer,String> flagCountries=Map.of();
@@ -130,8 +130,9 @@ public final class DecisionText {
             while(matcher.find()) {
                 result.append(Component.literal(part.substring(start,matcher.start())).withStyle(style));
                 var original=Component.literal(matcher.group()).withStyle(style);
-                if(matcher.group(2)!=null) {
-                    String glyph=flags.get(matcher.group(2));
+                String country=matcher.group(2)!=null?matcher.group(2):matcher.group(3);
+                if(country!=null) {
+                    String glyph=flags.get(country);
                     result.append(glyph==null?original:Component.literal(glyph)
                             .withStyle(Style.EMPTY.withFont(FLAG_FONT).withColor(0xFFFFFF).withShadowColor(0).withBold(false)));
                 } else {

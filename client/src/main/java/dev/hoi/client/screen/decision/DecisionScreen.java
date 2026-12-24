@@ -448,7 +448,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
         if(imageSize[0]>0 && imageSize[1]>0) {
             double x=targeted?GRID_X+15:GRID_X+(timed?32:30)-imageSize[0]/2.0,iy=targeted?y:y+(timed?20:19)-imageSize[1]/2.0;
             frame.art(g,image,x,iy);
-            imageRight=x+imageSize[0];
+            if(imageSize[0]<=512)imageRight=x+imageSize[0];
         }
         double cost=GRID_X+(timed?455:432);
         String costText=rowCost(row);
