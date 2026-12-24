@@ -92,6 +92,9 @@ public final class DiplomacyArt {
         }
         return Tooltips.collapseBlankLines(rows, DiplomacyArt::blank);
     }
+    static int width(Font font, List<Row> rows) {
+        return Math.max(1, rows.stream().mapToInt(row -> row.image().isEmpty() ? font.width(row.text()) : row.imageX() + UiAssets.imageSize(row.image())[0] / 2).max().orElse(1));
+    }
     static int height(List<Row> rows, int lineHeight) {
         return rows.stream().mapToInt(row -> height(row, lineHeight)).sum() - (rows.isEmpty() || !rows.getLast().image().isEmpty() ? 0 : 1);
     }
@@ -119,9 +122,9 @@ public final class DiplomacyArt {
             scroll = 0;
         }
         if (art == null || Util.getMillis() - enteredAt < 50) return;
-        int width = Tooltips.width(g.guiWidth()), lineHeight = font.lineHeight + 1;
-        var rows = rows(font, Tooltips.sentences(text(art, Util.getMillis() - enteredAt >= 1000)), width);
-        int total = height(rows, lineHeight), height = Math.min(total, g.guiHeight() - 20);
+        int lineHeight = font.lineHeight + 1;
+        var rows = rows(font, Tooltips.sentences(text(art, Util.getMillis() - enteredAt >= 1000)), Tooltips.width(g.guiWidth()));
+        int width = width(font, rows), total = height(rows, lineHeight), height = Math.min(total, g.guiHeight() - 20);
         scroll = Math.clamp(scroll, 0, total - height);
         var position = Tooltips.position(g.guiWidth(), g.guiHeight(), mx, my, width, height);
         int x = position.x(), y = position.y(), rowY = y - scroll;

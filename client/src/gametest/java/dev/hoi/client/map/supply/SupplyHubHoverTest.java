@@ -5,6 +5,7 @@ import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.dialog.DialogPayloads;
 import dev.hoi.protocol.map.MapSupplyHover;
 import java.util.ArrayList;
+import java.util.TreeMap;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -27,7 +28,29 @@ public final class SupplyHubHoverTest {
         }
         @Override public boolean isPauseScreen() { return false; }
     }
+    private static void late() {
+        var asked = new TreeMap<Integer, MapSupplyHover.Request>(); int[] tick = {0}; int late = 10;
+        SupplyHubHover.reset(); SupplyHubHover.queryObserver = request -> asked.put(tick[0], request); SupplyHubHover.point(0, -1, 0);
+        for (; tick[0] < 60; tick[0]++) {
+            SupplyHubHover.tick();
+            var request = asked.get(tick[0] - late);
+            if (request != null) SupplyHubHover.accept(new MapSupplyHover.Tooltip(request.sequence(), "hub/1", TEXT, ""));
+            if (tick[0] >= late && !SupplyHubHover.text().equals(TEXT)) throw new AssertionError("A reply half a second late must be shown: tick " + tick[0]);
+        }
+        var old = asked.lastEntry().getValue(); SupplyHubHover.point(.6, -.8, 0);
+        for (int i = 0; i < 4; i++) SupplyHubHover.tick();
+        var next = asked.lastEntry().getValue();
+        if (next == old) throw new AssertionError("Another place must be asked again");
+        SupplyHubHover.accept(new MapSupplyHover.Tooltip(old.sequence(), "hub/1", "stale", ""));
+        if (SupplyHubHover.text().equals("stale")) throw new AssertionError("A late reply for the previous place must be ignored");
+        SupplyHubHover.accept(new MapSupplyHover.Tooltip(next.sequence(), "hub/2", "next", ""));
+        if (!SupplyHubHover.text().equals("next")) throw new AssertionError("The new place must show its own reply");
+        SupplyHubHover.range(true); SupplyHubHover.accept(new MapSupplyHover.Tooltip(next.sequence(), "hub/2", "late", "")); SupplyHubHover.tick(); SupplyHubHover.tick();
+        if (!SupplyHubHover.text().equals("next") || !asked.lastEntry().getValue().range()) throw new AssertionError("A late reply must not hold back the Shift range: " + asked.lastEntry());
+        SupplyHubHover.queryObserver = null; SupplyHubHover.reset();
+    }
     public static void run(ClientGameTestContext context) {
+        context.runOnClient(client -> late());
         var requests = new ArrayList<MapSupplyHover.Request>();
         context.runOnClient(client -> {
             SupplyHubHover.reset(); SupplyHubHover.queryObserver = requests::add; SupplyHubHover.point(0, -1, 0); SupplyHubHover.tick();
