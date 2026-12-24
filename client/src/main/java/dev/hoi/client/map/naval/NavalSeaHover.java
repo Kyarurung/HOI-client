@@ -16,11 +16,11 @@ public final class NavalSeaHover {
     private static Vec3 origin;
     private static String scope="",text="";
     private static List<String> selection=List.of();
-    private static long sequence,awaiting=-1;
+    private static long sequence,first;
     private static int delay;
     private NavalSeaHover() {}
     public static void register(){ClientPlayNetworking.registerGlobalReceiver(SeaHoverTooltip.TYPE,(packet,context)->accept(packet));}
-    public static void reset(){ray=null;origin=null;scope="";text="";selection=List.of();awaiting=-1;delay=0;}
+    public static void reset(){ray=null;origin=null;scope="";text="";selection=List.of();first=sequence+1;delay=0;}
     public static void update(View view,int x,int y,int width,int height,boolean available){
         var selected=CommanderPanels.commandSelection();boolean air=!selected.isEmpty()&&selected.stream().allMatch(id->id.startsWith("air/"));
         boolean paradrop=view!=null&&view.branch()==Mode.ARMY&&dev.hoi.client.map.commander.CommanderOrders.pending().startsWith("LAND/PARADROP");
@@ -30,16 +30,16 @@ public final class NavalSeaHover {
         try{point(new Ray(vector.x,vector.y,vector.z),client.gameRenderer.mainCamera().position(),view.country()+"/"+view.dimension()+"/"+view.branch());}catch(IllegalArgumentException sky){reset();}
     }
     public static void point(Ray next,Vec3 position,String nextScope){
-        var selected=CommanderPanels.commandSelection();if(!next.equals(ray)||!position.equals(origin)||!nextScope.equals(scope)||!selected.equals(selection)){text="";awaiting=-1;delay=Math.min(delay,2);}
+        var selected=CommanderPanels.commandSelection();if(!next.equals(ray)||!position.equals(origin)||!nextScope.equals(scope)||!selected.equals(selection)){text="";first=sequence+1;delay=Math.min(delay,2);}
         ray=next;origin=position;scope=nextScope;selection=selected;
     }
     public static void tick(){
         if(!CommanderHud.cardsVisible()||!selection.equals(CommanderPanels.commandSelection())){reset();return;}if(ray==null||--delay>0)return;
         if(queryObserver==null&&!ClientPlayNetworking.canSend(SeaHover.TYPE)){reset();return;}
-        var packet=new SeaHover(++sequence,ray);awaiting=packet.sequence();delay=3;
+        var packet=new SeaHover(++sequence,ray);delay=3;
         if(queryObserver!=null)queryObserver.accept(packet);else ClientPlayNetworking.send(packet);
     }
-    public static void accept(SeaHoverTooltip packet){if(ray==null||packet.sequence()!=awaiting||!CommanderHud.cardsVisible()||!selection.equals(CommanderPanels.commandSelection()))return;boolean air=!selection.isEmpty()&&selection.stream().allMatch(id->id.startsWith("air/"));boolean airTarget=packet.region().startsWith("AIR_BASE/")||packet.region().startsWith("AIR_REGION/");text=packet.region().isEmpty()||!packet.region().equals("PARADROP")&&(air!=airTarget||land(selection)!=packet.region().equals("LAND"))?"":packet.text();delay=packet.region().equals("PARADROP")?3:20;}
+    public static void accept(SeaHoverTooltip packet){if(ray==null||packet.sequence()<first||!CommanderHud.cardsVisible()||!selection.equals(CommanderPanels.commandSelection()))return;boolean air=!selection.isEmpty()&&selection.stream().allMatch(id->id.startsWith("air/"));boolean airTarget=packet.region().startsWith("AIR_BASE/")||packet.region().startsWith("AIR_REGION/");text=packet.region().isEmpty()||!packet.region().equals("PARADROP")&&(air!=airTarget||land(selection)!=packet.region().equals("LAND"))?"":packet.text();delay=packet.region().equals("PARADROP")?3:20;}
     private static boolean land(List<String> keys){return !keys.isEmpty()&&keys.stream().noneMatch(id->id.startsWith("air/")||id.startsWith("navy/"));}
     public static String text(){return selection.equals(CommanderPanels.commandSelection())?text:"";}
 }

@@ -14,7 +14,7 @@ public final class SupplyHubHover {
     public static Consumer<MapSupplyHover.Request> queryObserver;
     private static boolean pointing;
     private static double x, y, z;
-    private static long sequence, awaiting = -1, since;
+    private static long sequence, first, since;
     private static int delay;
     private static String target = "", text = "", delayed = "";
     private SupplyHubHover() {}
@@ -25,7 +25,7 @@ public final class SupplyHubHover {
         return client.level != null && client.level.dimension().identifier().toString().startsWith("hoi:atlas_supply_");
     }
     public static void reset() {
-        pointing = false; awaiting = -1; delay = 0; target = ""; text = ""; delayed = "";
+        pointing = false; first = sequence + 1; delay = 0; target = ""; text = ""; delayed = "";
     }
     public static void update(Minecraft client, int mouseX, int mouseY, int width, int height, boolean available) {
         if (!available || !supplyMap(client) || !client.options.getCameraType().isFirstPerson()) { reset(); return; }
@@ -35,18 +35,18 @@ public final class SupplyHubHover {
         point(ray.x, ray.y, ray.z);
     }
     public static void point(double nextX, double nextY, double nextZ) {
-        if (!pointing || Math.abs(nextX - x) + Math.abs(nextY - y) + Math.abs(nextZ - z) > 1e-5) { awaiting = -1; delay = Math.min(delay, 2); }
+        if (!pointing || Math.abs(nextX - x) + Math.abs(nextY - y) + Math.abs(nextZ - z) > 1e-5) { first = sequence + 1; delay = Math.min(delay, 2); }
         x = nextX; y = nextY; z = nextZ; pointing = true;
     }
     public static void tick() {
         if (!pointing || --delay > 0) return;
         if (queryObserver == null && !ClientPlayNetworking.canSend(MapSupplyHover.Request.TYPE)) { reset(); return; }
         var packet = new MapSupplyHover.Request(++sequence, x, y, z);
-        awaiting = packet.sequence(); delay = 3;
+        delay = 3;
         if (queryObserver != null) queryObserver.accept(packet); else ClientPlayNetworking.send(packet);
     }
     public static void accept(MapSupplyHover.Tooltip packet) {
-        if (!pointing || packet.sequence() != awaiting) return;
+        if (!pointing || packet.sequence() < first || packet.sequence() > sequence) return;
         if (!packet.target().equals(target)) since = Util.getMillis();
         target = packet.target(); text = packet.text(); delayed = packet.delayed(); delay = 10;
     }
