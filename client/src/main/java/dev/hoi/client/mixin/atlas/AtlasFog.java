@@ -18,6 +18,6 @@ public abstract class AtlasFog {
     @WrapOperation(method = "lambda$addMainPass$0", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;executeSolid(Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame;Lcom/mojang/renderpearl/api/commands/RenderPass;)V"))
     private void hoi$fog(LevelRenderer renderer, ChunkSectionsToRender chunks, FeatureRenderDispatcher.PreparedFrame frame, RenderPass pass, Operation<Void> original, @Local RenderTarget target, @Local LocalRef<RenderPass> open) {
         original.call(renderer, chunks, frame, pass);
-        open.set(MapFogRender.draw(pass, target));
+        open.set(MapFogRender.draw(pass, target, frame::executeSolid));
     }
 }

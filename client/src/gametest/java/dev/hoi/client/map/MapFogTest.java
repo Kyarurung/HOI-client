@@ -2,7 +2,11 @@ package dev.hoi.client.map;
 
 import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.client.map.scene.SceneArrowMesh;
+import dev.hoi.client.map.scene.SceneRenderer;
+import dev.hoi.protocol.commander.CommanderHudPayloads;
 import dev.hoi.protocol.hud.HudPayloads;
+import dev.hoi.protocol.map.MapAtlasScene;
+import dev.hoi.protocol.map.MapAtlasScene.Material;
 import dev.hoi.protocol.map.MapFogPayloads.*;
 import dev.hoi.protocol.menu.MenuView;
 import java.awt.image.BufferedImage;
@@ -11,10 +15,12 @@ import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.IntBinaryOperator;
+import java.util.function.ToDoubleFunction;
 import javax.imageio.ImageIO;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.resources.Identifier;
@@ -29,7 +35,12 @@ public final class MapFogTest {
     private static final List<Change> SIGHT=List.of(new Change(1,0,2),new Change(2,0,2),new Change(3,0,2),new Change(4,100,2),new Change(5,0,3));
     private static final double[][] THINGS={{-9,-5,.06},{-13,-5,1},{-9,2,2.5}};
     private record Point(double x,double y,double z,Thing thing) {}
-    private enum Thing {LAND,SEA,LINE,MODEL,ICON}
+    private enum Thing {LAND,SEA,MODEL,ICON}
+    private record Mark(String name,double left,double near,double right,double far,double height,ToDoubleFunction<double[]> strength,double through) {}
+    private static final ToDoubleFunction<double[]> DARK=color->100-Math.max(color[0],Math.max(color[1],color[2])),GREY=color->Math.min(100-Math.max(color[0],color[2]),40+color[2]-color[1]),RED=color->color[0]-Math.max(color[1],color[2]),BLUE=color->color[2]-Math.max(color[0],color[1]),BRIGHT=color->Math.min(color[0],Math.min(color[1],color[2]))-60;
+    private static final List<Mark> MARKS=List.of(new Mark("a border on a cliff",-2.4,-7.9,-1.6,-7.2,1.03,GREY,0),new Mark("a border on a higher cliff",2.6,-7.6,3.4,-6.8,2.03,DARK,0),new Mark("a border over the coast",5.6,-7.6,6.4,-6.4,2.03,DARK,0),new Mark("a border down a cliff",-2.3,-.3,-1.7,.3,1.03,DARK,0),
+            new Mark("a strait",-5,-4.4,1,-3.6,1.06,RED,0),new Mark("the name of a town",-4,-7.2,-.4,-4.9,2.5,BRIGHT,0),new Mark("an icon",1.8,-5.5,3.8,-3.5,3.5,BRIGHT,0),
+            new Mark("stripes on a cliff",1.2,-3,3,-.5,1.03,BLUE,0),new Mark("stripes on a higher cliff",3,-3,6,-.5,2.03,BLUE,0),new Mark("a movement arrow",-5,-3.4,1,-1.4,1.1,BRIGHT,.26));
     private MapFogTest() {}
     public static void run(ClientGameTestContext game,MenuView menu) {
         game.getInput().resizeWindow(1280,720);
@@ -54,9 +65,20 @@ public final class MapFogTest {
             look(game,command,ATLAS,90.38,130,80,30);game.waitTicks(10);compare(game,"high",now);
             var reload=new AtomicReference<CompletableFuture<Void>>();game.runOnClient(client->{MapFogRender.show(null);check(!MapFogRender.shown(client.level),"Without the pictures there is no fog");reload.set(client.reloadResourcePacks());});
             game.waitFor(client->reload.get().isDone()&&client.gui.overlay()==null,2400);reload.get().join();world.getConnection().waitForChunksRender();game.waitTicks(30);compare(game,"reloaded",now);
+            command.accept("execute in "+ATLAS+" run summon minecraft:text_display "+(X-2.2)+" "+(FLOOR+2.5)+" "+(Z-6)+" {billboard:\"center\",background:0,brightness:{block:15,sky:15},text:{text:\"평양\",color:\"#FFFFFF\"},transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[3f,3f,3f]}}");
+            command.accept("execute in "+ATLAS+" run summon minecraft:item_display "+(X+2.8)+" "+(FLOOR+3.5)+" "+(Z-4.5)+" {billboard:\"center\",item_display:\"fixed\",brightness:{block:15,sky:15},item:{id:\"minecraft:paper\"},transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[1.6f,1.6f,1.6f]}}");
+            game.runOnClient(client->{
+                MapFogRender.accept(new Sight(List.of(new Change(1,0,2),new Change(4,0,2),new Change(5,0,2))));
+                SceneRenderer.receive(page(List.of(box(-2.15,1.024,-9.5,.3,.008,9,Material.GRAY,0),box(2.85,2.024,-9.5,.3,.008,9,Material.BLACK,0),box(5.85,2.024,-9.5,.3,.008,9,Material.BLACK,0),box(-2.15,.024,-.15,.3,1.008,.3,Material.BLACK,0),
+                        box(-5,1.03,-4.2,6,.025,.4,Material.RED,0),box(1.2,1.02,-3,1.8,.008,2.5,Material.STRIPES,0xFF0000FF),box(3,2.02,-3,3,.008,2.5,Material.STRIPES,0xFF0000FF))));
+                SceneRenderer.receivePlans("KOR",page(List.of()),List.of(new CommanderHudPayloads.MovementQuad(X-5,FLOOR+1.1f,Z-1.4f,2,6,(float)Math.PI/2,0,0,1,1)));
+            });
+            look(game,command,ATLAS,74.38,180,90,90);world.getConnection().waitForClientboundPackets();game.waitTicks(20);above(game,"above");
+            game.runOnClient(client->client.options.improvedTransparency().set(true));game.waitTicks(10);above(game,"above-transparency");
+            game.runOnClient(client->client.options.improvedTransparency().set(false));look(game,command,ATLAS,90.38,130,80,30);game.waitTicks(10);above(game,"above-high");
             for(var other:List.of("hoi:atlas_air_test","minecraft:overworld","hoi:atlas_navy_test")){look(game,command,other,90.38,130,80,30);game.runOnClient(client->check(MapFogRender.shown(client.level)==other.contains("navy"),"The fog belongs to the maps of the original, not to "+other));}
         } finally {
-            game.runOnClient(client->{night(false);fog(true);ClientCampaignHud.accept(HudPayloads.State.HIDDEN);client.options.fov().set((Integer)before[0]);client.options.fovEffectScale().set((Double)before[1]);client.options.improvedTransparency().set((Boolean)before[3]);if(client.gui.hud.isHidden()!=(Boolean)before[2])client.gui.hud.toggle();});
+            game.runOnClient(client->{night(false);fog(true);SceneRenderer.clear();ClientCampaignHud.accept(HudPayloads.State.HIDDEN);client.options.fov().set((Integer)before[0]);client.options.fovEffectScale().set((Double)before[1]);client.options.improvedTransparency().set((Boolean)before[3]);if(client.gui.hud.isHidden()!=(Boolean)before[2])client.gui.hud.toggle();});
             game.getInput().resizeWindow(1280,720);
         }
         game.runOnClient(client->check(client.level==null&&MapFogRender.sight==null,"What was seen is forgotten when the world closes"));
@@ -77,7 +99,7 @@ public final class MapFogTest {
             double y=top(x,z);boolean open=true;
             for(double side:new double[]{-.1,.1})open&=top(x+side,z)==y&&top(x,z+side)==y;
             for(double part=.005;open&&part<1;part+=.005)open=top(camera.x+(x-camera.x)*part,camera.z+(z-camera.z)*part)<=camera.y+(y-camera.y)*part+.001;
-            if(open)points.add(new Point(x,y,z,y==FLOOR+.06?Thing.LINE:y==FLOOR+2.5?Thing.ICON:y==FLOOR+1&&x<X-10?Thing.MODEL:x>=X+6?Thing.SEA:Thing.LAND));
+            if(open)points.add(new Point(x,y,z,y==FLOOR+2.5?Thing.ICON:y==FLOOR+.06||y==FLOOR+1&&x<X-10?Thing.MODEL:x>=X+6?Thing.SEA:Thing.LAND));
         }
         return points;
     }
@@ -104,8 +126,31 @@ public final class MapFogTest {
             check(best<=3,"The fog of "+name+" follows the original formulas: "+best+" "+worst);check(foggiest>=30,"Enough of the ground lies under fog: "+foggiest+" of "+all);
         });
     }
+    private static MapAtlasScene.Page page(List<MapAtlasScene.Box> boxes){return new MapAtlasScene.Page(UUID.randomUUID(),ATLAS,0,1,boxes);}
+    private static MapAtlasScene.Box box(double x,double y,double z,double width,double height,double depth,Material material,int color){return new MapAtlasScene.Box((float)(X+x),(float)(FLOOR+y),(float)(Z+z),(float)width,(float)height,(float)depth,0,material,color);}
+    private static void above(ClientGameTestContext game,String name) {
+        game.runOnClient(client->fog(false));game.waitTicks(2);var bare=shot(game,name+"-bare");game.runOnClient(client->fog(true));game.waitTicks(2);var foggy=shot(game,name);
+        game.runOnClient(client->{
+            var camera=client.gameRenderer.mainCamera();var projection=camera.getViewRotationProjectionMatrix(new Matrix4f());var wrong=new ArrayList<String>();
+            for(var mark:MARKS) {
+                var pairs=new ArrayList<double[][]>();double best=0,worst=0,around=0;int found=0;
+                for(double x=mark.left();x<=mark.right();x+=.02)for(double z=mark.near();z<=mark.far();z+=.02) {
+                    var at=SceneArrowMesh.screen(projection,camera.position(),camera.forwardVector(),X+x,FLOOR+mark.height(),Z+z,bare.getWidth(),bare.getHeight());
+                    if(at==null||at[0]<0||at[1]<0||at[0]>=bare.getWidth()||at[1]>=bare.getHeight())continue;
+                    var clear=rgb(bare.getRGB((int)at[0],(int)at[1]));pairs.add(new double[][]{clear,rgb(foggy.getRGB((int)at[0],(int)at[1]))});best=Math.max(best,mark.strength().applyAsDouble(clear));
+                }
+                for(var pair:pairs) {
+                    double off=0;for(int part=0;part<3;part++)off=Math.max(off,Math.abs(pair[0][part]-pair[1][part]));
+                    if(mark.strength().applyAsDouble(pair[0])<best-3)around=Math.max(around,off);else{found++;worst=Math.max(worst,off);}
+                }
+                String seen=mark.name()+": "+found+" points of strength "+best+", off by "+worst+", around it by "+around;System.out.println("[fog] "+name+" "+seen);
+                if(best<30||found<30||worst>1+mark.through()*around)wrong.add(seen);
+            }
+            check(wrong.isEmpty(),"Lines, names and icons look the same with and without the fog, "+name+": "+wrong);
+        });
+    }
     private static double[] wanted(Point point,double[] clear,int[] colors,BufferedImage land,BufferedImage noise,double height,double time,double night) {
-        if(point.thing()==Thing.LINE||point.thing()==Thing.ICON)return clear;
+        if(point.thing()==Thing.ICON)return clear;
         double x=3744+4*point.x(),z=1664-4*point.z();
         double thick=noise(noise,16,x*.001+time*.0015*.7,z*.001+time*.0015*.7)*2*noise(noise,16,x*.005-time*.0075*.8,z*.005-time*.0075*.2)*1.5*noise(noise,16,x*.01-time*.012*.1,z*.01-time*.012*.9);
         double ease=Math.clamp(thick/1.6,0,1),depth=.3+.6*ease*ease*(3-2*ease),tone=(.2+.8*noise(noise,8,x*.005+time*.0075*.6,z*.005-time*.0075*.2))*depth;

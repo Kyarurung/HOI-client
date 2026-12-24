@@ -20,6 +20,7 @@ import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.feature.phase.SimpleFeatureRenderPhase;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
@@ -40,8 +41,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.Set;
+import java.util.function.Consumer;
 
 public final class MapFogRender {
+    public interface Layer { SimpleFeatureRenderPhase hoi$aboveFog(); }
     private static final Set<String> MODES = Set.of("army", "navy", "resistance", "compliance", "factions");
     private static final BindGroupLayout PICTURES = BindGroupLayout.builder().withUniform("Scene", UniformType.COMBINED_IMAGE_SAMPLER).withUniform("Depth", UniformType.COMBINED_IMAGE_SAMPLER)
             .withUniform("Sight", UniformType.COMBINED_IMAGE_SAMPLER).withUniform("Land", UniformType.COMBINED_IMAGE_SAMPLER).withUniform("Noise", UniformType.COMBINED_IMAGE_SAMPLER).build();
@@ -51,7 +54,7 @@ public final class MapFogRender {
     private static final Matrix4f PROJECTION = new Matrix4f();
     static MapFogSight sight;
     private static DynamicTexture shown;
-    private static boolean changed;
+    private static boolean changed, drawn, above;
     private static Levels land, noise;
     private static TextureTarget scene;
     private static final class Levels extends AbstractTexture {
@@ -81,7 +84,7 @@ public final class MapFogRender {
         sight.accept(changes); changed = true;
     }
     public static void clear() {
-        sight = null; changed = false;
+        sight = null; changed = drawn = false;
         if (shown != null) { shown.close(); shown = null; }
         if (scene != null) { scene.destroyBuffers(); scene = null; }
     }
@@ -126,9 +129,14 @@ public final class MapFogRender {
     static double fade(double height) { return height <= 50 ? 1 : Math.pow(Math.max(0, 400 - height) / 350, 2); }
     static double inside(double height) { return (.95 - Math.clamp((height - 100) / 250, 0, 1)) / .25; }
     static float seconds() { return (float)(Util.getNanos() % 6_666_666_666_667L / 1e9); }
-    public static void projection(Matrix4fc projection) { PROJECTION.set(projection); }
-    public static RenderPass draw(RenderPass open, RenderTarget target) {
-        if (!shown(Minecraft.getInstance().level)) return open;
+    public static void projection(Matrix4fc projection) { PROJECTION.set(projection); drawn = shown(Minecraft.getInstance().level); }
+    public static boolean above() { return above; }
+    public static void above(Runnable drawing) {
+        above = drawn;
+        try { drawing.run(); } finally { above = false; }
+    }
+    public static RenderPass draw(RenderPass open, RenderTarget target, Consumer<RenderPass> solid) {
+        if (!drawn) return open;
         open.close();
         if (changed) {
             if (shown == null) shown = new DynamicTexture("HOI map fog sight", sight.width, sight.depth, false);
@@ -156,6 +164,7 @@ public final class MapFogRender {
         }
         var after = encoder.createRenderPass(() -> "HOI map after fog", target.getColorTextureView(), Optional.empty(), target.getDepthTextureView(), OptionalDouble.empty());
         RenderSystem.bindDefaultUniforms(after);
+        above(() -> solid.accept(after));
         return after;
     }
     private MapFogRender() {}

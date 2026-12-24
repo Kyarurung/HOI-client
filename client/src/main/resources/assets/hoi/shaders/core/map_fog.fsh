@@ -45,8 +45,8 @@ void main() {
     vec2 side = vec2(0.01, 0.0);
     int top = max(max(relief(land + side), relief(land - side)), max(relief(land + side.yx), relief(land - side.yx)));
     float height = away.y + ModelOffset.y - float(max(top - 1, 0));
-    bool model = height > 0.12;
-    if (height > 2.2 || height > 0.02 && !model) discard;
+    bool model = height > 0.02;
+    if (height > 2.2) discard;
 
     vec3 sight = textureLod(Sight, land / size, 0.0).rgb;
     float cover = sight.b * ColorModulator.y;

@@ -27,6 +27,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import java.util.*;
 import dev.hoi.client.map.scene.SceneMesh.SceneTile;
+import dev.hoi.client.map.MapFogRender;
 import dev.hoi.client.map.MapNight;
 import dev.hoi.client.map.agency.AgencyHud;
 import dev.hoi.client.map.agency.AgencyNetworks;
@@ -52,6 +53,7 @@ public final class SceneRenderer {
     private static final SceneAssembler LAYER = new SceneAssembler();
     private static ItemStackRenderState city;
     private static final Map<Material,Identifier> STRIPES=new EnumMap<>(Material.class);
+    private static final Set<Material> LINES = EnumSet.of(Material.BLACK, Material.GRAY, Material.RED);
     private static Map<Material, TextureAtlasSprite> sprites;
     private static TextureAtlasSprite white;
     private static int visibleTiles, examinedTiles;
@@ -215,11 +217,12 @@ public final class SceneRenderer {
             }
             var sprite = frame.sprites().get(tile.material());
             var type = tile.material() == Material.FOREST || tile.material() == Material.JUNGLE ? RenderTypes.cutoutMovingBlock() : RenderTypes.solidMovingBlock();
-            context.submitNodeCollector().submitCustomGeometry(pose, type, (matrix, consumer) -> emit(tile, sprite, matrix, consumer));
+            Runnable drawing = () -> context.submitNodeCollector().submitCustomGeometry(pose, type, (matrix, consumer) -> emit(tile, sprite, matrix, consumer));
+            if (LINES.contains(tile.material())) MapFogRender.above(drawing); else drawing.run();
         }
         for(var mesh:frame.air()){var texture=AirArrowOverlay.texture(mesh.kind());if(texture!=null)context.submitNodeCollector().submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(texture),(matrix,consumer)->emit(mesh.tile(),null,matrix,consumer,MapNight.shade(AirArrowOverlay.color(mesh.state()),MapNight.GROUND)));}
         var invasionTexture=frame.invasions().isEmpty()?null:NavalInvasionOverlay.texture();
-        if(invasionTexture!=null)for(var mesh:frame.invasions())context.submitNodeCollector().submitCustomGeometry(pose,mesh.plan().editing()?RenderTypes.entityTranslucent(invasionTexture):RenderTypes.entityCutout(invasionTexture),(matrix,consumer)->emit(mesh.tile(),null,matrix,consumer,NavalInvasionOverlay.color(mesh.plan())));
+        if(invasionTexture!=null)MapFogRender.above(()->{for(var mesh:frame.invasions())context.submitNodeCollector().submitCustomGeometry(pose,mesh.plan().editing()?RenderTypes.entityTranslucent(invasionTexture):RenderTypes.entityCutout(invasionTexture),(matrix,consumer)->emit(mesh.tile(),null,matrix,consumer,NavalInvasionOverlay.color(mesh.plan())));});
         var paradropTexture=frame.paradrops().isEmpty()?null:NavalInvasionOverlay.texture();
         if(paradropTexture!=null)for(var mesh:frame.paradrops())context.submitNodeCollector().submitCustomGeometry(pose,RenderTypes.entityTranslucent(paradropTexture),(matrix,consumer)->emit(mesh.tile(),null,matrix,consumer,dev.hoi.client.map.air.AirParadropOverlay.color(mesh.plan())));
         for(var mesh:frame.plans())context.submitNodeCollector().order(mesh.order()).submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(mesh.texture()),(matrix,consumer)->emit(mesh.tile(),null,matrix,consumer,MapNight.shade(mesh.color(),MapNight.GROUND)));
