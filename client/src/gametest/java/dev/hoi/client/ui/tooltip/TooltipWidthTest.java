@@ -44,9 +44,10 @@ public final class TooltipWidthTest extends Screen {
         }
         if (!changed) throw new AssertionError("A short last line must take words from the line above");
     }
-    private static int[] padding(java.nio.file.Path capture, String mode, int unit) {
-        java.awt.image.BufferedImage image;
-        try { image = javax.imageio.ImageIO.read(capture.toFile()); } catch (java.io.IOException failure) { throw new java.io.UncheckedIOException(failure); }
+    public static java.awt.image.BufferedImage image(java.nio.file.Path capture) {
+        try { return javax.imageio.ImageIO.read(capture.toFile()); } catch (java.io.IOException failure) { throw new java.io.UncheckedIOException(failure); }
+    }
+    public static int[] padding(java.awt.image.BufferedImage image, String mode, int unit) {
         int[] leftRing = new int[image.getWidth()], rightRing = new int[image.getWidth()], ringRows = new int[image.getHeight()];
         for (int y = 0; y < image.getHeight(); y++) for (int x = 0; x < image.getWidth(); x++) {
             int color = image.getRGB(x, y) & 0xFFFFFF, red = color >> 16, green = color >> 8 & 255, blue = color & 255;
@@ -99,7 +100,7 @@ public final class TooltipWidthTest extends Screen {
                         if (Tooltips.tooltipLines(client.font, "§e연구§r", screen.width).stream().mapToInt(client.font::width).max().orElseThrow() != client.font.width("연구"))
                             throw new AssertionError("Short tooltip lost content fitting");
                     });
-                    var size = padding(context.takeScreenshot("hoi-tooltip-width-" + mode + "-synthetic-" + width + "-gui" + gui), mode, gui);
+                    var size = padding(image(context.takeScreenshot("hoi-tooltip-width-" + mode + "-synthetic-" + width + "-gui" + gui)), mode, gui);
                     if (gui == 2 && width == 2560) sizes.put(mode, size);
                     else if (gui != 2 && !mode.equals("scroll") && (size[0] * 2 != sizes.get(mode)[0] * gui || size[1] * 2 != sizes.get(mode)[1] * gui))
                         throw new AssertionError("GUI " + gui + " must keep the GUI 2 tooltip size and line breaks: " + mode + " " + java.util.Arrays.toString(size) + " " + java.util.Arrays.toString(sizes.get(mode)));

@@ -14,7 +14,7 @@ public final class SupplyHubHover {
     public static Consumer<MapSupplyHover.Request> queryObserver;
     private static boolean pointing, range, asked;
     private static double x, y, z;
-    private static long sequence, awaiting = -1, since;
+    private static long sequence, first, since;
     private static int delay;
     private static String target = "", text = "", delayed = "";
     private SupplyHubHover() {}
@@ -29,7 +29,7 @@ public final class SupplyHubHover {
     }
     private static void clear() {
         if (pointing) delay = Math.min(delay, 2);
-        pointing = false; x = y = z = 0; awaiting = -1; target = ""; text = ""; delayed = "";
+        pointing = false; x = y = z = 0; first = sequence + 1; target = ""; text = ""; delayed = "";
     }
     public static void close() {
         boolean open = asked;
@@ -46,11 +46,11 @@ public final class SupplyHubHover {
         point(ray.x, ray.y, ray.z);
     }
     public static void point(double nextX, double nextY, double nextZ) {
-        if (!pointing || Math.abs(nextX - x) + Math.abs(nextY - y) + Math.abs(nextZ - z) > 1e-5) { awaiting = -1; delay = Math.min(delay, 2); }
+        if (!pointing || Math.abs(nextX - x) + Math.abs(nextY - y) + Math.abs(nextZ - z) > 1e-5) { first = sequence + 1; delay = Math.min(delay, 2); }
         x = nextX; y = nextY; z = nextZ; pointing = true;
     }
     public static void range(boolean held) {
-        if (held != range) delay = Math.min(delay, 2);
+        if (held != range) { first = sequence + 1; delay = Math.min(delay, 2); }
         range = held;
     }
     public static void tick() {
@@ -60,11 +60,11 @@ public final class SupplyHubHover {
     private static boolean ready() { return queryObserver != null || ClientPlayNetworking.canSend(MapSupplyHover.Request.TYPE); }
     private static void send() {
         var packet = new MapSupplyHover.Request(++sequence, x, y, z, range);
-        awaiting = packet.sequence(); delay = 3; asked = pointing || range;
+        delay = 3; asked = pointing || range;
         if (queryObserver != null) queryObserver.accept(packet); else ClientPlayNetworking.send(packet);
     }
     public static void accept(MapSupplyHover.Tooltip packet) {
-        if (packet.sequence() != awaiting) return;
+        if (packet.sequence() < first || packet.sequence() > sequence) return;
         if (!packet.target().equals(target)) since = Util.getMillis();
         target = packet.target(); text = packet.text(); delayed = packet.delayed(); delay = 10;
     }

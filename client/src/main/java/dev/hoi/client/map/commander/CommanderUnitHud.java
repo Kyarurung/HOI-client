@@ -225,7 +225,7 @@ public final class CommanderUnitHud {
         g.blit(Identifier.parse("hoi:textures/gui/unit_hud/"+name+".png"),0,0,3,(int)Math.round(17*ratio),0,1,0,(float)ratio);
         g.pose().popMatrix();
     }
-    private static String label(Counter counter){return counter.unknown()?"0":count(counter.count());}
+    private static String label(Counter counter){return counter.unknown()?"?":count(counter.count());}
     private static String count(int value) {
         return value<1000?Integer.toString(value):BigDecimal.valueOf(value).movePointLeft(value<1_000_000?3:6).setScale(1,RoundingMode.DOWN).stripTrailingZeros().toPlainString()+(value<1_000_000?"K":"M");
     }
