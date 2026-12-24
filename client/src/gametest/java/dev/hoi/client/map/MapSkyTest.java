@@ -1,0 +1,76 @@
+package dev.hoi.client.map;
+
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
+import javax.imageio.ImageIO;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.client.CloudStatus;
+import net.minecraft.resources.Identifier;
+import org.joml.Vector3f;
+import org.joml.Vector4f;
+
+public final class MapSkyTest {
+    private static final int[][] LOOKS={{180,0},{-90,0},{0,0},{90,0},{180,-90},{180,90}};
+    private static final String ATLAS="hoi:atlas_sky_test";
+    private MapSkyTest() {}
+    public static void run(ClientGameTestContext game) {
+        game.getInput().resizeWindow(1280,720);
+        Object[] before=game.computeOnClient(client->new Object[]{client.options.fov().get(),client.options.cloudStatus().get(),client.gui.hud.isHidden(),client.options.fovEffectScale().get()});
+        try(var world=game.worldBuilder().create()) {
+            Consumer<String> command=world.getServer()::runCommand;command.accept("gamerule minecraft:send_command_feedback false");command.accept("gamemode spectator @a");command.accept("execute in "+ATLAS+" run worldborder center 500 500");
+            game.runOnClient(client->{client.options.fov().set(70);client.options.fovEffectScale().set(0.0);client.options.cloudStatus().set(CloudStatus.FANCY);if(!client.gui.hud.isHidden())client.gui.hud.toggle();});
+            for(var sky:new float[][]{{0},{1},{.5f}}) {
+                game.runOnClient(client->MapNight.set(sky[0]));
+                for(int face=0;face<LOOKS.length;face++) {
+                    double off=difference(game,command,ATLAS,face,sky[0]);
+                    check(off<=5,"The sky at "+sky[0]+" shows face "+face+" the right way round: "+off);
+                }
+                fog(game,sky[0]);
+            }
+            game.runOnClient(client->{MapNight.set(0);MapSkyRender.show(null);});
+            check(difference(game,command,ATLAS,0,0)>60,"Without the pictures the ordinary sky is drawn");
+            game.runOnClient(client->{
+                float haze=1-(float)Math.pow(.25+.75*Math.min(client.options.getEffectiveRenderDistance(),32)/32,.25);var wanted=new Vector4f(14,24,36,255).lerp(new Vector4f(120,167,255,255),haze).div(255);
+                check(color(client).equals(wanted,.01f),"Without the pictures the fog keeps its own colour: "+color(client)+" wanted "+wanted);
+            });
+            var reload=new AtomicReference<CompletableFuture<Void>>();game.runOnClient(client->reload.set(client.reloadResourcePacks()));
+            game.waitFor(client->reload.get().isDone()&&client.gui.overlay()==null,2400);reload.get().join();
+            double again=difference(game,command,ATLAS,0,0);check(again<=5,"The pictures return with the resources: "+again);
+            check(difference(game,command,"minecraft:overworld",0,0)>30,"Another world keeps its own sky");
+            game.runOnClient(client->check(!MapSkyRender.shown(client.level)&&MapSkyRender.fog(client.level)==null,"Another world keeps its own fog"));
+        } finally {
+            game.runOnClient(client->{MapNight.set(0);client.options.fov().set((Integer)before[0]);client.options.fovEffectScale().set((Double)before[3]);client.options.cloudStatus().set((CloudStatus)before[1]);if(client.gui.hud.isHidden()!=(Boolean)before[2])client.gui.hud.toggle();});
+        }
+        game.runOnClient(client->check(client.level==null&&!MapSkyRender.shown(client.level),"Nothing is left after the world closes"));
+    }
+    private static double difference(ClientGameTestContext game,Consumer<String> command,String dimension,int face,float night) {
+        command.accept("execute as @a in "+dimension+" run tp @s 500 100 500 "+LOOKS[face][0]+" "+LOOKS[face][1]);
+        game.waitFor(client->client.level!=null&&client.level.dimension().identifier().toString().equals(dimension)&&client.gui.screen()==null&&client.gameRenderer.mainCamera().xRot()==LOOKS[face][1]);game.waitTicks(5);
+        BufferedImage seen,day=picture(game,"day",face),dark=picture(game,"night",face);
+        try{seen=ImageIO.read(game.takeScreenshot("hoi-sky-"+dimension.replaceAll("[^a-z]","-")+"-"+face+"-"+Math.round(night*100)).toFile());}catch(IOException error){throw new UncheckedIOException(error);}
+        double focal=seen.getHeight()/2.0/Math.tan(Math.toRadians(35)),size=(day.getWidth()-1)/2.0,worst=0;
+        for(double down=-.6;down<.7;down+=.3)for(double across=-.6;across<.7;across+=.3) {
+            var screen=average(seen,seen.getWidth()/2.0+across*focal,seen.getHeight()/2.0+down*focal,8);
+            var wanted=average(day,(across+1)*size,(down+1)*size,8*size/focal).lerp(average(dark,(across+1)*size,(down+1)*size,8*size/focal),night);
+            worst=Math.max(worst,screen.sub(wanted).absolute().get(screen.maxComponent()));
+        }
+        return worst;
+    }
+    private static Vector3f average(BufferedImage image,double x,double y,double radius) {
+        var sum=new Vector3f();int count=0;
+        for(int row=(int)Math.round(y-radius);row<=Math.round(y+radius);row++)for(int column=(int)Math.round(x-radius);column<=Math.round(x+radius);column++){int color=image.getRGB(column,row);sum.add(color>>16&255,color>>8&255,color&255);count++;}
+        return sum.div(count);
+    }
+    private static BufferedImage picture(ClientGameTestContext game,String sky,int face) {
+        return game.computeOnClient(client->{try(var input=client.getResourceManager().open(Identifier.parse("hoi:textures/sky/"+sky+"_"+face+".png"))){return ImageIO.read(input);}catch(IOException error){throw new UncheckedIOException(error);}});
+    }
+    private static Vector4f color(net.minecraft.client.Minecraft client){return client.gameRenderer.gameRenderState().levelRenderState.cameraRenderState.fogData.color;}
+    private static void fog(ClientGameTestContext game,float night) {
+        game.runOnClient(client->{var wanted=MapSkyRender.fog(client.level);check(new Vector4f(wanted,1).equals(color(client),.01f),"The far land fades into the horizon at "+night+": "+color(client)+" wanted "+wanted);});
+    }
+    private static void check(boolean passed,String message){if(!passed)throw new AssertionError(message);}
+}

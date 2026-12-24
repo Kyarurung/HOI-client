@@ -23,6 +23,8 @@
     "atlas.AtlasCountryNameDistance",
     "atlas.AtlasCountryNameChunk",
     "atlas.AtlasProjection",
+    "atlas.AtlasSky",
+    "atlas.AtlasFogColor",
     "atlas.AtlasCountryNameText",
     "atlas.AtlasChunkFade",
     "atlas.AtlasSodiumChunkFade"
