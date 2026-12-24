@@ -269,7 +269,7 @@ public final class CommanderHudContinuityTest {
         host.blocked = true;
         onServer(game, () -> {
             var player = host.player;
-            ServerPlayNetworking.send(player, new UnitHud.Snapshot(player.level().dimension().identifier().toString(), List.of(new UnitHud.Counter("stack", "KOR", "대한민국", "infantry", "제1사단", 1, player.getX(), player.getY() - 10, player.getZ() + 4, 1, 1, 1, Map.of("infantry", 7)))));
+            ServerPlayNetworking.send(player, new UnitHud.Snapshot(player.level().dimension().identifier().toString(), List.of(new UnitHud.Counter("stack", "KOR", "infantry", 1, player.getX(), player.getY() - 10, player.getZ() + 4, 1, 1, 0, UnitHud.Status.IDLE))));
         });
         game.waitTicks(3);
         var before = HudFrameChecks.art(game);

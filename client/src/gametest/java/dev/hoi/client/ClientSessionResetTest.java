@@ -178,7 +178,7 @@ public final class ClientSessionResetTest {
         String dimension = player.level().dimension().identifier().toString(), token = UUID.randomUUID().toString();
         double x = player.getX(), y = player.getY(), z = player.getZ() + 12;
         return List.of(new CountryDisplay.Table(List.of(new CountryDisplay.Entry(country, "시험국", country))), HudPayloads.State.of(country, hud), new MapModePayloads.State(true),
-                new UnitHud.Snapshot(dimension, List.of(new UnitHud.Counter("stack", country, "시험국", "infantry", "제1사단", 1, x, y, z, 1, 1, 1, Map.of("infantry", 7)))),
+                new UnitHud.Snapshot(dimension, List.of(new UnitHud.Counter("stack", country, "infantry", 1, x, y, z, 1, 1, 0, UnitHud.Status.IDLE))),
                 new CommanderBattlePayloads.Markers(dimension, List.of(new CommanderBattlePayloads.Marker("battle", CommanderBattlePayloads.Kind.LAND, x, y, z, 1, 0, "50", CommanderBattlePayloads.Tone.WINNING, false, 0, "전투"))),
                 CommanderHudPayloads.Snapshot.of(new CommanderHudPayloads.View(country, dimension, CommanderHudPayloads.Mode.ARMY, List.of(new CommanderHudPayloads.Card("army/1", "제1군", "", "", "", "", 1, 24, "")))),
                 new CommanderOrderPayloads.Context(token, 1, country, dimension, ""),

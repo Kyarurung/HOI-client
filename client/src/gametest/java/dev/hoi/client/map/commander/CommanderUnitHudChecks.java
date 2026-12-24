@@ -14,21 +14,20 @@ public final class CommanderUnitHudChecks {
         var center=camera.position().add(forward.scale(12));
         var rows=new ArrayList<Counter>();
         for(String type:List.of("tank","infantry","mechanized_infantry"))
-            rows.add(new Counter("stack","KOR","대한민국",type,"제1사단",type.equals("infantry")?20:2,
-                    center.x,center.y-3.1,center.z,.777,.941,.853,Map.of(type,type.equals("infantry")?140:14)));
+            rows.add(new Counter("stack","KOR",type,type.equals("infantry")?20:2,center.x,center.y-3.1,center.z,.777,.941,0,Status.IDLE));
         var right=new net.minecraft.world.phys.Vec3(camera.leftVector()).scale(-2.5);
         var naval=center.add(right);var aerial=center.subtract(right);
-        rows.add(new Counter("fleet","KOR","대한민국","navy_heavy_cruiser","제1함대",24,naval.x,naval.y-3.1,naval.z,.77,.94,.8,Map.of(),5,Status.OPERATING));
-        rows.add(new Counter("wing-a","KOR","대한민국","air_fighter","F-16",100,aerial.x,aerial.y-3.1,aerial.z,1,.6,.83,Map.of(),0,Status.IDLE));
-        rows.add(new Counter("wing-b","KOR","대한민국","air_cas","FA-50",40,aerial.x,aerial.y-3.1,aerial.z,1,.4,.8,Map.of(),0,Status.TRAINING));
+        rows.add(new Counter("fleet","KOR","navy_heavy_cruiser",24,naval.x,naval.y-3.1,naval.z,.77,.94,5,Status.OPERATING));
+        rows.add(new Counter("wing-a","KOR","air_fighter",100,aerial.x,aerial.y-3.1,aerial.z,1,.6,0,Status.IDLE));
+        rows.add(new Counter("wing-b","KOR","air_cas",40,aerial.x,aerial.y-3.1,aerial.z,1,.4,0,Status.TRAINING));
         var behind=camera.position().subtract(forward.scale(12));
-        rows.add(new Counter("behind","KOR","대한민국","tank","후방",1,behind.x,behind.y-3.1,behind.z,1,1,1,Map.of()));
-        rows.add(new Counter("distant","KOR","대한민국","tank","원거리",1,client.player.getX()+1000,center.y,center.z,1,1,1,Map.of()));
+        rows.add(new Counter("behind","KOR","tank",1,behind.x,behind.y-3.1,behind.z,1,1,0,Status.IDLE));
+        rows.add(new Counter("distant","KOR","tank",1,client.player.getX()+1000,center.y,center.z,1,1,0,Status.IDLE));
         return new Snapshot(client.level.dimension().identifier().toString(),rows.stream().map(c->c.withAllegiance(Allegiance.OURS)).toList());
     }
     public static void run(ClientGameTestContext context) {
-        if(!List.of(.777,.8565,.5699999999999998,1.0,0.0).stream().map(CommanderUnitHud::percent).toList().equals(List.of("77%","85%","57%","100%","0%")))throw new AssertionError("Unit HUD averages truncate to the original whole percent");
         context.setScreen(()->null);
+        context.runOnClient(client->{CommanderUnitHudPicturesTest.answers();CommanderUnitHover.queryObserver=CommanderUnitHudPicturesTest::answer;});
         context.runOnClient(client->{
             client.player.getAbilities().flying=true;
             client.player.onUpdateAbilities();
@@ -68,17 +67,9 @@ public final class CommanderUnitHudChecks {
         context.getInput().resizeWindow(2560,1440);
         context.runOnClient(client->{client.options.guiScale().set(2);CommanderUnitHud.accept(fixture(client));});
         context.waitTicks(3);context.takeScreenshot("hoi-unit-hud-counters-and-hover-gui2");
-        for(var allegiance:Allegiance.values()) {
-            context.runOnClient(client->{
-                var source=fixture(client);
-                CommanderUnitHud.accept(new Snapshot(source.dimension(),source.counters().stream().map(c->c.withAllegiance(allegiance)).toList()));
-            });
-            context.waitTicks(3);
-            context.takeScreenshot("hoi-unit-tooltip-"+allegiance.name().toLowerCase(Locale.ROOT)+"-gui2");
-        }
         context.runOnClient(client->{
             var source=fixture(client);var stack=source.counters().getFirst();var rows=new ArrayList<>(source.counters());
-            rows.add(new Counter("enemy","PRK","조선민주주의인민공화국","infantry","제2보병사단",1,stack.x(),stack.y(),stack.z(),.5,.7,.6,Map.of("infantry",9)).withAllegiance(Allegiance.ENEMY));
+            rows.add(new Counter("enemy","PRK","infantry",1,stack.x(),stack.y(),stack.z(),.5,.7,0,Status.IDLE).withAllegiance(Allegiance.ENEMY));
             CommanderUnitHud.accept(new Snapshot(source.dimension(),rows));
         });
         context.waitTicks(3);
@@ -187,8 +178,9 @@ public final class CommanderUnitHudChecks {
             });
             context.takeScreenshot("hoi-unit-hud-responsive-"+name);
             failures.addAll(CommanderUnitHudNumbersTest.run(context,name,viewport[1]==1369));
+            failures.addAll(CommanderUnitHudPicturesTest.run(context,name,viewport[1]>=1369&&viewport[0]==2560));
         }
-        if(!failures.isEmpty())throw new AssertionError("Unit HUD size, numbers or pointer bounds:\n"+String.join("\n",failures));
+        if(!failures.isEmpty())throw new AssertionError("Unit HUD size, numbers, pictures or pointer bounds:\n"+String.join("\n",failures));
         context.getInput().resizeWindow(1600,1000);
         context.runOnClient(client->{client.options.guiScale().set(2);CommanderUnitHud.accept(fixture(client));});
         context.setScreen(()->new CommanderTestSidebar(true));context.waitTicks(3);
@@ -216,7 +208,7 @@ public final class CommanderUnitHudChecks {
             CommanderUnitHud.accept(fixture(client));if(!CommanderUnitHud.selectedKeys().equals(delayedSelection))throw new AssertionError("A delayed authoritative refresh must retain the surviving selection");
             CommanderUnitHud.accept(new Snapshot("hoi:elsewhere",List.of()));
             if(!CommanderUnitHud.boxes().isEmpty()||!CommanderUnitHud.selectedKeys().isEmpty())throw new AssertionError("Dimension change must clear both private HUD and selection");
-            CommanderUnitHud.reset();
+            CommanderUnitHud.reset();CommanderUnitHover.reset();CommanderUnitHover.queryObserver=null;
         });
         context.getInput().resizeWindow(1600,1000);context.waitTicks(3);
     }

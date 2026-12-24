@@ -147,7 +147,7 @@ public final class CommanderHudTest {
             if(CommanderHud.boxes().stream().noneMatch(b->b.request()!=null&&b.request().target().equals("hoi:army/0")))throw new AssertionError("Previous page must restore first card");
             var forward=new net.minecraft.world.phys.Vec3(client.gameRenderer.mainCamera().forwardVector());
             var center=client.gameRenderer.mainCamera().position().add(forward.scale(12));
-            var counter=new UnitHud.Counter("commander-test-stack","KOR","대한민국","infantry","제1사단",1,center.x,center.y-3.1,center.z,1,1,1,Map.of()).withAllegiance(UnitHud.Allegiance.OURS);
+            var counter=new UnitHud.Counter("commander-test-stack","KOR","infantry",1,center.x,center.y-3.1,center.z,1,1,0,UnitHud.Status.IDLE).withAllegiance(UnitHud.Allegiance.OURS);
             CommanderUnitHud.accept(new UnitHud.Snapshot(client.level.dimension().identifier().toString(),List.of(counter)));
         });
         context.waitTicks(3);context.runOnClient(client->{
