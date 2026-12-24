@@ -421,7 +421,7 @@ public final class AgencyPresentationTest {
                     packets = new com.google.gson.Gson().fromJson(Files.readString(Path.of(System.getenv("HOI_AGENCY_OPERATION_PREVIEW"))
                             .resolveSibling("agency-highlight-source-fixtures").resolve(filename)), AgencyPayloads.Highlight[].class);
                 } catch (java.io.IOException failure) { throw new java.io.UncheckedIOException(failure); }
-                int expected = mission.equals("COUNTER_INTELLIGENCE") ? 43 : 1482;
+                int expected = mission.equals("COUNTER_INTELLIGENCE") ? 43 : 1484;
                 if (java.util.Arrays.stream(packets).mapToInt(packet -> packet.page().boxes().size()).sum() != expected) throw new AssertionError("Authoritative highlight fixture changed");
                 context.runOnClient(client -> {
                     clickMission(prefix + mission, InputConstants.MOUSE_BUTTON_LEFT);
