@@ -44,6 +44,7 @@ public final class CommanderBattleMarkers {
     private static int left() { return Minecraft.getInstance().gui.screen() instanceof InputSidebarMovement.InputMovementScreen sidebar && sidebar.allowsMovement() ? sidebar.unitHudLeft() : Integer.MAX_VALUE; }
     public static void accept(Markers packet) { markers = packet; placed = List.of(); }
     public static List<Placed> placed() { return placed; }
+    public static boolean covers(double x, double y) { return placed.stream().anyMatch(marker -> marker.contains(x, y)); }
     private static boolean shown() {
         var client = Minecraft.getInstance();
         return markers != null && !markers.markers().isEmpty() && client.level != null && client.player != null && !client.gui.hud.isHidden() && markers.dimension().equals(client.level.dimension().identifier().toString());

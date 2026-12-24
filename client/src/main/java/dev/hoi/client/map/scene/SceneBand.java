@@ -2,6 +2,7 @@ package dev.hoi.client.map.scene;
 
 import dev.hoi.protocol.map.MapAtlasScene.Box;
 import dev.hoi.protocol.map.MapBorderBand;
+import dev.hoi.client.map.MapNight;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
@@ -62,10 +63,10 @@ final class SceneBand {
         return (int)Math.round(255 * opacity * (MapBorderBand.BOTTOM_OPACITY + (MapBorderBand.TOP_OPACITY - MapBorderBand.BOTTOM_OPACITY) * fade)) << 24 | color & 0xffffff;
     }
     static void emit(SceneMesh.SceneTile tile, Vec3 camera, long millis, PoseStack.Pose pose, VertexConsumer consumer) {
-        var v = tile.vertices(); double opacity = opacity(tile.color(), millis);
+        var v = tile.vertices(); double opacity = opacity(tile.color(), millis); int color = MapNight.shade(tile.color(), MapNight.MODEL);
         for (int i = 0; i < v.length; i += QUAD) {
             if ((camera.x - v[i]) * v[i + 5] + (camera.z - v[i + 2]) * v[i + 7] <= 0) continue;
-            for (int j = i; j < i + QUAD; j += VERTEX) consumer.addVertex(pose, v[j], v[j + 1], v[j + 2]).setColor(color(tile.color(), opacity, v[j + 4]));
+            for (int j = i; j < i + QUAD; j += VERTEX) consumer.addVertex(pose, v[j], v[j + 1], v[j + 2]).setColor(color(color, opacity, v[j + 4]));
         }
     }
 }

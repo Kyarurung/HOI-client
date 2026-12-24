@@ -1,5 +1,6 @@
 package dev.hoi.client.screen.decision;
 
+import dev.hoi.client.ClientSettingsFile;
 import dev.hoi.protocol.dialog.DialogView;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -58,15 +59,7 @@ public final class DecisionPreferences {
     }
     private void save() {
         if(file==null)return;
-        try {
-            Path parent=file.toAbsolutePath().getParent();
-            Files.createDirectories(parent);
-            Path temporary=Files.createTempFile(parent,"hoi-decisions-",".tmp");
-            try {
-                try(var writer=Files.newBufferedWriter(temporary,StandardCharsets.UTF_8)) { values.store(writer,null); }
-                try { Files.move(temporary,file,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING); }
-                catch(AtomicMoveNotSupportedException unsupported) { Files.move(temporary,file,StandardCopyOption.REPLACE_EXISTING); }
-            } finally { Files.deleteIfExists(temporary); }
-        } catch(IOException error) { org.slf4j.LoggerFactory.getLogger(DecisionPreferences.class).warn("Unable to save decision preferences",error); }
+        try { ClientSettingsFile.save(file,values); }
+        catch(IOException error) { org.slf4j.LoggerFactory.getLogger(DecisionPreferences.class).warn("Unable to save decision preferences",error); }
     }
 }

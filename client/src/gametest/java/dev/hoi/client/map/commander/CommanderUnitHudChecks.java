@@ -1,6 +1,12 @@
 package dev.hoi.client.map.commander;
 
+import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.client.input.InputSidebarMovement;
+import dev.hoi.client.map.MapModeToggle;
+import dev.hoi.client.ui.country.CountryDisplays;
+import dev.hoi.protocol.country.CountryDisplay;
+import dev.hoi.protocol.country.CountryHud;
+import dev.hoi.protocol.hud.HudPayloads;
 import dev.hoi.protocol.unit.UnitHud.*;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.gui.screens.Screen;
@@ -24,6 +30,10 @@ public final class CommanderUnitHudChecks {
         rows.add(new Counter("behind","KOR","tank",1,behind.x,behind.y-3.1,behind.z,1,1,0,Status.IDLE));
         rows.add(new Counter("distant","KOR","tank",1,client.player.getX()+1000,center.y,center.z,1,1,0,Status.IDLE));
         return new Snapshot(client.level.dimension().identifier().toString(),rows.stream().map(c->c.withAllegiance(Allegiance.OURS)).toList());
+    }
+    private static Snapshot concealed(Snapshot source) {
+        var rows=new ArrayList<Counter>();for(var c:source.counters())rows.add(c.navy()||c.air()?c:c.concealed((int)rows.stream().filter(row->row.stack().equals(c.stack())).count()));
+        return new Snapshot(source.dimension(),rows);
     }
     public static void run(ClientGameTestContext context) {
         context.setScreen(()->null);
@@ -57,8 +67,7 @@ public final class CommanderUnitHudChecks {
         });
         context.takeScreenshot("hoi-unit-hud-counters-and-hover");context.waitTicks(3);
         context.runOnClient(client->{
-            var source=fixture(client);var rows=source.counters().stream().map(c->c.navy()||c.air()?c:c.concealed()).toList();
-            var snapshot=new Snapshot(source.dimension(),rows);
+            var snapshot=concealed(fixture(client));
             var b=new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(),net.minecraft.core.RegistryAccess.EMPTY);
             try{Snapshot.CODEC.encode(b,snapshot);if(!snapshot.equals(Snapshot.CODEC.decode(b)))throw new AssertionError("Estimated composition codec");}finally{b.release();}
             CommanderUnitHud.accept(snapshot);
@@ -84,6 +93,7 @@ public final class CommanderUnitHudChecks {
             if(e.x()!=right||Math.abs((left+e.x()+e.width())/2-client.getWindow().getGuiScaledWidth()/2)>1)throw new AssertionError("Shared province counters must sit side by side around the province: "+boxes);
         });
         context.takeScreenshot("hoi-unit-hud-shared-province-gui2");
+        toggled(context);
         context.runOnClient(client->{
             var rows=fixture(client).counters();
             for(var c:rows) {
@@ -95,6 +105,15 @@ public final class CommanderUnitHudChecks {
             dev.hoi.client.ClientCampaignHud.accept(dev.hoi.protocol.hud.HudPayloads.State.of("KOR",dev.hoi.protocol.country.CountryHud.UNKNOWN));
         });
         context.setScreen(dev.hoi.client.screen.map.MapCursor::new);context.waitTicks(3);
+        context.runOnClient(client->CommanderUnitHud.accept(concealed(fixture(client))));context.waitTicks(2);context.takeScreenshot("hoi-unit-hud-unknown-composition-gui2");
+        context.runOnClient(client->{
+            var boxes=CommanderUnitHud.boxes().stream().filter(box->box.counter().unknown()).toList();var keys=boxes.stream().map(box->box.counter().key()).collect(java.util.stream.Collectors.toSet());
+            if(boxes.size()!=3||keys.size()!=3)throw new AssertionError("Every type of an unknown stack keeps its own row: "+boxes);
+            for(var box:boxes)if(!CommanderUnitHud.selectAt(box.x()+box.width()/2.0,box.y()+box.height()/2.0)||!CommanderUnitHud.selectedKeys().equals(Set.of(box.counter().key())))throw new AssertionError("A click selects only the unknown row below it: "+CommanderUnitHud.selectedKeys());
+            var last=boxes.getLast();CommanderUnitHud.selectArea(boxes.getFirst().x()+1,boxes.getFirst().y()+1,last.x()+1,last.y()+1);
+            if(!CommanderUnitHud.selectedKeys().equals(keys))throw new AssertionError("Dragging selects every unknown row: "+CommanderUnitHud.selectedKeys());
+            CommanderUnitHud.selectAt(0,0);
+        });
         context.runOnClient(client->{
             CommanderUnitHud.accept(fixture(client));
         });
@@ -211,6 +230,33 @@ public final class CommanderUnitHudChecks {
             CommanderUnitHud.reset();CommanderUnitHover.reset();CommanderUnitHover.queryObserver=null;
         });
         context.getInput().resizeWindow(1600,1000);context.waitTicks(3);
+    }
+    private static void toggled(ClientGameTestContext context) {
+        try {
+            context.runOnClient(client->{
+                var source=fixture(client);var stack=source.counters().getFirst();var wing=source.counters().stream().filter(Counter::air).findFirst().orElseThrow();var rows=new ArrayList<>(source.counters());
+                rows.add(new Counter("enemy","PRK","infantry",1,stack.x(),stack.y(),stack.z(),.5,.7,0,Status.IDLE).withAllegiance(Allegiance.ENEMY));
+                rows.add(new Counter("ally","JAP","air_fighter",80,wing.x(),wing.y(),wing.z(),1,1,0,Status.IDLE).withAllegiance(Allegiance.ALLIED));
+                CommanderUnitHud.accept(new Snapshot(source.dimension(),rows));CountryDisplays.accept(new CountryDisplay.Table(List.of(new CountryDisplay.Entry("KOR","대한민국","KOR",0xff0000),new CountryDisplay.Entry("PRK","북한","PRK",0x0000ff))));
+                ClientCampaignHud.accept(HudPayloads.State.HIDDEN);MapModeToggle.PLAYERS_ONLY.flip();
+            });
+            context.waitTicks(3);context.runOnClient(client->{countries(Map.of("KOR",6L,"PRK",1L,"JAP",1L),"Without a country the player filter hides nothing");ClientCampaignHud.accept(HudPayloads.State.of("KOR",CountryHud.UNKNOWN));});
+            context.waitTicks(3);context.runOnClient(client->countries(Map.of("KOR",6L,"JAP",1L),"The player filter keeps the own divisions and fleets and every air wing"));
+            context.takeScreenshot("hoi-unit-hud-players-only-gui2");
+            context.runOnClient(client->{MapModeToggle.PLAYERS_ONLY.flip();MapModeToggle.COUNTRY_COLORS.flip();});context.waitTicks(3);
+            var image=CommanderUnitHudNumbersTest.read(context.takeScreenshot("hoi-unit-hud-country-colors-gui2"));
+            context.runOnClient(client->{
+                countries(Map.of("KOR",6L,"PRK",1L,"JAP",1L),"Switching the filter off shows every counter again");
+                for(var box:CommanderUnitHud.boxes()) {
+                    String country=box.counter().country();int shift=country.equals("PRK")?0:16,share=0;
+                    for(int y=box.y()*2;y<(box.y()+box.height())*2;y++)for(int x=box.x()*2;x<(box.x()+box.width())*2;x++){int pixel=image.getRGB(x,y),main=pixel>>shift&255;if(main>40&&(pixel>>8&255)*3<main&&(pixel>>16-shift&255)*3<main)share++;}
+                    if(share<box.width()*box.height()*4/10!=country.equals("JAP"))throw new AssertionError("A counter takes the map colour of its country: "+country+" "+box.counter().key()+" "+share+"/"+box.width()*box.height()*4);
+                }
+            });
+        } finally {context.runOnClient(client->{for(var toggle:List.of(MapModeToggle.PLAYERS_ONLY,MapModeToggle.COUNTRY_COLORS))if(toggle.on())toggle.flip();CountryDisplays.clear();ClientCampaignHud.accept(HudPayloads.State.HIDDEN);CommanderUnitHud.accept(fixture(client));});context.waitTicks(3);}
+    }
+    private static void countries(Map<String,Long> expected,String message) {
+        var found=CommanderUnitHud.boxes().stream().collect(java.util.stream.Collectors.groupingBy(box->box.counter().country(),java.util.stream.Collectors.counting()));if(!found.equals(expected))throw new AssertionError(message+": "+found);
     }
     private static net.minecraft.client.input.MouseButtonEvent mouse(double x,double y) {
         return new net.minecraft.client.input.MouseButtonEvent(x,y,new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0));
