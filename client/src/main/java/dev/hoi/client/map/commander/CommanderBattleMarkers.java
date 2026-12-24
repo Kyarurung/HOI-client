@@ -19,6 +19,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.locale.Language;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -132,17 +133,21 @@ public final class CommanderBattleMarkers {
             art(g, MAP + "air_mission/background", left, top, width * scale, 50 * scale, -1);
             art(g, "commander/commands/strategicair_mission_types/frame_" + marker.frame(), left, top + 6 * scale, 42 * scale, 29 * scale, -1);
         } else art(g, MAP + "mission/" + MISSIONS.get(Math.min(marker.frame(), MISSIONS.size() - 1)), left, top, width * scale, 50 * scale, -1);
-        var font = Minecraft.getInstance().font;
-        UiText.sourceNumber(g, font, Language.getInstance().getVisualOrder(Tooltips.panelText(marker.value())), left + (air ? 24.5f : 23.5f) * scale, top + (air ? 35 : 34) * scale, scale, 0xFFFFFFFF);
+        number(g, Language.getInstance().getVisualOrder(Tooltips.panelText(marker.value())), left, top, scale, air ? 9 : 7, 35, 48);
         var status = marker.mission();
         if (status == null) return new Placed(marker, left, top, width * scale, 50 * scale, scale);
         if (status.efficiency() >= 0) {
             art(g, MAP + "mission/efficiency_bg", left + 4 * scale, top + 47 * scale, 38 * scale, 16 * scale, -1);
-            UiText.sourceNumber(g, font, status.efficiency() + "%", left + 23.5f * scale, top + 47 * scale, scale, 0xFFFFFFFF);
+            number(g, CommanderUnitHud.text(status.efficiency() + "%"), left, top, scale, 7, 47, 60);
         }
         if (status.pride()) missionArt(g, PRIDE, left - 5 * scale, top - 5 * scale, scale * .8f);
         if (status.alert()) missionArt(g, ALERT, left, top + 35 * scale, scale);
         return new Placed(marker, left, top, width * scale, (status.efficiency() < 0 ? 50 : 63) * scale, scale);
+    }
+    private static void number(GuiGraphicsExtractor g, FormattedCharSequence value, float x, float y, float scale, int left, int top, int bottom) {
+        g.pose().pushMatrix(); g.pose().translate(x, y); g.pose().scale(scale);
+        CommanderUnitHud.number(g, value, left, top, 39, bottom, 37 - left, scale * Minecraft.getInstance().getWindow().getGuiScale());
+        g.pose().popMatrix();
     }
     private static void missionArt(GuiGraphicsExtractor g, String path, float x, float y, float scale) {
         int[] size = UiAssets.imageSize(path);

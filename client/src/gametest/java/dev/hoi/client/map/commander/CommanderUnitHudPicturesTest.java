@@ -194,7 +194,7 @@ final class CommanderUnitHudPicturesTest {
         if(!wing.endsWith("75/100")||wing.contains("|")||wing.chars().filter(symbol->symbol>=0xe000&&symbol<=0xf8ff).count()!=1)failures.add("a picture takes the coloured number behind it: "+wing);
         return failures;
     }
-    private static BufferedImage texture(ClientGameTestContext context,String id) {
+    static BufferedImage texture(ClientGameTestContext context,String id) {
         return context.computeOnClient(client->{try(var in=client.getResourceManager().getResourceOrThrow(Identifier.parse(id)).open()){return ImageIO.read(in);}catch(java.io.IOException e){throw new java.io.UncheckedIOException(e);}});
     }
 }

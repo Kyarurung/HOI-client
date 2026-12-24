@@ -15,7 +15,9 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.phys.Vec3;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -156,7 +158,7 @@ public final class CommanderUnitHud {
     }
     private static float dots(float scale){return .5f*scale*Minecraft.getInstance().getWindow().getGuiScale();}
     private static List<Picture> pictures(Counter c,float dots) {
-        boolean training=c.status()==Status.TRAINING,acting=c.action()!=Counter.NO_ACTION;int clear=c.navy()?0:Digits.of(label(c),34,57,dots).end();
+        boolean training=c.status()==Status.TRAINING,acting=c.action()!=Counter.NO_ACTION;int clear=c.navy()?0:Digits.of(text(label(c)),34,6,57,20,21,dots).end();
         var list=new ArrayList<Picture>();
         if(c.attrition())list.add(new Picture(Part.ATTRITION,"attrition",-4,-1,16,16,0xFFFF4D4D).place(dots,clear));
         if(c.air()&&c.status()==Status.IDLE)list.add(new Picture(Part.MISSION,"no_orders",-10,8,12,14,0xFFFFFFFF).place(dots,clear));
@@ -183,26 +185,28 @@ public final class CommanderUnitHud {
                 || !UiAssets.draw(g,"unit_hud/flags/"+c.country().toLowerCase(Locale.ROOT),c.navy()||c.air()?4:5,flagY,10,7))
             UiAssets.draw(g,flag,c.navy()||c.air()?4:5,flagY,10,7);
         if(c.navy()) {
-            number(g,box,Integer.toString(c.capitals()),33,3,64,17);
-            number(g,box,count(c.count()-c.capitals()),33,18,64,32);
+            number(g,text(Integer.toString(c.capitals())),33,3,64,17,21,dots(box.scale()));
+            number(g,text(count(c.count()-c.capitals())),33,18,64,32,21,dots(box.scale()));
             if(c.capitals()>0)UiAssets.draw(g,"unit_hud/capital",59,7,7,7);
-        } else number(g,box,label(c),34,6,57,20);
+        } else number(g,text(label(c)),34,6,57,20,21,dots(box.scale()));
         if(CommanderPanels.counterSelected(c.key()))UiAssets.draw(g,"unit_hud/"+(c.navy()?"navy":"army")+"_selected",0,0,c.navy()?74:68,c.navy()?36:28);
         g.pose().scale(1/dots(box.scale()));
         for(var picture:box.pictures())UiAssets.drawTinted(g,"unit_hud/"+picture.name(),picture.x(),picture.y(),picture.width(),picture.height(),picture.color());
         g.pose().popMatrix();
     }
-    private static void number(GuiGraphicsExtractor g,CommanderHudBox box,String value,int left,int top,int right,int bottom) {
-        var font=Minecraft.getInstance().font;float dots=dots(box.scale());var digits=Digits.of(value,left,right,dots);
-        int y=(Math.round(top*dots)+Math.round(bottom*dots)-7*digits.size())/2;
-        g.pose().pushMatrix();g.pose().translate(digits.x()/dots,y/dots);g.pose().scale(digits.size()/dots);
-        g.text(font,value,0,-font.prepareText(value,0,0,0xFFFFFFFF,false,0).bounds().top(),0xFFFFFFFF,false);
+    static void number(GuiGraphicsExtractor g,FormattedCharSequence value,int left,int top,int right,int bottom,int room,float dots) {
+        var font=Minecraft.getInstance().font;var bounds=font.prepareText(value,0,0,0xFFFFFFFF,false,false,0).bounds();if(bounds==null)return;
+        var digits=Digits.of(value,left,top,right,bottom,room,dots);
+        g.pose().pushMatrix();g.pose().translate(digits.x()/dots,digits.y()/dots);g.pose().scale(digits.size()/dots);
+        g.text(font,value,0,-bounds.top(),0xFFFFFFFF,false);
         g.pose().popMatrix();
     }
-    private record Digits(int x,int end,int size) {
-        static Digits of(String value,int left,int right,float dots) {
-            int width=Minecraft.getInstance().font.width(value)-1,size=Math.max(1,(int)(21*dots/Math.max(17,width)));
-            int x=(Math.round(left*dots)+Math.round(right*dots)-width*size)/2;return new Digits(x,x+width*size,size);
+    static FormattedCharSequence text(String value){return Component.literal(value).getVisualOrderText();}
+    private record Digits(int x,int y,int end,int size) {
+        static Digits of(FormattedCharSequence value,int left,int top,int right,int bottom,int room,float dots) {
+            int width=Minecraft.getInstance().font.width(value)-1,size=Math.max(1,(int)Math.min(room*dots/Math.max(17,width),(bottom-top-3)*dots/7));
+            int x=(Math.round(left*dots)+Math.round(right*dots)-width*size)/2,y=(Math.round(top*dots)+Math.round(bottom*dots)-7*size)/2;
+            return new Digits(x,y,x+width*size,size);
         }
     }
     private static int tint(Allegiance allegiance) {
