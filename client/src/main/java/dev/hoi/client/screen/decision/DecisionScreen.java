@@ -213,9 +213,12 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
     private int listLeft() { return frame.ix(LIST_X); }
     private int listRight() { return frame.ix(LIST_X+LIST_WIDTH); }
     private void line(GuiGraphicsExtractor g,Component value,double x,double center,double width,int color,boolean centered,boolean bold) {
+        line(g,value,x,center,width,color,centered,bold,false);
+    }
+    private void line(GuiGraphicsExtractor g,Component value,double x,double center,double width,int color,boolean centered,boolean bold,boolean outline) {
         if(width<=0)return;
         int left=frame.ix(x),right=frame.ix(x+width),top=Math.round(frame.y(center)-font.lineHeight/2f);
-        text.scrollingCell(g,font,bold?value.copy().withStyle(net.minecraft.ChatFormatting.BOLD):value,left,top,Math.max(1,right-left),font.lineHeight,color,centered,marqueeTicks*50);
+        text.scrollingCell(g,font,bold?value.copy().withStyle(net.minecraft.ChatFormatting.BOLD):value,left,top,Math.max(1,right-left),font.lineHeight,color,centered,marqueeTicks*50,outline);
     }
     private List<DecisionPayloads.Category> categories() {
         var groups=new LinkedHashMap<String,DecisionPayloads.Category>();
@@ -460,7 +463,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
             frame.art(g,"decision/timer",GRID_X+492-timer[0]*timerScale/2,y+15-timer[1]*timerScale/2,timer[0]*timerScale,timer[1]*timerScale);
             int right=frame.ix(GRID_X+475);
             var sequence=Component.literal(days).withStyle(style->style.withColor(Tooltips.GOLD)).getVisualOrderText();
-            text.draw(g,font,sequence,right-font.width(days),Math.round(UiText.centeredY(font,sequence,frame.y(y+19.5)-font.lineHeight/2f,font.lineHeight,1)),0xFFFFFFFF,false);
+            text.draw(g,font,sequence,right-font.width(days),Math.round(UiText.centeredY(font,sequence,frame.y(y+19.5)-font.lineHeight/2f,font.lineHeight,1)),0xFFFFFFFF,false,true);
             costWidth=timed?0:(font.width(days)/frame.scale()+10);
             cost=GRID_X+405-8;
         }
@@ -479,7 +482,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
         int rowsHeight=nameRows.size()*(font.lineHeight+1)-1;
         int nameTop=Math.round(frame.y(y+16.5)-rowsHeight/2f);
         for(var line:nameRows) {
-            line(g,line,nameX,(nameTop-frame.y())/frame.scale()+font.lineHeight/2f/frame.scale(),nameRight-nameX,0xFFFFFFFF,false,false);
+            line(g,line,nameX,(nameTop-frame.y())/frame.scale()+font.lineHeight/2f/frame.scale(),nameRight-nameX,0xFFFFFFFF,false,false,true);
             nameTop+=font.lineHeight+1;
         }
         if(!counting) {
@@ -501,7 +504,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
                 return Optional.empty();
             },net.minecraft.network.chat.Style.EMPTY);
             var sequence=coloredCost.getVisualOrderText();
-            text.draw(g,font,sequence,edge-font.width(coloredCost),Math.round(UiText.centeredY(font,sequence,costTop,font.lineHeight+1,1)),0xFFFFFFFF,false);
+            text.draw(g,font,sequence,edge-font.width(coloredCost),Math.round(UiText.centeredY(font,sequence,costTop,font.lineHeight+1,1)),0xFFFFFFFF,false,true);
             costTop+=font.lineHeight+1;
         }
         g.disableScissor();

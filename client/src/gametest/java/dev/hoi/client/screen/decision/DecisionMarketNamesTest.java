@@ -25,10 +25,12 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
+import org.joml.Vector2f;
 
 final class DecisionMarketNamesTest {
     private record Market(String fixture,String category,int decisions) {}
-    private record Drawn(String text,int x,int y,int right,int[] cell) {}
+    private record Drawn(String text,float x,float y,float right,int color,int[] cell) {}
+    private static final int EDGE=0xFF000000;
     private static final List<Market> MARKETS=List.of(new Market("pak-nukes","small_arms_market",6),new Market("pak-nukes","vic_market",10),
             new Market("prk-black-market","Small_arms_market_black",11));
     private DecisionMarketNamesTest() {}
@@ -51,8 +53,11 @@ final class DecisionMarketNamesTest {
             }
             var strike=rows(new Market("pak-nukes","PAK_nukes_cat",0)).stream().filter(row->!row.name().isEmpty()).findFirst().orElseThrow();
             DecisionNamelessTest.open(context,pages(MARKETS.getFirst()),requests,strike.id());
+            context.runOnClient(client->name(client,(DecisionScreen)client.gui.screen(),strike,false));
+            var active=rows(new Market("prc-active","",0)).stream().filter(row->row.remainingHours()>0).findFirst().orElseThrow();
+            DecisionNamelessTest.open(context,pages(new Market("prc-active","",0)),requests,active.id());
             context.runOnClient(client->{
-                name(client,(DecisionScreen)client.gui.screen(),strike,false);
+                if(letters(client,(DecisionScreen)client.gui.screen(),active).stream().noneMatch(text->text.text().equals((active.remainingHours()+23)/24+"일")))throw new AssertionError("The remaining days of a decision must be drawn: "+active);
                 var drawn=new ArrayList<Drawn>();
                 UiText.text(recorder(client,drawn),client.font,Component.literal("최후의 저항 @CHI"),0,0,-1);
                 String label=drawn.getFirst().text(),focus=Tooltips.officerText("@PRC@PRK §Y조선의 운명§! @UK2").getString();
@@ -63,23 +68,29 @@ final class DecisionMarketNamesTest {
     }
     @SuppressWarnings("unchecked")
     private static void name(Minecraft client,DecisionScreen screen,DecisionPayloads.Row row,boolean banner) {
-        int[] box=DecisionNamelessTest.reach(screen,row.id());
+        var texts=letters(client,screen,row).stream().filter(text->text.cell()!=null).toList();int[] box=DecisionNamelessTest.reach(screen,row.id());
         var frame=(UiMenuStyle.Frame)DecisionNamelessTest.value(screen,"frame");
         int picture=UiAssets.imageSize(DecisionScreen.asset((Map<String,String>)DecisionNamelessTest.value(screen,"assets"),row.icon(),"icon"))[0];
         if(banner!=picture>512)throw new AssertionError("Unexpected picture width: "+row.id()+" "+picture);
-        var drawn=new ArrayList<Drawn>();
-        screen.extractRenderState(recorder(client,drawn),-1,-1,0);
-        var texts=drawn.stream().filter(text->text.y()>=box[1]&&text.y()<box[1]+box[3]&&text.cell()!=null).toList();
         int left=frame.ix(14+(banner?55:Math.max(55,32+picture/2.0)));
-        var name=texts.stream().filter(text->text.cell()[0]==left).toList();
+        var name=texts.stream().filter(text->Math.abs(text.cell()[0]-left)<=1).toList();
         String expected=((DecisionText)DecisionNamelessTest.value(screen,"text")).component(row.name()).getString();
         String shown=plain(name.stream().map(Drawn::text).collect(Collectors.joining()));
         if(shown.isBlank()||!shown.equals(plain(expected)))throw new AssertionError("A decision must show its name at the source place of its row: "+row.id()+" '"+shown+"' of '"+row.name()+"' in "+texts);
         if(expected.contains("@")||row.name().contains("@")==expected.equals(plain(expected)))throw new AssertionError("The country mark of a name must be a flag: "+row.id()+" '"+expected+"'");
         int[] cell=name.getFirst().cell();
         if(name.stream().noneMatch(text->text.right()>cell[0]&&text.x()<cell[2]))throw new AssertionError("The name lies outside its cell: "+row.id()+" "+name);
-        if(cell[2]>box[0]+box[2]||texts.stream().filter(text->text.cell()[0]!=left).anyMatch(text->text.x()<cell[2]))
+        if(cell[2]>box[0]+box[2]||texts.stream().filter(text->!name.contains(text)).anyMatch(text->text.x()<cell[2]))
             throw new AssertionError("The name must end before the cost: "+row.id()+" "+cell[2]+" "+texts);
+    }
+    private static List<Drawn> letters(Minecraft client,DecisionScreen screen,DecisionPayloads.Row row) {
+        int[] box=DecisionNamelessTest.reach(screen,row.id());var drawn=new ArrayList<Drawn>();
+        screen.extractRenderState(recorder(client,drawn),-1,-1,0);
+        var texts=drawn.stream().filter(text->text.right()>box[0]&&text.x()<box[0]+box[2]&&text.y()>=box[1]&&text.y()<box[1]+box[3]).toList();
+        var letters=texts.stream().filter(text->text.color()!=EDGE).toList();float pixel=1f/client.getWindow().getGuiScale();
+        for(var letter:letters)if(!plain(letter.text()).isBlank()&&texts.stream().filter(text->text.color()==EDGE&&text.text().equals(letter.text())&&Math.max(Math.abs(text.x()-letter.x()),Math.abs(text.y()-letter.y()))==pixel).count()!=8)
+            throw new AssertionError("The letters of a decision row need the black edge of their source font: "+row.id()+" "+letter+" in "+texts);
+        return letters;
     }
     private static String plain(String text) {return text.replaceAll("[\\ue000-\\uf8ff]","");}
     private static GuiGraphicsExtractor recorder(Minecraft client,List<Drawn> drawn) {
@@ -89,7 +100,8 @@ final class DecisionMarketNamesTest {
             @Override public void disableScissor() {super.disableScissor();cells.pop();}
             @Override public void text(Font font,FormattedCharSequence line,int x,int y,int color,boolean shadow) {
                 var value=new StringBuilder();line.accept((index,style,point)->{value.appendCodePoint(point);return true;});
-                drawn.add(new Drawn(value.toString(),x,y,x+font.width(line),cells.peek()));
+                var place=pose().transformPosition(new Vector2f(x,y));
+                drawn.add(new Drawn(value.toString(),place.x,place.y,place.x+font.width(line),color,cells.peek()));
                 super.text(font,line,x,y,color,shadow);
             }
         };
@@ -99,7 +111,7 @@ final class DecisionMarketNamesTest {
     }
     private static List<DecisionPayloads.Row> rows(Market market) throws IOException {
         var rows=new ArrayList<DecisionPayloads.Row>();
-        for(var page:pages(market))for(var row:new DecisionPayloads.Response("00000000-0000-0000-0000-000000000000",page.toString()).view().rows())if(row.category().equals(market.category()))rows.add(row);
+        for(var page:pages(market))for(var row:new DecisionPayloads.Response("00000000-0000-0000-0000-000000000000",page.toString()).view().rows())if(market.category().isEmpty()||row.category().equals(market.category()))rows.add(row);
         return rows;
     }
 }

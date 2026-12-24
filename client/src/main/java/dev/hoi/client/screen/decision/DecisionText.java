@@ -84,37 +84,45 @@ public final class DecisionText {
         return Tooltips.sourceSpacing(sourceComponent(text,false));
     }
     public void draw(GuiGraphicsExtractor graphics,Font font,FormattedCharSequence line,int x,int y,int color,boolean shadow) {
-        boolean plain=line.accept((index,style,codepoint)->!FLAG_FONT.equals(style.getFont())||!flagCountries.containsKey(codepoint));
-        if(plain){graphics.text(font,line,x,y,color,shadow);return;}
+        draw(graphics,font,line,x,y,color,shadow,false);
+    }
+    void draw(GuiGraphicsExtractor graphics,Font font,FormattedCharSequence line,int x,int y,int color,boolean shadow,boolean outline) {
+        boolean plain=line.accept((index,style,codepoint)->outline?FontDescription.DEFAULT.equals(style.getFont()):!FLAG_FONT.equals(style.getFont())||!flagCountries.containsKey(codepoint));
+        if(plain){letters(graphics,font,line,x,y,color,shadow,outline);return;}
         var parts=new ArrayList<FormattedCharSequence>();
         int[] left={x};
         line.accept((index,style,codepoint)->{
             var glyph=FormattedCharSequence.codepoint(codepoint,style);
             String country=FLAG_FONT.equals(style.getFont())?flagCountries.get(codepoint):null;
-            if(country==null)parts.add(glyph);
+            if(country==null&&(!outline||FontDescription.DEFAULT.equals(style.getFont())))parts.add(glyph);
             else {
                 if(!parts.isEmpty()) {
                     var text=FormattedCharSequence.composite(List.copyOf(parts));
-                    graphics.text(font,text,left[0],y,color,shadow);left[0]+=font.width(text);parts.clear();
+                    letters(graphics,font,text,left[0],y,color,shadow,outline);left[0]+=font.width(text);parts.clear();
                 }
-                String flag=dev.hoi.client.ui.country.CountryDisplays.flag(country);
-                if(flag.equals("country/"+country.toLowerCase(Locale.ROOT)+"/flag"))graphics.text(font,glyph,left[0],y,0xFFFFFFFF,false);
+                String flag=country==null?"":dev.hoi.client.ui.country.CountryDisplays.flag(country);
+                if(country==null||flag.equals("country/"+country.toLowerCase(Locale.ROOT)+"/flag"))graphics.text(font,glyph,left[0],y,0xFFFFFFFF,false);
                 else UiAssets.drawContent(graphics,flag,left[0],y,Math.max(1,font.width(glyph)-1),font.lineHeight);
                 left[0]+=font.width(glyph);
             }
             return true;
         });
-        if(!parts.isEmpty())graphics.text(font,FormattedCharSequence.composite(parts),left[0],y,color,shadow);
+        if(!parts.isEmpty())letters(graphics,font,FormattedCharSequence.composite(parts),left[0],y,color,shadow,outline);
     }
-    void scrollingCell(GuiGraphicsExtractor graphics,Font font,Component value,int x,int y,int width,int height,int color,boolean centered,long elapsedMillis) {
+    private static void letters(GuiGraphicsExtractor graphics,Font font,FormattedCharSequence text,int x,int y,int color,boolean shadow,boolean outline) {
+        if(outline)UiText.outlined(graphics,font,text,x,y,font.width(text),1,color,shadow,-1);
+        else graphics.text(font,text,x,y,color,shadow);
+    }
+    void scrollingCell(GuiGraphicsExtractor graphics,Font font,Component value,int x,int y,int width,int height,int color,boolean centered,long elapsedMillis,boolean outline) {
         value=TooltipKeywordIcons.decorateLines(value,false);
         var sequence=value.getVisualOrderText();
         var bounds=font.prepareText(sequence,0,0,color,false,false,0).bounds();
         int inset=bounds==null?0:Math.min(0,bounds.left());
         int textWidth=Math.max(font.width(value),bounds==null?0:bounds.right())-inset,overflow=Math.max(0,textWidth-width);
         int left=overflow>0?x-UiText.scrollingOffset(overflow,elapsedMillis):centered?x+(width-textWidth)/2:x;
-        graphics.enableScissor(x,y,x+width,y+height);
-        draw(graphics,font,sequence,left-inset,Math.round(UiText.centeredY(font,sequence,y,height,1)),color,false);
+        int edge=outline?1:0;
+        graphics.enableScissor(x-edge,y-edge,x+width+edge,y+height+edge);
+        draw(graphics,font,sequence,left-inset,Math.round(UiText.centeredY(font,sequence,y,height,1)),color,false,outline);
         graphics.disableScissor();
     }
     private Component sourceComponent(String text,boolean preserveImages) {

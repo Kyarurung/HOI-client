@@ -178,7 +178,7 @@ public final class DecisionBalanceWindow {
     private void cell(GuiGraphicsExtractor g, Font font, UiMenuStyle.Frame at, Component value, double x, double center, double width, boolean centered) {
         if (width <= 0) return;
         int left = at.ix(x), right = at.ix(x + width), top = Math.round(at.y(center) - font.lineHeight / 2f);
-        text.scrollingCell(g, font, value, left, top, Math.max(1, right - left), font.lineHeight, 0xFFFFFFFF, centered, marqueeTicks * 50);
+        text.scrollingCell(g, font, value, left, top, Math.max(1, right - left), font.lineHeight, 0xFFFFFFFF, centered, marqueeTicks * 50, false);
     }
     public boolean click(double mx, double my) {
         DecisionBalanceHit chosen = null;
