@@ -72,7 +72,6 @@ public final class DecisionScreenStateTest {
             popups(context);
         } finally {context.setScreen(()->null);context.runOnClient(client->client.options.guiScale().set(scale));context.getInput().resizeWindow(1600,1000);context.waitTicks(2);}
     }
-    @SuppressWarnings("unchecked")
     private static void detailLabels(CountryHud hud) {
         try {
             for(String kind:List.of("","GOOD","BAD","SELECTABLE"))for(boolean ready:List.of(false,true))for(boolean met:List.of(false,true))for(long days:List.of(0L,7L)) {
@@ -80,17 +79,16 @@ public final class DecisionScreenStateTest {
                 var row=new DecisionPayloads.Row("mission","category","category","","mission","","",30.0,ready?0:72,"",ready,"","",ready?"READY":"ACTIVE",240L,null,List.of(),met,ready?"":"GOOD",null);
                 var screen=new DecisionScreen(new DecisionPayloads.View("KOR",session,1,"",0,1,hud,List.of(row)),request->{});
                 var line=new DecisionDetailPayloads.Line("원문 효과",0,DecisionDetailPayloads.Assessment.MET,"source",true);
-                var sections=List.of(new DecisionDetailPayloads.Section(DecisionDetailPayloads.Phase.READY_REQUIREMENTS,List.of(line)),new DecisionDetailPayloads.Section(DecisionDetailPayloads.Phase.COMPLETE,List.of(line)),new DecisionDetailPayloads.Section(DecisionDetailPayloads.Phase.MODIFIER,List.of(line),days),new DecisionDetailPayloads.Section(DecisionDetailPayloads.Phase.CANCEL,List.of(line)),new DecisionDetailPayloads.Section(DecisionDetailPayloads.Phase.TIMEOUT,List.of(line)));
+                var sections=List.of(new DecisionDetailPayloads.Section(DecisionDetailPayloads.Phase.READY_REQUIREMENTS,List.of(line)),new DecisionDetailPayloads.Section(DecisionDetailPayloads.Phase.COMPLETE,List.of(line)),new DecisionDetailPayloads.Section(DecisionDetailPayloads.Phase.MODIFIER,List.of(line),days),new DecisionDetailPayloads.Section(DecisionDetailPayloads.Phase.CANCEL,List.of(line)),new DecisionDetailPayloads.Section(DecisionDetailPayloads.Phase.CANCEL_REQUIREMENTS,List.of(line)),new DecisionDetailPayloads.Section(DecisionDetailPayloads.Phase.TIMEOUT,List.of(line)));
                 var detail=new DecisionDetailPayloads.View("KOR",session,1,row.id(),row.name(),"","fixture",1,sections,"",true,kind,kind.isEmpty()?0:days);
-                var field=DecisionScreen.class.getDeclaredField("details");field.setAccessible(true);((Map<String,DecisionDetailPayloads.View>)field.get(screen)).put(row.id(),detail);
-                var hitType=Class.forName("dev.hoi.client.screen.decision.DecisionScreen$DecisionHit");var ctor=hitType.getDeclaredConstructor(String.class,String.class,int.class,int.class);ctor.setAccessible(true);
-                var method=DecisionScreen.class.getDeclaredMethod("detailText",hitType);method.setAccessible(true);
-                String text=(String)method.invoke(screen,ctor.newInstance(row.id(),"",0,20));
+                String text=detailText(screen,detail);boolean active=kind.isEmpty()&&!ready;long left=active&&days>0?3:days;
                 String header=switch(kind) {case "BAD"->"완료 조건:";case "GOOD"->"실패 조건:";default->"선행 조건:";};
-                if(!text.contains(header)||!text.contains("중단 시:")||text.contains("취소 시 효과:")||text.contains("기한 만료 시 효과:"))throw new AssertionError("Decision detail must use original headers: "+text);
+                if(text.contains(header)==active||!text.contains("중단 시:")||text.contains("취소 시 효과:")||text.contains("기한 만료 시 효과:"))throw new AssertionError("Decision detail must use original headers: "+text);
                 String complete=switch(kind) {case "BAD"->"완료 시 효과:";case "GOOD"->"실패 시 효과:";default->"선택 시 효과:";};
-                if(!text.contains(complete))throw new AssertionError("Completion header must follow authoritative mission kind: "+text);
-                String modifier=kind.isEmpty()?(days>0?"7일 동안:":"활성화된 동안:"):(kind.equals("SELECTABLE")?"선택 시":"완료 시")+(days>0?" 7일 동안:":":");
+                if(text.contains(complete)==active)throw new AssertionError("Completion header must follow authoritative mission kind: "+text);
+                String cancelled="\n\n§H"+(kind.isEmpty()?"즉시 취소 조건:":"취소 조건:")+"§!\n§G✓§! 원문 효과";
+                if(text.indexOf(cancelled)<text.indexOf("중단 시:"))throw new AssertionError("The cancel conditions must follow the cancel effects under their original header: "+text);
+                String modifier=kind.isEmpty()?(days>0?left+"일 동안:":"활성화된 동안:"):(kind.equals("SELECTABLE")?"선택 시":"완료 시")+(days>0?" 7일 동안:":":");
                 if(!text.contains(modifier))throw new AssertionError("Modifier header must follow mission kind and section days: "+text);
                 if(!kind.isEmpty()&&days>0) {
                     String timeout=switch(kind) {case "BAD"->"7일 내로 미완료 시 효과:";case "GOOD"->"7일 후 효과:";default->"7일 내로 미선택 시 효과:";};
@@ -101,8 +99,19 @@ public final class DecisionScreenStateTest {
                     String cost="결정 선택에 £pol_power §"+(met?"H":"R")+"30§! 소모";
                     if(!text.endsWith(cost))throw new AssertionError("Source cost must be last and preserve insufficient color: "+text);
                 } else if(text.contains("결정 선택에"))throw new AssertionError("Active decisions must not repeat selection cost: "+text);
+                if(kind.isEmpty()&&days>0) {
+                    String period=detailText(screen,new DecisionDetailPayloads.View("KOR",session,1,row.id(),row.name(),"","fixture",1,List.of(new DecisionDetailPayloads.Section(DecisionDetailPayloads.Phase.MODIFIER,List.of(),days)),"",true));
+                    if(!period.contains("\n\n§H"+left+"§!일 동안 활성화"))throw new AssertionError("A period without modifiers must tell its days, and the days that are left while it runs: "+period);
+                }
             }
         } catch(ReflectiveOperationException error) {throw new AssertionError(error);}
+    }
+    @SuppressWarnings("unchecked")
+    private static String detailText(DecisionScreen screen,DecisionDetailPayloads.View detail) throws ReflectiveOperationException {
+        var field=DecisionScreen.class.getDeclaredField("details");field.setAccessible(true);((Map<String,DecisionDetailPayloads.View>)field.get(screen)).put(detail.id(),detail);
+        var hitType=Class.forName("dev.hoi.client.screen.decision.DecisionScreen$DecisionHit");var ctor=hitType.getDeclaredConstructor(String.class,String.class,int.class,int.class);ctor.setAccessible(true);
+        var method=DecisionScreen.class.getDeclaredMethod("detailText",hitType);method.setAccessible(true);
+        return (String)method.invoke(screen,ctor.newInstance(detail.id(),"",0,20));
     }
     @SuppressWarnings("unchecked")
     private static void detailRefresh(DecisionScreen screen,String session,CountryHud hud,DecisionPayloads.Row row) {

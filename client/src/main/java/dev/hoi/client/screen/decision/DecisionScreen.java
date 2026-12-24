@@ -586,21 +586,27 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
         var row=snapshot.rows().stream().filter(value->value.id().equals(hit.id())).findFirst().orElse(null);
         var result=new StringBuilder(heading(row==null || row.target()==null?detail.name():(detail.name()+" ("+row.target().name()+")").strip()));
         if(!detail.description().isEmpty())result.append('\n').append(detail.description());
-        String mission=detail.mission();
+        String mission=detail.mission();boolean active=mission.isEmpty() && row!=null && row.phase().equals("ACTIVE");
         for(var section:detail.sections()) {
-            if(section.lines().isEmpty())continue;
-            String title=switch(section.phase()) {
+            var phase=section.phase();long days=active && section.days()>0?(row.remainingHours()+23)/24:section.days();
+            if(section.lines().isEmpty()) {
+                if(phase==DecisionDetailPayloads.Phase.MODIFIER)result.append("\n\n").append(dev.hoi.client.ui.UiCommandLabels.text("DECISION_ACTIVE_FOR_AMOUNT_DAYS","").replace("$AMOUNT|H$","§H"+days+"§!"));
+                continue;
+            }
+            if(active && (phase==DecisionDetailPayloads.Phase.READY_REQUIREMENTS || phase==DecisionDetailPayloads.Phase.COMPLETE))continue;
+            String title=switch(phase) {
                 case READY_REQUIREMENTS -> dev.hoi.client.ui.UiCommandLabels.text(mission.isEmpty()?"DECISION_PREREQUISITES_HEADER":"TIMED_DECISION_PREREQUISITES_HEADER_"+mission,"");
                 case COMPLETE -> dev.hoi.client.ui.UiCommandLabels.text(mission.isEmpty()?"DECISION_SELECT_HEADER":"TIMED_DECISION_COMPLETE_EFFECT_HEADER_"+mission,"");
-                case MODIFIER -> dev.hoi.client.ui.UiCommandLabels.text(mission.isEmpty()?(section.days()>0?"DECISION_FOR_AMOUNT_DAYS_MODIFIER":"DECISION_WHILE_ACTIVE"):"TIMED_DECISION_MODIFIER_HEADER_"+(mission.equals("SELECTABLE")?"SELECTABLE_":"NORMAL_")+(section.days()>0?"DAYS":"INF"),"").replace("$AMOUNT|H$",Long.toString(section.days()));
+                case MODIFIER -> dev.hoi.client.ui.UiCommandLabels.text(mission.isEmpty()?(days>0?"DECISION_FOR_AMOUNT_DAYS_MODIFIER":"DECISION_WHILE_ACTIVE"):"TIMED_DECISION_MODIFIER_HEADER_"+(mission.equals("SELECTABLE")?"SELECTABLE_":"NORMAL_")+(days>0?"DAYS":"INF"),"").replace("$AMOUNT|H$",Long.toString(days));
                 case REMOVE -> dev.hoi.client.ui.UiCommandLabels.text("DECISION_REMOVE_HEADER","");
                 case CANCEL -> dev.hoi.client.ui.UiCommandLabels.text("DECISION_CANCEL_HEADER","");
+                case CANCEL_REQUIREMENTS -> dev.hoi.client.ui.UiCommandLabels.text(mission.isEmpty()?"DECISION_WILL_BE_CANCELLED_IF":"TIMED_DECISION_ABORT_HEADER","");
                 case TIMEOUT -> mission.isEmpty() || detail.missionDays()==0?"":dev.hoi.client.ui.UiCommandLabels.text("TIMED_DECISION_TIMEOUT_EFFECT_HEADER_"+mission,"").replace("$TIMEOUT|0$",Long.toString(detail.missionDays()));
             };
             result.append("\n\n").append(title);
             for(var line:section.lines()) {
                 result.append('\n').append("  ".repeat(line.depth()));
-                if(section.phase()==DecisionDetailPayloads.Phase.READY_REQUIREMENTS)result.append(switch(line.assessment()) {
+                if(phase==DecisionDetailPayloads.Phase.READY_REQUIREMENTS || phase==DecisionDetailPayloads.Phase.CANCEL_REQUIREMENTS)result.append(switch(line.assessment()) {
                     case MET -> "§G✓§! ";case UNMET -> "§R×§! ";case UNKNOWN,NOT_EVALUATED -> "§g?§! ";
                 });
                 result.append(line.text());
