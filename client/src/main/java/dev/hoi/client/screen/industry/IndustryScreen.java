@@ -573,12 +573,9 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         art("mio/ui/gfx_production_item_has_mio/frame_0", productionLeft(), y, Math.round(512 * scale), Math.round(30 * scale));
         art("recruitment/location_frame", x.applyAsInt(2), dy.applyAsInt(1), Math.round(27 * scale), Math.round(27 * scale));
         if(graphics!=null) {
-            graphics.pose().pushMatrix();
-            graphics.pose().translate(0,-1f/minecraft.getWindow().getGuiScale());
-            cellText(Integer.toString(index + 1), x.applyAsInt(3), y + 3, x.applyAsInt(30) - x.applyAsInt(3), header, TEXT, false);
-            graphics.pose().popMatrix();
+            cellText(Integer.toString(index + 1), x.applyAsInt(3), y + 2, x.applyAsInt(30) - x.applyAsInt(3), header, TEXT, false);
             var name = net.minecraft.locale.Language.getInstance().getVisualOrder(Tooltips.officerText(e.name()));
-            UiText.marquee(graphics, font, name, productionLeft() + 40 * scale, UiText.centeredY(font, name, y + 4 * scale, 19 * scale, UiText.scale(font)), 154 * scale, UiText.scale(font), TEXT, true, -1);
+            UiText.marquee(graphics, font, name, productionLeft() + 40 * scale, UiText.centeredY(font, name, y + 2 * scale, 26 * scale, UiText.scale(font)), 154 * scale, UiText.scale(font), TEXT, true, -1);
         }
         var expand = originalButton(collapsed ? "생산 라인 펼치기" : "생산 라인 접기", "commander/commands/division_list_column_button/frame_" + (collapsed ? 1 : 7),
                 x.applyAsInt(20), dy.applyAsInt(8), Math.round(19 * 1.4f * scale), Math.round(21 * 1.4f * scale), true, () -> toggleProduction(line));
@@ -2475,17 +2472,15 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 String landRole=IndustryProductionIndicators.landRole(equipment);
                 var units=new dev.hoi.client.ui.UiUnits(width,height);
                 if(!unfinished&&!blueprint&&!landRole.isEmpty())UiAssets.draw(g,landRole,x+imageWidth-Math.round(36*scale)-Math.round(units.length(3)),y+h-Math.round(35*scale)+Math.round(units.length(1)),Math.round(36*scale),Math.round(35*scale));
-                int nameY=y+Math.round(6*scale),familyY=Math.max(y+Math.round(22*scale),nameY+font.lineHeight);
-                if(equipment.naval()) {
-                    pickerRightText(g,equipment.name(),labelX,nameY,right-labelX);
-                    pickerRightText(g,familyName(equipment),labelX,familyY,right-labelX);
-                } else {
-                    UiText.marquee(g,font,Tooltips.officerText(equipment.name()),labelX,nameY,right-labelX,UiText.scale(font),TEXT,true,-1);
-                    var lines=Tooltips.split(font,Component.literal(familyName(equipment)),Math.max(1,(int)((right-labelX)/UiText.scale(font))));
-                    for(int i=0;i<Math.min(equipment.group().equals("air")?2:3,lines.size());i++) {
-                        UiText.text(g,font,lines.get(i),labelX,familyY+i*UiText.MIN_HEIGHT,TEXT);
-                    }
-                }
+                float row=h/80f,textScale=UiText.scale(font),familyY=y+26.5f*row-1;
+                int align=equipment.naval()?1:-1;
+                boolean crowded=equipment.group().equals("air")&&equipment.designer()!=null&&equipment.designer().missions().size()>6;
+                if(crowded)familyY=Math.min(familyY,y+Math.round(40*scale)-UiText.MIN_HEIGHT);
+                UiText.marquee(g,font,Tooltips.officerText(equipment.name()),labelX,pickerTextY(y+11.5f*row-UiText.MIN_HEIGHT/2f),right-labelX,textScale,TEXT,true,align);
+                var family=Tooltips.officerText(familyName(equipment));
+                var lines=Tooltips.split(font,family,Math.max(1,(int)((right-labelX)/textScale)));
+                if(lines.size()>(crowded?1:2))lines=List.of(family.getVisualOrderText());
+                for(int i=0;i<lines.size();i++)UiText.marquee(g,font,lines.get(i),labelX,pickerTextY(familyY)+i*UiText.MIN_HEIGHT,right-labelX,textScale,TEXT,true,align);
                 int costX=x+5,costY=y+h-13,iconSize=10;
                 UiAssets.draw(g,equipment.naval()?"production/picker/naval_cost":"keywords/stat_common_build_cost_ic",costX,costY,iconSize,iconSize);
                 String cost=pickerCost(equipment.cost());
@@ -3133,8 +3128,9 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         button.active=pending==0;
         button.setTooltip(Tooltips.createExact(tankModuleTooltip(part)));addRenderableWidget(button);
     }
-    private void pickerRightText(GuiGraphicsExtractor g,String value,int x,int y,int width) {
-        UiText.marquee(g,font,Tooltips.officerText(value),x,y,width,UiText.scale(font),TEXT,true,1);
+    private float pickerTextY(float y) {
+        int gui=minecraft.getWindow().getGuiScale();
+        return (float)(Math.ceil(y*gui-.5)/gui);
     }
     private void pickerScrollbar(int x,int top,int bottom,int visible,int total,int step) {
         productionPickerScrollbar=new UiScrollBar(x,top,bottom,visible,total);
