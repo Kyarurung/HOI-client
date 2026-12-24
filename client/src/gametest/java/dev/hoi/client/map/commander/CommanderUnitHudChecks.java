@@ -2,6 +2,7 @@ package dev.hoi.client.map.commander;
 
 import dev.hoi.client.input.InputSidebarMovement;
 import dev.hoi.protocol.unit.UnitHud.*;
+import dev.hoi.protocol.unit.UnitHudHover.Part;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -28,6 +29,44 @@ public final class CommanderUnitHudChecks {
     private static Snapshot concealed(Snapshot source) {
         var rows=new ArrayList<Counter>();for(var c:source.counters())rows.add(c.navy()||c.air()?c:c.concealed((int)rows.stream().filter(row->row.stack().equals(c.stack())).count()));
         return new Snapshot(source.dimension(),rows);
+    }
+    private static Snapshot enemy(net.minecraft.client.Minecraft client,boolean known) {
+        var source=fixture(client);var rows=new ArrayList<>(source.counters());var camera=client.gameRenderer.mainCamera();var center=camera.position().add(new net.minecraft.world.phys.Vec3(camera.forwardVector()).scale(12));
+        var foe=new Counter("foe","PRK","infantry",7,center.x,center.y-1.2,center.z,.5,.6,0,Status.IDLE).withAllegiance(Allegiance.ENEMY);rows.add(known?foe:foe.concealed(0));return new Snapshot(source.dimension(),rows);
+    }
+    private static List<CommanderUnitHud.CommanderHudBox> foes() {return CommanderUnitHud.boxes().stream().filter(box->box.counter().country().equals("PRK")).toList();}
+    private static void sight(ClientGameTestContext context,double[] drag) {
+        context.runOnClient(client->{CommanderUnitHud.selectArea(drag[0],drag[1],drag[2],drag[3]);CommanderUnitHud.accept(enemy(client,true));});context.waitTicks(2);
+        var own=context.computeOnClient(client->CommanderUnitHud.selectedKeys());
+        var point=context.computeOnClient(client->{var box=foes();if(box.size()!=1||own.size()!=6)throw new AssertionError("An enemy in sight joins six selected own counters: "+box+" "+own);return new double[]{box.getFirst().x()+box.getFirst().width()/2.0,box.getFirst().y()+box.getFirst().height()/2.0};});
+        context.getInput().setCursorPos(point[0]*2,point[1]*2);
+        context.waitFor(client->CommanderUnitHover.point("foe|infantry",Part.LIST).contains("보병사단"));context.waitTicks(2);context.takeScreenshot("hoi-unit-hud-enemy-in-sight");
+        for(boolean clicked:List.of(false,true))context.runOnClient(client->{
+            if(clicked){CommanderUnitHud.selectAt(point[0],point[1]);if(!CommanderUnitHud.selectedKeys().isEmpty())throw new AssertionError("A click never selects an enemy: "+CommanderUnitHud.selectedKeys());CommanderUnitHud.selectArea(drag[0],drag[1],drag[2],drag[3]);}
+            if(!CommanderUnitHud.selectedKeys().equals(own))throw new AssertionError("Dragging over an enemy selects own counters only: "+CommanderUnitHud.selectedKeys());
+        });
+        context.runOnClient(client->{CommanderUnitHover.queryObserver=request->{};CommanderUnitHud.accept(enemy(client,false));});context.waitTicks(2);
+        context.runOnClient(client->{
+            var box=foes();if(box.size()!=1||!box.getFirst().counter().key().equals("foe|unknown_0")||!CommanderUnitHud.covers(point[0],point[1]))throw new AssertionError("An enemy that is no longer identified becomes one unknown row: "+box);
+            if(!CommanderUnitHover.point("foe|unknown_0",Part.LIST).isEmpty())throw new AssertionError("The unknown row never shows the text of the identified one");
+            CommanderUnitHover.queryObserver=CommanderUnitHudPicturesTest::answer;
+        });
+        context.waitFor(client->CommanderUnitHover.point("foe|unknown_0",Part.LIST).startsWith("정보가 부족하여"));context.waitTicks(2);context.takeScreenshot("hoi-unit-hud-enemy-unidentified");
+        context.runOnClient(client->{
+            var screen=client.gui.screen();screen.mouseClicked(mouse(drag[2],drag[3]),false);screen.mouseDragged(mouse(point[0],point[1]),point[0]-drag[2],point[1]-drag[3]);
+            CommanderUnitHud.accept(fixture(client));
+        });
+        context.waitTicks(2);context.takeScreenshot("hoi-unit-hud-enemy-out-of-sight");
+        context.runOnClient(client->{
+            if(!foes().isEmpty()||CommanderUnitHud.boxes().size()!=6)throw new AssertionError("An enemy out of sight leaves no counter: "+CommanderUnitHud.boxes());
+            if(CommanderUnitHud.boxes().stream().noneMatch(box->box.contains(point[0],point[1]))&&CommanderUnitHud.covers(point[0],point[1]))throw new AssertionError("No tooltip stays where the enemy was");
+            var screen=client.gui.screen();screen.mouseDragged(mouse(drag[0],drag[1]),drag[0]-point[0],drag[1]-point[1]);screen.mouseReleased(mouse(drag[0],drag[1]));
+            if(!CommanderUnitHud.selectedKeys().equals(own))throw new AssertionError("A drag continues when an enemy leaves during it: "+CommanderUnitHud.selectedKeys());
+            CommanderUnitHud.accept(enemy(client,true));
+        });
+        context.waitTicks(2);
+        context.runOnClient(client->{if(foes().size()!=1||!CommanderUnitHud.selectedKeys().equals(own))throw new AssertionError("The enemy returns and the selection stays: "+CommanderUnitHud.boxes()+" "+CommanderUnitHud.selectedKeys());CommanderUnitHud.accept(fixture(client));});
+        context.getInput().setCursorPos(1,1);context.waitTicks(2);
     }
     public static void run(ClientGameTestContext context) {
         context.setScreen(()->null);
@@ -114,6 +153,7 @@ public final class CommanderUnitHudChecks {
             if(CommanderUnitHud.selectedKeys().size()!=6)throw new AssertionError("Snapshot refresh loses multi-selection");
         });
         context.waitTicks(2);context.takeScreenshot("hoi-unit-hud-drag-selected-gui2");
+        sight(context,drag);
         context.runOnClient(client->{
             CommanderUnitHud.selectArea(0,0,1,1);
             if(!CommanderUnitHud.selectedKeys().isEmpty())throw new AssertionError("Empty rectangle must clear selection");
