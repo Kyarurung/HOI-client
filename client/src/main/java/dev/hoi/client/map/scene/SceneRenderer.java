@@ -31,6 +31,7 @@ import dev.hoi.client.map.agency.AgencyHud;
 import dev.hoi.client.map.agency.AgencyNetworks;
 import dev.hoi.client.map.air.AirArrowOverlay;
 import dev.hoi.client.map.air.AirRangeOverlay;
+import dev.hoi.client.map.commander.CommanderAlliedPlans;
 import dev.hoi.client.map.commander.CommanderPanels;
 import dev.hoi.client.map.commander.CommanderPlanOverlay;
 import dev.hoi.client.map.naval.NavalInvasionOverlay;
@@ -63,8 +64,8 @@ public final class SceneRenderer {
             Map.entry(Material.GRAY, Identifier.parse("minecraft:block/gray_concrete")));
     private record SceneRenderFrame(List<SceneTile> tiles, Map<Material, TextureAtlasSprite> sprites, ItemStackRenderState city,AirRangeOverlay.Frame ranges,List<AirArrowOverlay.Mesh> air,List<SceneTile> networks,List<NavalInvasionOverlay.Mesh> invasions,List<dev.hoi.client.map.air.AirParadropOverlay.Mesh> paradrops,List<CommanderPlanOverlay.Mesh> plans) {}
     public static void register() {
-        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents.CHUNK_LOAD.register((world,chunk)->{AirRangeOverlay.clear();AgencyNetworks.invalidate();CommanderPlanOverlay.invalidate();});
-        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents.CHUNK_UNLOAD.register((world,chunk)->{AirRangeOverlay.clear();AgencyNetworks.invalidate();CommanderPlanOverlay.invalidate();});
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents.CHUNK_LOAD.register((world,chunk)->{AirRangeOverlay.invalidate(chunk.getPos());AgencyNetworks.invalidate();CommanderPlanOverlay.invalidate();});
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents.CHUNK_UNLOAD.register((world,chunk)->{AirRangeOverlay.invalidate(chunk.getPos());AgencyNetworks.invalidate();CommanderPlanOverlay.invalidate();});
         MapAtlasScene.registerPayloadTypes();
         ClientPlayNetworking.registerGlobalReceiver(MapAtlasScene.Page.TYPE, (page, context) -> {
             if (receive(page)) ClientPlayNetworking.send(new MapAtlasScene.Ready(page.scene()));
@@ -81,6 +82,7 @@ public final class SceneRenderer {
         ClientPlayNetworking.registerGlobalReceiver(dev.hoi.protocol.commander.CommanderHudPayloads.PlanOverlay.TYPE,(packet,context)->{
             receivePlans(packet.country(),packet.page(),packet.movement(),packet.air(),packet.plans());
         });
+        ClientPlayNetworking.registerGlobalReceiver(dev.hoi.protocol.commander.CommanderHudPayloads.AlliedOverlay.TYPE,(packet,context)->CommanderAlliedPlans.accept(packet));
         LevelExtractionEvents.END_EXTRACTION.register(context -> {
             if(!planCountry.equals(dev.hoi.client.ClientCampaignHud.country()))clearPlans();
             var scene = active;
@@ -95,7 +97,7 @@ public final class SceneRenderer {
             java.util.function.ToIntFunction<String> raidColor = peaceAreas != null ? peaceAreas::color : raidSources == null ? state -> 0 : raidSources::color;
             var invasions=NavalInvasionOverlay.extract();NavalInvasionOverlay.project(invasions);
             var paradrops=dev.hoi.client.map.air.AirParadropOverlay.extract();dev.hoi.client.map.air.AirParadropOverlay.project(paradrops);
-            var planMeshes=CommanderPlanOverlay.extract(plans!=null&&dimension.equals(plans.dimension())?presentations:List.of(),context.levelState().cameraRenderState.pos,context.levelState().cameraRenderState.cullFrustum::isVisible);
+            var planMeshes=CommanderPlanOverlay.extract(plans!=null&&dimension.equals(plans.dimension())?presentations:List.of(),CommanderAlliedPlans.plans(dimension),context.levelState().cameraRenderState.pos,context.levelState().cameraRenderState.cullFrustum::isVisible);
             if(!(dev.hoi.client.screen.dialog.DialogCoordinator.contentScreen() instanceof dev.hoi.client.screen.decision.DecisionScreen screen)
                     || !screen.mapDimension().equals(dimension))decision(List.of());
             var bands=band(dimension);
@@ -171,7 +173,7 @@ public final class SceneRenderer {
         planCountry=country;var complete=PLANS.accept(page,movement,arrows,presented);if(complete!=null){plans=SceneMesh.build(page.dimension(),complete.boxes(),complete.movement());air=complete.air();presentations=complete.plans();}
     }
     public static void clearPlans(){air=List.of();presentations=List.of();plans=null;planCountry="";PLANS.clear();}
-    public static void clear() { clearDeployment(); layer=null; LAYER.clear(); clearPlans(); decision=List.of();demilitarized=List.of();band=null;active = null; resourcesReloaded(); visibleTiles=0;examinedTiles=0;ASSEMBLER.clear(); }
+    public static void clear() { clearDeployment(); layer=null; LAYER.clear(); clearPlans(); CommanderAlliedPlans.clear(); decision=List.of();demilitarized=List.of();band=null;active = null; resourcesReloaded(); visibleTiles=0;examinedTiles=0;ASSEMBLER.clear(); }
     private static Identifier stripes(Material material) {
         var known=STRIPES.get(material);if(known!=null)return known;
         boolean ruins=material==Material.RUINS;int width=ruins?SceneMesh.RUIN_TEXELS:SceneMesh.STRIPE_TEXELS,height=ruins?1:width;

@@ -6,9 +6,12 @@ import dev.hoi.client.map.agency.AgencyRaidHud;
 import dev.hoi.client.map.commander.CommanderHud;
 import dev.hoi.client.screen.commander.CommanderOverview;
 import dev.hoi.client.screen.map.MapCursor;
+import dev.hoi.client.ui.country.CountryDisplays;
 import dev.hoi.client.ui.hud.HudTimeControls;
 import dev.hoi.client.ui.tooltip.TooltipDelay;
+import dev.hoi.protocol.ProtocolTooltip;
 import dev.hoi.protocol.commander.CommanderOverviewPayloads;
+import dev.hoi.protocol.country.CountryDisplay;
 import dev.hoi.protocol.hud.HudPayloads;
 import dev.hoi.protocol.map.MapModePayloads;
 import dev.hoi.protocol.menu.MenuView;
@@ -17,13 +20,17 @@ import dev.hoi.protocol.raid.RaidView;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import javax.imageio.ImageIO;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Tooltip;
@@ -47,7 +54,7 @@ public final class MapModeHudTest {
     private static <T> T onServer(ClientGameTestContext game,MinecraftServer server,Supplier<T> action){var pending=server.submit(action);game.waitFor(client->pending.isDone());return pending.join();}
     private static ResourceKey<Level> key(String mode){return ResourceKey.create(Registries.DIMENSION,Identifier.parse("hoi:atlas_"+mode+"_test"));}
     private static final String EXPLANATION="§H습격§!으로 주요 목표에 정밀 타격을 가해 전략적 우위를 확보할 수 있습니다.",EXTRA="§H습격 목표§!는 지도에 표시됩니다. 아래의 필터 버튼을 사용하여 표시되는 목표를 설정할 수 있습니다.";
-    public static float[] bounds(int width,int height){var area=MapModeHud.bar(width,height,557,7,74,191);return new float[]{area.x(),area.y(),area.width(),area.height()};}
+    public static float[] bounds(int width,int height){var area=MapModeHud.bar(width,height,557,7,74,237);return new float[]{area.x(),area.y(),area.width(),area.height()};}
     public static void press(ClientGameTestContext game,String mode){
         var slot=MapModeHud.SLOTS.stream().filter(entry->entry.mode().id().equals(mode)).findFirst().orElseThrow();
         cursor(game,game.computeOnClient(client->MapModeHud.bar(client.getWindow().getGuiScaledWidth(),client.getWindow().getGuiScaledHeight(),slot.x(),slot.y(),slot.width(),slot.height())),2);
@@ -116,6 +123,44 @@ public final class MapModeHudTest {
         int end=lines.size()-action.size();
         check(lines.getFirst().equals(title)&&lines.get(1).isEmpty()&&lines.subList(end,lines.size()).equals(action)&&lines.get(end-1).isEmpty()&&String.join("",lines.subList(2,end-1)).replace(" ","").equals(description.replace(" ","").replace("\n","")),"Map mode tooltip keeps the original title, blank lines, description and click line: "+lines);
     }
+    private static MapModeHud.Area area(MapModeToggle toggle){return MapModeHud.bar(1280,720,toggle.x,toggle.y,22,22);}
+    private static void only(List<MapModeToggle> wanted){for(var toggle:MapModeToggle.values())if(toggle.on()!=wanted.contains(toggle))toggle.flip();}
+    private static void toggles(ClientGameTestContext game,MenuView menu,List<String> clicks,List<Boolean> shared){
+        var toggles=List.of(MapModeToggle.values());
+        game.getInput().setCursorPos(1280,700);game.runOnClient(client->only(List.of()));game.waitTicks(3);shared.clear();
+        var off=shot(game,"hoi-map-modes-toggles-off-2560x1440-gui2");
+        for(var toggle:toggles){
+            int before=clicks.size();cursor(game,area(toggle),2);game.waitTicks(3);
+            check(changed(off,shot(game,"hoi-map-modes-toggle-over-2560x1440-gui2"),area(toggle),2)>.1,"Hovering a toggle draws its original over frame: "+toggle);
+            game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);game.waitTicks(2);
+            check(!toggle.on()&&clicks.size()==before,"Right-clicking a toggle does nothing: "+toggle);
+            game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);game.waitTicks(4);
+            check(toggle.on()&&clicks.size()==before+1,"One click switches a toggle on with one click sound: "+toggle+" "+clicks);
+        }
+        check(shared.equals(List.of(true)),"Only the allied plan toggle tells the server, once: "+shared);
+        game.waitTicks(25);game.takeScreenshot("hoi-map-modes-toggle-tooltip-2560x1440-gui2");
+        game.getInput().setCursorPos(1280,700);game.waitTicks(3);var on=shot(game,"hoi-map-modes-toggles-on-2560x1440-gui2");
+        for(var toggle:toggles)check(changed(off,on,area(toggle),2)>.1,"A switched toggle draws its other original frame: "+toggle);
+        game.runOnClient(client->{
+            var saved=new java.util.Properties();try(var reader=Files.newBufferedReader(FabricLoader.getInstance().getConfigDir().resolve("hoi-map.properties"))){saved.load(reader);}catch(IOException failure){throw new UncheckedIOException(failure);}
+            check("true".equals(saved.getProperty("counter_colors")),"The choice is kept in the settings folder: "+saved);
+            for(var text:Map.of("부대 수치",List.of("부대 수치 표시 전환:","모두 또는 플레이어"),"부대 색상",List.of("부대 색상 전환:","국가 또는 충성"),"레이더",List.of("레이더 범위 안내 전환")).entrySet())check(lines(button(1280,720,text.getKey()),true).equals(text.getValue()),"A toggle keeps its original tooltip: "+lines(button(1280,720,text.getKey()),true));
+            CountryDisplays.accept(new CountryDisplay.Table(List.of(new CountryDisplay.Entry("JAP","일본","JAP",0xffc98d))));MapModeHud.accept(new MapModePayloads.Allies(List.of()));
+            check(MapModeHud.alliedTooltip().equals(ProtocolTooltip.delayed("§Y동맹국§!의 §Y전투 계획§! 표시를 전환","\n\n","§R우리는 현재 동맹국이 없습니다.§!")),"Without allies the tooltip says so: "+MapModeHud.alliedTooltip());
+            MapModeHud.accept(new MapModePayloads.Allies(List.of("JAP","USA")));
+            check(MapModeHud.alliedTooltip().equals(ProtocolTooltip.delayed("§Y동맹국§!의 §Y전투 계획§! 표시를 전환","\n\n","우리의 동맹국:\n - [JAP.GetFlag] §Y일본§!\n - [USA.GetFlag] §YUSA§!")),"The allies are listed with their flags: "+MapModeHud.alliedTooltip());
+        });
+        cursor(game,area(MapModeToggle.ALLIED_PLANS),2);game.waitTicks(30);game.takeScreenshot("hoi-map-modes-allies-tooltip-2560x1440-gui2");
+        game.runOnClient(client->ClientCampaignHud.accept(HudPayloads.State.HIDDEN));game.getInput().setCursorPos(1280,700);game.waitTicks(3);
+        var idle=shot(game,"hoi-map-modes-toggles-without-country-2560x1440-gui2");int before=clicks.size();
+        for(var toggle:toggles){
+            check(changed(on,idle,area(toggle),2)>.1==(toggle!=MapModeToggle.RADAR_RANGES),"Without a country the original disabled frame is drawn where one exists: "+toggle);
+            game.runOnClient(client->{var spot=area(toggle);check(MapModeHud.click(MapModeHud.buttons(1280,720),new MouseButtonEvent(spot.x()+spot.width()/2,spot.y()+spot.height()/2,new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT,0)),1280,720)&&toggle.on()&&clicks.size()==before,"Without a country a toggle does nothing: "+toggle);});
+        }
+        game.runOnClient(client->ClientCampaignHud.accept(HudPayloads.State.of("KOR",menu.hud())));game.setScreen(MapCursor::new);
+        cursor(game,area(MapModeToggle.ALLIED_PLANS),2);game.waitTicks(3);game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);game.waitTicks(4);check(shared.equals(List.of(true,false)),"Switching the allied plans off tells the server: "+shared);
+        game.runOnClient(client->{only(List.of());CountryDisplays.clear();MapModeHud.accept(new MapModePayloads.Allies(List.of()));});game.getInput().setCursorPos(1280,700);game.waitTicks(3);
+    }
     public static void run(ClientGameTestContext game,MenuView menu){
         var server=game.computeOnClient(client->client.getSingleplayerServer());
         var player=onServer(game,server,()->server.getPlayerList().getPlayers().getFirst());
@@ -123,9 +168,10 @@ public final class MapModeHudTest {
         var position=onServer(game,server,player::position);
         var gameMode=onServer(game,server,()->player.gameMode.getGameModeForPlayer());
         var previousHud=game.computeOnClient(client->ClientCampaignHud.visible()?HudPayloads.State.of(ClientCampaignHud.country(),ClientCampaignHud.hud()):HudPayloads.State.HIDDEN);
-        var previousTransport=MapModeHud.transport;
+        var previousTransport=MapModeHud.transport;var previousAllied=MapModeHud.alliedTransport;
+        var previousToggles=Arrays.stream(MapModeToggle.values()).filter(MapModeToggle::on).toList();var clicks=new ArrayList<String>();var shared=new ArrayList<Boolean>();
         var requests=new ArrayList<String>();var overviews=new ArrayList<CommanderOverviewPayloads.Request>();var raids=new ArrayList<RaidPayloads.Request>();var deferred=new ArrayList<Runnable>();var heard=new ArrayList<String>();boolean[] hold={false};
-        SoundEventListener listener=(sound,event,range)->{String path=sound.getIdentifier().getPath();if(path.startsWith("ui.map."))heard.add(path+"@"+MapModeHud.mode());};
+        SoundEventListener listener=(sound,event,range)->{String path=sound.getIdentifier().getPath();if(path.startsWith("ui.map."))heard.add(path+"@"+MapModeHud.mode());if(path.equals("ui.click"))clicks.add(path);};
         var previousRaids=game.computeOnClient(client->raidTransport((Consumer<RaidPayloads.Request>)raids::add));
         try{
             game.getInput().resizeWindow(2560,1440);
@@ -133,21 +179,23 @@ public final class MapModeHudTest {
                 client.options.guiScale().set(2);MapModeHud.reset();
                 ClientCampaignHud.accept(HudPayloads.State.of("KOR",menu.hud()));
                 CommanderOverview.requestObserver=overviews::add;client.getSoundManager().addListener(listener);
+                only(List.of());MapModeHud.alliedTransport=packet->shared.add(packet.shown());
                 MapModeHud.transport=mode->{requests.add(mode);Runnable move=()->{var level=server.getLevel(key(mode));if(level!=null)player.teleportTo(level,.5,90,.5,Set.of(),0,70,false);};if(hold[0])deferred.add(move);else server.execute(move);};
             });
             onServer(game,server,()->{player.setGameMode(GameType.SPECTATOR);return player.teleportTo(server.getLevel(key("army")),.5,90,.5,Set.of(),0,70,false);});
             game.waitFor(client->"army".equals(MapModeHud.mode())&&!(client.gui.screen() instanceof LevelLoadingScreen));
             game.setScreen(MapCursor::new);game.getInput().setCursorPos(1280,700);game.waitTicks(3);
             var hidden=shot(game,"hoi-map-modes-hidden-2560x1440-gui2");
-            var bar=MapModeHud.bar(1280,720,549,0,87,206);
+            var bar=MapModeHud.bar(1280,720,549,0,87,249);
             game.runOnClient(client->{
                 check(!MapModeHud.shown()&&!MapModeHud.click(MapModeHud.buttons(1280,720),new MouseButtonEvent(bar.x()+40,bar.y()+40,new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT,0)),1280,720),"The map bar waits for the server's strategic map state");
-                var paths=new ArrayList<String>(List.of("map_modes/main_bg","map_modes/button_bg","map_modes/button_depressed","map_modes/window"));
+                var paths=new ArrayList<String>(List.of("map_modes/main_bg","map_modes/bottom_bg","map_modes/button_bg","map_modes/button_depressed","map_modes/window"));
                 for(String state:List.of("","_over","_down")){
                     for(int frame:new int[]{0,1})paths.add("map_modes/all/frame_"+frame+state);
                     for(int frame:new int[]{0,2})paths.add("map_modes/entry/frame_"+frame+state);
                     for(var slot:MapModeHud.SLOTS)for(String selected:List.of("selected","deselected"))paths.add("map_modes/"+(slot.big()?"big_":"small_")+selected+"/frame_"+slot.frame()+state);
                 }
+                for(var toggle:MapModeToggle.values())for(int frame:new int[]{0,1})for(String state:List.of("","_over","_down","_disabled"))if(!state.equals("_disabled")||toggle!=MapModeToggle.RADAR_RANGES)paths.add("map_modes/"+toggle.asset+"/frame_"+frame+state);
                 for(var mode:MapModeHud.MODES)for(String selected:List.of("selected","deselected"))paths.add("map_modes/small_"+selected+"/frame_"+mode.frame());
                 for(String path:paths)check(client.getResourceManager().getResource(Identifier.parse("hoi:textures/gui/"+path+".png")).isPresent(),"Original map mode art is packaged: "+path);
                 for(var mode:MapModeHud.MODES)check(client.getSoundManager().getSoundEvent(Identifier.fromNamespaceAndPath("hoi",mode.sound()))!=null,"Original map mode sound is registered: "+mode.sound());
@@ -305,12 +353,13 @@ public final class MapModeHudTest {
             check(changed(army,off,bar,2)>.3,"Without the strategic map state the map bar disappears");
             game.runOnClient(client->check(!MapModeHud.click(MapModeHud.buttons(1280,720),new MouseButtonEvent(supply.x()+5,supply.y()+4,new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT,0)),1280,720),"A hidden map bar never consumes map clicks"));
             game.runOnClient(client->MapModeHud.accept(new MapModePayloads.State(true)));
+            toggles(game,menu,clicks,shared);
             for(int[] size:new int[][]{{1920,1080,2},{1280,720,2}}){
                 game.getInput().resizeWindow(size[0],size[1]);game.runOnClient(client->client.options.guiScale().set(size[2]));game.setScreen(MapCursor::new);game.getInput().setCursorPos(size[0]/2.,size[1]/2.);game.waitTicks(3);
                 int width=game.computeOnClient(client->client.getWindow().getGuiScaledWidth()),height=game.computeOnClient(client->client.getWindow().getGuiScaledHeight());
                 String name=size[0]+"x"+size[1]+"-gui"+size[2];
                 game.runOnClient(client->{
-                    var area=MapModeHud.bar(width,height,557,7,74,191);
+                    var area=MapModeHud.bar(width,height,557,7,74,237);
                     check(area.x()>0&&area.y()>0&&Math.abs(area.x()+area.width()-width)<.01&&Math.abs(area.y()+area.height()-height)<.01,"The map bar sits flush in the bottom-right corner at "+name);
                     for(var button:MapModeHud.buttons(width,height))check(button.getWidth()>=1&&button.getHeight()>=1&&button.getX()>=0&&button.getY()>=0&&button.getX()+button.getWidth()<=width&&button.getY()+button.getHeight()<=height,"Every map button stays inside the window at "+name+": "+button.getMessage().getString());
                 });
@@ -325,7 +374,7 @@ public final class MapModeHudTest {
             game.setScreen(()->null);
             onServer(game,server,()->{player.setGameMode(gameMode);return player.teleportTo(server.getLevel(home),position.x,position.y,position.z,Set.of(),0,0,false);});
             game.waitFor(client->client.level.dimension().equals(home)&&!(client.gui.screen() instanceof LevelLoadingScreen));
-            game.runOnClient(client->{client.getSoundManager().removeListener(listener);MapModeHud.transport=previousTransport;raidTransport(previousRaids);MapModeHud.reset();AgencyRaidHud.reset();CommanderOverview.requestObserver=null;ClientCampaignHud.accept(previousHud);client.options.guiScale().set(2);});
+            game.runOnClient(client->{client.getSoundManager().removeListener(listener);MapModeHud.transport=previousTransport;MapModeHud.alliedTransport=previousAllied;only(previousToggles);CountryDisplays.clear();raidTransport(previousRaids);MapModeHud.reset();AgencyRaidHud.reset();CommanderOverview.requestObserver=null;ClientCampaignHud.accept(previousHud);client.options.guiScale().set(2);});
             game.getInput().resizeWindow(2560,1440);
         }
     }

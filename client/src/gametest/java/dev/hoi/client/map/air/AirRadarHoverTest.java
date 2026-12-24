@@ -1,6 +1,7 @@
 package dev.hoi.client.map.air;
 
 import dev.hoi.client.ClientCampaignHud;
+import dev.hoi.client.map.MapModeToggle;
 import dev.hoi.client.map.scene.SceneRenderer;
 import dev.hoi.client.screen.map.MapCursor;
 import dev.hoi.client.ui.hud.HudMenuBar;
@@ -12,6 +13,7 @@ import java.awt.image.BufferedImage;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
@@ -30,7 +32,7 @@ public final class AirRadarHoverTest {
                 game.getInput().resizeWindow(size[0],size[1]);
                 game.runOnClient(client->{
                     client.options.guiScale().set(2);client.options.fov().set(60);if(client.gui.hud.isHidden())client.gui.hud.toggle();
-                    ClientCampaignHud.accept(HudPayloads.State.of("KOR",CountryHud.UNKNOWN));SceneRenderer.clear();AirRadarHover.reset();AirRadarHover.queryObserver=asked::add;asked.clear();
+                    ClientCampaignHud.accept(HudPayloads.State.of("KOR",CountryHud.UNKNOWN));ranges(false);SceneRenderer.clear();AirRadarHover.reset();AirRadarHover.queryObserver=asked::add;asked.clear();
                     AirRadarHover.accept(new Stations(dimension(client),List.of(OWN,ALLY)));
                 });
                 game.setScreen(MapCursor::new);hover(game,size,OWN);
@@ -52,6 +54,9 @@ public final class AirRadarHoverTest {
                 int before=asked.size();check(asked.getLast().equals(new Hover(0)),"Leaving is reported: "+asked);game.waitTicks(25);check(asked.size()==before,"Nothing is asked without an icon: "+asked);
                 game.runOnClient(client->check(ring(client).outline().isEmpty(),"The ring leaves with the hover"));
                 var bare=read(game.takeScreenshot("hoi-radar-hover-none-"+suffix));painted(game,first,bare);turned(game,first,second,bare);
+                game.runOnClient(client->ranges(true));game.waitTicks(3);rings(game,Map.of(1041,0xff0aa000,870,0xff00a5ff),"The toggle shows every friendly range without a pointer");game.takeScreenshot("hoi-radar-ranges-"+suffix);
+                hover(game,size,ALLY);rings(game,Map.of(1041,0xff0aa000,870,0xffffff00),"The pointed range turns yellow");game.takeScreenshot("hoi-radar-ranges-pointed-"+suffix);
+                game.runOnClient(client->ranges(false));game.waitTicks(3);rings(game,Map.of(870,0xff0aa000),"Without the toggle only the pointed range stays, in green");
                 hover(game,size,OWN);state(game,1041,"Hovered again");
                 game.runOnClient(client->AirRadarHover.accept(new Stations("hoi:atlas_supply_0",List.of(OWN,ALLY))));game.waitTicks(4);state(game,0,"Radars of another map are not shown");
                 game.runOnClient(client->AirRadarHover.accept(new Stations(dimension(client),List.of(new Station(1041,48.5f,(float)(300-MapAtlasVisibility.BOUNDARY_RANGE-1),48.5f,54,42,20,true)))));game.waitTicks(4);state(game,0,"An icon the server does not show cannot be hovered");
@@ -65,10 +70,12 @@ public final class AirRadarHoverTest {
                 game.runOnClient(client->AirRadarHover.reset());game.waitTicks(4);state(game,0,"A reset forgets every radar");
                 game.runOnClient(client->check(ring(client).outline().isEmpty()&&AirRadarHover.circles(dimension(client)).isEmpty(),"Nothing is drawn after a reset"));
             }
-        } finally {game.getInput().releaseControl();game.runOnClient(client->{AirRadarHover.queryObserver=null;AirRadarHover.reset();SceneRenderer.clear();ClientCampaignHud.accept(HudPayloads.State.HIDDEN);});game.setScreen(()->null);}
+        } finally {game.getInput().releaseControl();game.runOnClient(client->{AirRadarHover.queryObserver=null;ranges(false);AirRadarHover.reset();SceneRenderer.clear();ClientCampaignHud.accept(HudPayloads.State.HIDDEN);});game.setScreen(()->null);}
     }
     private static String dimension(Minecraft client){return client.level.dimension().identifier().toString();}
     private static AirRangeOverlay.Frame ring(Minecraft client){return AirRangeOverlay.extract(client.level,List.of(),AirRadarHover.circles(dimension(client)));}
+    private static void ranges(boolean on){if(MapModeToggle.RADAR_RANGES.on()!=on)MapModeToggle.RADAR_RANGES.flip();}
+    private static void rings(ClientGameTestContext game,Map<Integer,Integer> expected,String message){var found=game.computeOnClient(client->ring(client).outline().stream().collect(Collectors.toMap(outline->outline.radar(),outline->outline.color())));check(found.equals(expected),message+": "+found);}
     private static double[] at(ClientGameTestContext game,int[] size,Vec3 point) {
         return game.computeOnClient(client->{
             var camera=client.gameRenderer.mainCamera();var spot=camera.getViewRotationProjectionMatrix(new org.joml.Matrix4f()).transformProject(point.subtract(camera.position()).toVector3f());

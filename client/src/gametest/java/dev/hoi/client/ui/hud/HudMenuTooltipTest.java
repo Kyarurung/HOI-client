@@ -57,7 +57,7 @@ public final class HudMenuTooltipTest {
                 game.getInput().resizeWindow(size[0], size[1]);
                 game.runOnClient(c -> {
                     c.options.guiScale().set(2); HudMenuBar.clear();
-                    CountryDisplays.accept(new CountryDisplay.Table(List.of(new CountryDisplay.Entry(menu.country(), "대한민국", menu.country()))));
+                    CountryDisplays.accept(new CountryDisplay.Table(List.of(new CountryDisplay.Entry(menu.country(), "대한민국", menu.country(), 0x4d64af))));
                     ClientCampaignHud.accept(HudPayloads.State.of(menu.country(), tension(hud, TENSION)));
                 });
                 game.setScreen(MapCursor::new);

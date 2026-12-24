@@ -1,11 +1,10 @@
 package dev.hoi.client.audio;
 
+import dev.hoi.client.ClientSettingsFile;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.Properties;
 
 final class AudioPlaylistSettings {
@@ -39,28 +38,12 @@ final class AudioPlaylistSettings {
         if (next == value && Files.exists(file)) return;
         value = next;
         properties.setProperty("playlistVolume", Double.toString(value));
-        save();
+        ClientSettingsFile.save(file, properties);
     }
     void station(boolean enabled) throws IOException {
         if (enabled == station && Files.exists(file)) return;
         station = enabled;
         properties.setProperty("koreanStation", Boolean.toString(enabled));
-        save();
-    }
-    private void save() throws IOException {
-        Files.createDirectories(file.toAbsolutePath().getParent());
-        var temporary = Files.createTempFile(file.toAbsolutePath().getParent(), "hoi-audio-", ".tmp");
-        try {
-            try (var writer = Files.newBufferedWriter(temporary, StandardCharsets.UTF_8)) {
-                properties.store(writer, null);
-            }
-            try {
-                Files.move(temporary, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            } catch (AtomicMoveNotSupportedException unsupported) {
-                Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING);
-            }
-        } finally {
-            Files.deleteIfExists(temporary);
-        }
+        ClientSettingsFile.save(file, properties);
     }
 }

@@ -196,7 +196,7 @@ public final class ScreenAuthoritativeFieldsTest {
         int stage=0;
         for(String flag:List.of("KOR","KOR_empire","unavailable_source_key","KOR","KOR_empire")) {
             key[0]=flag;
-            game.runOnClient(c->{CountryDisplays.accept(new CountryDisplay.Table(List.of(new CountryDisplay.Entry("KOR","대한민국",flag))));if(flag.equals("KOR_empire"))UiAssets.clear();});
+            game.runOnClient(c->{CountryDisplays.accept(new CountryDisplay.Table(List.of(new CountryDisplay.Entry("KOR","대한민국",flag,0x4d64af))));if(flag.equals("KOR_empire"))UiAssets.clear();});
             game.waitTicks(3);
             var file=game.takeScreenshot("hoi-k1-decision-flag-"+(stage++)+"-"+flag+"-"+size[0]+"-gui"+size[2]);
             var image=javax.imageio.ImageIO.read(file.toFile());

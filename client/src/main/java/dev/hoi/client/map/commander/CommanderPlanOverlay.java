@@ -24,14 +24,14 @@ public final class CommanderPlanOverlay {
     record Style(String texture,boolean paired,Look look,double speed) {
         boolean arrow(){return look.head()>0;}
     }
-    private record Track(PlanPresentation plan,PlanLine line,Style style,Path path,double scale,AABB[] areas,Map<Integer,Optional<SceneTile>> pieces,List<Path> text) {
-        static Track of(PlanPresentation plan,PlanLine line){return of(plan,line,Path.of(line.points().stream().mapToDouble(PlanSpot::x).toArray(),null,line.points().stream().mapToDouble(PlanSpot::z).toArray()));}
-        static Track of(PlanPresentation plan,PlanLine line,Path path){
-            var style=STYLES.get(line.style());double scale=style.look().scale(line.samples());return new Track(plan,line,style,path,scale,SceneArrowMesh.areas(path,style.look(),scale),new HashMap<>(),new ArrayList<>());
+    private record Track(PlanPresentation plan,PlanLine line,boolean allied,Style style,Path path,double scale,AABB[] areas,Map<Integer,Optional<SceneTile>> pieces,List<Path> text) {
+        static Track of(PlanPresentation plan,PlanLine line,boolean allied){return of(plan,line,allied,Path.of(line.points().stream().mapToDouble(PlanSpot::x).toArray(),null,line.points().stream().mapToDouble(PlanSpot::z).toArray()));}
+        static Track of(PlanPresentation plan,PlanLine line,boolean allied,Path path){
+            var style=STYLES.get(line.style());double scale=style.look().scale(line.samples());return new Track(plan,line,allied,style,path,scale,SceneArrowMesh.areas(path,style.look(),scale),new HashMap<>(),new ArrayList<>());
         }
         List<Track> without(Path drawn){
             double[] middle=drawn.at(drawn.length()/2),ends=Stream.of(0.,drawn.length()).map(drawn::at).mapToDouble(at->path.nearest(at[0],at[2])[1]).sorted().toArray();double[] nearest=path.nearest(middle[0],middle[2]);if(nearest[0]>.01)return List.of(this);
-            boolean inside=nearest[1]>ends[0]&&nearest[1]<ends[1];return Stream.of(new double[]{inside?0:ends[0],inside?ends[0]:ends[1]},new double[]{ends[1],inside?path.length():ends[1]}).filter(part->part[1]-part[0]>.01).map(part->of(plan,line,path.part(part[0],part[1]))).toList();
+            boolean inside=nearest[1]>ends[0]&&nearest[1]<ends[1];return Stream.of(new double[]{inside?0:ends[0],inside?ends[0]:ends[1]},new double[]{ends[1],inside?path.length():ends[1]}).filter(part->part[1]-part[0]>.01).map(part->of(plan,line,allied,path.part(part[0],part[1]))).toList();
         }
         Optional<SceneTile> piece(int index){return pieces.computeIfAbsent(index,at->Optional.ofNullable(SceneArrowMesh.piece(path,style.look(),scale,at)));}
     }
@@ -52,33 +52,38 @@ public final class CommanderPlanOverlay {
         Map.entry(PlanStyle.BLITZ_MOVE,new Style("blitz",true,new Look(18.5,13.2,1,30,0,.2,50),.17))));
     private static final Set<String> PICKS=Set.of("","LAND/DELETE_PLAN","LAND/EXECUTE_PLAN","LAND/ASSIGN_UNITS","LAND/EDIT_PLAN");
     private static final int GREEN=0x00ff00;
+    private static final Tone ALLIED=new Tone(0x4c66ff,1,false);
     private static final double LABEL_RADIUS=2.5,LABEL_SPREAD=5,ARROW_LABEL_OFFSET=5/4.;
-    private static List<PlanPresentation> built=List.of(),drafted=List.of();
-    private static List<Track> saved=List.of(),drafts=List.of(),shown=List.of();
+    private static List<PlanPresentation> built=List.of(),drafted=List.of(),friendly=List.of();
+    private static List<Track> saved=List.of(),drafts=List.of(),allies=List.of(),shown=List.of();
     private static Map<Track,List<Track>> uncovered=Map.of();
     private static List<Glyph> labels=List.of();
     private static String hovered="",edited="",card="";
     private CommanderPlanOverlay() {}
-    public static void clear(){built=List.of();drafted=List.of();saved=List.of();drafts=List.of();shown=List.of();uncovered=Map.of();labels=List.of();hovered="";edited="";card="";}
-    public static void invalidate(){for(var track:Stream.of(saved,drafts,uncovered.values().stream().flatMap(List::stream).toList()).flatMap(List::stream).toList()){track.pieces().clear();track.text().clear();}}
+    public static void clear(){built=List.of();drafted=List.of();friendly=List.of();saved=List.of();drafts=List.of();allies=List.of();shown=List.of();uncovered=Map.of();labels=List.of();hovered="";edited="";card="";}
+    public static void invalidate(){for(var track:Stream.of(saved,drafts,allies,uncovered.values().stream().flatMap(List::stream).toList()).flatMap(List::stream).toList()){track.pieces().clear();track.text().clear();}}
     public static String hovered(){return hovered;}
     public static void edit(String id){edited=id;}
-    private static List<Track> tracks(List<PlanPresentation> plans){return plans.stream().flatMap(plan->plan.lines().stream().map(line->Track.of(plan,line))).toList();}
-    public static List<Mesh> extract(List<PlanPresentation> plans,Vec3 position,Predicate<AABB> visible){
+    private static List<Track> tracks(List<PlanPresentation> plans,boolean allied){return plans.stream().flatMap(plan->plan.lines().stream().map(line->Track.of(plan,line,allied))).toList();}
+    public static List<Mesh> extract(List<PlanPresentation> plans,List<PlanPresentation> friends,Vec3 position,Predicate<AABB> visible){
         var client=Minecraft.getInstance();if(client.level==null||client.gui.hud.isHidden()||AgencyHud.active()){shown=List.of();labels=List.of();return List.of();}
         if(plans!=built||CommanderPlanDraft.plans()!=drafted){
-            if(plans!=built){built=plans;saved=tracks(plans);}
-            if(CommanderPlanDraft.plans()!=drafted){drafted=CommanderPlanDraft.plans();drafts=tracks(drafted);}
+            if(plans!=built){built=plans;saved=tracks(plans,false);}
+            if(CommanderPlanDraft.plans()!=drafted){drafted=CommanderPlanDraft.plans();drafts=tracks(drafted,false);}
             uncovered=uncovered();
         }
-        if(saved.isEmpty()&&drafts.isEmpty()){shown=List.of();labels=List.of();return List.of();}
+        if(friends!=friendly){
+            friendly=friends;var known=new IdentityHashMap<PlanPresentation,List<Track>>();for(var track:allies)known.computeIfAbsent(track.plan(),plan->new ArrayList<>()).add(track);
+            allies=friends.stream().flatMap(plan->known.computeIfAbsent(plan,next->tracks(List.of(next),true)).stream()).toList();
+        }
+        if(saved.isEmpty()&&drafts.isEmpty()&&allies.isEmpty()){shown=List.of();labels=List.of();return List.of();}
         double seconds=Util.getMillis()/1000.,range=MapAtlasVisibility.BOUNDARY_RANGE*MapAtlasVisibility.BOUNDARY_RANGE;
         var state=state();var near=new ArrayList<Track>();var result=new ArrayList<Mesh>();
-        for(var track:Stream.concat(saved.stream(),drafts.stream()).toList()){
+        for(var track:Stream.of(saved,drafts,allies).flatMap(List::stream).toList()){
             var tiles=new ArrayList<SceneTile>();var parts=uncovered.get(track);boolean close=parts!=null;
             for(var part:parts==null?List.of(track):parts)for(int i=0;i<part.areas().length;i++)if(part.areas()[i].distanceToSqr(position)<=range){close=true;if(visible.test(part.areas()[i]))part.piece(i).ifPresent(tiles::add);}
             if(close)near.add(track);if(tiles.isEmpty())continue;
-            var style=track.style();boolean draft=drafted.contains(track.plan());int own=CommanderPanels.planColor(track.plan().owner()),order=style.arrow()?draft?7:6:draft?5:track.plan().owner().isEmpty()?3:4;var tone=draft?new Tone(own,1,false):tone(track.plan(),track.line().style(),own,state);
+            var style=track.style();boolean draft=!track.allied()&&drafted.contains(track.plan());int own=CommanderPanels.planColor(track.plan().owner()),order=style.arrow()?draft?7:6:draft?5:track.plan().owner().isEmpty()?3:4;var tone=track.allied()?ALLIED:draft?new Tone(own,1,false):tone(track.plan(),track.line().style(),own,state);
             int color=style.arrow()?SceneArrowColor.arrow(tone.rgb(),tone.emphasis()):SceneArrowColor.line(tone.rgb(),tone.emphasis()),phase=track.plan().active()&&style.speed()>0?SceneArrowMesh.phase(seconds,style.speed()):-1;
             if(tone.blink()){add(result,track,tiles,Part.OUTLINE,-1,color,order);add(result,track,tiles,Part.INNER,phase,SceneArrowColor.faded(color,SceneArrowColor.blink(seconds)),order);}
             else add(result,track,tiles,Part.WHOLE,phase,color,order);
@@ -118,7 +123,7 @@ public final class CommanderPlanOverlay {
         if(!open||shown.isEmpty()||!front&&(CommanderPlanDraft.active()||!PICKS.contains(tool)))return;
         var ray=CommanderPlanDraft.ray(x,y,width,height);var ground=ray==null?null:CommanderPlanDraft.ground(ray);if(ground==null)return;
         double best=Double.MAX_VALUE;
-        for(var track:shown)if(front==track.plan().owner().isEmpty()&&track.path().length()>0){
+        for(var track:shown)if(!track.allied()&&front==track.plan().owner().isEmpty()&&track.path().length()>0){
             double[] nearest=track.path().nearest(ground.x,ground.z);
             if(nearest[0]<best&&nearest[0]<=track.style().look().body(nearest[1]/track.path().length())/2*track.scale()*(front?6.6:2.6)){best=nearest[0];hovered=track.plan().id();}
         }

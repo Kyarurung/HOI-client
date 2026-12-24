@@ -3,6 +3,7 @@ package dev.hoi.client.map.commander;
 import com.google.gson.Gson;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.hoi.client.ClientCampaignHud;
+import dev.hoi.client.map.MapModeToggle;
 import dev.hoi.client.map.agency.AgencyHud;
 import dev.hoi.client.map.scene.*;
 import dev.hoi.client.screen.map.MapCursor;
@@ -71,7 +72,8 @@ public final class CommanderPlanRenderTest {
                 }
             }
             pointed(game,menu,map,server,armies,commands,drafts);
-        }finally{game.runOnClient(client->{CommanderPlanDraft.draftObserver=null;CommanderOrders.commandObserver=null;CommanderOrders.selectionObserver=null;CommanderHud.reset();SceneRenderer.clear();});game.setScreen(()->null);}
+            allied(game,menu,map,server,armies,commands,drafts);
+        }finally{game.runOnClient(client->{alliedPlans(false);CommanderPlanDraft.draftObserver=null;CommanderOrders.commandObserver=null;CommanderOrders.selectionObserver=null;CommanderHud.reset();SceneRenderer.clear();});game.setScreen(()->null);}
     }
     private static void covered(ClientGameTestContext game,MenuView menu,Fixture map,TestServerContext server,View armies,List<Command> commands,Deque<Scene> drafts){
         game.getInput().resizeWindow(2560,1440);var scene=map.scene("front");look(game,server,new Shot("front","",262.5,93,10));prepare(game,menu,map,armies,scene,"",commands,drafts);
@@ -119,6 +121,30 @@ public final class CommanderPlanRenderTest {
             String expected=line?front.id():arrow.id();game.runOnClient(client->{if(!CommanderPlanOverlay.hovered().equals(expected))throw new AssertionError("The cursor takes the plan line below it: "+CommanderPlanOverlay.hovered()+" / "+expected);});
             game.takeScreenshot("hoi-plan-"+state+"-2560x1440-gui2");
         }
+    }
+    private static void alliedPlans(boolean on){if(MapModeToggle.ALLIED_PLANS.on()!=on)MapModeToggle.ALLIED_PLANS.flip();}
+    private static int blue(ClientGameTestContext game,BufferedImage empty,String name){
+        game.waitTicks(3);var shown=read(game.takeScreenshot("hoi-plan-allied-"+name+"-2560x1440-gui2"));int count=0;
+        for(int y=0;y<shown.getHeight();y++)for(int x=0;x<shown.getWidth();x++){int pixel=shown.getRGB(x,y),red=pixel>>16&255,green=pixel>>8&255,blue=pixel&255;if(blue>red+60&&blue>green+60&&difference(empty,shown,x,y)>32)count++;}
+        return count;
+    }
+    private static void allied(ClientGameTestContext game,MenuView menu,Fixture map,TestServerContext server,View armies,List<Command> commands,Deque<Scene> drafts){
+        game.getInput().resizeWindow(2560,1440);var scene=map.scene("offensive");look(game,server,new Shot("offensive","",262.5,91.5,14));game.runOnClient(client->alliedPlans(false));prepare(game,menu,map,armies,scene,"",commands,drafts);
+        String dimension=game.computeOnClient(client->client.level.dimension().identifier().toString());var empty=read(game.takeScreenshot("hoi-plan-allied-empty-2560x1440-gui2"));int least=empty.getWidth()*empty.getHeight()/2000;
+        var arrow=scene.plans().getLast();var body=arrow.lines().getLast().points();
+        game.runOnClient(client->CommanderAlliedPlans.accept(new AlliedOverlay("KOR",dimension,true,List.of(),scene.plans())));
+        int off=blue(game,empty,"off");game.runOnClient(client->alliedPlans(true));int all=blue(game,empty,"on");
+        if(off!=0||all<least)throw new AssertionError("Allied plans show in the original blue only while the toggle is on: "+off+" "+all);
+        game.runOnClient(client->{if(CommanderPlanOverlay.glyphs().isEmpty())throw new AssertionError("Allied plans keep their labels");});
+        var at=screen(game,body.get(body.size()/3));game.getInput().setCursorPos(at[0]*2,at[1]*2);int pointed=blue(game,empty,"pointed");
+        game.runOnClient(client->{if(!CommanderPlanOverlay.hovered().isEmpty())throw new AssertionError("The cursor never takes an allied plan: "+CommanderPlanOverlay.hovered());});
+        if(pointed<all*9/10)throw new AssertionError("A pointed allied plan keeps its colour: "+pointed+" "+all);
+        game.runOnClient(client->CommanderAlliedPlans.accept(new AlliedOverlay("KOR",dimension,false,List.of(arrow.id()),List.of())));int less=blue(game,empty,"removed");
+        game.runOnClient(client->CommanderAlliedPlans.accept(new AlliedOverlay("KOR","hoi:atlas_navy_0",false,List.of(),List.of(arrow))));int same=blue(game,empty,"other-map");
+        if(less>=pointed*9/10||less<least/2||Math.abs(same-less)>less/20)throw new AssertionError("Only the named plan of this map leaves: "+pointed+" "+less+" "+same);
+        game.runOnClient(client->ClientCampaignHud.accept(HudPayloads.State.of("JAP",menu.hud())));int foreign=blue(game,empty,"other-country");
+        game.runOnClient(client->{ClientCampaignHud.accept(HudPayloads.State.of("KOR",menu.hud()));alliedPlans(false);});int gone=blue(game,empty,"switched-off");
+        if(foreign!=0||gone!=0)throw new AssertionError("Another country and a switched-off toggle show nothing: "+foreign+" "+gone);
     }
     private static void look(ClientGameTestContext game,TestServerContext server,Shot shot){
         server.runCommand(String.format(Locale.ROOT,"tp @a %.3f %.3f %.3f 180 %.1f",shot.x(),SURFACE+shot.height()-1.62,shot.z()+shot.height()/Math.tan(Math.toRadians(PITCH)),PITCH));

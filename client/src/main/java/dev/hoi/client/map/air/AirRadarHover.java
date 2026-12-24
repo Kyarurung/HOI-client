@@ -2,6 +2,7 @@ package dev.hoi.client.map.air;
 
 import dev.hoi.client.input.InputSidebarMovement;
 import dev.hoi.client.map.MapModeHud;
+import dev.hoi.client.map.MapModeToggle;
 import dev.hoi.client.map.commander.CommanderBattleMarkers;
 import dev.hoi.client.map.commander.CommanderHud;
 import dev.hoi.client.map.commander.CommanderUnitHud;
@@ -29,7 +30,7 @@ import org.joml.Matrix4f;
 
 public final class AirRadarHover {
     static final float WIDTH=34f/47,HEIGHT=31f/47;
-    private static final int RANGE=0xff0aa000,ASK_AGAIN=10;
+    private static final int RANGE=0xff0aa000,ALLIED_RANGE=0xff00a5ff,SELECTED_RANGE=0xffffff00,ASK_AGAIN=10;
     public static Consumer<Hover> queryObserver;
     private static Stations stations;
     private static int hovered,asked,since=ASK_AGAIN,idle;
@@ -62,8 +63,9 @@ public final class AirRadarHover {
         if(queryObserver!=null)queryObserver.accept(packet);else if(ClientPlayNetworking.canSend(Hover.TYPE))ClientPlayNetworking.send(packet);
     }
     public static Map<AirRangeOverlay.Circle,Integer> circles(String dimension) {
-        return hovered==0||stations==null||!stations.dimension().equals(dimension)?Map.of():stations.stations().stream().filter(s->s.state()==hovered)
-                .collect(Collectors.toMap(s->new AirRangeOverlay.Circle(s.centerX(),s.centerZ(),s.radius(),s.state()),s->RANGE));
+        boolean all=MapModeToggle.RADAR_RANGES.on();
+        return !all&&hovered==0||stations==null||!stations.dimension().equals(dimension)?Map.of():stations.stations().stream().filter(s->all||s.state()==hovered)
+                .collect(Collectors.toMap(s->new AirRangeOverlay.Circle(s.centerX(),s.centerZ(),s.radius(),s.state()),s->!all?RANGE:s.state()==hovered?SELECTED_RANGE:s.own()?RANGE:ALLIED_RANGE));
     }
     static String tooltip() {
         if(text.isEmpty()||Minecraft.getInstance().hasControlDown())return "";
