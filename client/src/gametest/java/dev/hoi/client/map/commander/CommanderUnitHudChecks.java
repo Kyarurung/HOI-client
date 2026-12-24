@@ -146,7 +146,7 @@ public final class CommanderUnitHudChecks {
             if(!CommanderUnitHud.selectedKeys().equals(keys))throw new AssertionError("Dragging selects every unknown row: "+CommanderUnitHud.selectedKeys());
             CommanderUnitHud.selectAt(0,0);
         });
-        CommanderUnitHudGroupsTest.run(context);
+        CommanderUnitHudGroupsTest.run(context);CommanderUnitHudOrderTest.run(context);
         context.runOnClient(client->{
             CommanderUnitHud.accept(fixture(client));
         });

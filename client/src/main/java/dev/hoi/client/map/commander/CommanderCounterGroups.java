@@ -8,6 +8,7 @@ final class CommanderCounterGroups {
     static final double PROVINCE=90,STATE=180,REGION=350,COARSE=200,SPLIT=120;
     static final int SPLIT_LIMIT=12;
     private static final double COUNTER=61/1440.0;
+    private static final int UNIT=10,AIR_BASE=30,HOVERED=5;
     record Zoom(int stage,boolean coarse,boolean split) {
         static Zoom of(double height,String dimension,int chosen) {
             return new Zoom(height>=REGION?3:height>=STATE?2:height>=PROVINCE?1:0,height>COARSE||dimension.startsWith("hoi:atlas_navy_")||dimension.startsWith("hoi:atlas_air_"),
@@ -16,6 +17,7 @@ final class CommanderCounterGroups {
     }
     record Line(Counter counter,boolean coarse,boolean selected,List<String> keys,List<String> hover) {}
     record Spot(double x,double y,double z,List<List<Line>> columns,List<Counter> rows) {}
+    record Seen(Spot spot,int priority,double depth,float x,float y) {}
     private record Member(int index,Counter row,Unit unit,String key) {
         boolean division(){return unit!=null&&!row.navy();}
     }
@@ -23,6 +25,12 @@ final class CommanderCounterGroups {
     private CommanderCounterGroups() {}
     static double height(double blocks,double fov,double counter) {
         return 4*blocks*Math.tan(Math.toRadians(fov)/2)/Math.tan(Math.toRadians(22.5))*counter/COUNTER;
+    }
+    static int priority(Spot spot,String hovered) {
+        return (spot.rows().stream().anyMatch(Counter::air)?AIR_BASE:UNIT)+(spot.rows().stream().anyMatch(row->row.stack().equals(hovered))?HOVERED:0);
+    }
+    static List<Seen> order(List<Seen> seen) {
+        return seen.reversed().stream().sorted(Comparator.comparingInt(Seen::priority).thenComparing(Comparator.comparingDouble(Seen::depth).reversed())).toList();
     }
     static List<Spot> of(Snapshot snapshot,Zoom zoom,Set<String> chosen) {
         var rows=snapshot.counters();var result=new LinkedHashMap<List<Double>,Map<String,List<Line>>>();var sources=new HashMap<List<Double>,List<Counter>>();boolean near=snapshot.stages().isEmpty();

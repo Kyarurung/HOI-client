@@ -41,6 +41,7 @@ public final class CommanderUnitHud {
     private static int age;
     private static final Set<String> selected=new LinkedHashSet<>();
     private static List<CommanderHudBox> boxes=List.of();
+    private static String hovered="";
     record Picture(Part part,String name,int x,int y,int width,int height,int color) {
         Picture place(float dots,int clear) {
             int size=Math.max(1,Math.round(dots)),left=Math.round(x*dots+width*(dots-size)/2);
@@ -93,10 +94,8 @@ public final class CommanderUnitHud {
         if(client.gui.screen()!=null&&x<worldLeft())return false;
         if(CommanderHud.covers(x,y))return false;
         if(!CommanderPanels.shift())selected.clear();
-        for(int i=boxes.size()-1;i>=0;i--) {
-            var box=boxes.get(i);
-            if(box.contains(x,y)&&selectable(box.counter(),dimension)&&own(box.counter())){for(String key:box.line().keys())if(!selected.remove(key))selected.add(key);dev.hoi.client.audio.AudioUiSounds.play(selectionSound(box.counter()));CommanderPanels.mapSelectionChanged();return true;}
-        }
+        var box=hovered(x,y);
+        if(box!=null&&selectable(box.counter(),dimension)&&own(box.counter())){for(String key:box.line().keys())if(!selected.remove(key))selected.add(key);dev.hoi.client.audio.AudioUiSounds.play(selectionSound(box.counter()));CommanderPanels.mapSelectionChanged();return true;}
         CommanderPanels.mapSelectionChanged();return false;
     }
     public static void selectArea(double startX,double startY,double endX,double endY) {
@@ -133,7 +132,7 @@ public final class CommanderUnitHud {
         else if(!dev.hoi.client.ClientCampaignHud.visible()&&age<40&&++age>=40)forget();
     }
     private static void draw(GuiGraphicsExtractor g,int left) {
-        boxes=List.of();
+        boxes=List.of();String raised=hovered;hovered="";
         var client=Minecraft.getInstance();
         if(snapshot==null||client.level==null||client.player==null||client.gui.hud.isHidden()||left>=g.guiWidth()
                 ||!dimension.equals(client.level.dimension().identifier().toString()))return;
@@ -145,17 +144,21 @@ public final class CommanderUnitHud {
         int top=HudMenuBar.height(g.guiWidth())+4;
         g.enableScissor(left,top,g.guiWidth(),g.guiHeight());
         float scale=units.scale()*SIZE;group(client,camera.position().y,units.size(33*SIZE)/(double)g.guiHeight());
+        var seen=new ArrayList<Seen>();
         for(var spot:spots) {
             if(spot.rows().stream().noneMatch(row->client.player.distanceToSqr(row.x(),row.y(),row.z())<=UnitHud.RANGE*UnitHud.RANGE))continue;
             var relative=new Vec3(spot.x(),spot.y()+3.1,spot.z()).subtract(camera.position());
-            if(relative.x*forward.x()+relative.y*forward.y()+relative.z*forward.z()<=0)continue;
+            double depth=relative.x*forward.x()+relative.y*forward.y()+relative.z*forward.z();if(depth<=0)continue;
             var projected=matrix.transformProject(relative.toVector3f());
             if(!projected.isFinite()||Math.abs(projected.x)>1||Math.abs(projected.y)>1)continue;
-            int centerX=Math.round((projected.x+1)*g.guiWidth()/2);
+            seen.add(new Seen(spot,CommanderCounterGroups.priority(spot,raised),depth,projected.x,projected.y));
+        }
+        for(var at:CommanderCounterGroups.order(seen)) {
+            var spot=at.spot();int centerX=Math.round((at.x()+1)*g.guiWidth()/2);
             int column=centerX-(spot.columns().stream().mapToInt(rows->columnWidth(units,rows)).sum()+spot.columns().stream().skip(1).mapToInt(rows->overhang(rows,dots(scale))).sum())/2;
             for(var rows:spot.columns()) {
                 int columnWidth=columnWidth(units,rows);if(rows!=spot.columns().getFirst())column+=overhang(rows,dots(scale));
-                int y=Math.round((1-projected.y)*g.guiHeight()/2)-rows.stream().mapToInt(row->units.size(height(row.counter()))).sum()/2;
+                int y=Math.round((1-at.y())*g.guiHeight()/2)-rows.stream().mapToInt(row->units.size(height(row.counter()))).sum()/2;
                 for(var row:rows) {
                     int rowWidth=units.size(width(row.counter())),rowHeight=units.size(height(row.counter()));
                     int x=column+columnWidth/2-rowWidth/2;
@@ -256,7 +259,7 @@ public final class CommanderUnitHud {
         return null;
     }
     private static void tooltip(GuiGraphicsExtractor g,int mx,int my) {
-        var box=hovered(mx,my);if(box==null)return;
+        var box=hovered(mx,my);if(box==null)return;hovered=box.counter().stack();
         String text=CommanderUnitHover.point(box.line().hover(),box.part(mx,my),box.line().coarse());
         if(!text.isEmpty())Tooltips.drawSourceScrollable(g,Minecraft.getInstance().font,text,mx,my,g.guiWidth(),g.guiHeight(),0);
     }

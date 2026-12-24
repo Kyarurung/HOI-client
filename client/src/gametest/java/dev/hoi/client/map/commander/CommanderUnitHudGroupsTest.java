@@ -11,6 +11,7 @@ import net.minecraft.world.phys.Vec3;
 
 final class CommanderUnitHudGroupsTest {
     private static final List<String> NEAR=List.of("KOR infantry 2","KOR infantry 1","KOR infantry 1","KOR infantry 1","KOR tank 1","PRK infantry 3","PRK unknown_0 0","KOR navy_destroyer 24");
+    private static final List<String> STACKS=List.of("west","middle","foe","f1","f2");
     private CommanderUnitHudGroupsTest() {}
     private static Unit unit(String id,int formation,int color) {return new Unit(id,formation,color,.77f,.94f,false,0,Counter.NO_ACTION,false);}
     private static Counter own(String stack,String type,int count,int capitals,Vec3 at,Unit... units) {
@@ -38,7 +39,7 @@ final class CommanderUnitHudGroupsTest {
     private static List<CommanderHudBox> show(ClientGameTestContext context,double height,String photo) {
         context.runOnClient(client->CommanderUnitHud.accept(snapshot(client,height)));context.waitTicks(2);
         if(!photo.isEmpty())context.takeScreenshot("hoi-unit-hud-groups-"+photo);
-        return context.computeOnClient(client->CommanderUnitHud.boxes());
+        return context.computeOnClient(client->CommanderUnitHud.boxes().stream().sorted(Comparator.comparingInt(box->STACKS.indexOf(box.counter().stack()))).toList());
     }
     private static List<String> text(List<CommanderHudBox> boxes) {
         return boxes.stream().map(box->box.counter().country()+" "+box.counter().type()+" "+box.counter().count()+(box.line().selected()?" selected":"")).toList();

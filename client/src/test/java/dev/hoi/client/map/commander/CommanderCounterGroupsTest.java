@@ -5,6 +5,7 @@ import dev.hoi.protocol.unit.UnitHud;
 import dev.hoi.protocol.unit.UnitHud.*;
 import dev.hoi.protocol.unit.UnitHudHover;
 import java.util.*;
+import java.util.function.ToDoubleFunction;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
@@ -38,6 +39,9 @@ class CommanderCounterGroupsTest {
     }
     private static List<String> show(Snapshot snapshot,double height,Set<String> chosen) {
         return lines(snapshot,height,chosen).stream().map(line->line.counter().country()+" "+line.counter().type()+" "+line.counter().count()+(line.selected()?" selected ":" ")+String.join(",",line.keys())).toList();
+    }
+    private static List<String> drawn(List<Spot> spots,ToDoubleFunction<Spot> depth,String hovered) {
+        return CommanderCounterGroups.order(spots.stream().map(spot->new Seen(spot,CommanderCounterGroups.priority(spot,hovered),depth.applyAsDouble(spot),0,0)).toList()).stream().map(seen->seen.spot().rows().getFirst().stack()).toList();
     }
     @Test void zoomChangesAtTheOriginalHeights() {
         double[] heights={0,89.9,90,179.9,180,200,200.1,349.9,350,3000};int[] stages={0,0,1,1,2,2,2,2,3,3};
@@ -99,6 +103,40 @@ class CommanderCounterGroupsTest {
         var chosen=Set.copyOf(lines(rows,190,Set.of()).getFirst().keys());assertEquals(List.of("KOR infantry 3 selected unit/a1,unit/a2,unit/b1","KOR infantry 2 unit/c1,unit/c2"),show(rows,400,chosen));
         assertEquals(List.of("KOR infantry 1 selected unit/a1","KOR infantry 1 selected unit/a2","KOR infantry 1 selected unit/b1","KOR infantry 1 unit/c1","KOR infantry 1 unit/c2"),show(rows,50,chosen));
         assertEquals(near,show(rows,50,Set.of()));
+    }
+    @Test void nearerSpotsAreDrawnOverFartherOnesWhateverTheirCountryOrOrder() {
+        var own=own("own","infantry",0,unit("a1",1));var foe=other("foe","PRK","infantry",3,10);var ally=other("ally","USA","tank",2,20);
+        for(var rows:List.of(List.of(own,foe,ally),List.of(ally,foe,own),List.of(foe,own,ally))) {
+            var spots=spots(new Snapshot(ARMY,rows),50,Set.of());
+            assertEquals(List.of("ally","foe","own"),drawn(spots,Spot::x,""));assertEquals(List.of("own","foe","ally"),drawn(spots,spot->100-spot.x(),""));
+            assertEquals(rows.reversed().stream().map(Counter::stack).toList(),drawn(spots,spot->10,""));
+        }
+    }
+    @Test void joinedAndSingleCountersAreOrderedByDepthOnly() {
+        for(boolean joined:List.of(true,false)) {
+            var near=List.of(own("near","infantry",0,unit("a1",1)),own("near-2","infantry",joined?0:80,unit("a2",1)));var far=List.of(own("far","infantry",40,unit("b1",1)),own("far-2","infantry",joined?80:40,unit("b2",1)));
+            var rows=List.of(far.getFirst(),far.getLast(),near.getFirst(),near.getLast());var all=joined?List.of(List.of(0),List.of(2,3),List.of(1)):List.of(List.of(0,1),List.of(2),List.of(3));
+            var spots=spots(snapshot(rows,all,all,all),90,Set.of());assertEquals(joined?List.of("far-2","far","near"):List.of("near-2","far","near"),drawn(spots,Spot::x,""));
+        }
+    }
+    @Test void theSpotUnderTheMouseIsDrawnOverNearerOnes() {
+        var rows=List.of(own("near","infantry",0,unit("a1",1)),own("middle","infantry",10,unit("b1",1)),other("far","PRK","infantry",3,20),other("far","PRK","tank",1,20));
+        var spots=spots(new Snapshot(ARMY,rows),50,Set.of());
+        assertEquals(List.of("far","middle","near"),drawn(spots,Spot::x,"gone"));assertEquals(List.of("middle","near","far"),drawn(spots,Spot::x,"far"));assertEquals(List.of("far","near","middle"),drawn(spots,Spot::x,"middle"));
+    }
+    @Test void aNewMessageKeepsTheSameSpotUnderTheMouseOnTop() {
+        var own=own("own","infantry",0,unit("a1",1));var foe=other("foe","PRK","infantry",3,20);
+        var hovered=spots(new Snapshot(ARMY,List.of(own,foe)),50,Set.of()).getLast().columns().getFirst().getFirst().counter().stack();
+        for(var moved:List.of(other("foe","PRK","infantry",3,20.4),other("foe","PRK","infantry",2,21),other("foe","PRK","infantry",3,22).concealed(0)))for(var rows:List.of(List.of(own,moved),List.of(moved,own)))
+            assertEquals(List.of("own","foe"),drawn(spots(new Snapshot(ARMY,rows),50,Set.of()),Spot::x,hovered));
+        var joined=List.of(own("a","infantry",20,unit("a1",1)),own("b","infantry",24,unit("b1",1)),own("near","infantry",0,unit("n1",1)));var state=List.of(List.of(0,1),List.of(2));
+        var line=spots(snapshot(joined,state,state,state),90,Set.of()).getFirst().columns().getFirst().getFirst().counter();assertEquals(2,line.count());
+        var later=List.of(own("a","infantry",20.5,unit("a1",1)),own("b","infantry",24.5,unit("b1",1)),own("c","infantry",30,unit("c1",1)),joined.getLast());var grown=List.of(List.of(0,1,2),List.of(3));
+        assertEquals(List.of("near","a"),drawn(spots(snapshot(later,grown,grown,grown),90,Set.of()),Spot::x,line.stack()));
+    }
+    @Test void wingsStayOverFleetsLikeTheOriginalAirBases() {
+        var wing=new Counter("wing","KOR","air_fighter",40,30,70,0,1,.6,0,Status.IDLE).withAllegiance(Allegiance.OURS);var spots=spots(new Snapshot("hoi:atlas_air_test",List.of(wing,fleet("fleet",1,3,0,1))),50,Set.of());
+        for(String hovered:List.of("","fleet","wing"))assertEquals(List.of("fleet","wing"),drawn(spots,Spot::x,hovered));
     }
     @Test void rowsWithoutPlacesStayAsTheServerSentThem() {
         var rows=new Snapshot(ARMY,List.of(own("a","infantry",0,unit("a1",1),unit("a2",1)),own("a","tank",0,unit("t1",1)),other("p","PRK","infantry",3,0),other("q","PRK","infantry",2,4)));
