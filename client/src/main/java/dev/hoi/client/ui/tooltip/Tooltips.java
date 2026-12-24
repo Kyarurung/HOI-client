@@ -11,6 +11,7 @@ import net.minecraft.util.FormattedCharSequence;
 
 public final class Tooltips {
     public static final int GOLD = 0xFFBD00, GOOD = 0x009F03, BAD = 0xFF3232, MAX_WIDTH = 300, PADDING = 9, MARGIN = PADDING + 1;
+    private static final java.util.regex.Pattern OPERATIONS = java.util.regex.Pattern.compile("(?i)(?:(?:shift|ctrl|alt)(?: ?[+-] ?|[을를] (?:길게 )?누르(?:고|며) ))*(?:(?:[좌우]|더블 ?)?클릭|드래그(?: 앤 드롭)?)(?!했)|(?:shift|ctrl|alt)(?=[을를] (?:길게 )?(?:누|눌))");
     private record LayoutKey(Font font,String text,int width,boolean icons,boolean inferIcons,boolean wrapSentences) {}
     private static final java.util.LinkedHashMap<LayoutKey,List<FormattedCharSequence>> LAYOUTS = new java.util.LinkedHashMap<>(64,.75f,true);
     private static final java.util.regex.Pattern ICON_BEFORE_COLOR = java.util.regex.Pattern.compile("(£[A-Za-z0-9_]+(?:\\|[0-9]+)?)(?=§)");
@@ -78,6 +79,27 @@ public final class Tooltips {
         return styled(text,true);
     }
     public static Component styled(Component text,boolean wrapSentences) {
+        return operations(colored(text,wrapSentences));
+    }
+    public static Component operations(Component text) {
+        var marked = new java.util.BitSet();
+        OPERATIONS.matcher(text.getString()).results().forEach(match -> marked.set(match.start(), match.end()));
+        if (marked.isEmpty()) return text;
+        var result = Component.empty();
+        int[] offset = {0};
+        text.visit((style, part) -> {
+            for (int from = 0, to; from < part.length(); from = to) {
+                boolean operation = marked.get(offset[0] + from);
+                int border = operation ? marked.nextClearBit(offset[0] + from) : marked.nextSetBit(offset[0] + from);
+                to = border < 0 ? part.length() : Math.min(part.length(), border - offset[0]);
+                result.append(Component.literal(part.substring(from, to)).withStyle(operation ? sourceColor(style.withColor(net.minecraft.ChatFormatting.GREEN)) : style));
+            }
+            offset[0] += part.length();
+            return java.util.Optional.empty();
+        }, net.minecraft.network.chat.Style.EMPTY);
+        return result;
+    }
+    private static Component colored(Component text,boolean wrapSentences) {
         var result = Component.empty();
         text.visit((style, part) -> {
             String prose = ICON_BEFORE_COLOR.matcher(wrapSentences?sentences(part):part).replaceAll("$1£");
@@ -167,7 +189,7 @@ public final class Tooltips {
     }
     public static List<FormattedCharSequence> sourceLines(Font font,String text,int viewportWidth){return exactLines(font,officerCodes(text),viewportWidth);}
     public static Component officerText(String text) {
-        return styled(Component.literal(officerCodes(text)), false);
+        return colored(Component.literal(officerCodes(text)), false);
     }
     public static Component officerText(String text,boolean bold) {
         var result=Component.empty();
@@ -318,7 +340,7 @@ public final class Tooltips {
         for (String line : TooltipText.colorLines(wrapSentences?sentences(text):text)) {
             if (sourceBlank(line)) lines.add(Component.empty().getVisualOrderText());
             else {
-                var value = styled(Component.literal(line),false);
+                var value = wrapSentences ? styled(Component.literal(line),false) : colored(Component.literal(line),false);
                 var decorated = icons ? TooltipKeywordIcons.decorateLines(value,inferIcons) : value;
                 lines.addAll(wrapSentences ? TooltipWrap.split(font, decorated, width) : balanced(font, decorated, width));
             }

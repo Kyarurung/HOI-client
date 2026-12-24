@@ -233,6 +233,7 @@ public final class CommanderHudContinuityTest {
         game.waitTick();
         MapModeHudTest.press(game, mode);
         game.waitFor(c -> c.gui.screen() instanceof LevelLoadingScreen);
+        game.waitTick();
         var early = click(game, spots);
         if (!early.isEmpty()) problems.add(name + ": the loading screen sent " + early);
         game.waitFor(c -> here(c, mode));

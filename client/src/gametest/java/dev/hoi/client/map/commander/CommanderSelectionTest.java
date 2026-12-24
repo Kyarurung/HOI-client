@@ -47,7 +47,7 @@ public final class CommanderSelectionTest {
         }finally{game.runOnClient(c->{c.getSoundManager().removeListener(listener);c.options.guiScale().set(previous);CommanderHud.reset();CommanderUnitHud.reset();});game.setScreen(()->null);}
     }
     private static void assertForceFill(ClientGameTestContext game,Path image,Member force){
-        var bounds=game.computeOnClient(c->{var u=CommanderLayout.units(c.getWindow().getGuiScaledWidth(),c.getWindow().getGuiScaledHeight());var hit=CommanderPanels.hits().stream().filter(h->h.icon().equals("naval_force_band")&&h.tip().startsWith(force.name()+"\n")).findFirst().orElseThrow();return new int[]{hit.x()*2,(hit.y()-u.size(1))*2,u.size(16.5)*2,u.size(16)*2};});
+        var bounds=game.computeOnClient(c->{var u=CommanderLayout.units(c.getWindow().getGuiScaledWidth(),c.getWindow().getGuiScaledHeight());var hit=CommanderPanels.hits().stream().filter(h->h.icon().equals("naval_force_band")&&h.tip().startsWith(force.name()+"\n")).findFirst().orElseThrow();return new int[]{(int)(hit.x()*2),(int)((hit.y()-u.size(1))*2),u.size(16.5)*2,u.size(16)*2};});
         try{var pixels=javax.imageio.ImageIO.read(image.toFile());int filled=0;for(int y=bounds[1];y<bounds[1]+bounds[3];y++)for(int x=bounds[0];x<bounds[0]+bounds[2];x++){int rgb=pixels.getRGB(x,y),r=rgb>>16&255,g=rgb>>8&255,b=rgb&255;if(r>g+30&&r>b+30)filled++;}if(filled<10)throw new AssertionError("Selected red-fleet task force must retain its filled insignia beneath the selection outline: "+filled+" "+image);}
         catch(java.io.IOException error){throw new AssertionError(error);}
     }

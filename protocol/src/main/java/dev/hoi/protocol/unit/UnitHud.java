@@ -15,7 +15,7 @@ public final class UnitHud {
             "special_forces","militia","light_mechanized","self_propelled_air_defense","amphibious_mechanized","recce","headquarters",
             "motorized_rocket_artillery","amphibious_armor","motorized_militia","exoskeleton_infantry");
     public static final Set<String> NAVAL_TYPES=Set.of("destroyer","light_cruiser","heavy_cruiser","battlecruiser","battleship","carrier","submarine");
-    public static final Set<String> AIR_TYPES=Set.of("fighter","heavy_fighter","cas","naval_bomber","tactical_bomber","strategic_bomber","scout","transport");
+    public static final Set<String> AIR_TYPES=Set.of("fighter","heavy_fighter","cas","naval_bomber","tactical_bomber","strategic_bomber","scout","transport","missile");
     public enum Allegiance { OURS, ALLIED, ENEMY, OTHER }
     public enum Status { IDLE, MOVING, FIGHTING, TRAINING, OPERATING }
     private static final String UNKNOWN="unknown_";

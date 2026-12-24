@@ -243,7 +243,8 @@ public record IndustryView(String session, long revision, String country, Countr
         }
     }
     public record Modifier(String id, String name, double value, String detail) {}
-    public record DesignInfo(String chassis,String role,List<String> missions) {
+    public record DesignInfo(String chassis,String role,List<String> missions,boolean plain,boolean upgradable) {
+        public DesignInfo(String chassis,String role,List<String> missions) {this(chassis,role,missions,false,false);}
         public DesignInfo {text(chassis,128);text(role,128);missions=List.copyOf(missions);if(missions.size()>16)throw new IllegalArgumentException("Too many missions");missions.forEach(id->text(id,128));}
     }
     public record Equipment(String id, String name, String texture, String group, boolean naval, boolean unlocked,
@@ -322,9 +323,12 @@ public record IndustryView(String session, long revision, String country, Countr
             if(!id.matches("[A-Za-z0-9_]+")||size<0||size>10000||equipment.size()>32) throw new IllegalArgumentException("Invalid line manufacturer");
         }
     }
+    public record LineRefit(String name, String tooltip) {
+        public LineRefit {text(name,160); text(tooltip,3000);}
+    }
     public record Line(String id, String equipment, int factories, int availableFactories, double efficiency,
             double daily, double progress, double shortage, Conversion conversion, Integer operating, Integer damaged, Double efficiencyGain, Double efficiencyBaseGain, Double efficiencyResourcePenalty, Set<String> missingResources,
-            LineManufacturer manufacturer, List<LineManufacturer> manufacturers, String manufacturerTooltip, String manufacturerEmpty, Integer needState, Long needValue, String eta) {
+            LineManufacturer manufacturer, List<LineManufacturer> manufacturers, String manufacturerTooltip, String manufacturerEmpty, Integer needState, Long needValue, String eta, LineRefit refit) {
         public Line(String id,String equipment,int factories,int availableFactories,double efficiency,double daily,double progress,double shortage,Conversion conversion,Integer operating,Integer damaged,Double efficiencyGain,Double efficiencyBaseGain,Double efficiencyResourcePenalty,Set<String> missingResources,
                 LineManufacturer manufacturer,List<LineManufacturer> manufacturers,String manufacturerTooltip,String manufacturerEmpty,Integer needState,Long needValue) {
             this(id,equipment,factories,availableFactories,efficiency,daily,progress,shortage,conversion,operating,damaged,efficiencyGain,efficiencyBaseGain,efficiencyResourcePenalty,missingResources,manufacturer,manufacturers,manufacturerTooltip,manufacturerEmpty,needState,needValue,null);
@@ -333,11 +337,18 @@ public record IndustryView(String session, long revision, String country, Countr
                 LineManufacturer manufacturer,List<LineManufacturer> manufacturers,String manufacturerTooltip,String manufacturerEmpty) {
             this(id,equipment,factories,availableFactories,efficiency,daily,progress,shortage,conversion,operating,damaged,efficiencyGain,efficiencyBaseGain,efficiencyResourcePenalty,missingResources,manufacturer,manufacturers,manufacturerTooltip,manufacturerEmpty,null,null);
         }
+        public Line(String id,String equipment,int factories,int availableFactories,double efficiency,double daily,double progress,double shortage,Conversion conversion,Integer operating,Integer damaged,Double efficiencyGain,Double efficiencyBaseGain,Double efficiencyResourcePenalty,Set<String> missingResources,
+                LineManufacturer manufacturer,List<LineManufacturer> manufacturers,String manufacturerTooltip,String manufacturerEmpty,Integer needState,Long needValue,String eta) {
+            this(id,equipment,factories,availableFactories,efficiency,daily,progress,shortage,conversion,operating,damaged,efficiencyGain,efficiencyBaseGain,efficiencyResourcePenalty,missingResources,manufacturer,manufacturers,manufacturerTooltip,manufacturerEmpty,needState,needValue,eta,null);
+        }
         public Line withNeed(int state,long value) {
-            return new Line(id,equipment,factories,availableFactories,efficiency,daily,progress,shortage,conversion,operating,damaged,efficiencyGain,efficiencyBaseGain,efficiencyResourcePenalty,missingResources,manufacturer,manufacturers,manufacturerTooltip,manufacturerEmpty,state,value,eta);
+            return new Line(id,equipment,factories,availableFactories,efficiency,daily,progress,shortage,conversion,operating,damaged,efficiencyGain,efficiencyBaseGain,efficiencyResourcePenalty,missingResources,manufacturer,manufacturers,manufacturerTooltip,manufacturerEmpty,state,value,eta,refit);
         }
         public Line withEta(String date) {
-            return new Line(id,equipment,factories,availableFactories,efficiency,daily,progress,shortage,conversion,operating,damaged,efficiencyGain,efficiencyBaseGain,efficiencyResourcePenalty,missingResources,manufacturer,manufacturers,manufacturerTooltip,manufacturerEmpty,needState,needValue,date);
+            return new Line(id,equipment,factories,availableFactories,efficiency,daily,progress,shortage,conversion,operating,damaged,efficiencyGain,efficiencyBaseGain,efficiencyResourcePenalty,missingResources,manufacturer,manufacturers,manufacturerTooltip,manufacturerEmpty,needState,needValue,date,refit);
+        }
+        public Line withRefit(LineRefit value) {
+            return new Line(id,equipment,factories,availableFactories,efficiency,daily,progress,shortage,conversion,operating,damaged,efficiencyGain,efficiencyBaseGain,efficiencyResourcePenalty,missingResources,manufacturer,manufacturers,manufacturerTooltip,manufacturerEmpty,needState,needValue,eta,value);
         }
         public Line(String id,String equipment,int factories,int availableFactories,double efficiency,double daily,double progress,double shortage,Conversion conversion,Integer operating,Integer damaged,Double efficiencyGain,Double efficiencyBaseGain,Double efficiencyResourcePenalty,Set<String> missingResources) {
             this(id,equipment,factories,availableFactories,efficiency,daily,progress,shortage,conversion,operating,damaged,efficiencyGain,efficiencyBaseGain,efficiencyResourcePenalty,missingResources,null,List.of(),"","");

@@ -36,8 +36,8 @@ public final class IndustryEquipmentDesigns {
         boolean blueprint=equipment.id().startsWith("hoi:blueprint/");
         boolean chassis=equipment.id().startsWith("hoi:chassis/");
         boolean saved=equipment.id().startsWith("hoi:design/");
-        boolean modular=blueprint||chassis||saved||equipment.designer()!=null;
-        String suffix=switch(equipment.group()) {
+        boolean plain=equipment.designer()!=null&&equipment.designer().plain(),modular=!plain&&(blueprint||chassis||saved||equipment.designer()!=null);
+        String suffix=plain?equipment.designer().upgradable()?"_armor":"":switch(equipment.group()) {
             case "armor" -> modular?"_tank":"_armor";
             case "navy" -> "_navy";
             case "air" -> "_air";
@@ -54,8 +54,8 @@ public final class IndustryEquipmentDesigns {
     public static String productionRoleIcon(dev.hoi.protocol.industry.IndustryView.Equipment equipment) {
         String role=equipment.designer()==null?java.util.Objects.toString(equipment.family(),""):equipment.designer().role();
         if(equipment.group().equals("air")) {
-            role=switch(role){case "transport_plane"->"transport";case "tfr_attack_helicopter"->"attack_helicopter";default->role;};
-            return java.util.Set.of("fighter","heavy_fighter","cas","naval_bomber","tactical_bomber","strategic_bomber","transport","scout_plane","scout","carrier_fighter","carrier_bomber","attack_helicopter").contains(role)?"production/design/roles/"+role:"";
+            role=switch(role){case "transport_plane"->"transport";case "tfr_attack_helicopter"->"attack_helicopter";case "tfr_guided_missile"->"missile";default->role;};
+            return java.util.Set.of("fighter","heavy_fighter","cas","naval_bomber","tactical_bomber","strategic_bomber","transport","scout_plane","scout","carrier_fighter","carrier_bomber","attack_helicopter","missile").contains(role)?"production/design/roles/"+role:"";
         }
         return "";
     }

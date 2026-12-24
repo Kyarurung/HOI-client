@@ -18,10 +18,15 @@ public final class CommanderNavalInvasion {
     public record Point(double x,double z) {
         public Point {if(!Double.isFinite(x)||!Double.isFinite(z)||Math.abs(x)>65536||Math.abs(z)>65536)throw new IllegalArgumentException("Invalid invasion point");}
     }
-    public record Plan(String id,String army,String configuration,String phase,Point departure,Point target,List<Action> actions,boolean ready,String detail) {
+    public record Plan(String id,String army,String configuration,String phase,Point departure,Point target,List<Action> actions,boolean ready,String detail,List<Point> landings,String label,String brief,boolean editing) {
+        public Plan(String id,String army,String configuration,String phase,Point departure,Point target,List<Action> actions,boolean ready,String detail){this(id,army,configuration,phase,departure,target,actions,ready,detail,List.of(),"");}
+        public Plan(String id,String army,String configuration,String phase,Point departure,Point target,List<Action> actions,boolean ready,String detail,List<Point> landings){this(id,army,configuration,phase,departure,target,actions,ready,detail,landings,"");}
+        public Plan(String id,String army,String configuration,String phase,Point departure,Point target,List<Action> actions,boolean ready,String detail,List<Point> landings,String label){this(id,army,configuration,phase,departure,target,actions,ready,detail,landings,label,"",false);}
         public Plan {
             key(id);key(army);Objects.requireNonNull(departure);Objects.requireNonNull(target);
-            if(configuration==null||!configuration.matches("[0-9a-f]{64}")||!Set.of("DRAFT","RESERVED","TRANSIT","LANDING","RETURNING","COMPLETED","CANCELLED").contains(phase))throw new IllegalArgumentException("Invalid invasion control");
+            landings=landings==null?List.of():List.copyOf(landings);if(landings.size()>63)throw new IllegalArgumentException("Invalid invasion landings");
+            label=label==null?"":label;brief=brief==null?"":brief;if(label.length()>256||brief.length()>256)throw new IllegalArgumentException("Invalid invasion label");
+            if(configuration==null||!configuration.matches("[0-9a-f]{64}")||!Set.of("DRAFT","RESERVED","TRANSIT","LANDING","RETURNING","COMPLETED","CANCELLED").contains(phase)||editing&&!phase.equals("DRAFT"))throw new IllegalArgumentException("Invalid invasion control");
             actions=List.copyOf(actions);if(actions.size()>2||new HashSet<>(actions).size()!=actions.size())throw new IllegalArgumentException("Invalid invasion actions");
             var allowed=switch(phase){case "DRAFT"->List.of(Action.RESERVE);case "RESERVED"->List.of(Action.LAUNCH,Action.UNRESERVE);case "TRANSIT","LANDING"->List.of(Action.ABORT);default->List.<Action>of();};
             if(!allowed.equals(actions)||detail==null||detail.length()>4000)throw new IllegalArgumentException("Invalid invasion presentation");

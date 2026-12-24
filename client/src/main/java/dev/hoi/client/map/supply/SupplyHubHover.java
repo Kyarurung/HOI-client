@@ -12,7 +12,7 @@ import net.minecraft.util.Util;
 public final class SupplyHubHover {
     public static final long DELAY_MILLIS = 1000;
     public static Consumer<MapSupplyHover.Request> queryObserver;
-    private static boolean pointing;
+    private static boolean pointing, range, asked;
     private static double x, y, z;
     private static long sequence, first, since;
     private static int delay;
@@ -25,28 +25,46 @@ public final class SupplyHubHover {
         return client.level != null && client.level.dimension().identifier().toString().startsWith("hoi:atlas_supply_");
     }
     public static void reset() {
-        pointing = false; first = sequence + 1; delay = 0; target = ""; text = ""; delayed = "";
+        range = asked = false; clear(); delay = 0;
+    }
+    private static void clear() {
+        if (pointing) delay = Math.min(delay, 2);
+        pointing = false; x = y = z = 0; first = sequence + 1; target = ""; text = ""; delayed = "";
+    }
+    public static void close() {
+        boolean open = asked;
+        reset();
+        if (open && ready()) send();
     }
     public static void update(Minecraft client, int mouseX, int mouseY, int width, int height, boolean available) {
-        if (!available || !supplyMap(client) || !client.options.getCameraType().isFirstPerson()) { reset(); return; }
+        if (!supplyMap(client)) { reset(); return; }
+        range(client.hasShiftDown());
+        if (!available || !client.options.getCameraType().isFirstPerson()) { clear(); return; }
         var matrix = client.gameRenderer.mainCamera().getViewRotationProjectionMatrix(new org.joml.Matrix4f()).invert();
         var ray = matrix.transformProject(new org.joml.Vector3f((float)(mouseX / (double)width * 2 - 1), (float)(1 - mouseY / (double)height * 2), 1)).normalize();
-        if (ray.y >= -.00001) { reset(); return; }
+        if (ray.y >= -.00001) { clear(); return; }
         point(ray.x, ray.y, ray.z);
     }
     public static void point(double nextX, double nextY, double nextZ) {
         if (!pointing || Math.abs(nextX - x) + Math.abs(nextY - y) + Math.abs(nextZ - z) > 1e-5) { first = sequence + 1; delay = Math.min(delay, 2); }
         x = nextX; y = nextY; z = nextZ; pointing = true;
     }
+    public static void range(boolean held) {
+        if (held != range) { first = sequence + 1; delay = Math.min(delay, 2); }
+        range = held;
+    }
     public static void tick() {
-        if (!pointing || --delay > 0) return;
-        if (queryObserver == null && !ClientPlayNetworking.canSend(MapSupplyHover.Request.TYPE)) { reset(); return; }
-        var packet = new MapSupplyHover.Request(++sequence, x, y, z);
-        delay = 3;
+        if (!pointing && !range && !asked || --delay > 0) return;
+        if (ready()) send(); else reset();
+    }
+    private static boolean ready() { return queryObserver != null || ClientPlayNetworking.canSend(MapSupplyHover.Request.TYPE); }
+    private static void send() {
+        var packet = new MapSupplyHover.Request(++sequence, x, y, z, range);
+        delay = 3; asked = pointing || range;
         if (queryObserver != null) queryObserver.accept(packet); else ClientPlayNetworking.send(packet);
     }
     public static void accept(MapSupplyHover.Tooltip packet) {
-        if (!pointing || packet.sequence() < first || packet.sequence() > sequence) return;
+        if (packet.sequence() < first || packet.sequence() > sequence) return;
         if (!packet.target().equals(target)) since = Util.getMillis();
         target = packet.target(); text = packet.text(); delayed = packet.delayed(); delay = 10;
     }

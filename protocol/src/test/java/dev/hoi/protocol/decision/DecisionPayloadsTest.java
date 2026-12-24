@@ -56,24 +56,23 @@ class DecisionPayloadsTest {
         assertThrows(IllegalArgumentException.class,() -> new DecisionPayloads.Target("country","kor","",""));
     }
     @Test void costProgressHighlightAndMapRequestsAreBounded() {
-        var blocked = new DecisionPayloads.Row("export","category","","","수출","","",(Double)20.0,0,"",false,"§A§Y자주포§! 250대 필요§!","","READY",0L,null,List.of(1410),false,"",2);
-        var mission = new DecisionPayloads.Row("mission","category","","","임무","","",(Double)0.0,144,"",false,"","","ACTIVE",240L,null,List.of(),null,"BAD",null);
+        var blocked = new DecisionPayloads.Row("export","category","","","수출","","",(Double)20.0,0,"",false,"§A§Y자주포§! 250대 필요§!","","READY",0L,null,List.of(1410),false,"");
+        var mission = new DecisionPayloads.Row("mission","category","","","임무","","",(Double)0.0,144,"",false,"","","ACTIVE",240L,null,List.of(),null,"BAD");
         var view = new DecisionPayloads.View("KOR",SESSION,1,"",0,2,CountryHud.UNKNOWN,List.of(blocked,mission));
         var read = DecisionPayloads.Response.of(TOKEN,view).view();
-        assertEquals(view,read); assertEquals(Boolean.FALSE,read.rows().getFirst().costMet()); assertEquals(2,read.rows().getFirst().highlightColor());
+        assertEquals(view,read); assertEquals(Boolean.FALSE,read.rows().getFirst().costMet());
         assertNull(read.rows().get(1).costMet()); assertEquals("BAD",read.rows().get(1).progress());
         var json = JsonParser.parseString(DecisionPayloads.Response.of(TOKEN,new DecisionPayloads.View("KOR",SESSION,0,"",0,1,CountryHud.UNKNOWN,List.of(row()))).json()).getAsJsonObject();
         var legacy = json.getAsJsonArray("rows").get(0).getAsJsonObject();
-        legacy.remove("costMet"); legacy.remove("progress"); legacy.remove("highlightColor");
+        legacy.remove("costMet"); legacy.remove("progress");
         var restored = new DecisionPayloads.Response(TOKEN,json.toString()).view().rows().getFirst();
-        assertNull(restored.costMet()); assertEquals("",restored.progress()); assertNull(restored.highlightColor());
-        assertThrows(IllegalArgumentException.class,() -> new DecisionPayloads.Row("x","c","","","","","",(Double)0.0,0,"",false,"","","READY",0L,null,List.of(),null,"GOOD",null));
-        assertThrows(IllegalArgumentException.class,() -> new DecisionPayloads.Row("x","c","","","","","",(Double)0.0,0,"",false,"","","ACTIVE",0L,null,List.of(),null,"FAST",null));
-        assertThrows(IllegalArgumentException.class,() -> new DecisionPayloads.Row("x","c","","","","","",(Double)0.0,0,"",false,"","","",0L,null,List.of(),null,"",64));
+        assertNull(restored.costMet()); assertEquals("",restored.progress());
+        assertThrows(IllegalArgumentException.class,() -> new DecisionPayloads.Row("x","c","","","","","",(Double)0.0,0,"",false,"","","READY",0L,null,List.of(),null,"GOOD"));
+        assertThrows(IllegalArgumentException.class,() -> new DecisionPayloads.Row("x","c","","","","","",(Double)0.0,0,"",false,"","","ACTIVE",0L,null,List.of(),null,"FAST"));
         assertThrows(IllegalArgumentException.class,() -> new DecisionPayloads.Request(DecisionPayloads.Action.GOTO,TOKEN,"",0,"x",0));
         assertThrows(IllegalArgumentException.class,() -> new DecisionPayloads.Request(DecisionPayloads.Action.HIGHLIGHT,TOKEN,SESSION,0,"",0));
         assertThrows(IllegalArgumentException.class,() -> new DecisionPayloads.Request(DecisionPayloads.Action.HIGHLIGHT,TOKEN,SESSION,0,"x",1));
-        var page = new MapAtlasScene.Page(UUID.randomUUID(),"hoi:atlas_army",0,1,List.of(new MapAtlasScene.Box(1,2,3,1,.015f,1,0,MapAtlasScene.Material.DEPLOYMENT)));
+        var page = new MapAtlasScene.Page(UUID.randomUUID(),"hoi:atlas_army",0,1,List.of(new MapAtlasScene.Box(1,2,3,1,.015f,1,0,MapAtlasScene.Material.STRIPES,0xffffffff)));
         var highlight = new DecisionPayloads.Highlight(TOKEN,SESSION,1,"KOR_arms_factory_ulsan",page);
         assertEquals("KOR_arms_factory_ulsan",highlight.row());
         assertThrows(IllegalArgumentException.class,() -> new DecisionPayloads.Highlight(TOKEN,SESSION,1,"",page));

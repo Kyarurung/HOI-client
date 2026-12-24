@@ -45,6 +45,8 @@ public final class SupplyHubHoverTest {
         if (SupplyHubHover.text().equals("stale")) throw new AssertionError("A late reply for the previous place must be ignored");
         SupplyHubHover.accept(new MapSupplyHover.Tooltip(next.sequence(), "hub/2", "next", ""));
         if (!SupplyHubHover.text().equals("next")) throw new AssertionError("The new place must show its own reply");
+        SupplyHubHover.range(true); SupplyHubHover.accept(new MapSupplyHover.Tooltip(next.sequence(), "hub/2", "late", "")); SupplyHubHover.tick(); SupplyHubHover.tick();
+        if (!SupplyHubHover.text().equals("next") || !asked.lastEntry().getValue().range()) throw new AssertionError("A late reply must not hold back the Shift range: " + asked.lastEntry());
         SupplyHubHover.queryObserver = null; SupplyHubHover.reset();
     }
     public static void run(ClientGameTestContext context) {
@@ -59,7 +61,7 @@ public final class SupplyHubHoverTest {
         long[] shown = new long[1];
         context.runOnClient(client -> {
             var request = requests.getLast();
-            if (request.x() != 0 || request.y() != -1 || request.z() != 0) throw new AssertionError("The hover request carries the cursor ray");
+            if (request.x() != 0 || request.y() != -1 || request.z() != 0 || request.range()) throw new AssertionError("The hover request carries the cursor ray");
             SupplyHubHover.accept(new MapSupplyHover.Tooltip(request.sequence() + 1, "hub/1", "stale", ""));
             if (!SupplyHubHover.text().isEmpty()) throw new AssertionError("Replies for another request are ignored");
             SupplyHubHover.accept(new MapSupplyHover.Tooltip(request.sequence(), "hub/1", TEXT, DELAYED));
@@ -87,6 +89,23 @@ public final class SupplyHubHoverTest {
         context.runOnClient(client -> {
             SupplyHubHover.accept(new MapSupplyHover.Tooltip(requests.getLast().sequence(), "", "", ""));
             if (!SupplyHubHover.text().isEmpty() || !SupplyHubHover.target().isEmpty()) throw new AssertionError("Leaving the hub clears the tooltip");
+            SupplyHubHover.reset(); requests.clear();
+            SupplyHubHover.tick();
+            if (!requests.isEmpty()) throw new AssertionError("Nothing is asked without a cursor ray or Shift");
+            SupplyHubHover.range(true); SupplyHubHover.tick();
+            if (requests.size() != 1 || !requests.getLast().range() || requests.getLast().pointing()) throw new AssertionError("Shift asks for the range of the selected hub without a cursor ray: " + requests);
+            SupplyHubHover.accept(new MapSupplyHover.Tooltip(requests.getLast().sequence(), "", "", ""));
+            for (int i = 0; i < 9; i++) SupplyHubHover.tick();
+            if (requests.size() != 1) throw new AssertionError("An answered range request waits ten ticks");
+            SupplyHubHover.point(0, -1, 0); SupplyHubHover.tick();
+            if (requests.size() != 2 || !requests.getLast().range() || !requests.getLast().pointing()) throw new AssertionError("Shift and the cursor ray travel together: " + requests);
+            SupplyHubHover.range(false); SupplyHubHover.tick(); SupplyHubHover.tick();
+            if (requests.size() != 3 || requests.getLast().range() || !requests.getLast().pointing()) throw new AssertionError("Releasing Shift is reported within two ticks: " + requests);
+            SupplyHubHover.close();
+            if (requests.size() != 4 || requests.getLast().range() || requests.getLast().pointing()) throw new AssertionError("Closing the cursor clears the range once: " + requests);
+            for (int i = 0; i < 20; i++) SupplyHubHover.tick();
+            SupplyHubHover.close();
+            if (requests.size() != 4) throw new AssertionError("A cleared range is not reported again: " + requests);
             SupplyHubHover.queryObserver = null; SupplyHubHover.reset();
         });
         var click = new DialogPayloads.MapClick(0, -1, 0, DialogPayloads.MapClick.SHIFT | DialogPayloads.MapClick.CONTROL);

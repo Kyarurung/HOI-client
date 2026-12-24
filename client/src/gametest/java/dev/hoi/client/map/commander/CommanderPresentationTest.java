@@ -39,7 +39,7 @@ public final class CommanderPresentationTest {
                 });
                 game.takeScreenshot("hoi-presentation-unassigned-synthetic-"+size[0]+"-gui2");
                 game.runOnClient(c->CommanderPanels.select(unassigned.id(),false));game.waitTicks(2);
-                game.runOnClient(c->{if(!before()&&CommanderPanels.hits().stream().anyMatch(h->h.icon().equals("army_leader_details")||h.icon().equals("army_leader_advisor")))throw new AssertionError("An unassigned army panel cannot expose commander controls from a stale panel");});
+                game.runOnClient(c->{if(before())return;if(CommanderPanels.hits().stream().anyMatch(h->h.icon().equals("army_leader_advisor")))throw new AssertionError("An unassigned army panel cannot expose commander controls from a stale panel");CommanderPanels.hits().stream().filter(h->h.icon().equals("army_leader_details")).findFirst().orElseThrow().action().run();if(!requests.equals(List.of(new Open(Mode.ASSIGN_ARMY,unassigned.id()))))throw new AssertionError("The details button of an unassigned army must only open the commander assignment: "+requests);requests.clear();});
                 game.takeScreenshot("hoi-presentation-unassigned-panel-synthetic-"+size[0]+"-gui2");
                 game.runOnClient(c->CommanderHud.accept(view(assigned)));
                 game.waitTicks(2);game.takeScreenshot("hoi-presentation-assigned-border-"+size[0]+"-gui2");

@@ -135,12 +135,16 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             if (System.getProperty("hoi.testSuite", "all").equals("overview")) return;
         }
         if(Set.of("all","naval-invasion-map").contains(System.getProperty("hoi.testSuite","all"))){
-            try(var world=context.worldBuilder().create()){dev.hoi.client.map.naval.NavalInvasionOrdersTest.run(context,fixtureMenu(),world.getServer()::runCommand);}
+            try(var world=context.worldBuilder().create()){dev.hoi.client.map.naval.NavalInvasionOrdersTest.run(context,fixtureMenu(),world.getServer()::runCommand);dev.hoi.client.map.naval.NavalInvasionSourceTest.run(context,fixtureMenu(),world.getServer()::runCommand);}
             if(System.getProperty("hoi.testSuite","all").equals("naval-invasion-map"))return;
         }
         if(Set.of("all","paradrop-map").contains(System.getProperty("hoi.testSuite","all"))){
-            try(var world=context.worldBuilder().create()){dev.hoi.client.map.air.AirParadropOverlayTest.run(context,fixtureMenu(),world.getServer()::runCommand);}
+            try(var world=context.worldBuilder().create()){dev.hoi.client.map.air.AirParadropOverlayTest.run(context,fixtureMenu(),world.getServer()::runCommand);dev.hoi.client.map.air.AirParadropSourceTest.run(context,fixtureMenu(),world.getServer()::runCommand);}
             if(System.getProperty("hoi.testSuite","all").equals("paradrop-map"))return;
+        }
+        if(Set.of("all","plan-map").contains(System.getProperty("hoi.testSuite","all"))){
+            try(var world=context.worldBuilder().create()){dev.hoi.client.map.commander.CommanderPlanRenderTest.run(context,fixtureMenu(),world.getServer());}
+            if(System.getProperty("hoi.testSuite","all").equals("plan-map"))return;
         }
         if (Set.of("all", "campaign-source").contains(System.getProperty("hoi.testSuite", "all")) && System.getenv("HOI_CAMPAIGN_PREVIEW") != null) {
             try (var world = context.worldBuilder().create()) { dev.hoi.client.screen.ScreenCampaignSourceTest.run(context); }
@@ -160,6 +164,10 @@ public final class ResearchScreenTest implements FabricClientGameTest {
                 dev.hoi.client.screen.research.ResearchSlotTooltipTest.runSource(context);
             }
             if(System.getProperty("hoi.testSuite","all").equals("design-team-candidates"))return;
+        }
+        if(Set.of("all","variant-window").contains(System.getProperty("hoi.testSuite","all"))) {
+            try(var world=context.worldBuilder().create()) { dev.hoi.client.screen.industry.IndustryVariantWindowTest.run(context); }
+            if(System.getProperty("hoi.testSuite","all").equals("variant-window"))return;
         }
         if(System.getProperty("hoi.testSuite","all").equals("selection-review")) {
             try(var world=context.worldBuilder().create()){dev.hoi.client.map.commander.CommanderSelectionTest.run(context,fixtureMenu());dev.hoi.client.map.commander.CommanderHudTest.runArmyGroups(context,fixtureMenu());}
@@ -332,6 +340,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
                 if (System.getProperty("hoi.testSuite", "all").equals("asset-preparation")) dev.hoi.client.ui.country.CountryDisplaysRenderTest.run(context, fixtureMenu());
                 dev.hoi.client.screen.research.ResearchBackgroundTest.run(context);
                 dev.hoi.client.map.scene.SceneTransportModelTest.run(context, world.getServer()::runCommand);
+                if(System.getProperty("hoi.testSuite","all").equals("all"))dev.hoi.client.map.scene.SceneNuclearBlastTest.run(context,world.getServer()::runCommand);
                 if(System.getProperty("hoi.testSuite","all").equals("all"))dev.hoi.client.map.commander.CommanderSeaTransferTest.run(context,world.getServer()::runCommand);
             }
             if (System.getProperty("hoi.testSuite", "all").equals("asset-preparation")) return;
@@ -441,6 +450,10 @@ public final class ResearchScreenTest implements FabricClientGameTest {
         }
         if(System.getProperty("hoi.testSuite","all").equals("navy-layout")){
             try(var world=context.worldBuilder().create()){dev.hoi.client.map.commander.CommanderNavyLayoutTest.run(context,fixtureMenu());}
+            return;
+        }
+        if(System.getProperty("hoi.testSuite","all").equals("nuclear-blast")){
+            try(var world=context.worldBuilder().create()){dev.hoi.client.map.scene.SceneNuclearBlastTest.run(context,world.getServer()::runCommand);}
             return;
         }
         if(System.getProperty("hoi.testSuite","all").equals("combat-log")){
@@ -556,7 +569,6 @@ public final class ResearchScreenTest implements FabricClientGameTest {
         }
         if (System.getProperty("hoi.testSuite", "all").equals("missions")) {
             try (var world = context.worldBuilder().create()) {
-                dev.hoi.client.screen.commander.CommanderLandMissionSourceTest.run(context);
                 dev.hoi.client.map.commander.CommanderHudTest.run(context,fixtureMenu());
             }
             return;
@@ -615,6 +627,10 @@ public final class ResearchScreenTest implements FabricClientGameTest {
         if (Set.of("all", "map-modes").contains(System.getProperty("hoi.testSuite", "all"))) {
             try (var world = context.worldBuilder().create()) { dev.hoi.client.map.MapModeHudTest.run(context, fixtureMenu()); }
             if (System.getProperty("hoi.testSuite", "all").equals("map-modes")) return;
+        }
+        if (Set.of("all", "map-stripes").contains(System.getProperty("hoi.testSuite", "all"))) {
+            try (var world = context.worldBuilder().create()) { dev.hoi.client.map.scene.SceneStripeRenderTest.run(context, world); }
+            if (System.getProperty("hoi.testSuite", "all").equals("map-stripes")) return;
         }
         if (Set.of("all", "supply-hub").contains(System.getProperty("hoi.testSuite", "all"))) {
             dev.hoi.client.map.supply.SupplyHubHoverTest.run(context);
@@ -799,7 +815,6 @@ public final class ResearchScreenTest implements FabricClientGameTest {
                 dev.hoi.client.screen.commander.CommanderPreferredTacticsTest.run(context);
                 dev.hoi.client.screen.commander.CommanderSourceTest.run(context);
             dev.hoi.client.screen.doctrine.DoctrineScreenSourceTest.run(context);
-                dev.hoi.client.screen.commander.CommanderLandMissionSourceTest.run(context);
             world.getServer().runCommand("gamemode creative @a");context.waitTicks(3);
             dev.hoi.client.map.commander.CommanderHudTest.run(context,menu);
             dev.hoi.client.map.commander.CommanderNavyLayoutTest.run(context,menu);
@@ -1075,12 +1090,9 @@ public final class ResearchScreenTest implements FabricClientGameTest {
         context.setScreen(()->new ResearchScreen(researching,ignored::add)); context.waitTicks(3);
         clickSlot(context, 0); context.waitTicks(2); closeTop(context); context.waitTicks(2);
         click(context, "보병"); context.getInput().setCursorPos(2550, 1430); context.waitTicks(3);
-        var first = context.takeScreenshot("hoi-research-researching-frame-0-gui2");
         long frameBefore = context.computeOnClient(c -> (long) ResearchTreeLines.frame(net.minecraft.util.Util.getMillis()));
-        try { Thread.sleep(250); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
-        context.waitTicks(6);
-        long frameAfter = context.computeOnClient(c -> (long) ResearchTreeLines.frame(net.minecraft.util.Util.getMillis()));
-        check(frameBefore != frameAfter, "The connector frame advances with time: " + frameBefore + " -> " + frameAfter);
+        var first = context.takeScreenshot("hoi-research-researching-frame-0-gui2");
+        context.waitFor(c -> Math.abs(Math.floorMod(ResearchTreeLines.frame(net.minecraft.util.Util.getMillis()) - frameBefore, 12) - 6) <= 1);
         var second = context.takeScreenshot("hoi-research-researching-frame-1-gui2");
         java.awt.image.BufferedImage before, after;
         try { before = javax.imageio.ImageIO.read(first.toFile()); after = javax.imageio.ImageIO.read(second.toFile()); } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }

@@ -15,16 +15,17 @@ public final class MapSupplyHover {
         PayloadTypeRegistry.clientboundPlay().register(Tooltip.TYPE, Tooltip.CODEC);
         registered = true;
     }
-    public record Request(long sequence, double x, double y, double z) implements CustomPacketPayload {
+    public record Request(long sequence, double x, double y, double z, boolean range) implements CustomPacketPayload {
         public Request {
             double length = x * x + y * y + z * z;
-            if (sequence < 0 || !Double.isFinite(length) || Math.abs(length - 1) > .001 || y >= -.00001)
+            if (sequence < 0 || !Double.isFinite(length) || length != 0 && (Math.abs(length - 1) > .001 || y >= -.00001))
                 throw new IllegalArgumentException("Invalid supply hover");
         }
-        public static final Type<Request> TYPE = new Type<>(Identifier.fromNamespaceAndPath("hoi", "map_supply_hover_v1"));
+        public boolean pointing() { return y != 0; }
+        public static final Type<Request> TYPE = new Type<>(Identifier.fromNamespaceAndPath("hoi", "map_supply_hover_v2"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Request> CODEC = StreamCodec.of((b, p) -> {
-            b.writeVarLong(p.sequence()); b.writeDouble(p.x()); b.writeDouble(p.y()); b.writeDouble(p.z());
-        }, b -> new Request(b.readVarLong(), b.readDouble(), b.readDouble(), b.readDouble()));
+            b.writeVarLong(p.sequence()); b.writeDouble(p.x()); b.writeDouble(p.y()); b.writeDouble(p.z()); b.writeBoolean(p.range());
+        }, b -> new Request(b.readVarLong(), b.readDouble(), b.readDouble(), b.readDouble(), b.readBoolean()));
         @Override public Type<Request> type() { return TYPE; }
     }
     public record Tooltip(long sequence, String target, String text, String delayed) implements CustomPacketPayload {

@@ -3,7 +3,6 @@ package dev.hoi.client.map.commander;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.hoi.client.audio.AudioUiSounds;
 import dev.hoi.client.input.InputSidebarMovement;
-import dev.hoi.client.screen.map.MapCursor;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.hud.HudMenuBar;
@@ -208,9 +207,7 @@ public final class CommanderBattleMarkers {
             return true;
         }
         if (button != InputConstants.MOUSE_BUTTON_LEFT) return false;
-        CommanderBattleHud.open(marker.kind(), marker.id());
-        var client = Minecraft.getInstance();
-        if (client.gui.screen() == null) client.gui.setScreen(new MapCursor());
+        CommanderBattleHud.show(marker.kind(), marker.id());
         return true;
     }
 }

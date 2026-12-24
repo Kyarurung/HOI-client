@@ -53,7 +53,7 @@ final class CommanderNavalContractTest {
             game.takeScreenshot("hoi-navy-contract-"+size[0]+"x"+size[1]+"-gui2");
             var shieldPoint=game.computeOnClient(client->{var shield=hit("naval_insignia_shield");var stripe=hit("naval_insignia");
                 if(!shield.tip().equals("휘장 선택")||!stripe.tip().isEmpty()||!CommanderPanels.tooltipAt(stripe.x()+stripe.w()/2.,stripe.y()+stripe.h()/2.).isEmpty())throw new AssertionError("The fleet shield shows CHOOSE_INSIGNIA and its colour stripe has no tooltip");
-                return new int[]{shield.x()+shield.w()/2,shield.y()+shield.h()/2};});
+                return new int[]{(int)(shield.x()+shield.w()/2),(int)(shield.y()+shield.h()/2)};});
             game.getInput().setCursorPos(shieldPoint[0]*2,shieldPoint[1]*2);game.waitTicks(2);game.takeScreenshot("hoi-navy-insignia-shield-tooltip-"+size[0]+"x"+size[1]+"-gui2");
             game.runOnClient(client->{
                 click(client,hit("naval_insignia_shield"),InputConstants.MOUSE_BUTTON_RIGHT);if(!CommanderInsigniaWindow.target().isEmpty())throw new AssertionError("Fleet shield right click must not open the insignia window");

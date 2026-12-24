@@ -42,9 +42,9 @@ class CommanderFleetTest {
         assertThrows(IllegalArgumentException.class,()->new NavalData(null,null,null,"LOW",Map.of(),null,null,"","",false,"",0,null,false,null,"",Map.of(),Map.of("Bad Key",.5),null,null));
     }
     @Test void seaHoverPayloadsRoundTripAndRejectInvalidValues() {
-        var buffer=new RegistryFriendlyByteBuf(Unpooled.buffer(),RegistryAccess.EMPTY);var hover=new SeaHover(7,new Ray(0,-1,0));SeaHover.CODEC.encode(buffer,hover);assertEquals(hover,SeaHover.CODEC.decode(buffer));
+        var buffer=new RegistryFriendlyByteBuf(Unpooled.buffer(),RegistryAccess.EMPTY);var hover=new SeaHover(7,new Ray(0,-1,0),"mil_1");SeaHover.CODEC.encode(buffer,hover);assertEquals(hover,SeaHover.CODEC.decode(buffer));
         var tooltip=new SeaHoverTooltip(7,"hoi:tfr/region/37","지배율: §G0.00%§!");SeaHoverTooltip.CODEC.encode(buffer,tooltip);assertEquals(tooltip,SeaHoverTooltip.CODEC.decode(buffer));
         assertEquals(new SeaHoverTooltip(1,"",""),new SeaHoverTooltip(1,null,null));
-        assertThrows(IllegalArgumentException.class,()->new SeaHover(-1,new Ray(0,-1,0)));assertThrows(IllegalArgumentException.class,()->new SeaHoverTooltip(0,"bad region",""));assertThrows(IllegalArgumentException.class,()->new SeaHoverTooltip(0,"","가".repeat(4001)));
+        assertEquals("",new SeaHover(7,new Ray(0,-1,0),null).line());assertThrows(IllegalArgumentException.class,()->new SeaHover(-1,new Ray(0,-1,0),""));assertThrows(IllegalArgumentException.class,()->new SeaHover(1,new Ray(0,-1,0),"bad line"));assertThrows(IllegalArgumentException.class,()->new SeaHoverTooltip(0,"bad region",""));assertThrows(IllegalArgumentException.class,()->new SeaHoverTooltip(0,"","가".repeat(4001)));
     }
 }

@@ -82,7 +82,7 @@ public final class IndustryPayloads {
     }
     public record DeploymentOverlay(String session,long revision,MapAtlasScene.Page page) implements CustomPacketPayload {
         public DeploymentOverlay {IndustryView.text(session,36);if(revision<0||page==null)throw new IllegalArgumentException("Invalid deployment overlay");}
-        public static final Type<DeploymentOverlay> TYPE=new Type<>(Identifier.parse("hoi:deployment_overlay_v2"));
+        public static final Type<DeploymentOverlay> TYPE=new Type<>(Identifier.parse("hoi:deployment_overlay_v3"));
         public static final StreamCodec<RegistryFriendlyByteBuf,DeploymentOverlay> CODEC=StreamCodec.of(
                 (b,p)->{b.writeUtf(p.session,36);b.writeVarLong(p.revision);MapAtlasScene.Page.CODEC.encode(b,p.page);},
                 b->new DeploymentOverlay(b.readUtf(36),b.readVarLong(),MapAtlasScene.Page.CODEC.decode(b)));

@@ -86,6 +86,27 @@ public final class IndustryQueueDragTest {
             }
         } finally { game.setScreen(() -> null); game.runOnClient(c -> c.options.guiScale().set(previous)); }
     }
+    @SuppressWarnings("unchecked")
+    public static void prioritySpacing(IndustryScreen screen) {
+        var view = (IndustryView)field(screen, "view");
+        var widgets = (Map<String, List<net.minecraft.client.gui.components.AbstractWidget>>)field(screen, "productionWidgets");
+        float scale = screen.productionScale();
+        int checked = 0;
+        for (int i = 0; i < view.lines().size(); i++) {
+            var line = view.lines().get(i);
+            var row = widgets.getOrDefault(line.id(), List.of());
+            if (row.isEmpty()) continue;
+            var arrows = row.stream().filter(w -> w.getMessage().getString().startsWith("생산 라인 한 칸 ")).toList();
+            boolean naval = view.equipment().stream().filter(e -> e.id().equals(line.equipment())).findFirst().orElseThrow().naval();
+            float top = screen.productionRowTop(i), days = top + (naval ? 52 : 47) * scale;
+            if (arrows.size() != 2) throw new AssertionError("Expanded production rows need both priority arrows: " + line.id());
+            var up = arrows.getFirst(); var down = arrows.getLast();
+            if (up.getY() < days + 1 || down.getY() != up.getBottom() || down.getHeight() != up.getHeight() || down.getBottom() > top + (naval ? 106 : 103) * scale)
+                throw new AssertionError("Priority arrows must start one GUI below the days bar and stay inside their row: " + line.id() + " days " + days + " up " + up.getY() + "-" + up.getBottom() + " down " + down.getY() + "-" + down.getBottom() + " row " + top);
+            checked++;
+        }
+        if (checked == 0) throw new AssertionError("No production row was checked");
+    }
     private static void preview(ClientGameTestContext game,net.minecraft.client.gui.screens.Screen screen,int x,int top,int pitch,String name,int width) {
         game.getInput().setCursorPos(width-4,4);game.waitTicks(2);
         var before=game.takeScreenshot("hoi-queue-"+name+"-rest-"+width+"-gui2");
@@ -180,6 +201,7 @@ public final class IndustryQueueDragTest {
                         int[] image=dev.hoi.client.ui.UiAssets.imageSize(equipment.texture());
                         int drawnWidth=(int)Math.round(image[0]*Math.min(button.getWidth()/(double)image[0],button.getHeight()/(double)image[1]));
                         if(drawnWidth!=button.getWidth())throw new AssertionError("Equipment button must use actual fitted artwork width: "+group);
+                        prioritySpacing(screen);
                     }
                     button.visible=false;
                     int top=screen.productionRowTop(0),left=screen.productionLeft();float scale=screen.productionScale();
