@@ -11,7 +11,6 @@ public final class ScreenOfficerSpiritTest {
     public static void run(ClientGameTestContext context, MenuView fixture) {
         context.getInput().resizeWindow(2560, 1440);
         context.runOnClient(c -> c.options.guiScale().set(2));
-        context.getInput().setCursorPos(2, 2);
         var empty = capture(context, fixture, "politics/appointments/missing_spirit_icon", "empty");
         var adopted = capture(context, fixture, ICON, "adopted");
         int[] slot = context.computeOnClient(c -> c.gui.screen().children().stream()
@@ -45,6 +44,7 @@ public final class ScreenOfficerSpiritTest {
         }).toList())).toList();
         var view = new MenuView(fixture.country(), fixture.countryName(), fixture.date(), fixture.speed(), pages, fixture.hud());
         context.setScreen(() -> new ScreenMenu(view, MenuTab.OFFICER_CORPS, () -> {}));
+        context.getInput().setCursorPos(2, 2);
         context.waitTicks(3);
         try { return javax.imageio.ImageIO.read(context.takeScreenshot("hoi-officer-spirit-" + stage + "-gui2").toFile()); }
         catch (java.io.IOException failure) { throw new AssertionError(failure); }
