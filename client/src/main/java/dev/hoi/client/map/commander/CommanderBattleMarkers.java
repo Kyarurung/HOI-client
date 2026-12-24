@@ -43,7 +43,7 @@ public final class CommanderBattleMarkers {
         });
     }
     private static int left() { return Minecraft.getInstance().gui.screen() instanceof InputSidebarMovement.InputMovementScreen sidebar && sidebar.allowsMovement() ? sidebar.unitHudLeft() : Integer.MAX_VALUE; }
-    public static void accept(Markers packet) { markers = packet; placed = List.of(); }
+    public static void accept(Markers packet) { if (markers == null || packet == null || !markers.dimension().equals(packet.dimension())) placed = List.of(); markers = packet; }
     public static List<Placed> placed() { return placed; }
     private static boolean shown() {
         var client = Minecraft.getInstance();

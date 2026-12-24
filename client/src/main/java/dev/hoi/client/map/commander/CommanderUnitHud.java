@@ -78,13 +78,13 @@ public final class CommanderUnitHud {
         return screen instanceof InputSidebarMovement.InputMovementScreen sidebar&&sidebar.allowsMovement()?sidebar.unitHudLeft():Integer.MAX_VALUE;
     }
     public static void accept(Snapshot packet) {
-        var previous=dimension.equals(packet.dimension())?Set.copyOf(selected):Set.<String>of();
+        boolean same=dimension.equals(packet.dimension());var previous=same?Set.copyOf(selected):Set.<String>of();var drawn=same?boxes:List.<CommanderHudBox>of();
         reset();
         var client=Minecraft.getInstance();
         if(client.level==null||!packet.dimension().equals(client.level.dimension().identifier().toString()))return;
         packet.counters().stream().filter(c->previous.contains(c.key())&&selectable(c,packet.dimension())&&own(c)).forEach(c->selected.add(c.key()));
         previous.stream().filter(key->key.startsWith("unit/")).forEach(selected::add);
-        dimension=packet.dimension();snapshot=packet;CommanderPanels.counterSelectionRefreshed();CommanderOrders.selectionChanged();
+        dimension=packet.dimension();snapshot=packet;boxes=drawn;CommanderPanels.counterSelectionRefreshed();CommanderOrders.selectionChanged();
     }
     public static void reset(){forget();dimension="";age=0;selected.clear();}
     private static void forget(){snapshot=null;zoom=null;chosen=Set.of();spots=List.of();boxes=List.of();}
