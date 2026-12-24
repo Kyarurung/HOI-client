@@ -83,7 +83,7 @@ public final class CommanderUnitHudChecks {
             try {
                 Snapshot.CODEC.encode(b,snapshot);
                 if(!snapshot.equals(Snapshot.CODEC.decode(b))||b.readableBytes()!=0)throw new AssertionError("Unit HUD codec");
-                b.clear();b.writeUtf(snapshot.dimension(),128);b.writeVarInt(193);
+                b.clear();b.writeUtf(snapshot.dimension(),128);b.writeVarInt(dev.hoi.protocol.unit.UnitHud.MAX_ROWS+1);
                 try{Snapshot.CODEC.decode(b);throw new AssertionError("Oversized HUD accepted");}catch(IllegalArgumentException expected){}
             }finally{b.release();}
             for(String type:dev.hoi.protocol.unit.UnitHud.TYPES)if(client.getResourceManager().getResource(net.minecraft.resources.Identifier.parse("hoi:textures/gui/unit_hud/"+type+".png")).isEmpty())throw new AssertionError("Missing non-NATO unit icon: "+type);
