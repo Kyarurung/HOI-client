@@ -181,7 +181,7 @@ public final class SceneRenderer {
         try{Minecraft.getInstance().getTextureManager().register(id,texture);}catch(RuntimeException|Error failure){texture.close();throw failure;}
         STRIPES.put(material,id);return id;
     }
-    public static void resourcesReloaded() { STRIPES.values().forEach(Minecraft.getInstance().getTextureManager()::release);STRIPES.clear();city = null; sprites = null; AirRangeOverlay.clear(); AirArrowOverlay.clear(); AgencyNetworks.clear(); SceneArrowMesh.clear(); NavalInvasionOverlay.clear(); CommanderPlanOverlay.clear(); }
+    public static void resourcesReloaded() { STRIPES.values().forEach(Minecraft.getInstance().getTextureManager()::release);STRIPES.clear();city = null; sprites = null; white = null; AirRangeOverlay.clear(); AirArrowOverlay.clear(); AgencyNetworks.clear(); SceneArrowMesh.clear(); NavalInvasionOverlay.clear(); CommanderPlanOverlay.clear(); }
     static int tileCount() { return active == null ? 0 : active.tiles().size(); }
     public static int visibleTileCount() { return visibleTiles; }
     static int examinedTileCount() { return examinedTiles; }
