@@ -229,7 +229,7 @@ public final class CommanderUnitHud {
     private static String count(int value) {
         return value<1000?Integer.toString(value):BigDecimal.valueOf(value).movePointLeft(value<1_000_000?3:6).setScale(1,RoundingMode.DOWN).stripTrailingZeros().toPlainString()+(value<1_000_000?"K":"M");
     }
-    static boolean covers(double mx,double my){return hovered(mx,my)!=null;}
+    public static boolean covers(double mx,double my){return hovered(mx,my)!=null;}
     private static CommanderHudBox hovered(double mx,double my) {
         if(Minecraft.getInstance().gui.hud.isHidden()||CommanderHud.covers(mx,my))return null;
         for(int i=boxes.size()-1;i>=0;i--)if(boxes.get(i).contains(mx,my))return boxes.get(i);

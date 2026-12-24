@@ -80,6 +80,7 @@ public final class DialogPayloads {
         if(registered)return;
         CommanderHudPayloads.registerPayloadTypes();
         dev.hoi.protocol.map.MapSupplyHover.registerPayloadTypes();
+        dev.hoi.protocol.map.MapRadarPayloads.registerPayloadTypes();
         PayloadTypeRegistry.clientboundPlay().register(Show.TYPE,Show.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Close.TYPE,Close.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Details.TYPE,Details.CODEC);

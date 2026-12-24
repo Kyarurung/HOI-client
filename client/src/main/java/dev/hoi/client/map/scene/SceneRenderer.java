@@ -85,7 +85,7 @@ public final class SceneRenderer {
             if(!planCountry.equals(dev.hoi.client.ClientCampaignHud.country()))clearPlans();
             var scene = active;
             String dimension = context.level().dimension().identifier().toString();
-            var ranges=AirRangeOverlay.extract(context.level(),CommanderPanels.airRanges());
+            var ranges=AirRangeOverlay.extract(context.level(),CommanderPanels.airRanges(),dev.hoi.client.map.air.AirRadarHover.circles(dimension));
             var networks = AgencyNetworks.extract();
             var agency = AgencyHud.highlight();
             var raidSources = dev.hoi.client.screen.dialog.DialogCoordinator.contentScreen() instanceof RaidScreen raid && raid.showingSources()
@@ -190,7 +190,7 @@ public final class SceneRenderer {
         var camera = context.levelState().cameraRenderState.pos;
         var pose = context.poseStack(); pose.pushPose(); pose.translate(-camera.x, -camera.y, -camera.z);long now=net.minecraft.util.Util.getMillis();
         for(var tile:frame.ranges().fill())if(context.levelState().cameraRenderState.cullFrustum.isVisible(tile.bounds()))context.submitNodeCollector().submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(Identifier.parse("minecraft:textures/atlas/blocks.png")),(matrix,consumer)->emit(tile,white,matrix,consumer,0x20ffffff));
-        for(var tile:frame.ranges().outline())if(context.levelState().cameraRenderState.cullFrustum.isVisible(tile.bounds()))context.submitNodeCollector().submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(Identifier.parse("hoi:textures/gui/map/air_range.png")),(matrix,consumer)->emit(tile,null,matrix,consumer,frame.ranges().color()));
+        for(var ring:frame.ranges().outline())if(context.levelState().cameraRenderState.cullFrustum.isVisible(ring.tile().bounds()))context.submitNodeCollector().submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(ring.texture()),(matrix,consumer)->emit(ring.tile(),null,matrix,consumer,ring.color(),0,ring.turn(now)));
         for (var tile : frame.tiles()) {
             if (tile.material() == Material.CITY) {
                 for (var box : tile.cities()) {
@@ -231,10 +231,14 @@ public final class SceneRenderer {
         emit(tile,sprite,pose,consumer,color);
     }
     private static void emit(SceneTile tile,TextureAtlasSprite sprite,PoseStack.Pose pose,VertexConsumer consumer,int color) {emit(tile,sprite,pose,consumer,color,0);}
-    private static void emit(SceneTile tile,TextureAtlasSprite sprite,PoseStack.Pose pose,VertexConsumer consumer,int color,float shift) {
-        var v = tile.vertices();
-        for (int i=0;i<v.length;i+=8) consumer.addVertex(pose,v[i],v[i+1],v[i+2]).setColor(color)
-                .setUv(sprite==null?v[i+3]+shift:sprite.getU(v[i+3]),sprite==null?v[i+4]:sprite.getV(v[i+4])).setLight(15728880).setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setNormal(pose,v[i+5],v[i+6],v[i+7]);
+    private static void emit(SceneTile tile,TextureAtlasSprite sprite,PoseStack.Pose pose,VertexConsumer consumer,int color,float shift) {emit(tile,sprite,pose,consumer,color,shift,0);}
+    private static void emit(SceneTile tile,TextureAtlasSprite sprite,PoseStack.Pose pose,VertexConsumer consumer,int color,float shift,float turn) {
+        var v = tile.vertices();float cos=(float)Math.cos(turn),sin=(float)Math.sin(turn);
+        for (int i=0;i<v.length;i+=8) {
+            float x=v[i+3],y=v[i+4];if(turn!=0){float dx=x-.5f,dy=y-.5f;x=.5f+dx*cos-dy*sin;y=.5f+dx*sin+dy*cos;}
+            consumer.addVertex(pose,v[i],v[i+1],v[i+2]).setColor(color).setUv(sprite==null?x+shift:sprite.getU(x),sprite==null?y:sprite.getV(y))
+                    .setLight(15728880).setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setNormal(pose,v[i+5],v[i+6],v[i+7]);
+        }
     }
     private SceneRenderer() {}
 }

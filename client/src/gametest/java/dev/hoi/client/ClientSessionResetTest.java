@@ -15,6 +15,7 @@ import dev.hoi.protocol.dialog.DialogView;
 import dev.hoi.protocol.hud.HudPayloads;
 import dev.hoi.protocol.map.MapAtlasScene;
 import dev.hoi.protocol.map.MapModePayloads;
+import dev.hoi.protocol.map.MapRadarPayloads;
 import dev.hoi.protocol.occupation.OccupationPayloads;
 import dev.hoi.protocol.peace.PeacePayloads;
 import dev.hoi.protocol.peace.PeaceView;
@@ -171,7 +172,7 @@ public final class ClientSessionResetTest {
         game.runOnClient(c -> { if (!ClientCampaignHud.country().equals(country)) throw new AssertionError("The new country must be shown: " + ClientCampaignHud.country()); });
         game.runOnClient(c -> {
             var values = state();
-            for (var field : List.of("latest", "areas")) if (values.get("screen.peace.PeaceScreen." + field).equals("null")) throw new AssertionError("The peace conference must be received: " + field);
+            for (var field : List.of("screen.peace.PeaceScreen.latest", "screen.peace.PeaceScreen.areas", "map.air.AirRadarHover.stations")) if (values.get(field).equals("null")) throw new AssertionError("The packet must be received: " + field);
         });
     }
     private static List<CustomPacketPayload> payloads(ServerPlayer player, String country, CountryHud hud, boolean open) {
@@ -184,6 +185,7 @@ public final class ClientSessionResetTest {
                 new CommanderOrderPayloads.Context(token, 1, country, dimension, ""),
                 OccupationPayloads.MapResponse.of(new OccupationPayloads.MapView(dimension, false, List.of(new OccupationPayloads.Row("state/1", "점령지", country, "시험국", .5, .25, 0, 0, "", "", "저항도", "순응도", List.of(), List.of(), x, y, z)))),
                 new MapAtlasScene.Page(UUID.randomUUID(), dimension, 0, 1, List.of(new MapAtlasScene.Box((float) x, (float) y, (float) z, 1, 1, 1, 0, MapAtlasScene.Material.RED))),
+                new MapRadarPayloads.Stations(dimension, List.of(new MapRadarPayloads.Station(1, (float) x, (float) y, (float) z, (float) x, (float) z, 8, true))),
                 new AudioPayloads.Music("music.story.one_minute_of_silence"),
                 new PeacePayloads.Area("conference", 1, List.of()),
                 PeacePayloads.Response.of(new PeaceView("conference", PeaceView.Role.LOSER, country, 2, 7, 0, "", 0, 0, List.of(new PeaceView.Winner("USA", "", false, false, 0, 1)), Map.of("USA", "승전국"),

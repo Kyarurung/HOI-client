@@ -624,6 +624,10 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             try (var world = context.worldBuilder().create()) { dev.hoi.client.map.scene.SceneStripeRenderTest.run(context, world); }
             if (System.getProperty("hoi.testSuite", "all").equals("map-stripes")) return;
         }
+        if (Set.of("all", "map-radar").contains(System.getProperty("hoi.testSuite", "all"))) {
+            try (var world = context.worldBuilder().create()) { dev.hoi.client.map.air.AirRadarHoverTest.run(context, world.getServer()::runCommand); }
+            if (System.getProperty("hoi.testSuite", "all").equals("map-radar")) return;
+        }
         if (Set.of("all", "supply-hub").contains(System.getProperty("hoi.testSuite", "all"))) {
             dev.hoi.client.map.supply.SupplyHubHoverTest.run(context);
             if (System.getProperty("hoi.testSuite", "all").equals("supply-hub")) return;

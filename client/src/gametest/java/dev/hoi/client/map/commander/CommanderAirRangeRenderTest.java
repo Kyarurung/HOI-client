@@ -41,5 +41,5 @@ public final class CommanderAirRangeRenderTest {
             }
         }catch(java.io.IOException e){throw new java.io.UncheckedIOException(e);}catch(java.security.NoSuchAlgorithmException e){throw new IllegalStateException(e);}finally{game.runOnClient(client->{CommanderHud.reset();CommanderUnitHud.reset();SceneRenderer.clear();});}
     }
-    private static void check(ClientGameTestContext game,int count){game.runOnClient(client->{if(Math.abs(client.getWindow().getGuiScale()-2)>.001||AirRangeOverlay.extract(client.level,CommanderPanels.airRanges()).outline().size()!=count)throw new AssertionError("Range scope, deduplication and GUI2 must match");});}
+    private static void check(ClientGameTestContext game,int count){game.runOnClient(client->{if(Math.abs(client.getWindow().getGuiScale()-2)>.001||AirRangeOverlay.extract(client.level,CommanderPanels.airRanges(),Map.of()).outline().size()!=count)throw new AssertionError("Range scope, deduplication and GUI2 must match");});}
 }
