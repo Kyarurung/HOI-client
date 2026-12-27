@@ -1,6 +1,9 @@
 package dev.hoi.client.map.commander;
 
 import dev.hoi.client.map.commander.CommanderCounterGroups.*;
+import dev.hoi.protocol.commander.CommanderBattlePayloads.Kind;
+import dev.hoi.protocol.commander.CommanderBattlePayloads.Marker;
+import dev.hoi.protocol.commander.CommanderBattlePayloads.Tone;
 import dev.hoi.protocol.unit.UnitHud;
 import dev.hoi.protocol.unit.UnitHud.*;
 import dev.hoi.protocol.unit.UnitHudHover;
@@ -41,7 +44,24 @@ class CommanderCounterGroupsTest {
         return lines(snapshot,height,chosen).stream().map(line->line.counter().country()+" "+line.counter().type()+" "+line.counter().count()+(line.selected()?" selected ":" ")+String.join(",",line.keys())).toList();
     }
     private static List<String> drawn(List<Spot> spots,ToDoubleFunction<Spot> depth,String hovered) {
-        return CommanderCounterGroups.order(spots.stream().map(spot->new Seen(spot,CommanderCounterGroups.priority(spot,hovered),depth.applyAsDouble(spot),0,0)).toList()).stream().map(seen->seen.spot().rows().getFirst().stack()).toList();
+        return CommanderCounterGroups.order(spots.stream().map(spot->new Seen(spot,CommanderCounterGroups.priority(spot,hovered),depth.applyAsDouble(spot),0,0)).toList()).stream().map(CommanderCounterGroupsTest::name).toList();
+    }
+    private static String name(Seen seen) {
+        return seen.icon() instanceof Spot spot?spot.rows().getFirst().stack():String.join("+",((MapIcon)seen.icon()).markers().stream().map(Marker::id).toList());
+    }
+    private record Area(String name,int from,int to) implements MapHit {public boolean contains(double x,double y){return x>=from&&x<to;}}
+    private static String under(List<String> drawn,int mouse,Area... areas) {
+        return CommanderCounterGroups.top(drawn.stream().map(name->(MapHit)Arrays.stream(areas).filter(area->area.name().equals(name)).findFirst().orElseThrow()).toList(),mouse,0) instanceof Area area?area.name():"";
+    }
+    private static final String AIR="hoi:atlas_air_test";
+    private static final List<Counter> WING=List.of(new Counter("wing","KOR","air_fighter",40,30,70,0,1,.6,0,Status.OPERATING).withAllegiance(Allegiance.OURS));
+    private static Counter ships(String country,String type) {return new Counter("ships",country,type,4,30,70,0,.5,1,0,Status.OPERATING).withAllegiance(Allegiance.OURS);}
+    private static Marker marker(Kind kind,String id,double x) {return new Marker(id,kind,x,70,0,0,0,"",Tone.BALANCED,false,0,"");}
+    private static List<String> map(String dimension,List<Counter> rows,List<Marker> markers,String hovered) {
+        var seen=new ArrayList<Seen>();
+        for(var spot:spots(new Snapshot(dimension,rows),50,Set.of()))seen.add(new Seen(spot,CommanderCounterGroups.priority(spot,hovered),spot.x(),0,0));
+        for(var icon:CommanderCounterGroups.icons(markers))seen.add(new Seen(icon,CommanderCounterGroups.priority(icon,dimension,hovered),icon.markers().getFirst().x(),0,0));
+        return CommanderCounterGroups.order(seen).stream().map(CommanderCounterGroupsTest::name).toList();
     }
     @Test void zoomChangesAtTheOriginalHeights() {
         double[] heights={0,89.9,90,179.9,180,200,200.1,349.9,350,3000};int[] stages={0,0,1,1,2,2,2,2,3,3};
@@ -137,6 +157,63 @@ class CommanderCounterGroupsTest {
     @Test void wingsStayOverFleetsLikeTheOriginalAirBases() {
         var wing=new Counter("wing","KOR","air_fighter",40,30,70,0,1,.6,0,Status.IDLE).withAllegiance(Allegiance.OURS);var spots=spots(new Snapshot("hoi:atlas_air_test",List.of(wing,fleet("fleet",1,3,0,1))),50,Set.of());
         for(String hovered:List.of("","fleet","wing"))assertEquals(List.of("fleet","wing"),drawn(spots,Spot::x,hovered));
+    }
+    @Test void onlyTheUppermostIconUnderTheMouseAnswers() {
+        var rows=List.of(own("own","infantry",0,unit("a1",1)),other("foe","PRK","infantry",3,10));var markers=List.of(marker(Kind.LAND,"battle",20));
+        var expected=Map.of(20,"own",45,"own",55,"battle",65,"battle",90,"foe",200,"");
+        for(int mouse:expected.keySet()) {
+            String hovered="";
+            for(int frame=0;frame<3;frame++) {
+                var drawn=map(ARMY,rows,markers,hovered);assertEquals("battle",drawn.getLast());
+                hovered=under(drawn,mouse,new Area("own",0,60),new Area("foe",40,100),new Area("battle",50,70));assertEquals(expected.get(mouse),hovered,"mouse at "+mouse+" in frame "+frame);
+            }
+        }
+        assertEquals(List.of("own","foe","battle"),map(ARMY,rows,markers,"foe"));
+    }
+    @Test void wingsLieOverTheMissionsOfAnAirMapUntilTheMouseReachesOne() {
+        var markers=List.of(marker(Kind.AIR_MISSION,"superiority",0),marker(Kind.AIR_MISSION,"support",0),marker(Kind.LAND,"battle",0),marker(Kind.RESULT,"result",0));
+        for(String hovered:List.of("","wing","battle","result"))assertEquals("superiority+support,wing",String.join(",",map(AIR,WING,markers,hovered).subList(2,4)),hovered);
+        assertEquals(List.of("result","battle"),map(AIR,WING,markers,"").subList(0,2));
+        for(String hovered:List.of("superiority","support"))assertEquals(List.of("result","battle","wing","superiority+support"),map(AIR,WING,markers,hovered));
+    }
+    @Test void wingsOfACarrierLieWithTheirFleetUnderMissionsAndBattles() {
+        var wing=WING.getFirst();var rows=List.of(wing,ships("KOR","navy_carrier"));var markers=List.of(marker(Kind.AIR_MISSION,"mission",0),marker(Kind.LAND,"battle",0));
+        for(String hovered:List.of("","wing","ships","mission")) {
+            var drawn=map(AIR,rows,markers,hovered);assertEquals(List.of("wing","battle","mission"),drawn,hovered);
+            assertEquals("mission",under(drawn,50,new Area("wing",0,60),new Area("mission",40,100),new Area("battle",200,210)),hovered);
+        }
+        var fleets=List.of(wing,rows.getLast(),new Counter("other","KOR","navy_destroyer",3,50,70,0,.5,1,0,Status.IDLE).withAllegiance(Allegiance.OURS));var joined=List.of(List.of(0),List.of(1,2));
+        var spots=spots(snapshot(fleets,joined,joined,joined),90,Set.of());assertEquals(List.of(30.0,40.0),spots.stream().map(Spot::x).toList());assertEquals(List.of(10,10),spots.stream().map(Spot::priority).toList());
+    }
+    @Test void aLandBaseLiesOverMissionsAndTheOtherRowsOfItsProvinceDoNot() {
+        var wing=WING.getFirst();var markers=List.of(marker(Kind.AIR_MISSION,"mission",0),marker(Kind.LAND,"battle",0));
+        for(var beside:List.of(ships("KOR","navy_destroyer"),ships("USA","navy_carrier"),own("ships","infantry",30,unit("a1",1))))for(var rows:List.of(List.of(wing,beside),List.of(beside,wing))) {
+            for(String hovered:List.of("","wing","ships"))assertEquals(List.of("ships","battle","mission","wing"),map(AIR,rows,markers,hovered),hovered);
+            var spots=spots(new Snapshot(AIR,rows),50,Set.of());assertEquals(List.of(List.of(beside),List.of(wing)),spots.stream().map(Spot::rows).toList());
+            for(var spot:spots) {
+                var lines=spot.columns().stream().flatMap(List::stream).toList();assertEquals(rows,lines.stream().map(Line::counter).toList());
+                assertEquals(spot.rows(),lines.stream().filter(line->line.priority()==spot.priority()).map(Line::counter).toList());
+            }
+        }
+    }
+    @Test void theClickOnAnAirMapReachesTheIconThatIsSeenThere() {
+        var markers=List.of(marker(Kind.AIR_MISSION,"superiority",0),marker(Kind.AIR_MISSION,"support",0));String hovered="";
+        var mouse=List.of(50,90,50,20,50);var expected=List.of("wing","superiority+support","superiority+support","wing","wing");
+        for(int step=0;step<mouse.size();step++)for(int frame=0;frame<2;frame++) {
+            String seen=under(map(AIR,WING,markers,hovered),mouse.get(step),new Area("wing",0,60),new Area("superiority+support",40,100));
+            assertEquals(expected.get(step),seen,"step "+step+" in frame "+frame);hovered=seen.equals("wing")?seen:"support";
+        }
+    }
+    @Test void navalMissionsLieOverBattlesOnlyOnTheNavalMap() {
+        var markers=List.of(marker(Kind.NAVAL,"battle",0),marker(Kind.RESULT,"result",0),marker(Kind.MISSION,"patrol",0),marker(Kind.MISSION,"raid",0));
+        var army=List.of(own("own","infantry",30,unit("a1",1)));
+        for(String hovered:List.of("","raid"))assertEquals(List.of("own","patrol+raid","result","battle"),map(ARMY,army,markers,hovered));
+        assertEquals(List.of("patrol+raid","own","result","battle"),map(ARMY,army,markers,"own"));assertEquals(List.of("own","patrol+raid","battle","result"),map(ARMY,army,markers,"result"));
+        for(String hovered:List.of("","fleet","battle","patrol"))assertEquals(List.of("fleet","result","battle","patrol+raid"),map("hoi:atlas_navy_test",List.of(fleet("fleet",1,3,0,1)),markers,hovered));
+    }
+    @Test void missionsOfOneRegionShareAnIconAndTheOldestOfEqualIconsIsOnTop() {
+        var markers=List.of(marker(Kind.MISSION,"patrol",0),marker(Kind.RESULT,"old",0),marker(Kind.MISSION,"far",9),marker(Kind.MISSION,"raid",0),marker(Kind.RESULT,"new",0));
+        assertEquals(List.of("far","patrol+raid","new","old"),map(ARMY,List.of(),markers,""));assertEquals(List.of("patrol+raid","far","new","old"),map(ARMY,List.of(),markers,"far"));
     }
     @Test void rowsWithoutPlacesStayAsTheServerSentThem() {
         var rows=new Snapshot(ARMY,List.of(own("a","infantry",0,unit("a1",1),unit("a2",1)),own("a","tank",0,unit("t1",1)),other("p","PRK","infantry",3,0),other("q","PRK","infantry",2,4)));
