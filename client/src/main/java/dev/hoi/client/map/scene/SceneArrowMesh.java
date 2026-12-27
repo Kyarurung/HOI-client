@@ -10,6 +10,7 @@ import it.unimi.dsi.fastutil.ints.IntArrayList;
 import java.io.IOException;
 import java.util.*;
 import java.util.function.DoubleBinaryOperator;
+import java.util.function.Predicate;
 import java.util.stream.DoubleStream;
 import java.util.stream.IntStream;
 import net.minecraft.client.Minecraft;
@@ -205,6 +206,7 @@ public final class SceneArrowMesh {
         var point=projection.transformProject(relative.toVector3f());if(!point.isFinite())return null;
         return new float[]{(point.x+1)*width/2,(1-point.y)*height/2};
     }
+    public static <T> Optional<T> pointed(List<T> pieces,Predicate<T> mouse,boolean covered){return covered?Optional.empty():pieces.reversed().stream().filter(mouse).findFirst();}
     public static List<Path> straight(Path path,int limit,DoubleBinaryOperator surface){
         var x=path.x();var z=path.z();var routes=new ArrayList<Path>();
         for(boolean upright:new boolean[]{false,true})IntStream.range(0,x.length-1).filter(i->Math.abs(z[i+1]-z[i])>Math.abs(x[i+1]-x[i])==upright).boxed().sorted(Comparator.comparingDouble(i->path.lengths()[i]-path.lengths()[i+1])).limit(limit).forEach(i->{

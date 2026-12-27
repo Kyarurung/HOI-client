@@ -5,6 +5,7 @@ import dev.hoi.protocol.commander.CommanderNavalInvasion;
 import dev.hoi.client.map.agency.AgencyHud;
 import dev.hoi.client.map.commander.CommanderPanels;
 import dev.hoi.client.map.commander.CommanderPlanOverlay;
+import dev.hoi.client.map.commander.CommanderUnitHud;
 import dev.hoi.client.map.scene.SceneArrowColor;
 import dev.hoi.client.map.scene.SceneArrowMesh;
 import dev.hoi.client.map.scene.SceneMesh;
@@ -75,7 +76,7 @@ public final class NavalInvasionOverlay {
     }
     public static String tooltip(double x,double y){
         if(NavalInvasionOrders.plans().isEmpty())return "";
-        String detail=hits.reversed().stream().filter(hit->hit.contains(x,y)).map(Hit::detail).findFirst().orElse("");
+        String detail=SceneArrowMesh.pointed(hits,hit->hit.contains(x,y),CommanderUnitHud.covers(x,y)).map(Hit::detail).orElse("");
         if(detail.isEmpty()||!NavalInvasionOrders.targeting())return detail;
         int delayed=detail.indexOf(ProtocolTooltip.DELAYED);String main=delayed<0?detail:detail.substring(0,delayed);int split=main.lastIndexOf("\n\n");
         return (split<0?"":main.substring(0,split+2))+UiCommandLabels.text("UNITS_VIEW_BTN_EXECUTE_POINT_OUT","")+(delayed<0?"":detail.substring(delayed));
@@ -85,7 +86,8 @@ public final class NavalInvasionOverlay {
         if(!NavalInvasionOrders.targeting())return false;
         if(button==InputConstants.MOUSE_BUTTON_RIGHT){NavalInvasionOrders.cancel();return true;}
         if(button!=InputConstants.MOUSE_BUTTON_LEFT)return true;
-        hits.reversed().stream().filter(hit->hit.contains(x,y)).findFirst().ifPresent(hit->{if(NavalInvasionOrders.execute(hit.id()))dev.hoi.client.audio.AudioUiSounds.play("ui.battleplan");});
-        return true;
+        boolean covered=CommanderUnitHud.covers(x,y);
+        SceneArrowMesh.pointed(hits,hit->hit.contains(x,y),covered).ifPresent(hit->{if(NavalInvasionOrders.execute(hit.id()))dev.hoi.client.audio.AudioUiSounds.play("ui.battleplan");});
+        return !covered;
     }
 }

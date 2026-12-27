@@ -5,6 +5,7 @@ import dev.hoi.client.map.agency.AgencyHud;
 import dev.hoi.client.map.commander.CommanderOrders;
 import dev.hoi.client.map.commander.CommanderPanels;
 import dev.hoi.client.map.commander.CommanderPlanOverlay;
+import dev.hoi.client.map.commander.CommanderUnitHud;
 import dev.hoi.client.map.scene.SceneArrowColor;
 import dev.hoi.client.map.scene.SceneArrowMesh;
 import dev.hoi.client.map.scene.SceneMesh;
@@ -76,6 +77,6 @@ public final class AirParadropOverlay {
         }
         hits=List.copyOf(nextHits);labels=List.copyOf(nextLabels);
     }
-    public static String tooltip(double x,double y){if(plans().isEmpty())return "";return hits.reversed().stream().filter(hit->hit.contains(x,y)).map(Hit::tooltip).findFirst().orElse("");}
+    public static String tooltip(double x,double y){if(plans().isEmpty())return "";return SceneArrowMesh.pointed(hits,hit->hit.contains(x,y),CommanderUnitHud.covers(x,y)).map(Hit::tooltip).orElse("");}
     public static void labels(GuiGraphicsExtractor g){if(!plans().isEmpty())SceneArrowMesh.draw(g,labels);}
 }

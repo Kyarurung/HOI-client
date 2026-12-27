@@ -1,6 +1,8 @@
 package dev.hoi.client.map.scene;
 
 import dev.hoi.client.map.scene.SceneArrowMesh.*;
+import java.util.List;
+import java.util.Optional;
 import java.util.stream.DoubleStream;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -64,6 +66,11 @@ class SceneArrowMeshTest {
     }
     @Test void shortPathsShrinkFromTheirSampleCountLikeTheOriginal() {
         assertEquals(.1+.9*17/40,MOVE.scale(17),1e-9);assertEquals(1,MOVE.scale(40));assertEquals(1,new Look(.5,.5,1,0,3.2,.2,0).scale(2));assertEquals(1,FALLBACK.scale(5));
+    }
+    @Test void anArrowAnswersTheMouseOnlyWhereNoIconLiesOverIt() {
+        var pieces=List.of("old","below","above");
+        assertEquals(Optional.of("above"),SceneArrowMesh.pointed(pieces,piece->!piece.equals("old"),false));assertEquals(Optional.of("old"),SceneArrowMesh.pointed(pieces,"old"::equals,false));
+        assertEquals(Optional.empty(),SceneArrowMesh.pointed(pieces,piece->true,true));assertEquals(Optional.empty(),SceneArrowMesh.pointed(pieces,piece->false,false));
     }
     @Test void piecesCoverTheWholePathOnce() {
         var path=line(0,0,30,0,30,40);var areas=SceneArrowMesh.areas(path,FALLBACK,1);assertEquals(3,areas.length);double covered=0;
