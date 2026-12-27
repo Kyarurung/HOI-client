@@ -151,7 +151,7 @@ public final class MapDetail extends DialogScreen implements InputSidebarMovemen
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta) {
         hovers.clear();
-        if(!DialogCoordinator.renderingContent()&&dev.hoi.client.ClientCampaignHud.visible())HudMenuBar.draw(g,width,dev.hoi.client.ClientCampaignHud.hud(),-1,-1,0);
+        if(!DialogCoordinator.renderingContent()&&dev.hoi.client.ClientCampaignHud.visible())HudMenuBar.draw(g,width,dev.hoi.client.ClientCampaignHud.hud(),mx,my,0);
         art(g,sea()?"map_detail/sea":"map_detail/state",0,0,sea()?433:463,sea()?300:683);
         if(!sea())label(g,view().title(),13,5,436,30,UiMenuStyle.TEXT,24,true,true);
         if(sea())sea(g);else land(g);

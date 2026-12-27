@@ -24,7 +24,7 @@ public final class HudMenuBar {
     private static List<HudIndicator> cachedIndicators = List.of();
     private HudMenuBar() {}
     public static void clear() {
-        cachedHud = null; cachedIndicators = List.of(); seenDecisions.clear(); seenUnlocked = null; productionOpen = false; pressedControl = ""; hoveredControl = ""; HudTooltip.clear(); HudAlertBar.clear();
+        cachedHud = null; cachedIndicators = List.of(); seenDecisions.clear(); seenUnlocked = null; productionOpen = false; pressedControl = ""; hoveredControl = ""; behind = List.of(); behindKey = ""; HudTooltip.clear(); HudAlertBar.clear();
         GLOWS.values().forEach(glow -> { if (glow != null) Minecraft.getInstance().getTextureManager().release(glow.id()); });
         GLOWS.clear(); GLOW_SHOWN.clear();
     }
@@ -188,6 +188,16 @@ public final class HudMenuBar {
         draw(g, width, hud, -1, -1, 0);
         for (var tab : MenuTab.ORDER) drawTab(g, tab, country, false, UiDiplomacyAssets.State.UP, width, snapshot(hud));
         HudAlertBar.draw(g, width, HudAlertBar.update(snapshot(hud), country));
+    }
+    private static List<Button> behind = List.of();
+    private static String behindKey = "";
+    public static void drawBehind(GuiGraphicsExtractor g, int width, CountryHud hud, String country, int mx, int my) {
+        draw(g, width, hud, mx, my, 0);
+        if (!behindKey.equals(country + " " + width)) {
+            behind = buttons(width, country, null, tab -> {});
+            behindKey = country + " " + width;
+        }
+        for (var button : behind) button.extractRenderState(g, mx, my, 0);
     }
     private static void drawTension(GuiGraphicsExtractor g, int width, CountryHud hud) {
         float s = scale(width), k = s / 2, left = tensionLeft(width);

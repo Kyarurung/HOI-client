@@ -21,7 +21,16 @@ public final class ClientCampaignHud {
     public static void accept(HudPayloads.Clock next) { clock = next; }
     public static HudPayloads.Clock clock() { return clock; }
     public static void draw(net.minecraft.client.gui.GuiGraphicsExtractor g) {
-        if (visible()) HudMenuBar.drawPassive(g, g.guiWidth(), hud, country);
+        if (!visible()) return;
+        var client = Minecraft.getInstance();
+        int x = (int)client.mouseHandler.getScaledXPos(client.getWindow()), y = (int)client.mouseHandler.getScaledYPos(client.getWindow());
+        boolean window = client.gui.screen() instanceof HudVisibility.HudWindow, reached = window && !HudVisibility.windowed(x, y);
+        if (window && !HudVisibility.ownsBar()) {
+            HudMenuBar.drawBehind(g, g.guiWidth(), hud, country, reached ? x : -1, reached ? y : -1);
+            return;
+        }
+        HudMenuBar.drawPassive(g, g.guiWidth(), hud, country);
+        if (reached) HudMenuBar.drawTooltip(g, g.guiWidth(), hud, x, y, 0);
     }
     public static String country() { return country; }
     public static CountryHud hud() { return hud; }
@@ -39,11 +48,7 @@ public final class ClientCampaignHud {
         ClientPlayNetworking.registerGlobalReceiver(HudPayloads.Clock.TYPE, (packet, context) -> accept(packet));
         ClientPlayNetworking.registerGlobalReceiver(HudPayloads.Selection.TYPE, (packet, context) -> dev.hoi.client.map.commander.CommanderHud.select(packet));
         HudVisibility.register("hoi:country_hud", true, (x, y) -> false, (g, mx, my) -> {
-            var client = Minecraft.getInstance();
-            if (client.level == null || HudVisibility.ownsBar()) return;
-            draw(g);
-            int x = (int)client.mouseHandler.getScaledXPos(client.getWindow()), y = (int)client.mouseHandler.getScaledYPos(client.getWindow());
-            if (visible() && client.gui.screen() instanceof HudVisibility.HudWindow && !HudVisibility.windowed(x, y)) dev.hoi.client.ui.hud.HudMenuBar.drawTooltip(g, g.guiWidth(), hud, x, y, 0);
+            if (Minecraft.getInstance().level != null && !HudVisibility.ownsBar()) draw(g);
         });
     }
 }
