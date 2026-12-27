@@ -25,7 +25,7 @@ public final class DecisionText {
             Map.entry('3',0x518FDC),Map.entry('4',0x5ABEE7),Map.entry('5',0x3FB5C2),Map.entry('6',0x77CCBA),
             Map.entry('7',0x99D199),Map.entry('8',0xCCA333),Map.entry('9',0xFCA97D),Map.entry('t',0xFF4C4D));
     public record Run(String text,Integer color) {}
-    private static final Pattern TOKENS = Pattern.compile("£([A-Za-z0-9_]+(?:\\|[0-9]+)?)£?|\\[([A-Z][A-Z0-9]{2})\\.GetFlag\\]");
+    private static final Pattern TOKENS = Pattern.compile("£([A-Za-z0-9_]+(?:\\|[0-9]+)?)£?|\\[([A-Z][A-Z0-9]{2})\\.GetFlag\\]|@([A-Z][A-Z0-9]{2})(?![A-Za-z0-9_])");
     private static final FontDescription FLAG_FONT = new FontDescription.Resource(Identifier.parse("hoi:decision_flags"));
     private Map<String,String> flags=Map.of();
     private Map<Integer,String> flagCountries=Map.of();
@@ -84,34 +84,44 @@ public final class DecisionText {
         return Tooltips.sourceSpacing(sourceComponent(text,false));
     }
     public void draw(GuiGraphicsExtractor graphics,Font font,FormattedCharSequence line,int x,int y,int color,boolean shadow) {
-        boolean plain=line.accept((index,style,codepoint)->!FLAG_FONT.equals(style.getFont())||!flagCountries.containsKey(codepoint));
-        if(plain){graphics.text(font,line,x,y,color,shadow);return;}
+        draw(graphics,font,line,x,y,color,shadow,false);
+    }
+    void draw(GuiGraphicsExtractor graphics,Font font,FormattedCharSequence line,int x,int y,int color,boolean shadow,boolean outline) {
+        boolean plain=line.accept((index,style,codepoint)->outline?FontDescription.DEFAULT.equals(style.getFont()):!FLAG_FONT.equals(style.getFont())||!flagCountries.containsKey(codepoint));
+        if(plain){letters(graphics,font,line,x,y,color,shadow,outline);return;}
         var parts=new ArrayList<FormattedCharSequence>();
         int[] left={x};
         line.accept((index,style,codepoint)->{
             var glyph=FormattedCharSequence.codepoint(codepoint,style);
             String country=FLAG_FONT.equals(style.getFont())?flagCountries.get(codepoint):null;
-            if(country==null)parts.add(glyph);
+            if(country==null&&(!outline||FontDescription.DEFAULT.equals(style.getFont())))parts.add(glyph);
             else {
                 if(!parts.isEmpty()) {
                     var text=FormattedCharSequence.composite(List.copyOf(parts));
-                    graphics.text(font,text,left[0],y,color,shadow);left[0]+=font.width(text);parts.clear();
+                    letters(graphics,font,text,left[0],y,color,shadow,outline);left[0]+=font.width(text);parts.clear();
                 }
-                String flag=dev.hoi.client.ui.country.CountryDisplays.flag(country);
-                if(flag.equals("country/"+country.toLowerCase(Locale.ROOT)+"/flag"))graphics.text(font,glyph,left[0],y,0xFFFFFFFF,false);
+                String flag=country==null?"":dev.hoi.client.ui.country.CountryDisplays.flag(country);
+                if(country==null||flag.equals("country/"+country.toLowerCase(Locale.ROOT)+"/flag"))graphics.text(font,glyph,left[0],y,0xFFFFFFFF,false);
                 else UiAssets.drawContent(graphics,flag,left[0],y,Math.max(1,font.width(glyph)-1),font.lineHeight);
                 left[0]+=font.width(glyph);
             }
             return true;
         });
-        if(!parts.isEmpty())graphics.text(font,FormattedCharSequence.composite(parts),left[0],y,color,shadow);
+        if(!parts.isEmpty())letters(graphics,font,FormattedCharSequence.composite(parts),left[0],y,color,shadow,outline);
+    }
+    private static void letters(GuiGraphicsExtractor graphics,Font font,FormattedCharSequence text,int x,int y,int color,boolean shadow,boolean outline) {
+        if(outline)UiText.outlined(graphics,font,text,x,y,font.width(text),1,color,shadow,-1);
+        else graphics.text(font,text,x,y,color,shadow);
     }
     void line(GuiGraphicsExtractor graphics,Font font,UiMenuStyle.Frame at,FormattedCharSequence line,int x,double center,int color) {
+        line(graphics,font,at,line,x,center,color,false);
+    }
+    void line(GuiGraphicsExtractor graphics,Font font,UiMenuStyle.Frame at,FormattedCharSequence line,int x,double center,int color,boolean outline) {
         graphics.pose().pushMatrix();graphics.pose().translate(0,at.y(center-font.lineHeight/2.0/at.scale()));
-        draw(graphics,font,line,x,0,color,false);
+        draw(graphics,font,line,x,0,color,false,outline);
         graphics.pose().popMatrix();
     }
-    void scrollingCell(GuiGraphicsExtractor graphics,Font font,UiMenuStyle.Frame at,Component value,double x,double center,double width,int color,boolean centered,long elapsedMillis) {
+    void scrollingCell(GuiGraphicsExtractor graphics,Font font,UiMenuStyle.Frame at,Component value,double x,double center,double width,int color,boolean centered,long elapsedMillis,boolean outline) {
         if(width<=0)return;
         value=TooltipKeywordIcons.decorateLines(value,false);
         var sequence=value.getVisualOrderText();
@@ -120,8 +130,9 @@ public final class DecisionText {
         int cell=at.ix(x),room=Math.max(1,at.ix(x+width)-cell),middle=at.iy(center);
         int textWidth=Math.max(font.width(value),bounds==null?0:bounds.right())-inset,overflow=Math.max(0,textWidth-room);
         int left=overflow>0?cell-UiText.scrollingOffset(overflow,elapsedMillis):centered?cell+(room-textWidth)/2:cell;
-        graphics.enableScissor(cell,middle-font.lineHeight,cell+room,middle+font.lineHeight);
-        line(graphics,font,at,sequence,left-inset,center,color);
+        int edge=outline?1:0;
+        graphics.enableScissor(cell-edge,middle-font.lineHeight,cell+room+edge,middle+font.lineHeight);
+        line(graphics,font,at,sequence,left-inset,center,color,outline);
         graphics.disableScissor();
     }
     private Component sourceComponent(String text,boolean preserveImages) {
@@ -137,8 +148,9 @@ public final class DecisionText {
             while(matcher.find()) {
                 result.append(Component.literal(part.substring(start,matcher.start())).withStyle(style));
                 var original=Component.literal(matcher.group()).withStyle(style);
-                if(matcher.group(2)!=null) {
-                    String glyph=flags.get(matcher.group(2));
+                String country=matcher.group(2)!=null?matcher.group(2):matcher.group(3);
+                if(country!=null) {
+                    String glyph=flags.get(country);
                     result.append(glyph==null?original:Component.literal(glyph)
                             .withStyle(Style.EMPTY.withFont(FLAG_FONT).withColor(0xFFFFFF).withShadowColor(0).withBold(false)));
                 } else {

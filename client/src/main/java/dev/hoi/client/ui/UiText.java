@@ -37,7 +37,7 @@ public final class UiText {
         if (overflow) g.disableScissor();
     }
     public static void marquee(GuiGraphicsExtractor g, Font font, Component text, float x, float y, float width, float scale, int color, boolean shadow, int align) {
-        boolean tokens = text.visit(part -> part.indexOf('£') >= 0 ? java.util.Optional.of(true) : java.util.Optional.empty()).isPresent();
+        boolean tokens = dev.hoi.client.ui.tooltip.TooltipKeywordIcons.tokens(text.getString());
         marquee(g, font, (tokens ? dev.hoi.client.ui.tooltip.TooltipKeywordIcons.decorateLines(text, false) : text).getVisualOrderText(), x, y, width, scale, color, shadow, align);
     }
     public static void marquee(GuiGraphicsExtractor g, Font font, String text, float x, float y, float width, float scale, int color, boolean shadow, int align) {
@@ -106,27 +106,27 @@ public final class UiText {
         g.text(font, text, 0, 0, color, shadow); g.pose().popMatrix();
     }
     public static void text(GuiGraphicsExtractor g, Font font, Component text, int x, int y, int color) {
-        if(text.getString().contains("£"))text=dev.hoi.client.ui.tooltip.TooltipKeywordIcons.decorateLines(text,false);
+        if(dev.hoi.client.ui.tooltip.TooltipKeywordIcons.tokens(text.getString()))text=dev.hoi.client.ui.tooltip.TooltipKeywordIcons.decorateLines(text,false);
         text(g, font, text.getVisualOrderText(), x, y, color);
     }
     public static void centeredAt(GuiGraphicsExtractor g, Font font, String text, int x, int y, int color) {
         centeredAt(g, font, Tooltips.officerText(text), x, y, color);
     }
     public static void centeredAt(GuiGraphicsExtractor g, Font font, Component text, int x, int y, int color) {
-        if(text.getString().contains("£"))text=dev.hoi.client.ui.tooltip.TooltipKeywordIcons.decorateLines(text,false);
+        if(dev.hoi.client.ui.tooltip.TooltipKeywordIcons.tokens(text.getString()))text=dev.hoi.client.ui.tooltip.TooltipKeywordIcons.decorateLines(text,false);
         text(g, font, text, x - Math.round(font.width(text) * scale(font) / 2), y, color);
     }
     public static void leftSingleLine(GuiGraphicsExtractor g, Font font, Component text, int x, int y, int width, int height, int color) {
         marqueeCell(g, font, text, x, y, width, height, color, true, -1);
     }
     public static void marqueeCell(GuiGraphicsExtractor g, Font font, Component text, float x, float y, float width, float height, int color, boolean shadow, int align) {
-        if(text.getString().contains("£"))text=dev.hoi.client.ui.tooltip.TooltipKeywordIcons.decorateLines(text,false);
+        if(dev.hoi.client.ui.tooltip.TooltipKeywordIcons.tokens(text.getString()))text=dev.hoi.client.ui.tooltip.TooltipKeywordIcons.decorateLines(text,false);
         float fitted = Math.min(scale(font), height / (float)font.lineHeight);
         var sequence = text.getVisualOrderText();
         marquee(g, font, sequence, x, centeredY(font, sequence, y, height, fitted), width, fitted, color, shadow, align);
     }
     public static void scrollingCell(GuiGraphicsExtractor g, Font font, Component text, int x, int y, int width, int height, int color, boolean centered) {
-        if(text.getString().contains("£"))text=dev.hoi.client.ui.tooltip.TooltipKeywordIcons.decorateLines(text,false);
+        if(dev.hoi.client.ui.tooltip.TooltipKeywordIcons.tokens(text.getString()))text=dev.hoi.client.ui.tooltip.TooltipKeywordIcons.decorateLines(text,false);
         var styled = text.copy().withStyle(style -> style.withColor(color).withShadowColor(0));
         var bounds = font.prepareText(styled.getVisualOrderText(), 0, 0, color, false, false, 0).bounds();
         int lineHeight = bounds == null ? font.lineHeight : bounds.top() * 2 + bounds.height() + 2;
@@ -138,7 +138,7 @@ public final class UiText {
         left(g, font, Component.literal(text), x, y, width, height, color);
     }
     public static void scrollingCell(GuiGraphicsExtractor g, Font font, Component text, int x, int y, int width, int height, int color, boolean centered, long elapsedMillis) {
-        if(text.getString().contains("£"))text=dev.hoi.client.ui.tooltip.TooltipKeywordIcons.decorateLines(text,false);
+        if(dev.hoi.client.ui.tooltip.TooltipKeywordIcons.tokens(text.getString()))text=dev.hoi.client.ui.tooltip.TooltipKeywordIcons.decorateLines(text,false);
         var bounds = font.prepareText(text.getVisualOrderText(), 0, 0, color, false, false, 0).bounds();
         int inset = bounds == null ? 0 : Math.min(0, bounds.left());
         int textWidth = Math.max(font.width(text), bounds == null ? 0 : bounds.right()) - inset, overflow = Math.max(0, textWidth - width);

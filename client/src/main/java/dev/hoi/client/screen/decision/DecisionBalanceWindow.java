@@ -191,7 +191,7 @@ public final class DecisionBalanceWindow {
         cell(g, font, at, TooltipKeywordIcons.decorateLines(text.component(DecisionScreen.rowName(row)), false), nameX, center, nameRight - nameX, false);
     }
     private void cell(GuiGraphicsExtractor g, Font font, UiMenuStyle.Frame at, Component value, double x, double center, double width, boolean centered) {
-        text.scrollingCell(g, font, at, value, x, center, width, 0xFFFFFFFF, centered, marqueeTicks * 50);
+        text.scrollingCell(g, font, at, value, x, center, width, 0xFFFFFFFF, centered, marqueeTicks * 50, false);
     }
     public boolean click(double mx, double my) {
         DecisionBalanceHit chosen = null;

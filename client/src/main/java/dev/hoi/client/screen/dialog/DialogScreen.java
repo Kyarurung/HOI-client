@@ -79,15 +79,16 @@ public class DialogScreen extends Screen {
     record BodyRow(net.minecraft.util.FormattedCharSequence line, String image, int width, int height) {
         int rowHeight() { return image == null ? 12 : (height + 11) / 12 * 12; }
     }
-    private static final java.util.regex.Pattern EVENT_TEXTICON = java.util.regex.Pattern.compile("(?:§.)*\\h*£(?:GFX_)?([A-Za-z0-9_]+_event_texticon(?:_[0-9]+)?)£?\\h*(?:§.)*");
+    private static final java.util.regex.Pattern IMAGE_ROW = java.util.regex.Pattern.compile("(?:§.)*\\h*£(?:GFX_)?([A-Za-z0-9_]+)£?\\h*(?:§.)*");
+    private static final int TWO_ROWS_IN_SOURCE_PIXELS = 48;
     List<BodyRow> bodyRows() {
         int wrap = Math.max(1, (int)(bodyWidth / textScale()));
         var rows = new ArrayList<BodyRow>(); var text = new ArrayList<String>();
         for (String line : view.body().split("\\R", -1)) {
-            var match = EVENT_TEXTICON.matcher(line);
+            var match = IMAGE_ROW.matcher(line);
             String image = match.matches() ? "keywords/source/" + match.group(1).toLowerCase(java.util.Locale.ROOT) : null;
             int[] size = image == null ? new int[2] : UiAssets.imageSize(image);
-            if (size[0] <= 0 || size[1] <= 0) { text.add(line); continue; }
+            if (size[1] <= TWO_ROWS_IN_SOURCE_PIXELS) { text.add(line); continue; }
             addBodyText(rows, text, wrap);
             if (!rows.isEmpty()) rows.add(new BodyRow(net.minecraft.util.FormattedCharSequence.EMPTY, null, 0, 0));
             int width = Math.min(bodyWidth, units(size[0]));

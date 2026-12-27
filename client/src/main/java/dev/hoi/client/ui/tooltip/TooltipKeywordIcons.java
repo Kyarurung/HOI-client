@@ -13,11 +13,12 @@ public final class TooltipKeywordIcons {
     private record TooltipIconBinding(String label, String glyph) {}
     private static List<TooltipIconBinding> bindings;
     private static Map<String,String> tokens=Map.of(),flags;
-    private static final java.util.regex.Pattern TOKENS = java.util.regex.Pattern.compile("£([A-Za-z0-9_]+(?:\\|[0-9]+)?)(?:(?<=\\|[0-9]{1,4})\\.+)?£?|\\[([A-Z][A-Z0-9]{2})\\.GetFlag\\]");
+    private static final java.util.regex.Pattern TOKENS = java.util.regex.Pattern.compile("£([A-Za-z0-9_]+(?:\\|[0-9]+)?)(?:(?<=\\|[0-9]{1,4})\\.+)?£?|\\[([A-Z][A-Z0-9]{2})\\.GetFlag\\]|@([A-Z][A-Z0-9]{2})(?![A-Za-z0-9_])");
     private TooltipKeywordIcons() {}
     public static boolean picture(FontDescription font) { return FONT.equals(font) || FLAGS.equals(font); }
     public static void clear() { bindings = null; tokens=Map.of(); flags=null; }
     public static String plain(String text) { return TOKENS.matcher(text).replaceAll("").replaceAll("^\\s+", ""); }
+    public static boolean tokens(String text) { return (text.contains("£")||text.contains("@")||text.contains(".GetFlag]"))&&TOKENS.matcher(text).find(); }
     public static Component decorateLines(Component text) {
         return decorateLines(text, true);
     }
@@ -38,7 +39,7 @@ public final class TooltipKeywordIcons {
         return Tooltips.sourceSpacing(result.append(decorateSource(line[0], inferIcons)));
     }
     private static Component decorateSource(Component text, boolean inferIcons) {
-        if(!text.getString().contains("£")&&!text.getString().contains(".GetFlag]"))return inferIcons ? decorate(text) : text;
+        if(!tokens(text.getString()))return inferIcons ? decorate(text) : text;
         if(bindings==null)bindings=load();
         if(flags==null)flags=flags();
         var result=Component.empty();
@@ -46,9 +47,11 @@ public final class TooltipKeywordIcons {
         int start=0;
         while(matcher.find()) {
             appendRange(result,text,start,matcher.start());
-            if(matcher.group(2)!=null) {
-                String flag=flags.get(matcher.group(2));
+            String country=matcher.group(2)!=null?matcher.group(2):matcher.group(3);
+            if(country!=null) {
+                String flag=flags.get(country);
                 if(flag!=null)result.append(Component.literal(flag).withStyle(s->s.withFont(FLAGS).withColor(0xFFFFFF).withBold(false).withItalic(false)));
+                else if(matcher.group(3)!=null)appendRange(result,text,matcher.start(),matcher.end());
                 start=matcher.end();
                 continue;
             }

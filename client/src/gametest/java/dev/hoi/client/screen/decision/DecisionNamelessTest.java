@@ -54,7 +54,7 @@ public final class DecisionNamelessTest {
         } catch(java.io.IOException failure) {throw new java.io.UncheckedIOException(failure);}
         finally {context.setScreen(()->null);context.getInput().resizeWindow(1600,1000);context.waitTicks(3);}
     }
-    private static void open(ClientGameTestContext context,JsonArray pages,List<DecisionPayloads.Request> requests,String id) {
+    static void open(ClientGameTestContext context,JsonArray pages,List<DecisionPayloads.Request> requests,String id) {
         context.setScreen(()->new DecisionScreen(null,requests::add));
         context.runOnClient(client->{
             var screen=(DecisionScreen)client.gui.screen();
@@ -64,7 +64,7 @@ public final class DecisionNamelessTest {
         context.runOnClient(client->reach((DecisionScreen)client.gui.screen(),id));
         DecisionScreenSourceTest.margin(context);
     }
-    private static void take(DecisionScreen screen,List<DecisionPayloads.Request> requests,String id) {
+    static void take(DecisionScreen screen,List<DecisionPayloads.Request> requests,String id) {
         requests.clear();
         int[] box=reach(screen,id);
         var click=new MouseButtonEvent(box[0]+box[2]/3.0,box[1]+box[3]/2.0,new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT,0));
@@ -72,7 +72,7 @@ public final class DecisionNamelessTest {
         if(requests.stream().filter(request->request.action()==DecisionPayloads.Action.TAKE&&request.id().equals(id)).count()!=1)
             throw new AssertionError("A click must take the decision once: "+id+" "+requests);
     }
-    private static int[] reach(DecisionScreen screen,String id) {
+    static int[] reach(DecisionScreen screen,String id) {
         DecisionScreenSourceTest.resetScroll(screen);
         do {
             var hit=hit(screen,id);
@@ -84,13 +84,13 @@ public final class DecisionNamelessTest {
         for(var hit:(List<?>)value(screen,"hits"))if(call(hit,"id").equals(id))return hit;
         return null;
     }
-    private static String text(DecisionScreen screen,String id) {
+    static String text(DecisionScreen screen,String id) {
         try {
             var hit=hit(screen,id);var method=DecisionScreen.class.getDeclaredMethod("detailText",hit.getClass());method.setAccessible(true);return (String)method.invoke(screen,hit);
         } catch(ReflectiveOperationException failure) {throw new AssertionError(failure);}
     }
     @SuppressWarnings("unchecked")
-    private static void detail(DecisionScreen screen,String id,JsonObject exported) {
+    static void detail(DecisionScreen screen,String id,JsonObject exported) {
         ((Map<String,Integer>)value(screen,"detailRequests")).put(id,0);
         screen.update(new DecisionDetailPayloads.Response(screen.token(),exported.toString()));
         if(!((Map<?,?>)value(screen,"details")).containsKey(id))throw new AssertionError("The server detail was refused: "+id);
@@ -100,7 +100,7 @@ public final class DecisionNamelessTest {
         try {var method=hit.getClass().getDeclaredMethod(name);method.setAccessible(true);return method.invoke(hit);}
         catch(ReflectiveOperationException failure) {throw new AssertionError(failure);}
     }
-    private static Object value(Object screen,String name) {
+    static Object value(Object screen,String name) {
         try {var field=DecisionScreen.class.getDeclaredField(name);field.setAccessible(true);return field.get(screen);}
         catch(ReflectiveOperationException failure) {throw new AssertionError(failure);}
     }

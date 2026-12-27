@@ -163,7 +163,8 @@ public final class DialogEventFrameTest {
         try { Files.writeString(Path.of("event-frame-measurements.json"), new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(measurements), StandardCharsets.UTF_8); }
         catch (IOException error) { throw new UncheckedIOException(error); }
         var json = new Gson().toJsonTree(examples.stream().map(Example::view).filter(v -> v.kind() == DialogView.Kind.EVENT).findFirst().orElseThrow()).getAsJsonObject();
-        json.addProperty("body", "§Y동지께,§!\n\n\n£MSS_event_texticon\n\n\n\n\n국가안전부 보고서 본문입니다.");
+        json.addProperty("body", "§Y동지께,§!\n\n\n£MSS_event_texticon\n\n\n\n\n국가안전부 보고서 본문입니다.\n\n£GFX_china_communist_texticon\n\n£GFX_The_JoongAng");
+        json.getAsJsonArray("choices").get(0).getAsJsonObject().addProperty("tooltip", "TFR KOREA PLUS 개발팀은 당신의 §Y\"코리아 플러스\"§! 플레이에 감사드리며, §7좋은 경험§!이 되셨길 바랍니다!\n\n\n\n\n£GFX_kor_ending_ten_texticon\n\n\n\n\n\n§g이 앞에 펼쳐진 미래에는, 무한의 가능성이 있으니까요!§!");
         var imageView = new Gson().fromJson(json, DialogView.class).issued(UUID.randomUUID().toString(), 7);
         context.getInput().resizeWindow(2560, 1440);
         context.setScreen(() -> new DialogScreen(imageView, (v, choice) -> {}));
@@ -171,11 +172,18 @@ public final class DialogEventFrameTest {
         context.runOnClient(c -> {
             var rows = ((DialogScreen)c.gui.screen()).bodyRows();
             var images = rows.stream().filter(r -> r.image() != null).toList();
-            check(images.size() == 1 && images.getFirst().image().equals("keywords/source/mss_event_texticon") && images.getFirst().width() >= 100, "A body line holding only an event image is drawn as that image at its source size");
-            int index = rows.indexOf(images.getFirst());
-            check(index == 2 && rows.get(1).image() == null && rows.size() == 5, "The image is one paragraph separated from the text by one blank line: " + rows.size());
+            check(images.stream().map(DialogScreen.BodyRow::image).toList().equals(List.of("keywords/source/mss_event_texticon", "keywords/source/china_communist_texticon")) && images.getFirst().width() >= 100, "A body line holding only a tall image is drawn as that image at its source size: " + images);
+            check(rows.stream().map(row -> row.image() != null ? "image" : c.font.width(row.line()) > 0 ? "text" : "").toList().equals(List.of("text", "", "image", "", "text", "", "image", "", "text")), "Each image is one paragraph separated by one blank line and a one-line logo stays in the text: " + rows);
         });
         context.takeScreenshot("hoi-event-inline-image-2560-gui2");
+        int[] ending = context.computeOnClient(c -> { var button = choiceButtons((DialogScreen)c.gui.screen(), imageView).getFirst(); return new int[]{button.getX() * 2 + button.getWidth(), button.getY() * 2 + button.getHeight()}; });
+        context.getInput().setCursorPos(ending[0], ending[1]);
+        context.waitTicks(4);
+        context.runOnClient(c -> {
+            var tooltip = ((DialogScreen)c.gui.screen()).tooltipBounds();
+            check(tooltip != null && tooltip.width() == 150 && tooltip.height() >= 64, "The Korean ending picture must fill the width of its tooltip: " + tooltip);
+        });
+        context.takeScreenshot("hoi-event-ending-tooltip-2560-gui2");
         context.setScreen(() -> null);
         context.getInput().resizeWindow(1600, 1000);
         context.waitTicks(3);

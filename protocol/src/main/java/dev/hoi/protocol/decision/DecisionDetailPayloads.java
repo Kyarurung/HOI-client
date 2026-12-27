@@ -13,7 +13,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
 public final class DecisionDetailPayloads {
-    public static final int MAX_JSON=160_000,MAX_LINES=256,MAX_TEXT=60_000,MAX_SECTIONS=6;
+    public static final int MAX_JSON=160_000,MAX_LINES=256,MAX_TEXT=60_000,MAX_SECTIONS=7;
     public static final int MAX_LINE_TEXT=4096,MAX_DEPTH=16,MAX_ID=256,MAX_SOURCE_KEY=256;
     public static final int MAX_NAME=512,MAX_DESCRIPTION=16_384,MAX_SOURCE=512,MAX_LIMITATION=2048;
     private static final Gson JSON=new Gson();
@@ -25,7 +25,7 @@ public final class DecisionDetailPayloads {
         PayloadTypeRegistry.clientboundPlay().register(Response.TYPE,Response.CODEC);
         registered=true;
     }
-    public enum Phase {READY_REQUIREMENTS,COMPLETE,MODIFIER,REMOVE,CANCEL,TIMEOUT}
+    public enum Phase {READY_REQUIREMENTS,COMPLETE,MODIFIER,REMOVE,CANCEL,CANCEL_REQUIREMENTS,TIMEOUT}
     public enum Assessment {MET,UNMET,NOT_EVALUATED,UNKNOWN}
     public record Request(String token,String session,long revision,String id) implements CustomPacketPayload {
         public Request {

@@ -32,6 +32,14 @@ class DecisionTextTest {
         text.flags(new com.google.gson.JsonObject());
         assertEquals("[KOR.GetFlag]대한민국",text.component("[KOR.GetFlag]대한민국").getString());
     }
+    @Test void countryMarksBecomeFlagsLikeTheFlagFunctionWhileUnknownAndLongerNamesStay() {
+        var text=new DecisionText();
+        text.flags(com.google.gson.JsonParser.parseString("{\"version\":1,\"flags\":{\"ISR\":\"\\ue000\",\"PRC\":\"\\ue001\",\"PRK\":\"\\ue002\"}}").getAsJsonObject());
+        assertEquals("\ue000 IWI",text.component("@ISR §YIWI§!").getString());
+        assertEquals("\ue001\ue002 조선의 운명",text.component("@PRC@PRK 조선의 운명").getString());
+        assertEquals("김민석(\ue002) 사망.",text.component("§Y김민석§!(@PRK) 사망.").getString());
+        assertEquals("@UK2 @ISRAEL @PRC_army @prc",text.component("@UK2 @ISRAEL @PRC_army @prc").getString());
+    }
     private static dev.hoi.protocol.decision.DecisionPayloads.Row row(String name,String body,dev.hoi.protocol.decision.DecisionPayloads.Target target) {
         return new dev.hoi.protocol.decision.DecisionPayloads.Row("RAJ_unite_east"+(target==null?"":target.suffix()),"RAJ_civil_war_category","","",name,body,"",null,0,"",false,"","","READY",null,target,List.of());
     }

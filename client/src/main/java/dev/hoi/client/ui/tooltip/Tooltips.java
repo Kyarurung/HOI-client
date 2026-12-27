@@ -118,7 +118,7 @@ public final class Tooltips {
             if (start < prose.length()) result.append(Component.literal(prose.substring(start)).withStyle(sourceColor(current)));
             return java.util.Optional.empty();
         }, net.minecraft.network.chat.Style.EMPTY);
-        return result.getString().contains("£")?TooltipKeywordIcons.decorateLines(result,false):result;
+        return TooltipKeywordIcons.tokens(result.getString())?TooltipKeywordIcons.decorateLines(result,false):result;
     }
     public static net.minecraft.client.gui.components.Tooltip create(Component text) {
         String plain = text.getString();

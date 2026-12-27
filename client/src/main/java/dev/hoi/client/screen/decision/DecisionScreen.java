@@ -202,14 +202,18 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
             return DecisionPanel.sprites(root);
         } catch(Exception invalid) {return Map.of();}
     }
-    private static final int LIST_X=5,LIST_Y=45,LIST_WIDTH=544,GRID_X=14,SCROLL_X=526,EVENT_HEADER=65,EVENT_ROW=33,CATEGORY_HEADER=60,CATEGORY_END=20,DESC_WIDTH=510,TEXT_X=28,TEXT_WIDTH=470,PANEL_WIDTH=486,WHEEL=40;
+    private static final int LIST_X=5,LIST_Y=45,LIST_WIDTH=544,GRID_X=14,SCROLL_X=526,EVENT_HEADER=65,EVENT_ROW=33,CATEGORY_HEADER=60,CATEGORY_END=20,DESC_WIDTH=510,TEXT_X=28,TEXT_WIDTH=470,PANEL_WIDTH=486,WHEEL=40,
+            PICTURED_TEXT_X=125,PICTURED_TEXT_Y=9,PICTURED_TEXT_WIDTH=380,PICTURED_LINE=15,PICTURED_END=15;
     private int listBottom() { return (int)Math.ceil((height-frame.y())/frame.scale())+2; }
     int contentTop() { return frame.iy(LIST_Y); }
     int contentBottom() { return legacy?height-32:Math.min(height,frame.iy(listBottom())); }
     private int listLeft() { return frame.ix(LIST_X); }
     private int listRight() { return frame.ix(LIST_X+LIST_WIDTH); }
     private void line(GuiGraphicsExtractor g,Component value,double x,double center,double width,int color,boolean centered,boolean bold) {
-        text.scrollingCell(g,font,frame,bold?value.copy().withStyle(net.minecraft.ChatFormatting.BOLD):value,x,center,width,color,centered,marqueeTicks*50);
+        line(g,value,x,center,width,color,centered,bold,false);
+    }
+    private void line(GuiGraphicsExtractor g,Component value,double x,double center,double width,int color,boolean centered,boolean bold,boolean outline) {
+        text.scrollingCell(g,font,frame,bold?value.copy().withStyle(net.minecraft.ChatFormatting.BOLD):value,x,center,width,color,centered,marqueeTicks*50,outline);
     }
     private List<DecisionPayloads.Category> categories() {
         var groups=new LinkedHashMap<String,DecisionPayloads.Category>();
@@ -347,17 +351,13 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
             int bodyHeight=body(null,category,y,false)-y;
             if(bodyHeight>0)frame.tile(g,assets.getOrDefault("GFX_tiled_decisions_bg_small","doctrine/gfx_tiled_decisions_bg_small"),GRID_X,y-1,DESC_WIDTH,bodyHeight,16,48);
         }
-        int lineHeight=Math.round((font.lineHeight+2)/scale);
         String picture=asset(category.picture(),"picture");
-        int[] pictureSize=UiAssets.imageSize(picture);
-        if(pictureSize[0]>0 && pictureSize[1]>0) {
-            int pictureWidth=Math.min(TEXT_WIDTH,pictureSize[0]),pictureHeight=Math.min(DESC_WIDTH,Math.round(pictureSize[1]*pictureWidth/(float)pictureSize[0]));
-            if(g!=null)frame.art(g,picture,TEXT_X+(TEXT_WIDTH-pictureWidth)/2.0,y+6,pictureWidth,pictureHeight);
-            y+=pictureHeight+14;
-        }
+        int pictureHeight=UiAssets.imageSize(picture)[1];
+        if(pictureHeight>0)return pictured(g,category,picture,pictureHeight,y,widgets);
+        int lineHeight=Math.round((font.lineHeight+2)/scale);
         boolean banner=false;
         if(!category.description().isEmpty()) {
-            if(y==start)y+=6;
+            y+=6;
             int bodyWidth=frame.len(TEXT_WIDTH);
             var rows=text.sourceRows(category.description());
             int mark=mark(category,rows);
@@ -411,19 +411,40 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
             }
             y-=reserved;
             var result=panels.render(g,font,category.panel(),assets,text,frame.ix(TEXT_X),frame.iy(y),frame.len(PANEL_WIDTH));
-            if(widgets)for(var hit:result.hits()) {
-                String tooltip=hit.tooltip();
-                if(!tooltip.isEmpty())hits.add(new DecisionHit("panel/"+category.id()+"/"+hit.id(),tooltip,hit.x(),hit.y(),hit.width(),hit.height(),hit));
-            }
-            if(widgets)for(var hit:result.hits().reversed()) {
-                if(!hit.button().isEmpty()) {
-                    String click=category.panel().scriptedGui()+"/"+hit.button();
-                    control(hit.button(),hit.x(),hit.y(),hit.width(),hit.height(),hit.enabled() && ready(),hit.sound(),() -> click(click),hit);
-                }
-            }
+            if(widgets)controls(category,result);
             y+=Math.round(result.height()/scale);
         }
         return y==start?y:y+10;
+    }
+    private int pictured(GuiGraphicsExtractor g,DecisionPayloads.Category category,String picture,int height,int y,boolean widgets) {
+        double scale=frame.scale(),pitch=Math.max(PICTURED_LINE,(font.lineHeight-1)/scale),line=y+PICTURED_TEXT_Y;
+        if(g!=null)frame.art(g,picture,GRID_X+3,y+3);
+        for(var row:text.sourceRows(category.description())) {
+            String path=bodyImage(row);
+            int image=UiAssets.imageSize(path)[1];
+            boolean banner=image>PICTURED_LINE*2;
+            var parts=banner?List.<net.minecraft.util.FormattedCharSequence>of():font.split(TooltipKeywordIcons.decorateLines(row,false),frame.len(PICTURED_TEXT_WIDTH));
+            if(g!=null && banner)frame.art(g,path,GRID_X+PICTURED_TEXT_X,line+(PICTURED_LINE-image)/2.0);
+            if(g!=null)for(int index=0;index<parts.size();index++)text.line(g,font,frame,parts.get(index),frame.ix(GRID_X+PICTURED_TEXT_X),line+(index+.5)*pitch,UiMenuStyle.TEXT);
+            line+=banner || TooltipText.blank(row.getString())?PICTURED_LINE:parts.size()*pitch;
+        }
+        y+=(int)Math.ceil(Math.max(height,line-y));
+        if(category.panel()!=null) {
+            var result=panels.embedded(g,font,category.panel(),assets,text,frame.x(GRID_X),frame.y(y),scale);
+            if(widgets)controls(category,result);
+            y+=(int)Math.ceil(result.height()/scale);
+        }
+        return y+PICTURED_END;
+    }
+    private void controls(DecisionPayloads.Category category,DecisionPanel.Result result) {
+        for(var hit:result.hits()) {
+            String tooltip=hit.tooltip();
+            if(!tooltip.isEmpty())hits.add(new DecisionHit("panel/"+category.id()+"/"+hit.id(),tooltip,hit.x(),hit.y(),hit.width(),hit.height(),hit));
+        }
+        for(var hit:result.hits().reversed())if(!hit.button().isEmpty()) {
+            String click=category.panel().scriptedGui()+"/"+hit.button();
+            control(hit.button(),hit.x(),hit.y(),hit.width(),hit.height(),hit.enabled() && ready(),hit.sound(),() -> click(click),hit);
+        }
     }
     private static int mark(DecisionPayloads.Category category,List<Component> rows) {
         int last=rows.size()-1;
@@ -463,7 +484,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
         if(imageSize[0]>0 && imageSize[1]>0) {
             double x=targeted?GRID_X+15:GRID_X+(timed?32:30)-imageSize[0]/2.0;
             DecisionRowAlignment.art(g,frame,image,x,center);
-            imageRight=x+imageSize[0];
+            if(imageSize[0]<=512)imageRight=x+imageSize[0];
         }
         double cost=GRID_X+(timed?455:432);
         String costText=rowCost(row);
@@ -473,7 +494,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
             DecisionRowAlignment.timer(g,frame,GRID_X+492,center,targeted?.85:.95);
             int right=frame.ix(GRID_X+475);
             var sequence=Component.literal(days).withStyle(style->style.withColor(Tooltips.GOLD)).getVisualOrderText();
-            text.line(g,font,frame,sequence,right-font.width(days),center,0xFFFFFFFF);
+            text.line(g,font,frame,sequence,right-font.width(days),center,0xFFFFFFFF,true);
             costWidth=timed?0:(font.width(days)/frame.scale()+10);
             cost=GRID_X+405-8;
         }
@@ -491,7 +512,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
         nameX=Math.max(nameX,imageRight+2);
         double nameRight=Math.min(nameX+(targeted?280:timed?300:330),(counting?GRID_X+475-(font.width((row.remainingHours()+23)/24+"일")/frame.scale()):cost-costWidth)-6);
         var nameRows=text.rows(rowName(row)).stream().map(line->TooltipKeywordIcons.decorateLines(line,false)).toList();
-        for(int i=0;i<nameRows.size();i++)line(g,nameRows.get(i),nameX,center+(i-(nameRows.size()-1)/2.0)*pitch,nameRight-nameX,0xFFFFFFFF,false,false);
+        for(int i=0;i<nameRows.size();i++)line(g,nameRows.get(i),nameX,center+(i-(nameRows.size()-1)/2.0)*pitch,nameRight-nameX,0xFFFFFFFF,false,false,true);
         if(!counting) {
             DecisionRowAlignment.art(g,frame,DecisionRowAlignment.TRACK+(tracking(row)?1:0),GRID_X+437,center);
             DecisionRowAlignment.art(g,frame,DecisionRowAlignment.SELECT+(row.enabled() && !pending() && !snapshot.loading()?1:0),GRID_X+465,center);
@@ -511,7 +532,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
                 part.codePoints().forEach(character->coloredCost.append(Component.literal(new String(Character.toChars(character))).withStyle(Character.isDigit(character)||".,%+-".indexOf(character)>=0?style.withColor(costColor):style)));
                 return Optional.empty();
             },net.minecraft.network.chat.Style.EMPTY);
-            text.line(g,font,frame,coloredCost.getVisualOrderText(),edge-font.width(coloredCost),center,0xFFFFFFFF);
+            text.line(g,font,frame,coloredCost.getVisualOrderText(),edge-font.width(coloredCost),center,0xFFFFFFFF,true);
             center+=pitch;
         }
         g.disableScissor();
@@ -599,21 +620,27 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
         var row=snapshot.rows().stream().filter(value->value.id().equals(hit.id())).findFirst().orElse(null);
         var result=new StringBuilder(heading(row==null || row.target()==null?detail.name():(detail.name()+" ("+row.target().name()+")").strip()));
         if(!detail.description().isEmpty())result.append('\n').append(detail.description());
-        String mission=detail.mission();
+        String mission=detail.mission();boolean active=mission.isEmpty() && row!=null && row.phase().equals("ACTIVE");
         for(var section:detail.sections()) {
-            if(section.lines().isEmpty())continue;
-            String title=switch(section.phase()) {
+            var phase=section.phase();long days=active && section.days()>0?(row.remainingHours()+23)/24:section.days();
+            if(section.lines().isEmpty()) {
+                if(phase==DecisionDetailPayloads.Phase.MODIFIER)result.append("\n\n").append(dev.hoi.client.ui.UiCommandLabels.text("DECISION_ACTIVE_FOR_AMOUNT_DAYS","").replace("$AMOUNT|H$","§H"+days+"§!"));
+                continue;
+            }
+            if(active && (phase==DecisionDetailPayloads.Phase.READY_REQUIREMENTS || phase==DecisionDetailPayloads.Phase.COMPLETE))continue;
+            String title=switch(phase) {
                 case READY_REQUIREMENTS -> dev.hoi.client.ui.UiCommandLabels.text(mission.isEmpty()?"DECISION_PREREQUISITES_HEADER":"TIMED_DECISION_PREREQUISITES_HEADER_"+mission,"");
                 case COMPLETE -> dev.hoi.client.ui.UiCommandLabels.text(mission.isEmpty()?"DECISION_SELECT_HEADER":"TIMED_DECISION_COMPLETE_EFFECT_HEADER_"+mission,"");
-                case MODIFIER -> dev.hoi.client.ui.UiCommandLabels.text(mission.isEmpty()?(section.days()>0?"DECISION_FOR_AMOUNT_DAYS_MODIFIER":"DECISION_WHILE_ACTIVE"):"TIMED_DECISION_MODIFIER_HEADER_"+(mission.equals("SELECTABLE")?"SELECTABLE_":"NORMAL_")+(section.days()>0?"DAYS":"INF"),"").replace("$AMOUNT|H$",Long.toString(section.days()));
+                case MODIFIER -> dev.hoi.client.ui.UiCommandLabels.text(mission.isEmpty()?(days>0?"DECISION_FOR_AMOUNT_DAYS_MODIFIER":"DECISION_WHILE_ACTIVE"):"TIMED_DECISION_MODIFIER_HEADER_"+(mission.equals("SELECTABLE")?"SELECTABLE_":"NORMAL_")+(days>0?"DAYS":"INF"),"").replace("$AMOUNT|H$",Long.toString(days));
                 case REMOVE -> dev.hoi.client.ui.UiCommandLabels.text("DECISION_REMOVE_HEADER","");
                 case CANCEL -> dev.hoi.client.ui.UiCommandLabels.text("DECISION_CANCEL_HEADER","");
+                case CANCEL_REQUIREMENTS -> dev.hoi.client.ui.UiCommandLabels.text(mission.isEmpty()?"DECISION_WILL_BE_CANCELLED_IF":"TIMED_DECISION_ABORT_HEADER","");
                 case TIMEOUT -> mission.isEmpty() || detail.missionDays()==0?"":dev.hoi.client.ui.UiCommandLabels.text("TIMED_DECISION_TIMEOUT_EFFECT_HEADER_"+mission,"").replace("$TIMEOUT|0$",Long.toString(detail.missionDays()));
             };
             result.append("\n\n").append(title);
             for(var line:section.lines()) {
                 result.append('\n').append("  ".repeat(line.depth()));
-                if(section.phase()==DecisionDetailPayloads.Phase.READY_REQUIREMENTS)result.append(switch(line.assessment()) {
+                if(phase==DecisionDetailPayloads.Phase.READY_REQUIREMENTS || phase==DecisionDetailPayloads.Phase.CANCEL_REQUIREMENTS)result.append(switch(line.assessment()) {
                     case MET -> "§G✓§! ";case UNMET -> "§R×§! ";case UNKNOWN,NOT_EVALUATED -> "§g?§! ";
                 });
                 result.append(line.text());
