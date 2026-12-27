@@ -26,6 +26,7 @@ public final class DecisionText {
             Map.entry('7',0x99D199),Map.entry('8',0xCCA333),Map.entry('9',0xFCA97D),Map.entry('t',0xFF4C4D));
     public record Run(String text,Integer color) {}
     private static final Pattern TOKENS = Pattern.compile("£([A-Za-z0-9_]+(?:\\|[0-9]+)?)£?|\\[([A-Z][A-Z0-9]{2})\\.GetFlag\\]|@([A-Z][A-Z0-9]{2})(?![A-Za-z0-9_])");
+    private static final int FONT_PAGE_SIDE=256;
     private static final FontDescription FLAG_FONT = new FontDescription.Resource(Identifier.parse("hoi:decision_flags"));
     private Map<String,String> flags=Map.of();
     private Map<Integer,String> flagCountries=Map.of();
@@ -33,8 +34,8 @@ public final class DecisionText {
     private final Map<String,List<Component>> sourceRows = new LinkedHashMap<>();
     private Map<String,Image> images=Map.of();
     private Set<String> sprites=Set.of();
-    private record Image(String path,int width,int height,boolean namedPortrait,boolean banner) {}
-    record Block(FormattedCharSequence text,Image image,int width,int height,int captionOffset) {}
+    public record Image(String path,int width,int height,boolean namedPortrait,boolean banner) {}
+    public record Block(FormattedCharSequence text,Image image,int width,int height,int captionOffset) {}
     public void clear() { cache.clear();sourceRows.clear(); }
     public void flags(JsonObject root) {
         var next=new HashMap<String,String>();
@@ -261,15 +262,14 @@ public final class DecisionText {
         String prose=Tooltips.sentences(text);
         int imageWidth=0;
         for(var row:sourceRows(prose)) {
-            var matcher=TOKENS.matcher(row.getString().strip());
-            var image=matcher.matches()&&matcher.group(1)!=null?images.get(matcher.group(1)):null;
+            var image=image(row);
             if(image!=null)imageWidth=Math.max(imageWidth,Math.max(1,(int)Math.round(image.width()/2d)));
         }
-        int limit=Math.min(Tooltips.width(viewportWidth),imageWidth>0?imageWidth:Integer.MAX_VALUE);
-        var blocks=blocks(font,prose,limit);
-        int width=imageWidth>0?limit:Math.min(limit,Math.max(1,blocks.stream().mapToInt(Block::width).max().orElse(1)));
-        int total=blocks.stream().mapToInt(Block::height).sum()-(blocks.isEmpty()||blocks.getLast().image()!=null?0:1);
-        int height=Math.min(total,Math.max(1,viewportHeight-2*Tooltips.MARGIN)),maxScroll=Math.max(0,total-height);
+        int full=Tooltips.width(viewportWidth),column=Math.min(full,imageWidth),room=Math.max(1,viewportHeight-2*Tooltips.MARGIN);
+        var narrow=blocks(font,prose,column>0?column:full);
+        var blocks=column>0&&height(narrow)>room?blocks(font,prose,full):narrow;
+        int width=Math.max(Math.max(1,column),blocks.stream().mapToInt(Block::width).max().orElse(1));
+        int total=height(blocks),height=Math.min(total,room),maxScroll=Math.max(0,total-height);
         scroll=Math.clamp(scroll,0,maxScroll);
         var position=Tooltips.sidePosition(viewportWidth,viewportHeight,mouseX,mouseY,width,height);
         int x=position.x(),y=position.y();
@@ -284,12 +284,7 @@ public final class DecisionText {
             if(top>=y+height)break;
             if(top+block.height()<=y)continue;
             if(block.image()==null)draw(graphics,font,block.text(),x,top,0xFFE0E0E0,true);
-            else {
-                int imageX=x+(width-block.width())/2;
-                if(block.image().banner())UiAssets.drawContent(graphics,block.image().path(),imageX,top,block.width(),block.height());
-                else UiAssets.draw(graphics,block.image().path(),imageX,top,block.width(),block.height());
-                if(block.text()!=null)draw(graphics,font,block.text(),imageX+block.captionOffset(),top+(int)Math.round(block.height()*235.0/258)-font.lineHeight/2,0xFFFFFFFF,true);
-            }
+            else picture(graphics,font,block,x+(column-block.width())/2,top);
         }
         graphics.disableScissor();
         if(maxScroll>0) {
@@ -298,13 +293,27 @@ public final class DecisionText {
         }
         return new Tooltips.ScrolledTooltip(x,y,width,height,scroll,maxScroll);
     }
-    List<Block> blocks(Font font,String text,int width) {
+    public void picture(GuiGraphicsExtractor graphics,Font font,Block block,int x,int y) {
+        if(block.image().banner())UiAssets.drawContent(graphics,block.image().path(),x,y,block.width(),block.height());
+        else UiAssets.draw(graphics,block.image().path(),x,y,block.width(),block.height());
+        if(block.text()!=null)draw(graphics,font,block.text(),x+block.captionOffset(),y+(int)Math.round(block.height()*235.0/258)-font.lineHeight/2,0xFFFFFFFF,true);
+    }
+    public boolean pictured(String text) {
+        return text.contains("£")&&sourceRows(text).stream().map(this::image).anyMatch(image->image!=null&&Math.max(image.width(),image.height())>FONT_PAGE_SIDE);
+    }
+    private Image image(Component row) {
+        var matcher=TOKENS.matcher(row.getString().strip());
+        return matcher.matches()&&matcher.group(1)!=null?images.get(matcher.group(1)):null;
+    }
+    private static int height(List<Block> blocks) {
+        return blocks.stream().mapToInt(Block::height).sum()-(blocks.isEmpty()||blocks.getLast().image()!=null?0:1);
+    }
+    public List<Block> blocks(Font font,String text,int width) {
         var result=new ArrayList<Block>();
         var rows=Tooltips.collapseBlankLines(sourceRows(text),value->TooltipText.blank(value.getString()));
         for(int index=0;index<rows.size();index++) {
             var row=rows.get(index);
-            var matcher=TOKENS.matcher(row.getString().strip());
-            Image image=matcher.matches() && matcher.group(1)!=null?images.get(matcher.group(1)):null;
+            var image=image(row);
             if(image!=null) {
                 int imageWidth=Math.min(width,Math.max(1,(int)Math.round(image.width()/2d)));
                 int imageHeight=Math.max(1,(int)Math.round(image.height()*(double)imageWidth/image.width()));

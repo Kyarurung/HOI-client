@@ -255,7 +255,7 @@ public final class DecisionRowAlignmentTest {
         }
         return first<0?null:new Ink(first,last);
     }
-    private static int difference(int one,int two) {
+    static int difference(int one,int two) {
         return Math.max(Math.abs((one>>16&255)-(two>>16&255)),Math.max(Math.abs((one>>8&255)-(two>>8&255)),Math.abs((one&255)-(two&255))));
     }
     private static int light(int color) { return ((color>>16&255)+(color>>8&255)+(color&255))/3; }

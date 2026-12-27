@@ -199,7 +199,7 @@ public final class FocusScreen extends Screen {
             detailClose.extractRenderState(g,mx,my,delta);detailStart.extractRenderState(g,mx,my,delta);
         }
         hoverTarget="";hoverText="";
-        if(!widgetAt(mx,my) && (selected.isEmpty() || !detailPanel.bounds().contains(mx,my))) {var node=at(mx,my);if(node!=null){hoverTarget=node.id();hoverText=TooltipDelay.visible(token+"/"+node.id()+(hoverDetails.containsKey(node.id())?"/detail":""),hoverTooltip(node));g.setTooltipForNextFrame(font,Tooltips.tooltipLines(font,hoverText,width),mx,my);}}
+        if(!widgetAt(mx,my) && (selected.isEmpty() || !detailPanel.bounds().contains(mx,my))) {var node=at(mx,my);if(node!=null){hoverTarget=node.id();hoverText=TooltipDelay.visible(token+"/"+node.id()+(hoverDetails.containsKey(node.id())?"/detail":""),hoverTooltip(node));var pictured=detailPanel.pictured(hoverText);if(pictured!=null)pictured.tooltip(g,font,hoverText,mx,my,width,height,0);else g.setTooltipForNextFrame(font,Tooltips.tooltipLines(font,hoverText,width),mx,my);}}
         HudMenuBar.drawTooltip(g,width,view==null?CountryHud.UNKNOWN:view.hud(),my<HudMenuBar.height(width)?mx:-1,my,0);
     }
     String hoverTooltip(FocusPayloads.Node node) {

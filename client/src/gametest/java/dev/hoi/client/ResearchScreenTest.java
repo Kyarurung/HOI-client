@@ -556,6 +556,10 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             try (var world = context.worldBuilder().create()) { dev.hoi.client.screen.decision.DecisionPanelWindowsTest.run(context, fixtureMenu().hud()); }
             return;
         }
+        if (Set.of("all", "text-pictures").contains(System.getProperty("hoi.testSuite", "all"))) {
+            try (var world = context.worldBuilder().create()) { dev.hoi.client.screen.decision.DecisionTextPicturesTest.run(context, fixtureMenu().hud()); }
+            if (System.getProperty("hoi.testSuite", "all").equals("text-pictures")) return;
+        }
         if (System.getProperty("hoi.testSuite", "all").equals("decisions")) {
             try (var world = context.worldBuilder().create()) {
                 dev.hoi.client.screen.decision.DecisionMarqueeTest.run(context, fixtureMenu().hud());

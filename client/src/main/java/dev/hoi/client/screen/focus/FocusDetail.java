@@ -1,5 +1,6 @@
 package dev.hoi.client.screen.focus;
 
+import dev.hoi.client.screen.decision.DecisionText;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiDiplomacyAssets;
 import dev.hoi.client.ui.tooltip.TooltipKeywordIcons;
@@ -15,14 +16,18 @@ import net.minecraft.util.FormattedCharSequence;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 final class FocusDetail {
     record Bounds(int x,int y,int width,int height) {
         boolean contains(double px,double py){return px>=x && py>=y && px<x+width && py<y+height;}
         int[] array(){return new int[]{x,y,width,height};}
     }
-    private record Row(FormattedCharSequence text,int indent) {}
+    private record Row(FormattedCharSequence text,int indent,DecisionText.Block picture) {
+        private int height(Font font){return picture==null?Math.max(1,(int)Math.ceil(font.lineHeight*TEXT_SCALE)):picture.height();}
+    }
     private static final float TEXT_SCALE=1f;
+    private static final Pattern LONE_ICON=Pattern.compile("(?m)^(?:\\s|§.)*£\\w+(?:\\|\\d+)?£?(?:\\s|§.)*$");
     private Bounds bounds,requirements,description,rewards;
     private int requirementScroll,descriptionScroll,rewardScroll,requirementMaximum,descriptionMaximum,rewardMaximum;
     private int draggedSection=-1;
@@ -34,6 +39,14 @@ final class FocusDetail {
     private boolean rowLoading;
     private List<Row> requirementRows=List.of(),descriptionRows=List.of(),rewardRows=List.of();
     private final UiDiplomacyAssets buttonAssets=new UiDiplomacyAssets();
+    private DecisionText text;
+    DecisionText pictured(String source) {
+        if(text==null) {
+            if(!LONE_ICON.matcher(source).find())return null;
+            text=new DecisionText();text.load(Minecraft.getInstance().getResourceManager());
+        }
+        return text.pictured(source)?text:null;
+    }
     Button button(boolean close,Runnable action) {
         var area=close?close():start();
         return new Button(area.x(),area.y(),area.width(),area.height(),net.minecraft.network.chat.Component.literal(close?"×":"중점 시작"),button -> action.run(),java.util.function.Supplier::get) {
@@ -179,14 +192,20 @@ final class FocusDetail {
         g.pose().pushMatrix();g.pose().translate(bounds.x()+102.5f,bounds.y()+28.5f);g.pose().scale(.5f);
         UiAssets.draw(g,"focus/detail/progress_frame",0,0,175,30);g.pose().popMatrix();
     }
-    private static List<Row> detailRows(Font font,List<FocusPayloads.DetailLine> source,int width) {
+    private List<Row> detailRows(Font font,List<FocusPayloads.DetailLine> source,int width) {
         var rows=new ArrayList<Row>();
-        for(var line:source)rows.addAll(textRows(font,line.text(),width,Math.min(width/2,line.depth()*7)));
-        return TooltipText.collapseBlankLines(rows,row->Tooltips.blank(row.text()));
+        for(var line:source) {
+            int indent=Math.min(width/2,line.depth()*7);
+            var pictured=pictured(line.text());
+            if(pictured!=null)for(var block:pictured.blocks(font,line.text(),textWidth(width,indent)))rows.add(new Row(block.text(),indent,block.image()==null?null:block));
+            else rows.addAll(textRows(font,line.text(),width,indent));
+        }
+        return TooltipText.collapseBlankLines(rows,row->row.picture()==null && Tooltips.blank(row.text()));
     }
+    private static int textWidth(int width,int indent){return Math.max(16,(int)((width-indent-8)/TEXT_SCALE));}
     private static List<Row> textRows(Font font,String text,int width,int indent) {
         var rows=new ArrayList<Row>();
-        int textWidth=Math.max(16,(int)((width-indent-8)/TEXT_SCALE));
+        int textWidth=textWidth(width,indent);
         var component=TooltipKeywordIcons.decorateLines(Tooltips.officerText(TooltipText.sourceSpacing(text)),false);
         var lines=new ArrayList<net.minecraft.network.chat.MutableComponent>();lines.add(net.minecraft.network.chat.Component.empty());
         component.visit((style,part) -> {
@@ -194,21 +213,21 @@ final class FocusDetail {
             for(int i=0;i<parts.length;i++){if(i>0)lines.add(net.minecraft.network.chat.Component.empty());lines.getLast().append(net.minecraft.network.chat.Component.literal(parts[i]).withStyle(style));}
             return java.util.Optional.empty();
         },net.minecraft.network.chat.Style.EMPTY);
-        for(var line:lines)for(var wrapped:line.getString().isEmpty()?List.of(FormattedCharSequence.EMPTY):Tooltips.split(font,line,textWidth))rows.add(new Row(wrapped,indent));
-        if(rows.isEmpty())rows.add(new Row(FormattedCharSequence.EMPTY,indent));
+        for(var line:lines)for(var wrapped:line.getString().isEmpty()?List.of(FormattedCharSequence.EMPTY):Tooltips.split(font,line,textWidth))rows.add(new Row(wrapped,indent,null));
+        if(rows.isEmpty())rows.add(new Row(FormattedCharSequence.EMPTY,indent,null));
         return List.copyOf(rows);
     }
-    private static int rowHeight(Font font){return Math.max(1,(int)Math.ceil(font.lineHeight*TEXT_SCALE));}
-    private static int maximum(Font font,List<Row> rows,Bounds area){return Math.max(0,rows.size()*rowHeight(font)-area.height());}
-    private static void drawRows(GuiGraphicsExtractor g,Font font,List<Row> rows,Bounds area,int scroll,int maximum,boolean centered) {
+    private static int maximum(Font font,List<Row> rows,Bounds area){return Math.max(0,rows.stream().mapToInt(row->row.height(font)).sum()-area.height());}
+    private void drawRows(GuiGraphicsExtractor g,Font font,List<Row> rows,Bounds area,int scroll,int maximum,boolean centered) {
         g.enableScissor(area.x(),area.y(),area.x()+area.width(),area.y()+area.height());
         int y=area.y()-scroll;
         for(var row:rows) {
-            if(y+rowHeight(font)>area.y() && y<area.y()+area.height()) {
+            if(row.picture()!=null)text.picture(g,font,row.picture(),area.x()+row.indent(),y);
+            else if(y+row.height(font)>area.y() && y<area.y()+area.height()) {
                 float x=centered?area.x()+(area.width()-font.width(row.text())*TEXT_SCALE)/2:area.x()+row.indent();
                 g.pose().pushMatrix();g.pose().translate(x,y);g.pose().scale(TEXT_SCALE);g.text(font,row.text(),0,0,0xFFE0E0E0,false);g.pose().popMatrix();
             }
-            y+=rowHeight(font);
+            y+=row.height(font);
         }
         g.disableScissor();
         if(maximum>0) {

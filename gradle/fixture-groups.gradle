@@ -49,7 +49,7 @@ ext.hoiRendererFixtureGroups = [
             'kor-final-arsenal-pages', 'kor-final-arsenal-detail', 'kor-final-arsenal-pressed-pages', 'kor-final-arsenal-pressed-detail',
             'prk-black-market-pages'
         ],
-        suites: ['all', 'decisions', 'decision-alignment', 'decision-windows', 'trade']
+        suites: ['all', 'decisions', 'decision-alignment', 'decision-windows', 'trade', 'text-pictures']
     ],
     diplomacyActions: [
         environment: 'HOI_DIPLOMACY_ACTION_PREVIEW', property: 'hoi.commandFixtureOutput',

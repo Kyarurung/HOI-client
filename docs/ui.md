@@ -648,7 +648,11 @@ $env:HOI_MISSION_OVERLAY_FIXTURES='C:/HOI/fabric/build/mission-overlay-source-fi
 
 결정 행 그림은 서버가 보낸 원본 아이콘을 `decision_assets.json`에서 찾고, 그림이 없거나 크기를 읽을 수 없으면 HOI4 기본 `GFX_decision_unknown`을 표시한다. 원본에 아이콘이 있는 결정의 누락 그림은 리소스팩에서 원본 정적 GFX를 가져와 연결하며, 원본 텍스처가 없는 정의는 기본 그림으로 남긴다.
 
-그림이 있는 툴팁은 등록된 `textImages.width`를 GUI2 단위로 환산한 너비에 본문을 줄바꿈한다. 여러 그림이면 가장 넓은 그림을 기준으로 하며, 화면 안쪽 한계를 넘으면 비율을 유지해 축소한다. 그림 없는 툴팁은 기존 글자 너비와 최대324GUI 규칙을 유지한다. 화면 높이를 넘는 본문은 기존 휠 스크롤로 읽는다.
+그림이 있는 툴팁은 등록된 `textImages.width`를 GUI2 단위로 환산한 너비에 본문을 줄바꿈한다. 여러 그림이면 가장 넓은 그림을 기준으로 하며, 화면 안쪽 한계를 넘으면 비율을 유지해 축소한다. 그림 없는 툴팁은 기존 글자 너비와 최대324GUI 규칙을 유지한다. 그림 너비로 접은 글이 화면 높이를 넘으면 그림 없는 툴팁의 최대 너비(282GUI)로 다시 접고, 그래도 넘는 본문은 기존 휠 스크롤로 읽는다. 그림은 글이 시작하는 왼쪽 칸에 그린다.
+
+중점 계통도의 호버와 상세 창도 글에 글꼴 판(256px)보다 큰 그림이 한 줄로 있으면 같은 그리기를 쓴다(`FocusDetail.pictured`). 호버는 `DecisionText.tooltip`으로, 상세 창의 조건·효과 칸은 `DecisionText.blocks`로 나눈 줄로 그리며 그림 높이도 스크롤 길이에 넣는다. 그 밖의 중점 글은 이전과 같은 줄 그리기를 쓰고, 그림 정보 파일도 읽지 않는다.
+
+`-PhoiTestSuite=text-pictures`는 결정 설명·결정 범주 설명·사건 선택지 툴팁·패널 글·중점 호버·중점 상세 창의 실제 글을 GUI2 2560×1440에 띄우고, 화면 사진에서 원본 그림을 찾아 하나라도 없으면 실패한다. 패널 글이 쓰는 서버 입력은 Gradle이 `fixture-groups.gradle`의 `decisions` 묶음으로 만든다.
 
 사이드바 바탕은 `diplomacy/dialog/panel_dark`(원본 `GFX_tiled_window2_1b_border`)를 원본 창 원점 (−6,78)부터 화면 아래 끝까지 그린다(배치는 [국가 화면 패널 배경](#국가-화면-패널-배경)). 결정 툴팁은 공통 툴팁처럼 맨 앞·뒤 빈 줄과 고정 최소 폭을 제거하며 본문용 예약 빈 줄에는 적용하지 않는다. `£GFX_kor_diffusion`은 리소스팩 `textImages`의 실제 원본 그림을 사용한다. 국회의장 이름판·정당 그림 크기/툴팁 모양은 해당 Steam 호버 장면의 대조가 남아 있으며 현재 본문 스크린샷으로 원본 일치를 주장하지 않는다.
 
@@ -1224,7 +1228,7 @@ ull-validation.json을 사용한다. 전체 실행의 이벤트 프레임 검사
 python scripts/compare_event_tooltips.py --run <성공한 전체 실행 폴더> --baseline <CMP-12 마지막 전체 실행 폴더> --output <비교 결과 폴더>
 ```
 
-이벤트 선택지 툴팁은 결정 화면과 같은 `hoi:ui/decision_flags.json`·`decision_assets.json`을 `DecisionText.load`로 창마다 한 번 읽는다. 원문 줄에 텍스트 그림 토큰만 있으면 `textImages`의 원본 크기 절반으로 그림 블록을 그리며, 후보 선택(`korea.115`)의 `GFX_KOR_{lee,yoon,sin}_election_poster_texticon`(원본 250×365)이 이 경로로 후보 사진을 표시한다. 등록되지 않은 토큰은 기존 키워드 글리프로 남는다. 한 변이 256픽셀을 넘는 글리프는 Minecraft 글꼴 판에 들어가지 않아 `▯`로 나오므로, 결정·분류 설명과 이벤트 선택지 툴팁이 한 줄에 하나씩 쓰는 큰 원본 그림 272개는 리소스팩 `textImages`에 등록해 두었다(한국 결말 배너 `GFX_kor_ending_*_texticon`, 「핵무기 사용」의 `GFX_KOR_nuke_descison` 등). `DialogEventFrameTest`가 결말 배너를, `DecisionFinalNukesTest`가 핵무기 결정의 그림을 확인한다. `decision_assets.json` 읽기 한도는 4 MiB이다.
+이벤트 선택지 툴팁은 결정 화면과 같은 `hoi:ui/decision_flags.json`·`decision_assets.json`을 `DecisionText.load`로 창마다 한 번 읽는다. 원문 줄에 텍스트 그림 토큰만 있으면 `textImages`의 원본 크기 절반으로 그림 블록을 그리며, 후보 선택(`korea.115`)의 `GFX_KOR_{lee,yoon,sin}_election_poster_texticon`(원본 250×365)이 이 경로로 후보 사진을 표시한다. 등록되지 않은 토큰은 기존 키워드 글리프로 남는다. 한 변이 256픽셀을 넘는 글리프는 Minecraft 글꼴 판에 들어가지 않아 `▯`로 나오므로, 결정·분류 설명, 패널 글, 이벤트 선택지 툴팁, 중점 글이 한 줄에 하나씩 쓰는 큰 원본 그림은 모두 리소스팩 `textImages`에 등록해 두었고, 빠지면 리소스팩의 `test_decision_reference_assets.py`가 실패한다(한국 결말 배너 `GFX_kor_ending_*_texticon`, 「핵무기 사용」의 `GFX_KOR_nuke_descison` 등). `DialogEventFrameTest`가 결말 배너를, `DecisionFinalNukesTest`가 핵무기 결정의 그림을 확인한다. `decision_assets.json` 읽기 한도는 4 MiB이다.
 
 `DialogEventTooltipTest`는 권위 있는 서버가 만든 사건 입력 9개(`fixture-groups.gradle`의 `leaderEvent`)에서 각 선택지 호버·빈 효과·아이콘과 GUI2 2560×1440/1280×720 경계를 검사한다. 정부수반 임명 `event-korea-782`는 원본 `20261201080914_1.jpg`와 같은 묶음·들여쓰기·숫자(`+0.08`·`+2.30%`·`+5.00%`·`+5.00%`·`+4.0%`)이고, 내각 교체 `event-korea-106`은 여러 임명이 이어져 1280×720에서 스크롤되는 긴 툴팁이다. 최소화·재열기·두 사건·서버 Close·refresh/revision·반복 제출·좌/우클릭·드래그·reset은 실제 클라이언트 입력 경로와 관측 요청으로 검사한다. 국제 뉴스 접기 입력은 기존 원본 프레임 카탈로그의 합성 클라이언트 사례이며 운영 뉴스 발급/기한 만료를 증명하지 않는다. 기본 Minecraft 글꼴의 폭·줄높이와 원본 글꼴은 같다고 주장하지 않는다. 운영 접속·다중 사용자 동기화·직접 효과음 청취는 별도 미수행이다. 비교 이미지는 실제 렌더 캡처와 원본 Steam 화면을 사용하며 3배 확대는 최근접 보간이다.
 
