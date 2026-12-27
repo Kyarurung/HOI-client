@@ -100,7 +100,12 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 public final class HudBehindScreenTest {
-    private static final int WIDTH = 1920, HEIGHT = 1080;
+    private record Size(int width, int height, int scale) {
+        String name() { return "army-" + width + "x" + height + "-gui" + scale; }
+    }
+    private static final Size BASE = new Size(1920, 1080, 2);
+    private static final List<Size> SIZES = List.of(new Size(2560, 1440, 2), new Size(1920, 1080, 3));
+    private static final Set<String> SIZED = Set.of("정치 패널 + 장관 고르기", "정치 패널 + 사건 창", "생산 패널 + 장비 고르기 창", "외교 패널 + 무기 대여 창", "장교단 패널 + 선호 전술 확인창", "지도 + 선호 전술 창", "지도 + 습격 창", "정치 패널과 사건 창 + 음악 창");
     private static final Gson GSON = new Gson();
     private static final Set<String> LIT = Set.of("commander/commands/theatre_combat_log_icon/frame_0");
     private static final List<String> problems = new ArrayList<>(), broken = new ArrayList<>();
@@ -462,13 +467,61 @@ public final class HudBehindScreenTest {
         if (army && !CommanderPanels.commandSelection().contains("mil_2")) call(CommanderPanels.class, "select", "mil_2", false);
         feed(army);
     }
+    private static void size(ClientGameTestContext game, Size size) {
+        game.getInput().resizeWindow(size.width(), size.height());
+        game.runOnClient(client -> client.options.guiScale().set(size.scale()));
+        game.waitTicks(3);
+    }
+    private static void rest(ClientGameTestContext game) { game.getInput().setCursorPos(game.computeOnClient(client -> client.getWindow().getScreenWidth()) - 8, 500); }
+    private static void stage(ClientGameTestContext game, Scene scene) {
+        game.runOnClient(client -> close(true));
+        game.waitTicks(2);
+        game.runOnClient(client -> scene.base().run());
+        rest(game);
+        game.waitTicks(3);
+        game.runOnClient(client -> scene.open().run());
+        rest(game);
+        game.waitTicks(5);
+    }
+    private static void resized(ClientGameTestContext game, List<String> rows, Scene scene, int index) {
+        String name = "resize\t" + scene.name();
+        try {
+            size(game, SIZES.getFirst());
+            stage(game, scene);
+            var first = HudPieceChecks.capture(game);
+            game.waitTicks(3);
+            var fresh = HudPieceChecks.capture(game);
+            size(game, BASE);
+            stage(game, scene);
+            size(game, SIZES.getFirst());
+            game.runOnClient(client -> feed(true));
+            rest(game);
+            game.waitTicks(5);
+            var early = HudPieceChecks.capture(game);
+            game.waitTicks(3);
+            var after = HudPieceChecks.capture(game);
+            game.takeScreenshot(String.format("window-behind-resize-%02d", index));
+            rows.add(name + "\t장면\t" + fresh.size() + "\t" + after.size());
+            for (var piece : HudPieceChecks.absent(first, fresh, after)) moved(rows, name, "크기를 바꾸면 없어짐", piece);
+            for (var piece : HudPieceChecks.absent(early, after, fresh)) moved(rows, name, "크기를 바꾸면 더 그려짐", piece);
+        } catch (AssertionError | RuntimeException failure) { fail(name, failure); }
+    }
+    private static void moved(List<String> rows, String name, String type, HudPieceChecks.Piece piece) {
+        String line = type + "\t" + piece.kind() + "\t" + piece.name() + "\t" + piece.place();
+        rows.add(name + "\t" + line);
+        problems.add((name + ": " + line).replace('\t', ' '));
+    }
+    private static void fail(String name, Throwable failure) {
+        var cause = failure.getCause() == null ? failure : failure.getCause().getCause() == null ? failure.getCause() : failure.getCause().getCause();
+        broken.add(name.replace('\t', ' ') + ": " + cause + " " + Arrays.stream(cause.getStackTrace()).filter(line -> line.getClassName().startsWith("dev.hoi")).limit(3).toList());
+    }
     private static void record(ClientGameTestContext game, List<String> rows, Scene scene, String state, int index, boolean army) {
         String name = state + "\t" + scene.name(), photo = String.format("window-behind-%s-%02d", state, index);
         try {
             game.runOnClient(client -> close(army));
             game.waitTicks(2);
             game.runOnClient(client -> scene.base().run());
-            game.getInput().setCursorPos(1912, 500);
+            rest(game);
             game.waitTicks(3);
             var first = HudPieceChecks.capture(game);
             game.waitTicks(3);
@@ -476,7 +529,7 @@ public final class HudBehindScreenTest {
             boolean listed = game.computeOnClient(client -> HudVisibility.left()) > 0;
             game.takeScreenshot(photo + "-before");
             game.runOnClient(client -> scene.open().run());
-            game.getInput().setCursorPos(1912, 500);
+            rest(game);
             game.waitTicks(5);
             var after = HudPieceChecks.capture(game);
             game.takeScreenshot(photo + "-after");
@@ -491,15 +544,12 @@ public final class HudBehindScreenTest {
                 rows.add(name + "\t" + change.line() + (list ? "\t부대 목록" : lit ? "\t켜진 단추" : ""));
                 if (!scene.whole() && !list && !lit && !Set.of(HudPieceChecks.BURIED, HudPieceChecks.PRESSED).contains(change.type())) problems.add(name.replace('\t', ' ') + ": " + change.line().replace('\t', ' '));
             }
-            if (!scene.whole() && game.computeOnClient(client -> client.gui.screen() != null)) for (var spot : SPOTS) if (!cover.get(spot.y() * width + spot.x()) && !game.computeOnClient(client -> windowed(spot.x(), spot.y())) && (spot.piece().isEmpty() || HudPieceChecks.shown(after, spot.piece(), spot.x(), spot.y(), width))) {
+            if (!scene.whole() && width == BASE.width() / 2 && game.computeOnClient(client -> client.gui.screen() != null)) for (var spot : SPOTS) if (!cover.get(spot.y() * width + spot.x()) && !game.computeOnClient(client -> windowed(spot.x(), spot.y())) && (spot.piece().isEmpty() || HudPieceChecks.shown(after, spot.piece(), spot.x(), spot.y(), width))) {
                 var shown = written(game, after, spot.x(), spot.y());
                 rows.add(name + "\t마우스\t" + spot.name() + "\t" + shown);
                 if (shown.isEmpty() || !String.join(" ", shown).contains(spot.text())) problems.add(name.replace('\t', ' ') + ": " + spot.name() + " 툴팁이 나오지 않음 " + shown);
             }
-        } catch (AssertionError | RuntimeException failure) {
-            var cause = failure.getCause() == null ? failure : failure.getCause().getCause() == null ? failure.getCause() : failure.getCause().getCause();
-            broken.add(name.replace('\t', ' ') + ": " + cause + " " + Arrays.stream(cause.getStackTrace()).filter(line -> line.getClassName().startsWith("dev.hoi")).limit(3).toList());
-        }
+        } catch (AssertionError | RuntimeException failure) { fail(name, failure); }
     }
     private static boolean unitList(HudPieceChecks.Piece piece, boolean air) {
         int right = !air ? 228 : piece.y() < 94 ? 356 : 292, bottom = air ? 370 : 202;
@@ -579,7 +629,7 @@ public final class HudBehindScreenTest {
         game.takeScreenshot("window-behind-pointer");
         expect(!covered.contains("전투"), "사건 창이 덮은 전투 표시는 툴팁을 내지 않음 " + covered);
         expect(open.contains("전투"), "덮이지 않은 전투 표시의 툴팁이 나옴 " + open);
-        press(game, HudTimeControls.x(WIDTH / 2, 267.5), HudTimeControls.y(WIDTH / 2, 23.5));
+        press(game, HudTimeControls.x(BASE.width() / 2, 267.5), HudTimeControls.y(BASE.width() / 2, 23.5));
         expect(commands.equals(List.of("속도 4")), "시간 단추가 한 번 눌림 " + commands);
         int closed = texts(game).size();
         press(game, 931, 430);
@@ -599,8 +649,7 @@ public final class HudBehindScreenTest {
         var home = onServer(game, () -> client().getSingleplayerServer().getPlayerList().getPlayers().getFirst().level().dimension());
         var position = onServer(game, () -> client().getSingleplayerServer().getPlayerList().getPlayers().getFirst().position());
         var gameMode = onServer(game, () -> client().getSingleplayerServer().getPlayerList().getPlayers().getFirst().gameMode.getGameModeForPlayer());
-        game.getInput().resizeWindow(WIDTH, HEIGHT);
-        game.runOnClient(client -> client.options.guiScale().set(2));
+        size(game, BASE);
         try {
             travel(game, "army");
             strategic(game, true);
@@ -614,6 +663,12 @@ public final class HudBehindScreenTest {
                 if (seen * 2 < scenes.size()) problems.add(spot.name() + ": 툴팁을 본 장면이 " + scenes.size() + "개 가운데 " + seen + "개뿐임");
             }
             pointer(game);
+            for (var size : SIZES) {
+                size(game, size);
+                for (int i = 0; i < scenes.size(); i++) if (SIZED.contains(scenes.get(i).name())) record(game, rows, scenes.get(i), size.name(), i, true);
+            }
+            for (int i = 0; i < scenes.size(); i++) if (SIZED.contains(scenes.get(i).name()) && !scenes.get(i).name().equals("지도 + 습격 창")) resized(game, rows, scenes.get(i), i);
+            size(game, BASE);
             game.runOnClient(client -> close(true));
             travel(game, "operatives");
             strategic(game, false);

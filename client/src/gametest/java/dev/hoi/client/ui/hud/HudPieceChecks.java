@@ -167,6 +167,11 @@ final class HudPieceChecks {
         }
         return false;
     }
+    static List<Piece> absent(List<Piece> first, List<Piece> expected, List<Piece> actual) {
+        var steady = index(first);
+        var now = index(actual);
+        return expected.stream().filter(piece -> beside(steady, piece).stream().anyMatch(piece::same) && beside(now, piece).stream().noneMatch(piece::same)).toList();
+    }
     static List<Change> changes(List<Piece> first, List<Piece> before, List<Piece> after, BitSet cover, int width, int height) {
         var result = new ArrayList<Change>();
         var steady = index(first);
