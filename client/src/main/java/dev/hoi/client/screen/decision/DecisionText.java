@@ -63,7 +63,19 @@ public final class DecisionText {
         sprites=root.get("sprites") instanceof JsonObject entries?Set.copyOf(entries.keySet()):Set.of();
         clear();
     }
+    private record Shared(JsonObject root,Map<String,String> flags,Map<Integer,String> flagCountries,Map<String,Image> images,Set<String> sprites) {}
+    private static Shared shared;
+    public static void resourcesReloaded() { shared=null; }
     public JsonObject load(net.minecraft.server.packs.resources.ResourceManager resources) {
+        if(shared==null) {
+            var root=read(resources);
+            if(root==null)return null;
+            shared=new Shared(root,flags,flagCountries,images,sprites);
+        }
+        flags=shared.flags();flagCountries=shared.flagCountries();images=shared.images();sprites=shared.sprites();clear();
+        return shared.root();
+    }
+    private JsonObject read(net.minecraft.server.packs.resources.ResourceManager resources) {
         flags(new JsonObject());
         var flagFile=resources.getResource(Identifier.parse("hoi:ui/decision_flags.json"));
         if(flagFile.isPresent())try(var input=flagFile.get().open()) {

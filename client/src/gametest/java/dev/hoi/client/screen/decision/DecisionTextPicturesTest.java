@@ -6,6 +6,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.hoi.client.screen.dialog.DialogScreen;
 import dev.hoi.client.screen.focus.FocusScreen;
 import dev.hoi.client.screen.industry.IndustryScreen;
+import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiMenuStyle;
 import dev.hoi.protocol.country.CountryHud;
 import dev.hoi.protocol.decision.DecisionDetailPayloads;
@@ -58,7 +59,12 @@ public final class DecisionTextPicturesTest {
     }
     private static void layout(ClientGameTestContext context) {
         context.runOnClient(client->{
-            var text=new DecisionText();text.load(client.getResourceManager());
+            var first=new DecisionText();var read=first.load(client.getResourceManager());
+            UiAssets.clear();
+            var again=first.load(client.getResourceManager());
+            if(read==null||again==null||again==read)throw new AssertionError("A pack reload must read the picture list again");
+            var text=new DecisionText();
+            if(text.load(client.getResourceManager())!=again)throw new AssertionError("Every window must share one read of the picture list");
             var box=text.tooltip(new GuiGraphicsExtractor(client,new GuiRenderState(),0,0),client.font,"£GFX_ZZZ_capitalism_banner\n"+"자본주의는 사기업과 수많은 사업체들이 정부의 간섭 없이\n".repeat(24),0,0,640,360,0);
             if(box.maxScroll()>0||box.width()<=150)throw new AssertionError("A picture tooltip taller than the window must use the full width: "+box);
             if(!text.pictured(KOREAN_WAR)||text.pictured("£GFX_army_mainstream_texticon \n주류"))throw new AssertionError("Only pictures that a font page cannot hold leave the text rows");

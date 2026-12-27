@@ -1,11 +1,45 @@
 package dev.hoi.client.screen.decision;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.*;
 import java.util.stream.Collectors;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.packs.PackLocationInfo;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.PathPackResources;
+import net.minecraft.server.packs.repository.PackSource;
+import net.minecraft.server.packs.resources.MultiPackResourceManager;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DecisionTextTest {
+    @TempDir Path folder;
+    @AfterEach void forgetTheSharedFiles() {DecisionText.resourcesReloaded();}
+    private void files(String flags) throws IOException {
+        var ui=Files.createDirectories(folder.resolve("assets/hoi/ui"));
+        Files.writeString(ui.resolve("decision_flags.json"),"{\"version\":1,\"flags\":{"+flags+"}}");
+        Files.writeString(ui.resolve("decision_assets.json"),"{\"version\":1}");
+    }
+    @Test void windowsShareOneReadOfTheAssetFilesUntilThePacksAreReloaded() throws IOException {
+        Files.createDirectories(folder.resolve("assets/hoi"));
+        try(var packs=new MultiPackResourceManager(PackType.CLIENT_RESOURCES,List.of(new PathPackResources(new PackLocationInfo("test",Component.literal("test"),PackSource.BUILT_IN,Optional.empty()),folder)))) {
+            assertNull(new DecisionText().load(packs));
+            files("\"KOR\":\"\\ue000\"");
+            var root=new DecisionText().load(packs);
+            assertNotNull(root);
+            files("");
+            var second=new DecisionText();
+            assertSame(root,second.load(packs));
+            assertEquals("\ue000대한민국",second.component("[KOR.GetFlag]대한민국").getString());
+            DecisionText.resourcesReloaded();
+            assertNotSame(root,second.load(packs));
+            assertEquals("[KOR.GetFlag]대한민국",second.component("[KOR.GetFlag]대한민국").getString());
+        }
+    }
     @Test void balancedBlockedCostRestoresTheOuterSourceColorAcrossLines() {
         assertEquals(List.of(new DecisionText.Run("자주포",0xFFBD00),new DecisionText.Run(" 250대 필요",0xCD3737)),
                 DecisionText.sourceRuns("§A§Y자주포§! 250대 필요§!"));
