@@ -3,6 +3,7 @@ package dev.hoi.client.screen.dialog;
 import dev.hoi.protocol.dialog.DialogView;
 import dev.hoi.client.screen.decision.DecisionScreen;
 import dev.hoi.client.screen.doctrine.DoctrineNotification;
+import dev.hoi.client.ui.hud.HudVisibility;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -11,7 +12,7 @@ import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.network.chat.Component;
 import java.util.*;
 
-public final class DialogStack extends Screen {
+public final class DialogStack extends Screen implements HudVisibility.HudWindow {
     static boolean contentPass;
     private final List<DialogScreen> windows = new ArrayList<>();
     private final Set<String> minimized = new HashSet<>();
@@ -21,7 +22,8 @@ public final class DialogStack extends Screen {
     private final java.util.function.BiConsumer<DialogView,String> send;
     public DialogStack(Screen backdrop) {this(backdrop,DialogCoordinator::choose);}
     public DialogStack(Screen backdrop,java.util.function.BiConsumer<DialogView,String> send) { super(Component.literal("알림")); this.backdrop = backdrop;this.send=send; }
-    public Screen backdrop() { return backdrop; }
+    @Override public Screen backdrop() { return backdrop; }
+    @Override public boolean covers(double x, double y) { return layers().stream().anyMatch(layer -> layer instanceof DialogScreen window && window.covers(x, y)); }
     void backdrop(Screen screen) { backdrop = screen; }
     Screen detachBackdrop() { var parent = backdrop; backdrop = null; return parent; }
     public List<DialogView> views() { return windows.stream().map(DialogScreen::view).toList(); }
@@ -94,8 +96,7 @@ public final class DialogStack extends Screen {
                 if (y < dev.hoi.client.ui.hud.HudMenuBar.height(width)) continue;
                 if (!(screen instanceof dev.hoi.client.input.InputSidebarMovement.InputMovementScreen sidebar) || !sidebar.allowsMovement()
                         || x < sidebar.unitHudLeft() || sidebar.covers(x, y)) return screen;
-            } else if (screen instanceof DialogScreen window && x >= window.panelLeft() && x < window.panelLeft() + window.panelWidth()
-                    && y >= window.panelTop() && y < window.panelTop() + window.panelHeight()) return window;
+            } else if (screen instanceof DialogScreen window && window.covers(x, y)) return window;
         }
         return backdrop;
     }
@@ -110,14 +111,12 @@ public final class DialogStack extends Screen {
         boolean contentOwnsHud = backdrop instanceof dev.hoi.client.screen.focus.FocusScreen
                 || backdrop instanceof dev.hoi.client.screen.doctrine.DoctrineScreen
                 || backdrop instanceof dev.hoi.client.screen.research.ResearchScreen research && !research.allowsMovement();
-        if (!contentOwnsHud && (dev.hoi.client.ui.hud.HudVisibility.content() != null || minecraft.gui.hud.isHidden())) dev.hoi.client.ClientCampaignHud.draw(g);
+        if (!contentOwnsHud && (HudVisibility.ownsBar() || minecraft.gui.hud.isHidden())) dev.hoi.client.ClientCampaignHud.draw(g);
         g.nextStratum();
         contentPass = dev.hoi.client.ClientCampaignHud.visible() && !contentOwnsHud;
         try {
             for (var screen : layers()) {
-                if (screen == backdrop) net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.beforeExtract(screen).invoker().beforeExtract(screen,g,screen == target ? mx : -1,screen == target ? my : -1,delta);
                 screen.extractRenderState(g, screen == target ? mx : -1, screen == target ? my : -1, delta);
-                if (screen == backdrop) net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterExtract(screen).invoker().afterExtract(screen,g,screen == target ? mx : -1,screen == target ? my : -1,delta);
                 g.nextStratum();
             }
         } finally { contentPass = false; }

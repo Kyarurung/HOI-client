@@ -27,7 +27,8 @@ public final class CommanderOfficerRoster extends DialogScreen {
     public CommanderOfficerRoster(DialogView view,Screen parent){super(view);this.parent=parent;}
     CommanderOfficerRoster(DialogView view,Screen parent,BiConsumer<DialogView,String> sender){super(view,sender);this.parent=parent;}
     public static boolean matches(DialogView view){return view.kind()==DialogView.Kind.COMMANDER&&Set.of("navy/captains","commander/field_officers").contains(view.image())&&!CommanderConfirmation.matches(view);}
-    public Screen backdrop(){return parent;}
+    @Override public Screen backdrop(){return parent;}
+    @Override public boolean covers(double x,double y){return x>=left&&x<left+pane&&y>=top&&y<bottom;}
     private void label(GuiGraphicsExtractor g,String value,int x,int y,int width){dev.hoi.client.ui.UiText.marquee(g,font,Tooltips.officerText(value),x,y,width,1,UiMenuStyle.TEXT,false,-1);}
     AbstractWidget choiceButton(String id){return buttons.get(id);}
     public void dismiss(){DialogCoordinator.setContent(parent);}
@@ -60,7 +61,7 @@ public final class CommanderOfficerRoster extends DialogScreen {
     }
     @Override protected void choose(String id){if(pending||!id.isEmpty()&&view().choices().stream().noneMatch(c->c.id().equals(id)))return;pending=true;for(var child:children())if(child instanceof AbstractWidget widget)widget.active=false;super.choose(id);}
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta){
-        if(parent!=null){parent.extractRenderState(g,-1,-1,delta);g.nextStratum();}
+        HudVisibility.behind(g,this,mx,my,delta);
         UiAssets.draw(g,"commander/officers/gfx_leader_selection_bg/frame_0",left,top,pane,bottom-top);
         UiText.leftSingleLine(g,font,Tooltips.officerText(view().title(),true),left+10,top+4,pane-33,14,UiMenuStyle.TEXT);
         for(var child:children())if(child instanceof net.minecraft.client.gui.components.Renderable renderable&&(!buttons.containsValue(child)||((AbstractWidget)child).getY()>=bottom-14))renderable.extractRenderState(g,mx,my,delta);

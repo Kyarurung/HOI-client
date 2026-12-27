@@ -4,6 +4,7 @@ import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.client.HoiClient;
 import dev.hoi.client.input.InputMapInfo;
 import dev.hoi.client.input.InputSidebarMovement;
+import dev.hoi.client.map.MapWindowInput;
 import dev.hoi.client.map.commander.CommanderOrders;
 import dev.hoi.client.map.commander.CommanderPlanDraft;
 import dev.hoi.client.map.commander.CommanderPlanOverlay;
@@ -47,12 +48,9 @@ public final class MapCursor extends Screen implements InputSidebarMovement.Inpu
         HudMenuBar.draw(graphics, width, ClientCampaignHud.hud(), mouseX, mouseY, hudScroll);
         for (var child : children()) if (child instanceof Renderable renderable)
             renderable.extractRenderState(graphics, mouseX, mouseY, delta);
-        dev.hoi.client.map.supply.SupplyHubHover.update(minecraft, mouseX, mouseY, width, height, !selecting && mouseY >= HudMenuBar.height(width) && !covers(mouseX, mouseY) && !dev.hoi.client.map.commander.CommanderHud.covers(mouseX, mouseY) && !dev.hoi.client.map.MapModeHud.covers(mouseX, mouseY));
-        dev.hoi.client.map.supply.SupplyHubHover.draw(graphics, font, mouseX, mouseY, width, height);
     }
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean twice) {
-        if (dev.hoi.client.map.agency.AgencyRaidHud.click(event, twice)) return true;
-        if (dev.hoi.client.map.commander.CommanderInsigniaWindow.click(event) || dev.hoi.client.map.commander.CommanderBattleHud.click(event) || dev.hoi.client.map.commander.CommanderCombatLogHud.click(event) || dev.hoi.client.map.commander.CommanderShipHud.click(event) || dev.hoi.client.map.commander.CommanderAirWingHud.click(event) || dev.hoi.client.screen.commander.CommanderDivisionHud.click(event, twice)) return true;
+        if (MapWindowInput.click(event, twice)) return true;
         if (super.mouseClicked(event, twice)) return true;
         if(event.y()<HudMenuBar.height(width)||minecraft.level==null)return false;
         if(dev.hoi.client.map.commander.CommanderHud.pressAt(event.x(),event.y(),event.button(),twice))return true;
@@ -72,8 +70,7 @@ public final class MapCursor extends Screen implements InputSidebarMovement.Inpu
         return true;
     }
     @Override public boolean mouseDragged(MouseButtonEvent event,double dx,double dy) {
-        if (dev.hoi.client.map.agency.AgencyRaidHud.drag(event, dx, dy)) return true;
-        if (dev.hoi.client.map.commander.CommanderInsigniaWindow.drag(event) || dev.hoi.client.map.commander.CommanderBattleHud.drag(event) || dev.hoi.client.map.commander.CommanderCombatLogHud.drag(event) || dev.hoi.client.map.commander.CommanderShipHud.drag(event) || dev.hoi.client.map.commander.CommanderAirWingHud.drag(event) || dev.hoi.client.screen.commander.CommanderDivisionHud.drag(event)) return true;
+        if (MapWindowInput.drag(event, dx, dy)) return true;
         if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&dev.hoi.client.map.commander.CommanderHud.dragAt(event.x(),event.y()))return true;
         if(commandGesture.active()&&event.button()==commandButton){if(commandLine)commandGesture.sample(minecraft,Math.clamp(event.x(),0,width),Math.clamp(event.y(),HudMenuBar.height(width),height),width,height,false);return true;}
         if(!selecting||event.button()!=com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)return super.mouseDragged(event,dx,dy);
@@ -81,8 +78,7 @@ public final class MapCursor extends Screen implements InputSidebarMovement.Inpu
         return true;
     }
     @Override public boolean mouseReleased(MouseButtonEvent event) {
-        if (dev.hoi.client.map.agency.AgencyRaidHud.release(event)) return true;
-        if (dev.hoi.client.map.commander.CommanderInsigniaWindow.release() || dev.hoi.client.map.commander.CommanderBattleHud.release() || dev.hoi.client.map.commander.CommanderCombatLogHud.release() || dev.hoi.client.map.commander.CommanderShipHud.release() || dev.hoi.client.map.commander.CommanderAirWingHud.release() || dev.hoi.client.screen.commander.CommanderDivisionHud.release()) return true;
+        if (MapWindowInput.release(event)) return true;
         if(dev.hoi.client.map.commander.CommanderHud.releaseAt(event.x(),event.button()))return true;
         if(commandGesture.active()&&event.button()==commandButton){
             if(!commandContext.equals(CommanderOrders.gestureContext())){commandGesture.clear();return true;}
@@ -99,8 +95,7 @@ public final class MapCursor extends Screen implements InputSidebarMovement.Inpu
         return true;
     }
     @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
-        if (dev.hoi.client.map.agency.AgencyRaidHud.scroll(x, y, horizontal, vertical)) return true;
-        if (dev.hoi.client.map.commander.CommanderInsigniaWindow.scroll(x, y, vertical) || dev.hoi.client.map.commander.CommanderBattleHud.scroll(x, y, vertical) || dev.hoi.client.map.commander.CommanderCombatLogHud.scroll(x, y, vertical) || dev.hoi.client.map.commander.CommanderShipHud.scroll(x, y, vertical) || dev.hoi.client.screen.commander.CommanderDivisionHud.scroll(x, y, vertical)) return true;
+        if (MapWindowInput.scroll(x, y, horizontal, vertical)) return true;
         if(dev.hoi.client.map.commander.CommanderHud.scrollAt(x,y,vertical))return true;
         if (y < HudMenuBar.STATS_HEIGHT) {
             hudScroll = HudMenuBar.scroll(width, ClientCampaignHud.hud(), hudScroll, horizontal, vertical);
@@ -113,18 +108,16 @@ public final class MapCursor extends Screen implements InputSidebarMovement.Inpu
         if(windowActive&&!minecraft.isWindowActive()){selecting=false;commandGesture.clear();dev.hoi.client.map.commander.CommanderHud.cancelDrag();CommanderOrders.cancelTarget();}windowActive=minecraft.isWindowActive();
         if(commandGesture.active()&&!commandContext.equals(CommanderOrders.gestureContext()))commandGesture.clear();
         if(selecting&&(minecraft.level==null||!dragDimension.equals(minecraft.level.dimension().identifier().toString())))selecting=false;
-        dev.hoi.client.map.supply.SupplyHubHover.tick();
         if (!ClientCampaignHud.visible()) onClose();
         else if (!java.util.Objects.equals(country, ClientCampaignHud.country())) rebuildWidgets();
     }
     @Override public boolean isPauseScreen() { return false; }
     @Override public boolean allowsMovement() { return dev.hoi.client.map.agency.AgencyRaidHud.allowsMovement(); }
     @Override public int unitHudLeft() { return 0; }
-    @Override public boolean covers(double x, double y) { return dev.hoi.client.ui.hud.HudAlertBar.covers(x, y) || dev.hoi.client.map.commander.CommanderInsigniaWindow.covers(x, y) || dev.hoi.client.map.commander.CommanderShipHud.covers(x, y) || dev.hoi.client.map.commander.CommanderAirWingHud.covers(x, y) || dev.hoi.client.screen.commander.CommanderDivisionHud.covers(x, y) || dev.hoi.client.map.commander.CommanderCombatLogHud.covers(x, y) || dev.hoi.client.map.commander.CommanderBattleHud.covers(x, y); }
-    @Override public void drawOver(GuiGraphicsExtractor g, int mx, int my) { boolean insignia = dev.hoi.client.map.commander.CommanderInsigniaWindow.covers(mx, my), battle = insignia || dev.hoi.client.map.commander.CommanderBattleHud.covers(mx, my), log = battle || dev.hoi.client.map.commander.CommanderCombatLogHud.covers(mx, my); dev.hoi.client.map.commander.CommanderShipHud.draw(g, log ? -1 : mx, log ? -1 : my); dev.hoi.client.map.commander.CommanderAirWingHud.draw(g, log ? -1 : mx, log ? -1 : my); dev.hoi.client.screen.commander.CommanderDivisionHud.draw(g, log ? -1 : mx, log ? -1 : my); dev.hoi.client.map.commander.CommanderCombatLogHud.draw(g, battle ? -1 : mx, battle ? -1 : my); dev.hoi.client.map.commander.CommanderBattleHud.draw(g, insignia ? -1 : mx, insignia ? -1 : my); dev.hoi.client.map.commander.CommanderInsigniaWindow.draw(g, mx, my); }
+    public boolean selecting() { return selecting; }
     public void edit(net.minecraft.client.gui.components.EditBox box) { addWidget(box); setFocused(box); }
     public void release(net.minecraft.client.gui.components.EditBox box) { if (getFocused() == box) setFocused(null); removeWidget(box); }
     @Override public boolean keyPressed(KeyEvent event) { if(event.key()==com.mojang.blaze3d.platform.InputConstants.KEY_TAB&&CommanderPlanDraft.cycle())return true;if(dev.hoi.client.map.commander.CommanderInsigniaWindow.keyPressed(event)||dev.hoi.client.screen.commander.CommanderDivisionHud.keyPressed(event))return true;if(event.key()==com.mojang.blaze3d.platform.InputConstants.KEY_RETURN&&CommanderOrders.confirmDraft())return true;if(event.key()==com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE){if(dev.hoi.client.map.agency.AgencyRaidHud.closePanel())return true;dev.hoi.client.map.commander.CommanderHud.cancelDrag();commandGesture.clear();if(CommanderOrders.escape()||dev.hoi.client.map.commander.CommanderHud.closeSelection())return true;}return InputSidebarMovement.consumes(minecraft, event) || super.keyPressed(event); }
     @Override public boolean keyReleased(KeyEvent event) { return InputSidebarMovement.consumes(minecraft, event) || super.keyReleased(event); }
-    @Override public void removed() { dev.hoi.client.map.commander.CommanderHud.cancelDrag(); CommanderOrders.cancelTarget();selecting=false;commandGesture.clear();dev.hoi.client.map.supply.SupplyHubHover.close();InputSidebarMovement.release(minecraft); }
+    @Override public void removed() { dev.hoi.client.map.commander.CommanderHud.cancelDrag(); CommanderOrders.cancelTarget();selecting=false;commandGesture.clear();InputSidebarMovement.release(minecraft); }
 }

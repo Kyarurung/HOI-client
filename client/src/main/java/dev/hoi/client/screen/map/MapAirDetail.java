@@ -280,6 +280,7 @@ public final class MapAirDetail extends DialogScreen implements InputSidebarMove
         tooltipScroll = PoliticsTooltip.drawTextDetail(g, font, current, (int)(mx / factor), (int)(my / factor), (int)(width / factor), (int)(height / factor), tooltipScroll);
         g.pose().popMatrix();
     }
+    @Override public boolean covers(double x, double y) { return inside(x, y); }
     private boolean inside(double x, double y) {
         return x >= left && x < left + pane && y >= top && y < top + tall
                 || detailsOpen() && x >= details.x(0) && x < details.x(DETAILS_WIDTH) && y >= details.y(0) && y < details.y(DETAILS_HEIGHT);

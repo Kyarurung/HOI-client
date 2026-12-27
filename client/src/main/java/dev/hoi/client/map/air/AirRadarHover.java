@@ -1,14 +1,8 @@
 package dev.hoi.client.map.air;
 
-import dev.hoi.client.input.InputSidebarMovement;
-import dev.hoi.client.map.MapModeHud;
 import dev.hoi.client.map.MapModeToggle;
 import dev.hoi.client.map.commander.CommanderBattleMarkers;
-import dev.hoi.client.map.commander.CommanderHud;
-import dev.hoi.client.map.commander.CommanderUnitHud;
 import dev.hoi.client.map.naval.NavalInvasionOverlay;
-import dev.hoi.client.ui.hud.HudAlertBar;
-import dev.hoi.client.ui.hud.HudMenuBar;
 import dev.hoi.client.ui.hud.HudVisibility;
 import dev.hoi.client.ui.tooltip.TooltipDelay;
 import dev.hoi.client.ui.tooltip.Tooltips;
@@ -20,10 +14,8 @@ import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
@@ -40,13 +32,7 @@ public final class AirRadarHover {
         ClientPlayNetworking.registerGlobalReceiver(Stations.TYPE,(packet,context)->accept(packet));
         ClientPlayNetworking.registerGlobalReceiver(Tooltip.TYPE,(packet,context)->accept(packet));
         ClientTickEvents.END_CLIENT_TICK.register(client->tick());
-        HudVisibility.register(Identifier.parse("hoi:unit_hud"),"hoi:radar_hover",false,AirRadarHover::draw);
-        ScreenEvents.AFTER_INIT.register((client,screen,width,height)->{
-            if(!(screen instanceof InputSidebarMovement.InputMovementScreen sidebar))return;
-            ScreenEvents.afterExtract(screen).register((current,g,mx,my,delta)->{
-                boolean open=sidebar.allowsMovement()&&mx>=sidebar.unitHudLeft()&&!sidebar.covers(mx,my);draw(g,open?mx:-1,open?my:-1);
-            });
-        });
+        HudVisibility.register("hoi:radar_hover",false,(x,y)->false,AirRadarHover::draw);
     }
     public static void accept(Stations next){stations=next;}
     public static void accept(Tooltip reply){if(reply.state()!=0&&reply.state()==hovered){text=reply.text();delayed=reply.delayed();}}
@@ -77,8 +63,7 @@ public final class AirRadarHover {
     private static int at(GuiGraphicsExtractor g,int mx,int my) {
         var client=Minecraft.getInstance();
         if(mx<0||stations==null||client.level==null||client.player==null||client.gui.hud.isHidden()||!client.options.getCameraType().isFirstPerson()
-                ||!stations.dimension().equals(client.level.dimension().identifier().toString())||my<HudMenuBar.height(g.guiWidth())||HudAlertBar.covers(mx,my)
-                ||MapModeHud.covers(mx,my)||CommanderHud.covers(mx,my)||CommanderUnitHud.covers(mx,my)
+                ||!stations.dimension().equals(client.level.dimension().identifier().toString())
                 ||!NavalInvasionOverlay.tooltip(mx,my).isEmpty()||!AirParadropOverlay.tooltip(mx,my).isEmpty())return 0;
         var camera=client.gameRenderer.mainCamera();var eye=camera.position();var matrix=camera.getViewRotationProjectionMatrix(new Matrix4f());
         var forward=new org.joml.Vector3f(camera.forwardVector());var corner=new Vec3(camera.leftVector()).scale(WIDTH/2).add(new Vec3(camera.upVector()).scale(HEIGHT/2));

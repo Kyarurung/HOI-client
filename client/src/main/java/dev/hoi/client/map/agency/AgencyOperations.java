@@ -21,7 +21,7 @@ public final class AgencyOperations {
     private List<Hit> hits = List.of();
     public List<Hit> hits() { return hits; }
     public void clear() { hits = List.of(); }
-    public void draw(GuiGraphicsExtractor g, AgencyView view, int left, int top) {
+    public void draw(GuiGraphicsExtractor g, AgencyView view, int top) {
         clear();
         var client = Minecraft.getInstance();
         if (client.level == null || view == null || !client.level.dimension().identifier().toString().startsWith("hoi:atlas_")) return;
@@ -40,7 +40,7 @@ public final class AgencyOperations {
             var point = projection.transformProject(relative.toVector3f());
             if (!point.isFinite() || Math.abs(point.x) > 1 || Math.abs(point.y) > 1) continue;
             int x = Math.round((point.x + 1) * g.guiWidth() / 2), y = Math.round((1 - point.y) * g.guiHeight() / 2) - 12;
-            if (x - 10 < left || x + 34 >= g.guiWidth() || y - 10 < top || y + 34 >= g.guiHeight()) continue;
+            if (x - 10 < 0 || x + 34 >= g.guiWidth() || y - 10 < top || y + 34 >= g.guiHeight()) continue;
             UiAssets.draw(g, "agency/operations/" + operation.mapIcon().toLowerCase(Locale.ROOT) + "/frame_0", x - 10, y - 10, 24, 24);
             if (operation.progress() != null) {
                 dev.hoi.client.ui.agency.AgencyProgress.draw(g, x, y - 4, operation.progress().fraction());

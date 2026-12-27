@@ -76,7 +76,7 @@ public final class AgencyScreenCipherTest {
                     context.takeScreenshot("hoi-cipher-" + id.replace(':', '-') + "-confirm-" + width + "-gui2");
                     context.runOnClient(client -> {
                         var confirmation=(CommanderConfirmation)client.gui.screen();
-                        var agency=(AgencyScreen)confirmation.backdrop();
+                        var agency=(AgencyScreen)confirmation.parent();
                         var dated=new dev.hoi.protocol.agency.AgencyView(view.session(),view.revision()+1,view.country(),view.name(),view.status(),view.items(),view.message(),view.candidates(),view.capitals(),view.operatives(),view.operations(),view.networks(),view.offers(),view.operativeCapacity(),view.confirms(),view.ciphers());
                         agency.update(dated);
                         if(client.gui.screen()!=confirmation)throw new AssertionError("Date-only agency update must preserve the issued confirmation");

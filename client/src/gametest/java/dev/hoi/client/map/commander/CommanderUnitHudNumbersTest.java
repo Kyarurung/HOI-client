@@ -3,6 +3,8 @@ package dev.hoi.client.map.commander;
 import dev.hoi.client.input.InputSidebarMovement;
 import dev.hoi.client.map.commander.CommanderUnitHud.CommanderHudBox;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -118,11 +120,16 @@ final class CommanderUnitHudNumbersTest {
     }
     static BufferedImage read(Path path){try{return ImageIO.read(path.toFile());}catch(java.io.IOException e){throw new java.io.UncheckedIOException(e);}}
     static final class CommanderTestBackdrop extends Screen implements InputSidebarMovement.InputMovementScreen {
-        CommanderTestBackdrop(){super(Component.literal("HUD 숫자 검사"));}
+        private static boolean registered;
+        CommanderTestBackdrop() {
+            super(Component.literal("HUD 숫자 검사"));
+            if(!registered)HudElementRegistry.attachElementBefore(Identifier.parse("hoi:supply_hub"),Identifier.parse("hoi:test_unit_backdrop"),(g,delta)->{if(Minecraft.getInstance().gui.screen() instanceof CommanderTestBackdrop)g.fill(0,0,g.guiWidth(),g.guiHeight(),BACKDROP);});
+            registered=true;
+        }
         @Override public boolean allowsMovement(){return true;}
         @Override public int unitHudLeft(){return 0;}
         @Override public boolean isPauseScreen(){return false;}
         @Override public boolean isInGameUi(){return true;}
-        @Override public void extractBackground(GuiGraphicsExtractor g,int x,int y,float delta){g.fill(0,0,width,height,BACKDROP);}
+        @Override public void extractBackground(GuiGraphicsExtractor g,int x,int y,float delta){}
     }
 }

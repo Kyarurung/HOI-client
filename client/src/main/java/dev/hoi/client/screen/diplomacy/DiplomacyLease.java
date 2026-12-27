@@ -13,6 +13,7 @@ import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.diplomacy.DiplomacyPayloads;
 import dev.hoi.protocol.diplomacy.DiplomacyView;
 import dev.hoi.client.screen.dialog.DialogCoordinator;
+import dev.hoi.client.ui.hud.HudVisibility;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -35,7 +36,7 @@ import net.minecraft.resources.Identifier;
 import static dev.hoi.protocol.diplomacy.DiplomacyPayloads.Operation.*;
 import static dev.hoi.protocol.diplomacy.DiplomacyView.*;
 
-public final class DiplomacyLease extends Screen implements InputSidebarMovement.InputMovementScreen {
+public final class DiplomacyLease extends Screen implements InputSidebarMovement.InputMovementScreen, HudVisibility.HudWindow {
     private static final String LABELS = "hoi:ui/diplomacy_labels.json";
     private static final List<Mode> MODE_ORDER = List.of(Mode.MONTHLY, Mode.PERCENT, Mode.ONCE);
     public enum Presentation { OFFER, REQUEST, ANSWER }
@@ -260,6 +261,10 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
         transport.accept(new DiplomacyPayloads.Request(UUID.randomUUID().toString(), view.session(), view.revision(), CLOSE, List.of()));
         if (parent instanceof DiplomacyCountryScreen country) country.requestRefresh();
         DialogCoordinator.setContent(parent);
+    }
+    @Override public Screen backdrop() { return parent; }
+    @Override public boolean covers(double x, double y) {
+        return x >= left && x < left + s(answering() ? 584 : catalogOpen ? 910 : 527) && y >= top && y < top + s(answering() ? 480 : 612);
     }
     @Override public boolean allowsMovement() { return false; }
     @Override public int unitHudLeft() { return parent instanceof InputSidebarMovement.InputMovementScreen screen ? screen.unitHudLeft() : 0; }
@@ -505,7 +510,7 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
         assets.beginFrame();
-        if (parent != null) { parent.extractRenderState(g, -1, -1, delta); g.nextStratum(); }
+        HudVisibility.behind(g, this, mx, my, delta);
         if (answering()) { renderAnswer(g, mx, my, delta); return; }
         UiAssets.draw(g, "diplomacy/lease/background", left, top, s(527), s(612));
         assets.tile(g, "diplomacy/dialog/panel_dark", x(0), y(175), s(527), s(312), 64, 64, scale);

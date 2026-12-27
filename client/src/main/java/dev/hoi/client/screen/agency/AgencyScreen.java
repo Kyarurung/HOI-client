@@ -48,7 +48,6 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
     private AgencyPayloads.Kind pendingKind;
     private String queuedUpgrade, queuedGroup = "", queuedItem = "";
     private final AgencyCapitalMap capitalMap = new AgencyCapitalMap();
-    private final dev.hoi.client.map.agency.AgencyOperations operationMap = new dev.hoi.client.map.agency.AgencyOperations();
     List<AgencyCapitalMap.Hit> capitalHits() { return capitalMap.hits(); }
     public AgencyScreen(Screen parent) {
         this(parent, UUID.randomUUID().toString(), null, request -> {
@@ -110,16 +109,15 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         if (next.country().isEmpty() || view != null && !next.country().equals(view.country())) { minecraft.gui.setScreen(null); return; }
         if (view != null && next.revision() <= view.revision()) return;
         capitalMap.clear();
-        operationMap.clear();
         boolean confirmsChanged = view != null && !view.confirms().equals(next.confirms());
         view = next;
         if (!queuedGroup.isEmpty()) group = queuedGroup;
         queuedGroup = "";
-        if (confirmsChanged && minecraft.gui.screen() instanceof CommanderConfirmation confirmation && confirmation.backdrop() == this) closeDismissal();
+        if (confirmsChanged && minecraft.gui.screen() instanceof CommanderConfirmation confirmation && confirmation.parent() == this) closeDismissal();
         pendingTicks = 0;
         pendingKind = null;
         if (minecraft.gui.screen() instanceof AgencyOperation operation && operation.backdrop() == this) operation.update(next);
-        if (minecraft.gui.screen() instanceof AgencyCandidates candidates && candidates.backdrop() == this) candidates.update(next);
+        if (minecraft.gui.screen() instanceof AgencyCandidates candidates && candidates.parent() == this) candidates.update(next);
         pendingTicks = 0;
         pendingKind = null;
         var item = selected();
@@ -497,8 +495,6 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
         if (group.equals("cryptology") && selectedId == null && !cryptologyLocked()) capitalMap.draw(g, view, pane, top);
         else capitalMap.clear();
-        if (group.equals("operations") && selectedId == null) operationMap.draw(g, view, pane, top);
-        else operationMap.clear();
         UiMenuStyle.window(g, WINDOW, frame, height);
         HudMenuBar.draw(g, width, dev.hoi.client.ClientCampaignHud.hud(), mx, my, 0);
         UiMenuStyle.title(g, font, WINDOW, frame, "정보기관");
@@ -593,11 +589,8 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         if (group.equals("cryptology") && selectedId == null) cryptoBar().draw(g, scroll);
         drawHover(g, mx, my);
         capitalMap.tooltip(g, mx, my);
-        operationMap.tooltip(g, mx, my);
     }
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
-        if (view != null && group.equals("operations") && selectedId == null
-                && operationMap.click(event.x(), event.y(), event.button(), this::showMapItem)) return true;
         if (group.equals("cryptology") && selectedId == null && event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT && cryptoBar().contains(event.x(), event.y())) {
             cryptoScrolling = !cryptoBar().arrow(event.y());
             scroll = cryptoScrolling ? cryptoBar().offset(event.y()) : cryptoBar().step(event.y(), scroll, cryptoPitch());
@@ -823,7 +816,11 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         minecraft.gui.setScreen(parent);
     }
     @Override public void removed() { InputSidebarMovement.release(minecraft); }
-    @Override public int unitHudLeft(){return choosing<0?pane:width;}
+    @Override public int unitHudLeft(){return pane;}
+    @Override public boolean covers(double x,double y){
+        return selectedId!=null?x>=detailX()&&x<detailX()+detailWidth()&&y>=38&&y<height-36
+                :group.equals("upgrades")&&x>=upgradeX()&&x<upgradeX()+upgradeWidth()&&y>=upgradeY()&&y<upgradeY()+upgradeHeight();
+    }
     @Override public boolean allowsMovement() { return selectedId == null && !group.equals("upgrades"); }
     @Override public boolean isPauseScreen() { return false; }
     @Override public boolean isInGameUi() { return true; }

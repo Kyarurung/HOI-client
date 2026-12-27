@@ -1,7 +1,6 @@
 package dev.hoi.client.map.commander;
 
 import dev.hoi.client.ClientCampaignHud;
-import dev.hoi.client.input.InputSidebarMovement;
 import dev.hoi.client.map.MapModeToggle;
 import dev.hoi.client.ui.hud.HudMenuBar;
 import dev.hoi.client.ui.hud.HudVisibility;
@@ -16,8 +15,6 @@ import dev.hoi.protocol.unit.UnitHud.*;
 import dev.hoi.protocol.unit.UnitHudHover.Part;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
@@ -69,19 +66,8 @@ public final class CommanderUnitHud {
         ClientPlayNetworking.registerGlobalReceiver(Snapshot.TYPE,(packet,context)->accept(packet));
         CommanderUnitHover.register();
         ClientTickEvents.END_CLIENT_TICK.register(client->{tick();CommanderUnitHover.tick();});
-        HudVisibility.register(VanillaHudElements.BOSS_BAR,"hoi:unit_hud",false,(g,mx,my)->{draw(g,0);tooltip(g,mx,my);});
-        ScreenEvents.AFTER_INIT.register((client,screen,w,h)-> {
-            if(!(screen instanceof InputSidebarMovement.InputMovementScreen sidebar))return;
-            ScreenEvents.afterBackground(screen).register((s,g,mx,my,delta)->draw(g,worldLeft()));
-            ScreenEvents.afterExtract(screen).register((s,g,mx,my,delta)-> {
-                if(mx>=worldLeft()&&!sidebar.covers(mx,my))tooltip(g,mx,my);
-            });
-        });
+        HudVisibility.register("hoi:unit_hud",false,CommanderUnitHud::covers,(g,mx,my)->{draw(g);tooltip(g,mx,my);});
         CommanderBattleMarkers.register();
-    }
-    private static int worldLeft() {
-        var screen=Minecraft.getInstance().gui.screen();
-        return screen instanceof InputSidebarMovement.InputMovementScreen sidebar&&sidebar.allowsMovement()?sidebar.unitHudLeft():Integer.MAX_VALUE;
     }
     public static void accept(Snapshot packet) {
         boolean same=dimension.equals(packet.dimension());var previous=same?Set.copyOf(selected):Set.<String>of();var kept=drawn;
@@ -97,7 +83,7 @@ public final class CommanderUnitHud {
     public static boolean selectAt(double x,double y) {
         var client=Minecraft.getInstance();
         if(client.level==null||client.gui.hud.isHidden()||!dimension.equals(client.level.dimension().identifier().toString()))return false;
-        if(client.gui.screen()!=null&&x<worldLeft())return false;
+        if(x<HudVisibility.left())return false;
         if(CommanderHud.covers(x,y))return false;
         if(!CommanderPanels.shift())selected.clear();
         if(hovered(x,y) instanceof CommanderHudBox box&&selectable(box.counter(),dimension)&&own(box.counter())){for(String key:box.line().keys())if(!selected.remove(key))selected.add(key);dev.hoi.client.audio.AudioUiSounds.play(selectionSound(box.counter()));CommanderPanels.mapSelectionChanged();return true;}
@@ -107,7 +93,7 @@ public final class CommanderUnitHud {
         var client=Minecraft.getInstance();
         selected.clear();
         if(client.level==null||client.gui.hud.isHidden()||!dimension.equals(client.level.dimension().identifier().toString()))return;
-        double left=Math.max(Math.min(startX,endX),client.gui.screen()==null?0:worldLeft());
+        double left=Math.max(Math.min(startX,endX),HudVisibility.left());
         double top=Math.max(Math.min(startY,endY),HudMenuBar.height(client.getWindow().getGuiScaledWidth()));
         double right=Math.max(startX,endX),bottom=Math.max(startY,endY);
         for(var box:boxes())if(selectable(box.counter(),dimension)&&own(box.counter())&&box.x()<right&&box.x()+box.width()>left
@@ -131,17 +117,17 @@ public final class CommanderUnitHud {
     static String selected(){return selected.stream().findFirst().orElse("");}
     static Set<String> selectedKeys(){return Set.copyOf(selected);}
     public static List<CommanderHudBox> boxes(){return drawn(CommanderHudBox.class);}
-    static <T> List<T> drawn(Class<T> kind){return drawn.stream().filter(kind::isInstance).map(kind::cast).toList();}
+    static <T> List<T> drawn(Class<T> kind){return HudVisibility.world()?drawn.stream().filter(kind::isInstance).map(kind::cast).toList():List.of();}
     static void drop(Class<?> kind){drawn=drawn.stream().filter(icon->!kind.isInstance(icon)).toList();}
     static void tick() {
         var client=Minecraft.getInstance();
         if(client.level==null||!dimension.equals(client.level.dimension().identifier().toString()))reset();
         else if(!dev.hoi.client.ClientCampaignHud.visible()&&age<40&&++age>=40)forget();
     }
-    private static void draw(GuiGraphicsExtractor g,int left) {
+    private static void draw(GuiGraphicsExtractor g) {
         drawn=List.of();String raised=hovered;hovered="";
         var client=Minecraft.getInstance();
-        if(client.level==null||client.player==null||client.gui.hud.isHidden()||left>=g.guiWidth())return;
+        if(client.level==null||client.player==null||client.gui.hud.isHidden())return;
         if(!dimension.equals(client.level.dimension().identifier().toString()))forget();
         var camera=client.gameRenderer.mainCamera();
         var matrix=camera.getViewRotationProjectionMatrix(new org.joml.Matrix4f());
@@ -150,7 +136,7 @@ public final class CommanderUnitHud {
         var result=new ArrayList<MapHit>();
         var units=new UiUnits(g.guiWidth(),g.guiHeight());
         int top=HudMenuBar.height(g.guiWidth())+4;
-        g.enableScissor(left,top-4,g.guiWidth(),g.guiHeight());
+        g.enableScissor(0,top-4,g.guiWidth(),g.guiHeight());
         float scale=units.scale()*SIZE;if(snapshot!=null)group(client,camera.position().y,units.size(33*SIZE)/(double)g.guiHeight());
         var seen=new ArrayList<Seen>();
         for(var spot:spots) {
@@ -163,7 +149,7 @@ public final class CommanderUnitHud {
         }
         CommanderBattleMarkers.collect(g,project,raised,seen);
         for(var at:CommanderCounterGroups.order(seen)) {
-            if(!(at.icon() instanceof Spot spot)){CommanderBattleMarkers.draw(g,project,left,at,result);continue;}
+            if(!(at.icon() instanceof Spot spot)){CommanderBattleMarkers.draw(g,project,at,result);continue;}
             int centerX=Math.round((at.x()+1)*g.guiWidth()/2);
             int column=centerX-(spot.columns().stream().mapToInt(rows->columnWidth(units,rows)).sum()+spot.columns().stream().skip(1).mapToInt(rows->overhang(rows,dots(scale))).sum())/2;
             for(var rows:spot.columns()) {
@@ -172,7 +158,7 @@ public final class CommanderUnitHud {
                 for(var row:rows) {
                     int rowWidth=units.size(width(row.counter())),rowHeight=units.size(height(row.counter()));
                     int x=column+columnWidth/2-rowWidth/2;
-                    if(row.priority()==spot.priority()&&x>=left&&x+rowWidth<=g.guiWidth()&&y>=top&&y+rowHeight<=g.guiHeight()) {
+                    if(row.priority()==spot.priority()&&x>=0&&x+rowWidth<=g.guiWidth()&&y>=top&&y+rowHeight<=g.guiHeight()) {
                         var box=new CommanderHudBox(row,x,y,rowWidth,rowHeight,scale,pictures(row,dots(scale)));result.add(box);counter(g,box);
                     }
                     y+=rowHeight;
@@ -263,7 +249,7 @@ public final class CommanderUnitHud {
         return value<1000?Integer.toString(value):BigDecimal.valueOf(value).movePointLeft(value<1_000_000?3:6).setScale(1,RoundingMode.DOWN).stripTrailingZeros().toPlainString()+(value<1_000_000?"K":"M");
     }
     public static boolean covers(double mx,double my){return hovered(mx,my)!=null;}
-    static MapHit hovered(double mx,double my){return Minecraft.getInstance().gui.hud.isHidden()||CommanderHud.covers(mx,my)?null:CommanderCounterGroups.top(drawn,mx,my);}
+    static MapHit hovered(double mx,double my){return Minecraft.getInstance().gui.hud.isHidden()||!HudVisibility.world()||CommanderHud.covers(mx,my)?null:CommanderCounterGroups.top(drawn,mx,my);}
     private static void tooltip(GuiGraphicsExtractor g,int mx,int my) {
         var top=hovered(mx,my);if(top instanceof Placed icon){hovered=icon.marker().id();CommanderBattleMarkers.tooltip(g,icon,mx,my);}
         if(!(top instanceof CommanderHudBox box))return;hovered=box.counter().stack();

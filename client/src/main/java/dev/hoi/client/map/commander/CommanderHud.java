@@ -15,7 +15,6 @@ import java.util.*;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.*;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.*;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -103,11 +102,11 @@ public final class CommanderHud {
     public static void retain(){
         if(Minecraft.getInstance().level==null)return;
         CommanderCardDrag.cancel();
-        int left=dev.hoi.client.map.MapModeHud.returning() instanceof InputSidebarMovement.InputMovementScreen sidebar&&sidebar.allowsMovement()?sidebar.unitHudLeft():0;
-        var picture=HudPicture.capture(g->{if(AgencyHud.active()&&!retaining())AgencyHud.draw(g,left,-1,-1);else drawBackdrop(g,left);});
+        int left=dev.hoi.client.map.MapModeHud.returning() instanceof InputSidebarMovement.InputMovementScreen sidebar?sidebar.unitHudLeft():0;
+        var picture=HudPicture.capture(g->{if(AgencyHud.active()&&!retaining())AgencyHud.draw(g,left,-1,-1);else draw(g,left,-1,-1);});
         reset();retained=picture;
     }
-    public static boolean cardsVisible(){var client=Minecraft.getInstance();var screen=client.gui.screen();return view!=null&&client.level!=null&&!client.gui.hud.isHidden()&&view.country().equals(ClientCampaignHud.country())&&view.dimension().equals(client.level.dimension().identifier().toString())&&(screen==null||screen instanceof InputSidebarMovement.InputMovementScreen sidebar&&sidebar.allowsMovement());}
+    public static boolean cardsVisible(){var client=Minecraft.getInstance();return view!=null&&client.level!=null&&!client.gui.hud.isHidden()&&view.country().equals(ClientCampaignHud.country())&&view.dimension().equals(client.level.dimension().identifier().toString())&&HudVisibility.world();}
     public static boolean overviewShown(CommanderOverviewPayloads.Tab tab){return dev.hoi.client.screen.dialog.DialogCoordinator.contentScreen() instanceof dev.hoi.client.screen.commander.CommanderOverview overview&&overview.tab()==tab;}
     public static void toggleOverview(CommanderOverviewPayloads.Tab tab){
         if(dev.hoi.client.screen.dialog.DialogCoordinator.contentScreen() instanceof dev.hoi.client.screen.commander.CommanderOverview overview&&overview.tab()==tab){overview.onClose();return;}
@@ -148,14 +147,7 @@ public final class CommanderHud {
         dev.hoi.protocol.commander.CommanderDivisionPayloads.registerPayloadTypes();
         ClientPlayNetworking.registerGlobalReceiver(dev.hoi.protocol.commander.CommanderDivisionPayloads.Snapshot.TYPE,(packet,context)->{if(dev.hoi.client.screen.dialog.DialogCoordinator.contentScreen() instanceof dev.hoi.client.screen.commander.CommanderOverview overview)overview.accept(packet.view());dev.hoi.client.screen.commander.CommanderDivisionHud.accept(packet.view());});
         HudElementRegistry.addFirst(Identifier.parse("hoi:map_labels"),(g,delta)->HudVisibility.draw(()->{CommanderPlanOverlay.labels(g);dev.hoi.client.map.naval.NavalInvasionOverlay.labels(g);dev.hoi.client.map.air.AirParadropOverlay.labels(g);}));
-        HudVisibility.register(VanillaHudElements.BOSS_BAR,"hoi:commander_hud",true,(g,mx,my)->{boolean covered=CommanderShipHud.covers(mx,my)||CommanderAirWingHud.covers(mx,my)||dev.hoi.client.screen.commander.CommanderDivisionHud.covers(mx,my)||CommanderCombatLogHud.covers(mx,my)||CommanderBattleHud.covers(mx,my);draw(g,0,covered?-1:mx,covered?-1:my);});
-        CommanderShipHud.register();
-        CommanderAirWingHud.register();
-        dev.hoi.client.screen.commander.CommanderDivisionHud.register();
-        CommanderCombatLogHud.register();
-        CommanderBattleHud.register();
-        CommanderInsigniaWindow.register();
-        ScreenEvents.AFTER_INIT.register((client,screen,w,h)->{if(screen instanceof InputSidebarMovement.InputMovementScreen sidebar){if(screen instanceof dev.hoi.client.screen.commander.CommanderTraits)ScreenEvents.beforeExtract(screen).register((s,g,mx,my,delta)->{if(sidebar.allowsMovement()){draw(g,sidebar.unitHudLeft(),-1,-1);g.nextStratum();}});else if(!(screen instanceof dev.hoi.client.screen.commander.CommanderConfirmation))ScreenEvents.afterExtract(screen).register((s,g,mx,my,delta)->{boolean covered=sidebar.covers(mx,my);if(sidebar.allowsMovement())draw(g,sidebar.unitHudLeft(),covered?-1:mx,covered?-1:my);});}});
+        HudVisibility.register("hoi:commander_hud",true,CommanderHud::covers,(g,mx,my)->draw(g,HudVisibility.left(),mx,my));
     }
     public static void accept(View received){var next=visibleCards(received);var client=Minecraft.getInstance();if(next.country().isEmpty()){reset();return;}if(client.level==null||!next.dimension().equals(client.level.dimension().identifier().toString())||!next.country().equals(ClientCampaignHud.country())){expire();return;}if(view==null||!view.country().equals(next.country())||!view.dimension().equals(next.dimension())||view.branch()!=next.branch()){NavalSeaHover.reset();CommanderTheaters.reset();page=0;}CommanderCardDrag.accept(next);groups.accept(next);theaters.selected(next);view=next;CommanderPanels.accept(next);if(next.cards().stream().noneMatch(card->CommanderPanels.selected(card.id())))selectedCard="";boxes=List.of();}
     private static void expire(){var client=Minecraft.getInstance();if(view!=null&&(client.level==null||!view.dimension().equals(client.level.dimension().identifier().toString())||!view.country().equals(ClientCampaignHud.country())))reset();}
@@ -200,10 +192,6 @@ public final class CommanderHud {
         return false;
     }
     static boolean updateHover(String key){boolean entered=!key.isEmpty()&&!key.equals(hovered);hovered=key;return entered;}
-    private static boolean backdropPass;
-    static boolean backdropPass(){return backdropPass;}
-    public static void drawBackdrop(GuiGraphicsExtractor g){drawBackdrop(g,0);}
-    public static void drawBackdrop(GuiGraphicsExtractor g,int left){backdropPass=true;try{draw(g,left,-1,-1);}finally{backdropPass=false;}}
     private static int[] offsets(UiUnits units,List<Card> cards){int[] offsets=new int[cards.size()+1];for(int i=0;i<cards.size();i++){boolean group=cards.get(i).role()==Mode.ARMY_GROUP,nextGroup=i+1<cards.size()&&cards.get(i+1).role()==Mode.ARMY_GROUP;offsets[i+1]=offsets[i]+units.size(group?45:42)-units.size(group?2:.5)-units.size(nextGroup?2:.5);}return offsets;}
     private static void draw(GuiGraphicsExtractor g,int left,int mx,int my){
         if(retaining()){if(!Minecraft.getInstance().gui.hud.isHidden())retained.draw(g);return;}

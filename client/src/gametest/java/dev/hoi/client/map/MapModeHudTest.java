@@ -9,6 +9,7 @@ import dev.hoi.client.screen.map.MapCursor;
 import dev.hoi.client.ui.country.CountryDisplays;
 import dev.hoi.client.ui.hud.HudTimeControls;
 import dev.hoi.client.ui.tooltip.TooltipDelay;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import dev.hoi.protocol.ProtocolTooltip;
 import dev.hoi.protocol.commander.CommanderOverviewPayloads;
 import dev.hoi.protocol.country.CountryDisplay;
@@ -34,7 +35,6 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import javax.imageio.ImageIO;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -164,7 +164,7 @@ public final class MapModeHudTest {
         var idle=shot(game,"hoi-map-modes-toggles-without-country-2560x1440-gui2");int before=clicks.size();
         for(var toggle:toggles){
             check(changed(on,idle,area(toggle),2)>.1==drawnWithoutCountry(toggle),"Without a country the original disabled frame is drawn where one exists: "+toggle);
-            game.runOnClient(client->{var spot=area(toggle);check(MapModeHud.click(MapModeHud.buttons(1280,720),new MouseButtonEvent(spot.x()+spot.width()/2,spot.y()+spot.height()/2,new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT,0)),1280,720)&&toggle.on()&&clicks.size()==before,"Without a country a toggle does nothing: "+toggle);});
+            game.runOnClient(client->{var spot=area(toggle);check(MapModeHud.click(MapModeHud.buttons(1280,720),new MouseButtonEvent(spot.x()+spot.width()/2,spot.y()+spot.height()/2,new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT,0)),1280,720,true)&&toggle.on()&&clicks.size()==before,"Without a country a toggle does nothing: "+toggle);});
         }
         game.runOnClient(client->ClientCampaignHud.accept(HudPayloads.State.of("KOR",menu.hud())));game.setScreen(MapCursor::new);
         cursor(game,area(MapModeToggle.ALLIED_PLANS),2);game.waitTicks(3);game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);game.waitTicks(4);check(shared.equals(List.of(true,false)),"Switching the allied plans off tells the server: "+shared);
@@ -184,10 +184,11 @@ public final class MapModeHudTest {
         }finally{channel.pipeline().remove("hoi_sent");}
     }
     private static void edges(ClientGameTestContext game){
+        int[] fill={0};
+        game.runOnClient(client->HudElementRegistry.attachElementBefore(Identifier.parse("hoi:supply_hub"),Identifier.parse("hoi:test_map_backdrop"),(g,delta)->{if(fill[0]!=0)g.fill(0,0,g.guiWidth(),g.guiHeight(),fill[0]);}));
         for(int[] size:new int[][]{{2560,1440},{2560,1369},{1920,1080},{1280,720}}){
-            String name=size[0]+"x"+size[1]+"-gui2";int[] fill={0};
+            String name=size[0]+"x"+size[1]+"-gui2";fill[0]=0;
             game.getInput().resizeWindow(size[0],size[1]);game.setScreen(MapCursor::new);game.getInput().setCursorPos(size[0]/2.,size[1]/2.);
-            game.runOnClient(client->ScreenEvents.beforeExtract(client.gui.screen()).register((screen,g,mx,my,delta)->g.fill(0,0,screen.width,screen.height,fill[0])));
             fill[0]=0xFFFFFFFF;game.waitTicks(3);var light=shot(game,"hoi-map-modes-edges-light-"+name);
             fill[0]=0xFF000000;game.waitTicks(3);var dark=shot(game,"hoi-map-modes-edges-dark-"+name);
             check(light.getWidth()==size[0]&&light.getHeight()==size[1]&&light.getRGB(size[0]/4,size[1]/2)!=dark.getRGB(size[0]/4,size[1]/2)&&game.computeOnClient(client->MapModeHud.raid(client.getWindow().getGuiScaledWidth(),client.getWindow().getGuiScaledHeight()).size())==4,"The backdrop changes behind the map bar and the raid filter at "+name);
@@ -196,7 +197,7 @@ public final class MapModeHudTest {
                 for(int y=(int)Math.ceil(area.y()*2);y<size[1];y++)for(int x=(int)Math.ceil(area.x()*2);x<size[0];x++)check(light.getRGB(x,y)==dark.getRGB(x,y),"The map shows through the map bar at "+x+","+y+" of "+name);
             }
         }
-        game.getInput().resizeWindow(2560,1440);game.setScreen(MapCursor::new);game.getInput().setCursorPos(1280,700);game.waitTicks(3);
+        fill[0]=0;game.getInput().resizeWindow(2560,1440);game.setScreen(MapCursor::new);game.getInput().setCursorPos(1280,700);game.waitTicks(3);
     }
     public static void run(ClientGameTestContext game,MenuView menu){
         var server=game.computeOnClient(client->client.getSingleplayerServer());
@@ -225,7 +226,7 @@ public final class MapModeHudTest {
             var hidden=shot(game,"hoi-map-modes-hidden-2560x1440-gui2");
             var bar=MapModeHud.bar(1280,720,549,0,87,249);
             game.runOnClient(client->{
-                check(!MapModeHud.shown()&&!MapModeHud.click(MapModeHud.buttons(1280,720),new MouseButtonEvent(bar.x()+40,bar.y()+40,new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT,0)),1280,720),"The map bar waits for the server's strategic map state");
+                check(!MapModeHud.shown()&&!MapModeHud.click(MapModeHud.buttons(1280,720),new MouseButtonEvent(bar.x()+40,bar.y()+40,new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT,0)),1280,720,true),"The map bar waits for the server's strategic map state");
                 var paths=new ArrayList<String>(List.of("map_modes/main_bg","map_modes/bottom_bg","map_modes/button_bg","map_modes/button_depressed","map_modes/window"));
                 for(String state:List.of("","_over","_down")){
                     for(int frame:new int[]{0,1})paths.add("map_modes/all/frame_"+frame+state);
@@ -388,7 +389,7 @@ public final class MapModeHudTest {
             game.runOnClient(client->MapModeHud.accept(new MapModePayloads.State(false)));game.waitTicks(2);
             var off=shot(game,"hoi-map-modes-before-start-2560x1440-gui2");
             check(changed(army,off,bar,2)>.3,"Without the strategic map state the map bar disappears");
-            game.runOnClient(client->check(!MapModeHud.click(MapModeHud.buttons(1280,720),new MouseButtonEvent(supply.x()+5,supply.y()+4,new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT,0)),1280,720),"A hidden map bar never consumes map clicks"));
+            game.runOnClient(client->check(!MapModeHud.click(MapModeHud.buttons(1280,720),new MouseButtonEvent(supply.x()+5,supply.y()+4,new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT,0)),1280,720,true),"A hidden map bar never consumes map clicks"));
             game.runOnClient(client->MapModeHud.accept(new MapModePayloads.State(true)));
             toggles(game,menu,clicks,shared);
             for(int[] size:new int[][]{{1920,1080,2},{1280,720,2}}){

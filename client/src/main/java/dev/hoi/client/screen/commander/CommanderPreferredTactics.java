@@ -31,7 +31,8 @@ public final class CommanderPreferredTactics extends DialogScreen {
     public Tooltips.ScrolledTooltip tooltipBounds() {return tooltipBounds;}
     public CommanderPreferredTactics(DialogView view,Screen parent) {this(view,parent,null);}
     public CommanderPreferredTactics(DialogView view,Screen parent,Consumer<DialogPayloads.Action> sender) {super(view);this.parent=parent;this.sender=sender;}
-    public Screen backdrop() {return parent;}
+    @Override public Screen backdrop() {return parent;}
+    @Override public boolean covers(double x,double y) {return x>=left&&x<left+size(196)&&y>=top&&y<top+size(306.5);}
     public void dismiss() {minecraft.gui.setScreen(parent);}
     public AbstractWidget choiceButton(String id) {return buttons.get(id);}
     private int x(double value) {return left+Math.round(units.length(value));}
@@ -77,7 +78,7 @@ public final class CommanderPreferredTactics extends DialogScreen {
         UiText.centeredSingleLine(g,font,TooltipKeywordIcons.decorateLines(Tooltips.officerText(value),false),px,py,w,h,color);
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta) {
-        if(parent!=null){parent.extractRenderState(g,-1,-1,delta);g.nextStratum();}
+        HudVisibility.behind(g,this,mx,my,delta);
         UiMenuStyle.panel(g,left,top,size(196),size(306.5));
         UiText.centeredSingleLine(g,font,Tooltips.officerText(view().title(),true),x(2),y(1),size(176),size(14),UiMenuStyle.TEXT);
         for(var child:children())if(child instanceof AbstractWidget button&&button.getMessage().getString().equals("×"))button.extractRenderState(g,mx,my,delta);

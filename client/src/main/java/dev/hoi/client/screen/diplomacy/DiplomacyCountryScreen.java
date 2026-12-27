@@ -496,6 +496,9 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
     }
     @Override public boolean keyReleased(KeyEvent event) { return allowsMovement() && InputSidebarMovement.consumes(minecraft, event) || super.keyReleased(event); }
     @Override public int unitHudLeft(){return pane;}
+    @Override public boolean covers(double x, double y) {
+        return (confirmation != null || detail != null) && x >= detailX() && x < detailX() + detailWidth() && y >= top && y < (detail != null ? height - 31 : top + 207);
+    }
     @Override public boolean allowsMovement() { return detail == null && confirmation == null; }
     @Override public void removed() { assets.close(); InputSidebarMovement.release(minecraft); }
     @Override public boolean isPauseScreen() { return false; }

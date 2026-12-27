@@ -46,8 +46,8 @@ public final class DialogCoordinator {
         var current = Minecraft.getInstance().gui.screen();
         if (current instanceof DialogStack stack) current = stack.backdrop();
         if (current instanceof AgencyOperation operation) return operation.backdrop();
-        if (current instanceof AgencyCandidates candidates) return candidates.backdrop();
-        if (current instanceof CommanderConfirmation confirmation && confirmation.backdrop() instanceof AgencyScreen agency) return agency;
+        if (current instanceof AgencyCandidates candidates) return candidates.parent();
+        if (current instanceof CommanderConfirmation confirmation && confirmation.parent() instanceof AgencyScreen agency) return agency;
         return current instanceof DialogCompletion completion && completion.backdrop() != null ? completion.backdrop() : current;
     }
     static boolean menuScreen(Screen screen) {
@@ -67,7 +67,6 @@ public final class DialogCoordinator {
         ClientPlayNetworking.registerGlobalReceiver(DialogPayloads.Show.TYPE, (p, c) -> receive(p));
         ClientPlayNetworking.registerGlobalReceiver(DialogPayloads.Close.TYPE, (p, c) -> close(p.token()));
         ClientPlayNetworking.registerGlobalReceiver(DialogPayloads.Details.TYPE, (p, c) -> details(p));
-        dev.hoi.client.map.supply.SupplyHubHover.register();
         ClientTickEvents.END_CLIENT_TICK.register(c -> {
             if (canOverlay(c.gui.screen())) {
                 for (var view : List.copyOf(pending.values())) show(view);
@@ -133,12 +132,12 @@ public final class DialogCoordinator {
             HoiClient.cancelOpen();
             var originalParent = contentScreen();
             var parent = originalParent;
-            if (parent instanceof CommanderConfirmation confirmation) parent=confirmation.backdrop();
+            if (parent instanceof CommanderConfirmation confirmation) parent=confirmation.parent();
             if (parent instanceof CommanderOfficerRoster officers) parent=officers.backdrop();
             if (parent instanceof CommanderPreferredTactics tactics) parent=tactics.backdrop();
             if (parent instanceof PoliticsChoice politics) parent = politics.backdrop();
             if (parent instanceof CommanderRoster commander) parent = commander.backdrop();
-            if (parent instanceof IndustryOrganization organization) parent = organization.backdrop();
+            if (parent instanceof IndustryOrganization organization) parent = organization.parent();
             if (parent instanceof CommanderTraits traits) parent = traits.backdrop();
             var screen = CommanderOfficerRoster.matches(view) ? new CommanderOfficerRoster(view,originalParent instanceof CommanderRoster?originalParent:parent) : ArmyDivisionTemplates.matches(view) ? new ArmyDivisionTemplates(view) : view.image().startsWith("organization/") ? new IndustryOrganization(view,parent) : CommanderConfirmation.matches(view) ? new CommanderConfirmation(view) : view.image().equals("commander/tactic-confirm") ? new DialogScreen(view) : view.image().endsWith("preferred_tactic_selection") ? new CommanderPreferredTactics(view,parent) : view.kind() == DialogView.Kind.COMMANDER ? ((view.image().startsWith("commander/trait-")||view.image().equals("commander/advisor-roles"))?new CommanderTraits(view,parent):new CommanderRoster(view,parent)) : view.kind() == DialogView.Kind.POLITICS ? new PoliticsChoice(view, parent) : view.kind() == DialogView.Kind.STATE ? (view.image().equals("air_detail/background") ? new MapAirDetail(view) : new MapDetail(view)) : new DialogScreen(view);
             if(screen instanceof CommanderConfirmation confirmation)confirmation.backdrop(originalParent instanceof CommanderOfficerRoster officers?officers.backdrop():originalParent);
@@ -173,7 +172,7 @@ public final class DialogCoordinator {
             return;
         }
         if (notifications != null && notifications.backdrop() instanceof DialogScreen screen && screen.view().token().equals(token)) {
-            notifications.backdrop(screen instanceof CommanderConfirmation confirmation ? confirmation.restored() : screen instanceof IndustryOrganization organization ? organization.backdrop() : screen instanceof CommanderPreferredTactics tactics ? tactics.backdrop() : screen instanceof PoliticsChoice politics ? politics.backdrop() : screen instanceof CommanderRoster commander ? commander.backdrop() : screen instanceof CommanderTraits traits ? traits.backdrop() : null);
+            notifications.backdrop(screen instanceof CommanderConfirmation confirmation ? confirmation.restored() : screen instanceof IndustryOrganization organization ? organization.parent() : screen instanceof CommanderPreferredTactics tactics ? tactics.backdrop() : screen instanceof PoliticsChoice politics ? politics.backdrop() : screen instanceof CommanderRoster commander ? commander.backdrop() : screen instanceof CommanderTraits traits ? traits.backdrop() : null);
             return;
         }
         if (client.gui.screen() instanceof DialogScreen screen && screen.view().token().equals(token)) {

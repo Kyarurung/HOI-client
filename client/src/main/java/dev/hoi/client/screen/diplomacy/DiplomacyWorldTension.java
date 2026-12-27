@@ -20,7 +20,7 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.*;
 
-public final class DiplomacyWorldTension extends Screen {
+public final class DiplomacyWorldTension extends Screen implements HudVisibility.HudWindow {
     static final int LIST_X = 37, LIST_Y = 134, ROW = 42, ROWS = 13;
     private static final int[][] HEADERS = {{24, 180, 244, 303, 362, 440, 504}, {592, 745, 815, 868, 930, 1005, 1071}};
     private static final int[] HEADER_Y = {155, 158, 159, 158, 159, 159, 159};
@@ -369,6 +369,8 @@ public final class DiplomacyWorldTension extends Screen {
         return true;
     }
     @Override public void onClose() { if(warId!=null) {warId=null;rebuildWidgets();} else super.onClose(); }
+    @Override public Screen backdrop() { return null; }
+    @Override public boolean covers(double px, double py) { return px >= x && px < x + s(panelWidth) && py >= y && py < y + s(panelHeight); }
     @Override public boolean isPauseScreen() { return false; }
     @Override public boolean isInGameUi() { return true; }
 }

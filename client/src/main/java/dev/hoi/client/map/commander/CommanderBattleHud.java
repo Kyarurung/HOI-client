@@ -12,16 +12,15 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.resources.Identifier;
 
 public final class CommanderBattleHud {
     public static Consumer<Request> requestObserver;
     private static final List<CommanderBattleWindow> windows = new ArrayList<>();
     private CommanderBattleHud() {}
-    static void register() {
+    public static void register() {
         CommanderBattlePayloads.registerPayloadTypes();
         ClientPlayNetworking.registerGlobalReceiver(Snapshot.TYPE, (packet, context) -> accept(packet));
-        HudVisibility.register(Identifier.parse("hoi:combat_log"), "hoi:battle_windows", false, CommanderBattleHud::draw);
+        HudVisibility.register("hoi:battle_windows", false, CommanderBattleHud::covers, CommanderBattleHud::draw);
     }
     public static void send(Request request) {
         if (requestObserver != null) requestObserver.accept(request);
@@ -70,8 +69,7 @@ public final class CommanderBattleHud {
     }
     private static boolean visible() {
         var client = Minecraft.getInstance();
-        var content = HudVisibility.content();
-        return !windows.isEmpty() && client.level != null && !client.gui.hud.isHidden() && !AgencyHud.active() && (content == null || content instanceof MapCursor);
+        return !windows.isEmpty() && client.level != null && !client.gui.hud.isHidden() && !AgencyHud.active() && HudVisibility.world();
     }
     private static CommanderBattleWindow at(double x, double y) {
         for (int i = windows.size() - 1; i >= 0; i--) if (windows.get(i).contains(x, y)) return windows.get(i);
@@ -85,7 +83,6 @@ public final class CommanderBattleHud {
         String tooltip = window == null ? "" : window.tooltip(mx, my);
         if (!tooltip.isEmpty()) CommanderHud.drawTooltip(g, mx, my, TooltipDelay.visible(tooltip));
     }
-    public static void drawBackdrop(GuiGraphicsExtractor g) { if (!windows.isEmpty()) render(g); }
     private static void render(GuiGraphicsExtractor g) {
         layout();
         for (var window : windows) window.draw(g, Minecraft.getInstance().font);

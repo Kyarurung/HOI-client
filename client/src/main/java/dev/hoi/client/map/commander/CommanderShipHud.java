@@ -1,7 +1,6 @@
 package dev.hoi.client.map.commander;
 
 import dev.hoi.client.map.agency.AgencyHud;
-import dev.hoi.client.screen.map.MapCursor;
 import dev.hoi.client.ui.hud.HudVisibility;
 import dev.hoi.client.ui.tooltip.TooltipDelay;
 import dev.hoi.protocol.commander.CommanderShipPayloads;
@@ -11,17 +10,16 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.resources.Identifier;
 
 public final class CommanderShipHud {
     public static Consumer<Request> requestObserver;
     private static CommanderShipWindow window;
     private CommanderShipHud() {}
-    static void register() {
+    public static void register() {
         CommanderShipPayloads.registerPayloadTypes();
         ClientPlayNetworking.registerGlobalReceiver(Snapshot.TYPE, (packet, context) -> accept(packet.view()));
         ClientPlayNetworking.registerGlobalReceiver(ForceSnapshot.TYPE, (packet, context) -> CommanderShipRows.accept(packet.force()));
-        HudVisibility.register(Identifier.parse("hoi:commander_hud"), "hoi:ship_window", false, CommanderShipHud::draw);
+        HudVisibility.register("hoi:ship_window", false, CommanderShipHud::covers, CommanderShipHud::draw);
     }
     static void send(Request request) {
         if (requestObserver != null) requestObserver.accept(request);
@@ -45,8 +43,7 @@ public final class CommanderShipHud {
     }
     private static boolean visible() {
         var client = Minecraft.getInstance();
-        var content = HudVisibility.content();
-        return window != null && client.level != null && !client.gui.hud.isHidden() && !AgencyHud.active() && (content == null || content instanceof MapCursor);
+        return window != null && client.level != null && !client.gui.hud.isHidden() && !AgencyHud.active() && HudVisibility.world();
     }
     public static boolean covers(double x, double y) { return visible() && window.contains(x, y); }
     public static void draw(GuiGraphicsExtractor g, int mx, int my) {
@@ -55,7 +52,6 @@ public final class CommanderShipHud {
         String tooltip = window.tooltip(mx, my);
         if (!tooltip.isEmpty()) CommanderHud.drawTooltip(g, mx, my, TooltipDelay.visible(tooltip));
     }
-    public static void drawBackdrop(GuiGraphicsExtractor g) { if (window != null) render(g); }
     private static void render(GuiGraphicsExtractor g) { layout(); window.draw(g, Minecraft.getInstance().font); }
     public static boolean click(MouseButtonEvent event) { return visible() && window.mouseClicked(event, CommanderShipHud::close); }
     public static boolean drag(MouseButtonEvent event) {

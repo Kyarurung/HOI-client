@@ -5,7 +5,6 @@ import dev.hoi.client.ui.hud.HudVisibility;
 import dev.hoi.protocol.country.CountryHud;
 import dev.hoi.protocol.hud.HudPayloads;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 
 public final class ClientCampaignHud {
@@ -39,6 +38,6 @@ public final class ClientCampaignHud {
         });
         ClientPlayNetworking.registerGlobalReceiver(HudPayloads.Clock.TYPE, (packet, context) -> accept(packet));
         ClientPlayNetworking.registerGlobalReceiver(HudPayloads.Selection.TYPE, (packet, context) -> dev.hoi.client.map.commander.CommanderHud.select(packet));
-        HudVisibility.register(VanillaHudElements.BOSS_BAR, "hoi:country_hud", true, (g, mx, my) -> { if (Minecraft.getInstance().level != null) draw(g); });
+        HudVisibility.register("hoi:country_hud", true, (x, y) -> false, (g, mx, my) -> { if (Minecraft.getInstance().level != null && !HudVisibility.ownsBar()) draw(g); });
     }
 }

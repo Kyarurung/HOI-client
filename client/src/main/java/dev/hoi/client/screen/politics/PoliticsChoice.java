@@ -9,6 +9,7 @@ import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.dialog.DialogView;
 import dev.hoi.protocol.menu.MenuTab;
 import dev.hoi.client.screen.dialog.DialogScreen;
+import dev.hoi.client.ui.hud.HudVisibility;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -103,7 +104,7 @@ public final class PoliticsChoice extends DialogScreen {
         return dev.hoi.client.ui.tooltip.TooltipDelay.delayed(detail) ? dev.hoi.client.ui.tooltip.Tooltips.delayed(Component.empty().append(title).append(("\n" + dev.hoi.client.ui.tooltip.TooltipDelay.summary(detail)).stripTrailing()), full) : dev.hoi.client.ui.tooltip.Tooltips.create(full);
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
-        if (parent != null) { parent.extractRenderState(g, mx < left ? mx : -1, mx < left ? my : -1, delta); g.nextStratum(); }
+        HudVisibility.behind(g, this, mx, my, delta);
         if (spirit()) UiMenuStyle.panel(g, left, top, pane, bottom - top + 4);
         else {
             UiAssets.nineSlice(g,"politics/choice/window/frame_0",left,top,pane,bottom-top,64,.5);
@@ -189,7 +190,8 @@ public final class PoliticsChoice extends DialogScreen {
     private void superWidgets(GuiGraphicsExtractor g, int mx, int my, float delta) {
         for (var child : children()) if (child instanceof net.minecraft.client.gui.components.Renderable widget) widget.extractRenderState(g, mx, my, delta);
     }
-    public Screen backdrop() { return parent; }
+    @Override public Screen backdrop() { return parent; }
+    @Override public boolean covers(double x, double y) { return x >= left && x < left + pane && y >= top && y < bottom + 4; }
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean twice) {
         if (parent != null && event.x() < left) {
             dismiss();

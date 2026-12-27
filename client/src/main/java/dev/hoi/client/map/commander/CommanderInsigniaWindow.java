@@ -33,8 +33,8 @@ public final class CommanderInsigniaWindow {
     private static EditBox editor;
     private static int[] saturationRamp;
     private CommanderInsigniaWindow() {}
-    static void register() {
-        HudVisibility.register(Identifier.parse("hoi:combat_log"),"hoi:insignia_window",false,CommanderInsigniaWindow::draw);
+    public static void register() {
+        HudVisibility.register("hoi:insignia_window",false,CommanderInsigniaWindow::covers,CommanderInsigniaWindow::draw);
     }
     static String target(){return target;}
     static UiMenuStyle.Frame windowFrame(){return frame;}
@@ -76,8 +76,8 @@ public final class CommanderInsigniaWindow {
     private static void sync(Integer color){if(color==null)return;float[] hsb=java.awt.Color.RGBtoHSB(color>>16&255,color>>8&255,color&255,null);hue=hsb[0];saturation=hsb[1];value=hsb[2];}
     private static Card card(){var view=CommanderHud.view();return view==null||target.isEmpty()?null:view.cards().stream().filter(c->c.id().equals(target)&&c.panel()!=null&&Set.of(Mode.ASSIGN_ARMY,Mode.ARMY_GROUP,Mode.NAVY_FLEET,Mode.NAVY_HQ).contains(c.role())).findFirst().orElse(null);}
     private static boolean visible() {
-        var client=Minecraft.getInstance();var content=HudVisibility.content();
-        return !target.isEmpty()&&client.level!=null&&!client.gui.hud.isHidden()&&!AgencyHud.active()&&(content==null||content instanceof MapCursor);
+        var client=Minecraft.getInstance();
+        return !target.isEmpty()&&client.level!=null&&!client.gui.hud.isHidden()&&!AgencyHud.active()&&HudVisibility.world();
     }
     private static void layout() {
         var client=Minecraft.getInstance();int width=client.getWindow().getGuiScaledWidth(),height=client.getWindow().getGuiScaledHeight(),menu=HudMenuBar.height(width);

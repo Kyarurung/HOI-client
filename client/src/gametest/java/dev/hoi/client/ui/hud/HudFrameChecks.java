@@ -28,6 +28,7 @@ public final class HudFrameChecks {
     private static final List<String> SPRITES = List.of("hud/hotbar", "hud/hotbar_selection", "hud/heart/container", "hud/food_empty", "hud/armor_empty", "hud/air", "hud/experience_bar_background", "hud/locator_bar_background");
     private static final Map<Object, String> names = new IdentityHashMap<>();
     private static List<Frame> frames;
+    static java.util.function.Consumer<GuiRenderState> observer;
     private HudFrameChecks() {}
     public static void server(boolean hoi) {
         ServerPlayNetworking.unregisterGlobalReceiver(MapModePayloads.Select.TYPE.id());
@@ -42,6 +43,7 @@ public final class HudFrameChecks {
     public static void start() { frames = new ArrayList<>(); }
     public static List<Frame> stop() { var result = frames; frames = null; return result; }
     public static void frame(GuiRenderState state) {
+        if (observer != null) observer.accept(state);
         if (frames == null) return;
         var client = Minecraft.getInstance();
         var atlas = client.getAtlasManager().getAtlasOrThrow(AtlasIds.GUI);
@@ -49,8 +51,7 @@ public final class HudFrameChecks {
         state.forEachElement(element -> {
             var view = element.textureSetup().texure0();
             if (view == null) return;
-            String name = names.get(view);
-            if (name == null) { index(client.getTextureManager()); name = names.computeIfAbsent(view, unknown -> ""); }
+            String name = name(view);
             if (name.startsWith(GUI)) art.add(name.substring(GUI.length(), name.length() - 4));
             else if (name.equals(atlas.location().toString()) && element instanceof BlitRenderState blit)
                 for (String path : SPRITES) {
@@ -62,6 +63,11 @@ public final class HudFrameChecks {
         state.forEachItem(item -> { var bounds = item.bounds(); if (bounds != null && bounds.top() >= bottom - 22 && bounds.left() >= middle - 91 && bounds.right() <= middle + 91) art.add(ITEM); });
         frames.add(new Frame(System.nanoTime(), client.gui.screen() == null ? "" : client.gui.screen().getClass().getSimpleName(),
                 client.level == null ? "" : client.level.dimension().identifier().toString(), CommanderHud.arrived(), Set.copyOf(art)));
+    }
+    static String name(Object view) {
+        String name = names.get(view);
+        if (name == null) { index(Minecraft.getInstance().getTextureManager()); name = names.computeIfAbsent(view, unknown -> ""); }
+        return name;
     }
     @SuppressWarnings("unchecked")
     private static void index(TextureManager textures) {

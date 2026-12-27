@@ -3,9 +3,9 @@ package dev.hoi.client.screen.commander;
 import dev.hoi.client.ui.*;
 import dev.hoi.protocol.dialog.DialogView;
 import dev.hoi.client.screen.agency.AgencyScreen;
-import dev.hoi.client.screen.army.ArmyDivisionTemplates;
 import dev.hoi.client.screen.dialog.DialogScreen;
 import dev.hoi.client.screen.map.MapCursor;
+import dev.hoi.client.ui.hud.HudVisibility;
 import dev.hoi.client.ui.tooltip.*;
 import java.util.*;
 import java.util.function.BiConsumer;
@@ -19,11 +19,11 @@ public final class CommanderConfirmation extends DialogScreen implements dev.hoi
     private net.minecraft.client.gui.screens.Screen parent,restored;
     public void backdrop(net.minecraft.client.gui.screens.Screen value){parent=value;restored=value instanceof CommanderOverview||value instanceof MapCursor?value:null;}
     public net.minecraft.client.gui.screens.Screen restored(){return restored;}
-    public net.minecraft.client.gui.screens.Screen backdrop(){return parent;}
+    public net.minecraft.client.gui.screens.Screen parent(){return parent;}
+    @Override public net.minecraft.client.gui.screens.Screen backdrop(){return parent instanceof AgencyScreen agency?agency.dismissalBackdrop():parent;}
     @Override public void tick(){if(parent instanceof AgencyScreen agency)agency.tick();}
     @Override public boolean allowsMovement(){return parent instanceof CommanderOverview overview&&overview.allowsMovement();}
-    @Override public int unitHudLeft(){return parent instanceof CommanderOverview overview?overview.unitHudLeft():Integer.MAX_VALUE;}
-    @Override public boolean covers(double x,double y){return true;}
+    @Override public boolean covers(double x,double y){return x>=left&&x<left+pane&&y>=top&&y<top+panelHeight;}
     private List<net.minecraft.util.FormattedCharSequence> lines=List.of();
     private final Map<String,UiMenuButton> buttons=new HashMap<>();
     public CommanderConfirmation(DialogView view){super(view);}
@@ -50,8 +50,7 @@ public final class CommanderConfirmation extends DialogScreen implements dev.hoi
         }
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta){
-        if((division(view())||parent instanceof MapCursor)&&!(parent instanceof ArmyDivisionTemplates)&&!(parent instanceof CommanderOverview)){dev.hoi.client.map.commander.CommanderHud.drawBackdrop(g);dev.hoi.client.map.commander.CommanderShipHud.drawBackdrop(g);dev.hoi.client.map.commander.CommanderAirWingHud.drawBackdrop(g);CommanderDivisionHud.drawBackdrop(g);dev.hoi.client.map.commander.CommanderCombatLogHud.drawBackdrop(g);dev.hoi.client.map.commander.CommanderBattleHud.drawBackdrop(g);g.nextStratum();}
-        if(parent!=null){var background=parent instanceof AgencyScreen agency?agency.dismissalBackdrop():parent;background.extractRenderState(g,-1,-1,delta);if(background instanceof MapCursor&&parent instanceof AgencyScreen)dev.hoi.client.map.agency.AgencyHud.drawBackdrop(g);if(parent instanceof CommanderOverview overview){dev.hoi.client.map.commander.CommanderHud.drawBackdrop(g,overview.unitHudLeft());overview.drawOver(g,-1,-1);}g.nextStratum();}
+        HudVisibility.behind(g,this,mx,my,delta);
         if(parent instanceof AgencyScreen){
             UiAssets.nineSlice(g,"occupation/header_frame",left,top,pane,panelHeight,5,.5);
             UiAssets.draw(g,"completion/header",left+1,top+4,pane-2,43);

@@ -20,7 +20,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import static dev.hoi.protocol.industry.IndustryPayloads.Action.*;
 
-public final class ArmyHeadquarters extends Screen implements InputSidebarMovement.InputMovementScreen {
+public final class ArmyHeadquarters extends Screen implements InputSidebarMovement.InputMovementScreen, HudVisibility.HudWindow {
     private final Screen parent;
     private final String token;
     private final Consumer<IndustryPayloads.Request> transport;
@@ -246,6 +246,10 @@ public final class ArmyHeadquarters extends Screen implements InputSidebarMoveme
     private void requestClose(boolean whole){if(pending)return;if(templatePicker){templatePicker=false;rebuildWidgets();return;}if(picker>=0){pickerBack();return;}if(draft()!=null){closeAfterDiscard=whole;send(HQ_DISCARD,"","",0);}else finishClose();}
     private void finishClose(){if(closed)return;transport.accept(new IndustryPayloads.Request(CLOSE,token,view==null?0:view.revision(),"","",0));closed=true;DialogCoordinator.setContent(parent);}
     @Override public void onClose(){requestClose(draft()==null);}
+    @Override public Screen backdrop(){return parent;}
+    @Override public boolean covers(double x,double y){
+        return x>=listLeft&&x<listLeft+listWidth&&y>=top&&y<bottom||draft()!=null&&x>=left&&x<left+designerWidth&&y>=designerTop&&y<designerTop+designerHeight;
+    }
     @Override public boolean allowsMovement(){return draft()==null&&!pending;}
     @Override public int unitHudLeft(){return parent instanceof InputSidebarMovement.InputMovementScreen sidebar?sidebar.unitHudLeft():0;}
     @Override public boolean keyPressed(KeyEvent event){if(event.key()==com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE){onClose();return true;}return super.keyPressed(event);}
@@ -254,7 +258,7 @@ public final class ArmyHeadquarters extends Screen implements InputSidebarMoveme
     @Override public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event){if(listDragging){listDragging=false;return true;}return super.mouseReleased(event);}
     @Override public boolean mouseScrolled(double mx,double my,double horizontal,double vertical){if(overTooltip(mx,my)){tooltipScroll=Math.clamp(tooltipScroll-(int)Math.round(vertical*3*(font.lineHeight+1)),0,tooltip.maxScroll());return true;}if(templatePicker){templateScroll=Math.max(0,templateScroll-(int)Math.round(vertical));rebuildWidgets();}else if(picker>=0){if(mx>=pickerX()&&mx<pickerX()+pickerWidth()&&my>=pickerY()&&my<pickerY()+pickerHeight()){pickerScroll=Math.max(0,pickerScroll-(int)Math.round(vertical));rebuildWidgets();}}else if((draft()==null||!insideDesigner(mx,my))&&mx>=listLeft&&mx<listLeft+listWidth){scroll=Math.max(0,scroll-(int)Math.round(vertical*24));rebuildWidgets();}return true;}
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta){
-        if(parent!=null){parent.extractRenderState(g,-1,-1,delta);g.nextStratum();}
+        HudVisibility.behind(g,this,mx,my,delta);
         UiAssets.tiledNineSlice(g,"officer/hq/list_background",listLeft,top,listWidth,bottom-top,64,.5);UiAssets.draw(g,"officer/hq/list_header",listLeft+1,top,188,51);UiText.centered(g,font,Tooltips.officerText("육군 사령부 편제",true),listLeft+10,top+4,158,18,UiMenuStyle.TEXT);
         if(hq()==null&&pending)g.text(font,"불러오는 중…",listLeft+6,top+54,UiMenuStyle.MUTED,false);
         else for(int i=0;i<hq().templates().size();i++){var row=hq().templates().get(i);int ry=listRow(i);if(ry<top+52||ry+48>bottom-4)continue;UiAssets.draw(g,"officer/hq/template",listLeft+5,ry,171,48);UiText.centered(g,font,row.name(),listLeft+61,ry+11,99,10,UiMenuStyle.TEXT);UiAssets.draw(g,icon(row),listLeft+11,ry+12,38,21);UiAssets.draw(g,"officer/hq/allowed/frame_2",listLeft+6,ry+7,13,12);UiAssets.draw(g,"production/design/division/deployment_priority_"+row.priority(),listLeft+41,ry+8,8,26);UiAssets.draw(g,"commander/commands/leader_en_route/frame_0",listLeft+56,ry+27,12,14);UiText.left(g,font,row.deployDays()>0?row.deployDays()+"일":"—",listLeft+67,ry+30,28,10,UiMenuStyle.TEXT);UiAssets.draw(g,"hud/command_power",listLeft+94,ry+29,11,11);UiText.left(g,font,ProtocolNumberBounds.fixed(row.baseCommandPower(),0),listLeft+105,ry+30,14,10,UiMenuStyle.TEXT);}

@@ -20,7 +20,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import static dev.hoi.protocol.industry.IndustryPayloads.Action.*;
 
-public final class CommanderCaptivity extends Screen implements InputSidebarMovement.InputMovementScreen {
+public final class CommanderCaptivity extends Screen implements InputSidebarMovement.InputMovementScreen,HudVisibility.HudWindow {
     private final Screen parent;
     private final String token;
     private final Consumer<IndustryPayloads.Request> transport;
@@ -73,6 +73,8 @@ public final class CommanderCaptivity extends Screen implements InputSidebarMove
     }
     @Override public void tick(){if(closed)return;ticks++;if(dirty)editTicks++;if(pending&&++pendingTicks>=200){pending=false;halted=true;refreshWidgets();}if(!pending&&!halted){if(dirty&&editTicks>=8)send(state()==null?CAPTIVITY_OPEN:CAPTIVITY_QUERY,0);else if(!dirty&&ticks%80==0)send(state()==null?CAPTIVITY_OPEN:CAPTIVITY_QUERY,state()==null?0:state().page());}}
     @Override public void onClose(){if(closed)return;closed=true;try{transport.accept(new IndustryPayloads.Request(CLOSE,token,view==null?0:view.revision(),"","",0));}catch(IllegalArgumentException|IllegalStateException ignored){}DialogCoordinator.setContent(parent);}
+    @Override public Screen backdrop(){return parent;}
+    @Override public boolean covers(double x,double y){return x>=left&&x<left+pane&&y>=top&&y<bottom;}
     @Override public boolean allowsMovement(){return false;}
     @Override public int unitHudLeft(){return left+pane;}
     @Override public boolean keyPressed(KeyEvent event){if(event.key()==com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE){onClose();return true;}if(search!=null&&search.isFocused()&&(event.key()==com.mojang.blaze3d.platform.InputConstants.KEY_RETURN||event.key()==com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER)){send(state()==null?CAPTIVITY_OPEN:CAPTIVITY_QUERY,0);return true;}return super.keyPressed(event);}
@@ -81,7 +83,7 @@ public final class CommanderCaptivity extends Screen implements InputSidebarMove
     @Override public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event){dragging=false;super.mouseReleased(event);return true;}
     @Override public boolean mouseScrolled(double mx,double my,double horizontal,double vertical){if(overTooltip(mx,my)){tooltipScroll=Math.clamp(tooltipScroll-(int)Math.round(vertical*3*(font.lineHeight+1)),0,tooltip.maxScroll());return true;}if(mx>=left&&mx<left+pane&&my>=top+55&&my<bottom-5&&state()!=null&&!pending&&vertical!=0){clearTooltip();int maximum=Math.max(0,state().rows().size()*49-(bottom-top-60));if(vertical<0&&scroll>=maximum||vertical>0&&scroll<=0)page(state().page()+(vertical<0?1:-1));else{scroll=Math.clamp(scroll-(int)Math.round(vertical*49),0,maximum);refreshWidgets();}}return true;}
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta){
-        if(parent!=null){parent.extractRenderState(g,-1,-1,delta);g.nextStratum();}
+        HudVisibility.behind(g,this,mx,my,delta);
         UiAssets.draw(g,"commander/ui/panel",left,top,pane,bottom-top);UiText.centered(g,font,Tooltips.officerText("포획된 지휘관",true),left+7,top+3,pane-36,14,UiMenuStyle.TEXT);
         g.fill(left+2,top+54,left+pane-2,bottom-5,0xFF101012);String hovered="";
         if(state()!=null){

@@ -22,7 +22,6 @@ import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.fabricmc.loader.api.FabricLoader;
@@ -69,8 +68,10 @@ public final class MapModeHud {
     static Consumer<MapModePayloads.AlliedPlans> alliedTransport=shown->{if(ClientPlayNetworking.canSend(MapModePayloads.AlliedPlans.TYPE))ClientPlayNetworking.send(shown);};
     private static boolean strategic,listOpen,raidFolded,alliedSent;
     private static List<String> allies=List.of();
-    private static List<MapModeButton> raidButtons=List.of();
     private static List<Object> raidKey=List.of();
+    private static final String LAYER="hoi:map_mode_bar";
+    private static List<MapModeButton> raidButtons=List.of(),placed=List.of();
+    private static int placedWidth,placedHeight;
     private static String down="",pendingMode="",pendingFrom="";
     private static long downUntil;
     private static Screen pendingScreen;
@@ -99,13 +100,23 @@ public final class MapModeHud {
         ClientPlayNetworking.registerGlobalReceiver(MapModePayloads.State.TYPE,(packet,context)->accept(packet));
         ClientPlayNetworking.registerGlobalReceiver(MapModePayloads.Allies.TYPE,(packet,context)->accept(packet));
         ClientTickEvents.END_CLIENT_TICK.register(MapModeHud::tick);
-        HudVisibility.register(VanillaHudElements.BOSS_BAR,"hoi:map_mode_bar",true,(g,mx,my)->draw(g,-1,-1));
-        ScreenEvents.AFTER_INIT.register((client,screen,width,height)->{
-            if(!(screen instanceof InputSidebarMovement.InputMovementScreen sidebar))return;
-            var buttons=buttons(width,height);
-            ScreenEvents.afterExtract(screen).register((current,g,mx,my,delta)->{if(sidebar.allowsMovement()){boolean covered=sidebar.covers(mx,my);int x=covered?-1:mx,y=covered?-1:my;draw(g,x,y);extract(buttons,g,x,y,delta);}});
-            ScreenMouseEvents.allowMouseClick(screen).register((current,event)->!sidebar.allowsMovement()||sidebar.covers(event.x(),event.y())||!click(buttons,event,current.width,current.height));
+        HudVisibility.register(LAYER,true,MapModeHud::covers,(g,mx,my)->{
+            boolean free=Minecraft.getInstance().gui.screen()==null;
+            draw(g,free?-1:mx,free?-1:my);
+            if(!free)extract(placed(g.guiWidth(),g.guiHeight()),g,mx,my,0);
         });
+        ScreenEvents.AFTER_INIT.register((client,screen,width,height)->{
+            if(HudVisibility.own(screen))ScreenMouseEvents.allowMouseClick(screen).register((current,event)->!HudVisibility.reaches(LAYER,event.x(),event.y())
+                    ||!click(placed(current.width,current.height),event,current.width,current.height,switches(current)));
+        });
+    }
+    private static List<MapModeButton> placed(int width,int height){
+        if(placed.isEmpty()||placedWidth!=width||placedHeight!=height){placed=buttons(width,height);placedWidth=width;placedHeight=height;}
+        return placed;
+    }
+    private static boolean switches(Screen screen){
+        if(screen instanceof DialogStack stack)screen=stack.backdrop();
+        return screen==null||screen instanceof InputSidebarMovement.InputMovementScreen sidebar&&sidebar.allowsMovement()&&sidebar.unitHudLeft()<screen.width;
     }
     public static boolean request(String mode,String sound,BooleanSupplier after){
         if(!available()||pendingMode.isEmpty()&&mode.equals(mode()))return false;
@@ -197,11 +208,11 @@ public final class MapModeHud {
         return ProtocolTooltip.delayed(MapModeToggle.ALLIED_PLANS.tooltip,"\n\n",allies.isEmpty()?"§R우리는 현재 동맹국이 없습니다.§!"
                 :allies.stream().map(tag->"\n - ["+tag+".GetFlag] §Y"+CountryDisplays.name(tag,tag)+"§!").collect(Collectors.joining("","우리의 동맹국:","")));
     }
-    static boolean click(List<MapModeButton> buttons,MouseButtonEvent event,int width,int height){
+    static boolean click(List<MapModeButton> buttons,MouseButtonEvent event,int width,int height,boolean modes){
         if(!shown())return false;
         for(var button:raid(width,height)){button.visible=true;if(button.mouseClicked(event,false))return true;}
-        for(var button:buttons){button.visible=listOpen||!button.entry;if(button.mouseClicked(event,false))return true;}
-        return covers(width,height,event.x(),event.y());
+        for(var button:buttons){button.visible=listOpen||!button.entry;if((modes||button.toggle!=null||button==buttons.getFirst())&&button.mouseClicked(event,false))return true;}
+        return modes&&covers(width,height,event.x(),event.y());
     }
     static void draw(GuiGraphicsExtractor g,int mx,int my){
         if(!shown())return;

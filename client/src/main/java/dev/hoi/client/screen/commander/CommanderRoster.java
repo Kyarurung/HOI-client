@@ -48,7 +48,8 @@ public final class CommanderRoster extends DialogScreen implements dev.hoi.clien
     private List<DialogView.Tile> rows=List.of();
     public CommanderRoster(DialogView view,Screen parent){this(view,parent,null);}
     public CommanderRoster(DialogView view,Screen parent,Consumer<DialogPayloads.Action> sender){super(view);this.parent=parent;this.sender=sender;}
-    public Screen backdrop(){return parent;}
+    @Override public Screen backdrop(){return parent;}
+    @Override public boolean covers(double x,double y){return x>=left&&x<left+pane&&y>=top&&y<bottom;}
     public void dismiss(){DialogCoordinator.setContent(parent);}
     @Override public boolean allowsMovement(){return true;}
     @Override public int unitHudLeft(){return parent instanceof dev.hoi.client.input.InputSidebarMovement.InputMovementScreen sidebar?sidebar.unitHudLeft():0;}
@@ -147,7 +148,7 @@ public final class CommanderRoster extends DialogScreen implements dev.hoi.clien
         if(pending)children().stream().filter(c->c instanceof AbstractWidget).map(c->(AbstractWidget)c).forEach(w->w.active=false);
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta){
-        if(parent!=null){parent.extractRenderState(g,-1,-1,delta);g.nextStratum();}
+        HudVisibility.behind(g,this,mx,my,delta);
         if(nativeRows&&!promoting())UiAssets.draw(g,"commander/ui/panel",left,top,pane,(int)Math.round(pane*607.0/550));else UiMenuStyle.panel(g,left,top,pane,bottom-top+3);UiText.leftSingleLine(g,font,Tooltips.officerText(view().title(),true),left+7,top+3,nativeRows&&!promoting()?pane-110:pane-30,nativeRows?14:19,0xFFFFFFFF);
         if(!nativeRows)UiText.centered(g,font,view().body(),left+6,top+27,pane-12,19,UiMenuStyle.MUTED);
         for(var child:children())if(child instanceof net.minecraft.client.gui.components.Renderable widget){if(nativeRows&&!promoting()&&child instanceof AbstractWidget b&&b.getY()>=listTop&&b.getY()<bottom-30){g.enableScissor(left+5,listTop,left+pane-12,bottom-30);widget.extractRenderState(g,my>=listTop&&my<bottom-30?mx:-1,my,delta);g.disableScissor();}else widget.extractRenderState(g,mx,my,delta);}

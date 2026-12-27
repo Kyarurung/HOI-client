@@ -5,12 +5,13 @@ import dev.hoi.client.ui.UiMenuStyle;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.protocol.dialog.DialogView;
 import dev.hoi.client.screen.decision.DecisionText;
+import dev.hoi.client.ui.hud.HudVisibility;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import java.util.*;
 
-public class DialogScreen extends Screen {
+public class DialogScreen extends Screen implements HudVisibility.HudWindow {
     static final float EVENT_TITLE_SCALE = 1.5f;
     private DialogView view;
     private final java.util.function.BiConsumer<DialogView, String> send;
@@ -73,6 +74,8 @@ public class DialogScreen extends Screen {
     public int panelLeft() { return left; }
     public int panelWidth() { return pane; }
     public int panelHeight() { return panelHeight; }
+    @Override public Screen backdrop() { return null; }
+    @Override public boolean covers(double x, double y) { return x >= panelLeft() && x < panelLeft() + panelWidth() && y >= panelTop() && y < panelTop() + panelHeight(); }
     int bodyViewportHeight() { return bodyBottom - bodyTop; }
     public int scrollOffset() { return scroll; }
     public int bodyContentHeight() { return total; }
