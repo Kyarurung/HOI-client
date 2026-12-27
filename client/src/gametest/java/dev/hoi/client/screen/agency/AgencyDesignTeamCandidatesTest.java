@@ -73,7 +73,7 @@ public final class AgencyDesignTeamCandidatesTest {
             context.waitTicks(3);context.takeScreenshot("hoi-agency-candidates-"+size[0]+"-gui2");
             context.runOnClient(client->{
                 var screen=(AgencyCandidates)client.gui.screen();
-                check(DialogCoordinator.contentScreen()==screen.backdrop(),"Private snapshots route to agency parent");
+                check(DialogCoordinator.contentScreen()==screen.parent(),"Private snapshots route to agency parent");
                 click(screen,button(screen,"이름"),InputConstants.MOUSE_BUTTON_LEFT);
                 click(screen,button(screen,"이름"),InputConstants.MOUSE_BUTTON_LEFT);
                 click(screen,button(screen,"기술"),InputConstants.MOUSE_BUTTON_LEFT);
@@ -86,7 +86,7 @@ public final class AgencyDesignTeamCandidatesTest {
                 var search=screen.children().stream().filter(EditBox.class::isInstance).map(EditBox.class::cast).findFirst().orElseThrow();
                 search.setValue(view.candidates().getFirst().name());
                 screen.setFocused(search);search.setCursorPosition(1);search.setHighlightPos(3);
-                screen.backdrop().update(new AgencyView(view.session(),view.revision()+1,view.country(),view.name(),view.status(),view.items(),view.message(),view.candidates()));
+                screen.parent().update(new AgencyView(view.session(),view.revision()+1,view.country(),view.name(),view.status(),view.items(),view.message(),view.candidates()));
                 check(client.gui.screen()==screen&&screen.getFocused()==search&&search.getCursorPosition()==1&&search.getHighlighted().length()==2,"Candidate refresh preserves search focus and selection");
                 var candidate=view.candidates().getFirst();
                 click(screen,button(screen,candidate.name()),InputConstants.MOUSE_BUTTON_RIGHT);check(requests.isEmpty(),"Right click does not hire");

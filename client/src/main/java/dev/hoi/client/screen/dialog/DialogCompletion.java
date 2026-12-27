@@ -3,6 +3,7 @@ package dev.hoi.client.screen.dialog;
 import dev.hoi.client.ui.UiMenuButton;
 import dev.hoi.client.ui.UiMenuStyle;
 import dev.hoi.client.ui.UiAssets;
+import dev.hoi.client.ui.hud.HudVisibility;
 import dev.hoi.protocol.dialog.DialogView;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
@@ -10,7 +11,7 @@ public final class DialogCompletion extends DialogScreen {
     private final java.util.function.BiConsumer<DialogView, String> send;
     private net.minecraft.client.gui.screens.Screen backdrop;
     private int left, top, pane, panelHeight, bodyTop, bodyBottom, scroll, total;
-    net.minecraft.client.gui.screens.Screen backdrop() { return backdrop; }
+    @Override public net.minecraft.client.gui.screens.Screen backdrop() { return backdrop; }
     void dismiss() {
         if (stacked) { DialogCoordinator.close(view().token()); return; }
         var parent = backdrop; backdrop = null;
@@ -41,10 +42,7 @@ public final class DialogCompletion extends DialogScreen {
                 () -> respond("ack")).background("completion/button").sound(""));
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
-        if (backdrop != null) {
-            backdrop.extractRenderState(g, -1, -1, delta);
-            g.nextStratum();
-        }
+        HudVisibility.behind(g, this, mx, my, delta);
         var view = view();
         UiMenuStyle.panel(g, left, top, pane, panelHeight);
         UiAssets.draw(g, "completion/header", left + 1, top + 4, pane - 2, 43);

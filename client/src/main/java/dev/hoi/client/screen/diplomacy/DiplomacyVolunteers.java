@@ -13,6 +13,7 @@ import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.diplomacy.DiplomacyVolunteerPayloads;
 import dev.hoi.protocol.diplomacy.DiplomacyVolunteerView;
 import dev.hoi.client.screen.dialog.DialogCoordinator;
+import dev.hoi.client.ui.hud.HudVisibility;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -32,7 +33,7 @@ import net.minecraft.resources.Identifier;
 import static com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT;
 import static dev.hoi.protocol.diplomacy.DiplomacyVolunteerPayloads.Operation.*;
 
-public final class DiplomacyVolunteers extends Screen implements InputSidebarMovement.InputMovementScreen {
+public final class DiplomacyVolunteers extends Screen implements InputSidebarMovement.InputMovementScreen, HudVisibility.HudWindow {
     private static final int LIST_TOP = 134;
     private static final int LIST_BOTTOM = 324;
     private static final int ROW_HEIGHT = 38;
@@ -138,6 +139,8 @@ public final class DiplomacyVolunteers extends Screen implements InputSidebarMov
         if (parent instanceof DiplomacyCountryScreen country) country.requestRefresh();
         DialogCoordinator.setContent(parent);
     }
+    @Override public Screen backdrop() { return parent; }
+    @Override public boolean covers(double x, double y) { return x >= left && x < left + s(527) && y >= top && y < top + s(612); }
     @Override public boolean allowsMovement() { return false; }
     @Override public int unitHudLeft() { return parent instanceof InputSidebarMovement.InputMovementScreen screen ? screen.unitHudLeft() : 0; }
     @Override public void removed() { assets.close(); InputSidebarMovement.release(minecraft); }
@@ -311,7 +314,7 @@ public final class DiplomacyVolunteers extends Screen implements InputSidebarMov
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
         if (!contextValid() || closed) return;
         assets.beginFrame();
-        if (parent != null) { parent.extractRenderState(g, -1, -1, delta); g.nextStratum(); }
+        HudVisibility.behind(g, this, mx, my, delta);
         UiAssets.draw(g, "diplomacy/volunteers/background", left, top, s(527), s(612));
         UiText.centeredSingleLine(g, font, Tooltips.officerText(view.title(), true), x(-3), y(29), s(530), s(20), 0xFFFFFFFF);
         UiAssets.draw(g, "diplomacy/volunteers/time/frame_0", x(60), y(80), s(46), s(46));

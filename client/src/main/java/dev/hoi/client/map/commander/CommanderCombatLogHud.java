@@ -3,7 +3,6 @@ package dev.hoi.client.map.commander;
 import dev.hoi.client.map.agency.AgencyHud;
 import dev.hoi.client.screen.commander.CommanderOverview;
 import dev.hoi.client.screen.dialog.DialogCoordinator;
-import dev.hoi.client.screen.map.MapCursor;
 import dev.hoi.client.ui.hud.HudVisibility;
 import dev.hoi.client.ui.tooltip.TooltipDelay;
 import dev.hoi.protocol.commander.CommanderRecordPayloads;
@@ -13,18 +12,17 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.resources.Identifier;
 
 public final class CommanderCombatLogHud {
     public static Consumer<Request> requestObserver;
     private static CommanderCombatLogWindow window;
     private CommanderCombatLogHud() {}
-    static void register() {
+    public static void register() {
         CommanderRecordPayloads.registerPayloadTypes();
         ClientPlayNetworking.registerGlobalReceiver(LogSnapshot.TYPE, (packet, context) -> accept(packet.log()));
         ClientPlayNetworking.registerGlobalReceiver(EquipmentSnapshot.TYPE, (packet, context) -> { if (DialogCoordinator.contentScreen() instanceof CommanderOverview overview) overview.accept(packet.equipment()); });
         ClientPlayNetworking.registerGlobalReceiver(LossesSnapshot.TYPE, (packet, context) -> { if (DialogCoordinator.contentScreen() instanceof CommanderOverview overview) overview.accept(packet.losses()); });
-        HudVisibility.register(Identifier.parse("hoi:ship_window"), "hoi:combat_log", false, CommanderCombatLogHud::draw);
+        HudVisibility.register("hoi:combat_log", false, CommanderCombatLogHud::covers, CommanderCombatLogHud::draw);
     }
     public static void send(Request request) {
         if (requestObserver != null) requestObserver.accept(request);
@@ -49,8 +47,7 @@ public final class CommanderCombatLogHud {
     }
     private static boolean visible() {
         var client = Minecraft.getInstance();
-        var content = HudVisibility.content();
-        return window != null && client.level != null && !client.gui.hud.isHidden() && !AgencyHud.active() && (content == null || content instanceof MapCursor);
+        return window != null && client.level != null && !client.gui.hud.isHidden() && !AgencyHud.active() && HudVisibility.world();
     }
     public static boolean covers(double x, double y) { return visible() && window.contains(x, y); }
     public static void draw(GuiGraphicsExtractor g, int mx, int my) {
@@ -59,7 +56,6 @@ public final class CommanderCombatLogHud {
         String tooltip = window.tooltip(mx, my);
         if (!tooltip.isEmpty()) CommanderHud.drawTooltip(g, mx, my, TooltipDelay.visible(tooltip));
     }
-    public static void drawBackdrop(GuiGraphicsExtractor g) { if (window != null) render(g); }
     private static void render(GuiGraphicsExtractor g) { layout(); window.draw(g, Minecraft.getInstance().font); }
     public static boolean click(MouseButtonEvent event) { return visible() && window.mouseClicked(event, CommanderCombatLogHud::close); }
     public static boolean drag(MouseButtonEvent event) {

@@ -444,7 +444,7 @@ public final class CommanderPanels {
         if(current.branch()==Mode.NAVY_HQ&&u.size(256)<CommanderLayout.commandLeft(u,true))panelBottom=portraitsTop-u.size(4);
         if(current.branch()==Mode.ARMY&&!wingList&&attachmentWings().isEmpty())if((470+summaryExtra(g,chosen))*sourceUnit(g)<CommanderLayout.commandLeft(u,false))panelBottom=Math.min(portraitsTop-u.size(4),g.guiHeight()-u.size(85));
         if(current.branch()==Mode.ARMY?armyCommandVisible():current.branch()==Mode.NAVY_HQ&&!chosen.isEmpty())actionbar(g,u,out,chosen,actionbarTop(u,current.branch()==Mode.NAVY_HQ),bottom);
-        if(sidebar==0&&(current.branch()!=Mode.ARMY||!selectedDivisions().isEmpty()||wingList)&&(!(Minecraft.getInstance().gui.screen() instanceof dev.hoi.client.screen.dialog.DialogScreen)||CommanderHud.backdropPass())) {
+        if(sidebar==0&&(current.branch()!=Mode.ARMY||!selectedDivisions().isEmpty()||wingList)) {
             if(current.branch()==Mode.ARMY&&!unassignedSelection&&(fullArmyCards.isEmpty()||chosen.size()>1)&&templateCard.isEmpty()&&!wingList&&attachmentWings().isEmpty()&&!dragPanels(current.cards(),CommanderUnitHud.selectedKeys()).isEmpty())command(g,u,out,dragPanels(current.cards(),CommanderUnitHud.selectedKeys()),panelBottom);
             else if(unassignedSelection)armySelection(g,out,panelBottom);
             else if(current.branch()==Mode.AIR||wingList) {

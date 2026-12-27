@@ -56,6 +56,19 @@ public final class NavalInvasionOrdersTest {
             if(!failures.isEmpty())throw new AssertionError("Invasion arrow below a counter: "+String.join("; ",failures));
         });
     }
+    private static void card(ClientGameTestContext game,java.util.function.Consumer<String> serverCommand){
+        serverCommand.accept("tp @a -3 72 8 0 35");game.waitTicks(10);
+        int[] point=game.computeOnClient(client->{
+            var inside=new ArrayList<int[]>();
+            for(int y=0;y<client.getWindow().getGuiScaledHeight();y++)for(int x=0;x<client.getWindow().getGuiScaledWidth();x++)if(arrow(x,y)&&CommanderHud.covers(x,y))inside.add(new int[]{x,y});
+            if(inside.isEmpty())throw new AssertionError("The commander cards must lie over the arrow");return inside.get(inside.size()/2);
+        });
+        game.getInput().setCursorPos(point[0]*2,point[1]*2);game.waitTicks(6);game.takeScreenshot("hoi-invasion-map-under-card");
+        game.runOnClient(client->{
+            if(!NavalInvasionOverlay.tooltip(point[0],point[1]).isEmpty()||CommanderHud.renderedTooltip().contains(LABEL))throw new AssertionError("The arrow behind a commander card shows its tooltip: "+CommanderHud.renderedTooltip());
+        });
+        serverCommand.accept("tp @a 0 72 0 0 35");game.waitTicks(10);
+    }
     public static void run(ClientGameTestContext game,MenuView menu,java.util.function.Consumer<String> serverCommand){
         CommanderHudPayloads.View source;
         try{source=new CommanderHudPayloads.Snapshot(java.nio.file.Files.readString(java.nio.file.Path.of(System.getenv("HOI_COMMANDER_PREVIEW"),"kor-command-panel-army.json"))).view();}
@@ -127,7 +140,7 @@ public final class NavalInvasionOrdersTest {
                     NavalInvasionOrders.begin(List.of(army),true);NavalInvasionOrders.execute("plan_first");
                     if(commands.size()!=4||!commands.getLast().action().equals("INVASION/ABORT"))throw new AssertionError("Stop transit must abort exactly that plan");
                 });
-                if(size[0]==2560)icon(game,token,commands);
+                if(size[0]==2560){icon(game,token,commands);card(game,serverCommand);}
                 game.runOnClient(client->{
                     ClientCampaignHud.accept(HudPayloads.State.HIDDEN);
                     if(!NavalInvasionOrders.plans().isEmpty()||NavalInvasionOrders.begin(List.of(army),false))throw new AssertionError("Country revocation retained private plans");

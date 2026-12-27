@@ -29,7 +29,8 @@ public final class CommanderTraits extends DialogScreen implements dev.hoi.clien
     private final Set<AbstractWidget> nodeButtons=new HashSet<>();
     public CommanderTraits(DialogView view,Screen parent) {this(view,parent,null);}
     public CommanderTraits(DialogView view,Screen parent,Consumer<DialogPayloads.Action> sender) {super(view);this.parent=parent;this.sender=sender;}
-    public Screen backdrop() {return parent;}
+    @Override public Screen backdrop() {return parent;}
+    @Override public boolean covers(double mx,double my) {return mx>=left&&mx<x(671.5)&&my>=top&&my<y(391.5);}
     public void dismiss() {DialogCoordinator.setContent(parent);}
     AbstractWidget choiceButton(String id) {return choices.get(id);}
     @Override public boolean allowsMovement() {return true;}
@@ -104,7 +105,7 @@ public final class CommanderTraits extends DialogScreen implements dev.hoi.clien
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta) {
         mouseX=mx;mouseY=my;clippedTooltip="";
-        if(parent!=null){parent.extractRenderState(g,-1,-1,delta);g.nextStratum();}
+        HudVisibility.behind(g,this,mx,my,delta);
         g.fill(x(3),y(3),x(668),y(388),0xFF191B20);
         sourceArt(g,"commander/tree/tree_bg",left,top,1343,783,.5f);
         g.pose().pushMatrix();g.pose().translate(x(17.5),y(5.5));g.pose().scale(Math.max(1,12*scale/font.lineHeight));g.text(font,net.minecraft.network.chat.Component.literal("지휘관 세부 사항"),0,0,0xFFFFFFFF,false);g.pose().popMatrix();

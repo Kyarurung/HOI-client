@@ -5,6 +5,7 @@ import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.client.HoiClient;
 import dev.hoi.client.screen.map.MapCursor;
 import dev.hoi.client.ui.hud.HudMenuBar;
+import dev.hoi.client.ui.hud.HudVisibility;
 import dev.hoi.protocol.commander.CommanderBattlePayloads.*;
 import dev.hoi.protocol.hud.HudPayloads;
 import dev.hoi.protocol.menu.MenuView;
@@ -187,7 +188,7 @@ public final class CommanderBattleTest {
         game.runOnClient(client -> {
             var land = landWindow().land(); var frame = landWindow().frame();
             onScreen(client, frame, CommanderLandBattleWindow.WIDTH, CommanderLandBattleWindow.HEIGHT);
-            check(CommanderBattleHud.covers(frame.x(300), frame.y(300)) && ((MapCursor)client.gui.screen()).covers(frame.x(300), frame.y(300)), "The battle window covers the map below it");
+            check(CommanderBattleHud.covers(frame.x(300), frame.y(300)) && HudVisibility.open(frame.x(300), frame.y(300)) && !HudVisibility.uncovered(frame.x(300), frame.y(300)), "The battle window covers the map below it");
             for (boolean attacker : new boolean[]{true, false}) {
                 var side = land.side(attacker); var first = side.committed().getFirst(); double x = attacker ? 20 : 284;
                 tip(landWindow(), side.countryTooltip(), attacker ? 110 : 456, 124); tip(landWindow(), side.leaderTooltip(), attacker ? 45 : 515, 160);

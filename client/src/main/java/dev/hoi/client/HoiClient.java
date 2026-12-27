@@ -20,18 +20,20 @@ public final class HoiClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
         dev.hoi.client.audio.AudioKoreanMusic.loadSettings();
         ResearchPayloads.registerPayloadTypes();
-        ClientCampaignHud.register();
         dev.hoi.client.input.InputMapInfo.register();
         dev.hoi.client.ui.hud.HudVisibility.register();
-        dev.hoi.client.map.commander.CommanderHud.register();
-        dev.hoi.client.map.agency.AgencyHud.register();
-        dev.hoi.client.map.agency.AgencyRaidHud.register();
-        dev.hoi.client.screen.peace.PeaceScreen.register();
-        dev.hoi.client.map.commander.CommanderUnitHud.register();
+        dev.hoi.client.map.supply.SupplyHubHover.register();
         dev.hoi.client.map.air.AirRadarHover.register();
+        dev.hoi.client.map.commander.CommanderUnitHud.register();
         dev.hoi.client.map.MapOccupationHud.register();
+        dev.hoi.client.map.agency.AgencyRaidHud.register();
+        dev.hoi.client.map.agency.AgencyHud.register();
+        dev.hoi.client.map.commander.CommanderHud.register();
         dev.hoi.client.map.MapModeHud.register();
-        InputSidebarMovement.register();
+        dev.hoi.client.map.agency.AgencyRaidHud.registerWindow();
+        dev.hoi.client.map.MapWindowInput.register();
+        ClientCampaignHud.register();
+        dev.hoi.client.screen.peace.PeaceScreen.register();
         dev.hoi.client.map.MapCountryNameRender.register();
         dev.hoi.client.map.MapSkyRender.register();
         dev.hoi.client.map.MapNightLight.register();

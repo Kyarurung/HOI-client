@@ -1014,7 +1014,7 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
         if (allowsMovement() && InputSidebarMovement.consumes(minecraft, event)) return true;
         return super.keyReleased(event);
     }
-    @Override public int unitHudLeft(){return overviewWidth();}
+    @Override public int unitHudLeft(){return overview?overviewWidth():width;}
     @Override public boolean allowsMovement() { return overview && detail == null; }
     @Override public void removed() { InputSidebarMovement.release(minecraft); if (DialogCoordinator.suspending()) return; waitingTeamSlot = -1; waitingTeam = ""; waitingTechnology = ""; requests.accept(new ResearchPayloads.Request(ResearchPayloads.Action.CLOSE, view.session(), 0, -1, "")); }
     @Override public boolean isPauseScreen() { return false; }

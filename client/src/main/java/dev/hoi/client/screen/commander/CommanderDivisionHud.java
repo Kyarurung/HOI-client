@@ -12,14 +12,13 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.resources.Identifier;
 
 public final class CommanderDivisionHud {
     private static CommanderDivisionWindow window;
     private static int width, height;
     private CommanderDivisionHud() {}
     public static void register() {
-        HudVisibility.register(Identifier.parse("hoi:commander_hud"), "hoi:division_window", false, CommanderDivisionHud::draw);
+        HudVisibility.register("hoi:division_window", false, CommanderDivisionHud::covers, CommanderDivisionHud::draw);
     }
     static CommanderDivisionWindow window() { return window; }
     public static void open(String division) {
@@ -49,8 +48,7 @@ public final class CommanderDivisionHud {
     }
     private static boolean visible() {
         var client = Minecraft.getInstance();
-        var content = HudVisibility.content();
-        return window != null && client.level != null && !client.gui.hud.isHidden() && !AgencyHud.active() && (content == null || content instanceof MapCursor);
+        return window != null && client.level != null && !client.gui.hud.isHidden() && !AgencyHud.active() && HudVisibility.world();
     }
     public static boolean covers(double x, double y) { return visible() && window.contains(x, y); }
     public static void draw(GuiGraphicsExtractor g, int mx, int my) {
@@ -59,7 +57,6 @@ public final class CommanderDivisionHud {
         String text = window.contains(mx, my) ? window.tooltip(mx, my) : "";
         if (!text.isEmpty()) { g.nextStratum(); Tooltips.drawSourceScrollable(g, Minecraft.getInstance().font, text, mx, my, g.guiWidth(), g.guiHeight(), 0); }
     }
-    public static void drawBackdrop(GuiGraphicsExtractor g) { if (window != null) render(g, -1, -1); }
     private static void render(GuiGraphicsExtractor g, int mx, int my) { layout(); window.draw(g, Minecraft.getInstance().font, mx, my); }
     public static boolean click(MouseButtonEvent event, boolean twice) { return visible() && window.mouseClicked(event, twice, Minecraft.getInstance().font, CommanderDivisionHud::close); }
     public static boolean drag(MouseButtonEvent event) { return visible() && window.mouseDragged(event); }

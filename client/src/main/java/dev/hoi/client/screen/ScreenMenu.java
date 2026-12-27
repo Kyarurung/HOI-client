@@ -676,6 +676,11 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         balanceWindow.tick();
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+        drawPanel(g, mouseX, mouseY, delta);
+        g.nextStratum();
+        drawOver(g, mouseX, mouseY);
+    }
+    private void drawPanel(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         boolean covered = covers(mouseX, mouseY);
         int mx = covered ? -1 : mouseX, my = covered ? -1 : mouseY;
         if (selectionPreview) {
@@ -921,8 +926,12 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         return super.keyReleased(event);
     }
     @Override public void removed() { InputSidebarMovement.release(minecraft); if (!DialogCoordinator.suspending()) { HoiClient.cancelOpen(); balanceWindow.close(); } }
-    @Override public boolean covers(double x, double y) { return politicsWindows() && balanceWindow.covers(x, y) || overArt(x, y); }
-    @Override public void drawOver(GuiGraphicsExtractor g, int mx, int my) {
+    @Override public boolean covers(double x, double y) {
+        return politicsWindows() && balanceWindow.covers(x, y) || overArt(x, y)
+                || (detail != null || manufacturerGroup != null) && x >= detailX() && x < detailX() + detailWidth() && y >= top
+                && y < (detail != null ? height - 34 : Math.min(height - 8, top + IndustryOrganizationList.HEIGHT));
+    }
+    private void drawOver(GuiGraphicsExtractor g, int mx, int my) {
         if (!politicsWindows()) { art.leave(); return; }
         art.draw(g, view.art(), this::artBounds);
         balanceWindow.drawWindows(g, font, politicsLayout(), width, height, mx, my);

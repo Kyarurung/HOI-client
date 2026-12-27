@@ -590,6 +590,11 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
     }
     private static String format(Double value) { return value==null?"0":java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString(); }
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta) {
+        drawPanel(g,mx,my,delta);
+        g.nextStratum();
+        drawOver(g,mx,my);
+    }
+    private void drawPanel(GuiGraphicsExtractor g,int mx,int my,float delta) {
         var events = dialogs() == null ? List.<DialogView>of() : dialogs().events();
         if (!events.equals(eventRows)) rebuildWidgets();
         if(windows.covers(mx,my)) {mx=-1;my=-1;}
@@ -694,7 +699,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
     }
     @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event) { return windows.key(event,ready()) || super.keyPressed(event); }
     @Override public boolean covers(double x,double y) { return windows.covers(x,y); }
-    @Override public void drawOver(GuiGraphicsExtractor g,int mx,int my) {
+    private void drawOver(GuiGraphicsExtractor g,int mx,int my) {
         var view=snapshot.view();
         if(view!=null)windows.draw(g,font,assets,view.windows(),width,height,mx,my,frame.x(0),frame.y(0),frame.scale(),DecisionPanelWindows.DECISIONS,DecisionPanelWindows.DECISIONS_WIDTH);
     }

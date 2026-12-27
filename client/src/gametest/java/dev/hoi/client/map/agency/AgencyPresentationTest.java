@@ -191,8 +191,8 @@ public final class AgencyPresentationTest {
                 if (!before) {
                     int[] hover = context.computeOnClient(client -> {
                         try {
-                            var field = AgencyScreen.class.getDeclaredField("operationMap"); field.setAccessible(true);
-                            var hit = ((AgencyOperations)field.get(client.gui.screen())).hits().getFirst();
+                            var field = AgencyHud.class.getDeclaredField("OPERATIONS"); field.setAccessible(true);
+                            var hit = ((AgencyOperations)field.get(null)).hits().getFirst();
                             return new int[]{hit.x() * 2, hit.y() * 2};
                         } catch (ReflectiveOperationException failure) { throw new AssertionError(failure); }
                     });
@@ -202,8 +202,8 @@ public final class AgencyPresentationTest {
                 if (!before) context.runOnClient(client -> {
                     AgencyOperations overlay;
                     try {
-                        var field = AgencyScreen.class.getDeclaredField("operationMap"); field.setAccessible(true);
-                        overlay = (AgencyOperations)field.get(client.gui.screen());
+                        var field = AgencyHud.class.getDeclaredField("OPERATIONS"); field.setAccessible(true);
+                        overlay = (AgencyOperations)field.get(null);
                     } catch (ReflectiveOperationException failure) { throw new AssertionError(failure); }
                     if (overlay.hits().size() != 1) throw new AssertionError("Actual operation location must have one map icon");
                     var hit = overlay.hits().getFirst();
@@ -211,11 +211,9 @@ public final class AgencyPresentationTest {
                     if (!hit.item().equals(source.operations().getFirst().item())) throw new AssertionError("Operation icon lost issued id");
                     if (!hit.tooltip().equals("§Y" + source.operations().getFirst().name() + "§!\n작전이 §H" + source.operations().getFirst().completes() + "§!에 완료될 것입니다" + dev.hoi.protocol.ProtocolTooltip.DELAYED + "\n\n세부사항을 보려면 §G클릭§!.")) throw new AssertionError("Original operation tooltip or authoritative completion date changed");
                     var screen = (AgencyScreen)client.gui.screen();
-                    var right = new net.minecraft.client.input.MouseButtonEvent(hit.x(), hit.y(), new net.minecraft.client.input.MouseButtonInfo(InputConstants.MOUSE_BUTTON_RIGHT, 0));
-                    screen.mouseClicked(right, false);
+                    AgencyHud.clickAt(hit.x(), hit.y(), InputConstants.MOUSE_BUTTON_RIGHT);
                     if (client.gui.screen() != screen) throw new AssertionError("Right click opened operation");
-                    var left = new net.minecraft.client.input.MouseButtonEvent(hit.x(), hit.y(), new net.minecraft.client.input.MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
-                    screen.mouseClicked(left, false);
+                    AgencyHud.clickAt(hit.x(), hit.y(), InputConstants.MOUSE_BUTTON_LEFT);
                     if (client.gui.screen() == screen || !client.gui.screen().getTitle().getString().equals(source.operations().getFirst().name())) throw new AssertionError("Map operation did not open exact detail");
                     var frame = AgencyNetworks.extract();
                     if (frame.isEmpty()) throw new AssertionError("Agency screen lost network snapshot");

@@ -156,7 +156,7 @@ public final class CommanderOverview extends Screen implements InputSidebarMovem
         g.nextStratum();
         Tooltips.drawSourceScrollable(g, font, text, mx, my, g.guiWidth(), g.guiHeight(), 0);
     }
-    @Override public void drawOver(GuiGraphicsExtractor g, int mx, int my) {
+    private void drawOver(GuiGraphicsExtractor g, int mx, int my) {
         if (equipment != null) {
             equipment.draw(g, font);
             if ((headquarters == null || !headquarters.contains(mx, my)) && (details == null || !details.contains(mx, my))) tooltipOver(g, equipment.tooltip(mx, my), mx, my);
@@ -212,6 +212,11 @@ public final class CommanderOverview extends Screen implements InputSidebarMovem
         return new UiScrollBar(frame.ix(527), top, bottom, Math.round(frame.size(visibleUnits())), Math.round(frame.size(rows.size() * ROW_HEIGHT)));
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
+        drawPanel(g, mx, my, delta);
+        g.nextStratum();
+        drawOver(g, mx, my);
+    }
+    private void drawPanel(GuiGraphicsExtractor g, int mx, int my, float delta) {
         double bottom = bottomUnits(); var l = layout();
         boolean covered = covers(mx, my);
         HudMenuBar.draw(g, width, dev.hoi.client.ClientCampaignHud.hud(), covered ? -1 : mx, covered ? -1 : my, 0);

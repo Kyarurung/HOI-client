@@ -1,6 +1,5 @@
 package dev.hoi.client.map;
 
-import dev.hoi.client.input.InputSidebarMovement;
 import dev.hoi.client.screen.occupation.OccupationScreen;
 import dev.hoi.client.ui.*;
 import dev.hoi.protocol.occupation.OccupationPayloads;
@@ -10,7 +9,6 @@ import dev.hoi.client.ui.tooltip.*;
 import net.fabricmc.fabric.api.client.networking.v1.*;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.*;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.phys.Vec3;
@@ -36,16 +34,11 @@ public final class MapOccupationHud {
         ClientPlayNetworking.registerGlobalReceiver(Response.TYPE,(p,c)->{if(c.client().gui.screen() instanceof OccupationScreen screen)screen.update(p.view());});
         ClientPlayNetworking.registerGlobalReceiver(MapResponse.TYPE,(p,c)->{accept(p.view());});
         ClientTickEvents.END_CLIENT_TICK.register(c->{if(view!=null&&(c.level==null||!view.dimension().equals(c.level.dimension().identifier().toString())||!dev.hoi.client.ClientCampaignHud.visible()&&++age>60))reset();});
-        HudVisibility.register(VanillaHudElements.BOSS_BAR,"hoi:occupation_hud",false,(g,mx,my)->{draw(g,0);tooltip(g,mx,my);});
-        ScreenEvents.AFTER_INIT.register((c,s,w,h)->{if(s instanceof InputSidebarMovement.InputMovementScreen sidebar){
-            ScreenEvents.afterBackground(s).register((a,g,mx,my,d)->draw(g,left()));
-            ScreenEvents.afterExtract(s).register((a,g,mx,my,d)->{if(mx>=left()&&!sidebar.covers(mx,my))tooltip(g,mx,my);});
-        }});
+        HudVisibility.register("hoi:occupation_hud",false,(x,y)->hits.stream().anyMatch(hit->hit.contains((int)x,(int)y)),(g,mx,my)->{draw(g);tooltip(g,mx,my);});
     }
     public static void open(){var screen=new OccupationScreen();Minecraft.getInstance().gui.setScreen(screen);screen.open();}
-    private static int left(){return Minecraft.getInstance().gui.screen() instanceof InputSidebarMovement.InputMovementScreen s?s.unitHudLeft():Integer.MAX_VALUE;}
     public static void reset(){view=null;hits=List.of();labels=List.of();age=0;}
-    private static void draw(GuiGraphicsExtractor g,int left){
+    private static void draw(GuiGraphicsExtractor g){
         hits=List.of();labels=List.of();var c=Minecraft.getInstance();
         if(view==null||c.level==null||c.gui.hud.isHidden()||!view.dimension().equals(c.level.dimension().identifier().toString()))return;
         var camera=c.gameRenderer.mainCamera();var matrix=camera.getViewRotationProjectionMatrix(new org.joml.Matrix4f());var forward=camera.forwardVector();
@@ -55,7 +48,7 @@ public final class MapOccupationHud {
             if(relative.x*forward.x()+relative.y*forward.y()+relative.z*forward.z()<=0)continue;
             var p=matrix.transformProject(relative.toVector3f());if(!p.isFinite()||Math.abs(p.x)>1||Math.abs(p.y)>1)continue;
             int x=Math.round((p.x+1)*g.guiWidth()/2),y=Math.round((1-p.y)*g.guiHeight()/2);
-            if(x<left+20||y<top+22||x>g.guiWidth()-20||y>g.guiHeight()-14)continue;
+            if(x<20||y<top+22||x>g.guiWidth()-20||y>g.guiHeight()-14)continue;
             var effects=(view.compliance()?row.complianceEffects():row.resistanceEffects()).stream().filter(Effect::active).toList();
             String value=percentage(view.compliance()?row.compliance():row.resistance());
             int numberWidth=Math.max(36,c.font.width(value)+6),effectWidth=effects.size()*18;
@@ -64,7 +57,7 @@ public final class MapOccupationHud {
             for(int offset:new int[]{0,16,-16,32,-32,48,-48,64,-64}) {
                 int py=y+offset;
                 var candidate=new Label(x-boxWidth/2,py-(effects.isEmpty()?3:21),boxWidth,boxHeight,row.state(),value);
-                if(candidate.x()<left+2||candidate.x()+candidate.width()>g.guiWidth()-2
+                if(candidate.x()<2||candidate.x()+candidate.width()>g.guiWidth()-2
                         ||candidate.y()<top+2||candidate.y()+candidate.height()>g.guiHeight()-2)continue;
                 if(placed.stream().noneMatch(candidate::overlaps)){position=candidate;y=py;break;}
             }

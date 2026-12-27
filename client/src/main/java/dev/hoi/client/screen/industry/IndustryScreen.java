@@ -252,7 +252,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         HudMenuBar.buttons(width, view == null ? "" : view.country(), tab, next -> {
             if (next == tab) return;
             if (next == MenuTab.RESEARCH) HoiClient.open(); else HoiClient.openMenu(next);
-        }).stream().filter(button -> !foreign() || button.getMessage().getString().equals(MenuTab.LOGISTICS.label() + " 메뉴")).forEach(this::addRenderableWidget);
+        }).forEach(this::addRenderableWidget);
         background = modal() && !dockedProductionPicker();
         var close = UiMenuStyle.close(UiMenuStyle.window(tab), frame, this::onClose); close.active = pending == 0; addRenderableWidget(close);
         background = false;
@@ -365,7 +365,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     private void settleBackground() {
         for (var widget : pendingBackground) {
             if (!overlays.isEmpty() && outsideOverlays(widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight())) { addWidget(widget); behindWidgets.add(widget); }
-            else { widget.active = false; widget.setTooltip(null); passiveWidgets.add(widget); }
+            else { widget.setTooltip(null); passiveWidgets.add(widget); }
         }
         pendingBackground.clear();
     }
@@ -3663,6 +3663,8 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         return super.mouseClicked(event, twice);
     }
     @Override public int unitHudLeft(){return tab==MenuTab.RECRUITMENT?pane+3+rightWidth():pane;}
+    @Override public boolean covers(double x, double y) { return coveredByOverlay((int)x, (int)y, 1, 1) || overDivisionPicker((int)x, (int)y) || overManufacturers(x, y)
+            || foreignWindow != null && x >= foreignWindow[0] && x < foreignWindow[0] + foreignWindow[2] && y >= foreignWindow[1] && y < foreignWindow[1] + foreignWindow[3]; }
     @Override public boolean allowsMovement() { return !modal() && !(variant() && variantWindow.typing()); }
     @Override public boolean keyPressed(KeyEvent e) {
         if (!draggedProduction.isEmpty() && e.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) { draggedProduction = ""; rebuildWidgets(); return true; }

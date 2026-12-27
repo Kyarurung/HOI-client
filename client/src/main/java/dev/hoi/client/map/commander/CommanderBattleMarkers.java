@@ -58,13 +58,13 @@ public final class CommanderBattleMarkers {
             if (at != null) seen.add(new Seen(icon, CommanderCounterGroups.priority(icon, markers.dimension(), hovered), at[2], at[0] + (marker.kind() == Kind.RESULT ? (stacked.merge(point, 1, Integer::sum) - 1) * RESULT_STEP * scale(g) : 0), at[1]));
         }
     }
-    static void draw(GuiGraphicsExtractor g, Function<Vec3, float[]> project, int left, Seen at, List<MapHit> result) {
+    static void draw(GuiGraphicsExtractor g, Function<Vec3, float[]> project, Seen at, List<MapHit> result) {
         var shared = ((MapIcon)at.icon()).markers();
         int top = HudMenuBar.height(g.guiWidth());
         for (int i = 0; i < shared.size(); i++) {
             var marker = shared.get(i);
             float scale = scale(g), x = at.x() + i * MISSION_STEP * scale, y = at.y();
-            if (x < left - 80 * scale || x > g.guiWidth() + 80 * scale || y < top - 40 * scale || y > g.guiHeight() + 40 * scale) continue;
+            if (x < -80 * scale || x > g.guiWidth() + 80 * scale || y < top - 40 * scale || y > g.guiHeight() + 40 * scale) continue;
             switch (marker.kind()) {
                 case LAND -> {
                     var heading = marker.headingX() == 0 && marker.headingZ() == 0 ? null : project.apply(point(marker).add(marker.headingX() * REACH, 0, marker.headingZ() * REACH));

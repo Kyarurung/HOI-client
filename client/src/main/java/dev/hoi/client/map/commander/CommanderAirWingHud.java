@@ -1,7 +1,6 @@
 package dev.hoi.client.map.commander;
 
 import dev.hoi.client.map.agency.AgencyHud;
-import dev.hoi.client.screen.map.MapCursor;
 import dev.hoi.client.ui.hud.HudVisibility;
 import dev.hoi.client.ui.tooltip.TooltipDelay;
 import dev.hoi.protocol.commander.CommanderAirWingPayloads;
@@ -11,16 +10,15 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.resources.Identifier;
 
 public final class CommanderAirWingHud {
     public static Consumer<Request> requestObserver;
     private static CommanderAirWingWindow window;
     private CommanderAirWingHud() {}
-    static void register() {
+    public static void register() {
         CommanderAirWingPayloads.registerPayloadTypes();
         ClientPlayNetworking.registerGlobalReceiver(Snapshot.TYPE,(packet,context)->accept(packet.view()));
-        HudVisibility.register(Identifier.parse("hoi:ship_window"),"hoi:air_wing_window",false,CommanderAirWingHud::draw);
+        HudVisibility.register("hoi:air_wing_window",false,CommanderAirWingHud::covers,CommanderAirWingHud::draw);
     }
     static void send(Request request){if(requestObserver!=null)requestObserver.accept(request);else if(ClientPlayNetworking.canSend(Request.TYPE))ClientPlayNetworking.send(request);}
     public static CommanderAirWingWindow window(){return window;}
@@ -37,8 +35,8 @@ public final class CommanderAirWingHud {
         window.layout(width,height,CommanderLayout.units(width,height).scale()*.5f);
     }
     private static boolean visible() {
-        var client=Minecraft.getInstance();var content=HudVisibility.content();
-        return window!=null&&client.level!=null&&!client.gui.hud.isHidden()&&!AgencyHud.active()&&(content==null||content instanceof MapCursor);
+        var client=Minecraft.getInstance();
+        return window!=null&&client.level!=null&&!client.gui.hud.isHidden()&&!AgencyHud.active()&&HudVisibility.world();
     }
     public static boolean covers(double x,double y){return visible()&&window.contains(x,y);}
     public static void draw(GuiGraphicsExtractor g,int mx,int my) {
@@ -46,7 +44,6 @@ public final class CommanderAirWingHud {
         layout();window.draw(g,Minecraft.getInstance().font);
         String tooltip=window.tooltip(mx,my);if(!tooltip.isEmpty())CommanderHud.drawTooltip(g,mx,my,TooltipDelay.visible(tooltip));
     }
-    public static void drawBackdrop(GuiGraphicsExtractor g){if(window!=null){layout();window.draw(g,Minecraft.getInstance().font);}}
     public static boolean click(MouseButtonEvent event){return visible()&&window.mouseClicked(event,CommanderAirWingHud::close);}
     public static boolean drag(MouseButtonEvent event){if(!visible()||!window.mouseDragged(event))return false;layout();return true;}
     public static boolean release(){return window!=null&&window.mouseReleased()&&visible();}

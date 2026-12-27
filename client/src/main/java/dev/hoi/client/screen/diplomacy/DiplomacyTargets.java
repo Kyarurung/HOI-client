@@ -10,6 +10,7 @@ import dev.hoi.client.ui.UiDiplomacyAssets;
 import dev.hoi.client.ui.UiScrollBar;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.hud.HudMenuBar;
+import dev.hoi.client.ui.hud.HudVisibility;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.country.CountryView;
 import java.io.IOException;
@@ -28,7 +29,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import static com.mojang.blaze3d.platform.InputConstants.*;
 
-public final class DiplomacyTargets extends Screen implements InputSidebarMovement.InputMovementScreen {
+public final class DiplomacyTargets extends Screen implements InputSidebarMovement.InputMovementScreen, HudVisibility.HudWindow {
     private final DiplomacyCountryScreen parent;
     private final CountryView.Action action;
     private final List<CountryView.Action> targets;
@@ -142,6 +143,8 @@ public final class DiplomacyTargets extends Screen implements InputSidebarMoveme
         }
         return true;
     }
+    @Override public Screen backdrop() { return parent; }
+    @Override public boolean covers(double x, double y) { return x >= left && x < left + s(527) && y >= top && y < top + s(windowHeight()); }
     @Override public boolean allowsMovement() { return false; }
     @Override public int unitHudLeft() { return parent == null ? 0 : parent.unitHudLeft(); }
     @Override public void removed() { assets.close(); InputSidebarMovement.release(minecraft); }
@@ -161,7 +164,7 @@ public final class DiplomacyTargets extends Screen implements InputSidebarMoveme
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
         assets.beginFrame();
-        if (parent != null) { parent.extractRenderState(g, -1, -1, delta); g.nextStratum(); }
+        HudVisibility.behind(g, this, mx, my, delta);
         UiAssets.draw(g, war ? "diplomacy/dialog/join_allies" : "diplomacy/dialog/state_control", left, top, s(527), s(windowHeight()));
         UiText.centeredSingleLine(g, font, Tooltips.officerText(action.name(), true), x(0), y(30), s(527), s(20), 0xFFFFFFFF);
         if (war) {

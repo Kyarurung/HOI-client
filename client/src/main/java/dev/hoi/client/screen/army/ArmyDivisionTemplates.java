@@ -1,6 +1,5 @@
 package dev.hoi.client.screen.army;
 
-import dev.hoi.client.map.commander.CommanderHud;
 import dev.hoi.client.ui.*;
 import dev.hoi.protocol.dialog.DialogView;
 import dev.hoi.client.screen.dialog.DialogScreen;
@@ -22,6 +21,8 @@ public final class ArmyDivisionTemplates extends DialogScreen {
     ArmyDivisionTemplates(DialogView view,BiConsumer<DialogView,String> send){super(view,send);}
     public static boolean matches(DialogView view){return view.kind()==DialogView.Kind.COMMANDER&&!view.tiles().isEmpty()&&view.tiles().stream().allMatch(t->t.section().startsWith("template/"));}
     AbstractWidget choiceButton(String id){return buttons.get(id);}
+    @Override public MapCursor backdrop(){return backdrop;}
+    @Override public boolean covers(double x,double y){return x>=left&&x<left+pane&&y>=top&&y<top+rowsVisible*25+8;}
     @Override public void update(DialogView next){if(!next.token().equals(view().token())||next.revision()<view().revision()||pending&&next.revision()==view().revision())return;pending=false;super.update(next);}
     @Override protected void init(){
         backdrop.init(width,height);
@@ -32,7 +33,7 @@ public final class ArmyDivisionTemplates extends DialogScreen {
         }
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta){
-        backdrop.extractRenderState(g,-1,-1,delta);CommanderHud.drawBackdrop(g);g.nextStratum();
+        HudVisibility.behind(g,this,mx,my,delta);
         UiAssets.nineSlice(g,"commander/commands/tiled_window_1b_thin_border/frame_0",left,top,pane,rowsVisible*25+8,4,.5);
         for(var tile:view().tiles()){
             var b=buttons.get(tile.section());if(b==null)continue;
@@ -47,7 +48,7 @@ public final class ArmyDivisionTemplates extends DialogScreen {
     }
     @Override protected void choose(String id){if(pending||view().choices().stream().noneMatch(c->c.id().equals(id)))return;pending=true;buttons.values().forEach(b->b.active=false);super.choose(id);}
     @Override public void onClose(){choose("cancel");}
-    @Override public boolean mouseScrolled(double x,double y,double horizontal,double vertical){if(x<left||x>=left+pane||y<top||y>=top+rowsVisible*25+8)return false;scroll=Math.clamp(scroll-(int)vertical,0,Math.max(0,view().tiles().size()-rowsVisible));rebuildWidgets();return true;}
+    @Override public boolean mouseScrolled(double x,double y,double horizontal,double vertical){if(!covers(x,y))return false;scroll=Math.clamp(scroll-(int)vertical,0,Math.max(0,view().tiles().size()-rowsVisible));rebuildWidgets();return true;}
     private UiScrollBar scrollbar(){return new UiScrollBar(left+pane-11,top+3,top+rowsVisible*25+5,rowsVisible,view().tiles().size());}
     private void drag(double y){scroll=scrollbar().offset(y);rebuildWidgets();}
     @Override public boolean mouseClicked(MouseButtonEvent event,boolean twice){if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&scrollbar().contains(event.x(),event.y())){if(scrollbar().arrow(event.y())){scroll=scrollbar().step(event.y(),scroll,1);rebuildWidgets();}else{dragging=true;drag(event.y());}return true;}return super.mouseClicked(event,twice);}

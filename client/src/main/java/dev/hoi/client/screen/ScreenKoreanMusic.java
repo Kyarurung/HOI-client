@@ -5,6 +5,7 @@ import dev.hoi.client.audio.AudioPlaylistPlayback;
 import dev.hoi.client.audio.AudioStoryMusic;
 import dev.hoi.client.ui.*;
 import dev.hoi.client.screen.dialog.DialogStack;
+import dev.hoi.client.ui.hud.HudVisibility;
 import dev.hoi.client.ui.tooltip.*;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -12,13 +13,16 @@ import net.minecraft.network.chat.Component;
 import java.util.Locale;
 import java.util.List;
 
-public final class ScreenKoreanMusic extends Screen {
+public final class ScreenKoreanMusic extends Screen implements HudVisibility.HudWindow {
     private final Screen parent;
     private int x,y,w,h,offset,visible,left,top,rowHeight;
     private List<AudioPlaylistPlayback.AudioTrack> source,tracks;
     private boolean stationShown;
     public ScreenKoreanMusic(Screen parent){super(Component.literal("TFR Korea Plus 음악"));this.parent=parent instanceof DialogStack stack?stack.backdrop():parent;}
+    @Override public Screen backdrop(){return parent;}
+    @Override public boolean covers(double mx,double my){return mx>=x&&mx<x+w&&my>=y&&my<y+h;}
     @Override protected void init(){
+        if(parent!=null&&(parent.width!=width||parent.height!=height))parent.resize(width,height);
         w=Math.min(584,width-12);h=Math.min(444,height-12);
         x=(width-w)/2;y=(height-h)/2;
         left=Math.max(78,w*184/780);top=(w-left)*121/594;rowHeight=18;
@@ -87,6 +91,7 @@ public final class ScreenKoreanMusic extends Screen {
         return super.mouseScrolled(mx,my,horizontal,vertical);
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta){
+        HudVisibility.behind(g,this,mx,my,delta);
         UiMenuStyle.panel(g,x,y,w,h);
         UiAssets.draw(g,"music/header",x+left,y,w-left,top);
         int logoHeight=Math.min(50,top-18),logoWidth=logoHeight*34/39;

@@ -6,6 +6,7 @@ import dev.hoi.protocol.dialog.DialogView;
 import dev.hoi.client.screen.dialog.DialogCoordinator;
 import dev.hoi.client.screen.dialog.DialogScreen;
 import dev.hoi.client.ui.country.*;
+import dev.hoi.client.ui.hud.HudVisibility;
 import dev.hoi.client.ui.tooltip.*;
 import java.util.*;
 import java.util.function.BiConsumer;
@@ -32,7 +33,12 @@ public final class IndustryOrganization extends DialogScreen {
     private Tooltips.ScrolledTooltip tooltipBounds;
     public IndustryOrganization(DialogView view,Screen parent){this(view,parent,DialogCoordinator::choose);}
     IndustryOrganization(DialogView view,Screen parent,BiConsumer<DialogView,String> send){super(view,send);this.parent=parent;}
-    public Screen backdrop(){return parent;}
+    public Screen parent(){return parent;}
+    @Override public Screen backdrop(){return (policies()||queueOpen)&&detailBackdrop!=null?detailBackdrop:parent;}
+    @Override public boolean covers(double x,double y){
+        return (queueOpen?x>=queueX()&&x<queueX()+248&&y>=queueY()&&y<queueY()+queueHeight():x>=left&&x<left+pane&&y>=top&&y<top+panelHeight)
+                ||!confirmation.isEmpty()&&x>=width/2-145&&x<width/2+145&&y>=height/2-90&&y<height/2+78;
+    }
     public void dismiss(){DialogCoordinator.setContent(parent);}
     AbstractWidget control(String id){return buttons.get(id);}
     public static String art(String name){return "mio/ui/gfx_"+name+"/frame_0";}
@@ -110,7 +116,7 @@ public final class IndustryOrganization extends DialogScreen {
     private void text(GuiGraphicsExtractor g,String value,int x,int y,int w,int h,int color){UiText.leftSingleLine(g,font,TooltipKeywordIcons.decorateLines(Tooltips.officerText(value),false),x,y,w,h,color);}
     private void line(GuiGraphicsExtractor g,int x1,int y1,int x2,int y2,int color,boolean dotted){int steps=Math.max(Math.abs(x2-x1),Math.abs(y2-y1));for(int i=0;i<=steps;i++)if(!dotted||i%4<2){int x=x1+(x2-x1)*i/Math.max(1,steps),y=y1+(y2-y1)*i/Math.max(1,steps);g.fill(x,y,x+(dotted?2:1),y+(dotted?2:1),color);}}
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta){
-        if((policies()||queueOpen)&&detailBackdrop!=null){detailBackdrop.extractRenderState(g,-1,-1,delta);g.nextStratum();}else if(parent!=null){parent.extractRenderState(g,-1,-1,delta);g.nextStratum();}
+        HudVisibility.behind(g,this,mx,my,delta);
         String hovered="";int tipX=mx,tipY=my;boolean traitTooltip=false;
         if(!queueOpen){g.fill(left,top,left+pane,top+panelHeight,0xFF111316);UiAssets.tiledNineSlice(g,art("tiled_plain_bg"),left,top,pane,panelHeight,64,.5);
         if(policies()){UiAssets.nineSlice(g,art("tiled_plain_bg"),left,top,pane,48,5,.5);g.pose().pushMatrix();g.pose().translate(left+pane/2f,top+7);g.pose().scale(1.25f);g.centeredText(font,Tooltips.officerText(view().title(),true),0,0,0xFFFFFFFF);g.pose().popMatrix();}else {var title=Tooltips.officerText(view().subtitle(),true);g.pose().pushMatrix();g.pose().translate(left+10,top+6);g.pose().scale(1.25f);UiText.marquee(g,font,title,0,0,184,1,0xFFFFFFFF,false,-1);g.pose().popMatrix();}

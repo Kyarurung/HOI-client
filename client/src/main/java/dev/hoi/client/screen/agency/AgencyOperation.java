@@ -13,7 +13,7 @@ import net.minecraft.network.chat.Component;
 import java.util.*;
 import java.util.function.Consumer;
 
-public final class AgencyOperation extends Screen {
+public final class AgencyOperation extends Screen implements HudVisibility.HudWindow {
     private final AgencyScreen parent;
     private AgencyView.Item item;
     private final Consumer<List<String>> submit;
@@ -48,7 +48,8 @@ public final class AgencyOperation extends Screen {
         normalizeArguments();
         rebuildWidgets();
     }
-    public AgencyScreen backdrop() { return parent; }
+    @Override public AgencyScreen backdrop() { return parent; }
+    @Override public boolean covers(double px, double py) { return px >= x && px < x + w && py >= y && py < y + h; }
     boolean updatePicker(AgencyView view, int parameter) {
         var next = view.items().stream().filter(value -> value.id().equals(item.id())).findFirst().orElse(null);
         if (next == null || parameter >= next.parameters().size()) return false;
@@ -303,8 +304,7 @@ public final class AgencyOperation extends Screen {
         return ty;
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
-        parent.extractRenderState(g, -1, -1, delta);
-        g.nextStratum();
+        HudVisibility.behind(g, this, mx, my, delta);
         UiAssets.nineSlice(g, sprite("GFX_tiled_window"), x, y, w, h, 6, .5);
         UiAssets.nineSlice(g, sprite("GFX_tiled_header"), x + 2, y + 2, w - 4, 20, 6, .5);
         g.pose().pushMatrix(); g.pose().translate(x + 23, y + 3); g.pose().scale(1.5f);

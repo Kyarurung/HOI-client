@@ -5,7 +5,6 @@ import dev.hoi.client.ui.hud.HudVisibility;
 import dev.hoi.protocol.country.CountryHud;
 import dev.hoi.protocol.hud.HudPayloads;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 
 public final class ClientCampaignHud {
@@ -22,7 +21,16 @@ public final class ClientCampaignHud {
     public static void accept(HudPayloads.Clock next) { clock = next; }
     public static HudPayloads.Clock clock() { return clock; }
     public static void draw(net.minecraft.client.gui.GuiGraphicsExtractor g) {
-        if (visible()) HudMenuBar.drawPassive(g, g.guiWidth(), hud, country);
+        if (!visible()) return;
+        var client = Minecraft.getInstance();
+        int x = (int)client.mouseHandler.getScaledXPos(client.getWindow()), y = (int)client.mouseHandler.getScaledYPos(client.getWindow());
+        boolean window = client.gui.screen() instanceof HudVisibility.HudWindow, reached = window && !HudVisibility.windowed(x, y);
+        if (window && !HudVisibility.ownsBar()) {
+            HudMenuBar.drawBehind(g, g.guiWidth(), hud, country, reached ? x : -1, reached ? y : -1);
+            return;
+        }
+        HudMenuBar.drawPassive(g, g.guiWidth(), hud, country);
+        if (reached) HudMenuBar.drawTooltip(g, g.guiWidth(), hud, x, y, 0);
     }
     public static String country() { return country; }
     public static CountryHud hud() { return hud; }
@@ -39,6 +47,8 @@ public final class ClientCampaignHud {
         });
         ClientPlayNetworking.registerGlobalReceiver(HudPayloads.Clock.TYPE, (packet, context) -> accept(packet));
         ClientPlayNetworking.registerGlobalReceiver(HudPayloads.Selection.TYPE, (packet, context) -> dev.hoi.client.map.commander.CommanderHud.select(packet));
-        HudVisibility.register(VanillaHudElements.BOSS_BAR, "hoi:country_hud", true, (g, mx, my) -> { if (Minecraft.getInstance().level != null) draw(g); });
+        HudVisibility.register("hoi:country_hud", true, (x, y) -> false, (g, mx, my) -> {
+            if (Minecraft.getInstance().level != null && !HudVisibility.ownsBar()) draw(g);
+        });
     }
 }

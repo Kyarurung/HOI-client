@@ -115,7 +115,7 @@ public final class MapAirDetail extends DialogScreen implements InputSidebarMove
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
         hovers.clear();
-        if (!DialogCoordinator.renderingContent() && dev.hoi.client.ClientCampaignHud.visible()) HudMenuBar.draw(g, width, dev.hoi.client.ClientCampaignHud.hud(), -1, -1, 0);
+        if (!DialogCoordinator.renderingContent() && dev.hoi.client.ClientCampaignHud.visible()) HudMenuBar.draw(g, width, dev.hoi.client.ClientCampaignHud.hud(), mx, my, 0);
         frame.art(g, "air_detail/background", -ORIGIN_X, -ORIGIN_Y, WIDTH, HEIGHT);
         hover(tile("fighter_area"), frame, 10, 151, 525, 80);
         hover(tile("mission_area"), frame, 10, 255, 525, 100);
@@ -280,6 +280,7 @@ public final class MapAirDetail extends DialogScreen implements InputSidebarMove
         tooltipScroll = PoliticsTooltip.drawTextDetail(g, font, current, (int)(mx / factor), (int)(my / factor), (int)(width / factor), (int)(height / factor), tooltipScroll);
         g.pose().popMatrix();
     }
+    @Override public boolean covers(double x, double y) { return inside(x, y); }
     private boolean inside(double x, double y) {
         return x >= left && x < left + pane && y >= top && y < top + tall
                 || detailsOpen() && x >= details.x(0) && x < details.x(DETAILS_WIDTH) && y >= details.y(0) && y < details.y(DETAILS_HEIGHT);

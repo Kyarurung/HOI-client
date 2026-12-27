@@ -33,7 +33,7 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
     private final List<Hit> hits = new ArrayList<>();
     private RaidView view;
     private Set<String> hidden = Set.of();
-    private int pending, refresh, scroll, equipmentScroll, windowX, windowY;
+    private int pending, refresh, scroll, equipmentScroll, windowX, windowY, mapX = -1, mapY = -1;
     private final Map<String, Integer> categoryOffsets = new HashMap<>();
     private final Map<String, UiScrollBar> categoryBars = new LinkedHashMap<>();
     private String scrollingCategory;
@@ -99,6 +99,11 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
     private boolean report() { return view != null && view.window() != null && view.window().feedback() != null; }
     private int windowWidth() { return report() ? 319 : 320; }
     private int windowHeight() { return report() ? 260 : 299; }
+    private boolean insideWindow(double x, double y) { return windowShown() && x >= windowX && x < windowX + windowWidth() && y >= windowY && y < windowY + windowHeight(); }
+    @Override public boolean covers(double x, double y) {
+        return insideWindow(x, y) || view != null && view.setup() != null && view.window() == null && raids() && x >= 3 && x < 123 && y >= setupY() && y < setupY() + 225
+                || hits.stream().anyMatch(hit -> hit.contains(x, y));
+    }
     private void centerWindow() {
         windowX = Math.max(0, (width - windowWidth()) / 2);
         windowY = Math.clamp(report() ? (height - windowHeight()) / 2 : height / 2 - 200, HudMenuBar.height(width) + 2, Math.max(HudMenuBar.height(width) + 2, height - windowHeight()));
@@ -417,27 +422,28 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
         }
         g.disableScissor(); bar.draw(g, reportScroll[index]);
     }
-    public void extractMapState(GuiGraphicsExtractor g) {
+    public void extractMapState(GuiGraphicsExtractor g, int mx, int my) {
+        mapX = mx; mapY = my;
+        map.hover(mx, my);
         map.draw(g, view, view != null && view.setup() != null && view.window() == null && raids() ? 123 : 0, HudMenuBar.height(width), text, hidden,
                 !overlay || ICON_MODES.contains(MapModeHud.mode()));
     }
+    public boolean coversMap(double x, double y) { return map.at(x, y) != null || map.interaction(x, y) != null || map.planContains(x, y); }
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
+        if (!overlay) extractMapState(g, covers(mx, my) ? -1 : mx, covers(mx, my) ? -1 : my);
         hits.clear();
-        map.hover(mx, my);
         sources.hover("");
         if (showingSources()) {
             int index = (my - setupY() - 70 + scroll) / 31;
             if (mx >= 13 && mx < 108 && my >= setupY() + 70 && my < setupY() + 215 && index >= 0 && index < view.setup().sources().size())
                 sources.hover(view.setup().sources().get(index).state());
-            else if (mx >= 123 && my >= HudMenuBar.height(width) && (!overlay || !dev.hoi.client.map.agency.AgencyHud.containsControl(mx, my))) sources.hoverAt(mx, my, width, height);
+            else if (mapX >= 123 && mapY >= HudMenuBar.height(width)) sources.hoverAt(mapX, mapY, width, height);
         }
-        if (!overlay) extractMapState(g);
         layout(g);
         for (var child : children()) if (child instanceof net.minecraft.client.gui.components.Renderable renderable) renderable.extractRenderState(g, mx, my, delta);
         if (!overlay) HudMenuBar.draw(g, width, ClientCampaignHud.hud(), mx, my, 0);
         String tooltip = hits.reversed().stream().filter(hit -> hit.contains(mx, my)).map(Hit::tooltip).findFirst().orElse("");
-        if (tooltip.isEmpty() && !windowShown()
-                && (!overlay || !dev.hoi.client.map.agency.AgencyHud.containsControl(mx, my) && !MapModeHud.covers(mx, my))) tooltip = map.tooltip(mx, my);
+        if (tooltip.isEmpty() && mapX >= 0) tooltip = map.tooltip(mapX, mapY);
         if (!tooltip.equals(tooltipText)) { tooltipText = tooltip; tooltipScroll = 0; }
         tooltipBounds = tooltip.isEmpty() ? null : text.tooltip(g, font, tooltip, mx, my, width, height, tooltipScroll);
         if (tooltipBounds != null) tooltipScroll = tooltipBounds.scroll();
@@ -447,7 +453,7 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
         if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) {
             if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT && view != null && view.window() == null
                     && hits.stream().noneMatch(hit -> hit.contains(event.x(), event.y()))
-                    && (!overlay || !dev.hoi.client.map.agency.AgencyHud.containsControl(event.x(), event.y())) && !map.planContains(event.x(), event.y())) {
+                    && (!overlay || HudVisibility.reaches("hoi:raid_map", event.x(), event.y())) && !map.planContains(event.x(), event.y())) {
                 var hit = map.interaction(event.x(), event.y());
                 if (hit != null) { call(hit.right(), List.of()); return true; }
             }
@@ -474,9 +480,9 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
         if (view != null && view.setup() != null && view.window() == null && raids() && event.button() == InputConstants.MOUSE_BUTTON_LEFT && setupBar().contains(event.x(), event.y())) {
             scrolling = !setupBar().arrow(event.y()); scroll = scrolling ? setupBar().offset(event.y()) : setupBar().step(event.y(), scroll, 31); rebuildWidgets(); return true;
         }
-        if (windowShown()) return true;
+        if (windowShown()) return !overlay || occupies(event.x(), event.y());
         if (hits.stream().anyMatch(hit -> hit.contains(event.x(), event.y()))) return true;
-        if (overlay && dev.hoi.client.map.agency.AgencyHud.containsControl(event.x(), event.y())) return false;
+        if (overlay && !HudVisibility.reaches("hoi:raid_map", event.x(), event.y())) return false;
         if (!map.planContains(event.x(), event.y())) {
             var action = map.interaction(event.x(), event.y());
             if (action != null) { call(action.open(), List.of()); return true; }
@@ -502,8 +508,8 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
     }
     @Override public boolean mouseReleased(MouseButtonEvent event) { if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return !overlay; boolean active = dragging || scrolling || scrollingCategory != null || scrollingReport >= 0; dragging = false; scrolling = false; scrollingCategory = null; scrollingReport = -1; return active || super.mouseReleased(event); }
     private boolean occupies(double x, double y) {
-        return windowShown() || hits.stream().anyMatch(hit -> hit.contains(x, y))
-                || (map.at(x, y) != null && raids() || map.interaction(x, y) != null || map.planContains(x, y)) && (!overlay || !dev.hoi.client.map.agency.AgencyHud.containsControl(x, y));
+        return insideWindow(x, y) || hits.stream().anyMatch(hit -> hit.contains(x, y))
+                || (map.at(x, y) != null && raids() || map.interaction(x, y) != null || map.planContains(x, y)) && (!overlay || HudVisibility.reaches("hoi:raid_map", x, y));
     }
     @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
         if (overlay && !occupies(x, y) && (tooltipBounds == null || tooltipBounds.maxScroll() == 0)) return false;
@@ -519,7 +525,7 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
                     return true;
                 }
             }
-        } else if (windowShown()) equipmentScroll = Math.clamp(equipmentScroll - (int)vertical, 0, Math.max(0, view.window().equipment().size() - 5));
+        } else if (insideWindow(x, y)) equipmentScroll = Math.clamp(equipmentScroll - (int)vertical, 0, Math.max(0, view.window().equipment().size() - 5));
         else if (view != null && view.setup() != null && raids() && x < 123) scroll = Math.clamp(scroll - (int)(vertical * 31), 0, setupBar().maximum());
         else for (var entry : categoryBars.entrySet()) {
             var bar = entry.getValue();

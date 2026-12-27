@@ -1,7 +1,6 @@
 package dev.hoi.client.map.agency;
 
 import dev.hoi.client.ClientCampaignHud;
-import dev.hoi.client.input.InputSidebarMovement;
 import dev.hoi.client.screen.agency.AgencyScreen;
 import dev.hoi.client.screen.dialog.DialogCoordinator;
 import dev.hoi.client.ui.UiAssets;
@@ -18,8 +17,6 @@ import dev.hoi.client.map.scene.SceneAssembler;
 import dev.hoi.client.map.scene.SceneMesh;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
@@ -61,15 +58,7 @@ public final class AgencyHud {
     }
     public static void register() {
         ClientTickEvents.END_CLIENT_TICK.register(client -> tick());
-        HudVisibility.register(VanillaHudElements.BOSS_BAR, "hoi:agency_hud", true, (g, mx, my) -> draw(g, 0, mx, my));
-        ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
-            if (screen instanceof InputSidebarMovement.InputMovementScreen sidebar) {
-                ScreenEvents.afterExtract(screen).register((s, g, mx, my, delta) -> {
-                    boolean covered = sidebar.covers(mx, my);
-                    if (sidebar.allowsMovement() || screen instanceof dev.hoi.client.screen.map.MapCursor) draw(g, sidebar.unitHudLeft(), covered ? -1 : mx, covered ? -1 : my);
-                });
-            }
-        });
+        HudVisibility.register("hoi:agency_hud", true, AgencyHud::containsControl, (g, mx, my) -> draw(g, HudVisibility.left(), mx, my));
     }
     private static void send(AgencyPayloads.Kind kind) {
         if (ClientPlayNetworking.canSend(AgencyPayloads.Request.TYPE)) ClientPlayNetworking.send(
@@ -126,7 +115,6 @@ public final class AgencyHud {
     public static AgencyView snapshot() {
         return DialogCoordinator.contentScreen() instanceof AgencyScreen agency ? agency.snapshot() : view;
     }
-    public static void drawBackdrop(GuiGraphicsExtractor graphics) { draw(graphics, 0, -1, -1); }
     private static String art(AgencyView current, String source) {
         return "agency/operative/" + (source.toLowerCase(Locale.ROOT).contains("/kor/") ? "korea/" : "tfr/")
                 + source.replace('\\', '/').replaceAll("\\.[^.]+$", "").toLowerCase(Locale.ROOT);
@@ -190,8 +178,7 @@ public final class AgencyHud {
         var current = snapshot();
         if (current == null || !current.country().equals(ClientCampaignHud.country())) return;
         if (targetingRevision != current.revision()) { clearTarget(); }
-        if (!(DialogCoordinator.contentScreen() instanceof AgencyScreen)) OPERATIONS.draw(g, current, left, HudMenuBar.height(g.guiWidth()));
-        else OPERATIONS.clear();
+        OPERATIONS.draw(g, current, HudMenuBar.height(g.guiWidth()));
         var regions = new ArrayList<Hit>();
         var recruit = current.items().stream().filter(item -> item.id().equals("recruit")).findFirst().orElse(null);
         int count = Math.max(current.operatives().size(), current.operativeCapacity() == null ? 0 : current.operativeCapacity());

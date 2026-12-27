@@ -5,18 +5,20 @@ import dev.hoi.client.ui.UiMenuStyle;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.protocol.dialog.DialogView;
 import dev.hoi.client.screen.decision.DecisionText;
+import dev.hoi.client.ui.hud.HudVisibility;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import java.util.*;
 
-public class DialogScreen extends Screen {
+public class DialogScreen extends Screen implements HudVisibility.HudWindow {
     static final float EVENT_TITLE_SCALE = 1.5f;
     private DialogView view;
     private final java.util.function.BiConsumer<DialogView, String> send;
     private boolean pending, textAssets;
     boolean stacked;
     Runnable minimize;
+    Screen parent;
     private final Map<UiMenuButton, DialogView.Choice> choiceTooltips = new LinkedHashMap<>();
     private final DecisionText tooltipText = new DecisionText();
     private dev.hoi.client.ui.tooltip.Tooltips.ScrolledTooltip tooltipBounds;
@@ -73,6 +75,8 @@ public class DialogScreen extends Screen {
     public int panelLeft() { return left; }
     public int panelWidth() { return pane; }
     public int panelHeight() { return panelHeight; }
+    @Override public Screen backdrop() { return parent; }
+    @Override public boolean covers(double x, double y) { return x >= panelLeft() && x < panelLeft() + panelWidth() && y >= panelTop() && y < panelTop() + panelHeight(); }
     int bodyViewportHeight() { return bodyBottom - bodyTop; }
     public int scrollOffset() { return scroll; }
     public int bodyContentHeight() { return total; }
@@ -193,7 +197,7 @@ public class DialogScreen extends Screen {
         }
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
-        if (!stacked) g.fill(0, 0, width, height, 0x70000000);
+        HudVisibility.behind(g, this, mx, my, delta);
         if (sourceEvent()) { renderSourceEvent(g, mx, my, delta); return; }
         UiMenuStyle.panel(g, left, top, pane, panelHeight);
         String caption = switch (view.kind()) {
@@ -420,7 +424,8 @@ public class DialogScreen extends Screen {
     }
     @Override public void onClose() {
         if (minimizable()) { if (minimize != null) minimize.run(); else minecraft.gui.setScreen(null); return; }
-        choose(""); if (stacked) DialogCoordinator.close(view.token()); else minecraft.gui.setScreen(null);
+        if (!stacked && view.choices().stream().anyMatch(choice -> choice.id().equals("cancel"))) { choose("cancel"); return; }
+        choose(""); if (stacked) DialogCoordinator.close(view.token()); else minecraft.gui.setScreen(parent);
     }
     @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
         if (sourceEvent() && total > bodyViewportHeight()) {

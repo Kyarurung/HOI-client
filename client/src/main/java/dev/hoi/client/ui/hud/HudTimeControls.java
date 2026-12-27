@@ -10,6 +10,8 @@ import dev.hoi.protocol.commander.CommanderOverviewPayloads.Tab;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -101,6 +103,13 @@ public final class HudTimeControls {
             active = enabled.getAsBoolean();
             HudMenuBar.hover(control, isHovered() && active, over);
         }
+    }
+    static void register() {
+        ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
+            if (screen instanceof HudVisibility.HudWindow && screen.children().stream().noneMatch(HudMenuBar.HudTabButton.class::isInstance))
+                ScreenMouseEvents.allowMouseClick(screen).register((current, event) -> !ClientCampaignHud.visible() || HudVisibility.windowed(event.x(), event.y())
+                        || buttons(current.width).stream().limit(3 + STEPS).noneMatch(button -> button.mouseClicked(event, false)));
+        });
     }
     static List<Button> buttons(int width) {
         var result = new ArrayList<Button>();

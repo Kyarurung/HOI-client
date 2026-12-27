@@ -11,7 +11,7 @@ import net.minecraft.network.chat.Component;
 import java.util.*;
 import java.util.function.Consumer;
 
-public final class AgencyCandidates extends Screen {
+public final class AgencyCandidates extends Screen implements HudVisibility.HudWindow {
     private final AgencyScreen parent;
     private final Consumer<String> submit;
     private final AgencyOperation operation;
@@ -31,7 +31,9 @@ public final class AgencyCandidates extends Screen {
         this.parent = parent; this.view = view; this.submit = submit;
         this.operation = operation; this.parameter = parameter;
     }
-    public AgencyScreen backdrop() { return parent; }
+    public AgencyScreen parent() { return parent; }
+    @Override public Screen backdrop() { return operation == null ? parent : operation; }
+    @Override public boolean covers(double x, double y) { return x >= left && x < left + 275 && y >= top && y < top + 304; }
     void update(AgencyView next) {
         view = next; pending = false;
         if (operation != null && !operation.updatePicker(next, parameter)) { minecraft.gui.setScreen(parent); return; }
@@ -114,8 +116,7 @@ public final class AgencyCandidates extends Screen {
         return "agency/operative/"+(source.replace('\\','/').toLowerCase(Locale.ROOT).contains("/kor/")?"korea/":"tfr/")+source.replace('\\','/').replaceAll("\\.[^.]+$","").toLowerCase(Locale.ROOT);
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta) {
-        if (operation == null) parent.extractRenderState(g,-1,-1,delta); else operation.extractRenderState(g,-1,-1,delta);
-        g.nextStratum();
+        HudVisibility.behind(g, this, mx, my, delta);
         UiAssets.draw(g,"commander/ui/panel",left,top,275,304);
         UiText.leftSingleLine(g,font,Tooltips.officerText(operation == null && !view.candidates().isEmpty()?view.candidates().getFirst().title():getTitle().getString(),true),left+10,top+5,223,10,UiMenuStyle.TEXT);
         super.extractRenderState(g,mx,my,delta);
