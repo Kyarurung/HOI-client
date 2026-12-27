@@ -53,6 +53,7 @@ public final class CommanderPlanRenderTest {
         var commands=new ArrayList<Command>();var drafts=new ArrayDeque<Scene>();
         try{
             covered(game,menu,map,server,armies,commands,drafts);
+            crossed(game,menu,map,server,armies,commands,drafts);
             for(int[] size:List.of(new int[]{2560,1440},new int[]{1280,720})){
                 game.getInput().resizeWindow(size[0],size[1]);String suffix="-"+size[0]+"x"+size[1]+"-gui2";
                 for(var shot:SHOTS){
@@ -100,6 +101,22 @@ public final class CommanderPlanRenderTest {
             int solid=0,changed=0;
             for(var glyph:glyphs)if(place.getValue().contains(glyph.x(),glyph.y()))for(int y=Math.max(0,Math.round(glyph.y()*2)-8);y<Math.round(glyph.y()*2)+8;y++)for(int x=Math.max(0,Math.round((glyph.x()-glyph.width()/2)*2));x<Math.round((glyph.x()+glyph.width()/2)*2);x++)if(difference(bare,night,x,y)<=16){solid++;if(difference(bare,shown,x,y)>32)changed++;}
             if(solid<200||changed>solid/50)throw new AssertionError("Plan labels stay below the "+place.getKey()+": "+changed+" of "+solid+" covered pixels changed "+place.getValue()+" "+glyphs.size());
+        }
+    }
+    private static void crossed(ClientGameTestContext game,MenuView menu,Fixture map,TestServerContext server,View armies,List<Command> commands,Deque<Scene> drafts){
+        game.getInput().resizeWindow(2560,1440);var scene=map.scene("front");look(game,server,new Shot("front","",262.5,91.5,10));prepare(game,menu,map,armies,scene,"",commands,drafts);
+        String owner=scene.plans().getFirst().owner();
+        for(var pair:List.of(List.of(PlanStyle.MOVE,PlanStyle.OFFENCE),List.of(PlanStyle.OFFENCE,PlanStyle.FRONT),List.of(PlanStyle.FRONT,PlanStyle.ROOT))){
+            var lower=new PlanPresentation("lower",owner,"",1,false,false,List.of(new PlanLine(pair.getFirst(),"","",40,List.of(new PlanSpot(262.5f,96),new PlanSpot(262.5f,87)))));
+            var upper=new PlanPresentation("upper","","",1,false,false,List.of(new PlanLine(pair.getLast(),"","",40,List.of(new PlanSpot(258,91.5f),new PlanSpot(267,91.5f)))));
+            var photos=new ArrayList<BufferedImage>();
+            for(var plans:List.of(List.<PlanPresentation>of(),List.of(lower),List.of(upper),List.of(upper,lower))){
+                game.runOnClient(client->show(client.level.dimension().identifier().toString(),List.of(),plans));game.waitTicks(3);
+                photos.add(read(game.takeScreenshot("hoi-plan-crossed-"+pair.getFirst().name().toLowerCase(Locale.ROOT)+"-"+pair.getLast().name().toLowerCase(Locale.ROOT)+"-"+photos.size()+"-2560x1440-gui2")));
+            }
+            int shared=0,wrong=0;var empty=photos.getFirst();
+            for(int y=0;y<empty.getHeight();y++)for(int x=0;x<empty.getWidth();x++)if(difference(empty,photos.get(1),x,y)>60&&difference(empty,photos.get(2),x,y)>60&&difference(photos.get(1),photos.get(2),x,y)>60){shared++;if(difference(photos.get(3),photos.get(2),x,y)>difference(photos.get(3),photos.get(1),x,y))wrong++;}
+            if(shared<200||wrong>shared/20)throw new AssertionError(pair.getLast()+" lies above "+pair.getFirst()+" whatever the plan order: "+wrong+" of "+shared);
         }
     }
     private static int difference(BufferedImage first,BufferedImage second,int x,int y){int a=first.getRGB(x,y),b=second.getRGB(x,y);return Math.max(Math.abs((a>>16&255)-(b>>16&255)),Math.max(Math.abs((a>>8&255)-(b>>8&255)),Math.abs((a&255)-(b&255))));}

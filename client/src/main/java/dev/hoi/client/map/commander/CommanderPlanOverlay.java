@@ -4,6 +4,7 @@ import dev.hoi.client.map.agency.AgencyHud;
 import dev.hoi.client.map.scene.SceneArrowColor;
 import dev.hoi.client.map.scene.SceneArrowMesh;
 import dev.hoi.client.map.scene.SceneArrowMesh.*;
+import dev.hoi.client.map.scene.SceneArrowRank;
 import dev.hoi.client.map.scene.SceneMesh.SceneTile;
 import dev.hoi.protocol.commander.CommanderHudPayloads.*;
 import dev.hoi.protocol.map.MapAtlasVisibility;
@@ -78,18 +79,19 @@ public final class CommanderPlanOverlay {
         }
         if(saved.isEmpty()&&drafts.isEmpty()&&allies.isEmpty()){shown=List.of();labels=List.of();return List.of();}
         double seconds=Util.getMillis()/1000.,range=MapAtlasVisibility.BOUNDARY_RANGE*MapAtlasVisibility.BOUNDARY_RANGE;
-        var state=state();var near=new ArrayList<Track>();var result=new ArrayList<Mesh>();var view=SceneArrowMesh.View.current();
+        var state=state();var near=new ArrayList<Track>();var result=new ArrayList<Mesh>();var view=SceneArrowMesh.View.current();int place=0;
         for(var track:Stream.of(saved,drafts,allies).flatMap(List::stream).toList()){
-            var tiles=new ArrayList<SceneTile>();var parts=uncovered.get(track);boolean close=parts!=null;
+            place+=2;var tiles=new ArrayList<SceneTile>();var parts=uncovered.get(track);boolean close=parts!=null;
             for(var part:parts==null?List.of(track):parts)for(int i=0;i<part.areas().length;i++)if(part.areas()[i].distanceToSqr(position)<=range){close=true;if(visible.test(part.areas()[i]))part.piece(i).ifPresent(tiles::add);}
             if(close)near.add(track);if(tiles.isEmpty())continue;
-            var style=track.style();boolean draft=!track.allied()&&drafted.contains(track.plan());int own=CommanderPanels.planColor(track.plan().owner()),order=style.arrow()?draft?7:6:draft?5:track.plan().owner().isEmpty()?3:4;var tone=track.allied()?ALLIED:draft?new Tone(own,1,false):tone(track.plan(),track.line().style(),own,state);
+            var style=track.style();boolean draft=!track.allied()&&drafted.contains(track.plan());int own=CommanderPanels.planColor(track.plan().owner()),order=order(track.line().style(),track.allied()?0:draft?2:track.plan().id().equals(state.hovered())?3:1,place);var tone=track.allied()?ALLIED:draft?new Tone(own,1,false):tone(track.plan(),track.line().style(),own,state);
             int color=style.arrow()?SceneArrowColor.arrow(tone.rgb(),tone.emphasis()):SceneArrowColor.line(tone.rgb(),tone.emphasis()),phase=track.plan().active()&&style.speed()>0?SceneArrowMesh.phase(seconds,style.speed(),SceneArrowMesh.stripeSize(view,track.path(),style.look(),track.scale())*client.getWindow().getGuiScale()):-1;
-            if(tone.blink()){add(result,track,tiles,Part.OUTLINE,-1,color,order);add(result,track,tiles,Part.INNER,phase,SceneArrowColor.faded(color,SceneArrowColor.blink(seconds)),order);}
+            if(tone.blink()){add(result,track,tiles,Part.OUTLINE,-1,color,order);add(result,track,tiles,Part.INNER,phase,SceneArrowColor.faded(color,SceneArrowColor.blink(seconds)),order+1);}
             else add(result,track,tiles,Part.WHOLE,phase,color,order);
         }
         shown=List.copyOf(near);label(view);return List.copyOf(result);
     }
+    static int order(PlanStyle style,int tier,int position){return SceneArrowRank.valueOf(style.name()).order(tier<<18|position);}
     private static Map<Track,List<Track>> uncovered(){
         var result=new IdentityHashMap<Track,List<Track>>();
         for(var draft:drafts)for(var track:saved)if(track.plan().owner().isEmpty()&&track.plan().id().equals(draft.plan().id()))result.put(track,result.getOrDefault(track,List.of(track)).stream().flatMap(part->part.without(draft.path()).stream()).toList());

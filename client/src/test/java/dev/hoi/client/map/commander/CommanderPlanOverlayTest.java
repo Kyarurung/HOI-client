@@ -33,6 +33,12 @@ class CommanderPlanOverlayTest {
         assertEquals(new Tone(OWN,2,true),tone(FRONT,state("LAND/EDIT_PLAN","","","","","a")));for(var still:List.of(ARROW,FALLBACK,OTHER))assertFalse(tone(still,state("LAND/EDIT_PLAN","","","","","a")).blink());
         assertEquals(new Tone(GREEN,1,false),tone(FRONT,state("LAND/EDIT_PLAN","front","","","","a")));assertEquals(new Tone(GREEN,1,true),tone(FRONT,state("LAND/EDIT_PLAN/FRONT","","front","","","a")));assertFalse(tone(FRONT,state("LAND/EDIT_PLAN","","arrow","","","a")).blink());
     }
+    @Test void kindsLieInTheOrderOfTheOriginalFileAndThePointedPlanRisesInsideItsOwnKind() {
+        var kinds=List.of(PlanStyle.MAGNET,PlanStyle.VIRTUAL,PlanStyle.MOVE,PlanStyle.OFFENCE,PlanStyle.BLITZ,PlanStyle.BLITZ_MOVE,PlanStyle.FRONT,PlanStyle.GROUP_SECTION,PlanStyle.FALLBACK,PlanStyle.ROOT,PlanStyle.GROUP_OFFENCE,PlanStyle.GROUP_MOVE,PlanStyle.GROUP_FRONT,PlanStyle.GROUP_FRONT_WHOLE);
+        assertEquals(Set.of(PlanStyle.values()),Set.copyOf(kinds));var orders=new ArrayList<Integer>();
+        for(var kind:kinds)for(int tier=0;tier<4;tier++)for(int position:new int[]{2,3,4,200000})orders.add(CommanderPlanOverlay.order(kind,tier,position));
+        assertEquals(orders.stream().sorted().distinct().toList(),orders);
+    }
     @Test void everyServerStyleHasItsOwnLook() {for(var style:PlanStyle.values())assertNotNull(CommanderPlanOverlay.STYLES.get(style),style.name());}
     @Test void theDraggedLineIsResampledSmoothedAndBounded() {
         var line=CommanderPlanDraft.spots(List.of(new Vec3(0,64,0),new Vec3(2,64,0),new Vec3(2,64,2)));assertEquals(17,line.size());assertEquals(new PlanSpot(0,0),line.getFirst());assertEquals(new PlanSpot(2,2),line.getLast());
