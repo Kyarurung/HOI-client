@@ -453,7 +453,7 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
         if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) {
             if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT && view != null && view.window() == null
                     && hits.stream().noneMatch(hit -> hit.contains(event.x(), event.y()))
-                    && (!overlay || !dev.hoi.client.map.agency.AgencyHud.containsControl(event.x(), event.y())) && !map.planContains(event.x(), event.y())) {
+                    && (!overlay || HudVisibility.reaches("hoi:raid_map", event.x(), event.y())) && !map.planContains(event.x(), event.y())) {
                 var hit = map.interaction(event.x(), event.y());
                 if (hit != null) { call(hit.right(), List.of()); return true; }
             }
@@ -482,7 +482,7 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
         }
         if (windowShown()) return !overlay || occupies(event.x(), event.y());
         if (hits.stream().anyMatch(hit -> hit.contains(event.x(), event.y()))) return true;
-        if (overlay && dev.hoi.client.map.agency.AgencyHud.containsControl(event.x(), event.y())) return false;
+        if (overlay && !HudVisibility.reaches("hoi:raid_map", event.x(), event.y())) return false;
         if (!map.planContains(event.x(), event.y())) {
             var action = map.interaction(event.x(), event.y());
             if (action != null) { call(action.open(), List.of()); return true; }
@@ -509,7 +509,7 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
     @Override public boolean mouseReleased(MouseButtonEvent event) { if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return !overlay; boolean active = dragging || scrolling || scrollingCategory != null || scrollingReport >= 0; dragging = false; scrolling = false; scrollingCategory = null; scrollingReport = -1; return active || super.mouseReleased(event); }
     private boolean occupies(double x, double y) {
         return insideWindow(x, y) || hits.stream().anyMatch(hit -> hit.contains(x, y))
-                || (map.at(x, y) != null && raids() || map.interaction(x, y) != null || map.planContains(x, y)) && (!overlay || !dev.hoi.client.map.agency.AgencyHud.containsControl(x, y));
+                || (map.at(x, y) != null && raids() || map.interaction(x, y) != null || map.planContains(x, y)) && (!overlay || HudVisibility.reaches("hoi:raid_map", x, y));
     }
     @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
         if (overlay && !occupies(x, y) && (tooltipBounds == null || tooltipBounds.maxScroll() == 0)) return false;

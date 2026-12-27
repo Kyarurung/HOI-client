@@ -92,7 +92,7 @@ public final class MapModeHud {
     static String tooltip(Mode mode,String action){return ProtocolTooltip.delayed(mode.title(),"\n\n",mode.description().isEmpty()?action:mode.description()+"\n\n"+action);}
     public static void accept(MapModePayloads.State state){strategic=state.strategic();if(!strategic)listOpen=false;}
     static void accept(MapModePayloads.Allies packet){allies=packet.countries();}
-    public static void reset(){strategic=false;listOpen=false;raidFolded=false;alliedSent=false;allies=List.of();raidKey=List.of();raidButtons=List.of();down="";clearPending();}
+    public static void reset(){strategic=false;listOpen=false;raidFolded=false;alliedSent=false;allies=List.of();raidKey=List.of();raidButtons=List.of();placed=List.of();placedWidth=placedHeight=0;down="";clearPending();}
     private static void clearPending(){pendingMode="";pendingFrom="";pendingScreen=null;pendingAfter=null;pendingTicks=0;}
     public static void register(){
         MapModePayloads.registerPayloadTypes();

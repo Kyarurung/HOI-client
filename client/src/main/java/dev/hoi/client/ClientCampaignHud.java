@@ -38,6 +38,12 @@ public final class ClientCampaignHud {
         });
         ClientPlayNetworking.registerGlobalReceiver(HudPayloads.Clock.TYPE, (packet, context) -> accept(packet));
         ClientPlayNetworking.registerGlobalReceiver(HudPayloads.Selection.TYPE, (packet, context) -> dev.hoi.client.map.commander.CommanderHud.select(packet));
-        HudVisibility.register("hoi:country_hud", true, (x, y) -> false, (g, mx, my) -> { if (Minecraft.getInstance().level != null && !HudVisibility.ownsBar()) draw(g); });
+        HudVisibility.register("hoi:country_hud", true, (x, y) -> false, (g, mx, my) -> {
+            var client = Minecraft.getInstance();
+            if (client.level == null || HudVisibility.ownsBar()) return;
+            draw(g);
+            int x = (int)client.mouseHandler.getScaledXPos(client.getWindow()), y = (int)client.mouseHandler.getScaledYPos(client.getWindow());
+            if (visible() && client.gui.screen() instanceof HudVisibility.HudWindow && !HudVisibility.windowed(x, y)) dev.hoi.client.ui.hud.HudMenuBar.drawTooltip(g, g.guiWidth(), hud, x, y, 0);
+        });
     }
 }

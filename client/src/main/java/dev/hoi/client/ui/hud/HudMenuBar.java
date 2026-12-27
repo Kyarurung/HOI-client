@@ -37,6 +37,7 @@ public final class HudMenuBar {
     private static String pressedControl = "", hoveredControl = "";
     static final String DEFCON = "hud/defcon";
     public static void register() {
+        HudTimeControls.register();
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, width, height) ->
                 net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.afterMouseRelease(screen).register((current, event, consumed) -> {
                     if (event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) pressedControl = "";

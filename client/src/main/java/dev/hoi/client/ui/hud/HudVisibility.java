@@ -52,15 +52,17 @@ public final class HudVisibility {
         }
         return false;
     }
+    public static boolean windowed(double x, double y) {
+        for (var screen = Minecraft.getInstance().gui.screen(); screen instanceof HudWindow window; screen = window.backdrop()) if (window.covers(x, y)) return true;
+        return false;
+    }
     public static boolean open(double x, double y) {
         var client = Minecraft.getInstance();
         var screen = client.gui.screen();
         if (screen == null) return true;
         if (!own(screen) || y < HudMenuBar.height(client.getWindow().getGuiScaledWidth()) || HudAlertBar.covers(x, y)) return false;
-        while (screen instanceof HudWindow window) {
-            if (window.covers(x, y)) return false;
-            screen = window.backdrop();
-        }
+        if (windowed(x, y)) return false;
+        while (screen instanceof HudWindow window) screen = window.backdrop();
         return screen == null || screen instanceof InputSidebarMovement.InputMovementScreen sidebar && x >= sidebar.unitHudLeft() && !sidebar.covers(x, y);
     }
     public static boolean reaches(String id, double x, double y) {
@@ -75,6 +77,7 @@ public final class HudVisibility {
     public static void behind(GuiGraphicsExtractor g, HudWindow window, int mx, int my, float delta) {
         var screen = window.backdrop();
         if (screen == null) return;
+        if (screen.width != g.guiWidth() || screen.height != g.guiHeight()) screen.resize(g.guiWidth(), g.guiHeight());
         boolean covered = window.covers(mx, my);
         screen.extractRenderState(g, covered ? -1 : mx, covered ? -1 : my, delta);
         g.nextStratum();
