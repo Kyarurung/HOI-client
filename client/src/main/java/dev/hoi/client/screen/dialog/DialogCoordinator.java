@@ -131,6 +131,7 @@ public final class DialogCoordinator {
         } else {
             HoiClient.cancelOpen();
             var originalParent = contentScreen();
+            if (originalParent != null && originalParent.getClass() == DialogScreen.class) originalParent = ((DialogScreen) originalParent).backdrop();
             var parent = originalParent;
             if (parent instanceof CommanderConfirmation confirmation) parent=confirmation.parent();
             if (parent instanceof CommanderOfficerRoster officers) parent=officers.backdrop();
@@ -140,6 +141,7 @@ public final class DialogCoordinator {
             if (parent instanceof IndustryOrganization organization) parent = organization.parent();
             if (parent instanceof CommanderTraits traits) parent = traits.backdrop();
             var screen = CommanderOfficerRoster.matches(view) ? new CommanderOfficerRoster(view,originalParent instanceof CommanderRoster?originalParent:parent) : ArmyDivisionTemplates.matches(view) ? new ArmyDivisionTemplates(view) : view.image().startsWith("organization/") ? new IndustryOrganization(view,parent) : CommanderConfirmation.matches(view) ? new CommanderConfirmation(view) : view.image().equals("commander/tactic-confirm") ? new DialogScreen(view) : view.image().endsWith("preferred_tactic_selection") ? new CommanderPreferredTactics(view,parent) : view.kind() == DialogView.Kind.COMMANDER ? ((view.image().startsWith("commander/trait-")||view.image().equals("commander/advisor-roles"))?new CommanderTraits(view,parent):new CommanderRoster(view,parent)) : view.kind() == DialogView.Kind.POLITICS ? new PoliticsChoice(view, parent) : view.kind() == DialogView.Kind.STATE ? (view.image().equals("air_detail/background") ? new MapAirDetail(view) : new MapDetail(view)) : new DialogScreen(view);
+            if (screen.getClass() == DialogScreen.class) screen.parent = originalParent;
             if(screen instanceof CommanderConfirmation confirmation)confirmation.backdrop(originalParent instanceof CommanderOfficerRoster officers?officers.backdrop():originalParent);
             if (client.gui.screen() == notifications && notifications != null) {
                 notifications.backdrop(screen); screen.init(notifications.width, notifications.height);
@@ -172,7 +174,7 @@ public final class DialogCoordinator {
             return;
         }
         if (notifications != null && notifications.backdrop() instanceof DialogScreen screen && screen.view().token().equals(token)) {
-            notifications.backdrop(screen instanceof CommanderConfirmation confirmation ? confirmation.restored() : screen instanceof IndustryOrganization organization ? organization.parent() : screen instanceof CommanderPreferredTactics tactics ? tactics.backdrop() : screen instanceof PoliticsChoice politics ? politics.backdrop() : screen instanceof CommanderRoster commander ? commander.backdrop() : screen instanceof CommanderTraits traits ? traits.backdrop() : null);
+            notifications.backdrop(screen instanceof CommanderConfirmation confirmation ? confirmation.restored() : screen instanceof IndustryOrganization organization ? organization.parent() : beneath(screen));
             return;
         }
         if (client.gui.screen() instanceof DialogScreen screen && screen.view().token().equals(token)) {
@@ -184,8 +186,13 @@ public final class DialogCoordinator {
             else if (screen instanceof PoliticsChoice politics) politics.dismiss();
             else if (screen instanceof CommanderRoster commander) commander.dismiss();
             else if (screen instanceof CommanderTraits traits) traits.dismiss();
-            else client.gui.setScreen(null);
+            else client.gui.setScreen(beneath(screen));
         }
+    }
+    private static Screen beneath(DialogScreen window) {
+        var screen = window.backdrop();
+        while (screen instanceof DialogScreen dialog) screen = dialog.backdrop();
+        return screen;
     }
     public static void choose(DialogView view, String choice) {
         boolean leaseAnswer = view.presentation().equals("lend_lease_request") && choice.startsWith("answer_lease:");

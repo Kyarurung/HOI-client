@@ -100,7 +100,6 @@ final class DialogLeaderEvent extends DialogScreen {
         g.blit(id, left, y + height - edge, left + pane, y + height, 0, 1, .8f, 1);
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
-        if (!stacked) g.fill(0, 0, width, height, 0x70000000);
         sprite(g, "top", 0, 0, 605, 123);
         tile(g, "middle", bodyTop - shift, shift + middleHeight);
         tile(g, "options", bodyBottom, optionsHeight);

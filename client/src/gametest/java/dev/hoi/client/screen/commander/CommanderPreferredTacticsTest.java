@@ -1,6 +1,8 @@
 package dev.hoi.client.screen.commander;
 
+import dev.hoi.client.screen.dialog.DialogCoordinator;
 import dev.hoi.client.screen.dialog.DialogScreen;
+import dev.hoi.client.screen.map.MapCursor;
 import dev.hoi.protocol.dialog.*;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -117,9 +119,25 @@ public final class CommanderPreferredTacticsTest {
             if(!summary.startsWith("영구적으로 선택된 지휘관 선호 전술: 예상치 못한 진군\n")||!summary.contains("공격 측 전술 피해")||full.indexOf("활성화 요구 사항")<summary.length()||full.indexOf("해당 인물의 선호 전술")<full.indexOf("활성화 요구 사항"))throw new AssertionError("The current tactic and its effects come before the requirements and the assignment description: "+full);
             if(early>=late)throw new AssertionError("Requirements and the assignment description follow after the original delay: "+early+" "+late);
             context.setScreen(()->new DialogScreen(fixtureUnchecked("leader-tactic-confirm")));context.waitTicks(3);context.takeScreenshot("hoi-general-preferred-tactic-confirm-gui2");
+            confirmation(context);
             context.setScreen(()->new CommanderPreferredTactics(fixtureUnchecked("leader-tactic-selected"),null));
             hover(context,leader.tiles().getFirst().section());context.takeScreenshot("hoi-general-preferred-tactic-selected-gui2");context.setScreen(()->null);
         }catch(Exception failure){throw new AssertionError("Native preferred tactic renderer verification failed",failure);}
+    }
+    private static void show(String name,String token) {DialogCoordinator.receive(DialogPayloads.Show.of(fixtureUnchecked(name).issued(token(token),1),true));}
+    private static String token(String name) {return UUID.nameUUIDFromBytes(name.getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();}
+    private static void confirmation(ClientGameTestContext context) {
+        context.setScreen(MapCursor::new);
+        context.runOnClient(client->{
+            var map=client.gui.screen();show("leader-tactic-selected","list");var list=client.gui.screen();show("leader-tactic-confirm","confirm");
+            if(!(list instanceof CommanderPreferredTactics)||!(client.gui.screen() instanceof DialogScreen confirm)||confirm.backdrop()!=list)throw new AssertionError("The confirmation keeps the tactic list behind it");
+            var sent=new ArrayList<String>();new DialogScreen(confirm.view(),(view,choice)->sent.add(choice)).onClose();
+            if(!sent.equals(List.of("cancel")))throw new AssertionError("Closing the confirmation answers like its cancel button: "+sent);
+            show("leader-tactic-selected","again");
+            if(!(client.gui.screen() instanceof CommanderPreferredTactics again)||again.backdrop()!=map)throw new AssertionError("The list the server sends after a cancel replaces the old list and the confirmation");
+            show("leader-tactic-confirm","last");DialogCoordinator.close(token("last"));
+            if(client.gui.screen()!=map)throw new AssertionError("A confirmation the server closes leaves no expired list behind");
+        });
     }
     private static DialogView fixtureUnchecked(String name) {
         try{return fixture(name);}catch(Exception error){throw new RuntimeException(error);}
