@@ -6,9 +6,15 @@ import dev.hoi.client.screen.map.MapCursor;
 import dev.hoi.client.map.agency.AgencyHud;
 import dev.hoi.client.map.commander.CommanderHud;
 import dev.hoi.client.map.commander.CommanderOrders;
+import dev.hoi.client.map.commander.CommanderPanels;
+import dev.hoi.client.map.commander.CommanderUnitHover;
+import dev.hoi.client.map.commander.CommanderUnitHud;
+import dev.hoi.client.map.scene.SceneArrowMesh;
 import dev.hoi.protocol.commander.*;
 import dev.hoi.protocol.hud.*;
 import dev.hoi.protocol.menu.*;
+import dev.hoi.protocol.unit.UnitHud;
+import dev.hoi.protocol.unit.UnitHudHover;
 import java.util.*;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -22,6 +28,32 @@ public final class NavalInvasionOrdersTest {
     private static CommanderNavalInvasion.Plan plan(String id,String phase,boolean ready,double x,CommanderNavalInvasion.Point... landings){
         var actions=switch(phase){case "DRAFT"->List.of(CommanderNavalInvasion.Action.RESERVE);case "RESERVED"->List.of(CommanderNavalInvasion.Action.LAUNCH,CommanderNavalInvasion.Action.UNRESERVE);default->List.of(CommanderNavalInvasion.Action.ABORT);};
         return new CommanderNavalInvasion.Plan(id,army,"a".repeat(64),phase,new CommanderNavalInvasion.Point(x,8),new CommanderNavalInvasion.Point(x+3,18),actions,ready,DETAIL,List.of(landings),LABEL,BRIEF,false);
+    }
+    private static void icon(ClientGameTestContext game,String token,List<CommanderOrderPayloads.Command> commands){
+        game.runOnClient(client->{
+            String dimension=client.level.dimension().identifier().toString();commands.clear();
+            CommanderOrders.accept(new CommanderOrderPayloads.Context(token,14,"KOR",dimension,""));
+            NavalInvasionOrders.accept(new CommanderNavalInvasion.View(token,14,"KOR",dimension,List.of(plan("plan_first","DRAFT",false,-4))));
+            var path=NavalInvasionOverlay.extract().getFirst().path();var at=path.at(path.length()/2);
+            CommanderUnitHover.queryObserver=request->CommanderUnitHover.accept(new UnitHudHover.Tooltip(request.sequence(),"§e대한민국§r의 보병사단 §e2§r개",""));
+            CommanderUnitHud.accept(new UnitHud.Snapshot(dimension,List.of(new UnitHud.Counter("own","KOR","infantry",2,at[0],SceneArrowMesh.surface(at[0],at[2])-3.1,at[2],.5,1,0,UnitHud.Status.IDLE).withAllegiance(UnitHud.Allegiance.OURS))));
+        });
+        game.waitTicks(3);
+        double[] point=game.computeOnClient(client->{
+            var box=CommanderUnitHud.boxes().getFirst();
+            for(int y=box.y();y<box.y()+box.height();y++)for(int x=box.x();x<box.x()+box.width();x++){double px=x+.5,py=y+.5;if(NavalInvasionOverlay.hits().stream().anyMatch(hit->hit.contains(px,py)))return new double[]{px,py};}
+            throw new AssertionError("The counter must lie over the arrow: "+box);
+        });
+        game.getInput().setCursorPos(point[0]*2,point[1]*2);game.waitTicks(6);game.takeScreenshot("hoi-invasion-map-under-counter");
+        game.runOnClient(client->{
+            var failures=new ArrayList<String>();if(!CommanderHud.renderedTooltip().isEmpty())failures.add("the arrow under the counter shows a second tooltip: "+CommanderHud.renderedTooltip());
+            NavalInvasionOrders.begin(List.of(army),false);if(!NavalInvasionOrders.targeting())throw new AssertionError("The execute tool must be on before the click");
+            var click=new MouseButtonEvent(point[0],point[1],new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT,0));client.gui.screen().mouseClicked(click,false);client.gui.screen().mouseReleased(click);
+            if(!commands.isEmpty())failures.add("a click on the counter executes the landing below it: "+commands);
+            if(!CommanderPanels.commandSelection().equals(List.of("own|infantry")))failures.add("a click on the counter does not select it: "+CommanderPanels.commandSelection());
+            CommanderUnitHud.reset();CommanderUnitHover.queryObserver=null;CommanderUnitHover.reset();
+            if(!failures.isEmpty())throw new AssertionError("Invasion arrow below a counter: "+String.join("; ",failures));
+        });
     }
     public static void run(ClientGameTestContext game,MenuView menu,java.util.function.Consumer<String> serverCommand){
         CommanderHudPayloads.View source;
@@ -93,6 +125,9 @@ public final class NavalInvasionOrdersTest {
                     NavalInvasionOrders.accept(new CommanderNavalInvasion.View(token,13,"KOR",dimension,List.of(plan("plan_first","TRANSIT",true,-4))));
                     NavalInvasionOrders.begin(List.of(army),true);NavalInvasionOrders.execute("plan_first");
                     if(commands.size()!=4||!commands.getLast().action().equals("INVASION/ABORT"))throw new AssertionError("Stop transit must abort exactly that plan");
+                });
+                if(size[0]==2560)icon(game,token,commands);
+                game.runOnClient(client->{
                     ClientCampaignHud.accept(HudPayloads.State.HIDDEN);
                     if(!NavalInvasionOrders.plans().isEmpty()||NavalInvasionOrders.begin(List.of(army),false))throw new AssertionError("Country revocation retained private plans");
                 });

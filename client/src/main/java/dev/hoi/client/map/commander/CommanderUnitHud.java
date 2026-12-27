@@ -258,7 +258,7 @@ public final class CommanderUnitHud {
     private static String count(int value) {
         return value<1000?Integer.toString(value):BigDecimal.valueOf(value).movePointLeft(value<1_000_000?3:6).setScale(1,RoundingMode.DOWN).stripTrailingZeros().toPlainString()+(value<1_000_000?"K":"M");
     }
-    static boolean covers(double mx,double my){return hovered(mx,my)!=null;}
+    public static boolean covers(double mx,double my){return hovered(mx,my)!=null;}
     static MapHit hovered(double mx,double my){return Minecraft.getInstance().gui.hud.isHidden()||CommanderHud.covers(mx,my)?null:CommanderCounterGroups.top(drawn,mx,my);}
     private static void tooltip(GuiGraphicsExtractor g,int mx,int my) {
         var top=hovered(mx,my);if(top instanceof Placed icon){hovered=icon.marker().id();CommanderBattleMarkers.tooltip(g,icon,mx,my);}
