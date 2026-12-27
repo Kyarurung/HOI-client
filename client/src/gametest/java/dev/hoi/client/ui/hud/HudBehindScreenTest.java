@@ -7,10 +7,13 @@ import dev.hoi.client.map.MapModeHud;
 import dev.hoi.client.map.MapOccupationHud;
 import dev.hoi.client.map.agency.AgencyHud;
 import dev.hoi.client.map.agency.AgencyRaidHud;
+import dev.hoi.client.map.commander.CommanderAirWingHud;
+import dev.hoi.client.map.commander.CommanderAirWingWindowTest;
 import dev.hoi.client.map.commander.CommanderBattleHud;
 import dev.hoi.client.map.commander.CommanderBattleMarkers;
 import dev.hoi.client.map.commander.CommanderCombatLogHud;
 import dev.hoi.client.map.commander.CommanderHud;
+import dev.hoi.client.map.commander.CommanderInsigniaWindow;
 import dev.hoi.client.map.commander.CommanderOrders;
 import dev.hoi.client.map.commander.CommanderPanels;
 import dev.hoi.client.map.commander.CommanderShipHud;
@@ -51,6 +54,7 @@ import dev.hoi.protocol.country.CountryPayloads;
 import dev.hoi.protocol.country.CountryView;
 import dev.hoi.protocol.decision.DecisionPayloads;
 import dev.hoi.protocol.dialog.DialogPayloads;
+import dev.hoi.protocol.dialog.DialogView;
 import dev.hoi.protocol.diplomacy.DiplomacyView;
 import dev.hoi.protocol.diplomacy.DiplomacyVolunteerView;
 import dev.hoi.protocol.diplomacy.DiplomacyWorldTensionPayloads;
@@ -103,8 +107,13 @@ public final class HudBehindScreenTest {
     private static MenuView menu;
     private static Path folder;
     private static Path output;
+    private static String raidSession = "";
+    private static int raidRevision = 1000;
+    private static boolean raidWindow;
     private HudBehindScreenTest() {}
     private record Scene(String name, Runnable base, Runnable open, boolean whole) {}
+    private record Spot(String name, int x, int y, String text, String piece) {}
+    private static final List<Spot> SPOTS = List.of(new Spot("안정도", 127, 8, "안정도", ""), new Spot("연구 단추", 123, 27, "연구", ""), new Spot("알림", 369, 25, "", ""), new Spot("빠르게 단추", 912, 10, "속도 빠르게", ""), new Spot("전투 표시", 726, 262, "전투", "commander/battle/map/land"), new Spot("지도 모드 목록 단추", 931, 430, "", ""));
     private static String read(String name) {
         try { return Files.readString(folder.resolve(name + ".json")); }
         catch (IOException failure) { throw new UncheckedIOException(failure); }
@@ -150,7 +159,24 @@ public final class HudBehindScreenTest {
         var button = shown().children().stream().filter(Button.class::isInstance).map(Button.class::cast).filter(value -> value.visible && value.getMessage().getString().equals(label)).findFirst().orElseThrow(() -> new AssertionError("No button " + label));
         shown().mouseClicked(new net.minecraft.client.input.MouseButtonEvent(button.getX() + 2, button.getY() + 2, new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0)), false);
     }
-    private static void dialog(String name) { DialogCoordinator.receive(DialogPayloads.Show.of(new DialogPayloads.Show(read(name), true).view().issued(UUID.randomUUID().toString(), 7), true)); }
+    private static void dialog(String name) { dialog(new DialogPayloads.Show(read(name), true).view()); }
+    private static void dialog(DialogView view) { DialogCoordinator.receive(DialogPayloads.Show.of(view.issued(UUID.randomUUID().toString(), 7), true)); }
+    private static void state() {
+        var tiles = new ArrayList<>(List.of(new DialogView.Tile("owner", "주 소유국", "대한민국", "country/kor/flag", ""),
+                new DialogView.Tile("population", "인구", "3.41M", "hud/manpower", ""), new DialogView.Tile("terrain", "지역", "도시", "", "")));
+        for (int i = 0; i < 25; i++) tiles.add(new DialogView.Tile("shared", i < 6 ? "민간공장" : "빈 건설 슬롯", "", i < 6 ? "construction/civilian_factory" : "construction/empty_slot", ""));
+        dialog(new DialogView("", 0, DialogView.Kind.STATE, "부산", "", "", "", "map_detail/terrain/urban", "", tiles, List.of()));
+    }
+    private static void proposal() {
+        dialog(new DialogView("", 0, DialogView.Kind.DIPLOMACY, "군사 통행권 요청", "조선민주주의인민공화국", "조선민주주의인민공화국 측은 우리 영토 내에서 그들의 군대를 이동하기를 원합니다.", "country/prk/flag", "", "",
+                List.of(new DialogView.Tile("sender", "PRK", "조선민주주의인민공화국", "politics/leaders/prk_kim_jongun", ""), new DialogView.Tile("receiver", "KOR", "대한민국", "politics/leaders/kor_moon_jae_in_char", "")),
+                List.of(new DialogView.Choice("reject", "거부"), new DialogView.Choice("accept", "승인"))));
+    }
+    private static void peace() {
+        dialog(new DialogView("", 0, DialogView.Kind.GLOBAL_EVENT, "외교 알림", "전리품은 승자의 몫입니다.", "대한민국 측이 전쟁에서 조선민주주의인민공화국 측을 패배시켰습니다.", "", "", "",
+                List.of(new DialogView.Tile("flag_1", "대한민국", "KOR", "country/kor/flag", ""), new DialogView.Tile("flag_2", "조선민주주의인민공화국", "PRK", "country/prk/flag", "")),
+                List.of(new DialogView.Choice("ack", "닫기")), "peace_popup"));
+    }
     private static ScreenMenu politics() { return new ScreenMenu(menu, MenuTab.POLITICS, () -> {}); }
     private static IndustryScreen industry(MenuTab tab, String name) {
         var view = industry(name);
@@ -239,6 +265,33 @@ public final class HudBehindScreenTest {
         CommanderDivisionHud.open(division);
         CommanderDivisionHud.accept(new CommanderDivisionPayloads.Snapshot(token(read("kor-division"), tokens.getLast())).view());
     }
+    private static CommanderHudPayloads.View command(String name) {
+        var view = new CommanderHudPayloads.Snapshot(read(name)).view();
+        return new CommanderHudPayloads.View(view.country(), client().level.dimension().identifier().toString(), view.branch(), view.cards(), view.wings(), true, view.theaters());
+    }
+    private static void insignia() {
+        call(CommanderInsigniaWindow.class, "open", command("kor-command-panel-army-two-theaters").cards().stream().filter(card -> card.id().equals("mil_2")).findFirst().orElseThrow());
+    }
+    private static void wings() {
+        map();
+        var view = command("kor-command-panel-air");
+        CommanderHud.accept(view);
+        CommanderPanels.showWings(view.wings().stream().map(CommanderHudPayloads.Member::id).toList());
+    }
+    private static void wing() {
+        var tokens = new ArrayList<String>();
+        CommanderAirWingHud.requestObserver = request -> tokens.add(request.token());
+        var wing = command("kor-command-panel-air").wings().getFirst();
+        CommanderAirWingHud.open(wing.id());
+        CommanderAirWingHud.accept(CommanderAirWingWindowTest.view(tokens.getLast(), wing));
+    }
+    private static IndustryScreen undesigned() {
+        var data = JsonParser.parseString(read("kor-variant-mechanized")).getAsJsonObject();
+        data.remove("tankDesigner");
+        data.addProperty("revision", data.get("revision").getAsLong() - 1);
+        var view = new IndustryPayloads.Response(data.toString()).view();
+        return new IndustryScreen(MenuTab.PRODUCTION, view.session(), view, request -> {});
+    }
     private static String token(String json, String token) {
         var data = JsonParser.parseString(json).getAsJsonObject();
         data.addProperty("token", token);
@@ -261,7 +314,8 @@ public final class HudBehindScreenTest {
         result.add(new Scene("건설 패널", map, over(HudBehindScreenTest::construction), false));
         result.add(new Scene("생산 패널", map, production, false));
         result.add(new Scene("모병 패널", map, over(() -> industry(MenuTab.RECRUITMENT, "kor-division-designer")), false));
-        result.add(new Scene("군수 패널", map, over(() -> industry(MenuTab.LOGISTICS, "kor-logistics-PRK")), false));
+        result.add(new Scene("군수 패널", map, over(() -> industry(MenuTab.LOGISTICS, "kor-production-mio-offer")), false));
+        result.add(new Scene("다른 나라의 군수 패널", map, over(() -> industry(MenuTab.LOGISTICS, "kor-logistics-PRK")), false));
         result.add(new Scene("장교단 패널", map, officers, false));
         result.add(new Scene("정보기관 패널", map, agency, false));
         result.add(new Scene("점령지 패널", map, over(HudBehindScreenTest::occupation), false));
@@ -307,6 +361,21 @@ public final class HudBehindScreenTest {
         result.add(new Scene("전투 기록 창 + 정치 패널", () -> { map(); log(); }, politics, false));
         result.add(new Scene("함선 창 + 정치 패널", () -> { map(); ship(); }, politics, false));
         result.add(new Scene("사단 창 + 정치 패널", () -> { map(); division(); }, politics, false));
+        result.add(new Scene("장교단 패널 + 선호 전술 확인창", () -> { officers.run(); dialog("kor-leader-tactics-choices"); }, () -> dialog(Path.of(java.util.Objects.requireNonNull(System.getenv("HOI_TACTIC_PREVIEW"), "HOI_TACTIC_PREVIEW"), "leader-tactic-confirm").toString()), false));
+        result.add(new Scene("생산 패널 + 장비 설계 창", over(HudBehindScreenTest::undesigned), () -> ((IndustryScreen) shown()).update(industry("kor-variant-mechanized")), false));
+        result.add(new Scene("화면 없음 + 사건 창", () -> show(null), () -> dialog("../leader-event-fixtures/event-korea-21"), false));
+        result.add(new Scene("화면 없음 + 지휘관 특성 창", () -> show(null), () -> dialog("kor-marshal-trait-tree"), false));
+        result.add(new Scene("지도 + 계급장 창", map, HudBehindScreenTest::insignia, false));
+        result.add(new Scene("계급장 창 + 정치 패널", () -> { map(); insignia(); }, politics, false));
+        result.add(new Scene("지도 + 습격 창", map, () -> raids(true), false));
+        result.add(new Scene("습격 창 + 정치 패널", () -> { map(); raids(true); }, politics, false));
+        result.add(new Scene("지도 + 비행단 창", HudBehindScreenTest::wings, HudBehindScreenTest::wing, false));
+        result.add(new Scene("비행단 창 + 정치 패널", () -> { wings(); wing(); }, politics, false));
+        result.add(new Scene("정치 패널과 사건 창 + 음악 창", () -> { politics.run(); dialog("../leader-event-fixtures/event-korea-21"); }, () -> show(new ScreenKoreanMusic(shown())), false));
+        result.add(new Scene("주 정보 패널", map, HudBehindScreenTest::state, false));
+        result.add(new Scene("정치 패널 + 외교 제안", politics, HudBehindScreenTest::proposal, false));
+        result.add(new Scene("정치 패널 + 평화 회담 알림", politics, HudBehindScreenTest::peace, false));
+        result.add(new Scene("정치 패널 + 교리 알림", politics, () -> dialog("kor-doctrine-reward-notification"), false));
         return result;
     }
     private static Vec3 at(double x, double y) {
@@ -341,7 +410,10 @@ public final class HudBehindScreenTest {
         var raids = new ArrayList<RaidPayloads.Request>();
         game.runOnClient(client -> {
             String dimension = client.level.dimension().identifier().toString();
-            set(AgencyRaidHud.class, "transport", (Consumer<RaidPayloads.Request>) raids::add);
+            set(AgencyRaidHud.class, "transport", (Consumer<RaidPayloads.Request>) request -> {
+                raids.add(request);
+                if (request.kind() == RaidPayloads.Kind.REFRESH) raids(raidWindow);
+            });
             ClientCampaignHud.accept(HudPayloads.State.of("KOR", HudAlertBarTest.with(menu.hud(), 8, 12, 39)));
             MapModeHud.accept(new MapModePayloads.State(true));
             if (!army) {
@@ -355,20 +427,26 @@ public final class HudBehindScreenTest {
             }
             CommanderOrders.selectionObserver = ignored -> {};
             CommanderOrders.accept(new CommanderOrderPayloads.Context(UUID.randomUUID().toString(), 1, "KOR", dimension, ""));
-            var view = new CommanderHudPayloads.Snapshot(read("kor-command-panel-army-two-theaters")).view();
-            CommanderHud.accept(new CommanderHudPayloads.View(view.country(), dimension, view.branch(), view.cards(), view.wings(), true, view.theaters()));
+            CommanderHud.accept(command("kor-command-panel-army-two-theaters"));
             call(CommanderPanels.class, "select", "mil_2", false);
         });
         game.setScreen(MapCursor::new);
         game.waitTicks(4);
         game.runOnClient(client -> {
+            raidSession = raids.isEmpty() ? "" : raids.getLast().session();
             feed(army);
-            if (raids.isEmpty()) return;
-            var data = JsonParser.parseString(read("kor-raids-map")).getAsJsonObject();
-            data.addProperty("session", raids.getLast().session());
-            AgencyRaidHud.accept(new RaidPayloads.Response(data.toString()).view());
+            raids(false);
         });
         game.waitTicks(3);
+    }
+    private static void raids(boolean window) {
+        raidWindow = window;
+        if (raidSession.isEmpty()) return;
+        var data = JsonParser.parseString(read("kor-raids-organizing")).getAsJsonObject();
+        data.addProperty("session", raidSession);
+        data.addProperty("revision", ++raidRevision);
+        if (!window) data.remove("window");
+        AgencyRaidHud.accept(new RaidPayloads.Response(data.toString()).view());
     }
     private static void close(boolean army) {
         DialogCoordinator.reset();
@@ -376,7 +454,11 @@ public final class HudBehindScreenTest {
         CommanderCombatLogHud.reset();
         CommanderShipHud.reset();
         CommanderDivisionHud.reset();
+        call(CommanderInsigniaWindow.class, "close");
+        CommanderAirWingHud.reset();
+        raids(false);
         map();
+        if (army) CommanderHud.accept(command("kor-command-panel-army-two-theaters"));
         if (army && !CommanderPanels.commandSelection().contains("mil_2")) call(CommanderPanels.class, "select", "mil_2", false);
         feed(army);
     }
@@ -405,17 +487,23 @@ public final class HudBehindScreenTest {
             picture(photo + "-cover", cover, width, height);
             rows.add(name + "\t장면\t" + photo + "\t" + first.size() + "\t" + before.size() + "\t" + after.size());
             for (var change : changes) {
-                boolean list = panel && unitList(change.piece()), lit = LIT.contains(change.piece().name());
+                boolean list = panel && unitList(change.piece(), scene.name().startsWith("비행단 창")), lit = LIT.contains(change.piece().name());
                 rows.add(name + "\t" + change.line() + (list ? "\t부대 목록" : lit ? "\t켜진 단추" : ""));
                 if (!scene.whole() && !list && !lit && !Set.of(HudPieceChecks.BURIED, HudPieceChecks.PRESSED).contains(change.type())) problems.add(name.replace('\t', ' ') + ": " + change.line().replace('\t', ' '));
+            }
+            if (!scene.whole() && game.computeOnClient(client -> client.gui.screen() != null)) for (var spot : SPOTS) if (!cover.get(spot.y() * width + spot.x()) && !game.computeOnClient(client -> windowed(spot.x(), spot.y())) && (spot.piece().isEmpty() || HudPieceChecks.shown(after, spot.piece(), spot.x(), spot.y(), width))) {
+                var shown = written(game, after, spot.x(), spot.y());
+                rows.add(name + "\t마우스\t" + spot.name() + "\t" + shown);
+                if (shown.isEmpty() || !String.join(" ", shown).contains(spot.text())) problems.add(name.replace('\t', ' ') + ": " + spot.name() + " 툴팁이 나오지 않음 " + shown);
             }
         } catch (AssertionError | RuntimeException failure) {
             var cause = failure.getCause() == null ? failure : failure.getCause().getCause() == null ? failure.getCause() : failure.getCause().getCause();
             broken.add(name.replace('\t', ' ') + ": " + cause + " " + Arrays.stream(cause.getStackTrace()).filter(line -> line.getClassName().startsWith("dev.hoi")).limit(3).toList());
         }
     }
-    private static boolean unitList(HudPieceChecks.Piece piece) {
-        return piece.x() + piece.w() <= 228 && piece.y() >= 36 && piece.y() + piece.h() <= 202
+    private static boolean unitList(HudPieceChecks.Piece piece, boolean air) {
+        int right = !air ? 228 : piece.y() < 94 ? 356 : 292, bottom = air ? 370 : 202;
+        return piece.x() + piece.w() <= right && piece.y() >= 36 && piece.y() + piece.h() <= bottom
                 && (piece.name().contains("commander/") || !piece.kind().equals(HudPieceChecks.IMAGE));
     }
     private static void picture(String name, BitSet cover, int width, int height) {
@@ -449,6 +537,58 @@ public final class HudBehindScreenTest {
         game.waitFor(client -> mode.equals(MapModeHud.mode()) && !(client.gui.screen() instanceof LevelLoadingScreen));
         game.waitTicks(5);
     }
+    private static boolean windowed(int x, int y) { return HudVisibility.windowed(x, y); }
+    private static List<String> texts(ClientGameTestContext game) { return texts(HudPieceChecks.capture(game)); }
+    private static List<String> texts(List<HudPieceChecks.Piece> pieces) { return pieces.stream().filter(piece -> piece.kind().equals(HudPieceChecks.TEXT)).map(HudPieceChecks.Piece::name).toList(); }
+    private static List<String> written(ClientGameTestContext game, double x, double y) {
+        game.getInput().setCursorPos(1912, 500);
+        game.waitTicks(2);
+        return written(game, HudPieceChecks.capture(game), x, y);
+    }
+    private static List<String> written(ClientGameTestContext game, List<HudPieceChecks.Piece> still, double x, double y) {
+        game.getInput().setCursorPos(x * 2, y * 2);
+        game.waitTicks(2);
+        var shown = new ArrayList<>(texts(game));
+        texts(still).forEach(shown::remove);
+        return shown;
+    }
+    private static void press(ClientGameTestContext game, double x, double y) {
+        game.getInput().setCursorPos(x * 2, y * 2);
+        game.waitTicks(1);
+        game.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
+        game.waitTicks(3);
+    }
+    private static void expect(boolean held, String message) { if (!held) problems.add("마우스: " + message); }
+    private static void pointer(ClientGameTestContext game) {
+        var commands = new ArrayList<String>();
+        game.runOnClient(client -> close(true));
+        game.runOnClient(client -> map());
+        game.waitTicks(3);
+        var marker = written(game, 427, 208);
+        expect(marker.contains("전투"), "창이 없을 때 전투 표시의 툴팁이 나옴 " + marker);
+        game.runOnClient(client -> {
+            show(politics());
+            dialog("../leader-event-fixtures/event-korea-21");
+            HudTimeControls.commandObserver = commands::add;
+            ClientCampaignHud.accept(new HudPayloads.Clock("17:00, 26 12월, 2022", "X3", true));
+        });
+        game.waitTicks(3);
+        var window = game.computeOnClient(client -> client.gui.screen());
+        var covered = written(game, 427, 208);
+        var open = written(game, 726, 262);
+        game.takeScreenshot("window-behind-pointer");
+        expect(!covered.contains("전투"), "사건 창이 덮은 전투 표시는 툴팁을 내지 않음 " + covered);
+        expect(open.contains("전투"), "덮이지 않은 전투 표시의 툴팁이 나옴 " + open);
+        press(game, HudTimeControls.x(WIDTH / 2, 267.5), HudTimeControls.y(WIDTH / 2, 23.5));
+        expect(commands.equals(List.of("속도 4")), "시간 단추가 한 번 눌림 " + commands);
+        int closed = texts(game).size();
+        press(game, 931, 430);
+        int listed = texts(game).size();
+        press(game, 931, 430);
+        expect(listed > closed + 5 && texts(game).size() == closed, "지도 모드 목록이 열리고 닫힘 " + closed + " " + listed + " " + texts(game).size());
+        expect(game.computeOnClient(client -> client.gui.screen() == window), "누른 뒤에도 사건 창이 그대로 있음");
+        game.runOnClient(client -> { HudTimeControls.commandObserver = null; close(true); });
+    }
     public static void run(ClientGameTestContext game, MenuView start) {
         folder = Path.of(java.util.Objects.requireNonNull(System.getenv("HOI_COMMANDER_PREVIEW"), "HOI_COMMANDER_PREVIEW"));
         output = FabricLoader.getInstance().getGameDir().resolve("screenshots");
@@ -469,13 +609,18 @@ public final class HudBehindScreenTest {
             map(game, "army");
             var scenes = scenes();
             for (int i = 0; i < scenes.size(); i++) record(game, rows, scenes.get(i), "army", i, true);
+            for (var spot : SPOTS) {
+                long seen = rows.stream().filter(row -> row.contains("\t마우스\t" + spot.name() + "\t")).count();
+                if (seen * 2 < scenes.size()) problems.add(spot.name() + ": 툴팁을 본 장면이 " + scenes.size() + "개 가운데 " + seen + "개뿐임");
+            }
+            pointer(game);
             game.runOnClient(client -> close(true));
             travel(game, "operatives");
             strategic(game, false);
             game.getInput().setCursorPos(1912, 500);
             game.waitTicks(3);
             map(game, "operatives");
-            for (int i = 0; i < scenes.size(); i++) if (Set.of("정치 패널", "정치 패널 + 사건 창", "외교 패널 + 무기 대여 창").contains(scenes.get(i).name())) record(game, rows, scenes.get(i), "operatives", i, false);
+            for (int i = 0; i < scenes.size(); i++) if (Set.of("정치 패널", "정보기관 패널", "정치 패널 + 사건 창", "외교 패널 + 무기 대여 창").contains(scenes.get(i).name())) record(game, rows, scenes.get(i), "operatives", i, false);
         } finally {
             write("window-behind.tsv", rows);
             write("window-behind-problems.txt", java.util.stream.Stream.concat(broken.stream().map(line -> "못 엶 " + line), problems.stream()).toList());
@@ -484,9 +629,11 @@ public final class HudBehindScreenTest {
                 CommanderBattleHud.requestObserver = null;
                 CommanderCombatLogHud.requestObserver = null;
                 CommanderShipHud.requestObserver = null;
+                CommanderAirWingHud.requestObserver = null;
                 CommanderDivisionWindow.requestObserver = null;
                 CommanderOverview.requestObserver = null;
                 CommanderOrders.selectionObserver = null;
+                HudTimeControls.commandObserver = null;
                 MapModeHud.reset();
                 AgencyHud.reset();
                 AgencyRaidHud.reset();

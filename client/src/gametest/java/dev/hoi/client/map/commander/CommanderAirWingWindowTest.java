@@ -12,10 +12,10 @@ import dev.hoi.protocol.menu.*;
 import java.util.*;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 
-final class CommanderAirWingWindowTest {
+public final class CommanderAirWingWindowTest {
     private CommanderAirWingWindowTest() {}
     private static IndustryTankDesigner.Stat stat(String id,double value){return new IndustryTankDesigner.Stat(id,id,value,id.equals("reliability")||id.equals("night_penalty"));}
-    static CommanderAirWingPayloads.View view(String token,Member wing) {
+    public static CommanderAirWingPayloads.View view(String token,Member wing) {
         var air=wing.data().air().wing();
         var columns=List.of(new CommanderShipPayloads.Column("BASE",List.of(stat("maximum_speed",600),stat("air_range",650),stat("supply_consumption",.2))),
                 new CommanderShipPayloads.Column("COMBAT",List.of(stat("air_defence",30.5),stat("air_attack",5.5),stat("air_agility",15),stat("air_superiority",1),stat("naval_strike_attack",6),stat("naval_strike_targetting",10),stat("air_ground_attack",10),stat("air_bombing",0))),

@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Gui.class)
 abstract class GametestHudFrames {
     @Shadow @Final private GuiRenderState guiRenderState;
-    @Inject(method = "extractRenderState", at = @At("RETURN"))
+    @Inject(method = "extractRenderState", at = @At("RETURN"), order = 2000)
     private void hoi$recordFrame(DeltaTracker delta, boolean drawHud, boolean drawScreen, CallbackInfo info) {
         HudFrameChecks.frame(guiRenderState);
     }

@@ -159,6 +159,14 @@ final class HudPieceChecks {
         for (int i = piece.ink().nextSetBit(0); i >= 0; i = piece.ink().nextSetBit(i + 1)) if (!cover.get((piece.y() + i / piece.w()) * width + piece.x() + i % piece.w())) count++;
         return count;
     }
+    static boolean shown(List<Piece> pieces, String name, int x, int y, int width) {
+        var above = new BitSet();
+        for (var piece : pieces.reversed()) {
+            if (piece.name().equals(name) && x >= piece.x() && x < piece.x() + piece.w() && y >= piece.y() && y < piece.y() + piece.h()) return !above.get(y * width + x);
+            paint(above, piece, width);
+        }
+        return false;
+    }
     static List<Change> changes(List<Piece> first, List<Piece> before, List<Piece> after, BitSet cover, int width, int height) {
         var result = new ArrayList<Change>();
         var steady = index(first);
