@@ -29,6 +29,7 @@ public final class NavalInvasionOrdersTest {
         var actions=switch(phase){case "DRAFT"->List.of(CommanderNavalInvasion.Action.RESERVE);case "RESERVED"->List.of(CommanderNavalInvasion.Action.LAUNCH,CommanderNavalInvasion.Action.UNRESERVE);default->List.of(CommanderNavalInvasion.Action.ABORT);};
         return new CommanderNavalInvasion.Plan(id,army,"a".repeat(64),phase,new CommanderNavalInvasion.Point(x,8),new CommanderNavalInvasion.Point(x+3,18),actions,ready,DETAIL,List.of(landings),LABEL,BRIEF,false);
     }
+    private static boolean arrow(double x,double y){return NavalInvasionOverlay.hits().stream().anyMatch(hit->hit.contains(x,y));}
     private static void icon(ClientGameTestContext game,String token,List<CommanderOrderPayloads.Command> commands){
         game.runOnClient(client->{
             String dimension=client.level.dimension().identifier().toString();commands.clear();
@@ -40,14 +41,14 @@ public final class NavalInvasionOrdersTest {
         });
         game.waitTicks(3);
         double[] point=game.computeOnClient(client->{
-            var box=CommanderUnitHud.boxes().getFirst();
-            for(int y=box.y();y<box.y()+box.height();y++)for(int x=box.x();x<box.x()+box.width();x++){double px=x+.5,py=y+.5;if(NavalInvasionOverlay.hits().stream().anyMatch(hit->hit.contains(px,py)))return new double[]{px,py};}
-            throw new AssertionError("The counter must lie over the arrow: "+box);
+            var box=CommanderUnitHud.boxes().getFirst();var inside=new ArrayList<double[]>();
+            for(int y=box.y();y<box.y()+box.height();y++)for(int x=box.x();x<box.x()+box.width();x++)if(arrow(x,y)&&arrow(x+1,y)&&arrow(x,y+1)&&arrow(x+1,y+1))inside.add(new double[]{x,y});
+            if(inside.isEmpty())throw new AssertionError("The counter must lie over the arrow: "+box);return inside.get(inside.size()/2);
         });
         game.getInput().setCursorPos(point[0]*2,point[1]*2);game.waitTicks(6);game.takeScreenshot("hoi-invasion-map-under-counter");
         game.runOnClient(client->{
             var failures=new ArrayList<String>();if(!CommanderHud.renderedTooltip().isEmpty())failures.add("the arrow under the counter shows a second tooltip: "+CommanderHud.renderedTooltip());
-            NavalInvasionOrders.begin(List.of(army),false);if(!NavalInvasionOrders.targeting())throw new AssertionError("The execute tool must be on before the click");
+            NavalInvasionOrders.begin(List.of(army),false);if(!arrow(point[0],point[1])||!NavalInvasionOrders.targeting())throw new AssertionError("The arrow must lie under the mouse and the execute tool must be on before the click");
             var click=new MouseButtonEvent(point[0],point[1],new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT,0));client.gui.screen().mouseClicked(click,false);client.gui.screen().mouseReleased(click);
             if(!commands.isEmpty())failures.add("a click on the counter executes the landing below it: "+commands);
             if(!CommanderPanels.commandSelection().equals(List.of("own|infantry")))failures.add("a click on the counter does not select it: "+CommanderPanels.commandSelection());
