@@ -74,6 +74,7 @@ public final class HudVisibility {
         }
         return above;
     }
+    public static boolean uncovered(double x, double y) { return open(x, y) && LAYERS.stream().noneMatch(layer -> layer.area().covers(x, y)); }
     public static void behind(GuiGraphicsExtractor g, HudWindow window, int mx, int my, float delta) {
         var screen = window.backdrop();
         if (screen == null) return;
