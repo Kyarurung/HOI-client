@@ -293,6 +293,14 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             try(var world=context.worldBuilder().create()){dev.hoi.client.screen.industry.IndustryProductionOfferTest.run(context);}
             if(System.getProperty("hoi.testSuite","all").equals("production-offer"))return;
         }
+        if(Set.of("all","text-cells").contains(System.getProperty("hoi.testSuite","all"))){
+            try(var world=context.worldBuilder().create()){
+                var failures=new java.util.ArrayList<>(dev.hoi.client.screen.industry.IndustryProductionCellsTest.run(context));
+                failures.addAll(dev.hoi.client.map.commander.CommanderMissionNumbersTest.run(context));
+                if(!failures.isEmpty())throw new AssertionError(failures.size()+" texts are out of place:\n"+String.join("\n",failures));
+            }
+            if(System.getProperty("hoi.testSuite","all").equals("text-cells"))return;
+        }
         if(Set.of("all","organization-assignment").contains(System.getProperty("hoi.testSuite","all"))){
             try(var world=context.worldBuilder().create()){dev.hoi.client.screen.industry.IndustryOrganizationAssignmentTest.run(context);}
             if(System.getProperty("hoi.testSuite","all").equals("organization-assignment"))return;

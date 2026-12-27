@@ -2,83 +2,73 @@ package dev.hoi.client.map.commander;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.hoi.client.audio.AudioUiSounds;
-import dev.hoi.client.input.InputSidebarMovement;
+import dev.hoi.client.map.commander.CommanderCounterGroups.*;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.hud.HudMenuBar;
-import dev.hoi.client.ui.hud.HudVisibility;
 import dev.hoi.client.ui.tooltip.TooltipDelay;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.commander.CommanderBattlePayloads;
 import dev.hoi.protocol.commander.CommanderBattlePayloads.*;
 import java.util.*;
+import java.util.function.Function;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.locale.Language;
-import net.minecraft.resources.Identifier;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
-import org.joml.Vector3f;
+import org.joml.Vector3fc;
 
 public final class CommanderBattleMarkers {
-    public record Placed(Marker marker, float x, float y, float w, float h, float s) { boolean contains(double px, double py) { return within(px, py, x, y, w, h) || marker.kind() == Kind.MISSION && marker.mission() != null && marker.mission().pride() && over(px, py, PRIDE, x - 5 * s, y - 5 * s, s * .8f); } }
+    public record Placed(Marker marker, float x, float y, float w, float h, float s) implements MapHit { public boolean contains(double px, double py) { return within(px, py, x, y, w, h) || marker.kind() == Kind.MISSION && marker.mission() != null && marker.mission().pride() && over(px, py, PRIDE, x - 5 * s, y - 5 * s, s * .8f); } }
     private static final String MAP = "commander/battle/map/", PRIDE = "commander/commands/nv_icon_pride/frame_0", ALERT = "unit_hud/no_orders";
     private static final double LIFT = 3.1, REACH = 8;
     private static final int RESULT_STEP = 24, MISSION_STEP = 43;
     private static final List<String> MISSIONS = List.of("patrol", "strike_force", "convoy_raid", "convoy_escort", "mines_planting", "mines_sweeping", "training", "naval_invasion_support");
     private static Markers markers;
-    private static List<Placed> placed = List.of();
+    private static List<MapIcon> icons = List.of();
     private CommanderBattleMarkers() {}
     static void register() {
         CommanderBattlePayloads.registerPayloadTypes();
         ClientPlayNetworking.registerGlobalReceiver(Markers.TYPE, (packet, context) -> accept(packet));
-        HudVisibility.register(Identifier.parse("hoi:unit_hud"), "hoi:battle_markers", false, (g, mx, my) -> { draw(g, 0); tooltip(g, mx, my); });
-        ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
-            if (!(screen instanceof InputSidebarMovement.InputMovementScreen sidebar)) return;
-            ScreenEvents.afterBackground(screen).register((s, g, mx, my, delta) -> draw(g, left()));
-            ScreenEvents.afterExtract(screen).register((s, g, mx, my, delta) -> { if (mx >= left() && !sidebar.covers(mx, my)) tooltip(g, mx, my); });
-        });
     }
-    private static int left() { return Minecraft.getInstance().gui.screen() instanceof InputSidebarMovement.InputMovementScreen sidebar && sidebar.allowsMovement() ? sidebar.unitHudLeft() : Integer.MAX_VALUE; }
-    public static void accept(Markers packet) { markers = packet; placed = List.of(); }
-    public static List<Placed> placed() { return placed; }
-    public static boolean covers(double x, double y) { return placed.stream().anyMatch(marker -> marker.contains(x, y)); }
+    public static void accept(Markers packet) { if (markers == null || packet == null || !markers.dimension().equals(packet.dimension())) CommanderUnitHud.drop(Placed.class); markers = packet; icons = packet == null ? List.of() : CommanderCounterGroups.icons(packet.markers()); }
+    public static List<Placed> placed() { return CommanderUnitHud.drawn(Placed.class); }
     private static boolean shown() {
         var client = Minecraft.getInstance();
         return markers != null && !markers.markers().isEmpty() && client.level != null && client.player != null && !client.gui.hud.isHidden() && markers.dimension().equals(client.level.dimension().identifier().toString());
     }
-    public static float[] project(GuiGraphicsExtractor g, Matrix4f matrix, Vec3 camera, Vector3f forward, Vec3 point) {
+    public static float[] project(GuiGraphicsExtractor g, Matrix4f matrix, Vec3 camera, Vector3fc forward, Vec3 point) {
         var relative = point.subtract(camera);
-        if (relative.x * forward.x() + relative.y * forward.y() + relative.z * forward.z() <= 0) return null;
+        double depth = relative.x * forward.x() + relative.y * forward.y() + relative.z * forward.z();
+        if (depth <= 0) return null;
         var projected = matrix.transformProject(relative.toVector3f());
-        return projected.isFinite() ? new float[]{(projected.x + 1) * g.guiWidth() / 2, (1 - projected.y) * g.guiHeight() / 2} : null;
+        return projected.isFinite() ? new float[]{(projected.x + 1) * g.guiWidth() / 2, (1 - projected.y) * g.guiHeight() / 2, (float)depth} : null;
     }
-    private static void draw(GuiGraphicsExtractor g, int left) {
-        placed = List.of();
-        if (!shown() || left >= g.guiWidth()) return;
-        var client = Minecraft.getInstance();
-        var camera = client.gameRenderer.mainCamera();
-        var matrix = camera.getViewRotationProjectionMatrix(new Matrix4f());
-        var forward = new Vector3f(camera.forwardVector());
-        float scale = CommanderLayout.units(g.guiWidth(), g.guiHeight()).scale() * .5f;
+    private static float scale(GuiGraphicsExtractor g) { return CommanderLayout.units(g.guiWidth(), g.guiHeight()).scale() * .5f; }
+    private static Vec3 point(Marker marker) { return new Vec3(marker.x(), marker.y() + LIFT, marker.z()); }
+    static void collect(GuiGraphicsExtractor g, Function<Vec3, float[]> project, String hovered, List<Seen> seen) {
+        if (!shown()) return;
+        var stacked = new HashMap<Vec3, Integer>();
+        for (var icon : icons) {
+            var marker = icon.markers().getFirst(); var point = point(marker);
+            var at = project.apply(point);
+            if (at != null) seen.add(new Seen(icon, CommanderCounterGroups.priority(icon, markers.dimension(), hovered), at[2], at[0] + (marker.kind() == Kind.RESULT ? (stacked.merge(point, 1, Integer::sum) - 1) * RESULT_STEP * scale(g) : 0), at[1]));
+        }
+    }
+    static void draw(GuiGraphicsExtractor g, Function<Vec3, float[]> project, int left, Seen at, List<MapHit> result) {
+        var shared = ((MapIcon)at.icon()).markers();
         int top = HudMenuBar.height(g.guiWidth());
-        var result = new ArrayList<Placed>();
-        var stacked = new HashMap<Vec3, Integer>(); var missions = new HashMap<Vec3, Integer>();
-        g.enableScissor(left, top, g.guiWidth(), g.guiHeight());
-        for (var marker : markers.markers()) {
-            var point = new Vec3(marker.x(), marker.y() + LIFT, marker.z());
-            var at = project(g, matrix, camera.position(), forward, point);
-            if (at == null) continue;
-            float x = at[0], y = at[1];
-            if (marker.kind() == Kind.RESULT) x += (stacked.merge(point, 1, Integer::sum) - 1) * RESULT_STEP * scale;
-            if (marker.kind().mission()) x += (missions.merge(point, 1, Integer::sum) - 1) * MISSION_STEP * scale;
+        for (int i = 0; i < shared.size(); i++) {
+            var marker = shared.get(i);
+            float scale = scale(g), x = at.x() + i * MISSION_STEP * scale, y = at.y();
             if (x < left - 80 * scale || x > g.guiWidth() + 80 * scale || y < top - 40 * scale || y > g.guiHeight() + 40 * scale) continue;
             switch (marker.kind()) {
                 case LAND -> {
-                    var heading = marker.headingX() == 0 && marker.headingZ() == 0 ? null : project(g, matrix, camera.position(), forward, point.add(marker.headingX() * REACH, 0, marker.headingZ() * REACH));
-                    result.add(land(g, marker, x, y, scale, heading == null ? Float.NaN : (float)Math.atan2(heading[1] - at[1], heading[0] - at[0])));
+                    var heading = marker.headingX() == 0 && marker.headingZ() == 0 ? null : project.apply(point(marker).add(marker.headingX() * REACH, 0, marker.headingZ() * REACH));
+                    result.add(land(g, marker, x, y, scale, heading == null ? Float.NaN : (float)Math.atan2(heading[1] - y, heading[0] - x)));
                 }
                 case NAVAL -> result.add(naval(g, marker, x, y, scale));
                 case MISSION, AIR_MISSION -> result.add(mission(g, marker, x, y, scale));
@@ -91,8 +81,6 @@ public final class CommanderBattleMarkers {
                 }
             }
         }
-        g.disableScissor();
-        placed = List.copyOf(result);
     }
     private static void art(GuiGraphicsExtractor g, String path, float x, float y, float w, float h, int tint) { UiAssets.drawExact(g, path, x, y, w, h, tint); }
     private static int tint(Tone tone) { return switch (tone) { case WINNING -> 0xFF00FF00; case LOSING -> 0xFFFF0000; case BALANCED -> 0xFFFFFF00; }; }
@@ -132,17 +120,21 @@ public final class CommanderBattleMarkers {
             art(g, MAP + "air_mission/background", left, top, width * scale, 50 * scale, -1);
             art(g, "commander/commands/strategicair_mission_types/frame_" + marker.frame(), left, top + 6 * scale, 42 * scale, 29 * scale, -1);
         } else art(g, MAP + "mission/" + MISSIONS.get(Math.min(marker.frame(), MISSIONS.size() - 1)), left, top, width * scale, 50 * scale, -1);
-        var font = Minecraft.getInstance().font;
-        UiText.sourceNumber(g, font, Language.getInstance().getVisualOrder(Tooltips.panelText(marker.value())), left + (air ? 24.5f : 23.5f) * scale, top + (air ? 35 : 34) * scale, scale, 0xFFFFFFFF);
+        number(g, Language.getInstance().getVisualOrder(Tooltips.panelText(marker.value())), left, top, scale, air ? 9 : 7, 35, 48);
         var status = marker.mission();
         if (status == null) return new Placed(marker, left, top, width * scale, 50 * scale, scale);
         if (status.efficiency() >= 0) {
             art(g, MAP + "mission/efficiency_bg", left + 4 * scale, top + 47 * scale, 38 * scale, 16 * scale, -1);
-            UiText.sourceNumber(g, font, status.efficiency() + "%", left + 23.5f * scale, top + 47 * scale, scale, 0xFFFFFFFF);
+            number(g, CommanderUnitHud.text(status.efficiency() + "%"), left, top, scale, 7, 47, 60);
         }
         if (status.pride()) missionArt(g, PRIDE, left - 5 * scale, top - 5 * scale, scale * .8f);
         if (status.alert()) missionArt(g, ALERT, left, top + 35 * scale, scale);
         return new Placed(marker, left, top, width * scale, (status.efficiency() < 0 ? 50 : 63) * scale, scale);
+    }
+    private static void number(GuiGraphicsExtractor g, FormattedCharSequence value, float x, float y, float scale, int left, int top, int bottom) {
+        g.pose().pushMatrix(); g.pose().translate(x, y); g.pose().scale(scale);
+        CommanderUnitHud.number(g, value, left, top, 39, bottom, 37 - left, scale * Minecraft.getInstance().getWindow().getGuiScale());
+        g.pose().popMatrix();
     }
     private static void missionArt(GuiGraphicsExtractor g, String path, float x, float y, float scale) {
         int[] size = UiAssets.imageSize(path);
@@ -160,9 +152,7 @@ public final class CommanderBattleMarkers {
         return within(px, py, x, y, size[0] * scale, size[1] * scale);
     }
     private static Placed at(double x, double y) {
-        if (!shown() || CommanderBattleHud.covers(x, y) || CommanderHud.covers(x, y)) return null;
-        for (int i = placed.size() - 1; i >= 0; i--) if (placed.get(i).contains(x, y)) return placed.get(i);
-        return null;
+        return shown() && !CommanderBattleHud.covers(x, y) && CommanderUnitHud.hovered(x, y) instanceof Placed hit ? hit : null;
     }
     private static String text(Placed hit, double mx, double my) {
         var status = hit.marker().mission();
@@ -172,9 +162,8 @@ public final class CommanderBattleMarkers {
         if (status.pride() && over(mx, my, PRIDE, x - 5 * s, y - 5 * s, s * .8f)) return status.flagship();
         return status.efficiency() >= 0 && within(mx, my, x + 7 * s, y + 46 * s, 34 * s, 14 * s) || within(mx, my, x + 7 * s, y + 33 * s, 32 * s, 14 * s) ? status.details() : hit.marker().tooltip();
     }
-    private static void tooltip(GuiGraphicsExtractor g, int mx, int my) {
-        var hit = at(mx, my);
-        String text = hit == null ? "" : text(hit, mx, my);
+    static void tooltip(GuiGraphicsExtractor g, Placed hit, int mx, int my) {
+        String text = CommanderBattleHud.covers(mx, my) ? "" : text(hit, mx, my);
         if (!text.isEmpty()) CommanderHud.drawTooltip(g, mx, my, TooltipDelay.visible(text));
     }
     public static boolean click(double x, double y, int button) {

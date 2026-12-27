@@ -60,7 +60,7 @@ public final class CommanderBattleTest {
         String directory = Objects.requireNonNull(System.getenv("HOI_COMMANDER_PREVIEW"), "Authoritative commander fixtures are required for the battle windows");
         try { return Files.readString(Path.of(directory, name)); } catch (IOException error) { throw new UncheckedIOException(error); }
     }
-    private static Marker marker(Kind kind, String id, double side, double up, double headingX, double headingZ, String value, Tone tone, boolean urban, int frame, String tooltip) {
+    static Marker marker(Kind kind, String id, double side, double up, double headingX, double headingZ, String value, Tone tone, boolean urban, int frame, String tooltip) {
         var client = Minecraft.getInstance();
         var camera = client.gameRenderer.mainCamera();
         var forward = camera.forwardVector(); var left = camera.leftVector(); var above = camera.upVector();

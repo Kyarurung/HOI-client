@@ -97,7 +97,7 @@ final class CommanderUnitHudNumbersTest {
         for(int row=0;row<image.getHeight();row++)for(int column=0;column<image.getWidth();column++)if(drawn(image,column,row))count++;
         return count;
     }
-    private static boolean[][] shape(BufferedImage font,String value) {
+    static boolean[][] shape(BufferedImage font,String value) {
         var columns=new ArrayList<boolean[]>();
         for(char symbol:value.toCharArray())for(int x=0;x<6;x++) {
             var column=new boolean[7];

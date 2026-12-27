@@ -70,6 +70,11 @@ public final class IndustryEquipmentDesigns {
         var mission=object(object(details(),"missions"),id);
         return mission.has("name")?sourceText(mission.get("name").getAsString()):id;
     }
+    public static String generalName(dev.hoi.protocol.industry.IndustryView.Equipment equipment) {
+        var names=object(details(),"equipmentNames");
+        if(equipment.sourceEquipment()!=null&&names.has(equipment.sourceEquipment()))return names.get(equipment.sourceEquipment()).getAsString();
+        return equipment.familyName()==null?equipment.name():equipment.familyName();
+    }
     public static String equipmentDescription(String country,String source) {
         if(source==null)return "";
         var descriptions=object(details(),"equipmentDescriptions");

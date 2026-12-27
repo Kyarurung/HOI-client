@@ -15,7 +15,6 @@ import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.map.MapAtlasVisibility;
 import dev.hoi.protocol.map.MapRadarPayloads;
 import dev.hoi.protocol.map.MapRadarPayloads.*;
-import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
@@ -41,7 +40,7 @@ public final class AirRadarHover {
         ClientPlayNetworking.registerGlobalReceiver(Stations.TYPE,(packet,context)->accept(packet));
         ClientPlayNetworking.registerGlobalReceiver(Tooltip.TYPE,(packet,context)->accept(packet));
         ClientTickEvents.END_CLIENT_TICK.register(client->tick());
-        HudVisibility.register(Identifier.parse("hoi:battle_markers"),"hoi:radar_hover",false,AirRadarHover::draw);
+        HudVisibility.register(Identifier.parse("hoi:unit_hud"),"hoi:radar_hover",false,AirRadarHover::draw);
         ScreenEvents.AFTER_INIT.register((client,screen,width,height)->{
             if(!(screen instanceof InputSidebarMovement.InputMovementScreen sidebar))return;
             ScreenEvents.afterExtract(screen).register((current,g,mx,my,delta)->{
@@ -79,7 +78,7 @@ public final class AirRadarHover {
         var client=Minecraft.getInstance();
         if(mx<0||stations==null||client.level==null||client.player==null||client.gui.hud.isHidden()||!client.options.getCameraType().isFirstPerson()
                 ||!stations.dimension().equals(client.level.dimension().identifier().toString())||my<HudMenuBar.height(g.guiWidth())||HudAlertBar.covers(mx,my)
-                ||MapModeHud.covers(mx,my)||CommanderHud.covers(mx,my)||CommanderUnitHud.covers(mx,my)||CommanderBattleMarkers.covers(mx,my)
+                ||MapModeHud.covers(mx,my)||CommanderHud.covers(mx,my)||CommanderUnitHud.covers(mx,my)
                 ||!NavalInvasionOverlay.tooltip(mx,my).isEmpty()||!AirParadropOverlay.tooltip(mx,my).isEmpty())return 0;
         var camera=client.gameRenderer.mainCamera();var eye=camera.position();var matrix=camera.getViewRotationProjectionMatrix(new Matrix4f());
         var forward=new org.joml.Vector3f(camera.forwardVector());var corner=new Vec3(camera.leftVector()).scale(WIDTH/2).add(new Vec3(camera.upVector()).scale(HEIGHT/2));

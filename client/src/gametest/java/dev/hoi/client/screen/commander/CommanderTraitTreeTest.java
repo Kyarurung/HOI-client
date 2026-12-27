@@ -44,7 +44,7 @@ public final class CommanderTraitTreeTest {
     }
     private static void headerLines(ClientGameTestContext context,Path photo) {
         var area=context.computeOnClient(client->{var screen=(CommanderTraits)client.gui.screen();int gui=client.getWindow().getGuiScale();return new int[]{screen.x(62.5)*gui,screen.y(26)*gui,screen.x(137)*gui,screen.y(52)*gui};});
-        UiTextLines.separated(photo,area[0],area[1],area[2],area[3],250);
+        UiTextLines.separated(photo,area[0],area[1],area[2],area[3],250,2);
     }
     private static void tacticLines(ClientGameTestContext context,Path photo) {
         var area=context.computeOnClient(client->{var screen=(CommanderTraits)client.gui.screen();int gui=client.getWindow().getGuiScale();return new int[]{screen.x(65)*gui,screen.y(341)*gui,screen.x(90)*gui,screen.y(383)*gui};});
