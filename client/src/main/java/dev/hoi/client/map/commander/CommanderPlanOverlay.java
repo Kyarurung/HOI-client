@@ -78,17 +78,17 @@ public final class CommanderPlanOverlay {
         }
         if(saved.isEmpty()&&drafts.isEmpty()&&allies.isEmpty()){shown=List.of();labels=List.of();return List.of();}
         double seconds=Util.getMillis()/1000.,range=MapAtlasVisibility.BOUNDARY_RANGE*MapAtlasVisibility.BOUNDARY_RANGE;
-        var state=state();var near=new ArrayList<Track>();var result=new ArrayList<Mesh>();
+        var state=state();var near=new ArrayList<Track>();var result=new ArrayList<Mesh>();var view=SceneArrowMesh.View.current();
         for(var track:Stream.of(saved,drafts,allies).flatMap(List::stream).toList()){
             var tiles=new ArrayList<SceneTile>();var parts=uncovered.get(track);boolean close=parts!=null;
             for(var part:parts==null?List.of(track):parts)for(int i=0;i<part.areas().length;i++)if(part.areas()[i].distanceToSqr(position)<=range){close=true;if(visible.test(part.areas()[i]))part.piece(i).ifPresent(tiles::add);}
             if(close)near.add(track);if(tiles.isEmpty())continue;
             var style=track.style();boolean draft=!track.allied()&&drafted.contains(track.plan());int own=CommanderPanels.planColor(track.plan().owner()),order=style.arrow()?draft?7:6:draft?5:track.plan().owner().isEmpty()?3:4;var tone=track.allied()?ALLIED:draft?new Tone(own,1,false):tone(track.plan(),track.line().style(),own,state);
-            int color=style.arrow()?SceneArrowColor.arrow(tone.rgb(),tone.emphasis()):SceneArrowColor.line(tone.rgb(),tone.emphasis()),phase=track.plan().active()&&style.speed()>0?SceneArrowMesh.phase(seconds,style.speed()):-1;
+            int color=style.arrow()?SceneArrowColor.arrow(tone.rgb(),tone.emphasis()):SceneArrowColor.line(tone.rgb(),tone.emphasis()),phase=track.plan().active()&&style.speed()>0?SceneArrowMesh.phase(seconds,style.speed(),SceneArrowMesh.stripeSize(view,track.path(),style.look(),track.scale())*client.getWindow().getGuiScale()):-1;
             if(tone.blink()){add(result,track,tiles,Part.OUTLINE,-1,color,order);add(result,track,tiles,Part.INNER,phase,SceneArrowColor.faded(color,SceneArrowColor.blink(seconds)),order);}
             else add(result,track,tiles,Part.WHOLE,phase,color,order);
         }
-        shown=List.copyOf(near);label();return List.copyOf(result);
+        shown=List.copyOf(near);label(view);return List.copyOf(result);
     }
     private static Map<Track,List<Track>> uncovered(){
         var result=new IdentityHashMap<Track,List<Track>>();
@@ -99,8 +99,8 @@ public final class CommanderPlanOverlay {
         var style=track.style();var texture=SceneArrowMesh.texture(style.texture(),style.paired()&&track.plan().divisions()==0?1:0,part,style.arrow(),phase);
         if(texture!=null)for(var tile:tiles)result.add(new Mesh(tile,texture,color,order));
     }
-    private static void label(){
-        var view=SceneArrowMesh.View.current();var glyphs=new ArrayList<Glyph>();
+    private static void label(SceneArrowMesh.View view){
+        var glyphs=new ArrayList<Glyph>();
         for(boolean arrow:new boolean[]{true,false})for(var track:shown)if(track.style().arrow()==arrow&&!track.line().label().isEmpty()){
             String label=track.line().label(),brief=track.line().brief();var path=track.path();var routes=track.text();boolean centres=track.line().style()==PlanStyle.FALLBACK;
             if(routes.isEmpty()){

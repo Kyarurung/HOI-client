@@ -72,6 +72,7 @@ public final class CommanderPlanRenderTest {
                 }
             }
             pointed(game,menu,map,server,armies,commands,drafts);
+            moving(game,menu,map,server,armies,commands,drafts);
             allied(game,menu,map,server,armies,commands,drafts);
         }finally{game.runOnClient(client->{alliedPlans(false);CommanderPlanDraft.draftObserver=null;CommanderOrders.commandObserver=null;CommanderOrders.selectionObserver=null;CommanderHud.reset();SceneRenderer.clear();});game.setScreen(()->null);}
     }
@@ -120,6 +121,19 @@ public final class CommanderPlanRenderTest {
             boolean line=state.equals("delete")||state.equals("edit");var spots=front.lines().getFirst().points();var at=screen(game,line?spots.get(spots.size()/4):body.get(body.size()/3));game.getInput().setCursorPos(at[0]*2,at[1]*2);game.waitTicks(3);
             String expected=line?front.id():arrow.id();game.runOnClient(client->{if(!CommanderPlanOverlay.hovered().equals(expected))throw new AssertionError("The cursor takes the plan line below it: "+CommanderPlanOverlay.hovered()+" / "+expected);});
             game.takeScreenshot("hoi-plan-"+state+"-2560x1440-gui2");
+        }
+    }
+    private static void moving(ClientGameTestContext game,MenuView menu,Fixture map,TestServerContext server,View armies,List<Command> commands,Deque<Scene> drafts){
+        for(String name:List.of("offensive","spearhead")){
+            var scene=map.scene(name);var arrow=scene.plans().getLast();var photos=new ArrayList<BufferedImage>();
+            look(game,server,SHOTS.stream().filter(shot->shot.scene().equals(name)).findFirst().orElseThrow());prepare(game,menu,map,armies,scene,"",commands,drafts);
+            for(String state:List.of("none","waiting","moving")){
+                var plans=state.equals("none")?List.<PlanPresentation>of():labelled(List.of(new PlanPresentation(arrow.id(),arrow.owner(),arrow.parent(),arrow.divisions(),state.equals("moving"),arrow.marked(),arrow.lines())),Set.of());
+                game.runOnClient(client->show(client.level.dimension().identifier().toString(),List.of(),plans));game.waitTicks(3);photos.add(read(game.takeScreenshot("hoi-plan-"+name+"-"+state+"-2560x1440-gui2")));
+            }
+            int solid=0,gaps=0;var empty=photos.getFirst();
+            for(int y=0;y<empty.getHeight();y++)for(int x=0;x<empty.getWidth();x++){int still=difference(empty,photos.get(1),x,y);if(still>60){solid++;if(difference(empty,photos.get(2),x,y)*2<still)gaps++;}}
+            if(solid<5000||(name.equals("offensive")?gaps>solid/500:gaps<solid/20))throw new AssertionError("Only stripes wide enough for the screen cut through a moving arrow in "+name+": "+gaps+" of "+solid);
         }
     }
     private static void alliedPlans(boolean on){if(MapModeToggle.ALLIED_PLANS.on()!=on)MapModeToggle.ALLIED_PLANS.flip();}

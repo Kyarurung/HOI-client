@@ -86,7 +86,7 @@ public final class SceneArrowMesh {
         float[] point(Path route,double s){double[] at=route.at(s,SceneArrowMesh::surface);return Double.isNaN(at[1])?null:screen(projection,camera,forward,at[0],at[1],at[2],width,height);}
     }
     public static final int PHASES=16;
-    private static final double STEP=.5,PIECE=32,LABEL_STEP=.25,STRIPES=25*Math.sqrt(.5),PERIOD=2*Math.PI/STRIPES;
+    private static final double STEP=.5,PIECE=32,LABEL_STEP=.25,STRIPES=25*Math.sqrt(.5),PERIOD=2*Math.PI/STRIPES,FINEST_STRIPE=4,FAR_BODY=.7;
     private record Skin(String name,int variant,Part part,int phase) {}
     private static final Map<Skin,Optional<Identifier>> TEXTURES=new HashMap<>();
     private SceneArrowMesh() {}
@@ -170,7 +170,12 @@ public final class SceneArrowMesh {
     static double stripe(double along,double v,double phase){
         double mask=Math.clamp(1.7*Math.cos((1-along*5+phase*PERIOD+Math.min(v,1-v))*STRIPES),0,1);return 1-mask*mask*(3-2*mask);
     }
-    public static int phase(double seconds,double speed){return Math.floorMod((int)Math.floor(seconds*speed*5/PERIOD*PHASES),PHASES);}
+    public static int phase(double seconds,double speed,double size){return size<FINEST_STRIPE?PHASES:Math.floorMod((int)Math.floor(seconds*speed*5/PERIOD*PHASES),PHASES);}
+    public static double stripeSize(View view,Path path,Look look,double scale){
+        double body=path.length()-look.head()/4*scale;if(body<=0)return 0;
+        double reach=Math.min(LABEL_STEP,body/2);var before=view.point(path,body/2-reach);var after=view.point(path,body/2+reach);
+        return before==null||after==null?Double.MAX_VALUE:Math.hypot(after[0]-before[0],after[1]-before[1])/reach/2*body*PERIOD/5;
+    }
     public static Identifier texture(String name,int variant,Part part,boolean arrow,int phase){
         var skin=new Skin(name,variant,part,phase);var known=TEXTURES.get(skin);if(known!=null)return known.orElse(null);
         Identifier created=null;try{created=masked(name,variant,part,arrow,phase,Identifier.parse("hoi:map/"+name+"_masked_"+variant+"_"+part.name().toLowerCase(Locale.ROOT)+(phase<0?"":"_"+phase)));}catch(IOException missing){}
@@ -185,7 +190,7 @@ public final class SceneArrowMesh {
                 if(width!=mask.getWidth()||height!=mask.getHeight())throw new IOException("Map arrow source texture dimensions differ");
                 for(int y=0;y<height;y++)for(int x=0;x<width;x++){
                     int pixel=pattern.getPixel(x,y),m=mask.getPixel(x,y);double u=(x+.5)/width,outline=part==Part.INNER?0:m>>16&255,inner=part==Part.OUTLINE?0:m>>8&255;
-                    if(phase>=0&&u<.5)inner*=stripe(u*2,(y+.5)/height,phase/(double)PHASES);
+                    if(phase>=0&&u<.5)inner*=phase==PHASES?FAR_BODY:stripe(u*2,(y+.5)/height,phase/(double)PHASES);
                     double alpha=(pixel>>>24)*(m>>>24)/65025.*Math.min(255,outline+inner)*(arrow?Math.min(1,u*10):1);pattern.setPixel(x,y,(int)Math.round(alpha)<<24|pixel&0xffffff);
                 }
                 var dynamic=new DynamicTexture(()->"HOI original map arrow mask and pattern "+id,pattern);

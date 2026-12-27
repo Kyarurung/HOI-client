@@ -2,6 +2,9 @@ package dev.hoi.client.map.scene;
 
 import dev.hoi.client.map.scene.SceneArrowMesh.*;
 import java.util.stream.DoubleStream;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -82,7 +85,16 @@ class SceneArrowMeshTest {
         var hook=SceneArrowMesh.text(line(0,0,20,0,20,4,10,4),0,(x,z)->64);assertEquals(2,hook.size());assertEquals(24,hook.getFirst().length(),.5);assertEquals(34,hook.getLast().length(),.01);
     }
     @Test void executingStripesMoveTowardsTheHeadAndRepeatAfterSixteenPhases() {
-        assertEquals(0,SceneArrowMesh.phase(0,.1));double period=2*Math.PI/(25*Math.sqrt(.5))/.5;assertEquals(8,SceneArrowMesh.phase(period/2+1e-6,.1));assertEquals(0,SceneArrowMesh.phase(period+1e-6,.1));
+        assertEquals(0,SceneArrowMesh.phase(0,.1,4));double period=2*Math.PI/(25*Math.sqrt(.5))/.5;assertEquals(8,SceneArrowMesh.phase(period/2+1e-6,.1,4));assertEquals(0,SceneArrowMesh.phase(period+1e-6,.1,4));
         double shift=1/16.*2*Math.PI/(25*Math.sqrt(.5))/5;for(double along=.1;along<.9;along+=.05)assertEquals(SceneArrowMesh.stripe(along,.3,0),SceneArrowMesh.stripe(along+shift,.3,1/16.),1e-9);
+    }
+    @Test void stripesTooNarrowForTheScreenGiveWayToAnEvenBody() {
+        for(double seconds:new double[]{0,.3,7})assertEquals(SceneArrowMesh.PHASES,SceneArrowMesh.phase(seconds,.1,3.99));
+        var down=new Matrix4f().perspective((float)Math.toRadians(70),16/9f,.05f,1000).rotateX((float)Math.PI/2);double head=19.5/4,period=2*Math.PI/(25*Math.sqrt(.5))/5;
+        for(double height:new double[]{14,56})for(double length:new double[]{5,12,60}){
+            var path=Path.of(new double[]{0,length},new double[]{64,64},new double[]{0,0});var view=new View(down,new Vec3((length-head)/2,64+height,0),new Vector3f(0,-1,0),1280,720);
+            assertEquals((length-head)*period*360/Math.tan(Math.toRadians(35))/height,SceneArrowMesh.stripeSize(view,path,MOVE,1),1e-2);
+        }
+        assertEquals(0,SceneArrowMesh.stripeSize(null,line(0,0,4,0),MOVE,1));
     }
 }
