@@ -5,11 +5,13 @@ import com.google.gson.JsonParser;
 import dev.hoi.client.ClientCampaignHud;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
+import java.util.Set;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 
 public final class AudioStorySounds {
+    private static final Set<String> KOREAN_LAYER = Set.of("KOR", "PRK", "CNA", "JPN", "KPA", "PD1", "PD2", "PD3", "PD4", "PD5", "ZZX");
     private static JsonObject bindings;
     private AudioStorySounds() {}
     public static void clear() { bindings = null; }
@@ -30,7 +32,7 @@ public final class AudioStorySounds {
             if (root.get("version").getAsInt() != 1) return "";
             String raw = event.substring("sound.story.".length());
             var effects = root.getAsJsonObject("effects");
-            for (String context : country.equals("KOR") || country.equals("PRK") ? List.of("korea", "tfr") : List.of("tfr")) {
+            for (String context : KOREAN_LAYER.contains(country) ? List.of("korea", "tfr") : List.of("tfr")) {
                 var rows = effects.getAsJsonObject(context);
                 if (rows == null) continue;
                 for (var entry : rows.entrySet()) {

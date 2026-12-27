@@ -249,29 +249,36 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
         if (view == null) dev.hoi.client.ui.UiText.text(g, font, "서버 정보 불러오는 중…", 12, top + 38, UiMenuStyle.MUTED);
         else if (choosing) list.draw(g, font, view, mx, my);
         else {
-            String[] targetStats = {"안정도", "전쟁 지지도"};
-            float s = pane / 550f;
-            if (!view.player().isEmpty()) {
-                UiAssets.drawExact(g, "production/picker/text_bg", 173 * s, top + 9 * s, 168 * s, 33 * s);
-                UiAssets.drawExact(g, "diplomacy/players_icon", 183 * s, top + 15 * s, 20 * s, 20 * s);
-                headerText(g, view.player(), 206 * s, top + 25.5f * s, 120 * s, -1, UiMenuStyle.TEXT);
-            } else if (view.opinion() != null) {
-                CountryFlags.draw(g, "country/" + view.viewer().toLowerCase(Locale.ROOT) + "/flag", "small", 261 * s, top + 9 * s, 20 * s, 17 * s);
-                CountryFlags.draw(g, "country/" + view.target().toLowerCase(Locale.ROOT) + "/flag", "small", 305 * s, top + 21 * s, 20 * s, 17 * s);
-                int[] opinions = {view.opinion().ours(), view.opinion().theirs()};
-                for (int i = 0; i < opinions.length; i++) {
-                    int opinion = opinions[i];
-                    headerText(g, (opinion > 0 ? "+" : "") + opinion, (i == 0 ? 282 : 252) * s, top + (i == 0 ? 12.5f : 37.5f) * s, 50 * s, 0, opinion < 0 ? 0xFFFF4444 : opinion > 0 ? 0xFF44FF44 : UiMenuStyle.TEXT);
-                }
+            MenuView.Entry[] stats = {DiplomacyHeader.entry(view, "안정도"), DiplomacyHeader.entry(view, "전쟁 지지도")};
+            int[] opinions = view.opinion() == null ? new int[2] : new int[]{view.opinion().ours(), view.opinion().theirs()};
+            var statTexts = new String[2]; var opinionTexts = new String[2];
+            for (int i = 0; i < 2; i++) {
+                String value = stats[i].value();
+                statTexts[i] = value.endsWith("%") ? ProtocolNumberBounds.percent(stats[i].progress(), 0) : value.equals("정보 없음") ? "0" : value;
+                opinionTexts[i] = (opinions[i] > 0 ? "+" : "") + opinions[i];
             }
-            UiAssets.drawExact(g, "diplomacy/unity_bg", 330 * s, top + 10 * s, 142 * s, 33 * s);
-            for (int i = 0; i < targetStats.length; i++) {
-                var stat = DiplomacyHeader.entry(view, targetStats[i]);
-                String value = stat.value().endsWith("%") ? ProtocolNumberBounds.percent(stat.progress(), 0) : stat.value();
-                float x = (i == 0 ? 331 : 402) * s, icon = (i == 0 ? 375 : 443) * s;
+            float s = pane / 550f, scale = dev.hoi.client.ui.UiText.scale(font);
+            var row = DiplomacyHeader.titleRow(s, 7 * scale, headerWidths(opinionTexts), headerWidths(statTexts));
+            if (!view.player().isEmpty()) {
+                float left = row.box() - 157 * s;
+                UiAssets.drawExact(g, "production/picker/text_bg", left, top + 9 * s, 168 * s, 33 * s);
+                UiAssets.drawExact(g, "diplomacy/players_icon", left + 10 * s, top + 15 * s, 20 * s, 20 * s);
+                headerText(g, view.player(), left + 33 * s, top + 25.5f * s, 120 * s, -1, UiMenuStyle.TEXT);
+            } else if (view.opinion() != null) {
+                for (int i = 0; i < 2; i++) {
+                    float x = i == 0 ? row.ours() : row.theirs();
+                    headerText(g, opinionTexts[i], x, top + (i == 0 ? row.oursTop() : row.theirsTop()) + 4 * scale, (i == 0 ? row.box() - 9 * s : row.ours() - 2 * s) - x, 0, opinions[i] < 0 ? 0xFFFF4444 : opinions[i] > 0 ? 0xFF44FF44 : UiMenuStyle.TEXT);
+                }
+                CountryFlags.draw(g, "country/" + view.viewer().toLowerCase(Locale.ROOT) + "/flag", "small", row.ours() - 32 * s, top + row.viewerFlag(), 20 * s, 17 * s);
+                CountryFlags.draw(g, "country/" + view.target().toLowerCase(Locale.ROOT) + "/flag", "small", row.ours() + 12 * s, top + row.targetFlag(), 20 * s, 17 * s);
+            }
+            UiAssets.drawExact(g, "diplomacy/unity_bg", row.box(), top + 10 * s, 472 * s - row.box(), 33 * s);
+            for (int i = 0; i < 2; i++) {
+                var stat = stats[i];
+                float x = i == 0 ? row.stability() : row.warSupport(), icon = i == 0 ? row.icon() : 443 * s;
                 UiAssets.drawExact(g, i == 0 ? "hud/stability" : "hud/war_support", icon, top + 14 * s, (i == 0 ? 27 : 26) * s, (i == 0 ? 25 : 24) * s);
-                headerText(g, value.equals("정보 없음") ? "0" : value, x, top + 26.5f * s, icon - x - s, 1, UiMenuStyle.TEXT);
-                if (mx >= x && mx < icon + 27 * s && my >= top + 10 * s && my < top + 43 * s)
+                headerText(g, statTexts[i], x, top + 26.5f * s, icon - (i == 0 ? s : 2 * s) - x, 0, UiMenuStyle.TEXT);
+                if (mx >= (i == 0 ? row.box() + s : row.icon() + 27 * s) && mx < icon + 27 * s && my >= top + 10 * s && my < top + 43 * s)
                     dev.hoi.client.ui.tooltip.Tooltips.drawExact(g, font, dev.hoi.client.ui.country.CountryDisplays.name(view.target(), view.name()) + " · " + stat.name() + ": " + (stat.value().endsWith("%") ? ProtocolNumberBounds.percent(stat.progress(), 2) : stat.value()), mx, my);
             }
             int headerX = DiplomacyHeader.scaled(139, pane), headerW = pane - headerX - 7;
@@ -493,6 +500,11 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
     @Override public void removed() { assets.close(); InputSidebarMovement.release(minecraft); }
     @Override public boolean isPauseScreen() { return false; }
     @Override public boolean isInGameUi() { return true; }
+    private float[] headerWidths(String[] values) {
+        var widths = new float[values.length];
+        for (int i = 0; i < values.length; i++) widths[i] = font.width(values[i]) * dev.hoi.client.ui.UiText.scale(font);
+        return widths;
+    }
     private void headerText(GuiGraphicsExtractor g, String value, float x, float center, float width, int align, int color) {
         var line = Component.literal(value).getVisualOrderText(); float scale = dev.hoi.client.ui.UiText.scale(font);
         dev.hoi.client.ui.UiText.marquee(g, font, line, x, dev.hoi.client.ui.UiText.centeredY(font, line, center - 10, 20, scale), width, scale, color, true, align);

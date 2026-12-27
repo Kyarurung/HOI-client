@@ -12,6 +12,7 @@ class AudioStorySoundsTest {
                 """).getAsJsonObject();
         assertEquals("ui.story.tfr.xi", AudioStorySounds.resolve(root, "KOR", "sound.story.tfr_se_xi"));
         assertEquals("ui.story.korea.same", AudioStorySounds.resolve(root, "PRK", "sound.story.same"));
+        assertEquals("ui.story.korea.same", AudioStorySounds.resolve(root, "ZZX", "sound.story.same"));
         assertEquals("ui.story.tfr.same", AudioStorySounds.resolve(root, "JAP", "sound.story.same"));
         assertEquals("", AudioStorySounds.resolve(root, "KOR", "sound.story.unsafe"));
         assertEquals("", AudioStorySounds.resolve(root, "JAP", "sound.story.unknown"));

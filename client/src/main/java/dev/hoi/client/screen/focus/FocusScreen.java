@@ -245,13 +245,15 @@ public final class FocusScreen extends Screen {
         if(left>width || left+NODE_W*zoom<0 || upper>height || upper+NODE_H*zoom<top)return;
         boolean match=query.isBlank() || n.name().toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT));
         double guiScale=minecraft.getWindow().getGuiScale();
-        float textScale=(float)(Math.max(1,Math.round(zoom*guiScale))/guiScale);
+        int pixel=(int)Math.max(1,Math.round(zoom*guiScale));
+        float textScale=(float)(pixel/guiScale);
         var lines=Tooltips.split(font,Tooltips.officerText(n.name()),Math.max(1,(int)((NODE_W-8)*zoom/textScale)));
         int count=Math.min(2,lines.size());
-        int baseline=(int)Math.round((upper+66.5f*zoom-count*font.lineHeight*textScale/2)*guiScale);
+        int pitch=Math.clamp((int)(18*zoom*guiScale)-2-7*pixel,8*pixel,9*pixel);
+        int baseline=(int)Math.round((upper+68*zoom)*guiScale-(font.lineHeight*pixel+(count-1)*pitch)/2.0);
         for(int i=0;i<count;i++) {
             float tx=(float)(Math.round((x(n)-font.width(lines.get(i))*textScale/2)*guiScale)/guiScale);
-            float ty=(float)((baseline+Math.round(i*font.lineHeight*textScale*guiScale))/guiScale);
+            float ty=(float)((baseline+i*pitch)/guiScale);
             g.pose().pushMatrix();g.pose().translate(tx,ty);g.pose().scale(textScale);
             g.text(font,lines.get(i),0,0,match?0xFFF0ECDD:0xFF70706A,false);g.pose().popMatrix();
         }

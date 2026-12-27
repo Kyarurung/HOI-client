@@ -1,6 +1,7 @@
 package dev.hoi.client.map;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.client.audio.AudioUiSounds;
 import dev.hoi.client.input.InputSidebarMovement;
 import dev.hoi.client.map.agency.AgencyRaidHud;
@@ -8,6 +9,7 @@ import dev.hoi.client.screen.dialog.DialogStack;
 import dev.hoi.client.screen.raid.RaidScreen;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiText;
+import dev.hoi.client.ui.country.CountryDisplays;
 import dev.hoi.client.ui.hud.HudMenuBar;
 import dev.hoi.client.ui.hud.HudVisibility;
 import dev.hoi.client.ui.tooltip.Tooltips;
@@ -17,11 +19,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -42,7 +46,7 @@ public final class MapModeHud {
         boolean contains(double mx,double my){return mx>=x&&mx<x+width&&my>=y&&my<y+height;}
     }
     private static final float LIST=.5f;
-    static final int BOTTOM=198;
+    static final int BOTTOM=242;
     private static final String CLICK="§G클릭§!하여 지도 모드 변경",ENTRY="§G클릭§!하여 선택합니다.\n§G우클릭§!하여 선택 후 닫습니다.",ALL="사용 가능한 모든 지도 모드를 표시하는 창을 엽니다.",EXPAND="§G클릭§!하여 습격 유형 표시",COLLAPSE="§G클릭§!하여 습격 유형 숨기기";
     static final List<Mode> MODES=List.of(
             new Mode("army","기본","§H기본§! 지도 모드","국가 및 육상전 현황을 볼 수 있습니다.\n지역의 색상은 현재 지배국에 따라 정해집니다.\n전쟁 계획 수립과 실행, 그리고 전투 진행 상황을 확인할 때 유용합니다.","ui.map.army",0),
@@ -62,7 +66,9 @@ public final class MapModeHud {
             new Slot(find("supply"),false,5,608,42,606,41),new Slot(find("resistance"),false,6,608,63,606,63),new Slot(find("compliance"),false,7,608,86,606,85),new Slot(find("resources"),false,8,608,107,606,107),
             new Slot(find("construction"),false,12,608,129,606,129),new Slot(find("organizations"),false,0,608,151,606,151),new Slot(find("factions"),false,10,608,173,606,173));
     static Consumer<String> transport=mode->{if(ClientPlayNetworking.canSend(MapModePayloads.Select.TYPE))ClientPlayNetworking.send(new MapModePayloads.Select(mode));};
-    private static boolean strategic,listOpen,raidFolded;
+    static Consumer<MapModePayloads.AlliedPlans> alliedTransport=shown->{if(ClientPlayNetworking.canSend(MapModePayloads.AlliedPlans.TYPE))ClientPlayNetworking.send(shown);};
+    private static boolean strategic,listOpen,raidFolded,alliedSent;
+    private static List<String> allies=List.of();
     private static List<MapModeButton> raidButtons=List.of();
     private static List<Object> raidKey=List.of();
     private static String down="",pendingMode="",pendingFrom="";
@@ -84,11 +90,14 @@ public final class MapModeHud {
     static Area list(int width,int height,double x,double y,double w,double h){float k=unit(width);return new Area(width-75*k-180*LIST+(float)x*LIST,height-26*k-296*LIST+(float)y*LIST,(float)w*LIST,(float)h*LIST);}
     static String tooltip(Mode mode,String action){return ProtocolTooltip.delayed(mode.title(),"\n\n",mode.description().isEmpty()?action:mode.description()+"\n\n"+action);}
     public static void accept(MapModePayloads.State state){strategic=state.strategic();if(!strategic)listOpen=false;}
-    public static void reset(){strategic=false;listOpen=false;raidFolded=false;raidKey=List.of();raidButtons=List.of();down="";clearPending();}
+    static void accept(MapModePayloads.Allies packet){allies=packet.countries();}
+    public static void reset(){strategic=false;listOpen=false;raidFolded=false;alliedSent=false;allies=List.of();raidKey=List.of();raidButtons=List.of();down="";clearPending();}
     private static void clearPending(){pendingMode="";pendingFrom="";pendingScreen=null;pendingAfter=null;pendingTicks=0;}
     public static void register(){
         MapModePayloads.registerPayloadTypes();
+        MapModeToggle.load(FabricLoader.getInstance().getConfigDir().resolve("hoi-map.properties"));
         ClientPlayNetworking.registerGlobalReceiver(MapModePayloads.State.TYPE,(packet,context)->accept(packet));
+        ClientPlayNetworking.registerGlobalReceiver(MapModePayloads.Allies.TYPE,(packet,context)->accept(packet));
         ClientTickEvents.END_CLIENT_TICK.register(MapModeHud::tick);
         HudVisibility.register(VanillaHudElements.BOSS_BAR,"hoi:map_mode_bar",true,(g,mx,my)->draw(g,-1,-1));
         ScreenEvents.AFTER_INIT.register((client,screen,width,height)->{
@@ -111,6 +120,7 @@ public final class MapModeHud {
     static String pending(){return pendingMode;}
     public static Screen returning(){return pendingScreen;}
     private static void tick(Minecraft client){
+        if(available()&&alliedSent!=MapModeToggle.ALLIED_PLANS.on()){alliedSent=!alliedSent;alliedTransport.accept(new MapModePayloads.AlliedPlans(alliedSent));}
         if(pendingMode.isEmpty())return;
         if(!available()){clearPending();return;}
         var screen=client.gui.screen();String dimension=dimension();var mouse=client.mouseHandler;
@@ -140,6 +150,7 @@ public final class MapModeHud {
         var result=new ArrayList<MapModeButton>();
         result.add(new MapModeButton(bar(width,height,564,13,22,21),"모든 지도 모드",ALL,false,()->{press("all");listOpen=!listOpen;},null));
         for(var slot:SLOTS)result.add(new MapModeButton(bar(width,height,slot.x(),slot.y(),slot.width(),slot.height()),slot.mode().name(),tooltip(slot.mode(),CLICK),false,()->{press(slot.mode().id());select(slot.mode(),slot.mode().sound());},null));
+        for(var toggle:MapModeToggle.values()){var button=new MapModeButton(bar(width,height,toggle.x,toggle.y,22,22),toggle.label,toggle.tooltip,false,()->{press(toggle.asset);AudioUiSounds.play("ui.click");toggle.flip();},null);button.toggle=toggle;result.add(button);}
         for(int i=0;i<MODES.size();i++){
             var mode=MODES.get(i);String key="entry/"+mode.id();
             result.add(new MapModeButton(list(width,height,2,5+22*i,173,22),mode.name(),tooltip(mode,ENTRY),true,()->{press(key);select(mode,"ui.click");},()->{press(key);select(mode,"ui.click");listOpen=false;}));
@@ -170,14 +181,21 @@ public final class MapModeHud {
     public static boolean covers(double x,double y){var window=Minecraft.getInstance().getWindow();return covers(window.getGuiScaledWidth(),window.getGuiScaledHeight(),x,y);}
     private static boolean covers(int width,int height,double x,double y){
         if(!shown())return false;
-        if(bar(width,height,549,0,87,206).contains(x,y)||listOpen&&list(width,height,0,0,180,296).contains(x,y))return true;
+        if(bar(width,height,549,0,87,249).contains(x,y)||listOpen&&list(width,height,0,0,180,296).contains(x,y))return true;
         int count=AgencyRaidHud.categories().size(),top=raidTop(count);
-        return count>0&&(bar(width,height,553,top-38,82,39).contains(x,y)||bar(width,height,555,top,78,9-top).contains(x,y));
+        return count>0&&(bar(width,height,553,top-38,82,39).contains(x,y)||bar(width,height,555,top,79,9-top).contains(x,y));
     }
     private static void extract(List<MapModeButton> buttons,GuiGraphicsExtractor g,int mx,int my,float delta){
         boolean shown=shown();
         for(var button:raid(g.guiWidth(),g.guiHeight())){button.visible=shown;button.extractRenderState(g,mx,my,delta);}
-        for(var button:buttons){button.visible=shown&&(listOpen||!button.entry);button.extractRenderState(g,mx,my,delta);}
+        for(var button:buttons){
+            button.visible=shown&&(listOpen||!button.entry);if(button.toggle==MapModeToggle.ALLIED_PLANS)button.tip(alliedTooltip());
+            button.extractRenderState(g,mx,my,delta);
+        }
+    }
+    static String alliedTooltip(){
+        return ProtocolTooltip.delayed(MapModeToggle.ALLIED_PLANS.tooltip,"\n\n",allies.isEmpty()?"§R우리는 현재 동맹국이 없습니다.§!"
+                :allies.stream().map(tag->"\n - ["+tag+".GetFlag] §Y"+CountryDisplays.name(tag,tag)+"§!").collect(Collectors.joining("","우리의 동맹국:","")));
     }
     static boolean click(List<MapModeButton> buttons,MouseButtonEvent event,int width,int height){
         if(!shown())return false;
@@ -192,7 +210,7 @@ public final class MapModeHud {
         var categories=AgencyRaidHud.categories();
         if(!categories.isEmpty()){
             int top=raidTop(categories.size());
-            if(!raidFolded)UiAssets.tiledNineSlice(g,"raids/gfx_raids_filter_tiled_bg/frame_0",555,top,78,9-top,32,1);
+            if(!raidFolded)UiAssets.tiledNineSlice(g,"raids/gfx_raids_filter_tiled_bg/frame_0",555,top,79,10-top,32,1);
             for(int i=0;!raidFolded&&i<categories.size();i++){
                 var category=categories.get(i);int x=560+34*(i%2),y=top+10+36*(i/2);
                 UiAssets.draw(g,"raids/gfx_raid_type_background_round/frame_0",x,y,32,32);
@@ -205,12 +223,18 @@ public final class MapModeHud {
             UiAssets.draw(g,"raids/gfx_raid_target_icon_generic/frame_0",578,top-34,32,32);
         }
         UiAssets.draw(g,"map_modes/main_bg",549,0,87,206);
+        UiAssets.nineSlice(g,"map_modes/bottom_bg",549,190,89,59,16,1);
         UiAssets.draw(g,"map_modes/all/frame_"+(listOpen?1:0)+state("all",bar(width,height,564,13,22,21).contains(mx,my)),564,13,22,21);
         for(var slot:SLOTS){
             boolean selected=slot.mode().id().equals(current);
             if(slot.big())UiAssets.draw(g,"map_modes/button_bg",slot.backX(),slot.backY(),42,51);
             else UiAssets.draw(g,"map_modes/button_depressed",slot.backX(),slot.backY(),23,20);
             UiAssets.draw(g,"map_modes/"+(slot.big()?"big_":"small_")+(selected?"selected":"deselected")+"/frame_"+slot.frame()+state(slot.mode().id(),bar(width,height,slot.x(),slot.y(),slot.width(),slot.height()).contains(mx,my)),slot.x(),slot.y(),slot.width(),slot.height());
+        }
+        for(var toggle:MapModeToggle.values()){
+            String art="map_modes/"+toggle.asset+"/frame_"+(toggle.on()?0:1);
+            UiAssets.draw(g,"map_modes/button_depressed",toggle.x,Math.max(198,toggle.y),23,20);
+            if(ClientCampaignHud.visible()||!UiAssets.draw(g,art+"_disabled",toggle.x,toggle.y,22,22))UiAssets.draw(g,art+state(toggle.asset,bar(width,height,toggle.x,toggle.y,22,22).contains(mx,my)),toggle.x,toggle.y,22,22);
         }
         g.pose().popMatrix();
         if(!listOpen)return;
@@ -233,15 +257,17 @@ public final class MapModeHud {
         private final boolean entry;
         private final Runnable left,right;
         private boolean hovering;
+        MapModeToggle toggle;
         private String over="ui.menu_over",tip="";
         MapModeButton(Area area,String label,String tooltip,boolean entry,Runnable left,Runnable right){
             super(Math.round(area.x()),Math.round(area.y()),Math.max(1,Math.round(area.x()+area.width())-Math.round(area.x())),Math.max(1,Math.round(area.y()+area.height())-Math.round(area.y())),Component.literal(label),button->left.run(),DEFAULT_NARRATION);
             this.entry=entry;this.left=left;this.right=right;tip(tooltip);
         }
         void tip(String text){if(!text.equals(tip)){tip=text;setTooltip(Tooltips.createOfficer(text));}}
+        @Override public boolean isActive(){return super.isActive()&&(toggle==null||ClientCampaignHud.visible());}
         @Override protected boolean isValidClickButton(MouseButtonInfo info){return info.button()==InputConstants.MOUSE_BUTTON_LEFT||right!=null&&info.button()==InputConstants.MOUSE_BUTTON_RIGHT;}
         @Override public void onClick(MouseButtonEvent event,boolean twice){if(event.button()==InputConstants.MOUSE_BUTTON_RIGHT)right.run();else left.run();}
         @Override public void playDownSound(net.minecraft.client.sounds.SoundManager manager){}
-        @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float delta){boolean now=isHovered();if(now&&!hovering)AudioUiSounds.play(over);hovering=now;}
+        @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float delta){boolean now=isHovered()&&isActive();if(now&&!hovering)AudioUiSounds.play(over);hovering=now;}
     }
 }

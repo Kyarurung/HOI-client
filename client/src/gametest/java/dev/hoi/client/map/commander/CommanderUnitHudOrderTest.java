@@ -2,6 +2,8 @@ package dev.hoi.client.map.commander;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.hoi.client.input.InputMapInfo;
+import dev.hoi.client.map.MapModeToggle;
+import dev.hoi.client.map.commander.CommanderUnitHud.CommanderHudBox;
 import dev.hoi.client.screen.map.MapCursor;
 import dev.hoi.protocol.commander.CommanderBattlePayloads.Kind;
 import dev.hoi.protocol.commander.CommanderBattlePayloads.Marker;
@@ -16,7 +18,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
 
 final class CommanderUnitHudOrderTest {
-    private static final String FIGHT="§e서울§r\n공격 측: §e2§r개 사단(대한민국)",SUPERIORITY="§e공중 우세§r\n§f임무 효율: §e82.7%§f§r\n\n§a클릭§r하여 모두 선택",SUPPORT="§e근접 항공 지원§r\n§f임무 효율: §e82.7%§f§r\n\n§a클릭§r하여 모두 선택";
+    private static final String FIGHT="§e서울§r\n공격 측: §e2§r개 사단(대한민국)",SUPERIORITY="§e공중 우세§r\n§f임무 효율: §e82.7%§f§r\n\n§a클릭§r하여 모두 선택",SUPPORT="§e근접 항공 지원§r\n§f임무 효율: §e82.7%§f§r\n\n§a클릭§r하여 모두 선택",PATROL="§e정찰§r\n§a클릭§r하여 모두 선택";
     private static final double SEA=-11;
     private CommanderUnitHudOrderTest() {}
     private static Vec3 at(Minecraft client,double ahead,double side,double up) {
@@ -68,7 +70,7 @@ final class CommanderUnitHudOrderTest {
             if(!CommanderUnitHud.boxes().isEmpty())throw new AssertionError("Counters of another map are never kept: "+CommanderUnitHud.boxes());
         });
         for(boolean cursor:List.of(false,true))battle(context,cursor);
-        overlaps(context);
+        overlaps(context);hidden(context);
         context.runOnClient(client->{CommanderUnitHud.reset();CommanderBattleMarkers.accept(null);CommanderUnitHover.reset();CommanderUnitHover.queryObserver=CommanderUnitHudPicturesTest::answer;});
     }
     private static void battle(ClientGameTestContext context,boolean cursor) {
@@ -146,6 +148,37 @@ final class CommanderUnitHudOrderTest {
             if(!boxes.stream().map(box->box.counter().stack()).toList().equals(List.of("docked","wing"))||boxes.getLast().y()+boxes.getLast().height()!=boxes.getFirst().y())failures.add("a docked fleet is not under the land base above it: "+boxes);
         });
         if(!failures.isEmpty())throw new AssertionError("Overlapping map icons: "+String.join("; ",failures));
+    }
+    private static void hidden(ClientGameTestContext context) {
+        var failures=new ArrayList<String>();var asked=new ArrayList<Object>();context.getInput().setCursorPos(1,1);
+        try {
+            context.runOnClient(client->{
+                String dimension=client.level.dimension().identifier().toString();var base=at(client,10,SEA/3,0);
+                CommanderUnitHover.reset();CommanderUnitHover.queryObserver=request->{asked.add(request);CommanderUnitHudPicturesTest.answer(request);};CommanderUnitHud.reset();
+                CommanderUnitHud.accept(new Snapshot(dimension,List.of(counter("foe","PRK","infantry",3,0,at(client,10,0,0)),counter("own","KOR","infantry",4,0,at(client,10,-SEA/3,0)),counter("camp","PRK","infantry",2,0,base),counter("wing","JAP","air_fighter",40,0,base))));
+                CommanderBattleMarkers.accept(new Markers(dimension,List.of(CommanderBattleTest.marker(Kind.MISSION,"patrol",0,0,0,0,"1/3",Tone.BALANCED,false,0,PATROL).withMission(new MissionStatus(-1,false,false,List.of("force"))))));
+            });
+            context.waitTicks(3);
+            var places=context.computeOnClient(client->{var foe=CommanderUnitHud.boxes().stream().filter(box->box.counter().stack().equals("foe")).findFirst().orElseThrow();double y=foe.y()+foe.height()/2.0;return new double[][]{{foe.x()+3,y},{foe.x()+foe.width()/2.0,y}};});
+            for(var place:places)point(context,place);
+            context.takeScreenshot("hoi-unit-hud-overlap-filter-off");
+            context.runOnClient(client->{
+                if(asked.isEmpty()||!(CommanderUnitHud.hovered(places[1][0],places[1][1]) instanceof CommanderHudBox box)||!box.counter().stack().equals("foe"))failures.add("without the filter the counter below the mouse lies over the mission: "+CommanderUnitHud.boxes());
+                MapModeToggle.PLAYERS_ONLY.flip();
+            });
+            context.waitTicks(14);asked.clear();context.waitTicks(4);context.takeScreenshot("hoi-unit-hud-overlap-filter-on");
+            context.runOnClient(client->{
+                if(!CommanderHud.renderedTooltip().equals(PATROL)||!asked.isEmpty())failures.add("the mission below a hidden counter does not answer the mouse alone: "+CommanderHud.renderedTooltip()+" "+asked);
+                var boxes=CommanderUnitHud.boxes();if(!boxes.stream().map(box->box.counter().stack()).toList().equals(List.of("own","wing")))failures.add("the filter leaves the own counter and the wing: "+boxes);
+                if(CommanderUnitHud.covers(places[0][0],places[0][1])||CommanderUnitHud.selectAt(places[0][0],places[0][1]))failures.add("a hidden counter still covers the sea below it");
+                CommanderUnitHud.selectArea(0,0,client.getWindow().getGuiScaledWidth(),client.getWindow().getGuiScaledHeight());if(!CommanderUnitHud.selectedKeys().equals(Set.of("own|infantry")))failures.add("dragging over a hidden counter selects the own one alone: "+CommanderUnitHud.selectedKeys());
+                if(!CommanderBattleMarkers.click(places[1][0],places[1][1],InputConstants.MOUSE_BUTTON_LEFT)||!CommanderUnitHud.selectedKeys().equals(Set.of("navy/force")))failures.add("a click does not reach the mission below a hidden counter: "+CommanderUnitHud.selectedKeys());
+                CommanderUnitHud.selectAt(0,0);MapModeToggle.PLAYERS_ONLY.flip();
+            });
+            context.getInput().setCursorPos(1,1);context.waitTicks(3);
+            context.runOnClient(client->{if(CommanderUnitHud.boxes().size()!=4)failures.add("the hidden counters do not come back: "+CommanderUnitHud.boxes());});
+        } finally {context.runOnClient(client->{if(MapModeToggle.PLAYERS_ONLY.on())MapModeToggle.PLAYERS_ONLY.flip();});}
+        if(!failures.isEmpty())throw new AssertionError("Hidden map icons: "+String.join("; ",failures));
     }
     private static CommanderBattleMarkers.Placed placed(String id) {return CommanderBattleMarkers.placed().stream().filter(icon->icon.marker().id().equals(id)).findFirst().orElseThrow();}
     private static int[] middle(Minecraft client,String stack,String id) {

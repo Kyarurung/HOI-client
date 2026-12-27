@@ -36,7 +36,7 @@ class CommanderCounterGroupsTest {
     private static Snapshot together(Counter... rows) {
         var all=List.of(IntStream.range(0,rows.length).boxed().toList());return snapshot(List.of(rows),all,all,all);
     }
-    private static List<Spot> spots(Snapshot snapshot,double height,Set<String> chosen) {return CommanderCounterGroups.of(snapshot,Zoom.of(height,ARMY,chosen.size()),chosen);}
+    private static List<Spot> spots(Snapshot snapshot,double height,Set<String> chosen) {return CommanderCounterGroups.of(snapshot,Zoom.of(height,ARMY,chosen.size()),chosen,"");}
     private static List<Line> lines(Snapshot snapshot,double height,Set<String> chosen) {
         return spots(snapshot,height,chosen).stream().flatMap(spot->spot.columns().stream()).flatMap(List::stream).toList();
     }
@@ -194,6 +194,18 @@ class CommanderCounterGroupsTest {
                 var lines=spot.columns().stream().flatMap(List::stream).toList();assertEquals(rows,lines.stream().map(Line::counter).toList());
                 assertEquals(spot.rows(),lines.stream().filter(line->line.priority()==spot.priority()).map(Line::counter).toList());
             }
+        }
+    }
+    @Test void theCounterFilterLeavesNoPlaceOfAHiddenCounterAndKeepsEveryWing() {
+        var ally=new Counter("ally","JAP","air_cas",12,30,70,0,1,.6,0,Status.IDLE).withAllegiance(Allegiance.ALLIED);
+        var rows=List.of(own("own","infantry",0,unit("a1",1)),other("beside","PRK","infantry",3,0),other("alone","PRK","infantry",2,10),other("base","USA","tank",1,30),ally,WING.getFirst());
+        var apart=List.of(List.of(0),List.of(1),List.of(2),List.of(3),List.of(4),List.of(5));var joined=List.of(List.of(1,0),List.of(2,3),List.of(4),List.of(5));var snapshot=snapshot(rows,apart,joined,joined);
+        for(double height:new double[]{50,90,190,400}) {
+            var spots=CommanderCounterGroups.of(snapshot,Zoom.of(height,ARMY,0),Set.of(),"KOR");
+            assertEquals(List.of(List.of("own"),List.of("ally","wing")),spots.stream().map(spot->spot.rows().stream().map(Counter::stack).toList()).toList(),"height "+height);
+            assertEquals(List.of(List.of(List.of("own")),List.of(List.of("ally"),List.of("wing"))),spots.stream().map(spot->spot.columns().stream().map(lines->lines.stream().map(line->line.counter().stack()).toList()).toList()).toList(),"height "+height);
+            assertEquals(List.of(10,30),spots.stream().map(Spot::priority).toList(),"height "+height);
+            assertEquals(rows.size(),spots(snapshot,height,Set.of()).stream().mapToInt(spot->spot.rows().size()).sum(),"height "+height);
         }
     }
     @Test void theClickOnAnAirMapReachesTheIconThatIsSeenThere() {

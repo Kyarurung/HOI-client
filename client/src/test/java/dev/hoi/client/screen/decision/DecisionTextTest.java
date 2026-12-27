@@ -32,6 +32,17 @@ class DecisionTextTest {
         text.flags(new com.google.gson.JsonObject());
         assertEquals("[KOR.GetFlag]대한민국",text.component("[KOR.GetFlag]대한민국").getString());
     }
+    private static dev.hoi.protocol.decision.DecisionPayloads.Row row(String name,String body,dev.hoi.protocol.decision.DecisionPayloads.Target target) {
+        return new dev.hoi.protocol.decision.DecisionPayloads.Row("RAJ_unite_east"+(target==null?"":target.suffix()),"RAJ_civil_war_category","","",name,body,"",null,0,"",false,"","","READY",null,target,List.of());
+    }
+    @Test void rowsWithoutANameStartTheirTooltipAtTheFirstTextInsteadOfAnEmptyHeading() {
+        var text=new DecisionText();var target=new dev.hoi.protocol.decision.DecisionPayloads.Target("country","PAK","파키스탄","PAK");
+        assertEquals("§H이름§!\n본문",DecisionScreen.tooltip(text,row("이름","본문",null)));
+        assertEquals("본문",DecisionScreen.tooltip(text,row("","본문",null)));
+        assertEquals("",DecisionScreen.tooltip(text,row("","",null)));
+        assertEquals("§H(파키스탄)§!\n본문",DecisionScreen.tooltip(text,row("","본문",target)));
+        assertEquals("이름 (파키스탄)",DecisionScreen.rowName(row("이름","",target)));
+    }
     private static String plain(String source) {
         return DecisionText.sourceRuns(source).stream().map(DecisionText.Run::text).collect(Collectors.joining());
     }

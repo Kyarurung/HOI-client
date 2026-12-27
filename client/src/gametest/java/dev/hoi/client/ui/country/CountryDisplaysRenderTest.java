@@ -24,7 +24,7 @@ public final class CountryDisplaysRenderTest {
             context.runOnClient(client -> {
                 client.options.guiScale().set(2);
                 ClientCampaignHud.accept(HudPayloads.State.of("KOR", menu.hud()));
-                CountryDisplays.accept(new CountryDisplay.Table(List.of(new CountryDisplay.Entry("KOR", "대한제국", "KOR_empire"))));
+                CountryDisplays.accept(new CountryDisplay.Table(List.of(new CountryDisplay.Entry("KOR", "대한제국", "KOR_empire", 0x4d64af))));
                 if (!HudMenuBar.flagTexture("KOR").equals(UiStoryAssets.flag("KOR", "KOR_empire"))) throw new AssertionError("Use the exact server flag key");
                 if (HudMenuBar.flagTexture("KOR").equals("country/kor/flag")) throw new AssertionError("Cosmetic sample must exist in the external pack");
                 if (UiAssets.imageHeight("GFX_KOR_hog_ha_tae_kyung", 20) <= 0) throw new AssertionError("Raw portrait must resolve to its original external texture");
@@ -46,7 +46,7 @@ public final class CountryDisplaysRenderTest {
             context.runOnClient(client -> {
                 UiAssets.clear();
                 if (!CountryDisplays.name("KOR", "").equals("대한제국")) throw new AssertionError("Asset reload must retain server display data");
-                CountryDisplays.accept(new CountryDisplay.Table(List.of(new CountryDisplay.Entry("KOR", "대한민국", "KOR"))));
+                CountryDisplays.accept(new CountryDisplay.Table(List.of(new CountryDisplay.Entry("KOR", "대한민국", "KOR", 0x4d64af))));
             });
             context.waitTicks(3);
             context.takeScreenshot("hoi-country-display-restored-synthetic-gui2");
@@ -55,7 +55,7 @@ public final class CountryDisplaysRenderTest {
             context.takeScreenshot("hoi-country-display-restored-synthetic-compact-gui2");
             flagHover(context, "restored");
             context.runOnClient(client -> {
-                CountryDisplays.accept(new CountryDisplay.Table(List.of(new CountryDisplay.Entry("KOR", "대한민국", "unavailable_source_key"))));
+                CountryDisplays.accept(new CountryDisplay.Table(List.of(new CountryDisplay.Entry("KOR", "대한민국", "unavailable_source_key", 0x4d64af))));
                 if (!HudMenuBar.flagTexture("KOR").equals("country/kor/flag")) throw new AssertionError("Missing original falls back to the stable tag");
                 CountryDisplays.clear();
                 if (!CountryDisplays.name("KOR", "재접속 스냅샷").equals("재접속 스냅샷")) throw new AssertionError("Disconnect drops the old table");

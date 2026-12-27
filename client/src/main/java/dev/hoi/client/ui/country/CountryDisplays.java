@@ -12,6 +12,9 @@ public final class CountryDisplays {
     public static String name(String country, String fallback) {
         return table.country(country).map(CountryDisplay.Entry::name).orElse(fallback);
     }
+    public static int color(String country) {
+        return table.country(country).map(CountryDisplay.Entry::color).orElse(0xaaaaaa);
+    }
     public static String flag(String country) {
         if (country == null || country.isBlank()) return "";
         var display = table.country(country);

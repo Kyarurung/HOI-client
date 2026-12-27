@@ -51,19 +51,20 @@ final class CommanderCounterGroups {
         return seen.reversed().stream().sorted(Comparator.comparingInt(Seen::priority).thenComparing(Comparator.comparingDouble(Seen::depth).reversed())).toList();
     }
     static MapHit top(List<MapHit> drawn,double x,double y) {return drawn.reversed().stream().filter(icon->icon.contains(x,y)).findFirst().orElse(null);}
-    static List<Spot> of(Snapshot snapshot,Zoom zoom,Set<String> chosen) {
+    static List<Spot> of(Snapshot snapshot,Zoom zoom,Set<String> chosen,String only) {
         var rows=snapshot.counters();var result=new LinkedHashMap<List<Double>,Map<String,List<Line>>>();var sources=new HashMap<List<Double>,Map<Integer,List<Counter>>>();boolean near=snapshot.stages().isEmpty();
         var carriers=new HashSet<List<Object>>();for(var row:rows)if(row.type().equals("navy_carrier"))carriers.add(deck(row));
         var level=near?new Zoom(0,false,false):zoom;
         for(var place:level.stage()==0?places(rows):snapshot.stages().get(level.stage()-1)) {
+            var shown=place.rows().stream().filter(index->only.isEmpty()||rows.get(index).air()||rows.get(index).country().equals(only)).toList();if(shown.isEmpty())continue;
             var lines=new LinkedHashMap<Key,List<Member>>();var at=List.of(place.x(),place.y(),place.z());var source=sources.computeIfAbsent(at,key->new TreeMap<>());
-            for(int index:place.rows()) {
+            for(int index:shown) {
                 var row=rows.get(index);String name=row.key();source.computeIfAbsent(priority(row,carriers),key->new ArrayList<>()).add(row);
                 for(var unit:row.units().isEmpty()?Collections.<Unit>singletonList(null):row.units()) {
                     var member=new Member(index,row,unit,unit==null||row.navy()?name:"unit/"+unit.id());lines.computeIfAbsent(key(member,level,chosen),key->new ArrayList<>()).add(member);
                 }
             }
-            var column=result.computeIfAbsent(at,key->new LinkedHashMap<>()).computeIfAbsent(rows.get(place.rows().getFirst()).country(),key->new ArrayList<>());
+            var column=result.computeIfAbsent(at,key->new LinkedHashMap<>()).computeIfAbsent(rows.get(shown.getFirst()).country(),key->new ArrayList<>());
             lines.forEach((key,members)->column.add(new Line(counter(members),priority(members.getFirst().row(),carriers),level.coarse()&&!members.getFirst().row().air(),key.selected(),members.stream().map(Member::key).toList(),hover(members))));
         }
         var spots=new ArrayList<Spot>();

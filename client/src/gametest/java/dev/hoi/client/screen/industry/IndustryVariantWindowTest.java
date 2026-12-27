@@ -49,13 +49,18 @@ public final class IndustryVariantWindowTest {
         catch (java.io.IOException failure) { throw new java.io.UncheckedIOException(failure); }
     }
     private static IndustryView view(JsonObject json) { return new IndustryPayloads.Response(json.toString()).view(); }
+    private static IndustryView.Equipment listed(IndustryView view) {
+        var design = view.tankDesigner();
+        return view.equipment().stream().filter(e -> e.unlocked() && design.chassis().equals(e.sourceEquipment()) && (!design.variant() || e.name().equals(design.name()))).findFirst().orElseThrow();
+    }
     private static IndustryView open(ClientGameTestContext context, String stage, String category) {
         var json = fixture(stage);
         var opened = view(json);
         json.remove("tankDesigner");
         json.addProperty("revision", opened.revision() - 1);
         var before = view(json);
-        String row = "생산: " + opened.tankDesigner().name();
+        var listed = listed(opened);
+        String row = "생산: " + listed.name();
         requests.clear();
         context.setScreen(() -> screen = new IndustryScreen(MenuTab.PRODUCTION, before.session(), before, requests::add));
         context.waitTicks(1);
@@ -68,7 +73,7 @@ public final class IndustryVariantWindowTest {
             var icon = screen.children().stream().filter(widget -> widget instanceof Button button && button.getMessage().getString().equals("파생형 제작") && button.getY() >= entry.getY() && button.getBottom() <= entry.getBottom()).map(Button.class::cast).findFirst().orElseThrow();
             click(icon, InputConstants.MOUSE_BUTTON_LEFT);
             var request = requests.getLast();
-            check(request.action() == Action.TANK_OPEN && opened.equipment().stream().anyMatch(e -> e.id().equals(request.item()) && e.name().equals(opened.tankDesigner().name())), "The row icon opens the variant window of its own equipment");
+            check(request.action() == Action.TANK_OPEN && request.item().equals(listed.id()), "The row icon opens the variant window of its own equipment");
             screen.update(opened);
             requests.clear();
         });
@@ -78,7 +83,7 @@ public final class IndustryVariantWindowTest {
     private static void contents(IndustryView view) {
         var design = view.tankDesigner();
         check(name().getValue().equals(design.name()), "The name box starts with the opened name");
-        check(button("함선 건조").active && find("생산: " + design.name()) != null, "The production window and its equipment list stay usable");
+        check(button("함선 건조").active && find("생산: " + listed(view).name()) != null, "The production window and its equipment list stay usable");
         for (var upgrade : design.upgrades()) {
             check(button(upgrade.name() + " 증가").active == upgrade.level() < upgrade.maximum(), "The plus button stops at the highest level");
             check(button(upgrade.name() + " 감소").active == upgrade.level() > 0, "The minus button stops at level zero");
@@ -167,7 +172,7 @@ public final class IndustryVariantWindowTest {
         context.takeScreenshot("hoi-variant-organizations-" + width + "-gui2");
         context.runOnClient(client -> {
             screen.keyPressed(new KeyEvent(InputConstants.KEY_ESCAPE, 0, 0));
-            check(find(choice.name()) == null && find("파생형 저장") != null && find("생산: " + view.tankDesigner().name()) != null && requests.isEmpty(), "ESC closes only the organization list");
+            check(find(choice.name()) == null && find("파생형 저장") != null && find("생산: " + listed(view).name()) != null && requests.isEmpty(), "ESC closes only the organization list");
             click(button("파생형 군수산업체"), InputConstants.MOUSE_BUTTON_LEFT);
             click(button(choice.name()), InputConstants.MOUSE_BUTTON_LEFT);
             check(requests.size() == 1 && requests.getFirst().action() == Action.TANK_DESIGN_TEAM && requests.getFirst().other().equals(choice.id()), "The organization list assigns its exact entry");

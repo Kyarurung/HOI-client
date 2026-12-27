@@ -573,7 +573,7 @@ public final class DiplomacyCountryScreenChecks {
         });
         dev.hoi.client.ResearchScreenTest.gui2Screenshot(context, "hoi-country-six-spirits");
         var allFlags = context.computeOnClient(c -> c.getResourceManager().listResources("textures/gui/country",
-                id -> id.getNamespace().equals("hoi") && id.getPath().matches("textures/gui/country/[a-z]{3}/flag\\.png"))
+                id -> id.getNamespace().equals("hoi") && id.getPath().matches("textures/gui/country/[a-z0-9]{3}/flag\\.png"))
                 .keySet().stream().map(id -> id.getPath().split("/")[3].toUpperCase(Locale.ROOT)).sorted().toList());
         if (allFlags.isEmpty()) throw new AssertionError("Country flags unavailable for diplomacy coverage");
         for (String tag : allFlags) {

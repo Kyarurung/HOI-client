@@ -170,8 +170,27 @@ public final class FocusDetailTest {
                     }
                 });
                 context.takeScreenshot("hoi-focus-source-hover-20261202114115_1-"+size[0]+"-gui2");
+                indianTree(context,path,size[0]);
             }
         } catch(java.io.IOException failure){throw new java.io.UncheckedIOException(failure);}
+    }
+    private static void indianTree(ClientGameTestContext context,Path path,int width) throws java.io.IOException {
+        var view=new Gson().fromJson(Files.readString(path.resolve("raj-war-view.json"),StandardCharsets.UTF_8),FocusPayloads.View.class);
+        var details=com.google.gson.JsonParser.parseString(Files.readString(path.resolve("raj-war-details.json"),StandardCharsets.UTF_8)).getAsJsonObject();
+        check(view.country().equals("RAJ")&&view.nodes().size()==details.size(),"Every Indian focus needs its authoritative detail");
+        context.setScreen(() -> new FocusScreen(view,request -> {}));context.getInput().setCursorPos(0,0);context.waitTicks(2);
+        context.takeScreenshot("hoi-focus-india-tree-"+width+"-gui2");
+        for(var node:view.nodes()) {
+            var detail=new Gson().fromJson(details.get(node.id()),FocusPayloads.Detail.class);
+            context.setScreen(() -> new FocusScreen(node.id()));
+            context.runOnClient(client -> {
+                var screen=(FocusScreen)client.gui.screen();
+                screen.update(FocusPayloads.Response.of(screen.token(),new FocusPayloads.View(view.country(),view.name(),view.tree(),view.session(),view.revision(),view.message(),view.hud(),view.nodes(),view.cancelable(),detail,null)));
+                check(screen.detailId().equals(node.id())&&detail.rewards().isEmpty()==node.id().equals("RAJ_war_against_the_dragon"),"Every Indian focus but the first, whose original reward block is empty, must show its own rewards: "+node.id());
+            });
+            context.waitTicks(1);
+            if(node.id().equals("RAJ_return_burma_to_india"))context.takeScreenshot("hoi-focus-india-detail-"+width+"-gui2");
+        }
     }
     private static void check(boolean condition,String message){if(!condition)throw new AssertionError(message);}
     private static final class DetailScreen extends Screen {

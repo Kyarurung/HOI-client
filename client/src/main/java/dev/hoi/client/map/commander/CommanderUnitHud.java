@@ -1,10 +1,13 @@
 package dev.hoi.client.map.commander;
 
+import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.client.input.InputSidebarMovement;
+import dev.hoi.client.map.MapModeToggle;
 import dev.hoi.client.ui.hud.HudMenuBar;
 import dev.hoi.client.ui.hud.HudVisibility;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiUnits;
+import dev.hoi.client.ui.country.CountryDisplays;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.client.map.commander.CommanderBattleMarkers.Placed;
 import dev.hoi.client.map.commander.CommanderCounterGroups.*;
@@ -38,6 +41,7 @@ public final class CommanderUnitHud {
     private static Snapshot snapshot;
     private static Zoom zoom;
     private static Set<String> chosen=Set.of();
+    private static String only="";
     private static List<Spot> spots=List.of();
     private static String dimension="";
     private static int age;
@@ -180,8 +184,8 @@ public final class CommanderUnitHud {
     }
     private static void group(Minecraft client,double eye,double counter) {
         var picked=CommanderPanels.mapSelection();var now=Zoom.of(CommanderCounterGroups.height(eye-snapshot.ground(),client.options.fov().get(),counter),dimension,picked.size());
-        if(now.equals(zoom)&&picked.equals(chosen))return;
-        zoom=now;chosen=picked;spots=CommanderCounterGroups.of(snapshot,zoom,chosen);
+        String country=MapModeToggle.PLAYERS_ONLY.on()?ClientCampaignHud.country():"";if(now.equals(zoom)&&picked.equals(chosen)&&country.equals(only))return;
+        zoom=now;chosen=picked;only=country;spots=CommanderCounterGroups.of(snapshot,zoom,chosen,only);
     }
     private static float dots(float scale){return .5f*scale*Minecraft.getInstance().getWindow().getGuiScale();}
     private static List<Picture> pictures(Line line,float dots) {
@@ -200,7 +204,7 @@ public final class CommanderUnitHud {
         int w=c.navy()?74:66,h=c.navy()?36:27;
         g.pose().pushMatrix();g.pose().translate(box.x(),box.y());g.pose().scale(.5f*box.scale());
         boolean coarse=box.line().coarse();var background=Identifier.parse("hoi:textures/gui/unit_hud/"+(c.navy()?"navy":"army")+"_background"+(c.navy()&&coarse?"_far":"")+".png");
-        g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,background,0,0,0,0,w,h,w,h,tint(c.allegiance()));
+        g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,background,0,0,0,0,w,h,w,h,tint(c));
         if(coarse)UiAssets.draw(g,HudMenuBar.flagTexture(c.country()),4,c.navy()?10:5,28,18);else details(g,c);
         if(c.navy()) {
             number(g,text(Integer.toString(c.capitals())),33,3,64,17,21,dots(box.scale()));
@@ -215,7 +219,7 @@ public final class CommanderUnitHud {
     private static void details(GuiGraphicsExtractor g,Counter c) {
         if(c.color()!=Counter.NO_COLOR)UiAssets.drawTinted(g,"unit_hud/"+(c.navy()?"navy":"army")+"_group_marker",c.navy()?63:55,2,c.navy()?9:10,c.navy()?32:23,0xFF000000|c.color());
         UiAssets.draw(g,"unit_hud/"+(c.navy()?"navy":"army")+"_overlay",3,3,30,c.navy()?29:20);
-        UiAssets.drawTinted(g,"unit_hud/"+(c.unknown()?"no_intel":c.type()),3,3,30,12,c.navy()||c.air()?0xFFFFFFFF:tint(c.allegiance()));
+        UiAssets.drawTinted(g,"unit_hud/"+(c.unknown()?"no_intel":c.type()),3,3,30,12,c.navy()||c.air()?0xFFFFFFFF:tint(c));
         int flagY=c.navy()?22:15;
         int barX=c.navy()||c.air()?14:15;
         if(!c.air()&&!c.unknown())bar(g,"organization",barX,flagY,c.organization());
@@ -240,8 +244,8 @@ public final class CommanderUnitHud {
             return new Digits(x,y,x+width*size,size);
         }
     }
-    private static int tint(Allegiance allegiance) {
-        return switch(allegiance) {
+    private static int tint(Counter counter) {
+        return MapModeToggle.COUNTRY_COLORS.on()?0xFF000000|CountryDisplays.color(counter.country()):switch(counter.allegiance()) {
             case OURS -> 0xFF52B563;
             case ALLIED -> 0xFF4FA6F0;
             case ENEMY -> 0xFFE84D4D;
