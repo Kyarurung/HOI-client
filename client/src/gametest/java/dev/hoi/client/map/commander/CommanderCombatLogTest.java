@@ -5,6 +5,7 @@ import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.client.HoiClient;
 import dev.hoi.client.network.NetworkScreens;
 import dev.hoi.client.screen.map.MapCursor;
+import dev.hoi.client.ui.hud.HudVisibility;
 import dev.hoi.protocol.commander.CommanderHudPayloads;
 import dev.hoi.protocol.commander.CommanderOrderPayloads;
 import dev.hoi.protocol.commander.CommanderRecordPayloads;
@@ -67,7 +68,7 @@ public final class CommanderCombatLogTest {
                 var frame = window().frame();
                 int width = client.getWindow().getGuiScaledWidth(), height = client.getWindow().getGuiScaledHeight();
                 check(window().left() >= -.5 && window().right() <= width + .5 && frame.y(0) >= dev.hoi.client.ui.hud.HudMenuBar.height(width) - .5 && window().bottom() <= height + .5, "The log stays on the screen below the menu");
-                check(CommanderCombatLogHud.covers(frame.x(300), frame.y(200)) && ((MapCursor)client.gui.screen()).covers(frame.x(300), frame.y(200)), "The log covers the map below it");
+                check(CommanderCombatLogHud.covers(frame.x(300), frame.y(200)) && HudVisibility.open(frame.x(300), frame.y(200)) && !HudVisibility.uncovered(frame.x(300), frame.y(200)), "The log covers the map below it");
                 var tips = List.of(
                         Map.entry(fixture.label("CLOSE"), new double[]{CommanderCombatLogWindow.INNER - 19, 29}), Map.entry(fixture.manpowerTooltip(), new double[]{120, 118}), Map.entry(fixture.label("RATIO_TOOLTIP"), new double[]{480, 118}),
                         Map.entry(fixture.battles().getFirst().iconTooltip(), new double[]{10 + 118, 175 + 16}), Map.entry(fixture.battles().getFirst().locationTooltip(), new double[]{10 + 200, 175 + 16}), Map.entry(fixture.battles().getFirst().dateTooltip(), new double[]{10 + 450, 175 + 16}),

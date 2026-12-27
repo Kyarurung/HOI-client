@@ -6,6 +6,7 @@ import dev.hoi.client.network.NetworkScreens;
 import dev.hoi.client.screen.commander.CommanderConfirmation;
 import dev.hoi.client.screen.dialog.DialogCoordinator;
 import dev.hoi.client.screen.map.MapCursor;
+import dev.hoi.client.ui.hud.HudVisibility;
 import dev.hoi.client.ui.industry.IndustryEquipmentDesigns;
 import dev.hoi.protocol.commander.CommanderDivisionPayloads.Officer;
 import dev.hoi.protocol.commander.CommanderHudPayloads;
@@ -155,7 +156,7 @@ final class CommanderShipWindowTest {
                 client.gui.screen().mouseReleased(down);
                 var moved = CommanderShipHud.window().frame();
                 check(moved.x(0) >= before && moved.y(0) >= top && (moved.x(0) - before > 1 || moved.y(0) - top > 1), "Dragging moves the details");
-                check(CommanderShipHud.covers(moved.x(300), moved.y(200)) && client.gui.screen() instanceof MapCursor cursor && cursor.covers(moved.x(300), moved.y(200)), "The details cover the map below them");
+                check(CommanderShipHud.covers(moved.x(300), moved.y(200)) && client.gui.screen() instanceof MapCursor && HudVisibility.open(moved.x(300), moved.y(200)) && !HudVisibility.uncovered(moved.x(300), moved.y(200)), "The details cover the map below them");
                 press(client.gui.screen(), moved.x(CommanderShipWindow.TAB_X[2] + 56), moved.y(415));
                 check(designs.equals(List.of(fixture.design())), "The design tab opens the designer of this class: " + designs);
             });
