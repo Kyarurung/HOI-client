@@ -53,6 +53,10 @@ final class HudPieceChecks {
         try { return field(node.getClass(), name).get(node); }
         catch (IllegalAccessException failure) { throw new AssertionError(failure); }
     }
+    static void write(Object node, String name, Object value) {
+        try { field(node.getClass(), name).set(node, value); }
+        catch (IllegalAccessException failure) { throw new AssertionError(failure); }
+    }
     static List<Piece> capture(ClientGameTestContext game) {
         var taken = new ArrayList<List<Piece>>();
         game.runOnClient(client -> HudFrameChecks.observer = state -> { if (taken.isEmpty()) taken.add(pieces(state)); });

@@ -26,6 +26,7 @@ import net.minecraft.client.renderer.state.gui.GuiTextRenderState;
 import net.minecraft.client.renderer.state.gui.ScreenArea;
 import net.minecraft.client.renderer.state.gui.TiledBlitRenderState;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Util;
 import org.joml.Matrix3x2fc;
 
 public final class HudCentreFrames {
@@ -34,7 +35,16 @@ public final class HudCentreFrames {
     private static final int SCALE = 2, ABOVE = 90, BESIDE = 24, SMALL = 260;
     private HudCentreFrames() {}
     public static void take(Minecraft client, String name) {
-        if (client.getWindow().getGuiScale() != SCALE) return;
+        if (client.getWindow().getGuiScale() == SCALE) untimed(client, () -> record(client, name));
+    }
+    private static void untimed(Minecraft client, Runnable work) {
+        long start = Util.getMillis();
+        work.run();
+        long now = Util.getMillis();
+        var timer = client.getDeltaTracker();
+        HudPieceChecks.write(timer, "lastMs", Math.min(now, (long) HudPieceChecks.read(timer, "lastMs") + now - start));
+    }
+    private static void record(Minecraft client, String name) {
         var held = new GuiRenderState[1];
         var before = HudFrameChecks.observer;
         HudFrameChecks.observer = state -> held[0] = state;
@@ -60,7 +70,7 @@ public final class HudCentreFrames {
             Files.createDirectories(target);
             Files.writeString(target.resolve(name + ".json"), pieces.toString());
         } catch (IOException failure) { throw new UncheckedIOException(failure); }
-        Screenshot.takeScreenshot(client.gameRenderer.mainRenderTarget(), image -> { try (image) { save(target.resolve(name + ".gz"), image, near); } });
+        Screenshot.takeScreenshot(client.gameRenderer.mainRenderTarget(), image -> untimed(client, () -> { try (image) { save(target.resolve(name + ".gz"), image, near); } }));
     }
     private static void save(Path path, NativeImage image, List<int[]> near) {
         int width = image.getWidth(), height = image.getHeight();
