@@ -289,7 +289,7 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
         int pointerX=mx,pointerY=my;
         if(insideRepairWindow(mx,my))mx=my=-1;
         UiMenuStyle.window(g,WINDOW,frame,height);
-        UiMenuStyle.title(g,font,WINDOW,frame,UiCommandLabels.text("CONSTRUCTION_VIEW_LABLE","건설"));
+        UiMenuStyle.title(g,font,frame,UiCommandLabels.text("CONSTRUCTION_VIEW_LABLE","건설"),WINDOW.titleX()+2,WINDOW.headerY()+17,WINDOW.titleWidth()-2,-1,UiMenuStyle.TEXT);
         HudMenuBar.draw(g,width,view == null ? dev.hoi.client.ClientCampaignHud.hud() : view.hud(),mx,my,hudScroll);
         if(view!=null) {
             drawSummary(g,mx,my);
@@ -339,16 +339,17 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
         label(g,Integer.toString(s.repairPriority()),frame.x(380),frame.y(26),frame.size(50),UiMenuStyle.TEXT,0);
         if(hover(mx,my,frame,333,13,112,26,0)&&children().stream().noneMatch(c->c instanceof Button b&&Tooltips.contains(b,mx,my)))
             Tooltips.drawExact(g,font,source("REPAIR_ASSIGNMENT_INFO_FACTORIES","건설보다 건물 수리를 우선하는 §H공장§! 숫자입니다."),mx,my);
-        art(g,frame,"construction/summary/civilian_factory",17,55,27,23,0,0xFFFFFFFF);
+        art(g,frame,"construction/summary/civilian_factory",17,57,27,23,0,0xFFFFFFFF);
         int assigned=s.used()+s.repair()+s.consumer()+s.reserved();
-        label(g,assigned+"/"+s.total(),frame.x(38),frame.y(65),frame.size(87),assigned==s.total()?0xFF000000|Tooltips.GOOD:0xFF000000|Tooltips.GOLD,0);
+        label(g,assigned+"/"+s.total(),frame.x(38),frame.y(69),frame.size(87),assigned==s.total()?0xFF000000|Tooltips.GOOD:0xFF000000|Tooltips.GOLD,0);
         label(g,UiCommandLabels.text("from_trade","무역에서:"),frame.x(122),frame.y(57),frame.size(200),UiMenuStyle.TEXT,-1);
         if(s.fromTrade()!=null)label(g,Integer.toString(s.fromTrade()),frame.x(187),frame.y(57),frame.size(70),UiMenuStyle.TEXT,1);
         label(g,UiCommandLabels.text("owned","소유:"),frame.x(122),frame.y(77),frame.size(200),UiMenuStyle.TEXT,-1);
         if(s.owned()!=null)label(g,Integer.toString(s.owned()),frame.x(187),frame.y(77),frame.size(70),UiMenuStyle.TEXT,1);
-        art(g,frame,"construction/speed",288,61,28,19,0,0xFFFFFFFF);
         long speed=Math.round((s.speed()-1)*100);
-        label(g,String.format(Locale.ROOT,"%+d%%",speed),frame.x(278),frame.y(67),frame.size(70),speed>=0?0xFF000000|Tooltips.GOOD:0xFF000000|Tooltips.BAD,1);
+        String speedText=String.format(Locale.ROOT,"%+d%%",speed);
+        art(g,frame,"construction/speed",Math.clamp(319-font.width(speedText)/frame.scale(),264,288),61,28,19,0,0xFFFFFFFF);
+        label(g,speedText,frame.x(278),frame.y(69),frame.size(70),speed>=0?0xFF000000|Tooltips.GOOD:0xFF000000|Tooltips.BAD,1);
         double balance=s.energy()-s.demand();
         g.pose().pushMatrix();g.pose().translate(frame.x(353),frame.y(56));g.pose().scale(frame.scale());
         UiAssets.tiledNineSlice(g,"commander/commands/mini_tooltip/frame_0",0,0,70,30,12,1);
@@ -356,18 +357,18 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
         art(g,frame,balance<0?"construction/energy_deficit":"construction/energy",357,58,27,27,0,0xFFFFFFFF);
         label(g,HudMenuBar.rawNumber(balance),frame.x(388),frame.y(71),frame.size(33),balance>=0?0xFF000000|Tooltips.GOOD:0xFF000000|Tooltips.BAD,-1);
         if(!minimized) {
-            label(g,UiCommandLabels.text("CONSTRUCTION_LOCATION_LABEL","위치"),frame.x(20),frame.y(113),frame.size(150),UiMenuStyle.TEXT,0);
-            label(g,UiCommandLabels.text("CONSTRUCTION_TASK_LABEL","작업"),frame.x(180),frame.y(113),frame.size(80),UiMenuStyle.TEXT,0);
-            art(g,frame,"construction/summary/civilian_factory",274,106,27,23,0,0xFFFFFFFF);
-            label(g,UiCommandLabels.text("CONSTRUCTION_FACTORIES_LABEL","#"),frame.x(250),frame.y(113),frame.size(120),UiMenuStyle.TEXT,0);
-            label(g,UiCommandLabels.text("CONSTRUCTION_PRIORITY_LABEL","우선순위"),frame.x(330),frame.y(113),frame.size(110),UiMenuStyle.TEXT,0);
+            label(g,UiCommandLabels.text("CONSTRUCTION_LOCATION_LABEL","위치"),frame.x(20),frame.y(115),frame.size(150),UiMenuStyle.TEXT,0);
+            label(g,UiCommandLabels.text("CONSTRUCTION_TASK_LABEL","작업"),frame.x(180),frame.y(115),frame.size(80),UiMenuStyle.TEXT,0);
+            art(g,frame,"construction/summary/civilian_factory",274,103,27,23,0,0xFFFFFFFF);
+            label(g,UiCommandLabels.text("CONSTRUCTION_FACTORIES_LABEL","#"),frame.x(250),frame.y(115),frame.size(120),UiMenuStyle.TEXT,0);
+            label(g,UiCommandLabels.text("CONSTRUCTION_PRIORITY_LABEL","우선순위"),frame.x(330),frame.y(115),frame.size(110),UiMenuStyle.TEXT,0);
             if(hover(mx,my,frame,14,104,426,20,0)) {
                 double source=(mx-frame.x(0))/frame.scale();
                 String header=source<175?"location":source<255?"task":source<325?"factories":"priority";
                 Tooltips.drawExact(g,font,Component.translatable("hoi.construction.header."+header).getString(),mx,my);
             }
             if(hover(mx,my,frame,17,50,104,30,0))Tooltips.drawExact(g,font,calculation(s.factoryCalculation(),"사용 중인 공장"),mx,my);
-            else if(hover(mx,my,frame,278,56,72,30,0))Tooltips.drawExact(g,font,calculation(s.speedCalculation(),"건설 속도"),mx,my);
+            else if(hover(mx,my,frame,264,56,86,30,0))Tooltips.drawExact(g,font,calculation(s.speedCalculation(),"건설 속도"),mx,my);
             else if(hover(mx,my,frame,353,56,70,30,0))Tooltips.drawExact(g,font,calculation(s.energyCalculation(),"사용 가능한 에너지"),mx,my);
         }
     }
@@ -435,7 +436,7 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
             case "repair" -> {
                 var r=view.repairs().get(entry.index());
                 UiAssets.drawExact(g,"construction/ui/entry",x,y,402*s,54*s,0xFFFFFFFF);
-                label(g,r.name(),(float)rx.applyAsDouble(20),(float)ry.applyAsDouble(24),150*s,UiMenuStyle.TEXT,-1);
+                label(g,r.name(),(float)rx.applyAsDouble(20),(float)ry.applyAsDouble(27),150*s,UiMenuStyle.TEXT,-1);
                 UiAssets.drawExact(g,"construction/"+r.building(),(float)rx.applyAsDouble(172),(float)ry.applyAsDouble(5),45*s,45*s,0xFFFFFFFF);
                 blend(g,"construction/ui/repair",(float)rx.applyAsDouble(174),(float)ry.applyAsDouble(7),42*s,42*s);
                 if(r.factories()>0)UiAssets.drawExact(g,ongoing(),(float)rx.applyAsDouble(254),(float)ry.applyAsDouble(9),54*s,20*s,0xFFFFFFFF);
@@ -454,7 +455,7 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
             default -> {
                 var p=view.projects().get(entry.index());
                 UiAssets.drawExact(g,"construction/ui/entry",x,y,402*s,54*s,0xFFFFFFFF);
-                label(g,p.name(),(float)rx.applyAsDouble(20),(float)ry.applyAsDouble(24),150*s,UiMenuStyle.TEXT,-1);
+                label(g,p.name(),(float)rx.applyAsDouble(20),(float)ry.applyAsDouble(27),150*s,UiMenuStyle.TEXT,-1);
                 UiAssets.drawExact(g,"construction/"+p.building(),(float)rx.applyAsDouble(172),(float)ry.applyAsDouble(5),45*s,45*s,0xFFFFFFFF);
                 label(g,Integer.toString(p.levels()),(float)rx.applyAsDouble(162),(float)ry.applyAsDouble(39),50*s,UiMenuStyle.TEXT,1);
                 if(p.factories()>0)UiAssets.drawExact(g,ongoing(),(float)rx.applyAsDouble(254),(float)ry.applyAsDouble(9),54*s,20*s,0xFFFFFFFF);

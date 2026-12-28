@@ -234,7 +234,7 @@ public final class OccupationScreen extends Screen implements InputSidebarMoveme
             if(row.hasResistance()){drawRebellion(g,row,y);
             drawBar(g,row.resistance(),false,s(299),y+s(12),s(200),false);drawBar(g,row.compliance(),true,s(299),y+s(43),s(200),false);}
         }else{
-            UiAssets.draw(g,"occupation/garrison",s(16),y+s(3),s(16),s(21));text(g,row.name(),s(35),y+s(8),s(227),UiMenuStyle.TEXT,false);
+            UiAssets.draw(g,"occupation/garrison",s(16),y+s(5),s(16),s(21));text(g,row.name(),s(35),y+Math.round((s(29)-font.lineHeight*textScale())/2),s(227),UiMenuStyle.TEXT,false);
             if(row.hasResistance()){drawBar(g,row.resistance(),false,s(282),y+s(34),s(110),true);drawBar(g,row.compliance(),true,s(397),y+s(34),s(65),true);
             drawResistanceEffects(g,row,y);}
         }
@@ -316,7 +316,7 @@ public final class OccupationScreen extends Screen implements InputSidebarMoveme
         UiAssets.draw(g,"occupation/"+kind+(compact?"_compact_frame":"_frame"),0,0,sourceWidth,compact?19:31);
         g.pose().popMatrix();
         if(compact)text(g,percent(value),x,y+(19*scale-font.lineHeight*textScale())/2f,w,UiMenuStyle.TEXT,true);
-        else text(g,percent(value),x-1+s(27),y+s(comp?21:2),w-s(27),UiMenuStyle.TEXT,false);
+        else text(g,percent(value),x-1+s(27),y+s(comp?21:-2),w-s(27),UiMenuStyle.TEXT,false);
     }
     private void drawControl(GuiGraphicsExtractor g,Control c,int mx,int my){
         var b=c.button();int x=b.getX(),y=b.getY(),w=b.getWidth(),h=b.getHeight();

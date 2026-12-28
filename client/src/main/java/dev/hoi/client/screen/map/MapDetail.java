@@ -178,7 +178,7 @@ public final class MapDetail extends DialogScreen implements InputSidebarMovemen
         label(g,"타국의 주장",10,97,140,20,UiMenuStyle.TEXT);
         flags(g,tiles("claims"),claimFlags,109);
         var population=tiles("population");
-        if(!population.isEmpty()){art(g,"map_detail/population",15,154,38,35);g.pose().pushMatrix();g.pose().translate(0,1);label(g,population.getFirst().value(),54,161,82,21,0xFF000000|Tooltips.GOLD);g.pose().popMatrix();hovers.add(new MapHover(population.getFirst(),x(15),y(154),n(124),n(38)));}
+        if(!population.isEmpty()){art(g,"map_detail/population",15,154,38,35);label(g,population.getFirst().value(),54,161,82,21,0xFF000000|Tooltips.GOLD);hovers.add(new MapHover(population.getFirst(),x(15),y(154),n(124),n(38)));}
         for(String section:List.of("resistance","compliance")) {
             var values=tiles(section);if(values.isEmpty())continue;
             var tile=values.getFirst();int py=section.equals("resistance")?198:233;
@@ -318,7 +318,7 @@ public final class MapDetail extends DialogScreen implements InputSidebarMovemen
                 var t=items.get(i);
                 String statistic=t.value().isBlank()||t.value().equals("—")?(i==1||i==2?"0%":"0"):t.value();
                 g.pose().pushMatrix();
-                g.pose().translate(i==0?2:0,row==1?2:1);
+                g.pose().translate(i==0?2:0,row);
                 label(g,statistic,tx[i],py+8,tw[i],18,UiMenuStyle.TEXT);
                 g.pose().popMatrix();
                 hovers.add(new MapHover(t,x(px[i]),y(py),n(i==0||i==3?109:88),n(33)));
@@ -326,7 +326,7 @@ public final class MapDetail extends DialogScreen implements InputSidebarMovemen
         }
         var losses=tiles("losses");
         if(!losses.isEmpty())hovers.add(new MapHover(losses.getFirst(),x(378),y(245),n(37),n(36)));
-        label(g,"접근",21,225,70,23,UiMenuStyle.TEXT,12,false);
+        label(g,"접근",21,223,70,23,UiMenuStyle.TEXT,12,false);
         var access=tiles("access");
         for(int i=0;i<3;i++) {
             if(i<access.size())hovers.add(new MapHover(access.get(i),x(21+i*35),y(248),n(31),n(33)));

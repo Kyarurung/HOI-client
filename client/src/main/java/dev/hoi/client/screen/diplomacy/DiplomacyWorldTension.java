@@ -141,7 +141,7 @@ public final class DiplomacyWorldTension extends Screen implements HudVisibility
             @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float delta) {
                 if (art.isEmpty()) return;
                 UiAssets.draw(g,art.equals("tension/sort") ? "tension/sort_selected" : art.equals("tension/sort_selected") ? "tension/sort" : art,getX(),getY(),getWidth(),getHeight());
-                if(!text.isEmpty()&&!text.equals("×")) { begin(g); text(g,text,px,py+(h-lineHeight())/2,w,0xFFE0E0DA,true); end(g); }
+                if(!text.isEmpty()&&!text.equals("×")) { begin(g); text(g,text,px,py+(h-lineHeight())/2+(art.startsWith("tension/sort")?1:0),w,0xFFE0E0DA,true); end(g); }
             }
         });
     }
@@ -191,7 +191,7 @@ public final class DiplomacyWorldTension extends Screen implements HudVisibility
     }
     private void history(GuiGraphicsExtractor g) {
         UiAssets.draw(g,"tension/background",0,0,527,534);
-        text(g,label("THREAT_WINDOW_NAME","세계 긴장도 이력"),20,28,500,0xFFE0E0DA,true,true);
+        text(g,label("THREAT_WINDOW_NAME","세계 긴장도 이력"),20,31,500,0xFFE0E0DA,true,true);
         int[] positions = {40,149,258,385};
         for(int i=0;i<4;i++) hits.add(new Hit(positions[i],87,100,29,label(SORT_LABELS[i][2],SORT_LABELS[i][3])));
         hits.add(new Hit(204,475,123,34,label("CLOSE","닫기")));
@@ -214,16 +214,17 @@ public final class DiplomacyWorldTension extends Screen implements HudVisibility
                 var e=entryPage.get(i); UiAssets.draw(g,"tension/entry",px,py,449,41);
                 boolean tracking=e.initial()!=null&&e.initial()!=e.current();
                 int valueLeft=tracking?172:235-Math.round(font.width(percent(e.current()))*fontScale());
-                flag(g,e.country(),"map_detail/flag_frame",px+2,py+2); marquee(g,e.name(),px+55,py+4,Math.min(150,valueLeft-4-55),0xFFE0E0DA,false);
+                flag(g,e.country(),"map_detail/flag_frame",px+2,py+2); marquee(g,e.name(),px+55,py+2,Math.min(150,valueLeft-4-55),0xFFE0E0DA,false);
                 var date=LocalDate.of(2020,1,1).plusDays(e.day());
                 text(g,date.getDayOfMonth()+" "+date.getMonthValue()+"월, "+date.getYear(),px+55,py+20,180,0xFFE0E0DA,false);
                 if(tracking) {
                     UiAssets.draw(g,"tension/clock",px+172,py+7,22,28);
-                    rightText(g,percent(e.initial()),px+185,py+4,50,e.initial()>0?0xFFCF4545:0xFF6DAD64);
-                    rightText(g,percent(e.current()),px+185,py+22,50,0xFFC5C7BF);
-                } else rightText(g,percent(e.current()),px+185,py+4,50,e.current()>0?0xFFCF4545:e.current()<0?0xFF6DAD64:0xFFC5C7BF);
+                    rightText(g,percent(e.initial()),px+185,py+2,50,e.initial()>0?0xFFCF4545:0xFF6DAD64);
+                    rightText(g,percent(e.current()),px+185,py+20,50,0xFFC5C7BF);
+                } else rightText(g,percent(e.current()),px+185,py+11,50,e.current()>0?0xFFCF4545:e.current()<0?0xFF6DAD64:0xFFC5C7BF);
                 var lines=Tooltips.split(font,Component.literal(e.reason()),(int)(203/fontScale()));
-                for(int j=0;j<Math.min(2,lines.size());j++) { g.pose().pushMatrix();g.pose().translate(px+240,py+4+j*lineHeight());g.pose().scale(fontScale());g.text(font,lines.get(j),0,0,0xFFE0E0DA);g.pose().popMatrix(); }
+                int reasons=Math.min(2,lines.size());
+                for(int j=0;j<reasons;j++) { g.pose().pushMatrix();g.pose().translate(px+240,py+20+j*lineHeight()-reasons*lineHeight()/2f);g.pose().scale(fontScale());g.text(font,lines.get(j),0,0,0xFFE0E0DA);g.pose().popMatrix(); }
             }
         }
     }

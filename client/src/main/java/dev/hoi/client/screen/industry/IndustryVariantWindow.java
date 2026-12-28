@@ -188,7 +188,7 @@ final class IndustryVariantWindow {
             tip(at, tooltip, place[0] + 39, place[1] + 30, 29, 33);
         }
         stats(g, at, design);
-        screen.tradeText(g, at, Component.literal(UiCommandLabels.text("INDUSTRIAL_ORG_LIST_WINDOW_TITLE", "군수산업체")), 135, 370, 160, UiMenuStyle.TEXT, -1);
+        screen.tradeText(g, at, Component.literal(UiCommandLabels.text("INDUSTRIAL_ORG_LIST_WINDOW_TITLE", "군수산업체")), 135, 377, 160, UiMenuStyle.TEXT, -1);
         at.art(g, "commander/commands/generic_box_smallest/atlas", 305, 366);
         Double available = screen.branchExperience(design.branch());
         experience(g, at, Component.literal(available == null ? "—" : IndustryScreen.integer(available)), 340, 379, 4, true);

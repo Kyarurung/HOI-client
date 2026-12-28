@@ -64,7 +64,7 @@ public final class CommanderCaptivity extends Screen implements InputSidebarMove
         var close=button("×",left+pane-19,top+2,16,17,this::onClose).caption("").background("menu/close").sound("ui.close");close.active=true;
         button("숙련도",left+8,top+20,17,15,()->order("skill")).caption("").background("commander/ui/sort_skill");
         button("이름",left+47,top+20,42,15,()->order("name")).background("commander/ui/sort_text");
-        search=new EditBox(font,left+100,top+22,57,13,Component.literal("검색"));search.setBordered(false);search.setMaxLength(64);search.setValue(query);search.setHint(Component.literal("검색"));search.setResponder(value->{query=value;dirty=true;editTicks=0;});addRenderableWidget(search);if(focused)setFocused(search);
+        search=new EditBox(font,left+100,top+23,57,13,Component.literal("검색"));search.setBordered(false);search.setMaxLength(64);search.setValue(query);search.setHint(Component.literal("검색"));search.setResponder(value->{query=value;dirty=true;editTicks=0;});addRenderableWidget(search);if(focused)setFocused(search);
         for(int i=0;i<4;i++){String key=List.of("attack","defense","planning","logistics").get(i);button(List.of("공격","방어","계획","군수").get(i),left+161+i*13,top+20,13,15,()->order(key)).caption("").background("commander/ui/"+key);}
         button("수용량",left+220,top+20,43,15,()->order("capacity")).background("commander/ui/sort_text");
         button("우리의 실종된 지휘관",left+6,top+36,129,21,()->tab(true)).bold().background("officer/hq/captured_tab/frame_"+(ours?0:1));
@@ -84,7 +84,7 @@ public final class CommanderCaptivity extends Screen implements InputSidebarMove
     @Override public boolean mouseScrolled(double mx,double my,double horizontal,double vertical){if(overTooltip(mx,my)){tooltipScroll=Math.clamp(tooltipScroll-(int)Math.round(vertical*3*(font.lineHeight+1)),0,tooltip.maxScroll());return true;}if(mx>=left&&mx<left+pane&&my>=top+55&&my<bottom-5&&state()!=null&&!pending&&vertical!=0){clearTooltip();int maximum=Math.max(0,state().rows().size()*49-(bottom-top-60));if(vertical<0&&scroll>=maximum||vertical>0&&scroll<=0)page(state().page()+(vertical<0?1:-1));else{scroll=Math.clamp(scroll-(int)Math.round(vertical*49),0,maximum);refreshWidgets();}}return true;}
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta){
         HudVisibility.behind(g,this,mx,my,delta);
-        UiAssets.draw(g,"commander/ui/panel",left,top,pane,bottom-top);UiText.centered(g,font,Tooltips.officerText("포획된 지휘관",true),left+7,top+3,pane-36,14,UiMenuStyle.TEXT);
+        UiAssets.draw(g,"commander/ui/panel",left,top,pane,bottom-top);UiText.centered(g,font,Tooltips.officerText("포획된 지휘관",true),left+7,top+5,pane-36,14,UiMenuStyle.TEXT);
         g.fill(left+2,top+54,left+pane-2,bottom-5,0xFF101012);String hovered="";
         if(state()!=null){
             g.enableScissor(left+3,top+55,left+pane-12,bottom-5);
@@ -96,7 +96,7 @@ public final class CommanderCaptivity extends Screen implements InputSidebarMove
                 for(int a=0;a<4;a++){int ax=left+6+List.of(155,168,182,195).get(a);UiAssets.draw(g,"commander/ui/"+List.of("attack","defense","planning","logistics").get(a),ax,y+5,14,13);UiText.centered(g,font,Integer.toString(leader.abilities().get(a)),ax-1,y+15,15,11,0xFF000000);if(mx>=ax&&mx<ax+13&&my>=y+3&&my<y+26&&!leader.abilityTooltips().isEmpty())hovered=leader.abilityTooltips().get(a);}
                 UiText.centered(g,font,Integer.toString(leader.capacity()),left+218,y+8,43,12,0xFF000000);
                 for(int j=0;j<leader.traitDetails().size();j++){var trait=leader.traitDetails().get(j);int x=CountryFlagStack.left(j,leader.traitDetails().size(),left+69,78,12),visible=CountryFlagStack.visibleWidth(j,leader.traitDetails().size(),left+69,78,12);UiAssets.draw(g,trait.icon(),x,y+30,12,16);if(mx>=x&&mx<x+visible&&my>=y+30&&my<y+46)hovered=trait.tooltip();}
-                CountryFlags.draw(g,"country/"+row.originalCountry().toLowerCase(Locale.ROOT)+"/flag","small2",left+10,y+30,21,14);UiAssets.draw(g,"map_detail/flag_frame",left+7,y+28,26,18);CountryFlags.draw(g,"country/"+row.captor().toLowerCase(Locale.ROOT)+"/flag","smallest",left+56,y+33,10,7);
+                CountryFlags.draw(g,"country/"+row.originalCountry().toLowerCase(Locale.ROOT)+"/flag","small2",left+10,y+30,21,14);UiAssets.draw(g,"map_detail/flag_frame",left+7,y+28,26,18);CountryFlags.draw(g,"country/"+row.captor().toLowerCase(Locale.ROOT)+"/flag","smallest",left+56,y+37,10,7);
             }
             if(state().rows().isEmpty())UiText.centered(g,font,query.isEmpty()?"해당 지휘관이 없습니다.":"검색 결과가 없습니다.",left+8,top+64,pane-16,24,UiMenuStyle.MUTED);
             g.disableScissor();scrollbar().draw(g,state().page());

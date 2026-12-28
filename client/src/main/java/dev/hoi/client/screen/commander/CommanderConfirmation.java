@@ -68,7 +68,7 @@ public final class CommanderConfirmation extends DialogScreen implements dev.hoi
         }
         var texture=Identifier.parse("hoi:textures/gui/mio/ui/gfx_tiled_window_pol_goal/frame_0.png");int[] xs={left,left+90,left+pane-90,left+pane},ys={top,top+43,top+panelHeight-43,top+panelHeight};float[] us={0,180f/382,202f/382,1},vs={0,85f/382,297f/382,1};
         for(int row=0;row<3;row++)for(int col=0;col<3;col++)g.blit(texture,xs[col],ys[row],xs[col+1],ys[row+1],us[col],us[col+1],vs[row],vs[row+1]);
-        g.pose().pushMatrix();g.pose().translate(left+pane/2f,top+12);g.pose().scale(1.25f);g.centeredText(font,dev.hoi.client.ui.tooltip.Tooltips.officerText(view().title(),true),0,0,0xFFFFFFFF);g.pose().popMatrix();
+        g.pose().pushMatrix();g.pose().translate(left+pane/2f,top+15);g.pose().scale(1.25f);g.centeredText(font,dev.hoi.client.ui.tooltip.Tooltips.officerText(view().title(),true),0,0,0xFFFFFFFF);g.pose().popMatrix();
         g.enableScissor(left+12,top+42,left+pane-12,top+panelHeight-44);
         int y=top+45-scroll;
         for(var line:lines){g.text(font,line,left+(pane-font.width(line))/2,y,UiMenuStyle.TEXT,false);y+=10;}g.disableScissor();

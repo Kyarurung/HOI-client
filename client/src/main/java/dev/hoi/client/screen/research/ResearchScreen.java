@@ -213,11 +213,13 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
     private Button researchButton(String label, int x, int y, int w, int h, Runnable action) {
         return addRenderableWidget(new UiPanelButton(label,x,y,w,h,action) {
             @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float delta) {
-                UiAssets.draw(g,"research/detail/gfx_government_button/frame_0",getX(),getY(),getWidth(),getHeight());
+                String art="research/detail/gfx_government_button/frame_0";
+                float center=(float)(UiAssets.visibleCenter(art)*getHeight()/UiAssets.imageSize(art)[1]);
+                UiAssets.draw(g,art,getX(),getY(),getWidth(),getHeight());
                 var text=getMessage().getString();
                 boolean hasTeam = !eligibleTeams().isEmpty();
                 var bounds=font.prepareText(Component.literal(text).getVisualOrderText(),0,0,0xFFFFFFFF,false,false,0).bounds();
-                float textY=bounds==null?(getHeight()-font.lineHeight)/2f:(getHeight()-bounds.height())/2f-bounds.top();
+                float textY=bounds==null?center-font.lineHeight/2f:center-bounds.height()/2f-bounds.top();
                 g.pose().pushMatrix();
                 g.pose().translate(getX()+(getWidth()-font.width(text))/2f,getY()+textY);
                 g.text(font,text,0,0,0xFFFFFFFF,false);
@@ -468,7 +470,7 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
         UiMenuStyle.window(g, WINDOW, frame, height);
         UiMenuStyle.title(g, font, WINDOW, frame, "연구");
         frame.art(g, "mio/ui/gfx_tab_large/frame_0", 150, 44);
-        UiText.marquee(g, font, Tooltips.officerText(UiCommandLabels.text("RESEARCH_TAB_SLOTS", "연구 슬롯")), frame.x(150), frame.y(65) - font.lineHeight / 2f, frame.size(258), 1, TEXT, true, 0);
+        UiText.marquee(g, font, Tooltips.officerText(UiCommandLabels.text("RESEARCH_TAB_SLOTS", "연구 슬롯")), frame.x(150), frame.y(67.5) - font.lineHeight / 2f, frame.size(258), 1, TEXT, true, 0);
         frame.tile(g, "commander/commands/tiled_bg/frame_0", 0, 80, 550, bottom - 85, 64, UiMenuStyle.TILE);
         frame.tile(g, "commander/commands/tiled_window_thin_border2/frame_0", 0, 220, 550, bottom - 226, 64, UiMenuStyle.TILE);
         if (!frame.art(g, "panel/research_banner", 5, 90)) ResearchIcons.fallback(g, "ENGINEERING", frame.ix(271) - 10, frame.iy(159) - 8, 0xFFBB98CD, 2);
@@ -478,7 +480,7 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
                 0xFF000000 | (researchSpeed >= 0 ? dev.hoi.client.ui.tooltip.Tooltips.GOOD : dev.hoi.client.ui.tooltip.Tooltips.BAD));
     }
     private void researchIndicator(GuiGraphicsExtractor g, UiMenuStyle.Frame frame, String label, int labelX, int labelWidth, String icon, int iconX, String value, int valueX, int color) {
-        frame.art(g, icon, iconX, 232);
+        frame.art(g, icon, iconX, 242 - UiAssets.visibleCenter(icon));
         UiText.marquee(g, font, Tooltips.officerText(label), frame.x(labelX), frame.y(242) - font.lineHeight / 2f, frame.size(Math.min(labelWidth, iconX - labelX - 4)), 1, TEXT, true, -1);
         UiText.marquee(g, font, Component.literal(value), frame.x(valueX), UiText.centeredY(font, value, frame.y(242) - font.lineHeight / 2f, font.lineHeight, 1), frame.size(50), 1, color, true, -1);
     }
@@ -668,7 +670,7 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
         UiAssets.nineSlice(g, "research/source/gfx_tiled_paper_bg/frame_0", panelX + 5, panelY + detailHeader, panelW - 10, panelH - detailHeader - 5, 6, .5);
         UiAssets.drawGrayscale(g, "research/source/gfx_tech_info_top_win/frame_0", panelX, panelY, panelW, detailHeader);
         var tech = view.technology(detail);
-        UiText.centeredSingleLine(g, font, Tooltips.officerText(tech.name(), true), panelX + 20, panelY + 4, panelW - 40, 13, TEXT);
+        UiText.centeredSingleLine(g, font, Tooltips.officerText(tech.name(), true), panelX + 20, panelY + 6, panelW - 40, 14, TEXT);
         String art = UiAssets.technologyPath(view.country(), tech);
         if (!art.isEmpty()) UiAssets.drawContent(g, art, panelX + 18, panelY + 20, 38, 36);
         UiAssets.nineSlice(g,"research/source/days_background",panelX+80,panelY+31,110,12,2,.5);

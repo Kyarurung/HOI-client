@@ -27,11 +27,11 @@ public record PoliticsLayout(int pane, int top, float left) {
     public PoliticsBox spirits() { return box(281, 165, 428, 90); }
     public PoliticsBox subideology() { return box(192, 257, 175, 24); }
     public PoliticsBox government() { return box(178, 337, 68, 68); }
-    public PoliticsBox governmentName() { return box(253, 344, 125, 30); }
+    public PoliticsBox governmentName() { return box(253, 353.5, 125, 30); }
     public PoliticsBox election() { return box(192, 294, 140, 22); }
     public PoliticsBox parties() { return box(500, 251, 205, 173); }
     public PoliticsBox economy() { return box(15, 322, 68, 68); }
-    public PoliticsBox economyName() { return box(9, 398, 175, 34); }
+    public PoliticsBox economyName() { return box(9, 393.5, 175, 34); }
     public PoliticsBox faction() { return box(105, 325, 68, 68); }
     public PoliticsBox partyChart() { return box(398, 325.5, 90, 90); }
     public PoliticsBox balance() { return box(379, 253, 129, 57); }

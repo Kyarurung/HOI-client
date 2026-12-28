@@ -302,7 +302,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
             dev.hoi.client.ui.UiText.marquee(g, font, Tooltips.officerText("육군 사령부 편제"), frame.x(35), frame.y(145.5) - font.lineHeight / 2f, frame.size(176), 1, TEXT, true, 0);
             if (deployed != null) {
                 frame.art(g, "officer/hq/badge", 223, 135);
-                dev.hoi.client.ui.UiText.marquee(g, font, Component.literal(deployed.value()), frame.x(243), frame.y(148.5) - font.lineHeight / 2f, frame.size(60), 1, TEXT, true, -1);
+                dev.hoi.client.ui.UiText.marquee(g, font, Component.literal(deployed.value()), frame.x(243), frame.y(145.5) - font.lineHeight / 2f, frame.size(60), 1, TEXT, true, -1);
             }
             dev.hoi.client.ui.UiText.marquee(g, font, Tooltips.officerText("포획된 지휘관"), frame.x(361), frame.y(147) - font.lineHeight / 2f, frame.size(155), 1, TEXT, true, 0);
             dev.hoi.client.ui.UiText.marquee(g, font, Component.literal(held), frame.x(346), dev.hoi.client.ui.UiText.centeredY(font, held, frame.y(161.5) - font.lineHeight / 2f, font.lineHeight, 1), frame.size(19), 1, GOLD, false, 0);
@@ -484,7 +484,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         if (maximumSpiritScroll() > 0) spiritScrollbar(g, layout);
         politicsCell(g, "정치 체제", layout.government());
         var government = politicsEntry("정치 체제");
-        if (!government.value().equals("정보 없음")) politicsText(g, layout, government.value(), 253, 359, 125, TEXT, 0);
+        if (!government.value().equals("정보 없음")) politicsText(g, layout, government.value(), 253, 368.5, 125, TEXT, 0);
         String election = politicsEntry("다음 선거").value();
         politicsText(g, layout, election.equals("선거 없음") ? election : "다음 선거: " + election, 192, 305, 140, election.equals("선거 없음") ? MUTED : TEXT, -1);
         if (!selectionPreview && view.balance() != null) {
@@ -493,11 +493,11 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
             String side = balance.value() < 0 ? balance.leftIcon() : balance.rightIcon();
             int[] size = UiAssets.imageSize(side);
             if (size[0] > 0) politicsArt(g, layout, side, 391, 248, size[0] * .7, size[1] * .7);
-            politicsText(g, layout, Math.round(Math.abs(balance.value()) * 100) + "%", 420, 272, 100, TEXT, 0);
+            politicsText(g, layout, Math.round(Math.abs(balance.value()) * 100) + "%", 420, 281, 100, TEXT, 0);
         }
         politicsCell(g, "경제 모델", layout.economy());
         String economy = politicsEntry("경제 모델").value();
-        if (!economy.equals("정보 없음")) politicsText(g, layout, economy, 9, 415, 175, TEXT, 0);
+        if (!economy.equals("정보 없음")) politicsText(g, layout, economy, 9, 410.5, 175, TEXT, 0);
         politicsCell(g, "세력", layout.faction());
         for (int i = 0; !selectionPreview && i < 2; i++) {
             var entry = politicsEntry(i == 0 ? "점령지" : "협력정부");

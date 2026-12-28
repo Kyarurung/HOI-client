@@ -178,13 +178,13 @@ public final class CommanderDivisionWindow {
         if (!view.expeditionary()) frame.art(g, "commander/commands/change_template_icon/frame_0", 79, 40, 11.9, 17.5);
         if (view.obsolete()) frame.art(g, "commander/commands/obsolete_template_warning/frame_0", 23, 40, 16, 14);
         frame.art(g, "commander/commands/unitlist_priority_icon_strip/frame_" + view.priority(), 93, 36);
-        if (editor == null) text(g, font, view.name(), 114, 42, view.custom() ? 238 : 258, 20, -1, view.custom() ? NAME : UiMenuStyle.TEXT);
+        if (editor == null) text(g, font, view.name(), 114, 40, view.custom() ? 238 : 258, 20, -1, view.custom() ? NAME : UiMenuStyle.TEXT);
         else {
             g.fill(frame.ix(110), frame.iy(40), frame.ix(376), frame.iy(64), 0xC0000000);
             editor.extractRenderState(g, mx, my, 0);
         }
         if (view.custom() && editor == null) frame.art(g, "commander/commands/expand_button/frame_0", 354, 41);
-        text(g, font, label("UNIT_VIEW_ARMY_EXPERIENCE"), 385, 42, 78, 20, -1, UiMenuStyle.TEXT);
+        text(g, font, label("UNIT_VIEW_ARMY_EXPERIENCE"), 385, 40, 78, 20, -1, UiMenuStyle.TEXT);
         frame.art(g, "commander/commands/unit_level/frame_" + view.level(), 464, 38, 27, 27);
         var officer = view.officer();
         if (officer != null) {
@@ -218,7 +218,7 @@ public final class CommanderDivisionWindow {
         }
     }
     private void adjusters(GuiGraphicsExtractor g, Font font) {
-        text(g, font, label("PRODUCTION_ADJUSTERS_LABEL"), 20, 334, 150, 20, -1, UiMenuStyle.TEXT);
+        text(g, font, label("PRODUCTION_ADJUSTERS_LABEL"), 20, 339, 150, 20, -1, UiMenuStyle.TEXT);
         frame.art(g, "commander/commands/army_composition_icon/frame_0", 205, 325);
         frame.art(g, "commander/commands/armor_softness_icon/frame_0", 243, 330);
         frame.art(g, "commander/commands/inf_softness_icon/frame_0", 501, 329);
@@ -453,7 +453,7 @@ public final class CommanderDivisionWindow {
         return "";
     }
     private void editName(Font font) {
-        editor = new EditBox(font, frame.ix(114), frame.iy(42) + Math.max(0, (frame.len(20) - 9) / 2), frame.len(258), 10, Component.literal(view.name()));
+        editor = new EditBox(font, frame.ix(114), frame.iy(40) + Math.max(0, (frame.len(20) - 9) / 2), frame.len(258), 10, Component.literal(view.name()));
         editor.setBordered(false); editor.setMaxLength(CommanderDivisionPayloads.NAME_LIMIT);
         editor.setValue(view.name());
         editor.setResponder(value -> { String clean = value.replaceAll("[§£$]", ""); if (editor != null && !clean.equals(value)) editor.setValue(clean); });

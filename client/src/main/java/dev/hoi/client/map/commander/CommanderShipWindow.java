@@ -113,7 +113,7 @@ public final class CommanderShipWindow {
                 text(g, font, value, x + VALUE_RIGHT - width, y, width, 20, 1, stat.id().equals("hit_profile") ? UiMenuStyle.TEXT : Tooltips.GOLD | 0xFF000000);
             }
         }
-        text(g, font, view.designName(), 148, 279, 245, 20, 0, UiMenuStyle.TEXT);
+        text(g, font, view.designName(), 148, 284, 245, 20, 0, UiMenuStyle.TEXT);
         int[] size = UiAssets.contentSize(view.image());
         if (size[0] > 0 && size[1] > 0) {
             var box = imageBox();

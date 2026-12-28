@@ -54,7 +54,7 @@ public final class DoctrineNotification extends DialogScreen {
             UiAssets.draw(g, "completion/header", left + 1, top + 4, pane - 2, 43);
             UiAssets.draw(g, "completion/bottom", left + 2, top + panelHeight - 31, pane - 4, 36);
         }
-        UiText.centered(g, font, Tooltips.officerText(view().title(), true), left + 12, top + (reward() ? 10 : 12), pane - 24, 20, UiMenuStyle.TEXT);
+        UiText.centered(g, font, Tooltips.officerText(view().title(), true), left + 12, top + (reward() ? 3 : 12), pane - 24, 20, UiMenuStyle.TEXT);
         var lines = Tooltips.sourceLines(font, view().body(), Math.max(1, pane - 29));
         int lineHeight = font.lineHeight + 2;
         total = lines.size() * lineHeight;

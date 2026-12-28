@@ -149,12 +149,13 @@ public final class MapAirDetail extends DialogScreen implements InputSidebarMove
     private void presence(GuiGraphicsExtractor g) {
         for (boolean enemy : new boolean[]{false, true}) {
             var entries = tiles(enemy ? "enemy" : "own");
-            int[] ix = enemy ? new int[]{500, 500, 428, 429} : new int[]{8, 8, 79, 79}, iy = enemy ? new int[]{34, 70, 34, 71} : new int[]{32, 70, 34, 71};
-            int[] cx = enemy ? new int[]{484, 484, 413, 413} : new int[]{56, 56, 127, 127}, cy = {47, 82, 47, 82};
+            int[] ix = enemy ? new int[]{500, 500, 428, 429} : new int[]{8, 8, 79, 79};
+            int[] cx = enemy ? new int[]{484, 484, 413, 413} : new int[]{56, 56, 127, 127}, cy = {49, 84, 49, 84};
             for (int i = 0; i < Math.min(4, entries.size()); i++) {
-                frame.art(g, entries.get(i).icon(), ix[i], iy[i]);
+                double top = (i % 2 == 0 ? 48.5 : 83.5) - (enemy ? 1 : 0) - UiAssets.visibleCenter(entries.get(i).icon());
+                frame.art(g, entries.get(i).icon(), ix[i], top);
                 text(g, frame, entries.get(i).value(), cx[i], cy[i]);
-                hover(entries.get(i), frame, Math.min(ix[i], cx[i] - 16), iy[i], 66, 24);
+                hover(entries.get(i), frame, Math.min(ix[i], cx[i] - 16), top, 66, 24);
             }
         }
         for (var friendly : tiles("friendly")) {

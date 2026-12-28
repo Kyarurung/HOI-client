@@ -75,7 +75,7 @@ public final class DialogProposal extends DialogScreen {
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
         assets.tile(g, "diplomacy/lease/popup_background", left, top, s(584), s(320), 64, 64, scale);
         UiAssets.draw(g, "diplomacy/lease/popup_header", x(0), y(8), s(584), s(87));
-        UiText.centeredSingleLine(g, font, Tooltips.officerText(view().title()), x(132), y(30), s(320), s(24), UiMenuStyle.TEXT);
+        UiText.centeredSingleLine(g, font, Tooltips.officerText(view().title()), x(132), y(22), s(320), s(43), UiMenuStyle.TEXT);
         side(g, 0, 20, 15, 12);
         side(g, 1, 466, 449, 445);
         var lines = lines(s(TEXT_WIDTH));

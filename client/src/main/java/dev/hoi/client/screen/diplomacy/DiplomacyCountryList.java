@@ -134,8 +134,9 @@ final class DiplomacyCountryList {
         int lines = Math.max(1, (int) Math.floor((rowHeight() - x(6)) / lineHeight));
         float nameWidth = Math.min(x(174), left + x(256) - font.width("-100") * scale / 2 - 1 - (left + x(56)));
         var wrapped = nameLines(font, CountryDisplays.name(row.tag(), row.name()), nameWidth, scale, Math.min(2, lines));
+        float nameTop = rowY + (rowHeight() - wrapped.size() * lineHeight) / 2;
         for (int line = 0; line < wrapped.size(); line++)
-            UiText.marquee(g, font, wrapped.get(line), left + x(56), rowY + x(6) + line * lineHeight, nameWidth, scale, TEXT, true, -1);
+            UiText.marquee(g, font, wrapped.get(line), left + x(56), nameTop + line * lineHeight, nameWidth, scale, TEXT, true, -1);
         var listing = row.listing();
         if (listing.ours() == null) return;
         int[] values = {listing.ours(), listing.theirs()};

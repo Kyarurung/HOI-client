@@ -293,8 +293,8 @@ public final class CommanderOverview extends Screen implements InputSidebarMovem
                 bar(g, ORGANIZATION, x + 79, y + 30, row.organization());
                 bar(g, STRENGTH, x + 86, y + 30, row.strength());
                 art(g, "commander/commands/unit_level/frame_" + row.level(), x + 93, y + 4, 27, 27);
-                text(g, row.name(), x + 127, y + 2, 170, 23, false);
-                if (row.group().isEmpty()) text(g, row.location(), x + 309, y + 2, 140, 23, false);
+                text(g, row.name(), x + 127, y + 5.5, 170, 23, false);
+                if (row.group().isEmpty()) text(g, row.location(), x + 309, y + 5.5, 140, 23, false);
                 else { text(g, row.location(), x + 309, y + 1, 140, 16, false); text(g, row.group(), x + 309, y + 17, 140, 16, false); }
                 if (row.color() != null) { int shield = Objects.requireNonNullElse(row.insignia(), 0); UiAssets.drawExact(g, dev.hoi.client.map.commander.CommanderInsigniaWindow.armyShield(shield), frame.x(x + 461), frame.y(y + 2), frame.size(33), frame.size(32), dev.hoi.client.map.commander.CommanderInsigniaWindow.armyTint(shield, row.color())); }
             }

@@ -144,7 +144,7 @@ final class RaidMap {
                 planHeight = 13 + plan.rows().stream().mapToInt(row -> 12 + ((row.targets().size() + 4) / 5) * 19).sum();
                 planX = Math.clamp(Math.round(anchor.x) + 10, left, Math.max(left, g.guiWidth() - 100));
                 planY = Math.clamp(Math.round(anchor.y) - 35, top, Math.max(top, g.guiHeight() - planHeight));
-                UiAssets.nineSlice(g, RaidScreen.asset("GFX_construction_province_background", 0), planX, planY, 100, planHeight, 4, .5);
+                UiAssets.nineSlice(g, RaidScreen.asset("GFX_construction_province_background", 0), planX, planY, 100, planHeight, 21, .5);
                 UiText.centered(g, client.font, text.component(view.planTitle()), planX, planY + 1, 100, 11, UiMenuStyle.TEXT);
                 int rowY = planY + 13;
                 for (var row : plan.rows()) {

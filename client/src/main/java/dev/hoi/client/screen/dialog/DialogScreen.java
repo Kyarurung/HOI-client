@@ -204,7 +204,7 @@ public class DialogScreen extends Screen implements HudVisibility.HudWindow {
             case STATE -> "주 정보"; case DIPLOMACY -> "외교 알림"; case EVENT -> "국가 이벤트 · 자국";
             case GLOBAL_EVENT -> "국제 뉴스 · 전 세계"; case SUPER_EVENT -> "SUPER EVENT · 전 세계"; case POLITICS -> "정치"; case COMMANDER -> "지휘관";
         };
-        UiMenuStyle.heading(g, font, caption, left + 12, top + 11, pane - 48, UiMenuStyle.TEXT);
+        UiMenuStyle.heading(g, font, caption, left + 12, top + 9, pane - 48, UiMenuStyle.TEXT);
         int ink = paper() ? 0xff29212b : UiMenuStyle.TEXT;
         int start = left + 12;
         if (!view.flag().isEmpty() && UiAssets.draw(g, view.flag(), start, top + 34, 27, 18)) start += 35;

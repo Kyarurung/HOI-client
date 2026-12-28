@@ -373,7 +373,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     private static final String[][] FILTER_TEXT = {{"PRODUCTION_EQUIPMENT_FILTER", "보병 및 포병 장비"}, {"PRODUCTION_ARMOR_FILTER", "기갑 차량"}, {"PRODUCTION_AIR_FILTER", "항공기"},
             {"PRODUCTION_CAPITAL_SHIPS_FILTER", "주력함"}, {"PRODUCTION_SCREEN_SHIPS_FILTER", "보조함"}, {"PRODUCTION_OTHER_SHIPS_FILTER", "기타 함선"}, {"PRODUCTION_REFITTING_FILTER", "개장"},
             {"PRODUCTION_LACKING_RESOURCES_FILTER", "충족된 자원"}, {"PRODUCTION_OUTDATED_FILTER", "최신 장비"}, {"PRODUCTION_STOCKPILING_FILTER", "비축"}, {"PRODUCTION_REINFORCING_FILTER", "증원"}, {"PRODUCTION_UPGRADING_FILTER", "개선"}};
-    private static final int[][] FILTER_POSITIONS = {{13, 223, 51, 234}, {98, 223, 137, 234}, {183, 223, 221, 234}, {268, 223, 306, 234}, {353, 223, 391, 234}, {439, 223, 476, 234},
+    private static final int[][] FILTER_POSITIONS = {{13, 223, 51, 230}, {98, 223, 137, 230}, {183, 223, 221, 230}, {268, 223, 306, 230}, {353, 223, 391, 230}, {439, 223, 476, 230},
             {14, 252, 67, 262}, {98, 255, 152, 262}, {183, 255, 236, 262}, {268, 255, 322, 262}, {353, 255, 408, 262}, {440, 255, 492, 262}};
     private static final Set<String> hiddenFilters = new HashSet<>();
     private static final Set<String> CAPITAL_SHIPS = Set.of("battleship", "battlecruiser", "heavy_cruiser", "carrier"), SCREEN_SHIPS = Set.of("destroyer", "light_cruiser");
@@ -465,39 +465,41 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             tip(r.name() + "\n점유지 추출 " + decimal(r.extracted()) + "\n수입 " + decimal(r.imported())
                     + " · 수출 배정 " + decimal(r.exported()) + "\n생산용 " + decimal(r.available()) + " / 수요 " + decimal(r.demand()), frame.ix(rx), frame.iy(61) - offset, frame.len(70), frame.len(30));
         }
-        String[][] modifiers = {{"dockyard", "production/line/dockyard_0", "22", "102", "50"}, {"factory", "production/ui/output_icon", "108", "97", "137"}, {"cap", "production/ui/efficiency_cap_icon", "199", "101", "227"},
-                {"retention", "production/ui/efficiency_loss_icon", "281", "101", "309"}, {"growth", "production/line/efficiency", "366", "102", "396"}, {"damage", "production/ui/bombing_defence_icon", "446", "97", "475"}};
+        String[][] modifiers = {{"dockyard", "production/line/dockyard_0", "22", "50"}, {"factory", "production/ui/output_icon", "108", "137"}, {"cap", "production/ui/efficiency_cap_icon", "199", "227"},
+                {"retention", "production/ui/efficiency_loss_icon", "281", "309"}, {"growth", "production/line/efficiency", "366", "396"}, {"damage", "production/ui/bombing_defence_icon", "446", "475"}};
         for (var m : productionIndicators()) for (var spec : modifiers) if (spec[0].equals(m.id())) {
-            double ix = Double.parseDouble(spec[2]), iy = Double.parseDouble(spec[3]), vx = Double.parseDouble(spec[4]);
+            double ix = Double.parseDouble(spec[2]), vx = Double.parseDouble(spec[3]);
             int[] size = UiAssets.imageSize(spec[1]);
             long rounded = Math.round(m.value() * 100);
             String value = (rounded >= 0 && !m.id().equals("cap") ? "+" : "") + rounded + "%";
             int color = m.id().equals("damage") ? rounded < 0 ? GOOD : rounded == 0 ? GOLD : BAD : rounded >= 0 ? GOOD : BAD;
             if (graphics != null) {
-                UiAssets.drawExact(graphics, spec[1], frame.x(ix), frame.y(iy) - lift, frame.size(size[0]), frame.size(size[1]));
-                UiText.marquee(graphics, font, Component.literal(value), frame.x(vx), UiText.centeredY(font, value, frame.y(111) - lift - font.lineHeight / 2f, font.lineHeight, 1), frame.size(50), 1, color, true, -1);
+                UiAssets.drawExact(graphics, spec[1], frame.x(ix), frame.y(114 - UiAssets.visibleCenter(spec[1])) - lift, frame.size(size[0]), frame.size(size[1]));
+                UiText.marquee(graphics, font, Component.literal(value), frame.x(vx), UiText.centeredY(font, value, frame.y(114) - lift - font.lineHeight / 2f, font.lineHeight, 1), frame.size(50), 1, color, true, -1);
             }
             productionTip(IndustryProductionTooltips.modifier(m), frame.ix(ix), frame.iy(97) - offset, frame.len(vx + 50 - ix), frame.len(30));
         }
         String[] icons = {"military_factory_icon", "dockyard_icon", "dockyard_icon_with_wrench"};
         String[] counts = {militaryFactories + "/" + economy.military(), navalFactories + "/" + economy.dockyards(), repairDockyards()};
-        double[][] summary = {{15, 134, 45, 135, 180}, {258, 136, 290, 80, 375}, {440, 136, -1, 0, 473}};
+        double[][] summary = {{15, 45, 135, 180}, {258, 290, 80, 375}, {440, -1, 0, 473}};
         String[] labels = {UiCommandLabels.text("PRODUCTION_OPERATIONAL_ARMS_FACTORIES_LABEL", "군수공장"), UiCommandLabels.text("PRODUCTION_OPERATIONAL_DOCKYARDS_LABEL_SHORT", "조선소"), ""};
         for (int i = 0; i < 3; i++) {
             var row = summary[i];
-            int[] size = UiAssets.imageSize("production/summary/" + icons[i]);
-            float center = frame.y(144) - lift - font.lineHeight / 2f;
+            String icon = "production/summary/" + icons[i];
+            int[] size = UiAssets.imageSize(icon);
+            double top = 150 - UiAssets.visibleCenter(icon);
+            float center = frame.y(150) - lift - font.lineHeight / 2f;
             if (graphics != null) {
-                UiAssets.drawExact(graphics, "production/summary/" + icons[i], frame.x(row[0]), frame.y(row[1]) - lift, frame.size(size[0]), frame.size(size[1]));
-                if (row[2] >= 0) UiText.marquee(graphics, font, Tooltips.officerText(labels[i]), frame.x(row[2]), center, frame.size(row[3]), 1, TEXT, true, -1);
-                UiText.marquee(graphics, font, Component.literal(counts[i]), frame.x(row[4]), UiText.centeredY(font, counts[i], center, font.lineHeight, 1), frame.size(i == 2 ? 70 : 75), 1, i == 0 ? militaryFactories == economy.military() ? GOOD : GOLD : i == 1 && navalFactories != economy.dockyards() ? BAD : GOOD, true, -1);
+                UiAssets.drawExact(graphics, icon, frame.x(row[0]), frame.y(top) - lift, frame.size(size[0]), frame.size(size[1]));
+                if (row[1] >= 0) UiText.marquee(graphics, font, Tooltips.officerText(labels[i]), frame.x(row[1]), center, frame.size(row[2]), 1, TEXT, true, -1);
+                UiText.marquee(graphics, font, Component.literal(counts[i]), frame.x(row[3]), UiText.centeredY(font, counts[i], center, font.lineHeight, 1), frame.size(i == 2 ? 70 : 75), 1, i == 0 ? militaryFactories == economy.military() ? GOOD : GOLD : i == 1 && navalFactories != economy.dockyards() ? BAD : GOOD, true, -1);
             }
             String factoryDesc = IndustryEquipmentDesigns.sourceText(UiCommandLabels.text("arms_factory_desc", "이 건물은 §R군수공장 유지비§!를 대가로 주에 신규 군사 장비 생산을 위한 산업을 제공합니다. 필요한 경우 §Y민간공장§!으로 전환될 수 있습니다."));
-            productionTip(factoryDesc, frame.ix(row[0]), frame.iy(row[1]) - offset, frame.len(size[0]), frame.len(size[1]));
-            if (i == 0) productionTip(factoryDesc, frame.ix(row[2]), frame.iy(137) - offset, frame.len(row[3]), frame.len(20));
-            if (i == 1) productionTip(IndustryEquipmentDesigns.sourceText(UiCommandLabels.text("dockyard_desc", "이 건물은 §R조선소 유지비§!를 대가로 새 함선을 건조하기 위한 산업력을 제공합니다.")), frame.ix(row[2]), frame.iy(137) - offset, frame.len(row[3]), frame.len(20));
+            productionTip(factoryDesc, frame.ix(row[0]), frame.iy(top) - offset, frame.len(size[0]), frame.len(size[1]));
+            if (i == 0) productionTip(factoryDesc, frame.ix(row[1]), frame.iy(140) - offset, frame.len(row[2]), frame.len(20));
+            if (i == 1) productionTip(IndustryEquipmentDesigns.sourceText(UiCommandLabels.text("dockyard_desc", "이 건물은 §R조선소 유지비§!를 대가로 새 함선을 건조하기 위한 산업력을 제공합니다.")), frame.ix(row[1]), frame.iy(140) - offset, frame.len(row[2]), frame.len(20));
             String working = i == 0 ? UiCommandLabels.text("PRODUCTION_WORKING_FACTORIES", "현재 생산 라인 중 하나에서 작업 중인 공장의 수입니다.") : i == 1 ? UiCommandLabels.text("PRODUCTION_WORKING_DOCKYARDS", "현재 생산 라인 중 하나에서 작업 중인 조선소의 수입니다.") : dev.hoi.protocol.ProtocolTooltip.DELAYED + UiCommandLabels.text("PRODUCTION_WORKING_DOCKYARDS_FOR_REPAIRS", "현재 함선 수리용으로 사용 중인 조선소의 수입니다.");
-            productionTip(IndustryEquipmentDesigns.sourceText(working), frame.ix(row[4]), frame.iy(137) - offset, frame.len(70), frame.len(20));
+            productionTip(IndustryEquipmentDesigns.sourceText(working), frame.ix(row[3]), frame.iy(140) - offset, frame.len(70), frame.len(20));
         }
         if (!compact() || frame.iy(166) - offset >= frame.iy(44)) productionActions(offset);
         productionFilters(offset);
@@ -699,7 +701,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         int resourceRow = 0;
         for (var resource : (conversion != null && conversion.source() != null ? conversion.resources() : e.resources()).entrySet()) {
             if (resourceRow == 3) break;
-            int ry = dy.applyAsInt(31 + resourceRow++ * 24);
+            int ry = dy.applyAsInt(29 + resourceRow++ * 24);
             boolean missing = line.missingResources().contains(resource.getKey());
             productionResource(resourceArt((missing ? "missing/" : "") + resource.getKey()), integer(resource.getValue() * line.operatingFactories()), x.applyAsInt(462), ry,
                     scale, missing ? BAD : TEXT);
@@ -1617,9 +1619,9 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             int iconBgX = iconCenterX - iconBgWidth / 2, iconBgY = iconCenterY - iconBgHeight / 2;
             if (graphics != null) UiAssets.nineSlice(graphics, "recruitment/icon_bg", iconBgX, iconBgY, iconBgWidth, iconBgHeight, 16, scale);
             art("recruitment/" + icons[i] + "_icon", iconCenterX - iconWidth / 2, iconBgY, iconWidth, iconBgHeight);
-            int labelX = 7 + (int)(110 * scale), labelWidth = (int)(159 * scale);
-            art("recruitment/title", labelX, y + 1 + (int)(12 * scale), labelWidth, (int)(26 * scale));
-            centeredCompactText(names[i], labelX + 2, y + (int)(25 * scale) - 5, labelWidth - 4, TEXT);
+            int labelX = 7 + (int)(110 * scale), labelY = y + 1 + (int)(12 * scale), labelWidth = (int)(159 * scale), labelHeight = (int)(26 * scale);
+            art("recruitment/title", labelX, labelY, labelWidth, labelHeight);
+            centeredCompactText(names[i], labelX + 2, Math.round(UiText.centeredY(font, names[i], labelY, labelHeight * 11 / 13f, UiText.scale(font))), labelWidth - 4, TEXT);
             art("recruitment/meter", 7 + (int)(280 * scale), y + (int)(10 * scale), (int)(108 * scale), (int)(33 * scale));
             art("recruitment/equipment", 7 + (int)(285 * scale), y + (int)(15 * scale), (int)(23 * scale), (int)(23 * scale));
             var policy = view.recruitmentPolicy();
@@ -1863,7 +1865,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         } else art("officer/hq/designer", x, y, w, h);
         if (graphics != null) {
             var title = Component.literal(IndustryEquipmentDesigns.tooltip("DIVISION_DIVISION")).withStyle(style -> style.withBold(true));
-            graphics.pose().pushMatrix(); graphics.pose().translate(x + w / 2f, y + 4); graphics.pose().scale(1.5f);
+            graphics.pose().pushMatrix(); graphics.pose().translate(x + w / 2f, y + 5); graphics.pose().scale(1.5f);
             graphics.text(font, title, -font.width(title) / 2, 0, TEXT, false); graphics.pose().popMatrix();
         }
         if (selectedSlot < 0) {
@@ -1971,7 +1973,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 if (unit.isEmpty()) divisionSlot("대대 추가", "production/designer/add", bx, by, 44, true, () -> selectSlot(slot, false));
                 else divisionSlot(unitName(unit, false), unitTexture(unit, false), bx, by, 44, true, () -> selectSlot(slot, false));
             }
-            int supportTitleY = y + 149 - designerScroll;
+            int supportTitleY = y + 148 - designerScroll;
             if (supportTitleY >= y + 113 && supportTitleY + 11 < y + h - 53) {
                 if (graphics != null) UiText.centeredSingleLine(graphics, font, Tooltips.officerText(IndustryEquipmentDesigns.tooltip("SUPPORT_HEADER"), true), x + 265, supportTitleY, 55, 10, TEXT);
                 productionTip(IndustryEquipmentDesigns.tooltip("DESIGNER_SUPPORT_COLUMN_TITLE"), x + 265, supportTitleY, 55, 10);
@@ -2097,8 +2099,8 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         }
         if (design != null) {
             int resourceX = x + (w < 600 ? 195 : 274);
-            for (int i = 0; i < design.resources().size(); i++) art(resourceArt(design.resources().get(i)), resourceX + i * 13, y + h - 46, 12, 12);
-            productionTip(IndustryEquipmentDesigns.tooltip("DIVISION_PRODUCTION_RESOURCE_DESC"), resourceX, y + h - 46, Math.max(12, design.resources().size() * 13), 12);
+            for (int i = 0; i < design.resources().size(); i++) art(resourceArt(design.resources().get(i)), resourceX + i * 13, y + h - 47, 12, 12);
+            productionTip(IndustryEquipmentDesigns.tooltip("DIVISION_PRODUCTION_RESOURCE_DESC"), resourceX, y + h - 47, Math.max(12, design.resources().size() * 13), 12);
         }
         String cost = IndustryEquipmentDesigns.tooltip(design == null || design.costMinimum() == design.costMaximum() ? "DIVISION_PRODUCTION_COST_SINGLE_VAL" : "DIVISION_PRODUCTION_COST_VAL")
                 .replace("$VALUE|0$", design == null ? "—" : ic(design.costMinimum()))
@@ -2115,7 +2117,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 UiText.text(graphics, font, amount, costX + costWidth - Math.round(font.width(amount) * UiText.scale(font)), y + h - 39, TEXT);
             } else {
                 var line = dev.hoi.client.ui.tooltip.TooltipKeywordIcons.decorateLines(Tooltips.styled(Component.literal(cost), false), false);
-                UiText.text(graphics, font, line, costX + costWidth - Math.round(font.width(line) * UiText.scale(font)), y + h - 44, TEXT);
+                UiText.text(graphics, font, line, costX + costWidth - Math.round(font.width(line) * UiText.scale(font)), y + h - 45, TEXT);
             }
             graphics.disableScissor();
         }
@@ -2330,7 +2332,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         double scale=w/375.0;
         overlay(x,y,w,end-y);
         panel(x,y,w,end-y);
-        heading(dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("PRODUCTION_NAVAL_DEPLOY_LIST"),x+9,y+7,w-38,TEXT);
+        heading(dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("PRODUCTION_NAVAL_DEPLOY_LIST"),x+9,y+8,w-38,TEXT);
         var closeFrame=new UiMenuStyle.Frame(x,y,(float)scale);
         sourceButton("×",closeFrame,w/scale-43,9,32,33,()->{picker="";rebuildWidgets();},(g,b)->closeFrame.art(g,"menu/close",w/scale-43,9,32,33));
         var deployment=view.navalDeployment();
@@ -2673,7 +2675,8 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             if(graphics!=null)UiAssets.nineSlice(graphics,"production/tank/name",px.applyAsInt(24),py.applyAsInt(59),size.applyAsInt(305),size.applyAsInt(29),4,.5);
             art(armor?"production/tank/blueprint_icon":"production/design/controls/"+branch+"_name",px.applyAsInt(25),py.applyAsInt(61),size.applyAsInt(27),size.applyAsInt(26));
             if(graphics==null) {
-                tankNameBox=new EditBox(font,px.applyAsInt(54),py.applyAsInt(64)+3,size.applyAsInt(270),size.applyAsInt(23),Component.literal(title+" 이름"));
+                int nameInset=(size.applyAsInt(29)-8)/2;
+                tankNameBox=new EditBox(font,px.applyAsInt(54),py.applyAsInt(59)+nameInset,size.applyAsInt(270),size.applyAsInt(29)-nameInset,Component.literal(title+" 이름"));
                 tankNameBox.setBordered(false);tankNameBox.setCentered(false);
                 tankNameBox.setMaxLength(80);tankNameBox.setValue(tankName);tankNameBox.moveCursorToStart(false);tankNameBox.setResponder(value->tankName=value);addRenderableWidget(tankNameBox);
             }
@@ -3076,7 +3079,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         var caption=Component.literal(value);
         if(!right)caption.withStyle(net.minecraft.ChatFormatting.BOLD);
         float scale=Math.min(Math.min(1.1f,Math.max(.8f,this.width/1100f))*multiplier,(float)Math.max(1,height-2)/font.lineHeight);
-        UiText.marquee(graphics,font,caption,x,y+(height-(font.lineHeight-(right?2:0))*scale)/2,width,scale,0xFF13170E,false,right?1:-1);
+        UiText.marquee(graphics,font,caption,x,right?UiText.centeredY(font,"0",y,height,scale):y+(height-font.lineHeight*scale)/2,width,scale,0xFF13170E,false,right?1:-1);
     }
     private void tankSlotButton(IndustryTankDesigner.Slot slot,int x,int y,int w,int h) {
         String texture=slot.choices().stream().filter(p->p.id().equals(slot.selected())).map(IndustryTankDesigner.Part::texture).findFirst().orElse("production/designer/add");

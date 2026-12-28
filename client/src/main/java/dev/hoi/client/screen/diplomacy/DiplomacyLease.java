@@ -514,9 +514,9 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
         if (answering()) { renderAnswer(g, mx, my, delta); return; }
         UiAssets.draw(g, "diplomacy/lease/background", left, top, s(527), s(612));
         assets.tile(g, "diplomacy/dialog/panel_dark", x(0), y(175), s(527), s(312), 64, 64, scale);
-        UiText.centeredSingleLine(g, font, Tooltips.officerText(view.title(), true), x(0), y(30), s(530), s(20), UiMenuStyle.TEXT);
-        text(g, view.currentStatus(), x(15), y(82), s(190), s(20), UiMenuStyle.TEXT);
-        text(g, view.subtitle(), x(220), y(82), s(230), s(20), UiMenuStyle.TEXT);
+        UiText.centeredSingleLine(g, font, Tooltips.officerText(view.title(), true), x(0), y(21), s(530), s(43), UiMenuStyle.TEXT);
+        text(g, view.currentStatus(), x(15), y(84), s(190), s(38), UiMenuStyle.TEXT);
+        text(g, view.subtitle(), x(220), y(84), s(230), s(38), UiMenuStyle.TEXT);
         int index = 0;
         String hovered = "";
         for (var lease : view.active()) {
@@ -532,7 +532,7 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
             if (mx >= x(25) && mx < x(180) && my >= y(row) && my < y(row + 72)) hovered = choice.detail();
         }
         UiAssets.draw(g, "diplomacy/dialog/response", x(30), y(500), s(449), s(40));
-        text(g, view.acceptanceText(), x(110), y(505), s(315), s(40), UiMenuStyle.TEXT);
+        text(g, view.acceptanceText(), x(110), y(500), s(315), s(40), UiMenuStyle.TEXT);
         if (mx >= x(30) && mx < x(497) && my >= y(500) && my < y(548)) hovered = view.acceptanceDetail();
         if (catalogOpen) drawCatalog(g);
         drawScrollbar(g, false);
@@ -556,7 +556,7 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
         UiAssets.draw(g, "country/" + view.viewer().toLowerCase(java.util.Locale.ROOT) + "/flag", x(476), y(18), s(82), s(52));
         UiAssets.draw(g, "diplomacy/lease/flag_frame", x(19), y(16), s(92), s(58));
         UiAssets.draw(g, "diplomacy/lease/flag_frame", x(472), y(16), s(92), s(58));
-        text(g, view.title(), x(132), y(30), s(320), s(24), UiMenuStyle.TEXT);
+        text(g, view.title(), x(132), y(22), s(320), s(43), UiMenuStyle.TEXT);
         UiAssets.draw(g, "diplomacy/lease/popup_bottom", x(0), y(418), s(584), s(72));
         int index = 0;
         for (var choice : view.equipment()) {
@@ -568,10 +568,10 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
             sourceText(g, choice.name(), rowLeft + s(90) - s(160) / 2, rowTop + s(4), s(160), s(32), 0, false);
             UiAssets.draw(g, "diplomacy/lease/value60", rowLeft + s(215), rowTop + s(36), s(60), s(27));
             var option = mode(choice, displayedLine(choice.key()).mode());
-            if (option != null) sourceText(g, option.unitLabel(), rowLeft + s(305), rowTop + s(34), s(100), s(32), -1, true);
+            if (option != null) sourceText(g, option.unitLabel(), rowLeft + s(305), rowTop + s(36), s(100), s(32), -1, true);
             UiAssets.draw(g, "diplomacy/lease/stock", rowLeft + s(486), rowTop + s(39), s(24), s(23));
             sourceText(g, choice.stockText(), rowLeft + s(402), rowTop + s(42), s(80), s(32), 1, false);
-            sourceText(g, choice.productionText(), rowLeft + s(400), rowTop + s(10), s(120), s(32), 0, false);
+            sourceText(g, choice.productionText(), rowLeft + s(400), rowTop + s(12), s(120), s(32), 0, false);
         }
         drawScrollbar(g, false);
         for (var child : children()) if (child instanceof net.minecraft.client.gui.components.Renderable widget) widget.extractRenderState(g, mx, my, delta);
@@ -595,37 +595,6 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
         UiAssets.draw(g, path + "scroll_down/frame_0", x, bottom - s(19), s(16), s(16));
         UiAssets.draw(g, path + "scroll_drager/frame_0", x, position, s(16), s(16));
         g.pose().popMatrix();
-    }
-    private void paragraph(GuiGraphicsExtractor g, String content, int x, int y, int width, int height) {
-        if (content.isEmpty() || width <= 0 || height <= 0) return;
-        var text = Tooltips.officerText(TooltipText.sourceSpacing(content).replace("§T", "§W"));
-        var lines = font.split(text, width);
-        if (lines.isEmpty()) return;
-        float fitted = 1f;
-        if (lines.size() * (font.lineHeight + 1) - 1 > height || lines.stream().anyMatch(line -> font.width(line) > width)) {
-            float lower = 0f, upper = 1f;
-            for (int attempt = 0; attempt < 12; attempt++) {
-                float candidate = (lower + upper) / 2;
-                var wrapped = font.split(text, Math.max(1, (int)(width / candidate)));
-                if ((wrapped.size() * (font.lineHeight + 1) - 1) * candidate <= height
-                        && wrapped.stream().allMatch(line -> font.width(line) * candidate <= width)) lower = candidate;
-                else upper = candidate;
-            }
-            fitted = lower;
-            lines = font.split(text, Math.max(1, (int)(width / fitted)));
-        }
-        g.enableScissor(x, y, x + width, y + height);
-        g.pose().pushMatrix();
-        g.pose().translate(x, y + (height - (lines.size() * (font.lineHeight + 1) - 1) * fitted) / 2);
-        g.pose().scale(fitted);
-        for (int index = 0; index < lines.size(); index++) {
-            g.pose().pushMatrix();
-            g.pose().translate((width / fitted - font.width(lines.get(index))) / 2, index * (font.lineHeight + 1));
-            g.text(font, lines.get(index), 0, 0, UiMenuStyle.TEXT);
-            g.pose().popMatrix();
-        }
-        g.pose().popMatrix();
-        g.disableScissor();
     }
     private void equipmentIcon(GuiGraphicsExtractor g, EquipmentChoice choice, int left, int top, int centerY) {
         equipmentIcon(g, choice.icon(), choice.category(), choice.producer(), choice.carrier(), left, top, centerY, false);
@@ -706,7 +675,7 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
             UiAssets.draw(g, "diplomacy/lease/stock", rowLeft + s(194), rowTop + s(7), s(24), s(23));
             UiAssets.draw(g, "diplomacy/lease/balance", rowLeft + s(269), rowTop + s(7), s(30), s(23));
             text(g, choice.stockText(), rowLeft + s(178), rowTop + s(33), s(58), s(20), UiMenuStyle.TEXT);
-            paragraph(g, choice.productionText(), rowLeft + s(244), rowTop + s(30), s(80), s(27));
+            UiText.centeredSingleLine(g, font, Tooltips.officerText(TooltipText.sourceSpacing(choice.productionText()).replace("§T", "§W")), rowLeft + s(244), rowTop + s(30), s(80), s(27), UiMenuStyle.TEXT);
         }
     }
     private final class LeaseButton extends Button {

@@ -108,7 +108,7 @@ public final class CommanderTraits extends DialogScreen implements dev.hoi.clien
         HudVisibility.behind(g,this,mx,my,delta);
         g.fill(x(3),y(3),x(668),y(388),0xFF191B20);
         sourceArt(g,"commander/tree/tree_bg",left,top,1343,783,.5f);
-        g.pose().pushMatrix();g.pose().translate(x(17.5),y(5.5));g.pose().scale(Math.max(1,12*scale/font.lineHeight));g.text(font,net.minecraft.network.chat.Component.literal("지휘관 세부 사항"),0,0,0xFFFFFFFF,false);g.pose().popMatrix();
+        g.pose().pushMatrix();g.pose().translate(x(17.5),y(7.5));g.pose().scale(Math.max(1,12*scale/font.lineHeight));g.text(font,net.minecraft.network.chat.Component.literal("지휘관 세부 사항"),0,0,0xFFFFFFFF,false);g.pose().popMatrix();
         UiAssets.draw(g,"officer/hq/captured_tab/frame_0",x(advisorRoles()?387:259),y(6.5),size(120),size(19.5));
         text(g,advisorRoles()?"장교단 역할":"특성",advisorRoles()?387:259,6.5,120,19.5,UiMenuStyle.TEXT);
         var hero=view().tiles().stream().filter(t->t.leader()!=null).findFirst().orElse(null);
@@ -118,7 +118,7 @@ public final class CommanderTraits extends DialogScreen implements dev.hoi.clien
             sourceArt(g,hero.icon(),x(5.5),y(32.5),156,210,.195f);
             sourceArt(g,"commander/commands/unit_leader_portrait_frame/frame_0",x(2.25),y(28.5),71,104,.5f);
             sourceArt(g,"commander/commands/land_battle_leader_skill_bg/frame_0",x(40),y(36.5),35,50,.6f);
-            var skill=net.minecraft.network.chat.Component.literal(Integer.toString(leader.skill())).withStyle(net.minecraft.ChatFormatting.BOLD);float skillScale=Math.max(1,1.2f*scale);g.pose().pushMatrix();g.pose().translate(x(50.5)-font.width(skill)*skillScale/2,y(41));g.pose().scale(skillScale);g.text(font,skill,0,0,0xFFFFFFFF,false);g.pose().popMatrix();label(g,"§l"+leader.role(),x(62.5),Math.min(y(34.5),y(43.5)-font.lineHeight+1),size(75),size(10),0xFFFFFFFF,false);label(g,"§l"+hero.name(),x(62.5),y(43.5),size(75),size(10),0xFFFFFFFF,false);
+            var skill=net.minecraft.network.chat.Component.literal(Integer.toString(leader.skill())).withStyle(net.minecraft.ChatFormatting.BOLD);float skillScale=Math.max(1,1.2f*scale);g.pose().pushMatrix();g.pose().translate(x(50.5)-font.width(skill)*skillScale/2,dev.hoi.client.ui.UiText.centeredY(font,skill.getVisualOrderText(),y(36.5),length(30),skillScale));g.pose().scale(skillScale);g.text(font,skill,0,0,0xFFFFFFFF,false);g.pose().popMatrix();label(g,"§l"+leader.role(),x(62.5),Math.min(y(34.5),y(43.5)-font.lineHeight+1),size(75),size(10),0xFFFFFFFF,false);label(g,"§l"+hero.name(),x(62.5),y(43.5),size(75),size(10),0xFFFFFFFF,false);
             for(int i=0;i<4;i++) {String key=List.of("attack","defense",leader.role().equals("제독")?"maneuver":"planning",leader.role().equals("제독")?"coordination":"logistics").get(i);UiAssets.draw(g,"commander/ui/"+key,x(new double[]{66.75,78.75,91.75,104.25}[i]),y(new double[]{52.75,52.75,53.25,53.75}[i]),size(13.5),size(12.5));text(g,Integer.toString(leader.abilities().get(i)),65.5+i*12.5,63,15,10,0xFFFFFFFF);}
             sourceArt(g,"commander/commands/leader_exp_bg/frame_0",x(42),y(74),171,11,.5f);
             UiAssets.draw(g,"commander/commands/leader_exp_fg_mid/background/frame_0",x(42),y(74),size(86),size(5));
@@ -164,9 +164,9 @@ public final class CommanderTraits extends DialogScreen implements dev.hoi.clien
                 if(hover)hovered=tile.detail();
             }
         } else {
-        text(g,"획득 특성",122.5,35,150,13,UiMenuStyle.TEXT);
-        text(g,navy?"제독 특성":"장군 특성",navy?228.5:219,35,150,13,UiMenuStyle.TEXT);
-        if(!navy)text(g,"원수 특성",325,35,150,13,UiMenuStyle.TEXT);text(g,"지형 특성",navy?515:487.5,35,150,13,UiMenuStyle.TEXT);
+        text(g,"획득 특성",122.5,32,150,13,UiMenuStyle.TEXT);
+        text(g,navy?"제독 특성":"장군 특성",navy?228.5:219,32,150,13,UiMenuStyle.TEXT);
+        if(!navy)text(g,"원수 특성",325,32,150,13,UiMenuStyle.TEXT);text(g,"지형 특성",navy?515:487.5,32,150,13,UiMenuStyle.TEXT);
         var nodes=new HashMap<String,DialogView.Tile>();for(var tile:view().tiles())if(tile.traitNode()!=null)nodes.put(tile.section(),tile);
         for(var tile:nodes.values()) {var n=tile.traitNode();if(!visible(n))continue;for(String parentId:n.parents()) {var parentTile=nodes.get(parentId);if(parentTile==null||!visible(parentTile.traitNode()))continue;var p=parentTile.traitNode();int ax=nodeX(p)+size(83),ay=nodeY(p)+size(7.5),bx=nodeX(n),by=nodeY(n)+size(7.5);if(ax>bx)continue;int middle=(ax+bx)/2,color=0xFFBDC2CA;line(g,ax,ay,middle,ay,color,n.parents().size()>1);line(g,middle,ay,middle,by,color,false);line(g,middle,by,bx,by,color,n.parents().size()>1);}}
         var exclusions=new HashSet<String>();
@@ -177,7 +177,7 @@ public final class CommanderTraits extends DialogScreen implements dev.hoi.clien
         }
         if(!advisorRoles()||maximum(false)>0)scrollbar(g,false);if(maximum(true)>0)scrollbar(g,true);
         for(var child:children())if(child instanceof net.minecraft.client.gui.components.Renderable widget&&!nodeButtons.contains(child)){if(child instanceof AbstractWidget button&&choices.containsValue(button)){if(child==choices.get("preferred-tactic")){button.extractRenderState(g,mx,my,delta);UiAssets.draw(g,preferred.icon(),x(11.5),y(350),size(45),size(25));int tacticY=y(355);UiText.marquee(g,font,Tooltips.officerText(preferred.value()),x(65),tacticY,size(75),1,0xFFFFFFFF,false,-1);var required=java.util.regex.Pattern.compile("기술 레벨 (\\d+)").matcher(preferred.detail());if(required.find())label(g,"요구 기술 §e"+required.group(1),x(65),Math.max(y(365),tacticY+font.lineHeight-1),size(75),size(10),0xFFFFFFFF,false);}else drawButton(g,button,mx,my,delta);}else widget.extractRenderState(g,mx,my,delta);}
-        if(confirming()) {UiMenuStyle.panel(g,x(230),y(170),size(225),size(93));text(g,view().title(),238,178,209,19,UiMenuStyle.TEXT);text(g,view().body(),238,202,209,24,UiMenuStyle.TEXT);for(String key:List.of("confirm","cancel")){var button=choices.get(key);if(button!=null)drawButton(g,button,mx,my,delta);}}
+        if(confirming()) {UiMenuStyle.panel(g,x(230),y(170),size(225),size(93));text(g,view().title(),238,173.5,209,19,UiMenuStyle.TEXT);text(g,view().body(),238,202,209,24,UiMenuStyle.TEXT);for(String key:List.of("confirm","cancel")){var button=choices.get(key);if(button!=null)drawButton(g,button,mx,my,delta);}}
         else if(!hovered.isEmpty()||!clippedTooltip.isEmpty())tooltipBounds=Tooltips.drawOfficerScrollable(g,font,hovered.isEmpty()?clippedTooltip:hovered,mx,my,width,height,0);
     }
     @Override public boolean mouseScrolled(double mx,double my,double horizontal,double vertical) {

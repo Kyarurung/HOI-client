@@ -80,7 +80,7 @@ public final class CommanderPreferredTactics extends DialogScreen {
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta) {
         HudVisibility.behind(g,this,mx,my,delta);
         UiMenuStyle.panel(g,left,top,size(196),size(306.5));
-        UiText.centeredSingleLine(g,font,Tooltips.officerText(view().title(),true),x(2),y(1),size(176),size(14),UiMenuStyle.TEXT);
+        UiText.centeredSingleLine(g,font,Tooltips.officerText(view().title(),true),x(2),y(3),size(176),size(14),UiMenuStyle.TEXT);
         for(var child:children())if(child instanceof AbstractWidget button&&button.getMessage().getString().equals("×"))button.extractRenderState(g,mx,my,delta);
         for(int i=0;i<3;i++) {
             var button=buttons.get("filter/"+i);

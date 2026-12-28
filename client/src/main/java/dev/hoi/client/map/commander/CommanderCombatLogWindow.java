@@ -135,7 +135,7 @@ public final class CommanderCombatLogWindow {
         g.disableScissor();
         for (int i = 0; i < TABS.length; i++) {
             frame.art(g, "commander/log/tab/frame_" + (tab == i ? 0 : 1), TAB_X[i], PAGE + 85, 210, 34);
-            text(g, font, label(TABS[i]), TAB_X[i], PAGE + 85, 210, 34, 0);
+            text(g, font, label(TABS[i]), TAB_X[i], PAGE + (tab == i ? 89 : 93), 210, tab == i ? 28 : 24, 0);
         }
         for (int list : lists()) bar(list).draw(g, Math.round(frame.size((double)scrolls[list] * (list == BATTLES ? SLOT : 1))));
     }
@@ -207,7 +207,7 @@ public final class CommanderCombatLogWindow {
     private Box lossBox(int list, int index) { return new Box(25, listTop(list) + index * LOSS - scrolls[list], 580, LOSS); }
     private void losses(GuiGraphicsExtractor g, Font font, int list, String empty) {
         var rows = losses(list);
-        if (rows.isEmpty()) { text(g, font, label(empty), 30, listTop(list) + (list == OWN ? 100 : 70), 590, 25, 0); return; }
+        if (rows.isEmpty()) { text(g, font, label(empty), 30, listTop(list) + Math.min(list == OWN ? 100 : 70, Math.max(0, (listHeight(list) - 25) / 2)), 590, 25, 0); return; }
         clip(g, list);
         for (int i = 0; i < rows.size(); i++) {
             var box = lossBox(list, i); var row = rows.get(i);

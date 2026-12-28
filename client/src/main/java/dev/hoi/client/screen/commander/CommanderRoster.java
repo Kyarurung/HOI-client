@@ -178,7 +178,7 @@ public final class CommanderRoster extends DialogScreen implements dev.hoi.clien
                 if(leader.assigned())background+="_assigned";else if(background.equals("army")&&tile.value().equals("사용 불가"))background="army_unavailable";
                 UiAssets.draw(g,"commander/ui/"+background,left+6,y,255,49);
                 if(tile.value().equals("선택 중"))g.fill(left+6,y+1,left+261,y+47,0x303F6D1D);
-                skill(g,leader.skill(),left+9,y+9);
+                skill(g,leader.skill(),left+9,y+(promoting()||choiceButtons.get(leaderChoice("advisor/",tile))==null?14:9));
                 UiAssets.draw(g,tile.icon(),left+34,y+3,33,44);
                 label(g,Tooltips.officerText(leader.role(),true),left+70,y+6,85,9,0xFFFFFFFF);label(g,Tooltips.officerText(tile.name(),true),left+70,y+15,85,9,0xFFFFFFFF);
                 for(int a=0;a<4;a++){
@@ -187,7 +187,7 @@ public final class CommanderRoster extends DialogScreen implements dev.hoi.clien
                 }
                 String capacity=Integer.toString(leader.capacity());
                 if(leader.role().equals("제독"))UiText.centered(g,font,capacity,left+224,y+5,34,19,0xFFFFFFFF,false);
-                else {g.text(font,capacity,left+245-font.width(capacity),y+10,0xFFFFFFFF,false);g.pose().pushMatrix();g.pose().translate(left+246,y+7);g.pose().scale(.375f);UiAssets.draw(g,"commander/commands/medal_collection/frame_0",0,0,16,28);g.pose().popMatrix();}
+                else {g.text(font,capacity,left+245-font.width(capacity),y+9,0xFFFFFFFF,false);g.pose().pushMatrix();g.pose().translate(left+246,y+7);g.pose().scale(.375f);UiAssets.draw(g,"commander/commands/medal_collection/frame_0",0,0,16,28);g.pose().popMatrix();}
                 for(int traitIndex=0;traitIndex<leader.traitDetails().size();traitIndex++) {
                     var trait=leader.traitDetails().get(traitIndex);int traitX=CountryFlagStack.left(traitIndex,leader.traitDetails().size(),left+70,94,12),visibleWidth=CountryFlagStack.visibleWidth(traitIndex,leader.traitDetails().size(),left+70,94,12);
                     if(!trait.icon().isEmpty())UiAssets.draw(g,trait.icon(),traitX,y+28,12,16);

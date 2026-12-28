@@ -509,8 +509,8 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         String flag = view == null ? "menu/intelligence" : Set.of("KOR", "PRC").contains(view.country()) ? "country/" + view.country().toLowerCase(Locale.ROOT) + "/intelligence" : "menu/intelligence";
         frame.art(g, "agency/ui/header", 15, 47);
         int[] logo = UiAssets.imageSize(flag);
-        if (logo[0] == 116 && logo[1] == 119) frame.art(g, flag, 16, 53, 104.4, 107.1);
-        else UiAssets.drawContent(g, flag, frame.ix(16 + 16), frame.iy(53 + 16), frame.len(72), frame.len(75));
+        if (logo[0] == 116 && logo[1] == 119) frame.art(g, flag, 16, 48, 104.4, 107.1);
+        else UiAssets.drawContent(g, flag, frame.ix(16 + 16), frame.iy(48 + 16), frame.len(72), frame.len(75));
         var agencyName = Component.literal(view == null ? "불러오는 중…" : view.name()).withStyle(net.minecraft.ChatFormatting.BOLD);
         UiText.marquee(g, font, agencyName, frame.x(125), frame.y(69.5) - font.lineHeight / 2f, frame.size(340), 1, TEXT, true, -1);
         frame.art(g, "agency/ui/counter_intelligence", 123, 106);

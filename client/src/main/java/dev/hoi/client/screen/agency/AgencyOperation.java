@@ -188,14 +188,14 @@ public final class AgencyOperation extends Screen implements HudVisibility.HudWi
             checkbox("auto_commence:" + operation.id(), operation.autoCommence(), x + 115);
             checkbox("auto_repeat:" + operation.id(), operation.autoRepeat(), x + 272);
             if (operation.stage().equals("COMPLETED")) {
-                var close = new UiMenuButton(UiCommandLabels.text("CLOSE", "닫기"), x + 134, y + h - 24, 111, 18, () -> invoke(item.id()))
+                var close = new UiMenuButton(UiCommandLabels.text("CLOSE", "닫기"), x + 134, y + h - 22, 111, 18, () -> invoke(item.id()))
                         .background(sprite("GFX_button_221x34_anim")).sound("ui.close");
                 close.active = !submitted && !parent.awaitingResponse() && item.enabled();
                 close.setTooltip(Tooltips.create(Component.literal(item.detail())));
                 addRenderableWidget(close);
                 var cancel = action("cancel_operation:" + operation.id());
                 if (cancel != null) {
-                    var control = new UiMenuButton(cancel.button(), x + 251, y + h - 22, 14, 14, () -> invoke(cancel.id()))
+                    var control = new UiMenuButton(cancel.button(), x + 251, y + h - 20, 14, 14, () -> invoke(cancel.id()))
                             .caption("").background(sprite("GFX_operation_refund_operation"));
                     control.active = !submitted && !parent.awaitingResponse() && cancel.enabled();
                     control.setTooltip(Tooltips.create(Component.literal(cancel.detail())));
@@ -207,12 +207,12 @@ public final class AgencyOperation extends Screen implements HudVisibility.HudWi
             String caption = operation.stage().equals("RUNNING") ? UiCommandLabels.text("OPERATION_VIEW_PROGRESS", "작전 중...")
                     : operation.stage().equals("COLLECTING") ? UiCommandLabels.text("OPERATION_VIEW_COLLECTING", "준비 중...")
                     : commence == null ? UiCommandLabels.text("PREPARED", "준비됨") : commence.button();
-            var start = new UiMenuButton(caption, x + 134, y + h - 24, 111, 18, () -> invoke("commence_operation:" + operation.id()))
+            var start = new UiMenuButton(caption, x + 134, y + h - 22, 111, 18, () -> invoke("commence_operation:" + operation.id()))
                     .background(sprite("GFX_button_221x34_anim")).sound("ui.close");
             start.active = !submitted && !parent.awaitingResponse() && commence != null && commence.enabled();
             if (commence != null) start.setTooltip(Tooltips.create(Component.literal(commence.detail())));
             addRenderableWidget(start);
-            var cancel = new UiMenuButton(item.button(), x + 251, y + h - 22, 14, 14, () -> invoke(item.id()))
+            var cancel = new UiMenuButton(item.button(), x + 251, y + h - 20, 14, 14, () -> invoke(item.id()))
                     .caption("").background(sprite("GFX_operation_refund_operation")).sound("ui.close");
             cancel.active = !submitted && !parent.awaitingResponse() && item.enabled();
             cancel.setTooltip(Tooltips.create(Component.literal(item.detail())));
@@ -223,7 +223,7 @@ public final class AgencyOperation extends Screen implements HudVisibility.HudWi
             draftCheckbox("auto_commence", x + 115);
             draftCheckbox("auto_repeat", x + 272);
         }
-        var action = new UiMenuButton("준비하기", x + 134, y + h - 24, 111, 18, () -> {
+        var action = new UiMenuButton("준비하기", x + 134, y + h - 22, 111, 18, () -> {
             if (!ready()) return;
             submitted = true;
             minecraft.gui.setScreen(parent);
@@ -266,7 +266,7 @@ public final class AgencyOperation extends Screen implements HudVisibility.HudWi
         });
     }
     private void checkbox(String title, String detail, boolean checked, int bx, boolean enabled, Runnable press) {
-        var button = new UiPanelButton(title, bx, y + h - 22, 13, 13, press) {
+        var button = new UiPanelButton(title, bx, y + h - 20, 13, 13, press) {
             @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
                 UiAssets.drawLeaderControl(g, "agency/operations/gfx_generic_checkbox3/frame_" + (checked ? 1 : 0), getX(), getY(), 13, 13, active);
             }
@@ -307,7 +307,7 @@ public final class AgencyOperation extends Screen implements HudVisibility.HudWi
         HudVisibility.behind(g, this, mx, my, delta);
         UiAssets.nineSlice(g, sprite("GFX_tiled_window"), x, y, w, h, 6, .5);
         UiAssets.nineSlice(g, sprite("GFX_tiled_header"), x + 2, y + 2, w - 4, 20, 6, .5);
-        g.pose().pushMatrix(); g.pose().translate(x + 23, y + 3); g.pose().scale(1.5f);
+        g.pose().pushMatrix(); g.pose().translate(x + 23, y + 4); g.pose().scale(1.5f);
         g.text(font, Tooltips.officerText(item.title()), 0, 0, UiMenuStyle.TEXT, false); g.pose().popMatrix();
         g.pose().pushMatrix(); g.pose().translate(x + 7.5f, y + 23); g.pose().scale(.5f);
         UiAssets.draw(g, sprite("GFX_container_target_info_bg"), 0, 0, 254, 94);
@@ -350,11 +350,11 @@ public final class AgencyOperation extends Screen implements HudVisibility.HudWi
             int rowY = outlookY + i * 18;
             UiAssets.draw(g, sprite("GFX_list_entry_bg"), x + 9, rowY, 120, 18);
             if (i == 1 && completed) {
-                text(g, "§G" + UiCommandLabels.text("OPERATION_VIEW_COMPLETED", "완료") + "§!", x + 25, rowY + 5, 100);
+                text(g, "§G" + UiCommandLabels.text("OPERATION_VIEW_COMPLETED", "완료") + "§!", x + 25, rowY + 4, 100);
                 continue;
             }
             UiAssets.draw(g, sprite("GFX_operation_progress_bar_frame"), x + 62, rowY + 2, 65, 13);
-            text(g, i == 0 ? UiCommandLabels.text("OPERATION_OUTLOOK_LABEL", "전망") : UiCommandLabels.text("DURATION", "기간"), x + 25, rowY + 5, 36);
+            text(g, i == 0 ? UiCommandLabels.text("OPERATION_OUTLOOK_LABEL", "전망") : UiCommandLabels.text("DURATION", "기간"), x + 25, rowY + 4, 36);
             if (i == 1) UiText.centered(g, font, days + "일", x + 63, rowY + 1, 63, 14, 0xFFFFCC33, false);
             else UiText.centered(g, font, Tooltips.officerText(outlookLabel, false), x + 63, rowY + 1, 63, 14, UiMenuStyle.TEXT, false);
         }
@@ -389,12 +389,12 @@ public final class AgencyOperation extends Screen implements HudVisibility.HudWi
         if (operation != null) {
             var autoCommence = action("auto_commence:" + operation.id());
             var autoRepeat = action("auto_repeat:" + operation.id());
-            if (autoCommence != null) UiText.cell(g, font, autoCommence.title(), x + 18, y + h - 22, 93, 13, UiMenuStyle.TEXT, true, false);
-            if (autoRepeat != null) text(g, autoRepeat.title(), x + 289, y + h - 20, 90);
+            if (autoCommence != null) UiText.cell(g, font, autoCommence.title(), x + 18, y + h - 20, 93, 13, UiMenuStyle.TEXT, true, false);
+            if (autoRepeat != null) text(g, autoRepeat.title(), x + 289, y + h - 18, 90);
         } else if (startParameter() >= 0) {
-            UiText.cell(g, font, draftLabel("auto_commence"), x + 18, y + h - 22, 93, 13, UiMenuStyle.TEXT, true, false);
-            text(g, draftLabel("auto_repeat"), x + 289, y + h - 20, 90);
-            UiAssets.draw(g, sprite("GFX_operation_refund_operation"), x + 251, y + h - 22, 14, 14);
+            UiText.cell(g, font, draftLabel("auto_commence"), x + 18, y + h - 20, 93, 13, UiMenuStyle.TEXT, true, false);
+            text(g, draftLabel("auto_repeat"), x + 289, y + h - 18, 90);
+            UiAssets.draw(g, sprite("GFX_operation_refund_operation"), x + 251, y + h - 20, 14, 14);
         }
         int origin = y + 27;
         scroll = Math.clamp(scroll, 0, bar().maximum());

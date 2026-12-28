@@ -166,7 +166,7 @@ public final class DiplomacyTargets extends Screen implements InputSidebarMoveme
         assets.beginFrame();
         HudVisibility.behind(g, this, mx, my, delta);
         UiAssets.draw(g, war ? "diplomacy/dialog/join_allies" : "diplomacy/dialog/state_control", left, top, s(527), s(windowHeight()));
-        UiText.centeredSingleLine(g, font, Tooltips.officerText(action.name(), true), x(0), y(30), s(527), s(20), 0xFFFFFFFF);
+        UiText.centeredSingleLine(g, font, Tooltips.officerText(action.name(), true), x(0), y(21), s(527), s(43), 0xFFFFFFFF);
         if (war) {
             assets.tile(g, "agency/operations/gfx_tiled_paper_bg2/frame_0", x(35), y(130), s(456), s(120), 64, 64, scale);
             paragraph(g, action.confirmation(), x(20), y(88), s(490), s(40));
@@ -186,7 +186,7 @@ public final class DiplomacyTargets extends Screen implements InputSidebarMoveme
             boolean hovered = target.enabled() && mx >= x(listX()) && mx < x(listX() + rowWidth()) && my >= y(Math.max(listTop(), rowY)) && my < y(Math.min(listBottom(), rowY + 29));
             int frame = war ? (chosen.contains(target.id()) || hovered ? 1 : 0) : chosen.contains(target.id()) ? 2 : hovered ? 1 : 0;
             UiAssets.draw(g, "diplomacy/dialog/" + (war ? "war_entry" : "state_entry") + "/frame_" + frame, x(listX()), y(rowY), s(rowWidth()), s(29));
-            UiText.centeredSingleLine(g, font, Tooltips.officerText(target.name()), war ? x(listX() + 15) : x(listX()), y(rowY + (war ? 3 : 5)), s(war ? 400 : 200), s(20), 0xFFFFFFFF);
+            UiText.centeredSingleLine(g, font, Tooltips.officerText(target.name()), war ? x(listX() + 15) : x(listX()), y(rowY), s(war ? 400 : 200), s(29), 0xFFFFFFFF);
         }
         g.disableScissor();
         if (maximumScroll() > 0) bar().draw(g, s(scroll));

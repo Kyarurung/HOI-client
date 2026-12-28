@@ -164,6 +164,7 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
     private void button(GuiGraphicsExtractor g, String id, String label, String tooltip, String sprite, int frame, int x, int y, int w, int h, boolean enabled, Runnable action) {
         if (g != null) {
             if (sprite.equals("GFX_tiled_window_small")) UiAssets.nineSlice(g, asset(sprite, frame), x, y, w, h, 32, .5);
+            else if (sprite.equals("GFX_theatre_dropdown_middle")) UiAssets.nineSlice(g, asset(sprite, frame), x, y, w, h, 4, .5);
             else if (enabled) UiAssets.draw(g, asset(sprite, frame), x, y, w, h);
             else UiAssets.drawGrayscale(g, asset(sprite, frame), x, y, w, h);
             label(g, label, x, y, w, h, UiMenuStyle.TEXT);
@@ -213,7 +214,7 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
                 if (!collapsed.add(category.id())) collapsed.remove(category.id()); rebuildWidgets();
             });
             action(g, category.launchAll(), "GFX_raids_launch_all_button", 0, x + 135, y + 5, 13, 13);
-            int top = y + 24;
+            int top = y + 26;
             y += 26;
             if (folded || raids.isEmpty()) continue;
             int total = raids.size() * 20, visible = Math.min(total, Math.min(175, available));
@@ -231,11 +232,11 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
                 button(g, raid.open(), "", raid.tooltip(), "GFX_theatre_dropdown_middle", 0, x + 2, row, rowWidth, rowHeight, pending == 0, () -> call(raid.open(), List.of()));
                 original(g, raid.icon(), 0, x + 4, row + 1, .5);
                 if (g != null) {
-                    UiText.scrollingCell(g, font, text.component(raid.description()), x + 19, row, 96, 9, UiMenuStyle.TEXT, false);
-                    UiText.scrollingCell(g, font, text.component(raid.status()), x + 19, row + 9, 96, 9, UiMenuStyle.TEXT, false);
+                    UiText.scrollingCell(g, font, text.component(raid.description()), x + 19, row + 1, 96, 9, UiMenuStyle.TEXT, false);
+                    UiText.scrollingCell(g, font, text.component(raid.status()), x + 19, row + 10, 96, 9, UiMenuStyle.TEXT, false);
                 }
-                original(g, "GFX_raid_outcome_success", 0, x + 117, row + 3, .25);
-                label(g, raid.chance(), x + 132, row + 3, 15, 10, UiMenuStyle.TEXT);
+                original(g, "GFX_raid_outcome_success", 0, x + 117, row + 5, .25);
+                label(g, raid.chance(), x + 132, row + 5, 15, 10, UiMenuStyle.TEXT);
             }
             if (g != null) { g.disableScissor(); bar.draw(g, offset); }
             y += visible;
@@ -290,8 +291,8 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
         original(g, "GFX_raids_terrain_" + w.terrain(), 0, x + 8, y + 60, .5);
         unitPicture(g, w.unitIcon(), x + 17, y + 69, y + 60 + UiAssets.imageSize(asset("GFX_raids_terrain_" + w.terrain(), 0))[1] / 4f);
         original(g, w.targetIcon(), 0, x + 265, y + 62, .5);
-        label(g, w.chanceHeader(), x + 12, y + 106, 144, 15, UiMenuStyle.TEXT);
-        label(g, w.equipmentHeader(), x + 164, y + 106, 144, 15, UiMenuStyle.TEXT);
+        label(g, w.chanceHeader(), x + 12, y + 105, 144, 15, UiMenuStyle.TEXT);
+        label(g, w.equipmentHeader(), x + 164, y + 105, 144, 15, UiMenuStyle.TEXT);
         original(g, "GFX_success_chance_display", 0, x + 30, y + 129, .5);
         label(g, w.chanceLevel(), x + 32, y + 134, 100, 15, UiMenuStyle.TEXT);
         label(g, w.chance(), x + 32, y + 147, 100, 15, UiMenuStyle.TEXT);
@@ -311,8 +312,8 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
                 UiText.cell(g, font, equipment.required(), x + 271, row, 30, 10, 0xFF202020, true, false);
             }
         }
-        label(g, w.riskHeader(), x + 12, y + 184, 144, 15, UiMenuStyle.TEXT);
-        label(g, w.preparationHeader(), x + 165, y + 184, 144, 15, UiMenuStyle.TEXT);
+        label(g, w.riskHeader(), x + 12, y + 183, 144, 15, UiMenuStyle.TEXT);
+        label(g, w.preparationHeader(), x + 165, y + 183, 144, 15, UiMenuStyle.TEXT);
         for (int i = 0; i < w.risks().size(); i++) {
             var risk = w.risks().get(i); int rx = x + 32 + i * 38;
             label(g, risk.label(), rx - 10, y + 206, 45, 15, UiMenuStyle.TEXT);
@@ -333,7 +334,7 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
             if (g != null) {
                 g.pose().pushMatrix();
                 g.pose().translate(0, .5f);
-                UiText.scrollingCell(g, font, text.component(w.progressText()), x + 170, y + 223, 137, 14, UiMenuStyle.TEXT, true);
+                UiText.scrollingCell(g, font, text.component(w.progressText()), x + 170, y + 222, 137, 14, UiMenuStyle.TEXT, true);
                 g.pose().popMatrix();
             }
             tip(g, w.remaining(), x + 164, y + 207, 150, 32);

@@ -94,13 +94,14 @@ public final class CommanderBattleMarkers {
             art(g, MAP + "direction", -35 * scale, -35 * scale, 70 * scale, 70 * scale, tint);
             g.pose().popMatrix();
         }
-        art(g, MAP + (marker.urban() ? "urban" : "land"), left - 2 * scale, top - 2 * scale, 38 * scale, 37 * scale, tint);
+        String frame = MAP + (marker.urban() ? "urban" : "land");
+        art(g, frame, left - 2 * scale, top - 2 * scale, 38 * scale, 37 * scale, tint);
         if (marker.bombardment()) art(g, MAP + "bombardment", left - 2 * scale, top - 10 * scale, 38 * scale, 37 * scale, -1);
         if (marker.frame() > 0) art(g, "commander/battle/side_modifier/frame_" + (marker.frame() - 1), left + 4 * scale, top + 8 * scale, 25 * scale, 25 * scale, -1);
         else {
             var font = Minecraft.getInstance().font;
             float text = UiText.scale(font);
-            UiText.marquee(g, font, marker.value(), left, UiText.centeredY(font, marker.value(), top + 23 * scale - 4.5f, 9, text), 36 * scale, text, 0xFFFFFFFF, true, 0);
+            UiText.marquee(g, font, marker.value(), left, UiText.centeredY(font, marker.value(), top + (float)(UiAssets.visibleCenter(frame) - 2) * scale - 4.5f, 9, text), 36 * scale, text, 0xFFFFFFFF, true, 0);
         }
         return new Placed(marker, left, top, 35 * scale, 34 * scale, scale);
     }
