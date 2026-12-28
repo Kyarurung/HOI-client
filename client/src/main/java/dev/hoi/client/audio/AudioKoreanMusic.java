@@ -65,7 +65,6 @@ public final class AudioKoreanMusic {
         try { SETTINGS.set(value); }
         catch (java.io.IOException error) { org.slf4j.LoggerFactory.getLogger(AudioKoreanMusic.class).warn("음량 설정을 저장하지 못했습니다", error); }
     }
-    public static boolean isPlaying(){return !PLAYBACK.paused()&&sound!=null&&Minecraft.getInstance().getSoundManager().isActive(sound);}
     public static boolean stationEnabled(){return stationEnabled;}
     public static void toggleStation(){
         station(!stationEnabled);

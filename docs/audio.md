@@ -36,9 +36,9 @@
 
 현행 AudioMusicRoutingChecks와 DialogScreenChecks는 실제 Minecraft SoundManager의 중단·복귀 및 팝업이 대기하는 경우를 검사합니다. 서버의 SourceMusicProgressTest는 두 명의 한국 플레이어와 다른 국가의 전달 상태를 분리하여 검사합니다. 운영 서버의 실제 다중 접속 검사는 수행하지 않았습니다.
 
-플레이리스트 재생 버튼은 TFR의 GFX_musicplayer_play_pause_button 두 프레임을 사용합니다. 재생 요청 중에는 일시정지, 정지·일시정지 상태에서는 재생 아이콘과 툴팁을 표시합니다. 일시정지는 선택 곡의 OpenAL 채널만 멈추고 재개하므로 다른 효과음을 멈추지 않습니다. 일시정지 중에는 자동으로 다음 곡으로 넘어가지 않습니다. 본문 재생 표시는 기존 위치에서 2GUI 왼쪽에 배치합니다. PlaylistPlaybackTest는 재생 상태를 검사합니다. 과거 KoreanMusicChecks의 전용 화면·아이콘 검사는 제거되었으며, 현행 AudioMusicRoutingChecks의 실제 스트림·지도 전환 검사와 구분합니다.
+플레이리스트 재생 버튼은 TFR의 GFX_musicplayer_play_pause_button 두 프레임을 사용합니다. 재생 요청 중에는 일시정지, 일시정지했거나 요청이 없을 때는 재생 아이콘과 툴팁을 표시합니다. 일시정지는 선택 곡의 OpenAL 채널만 멈추고 재개하므로 다른 효과음을 멈추지 않습니다. 일시정지 중에는 자동으로 다음 곡으로 넘어가지 않습니다. 재생 중인 곡은 원본 `selected_song` 그림을 줄 오른쪽 끝에 그려 표시합니다. AudioPlaylistPlaybackTest는 재생 상태와 흐른 시간을, ScreenKoreanMusicTest는 창의 배치와 버튼을 검사합니다. 과거 KoreanMusicChecks의 전용 화면·아이콘 검사는 제거되었으며, 현행 AudioMusicRoutingChecks의 실제 스트림·지도 전환 검사와 구분합니다.
 
-수동 일시정지·정지는 음악 창을 닫거나 지도 모드·HUD가 갱신되어도 유지한다. Minecraft의 전체 소리 재개 뒤에도 일시정지한 플레이리스트 채널은 다시 멈춘다. 곡 선택·재생·방송국 켜기는 명시적으로 재생을 다시 시작하며, 월드 이탈 시 수동 상태를 초기화한다. 화면 종료와 SoundManager.resume 뒤 채널 정지를 검사하던 전용 KoreanMusicChecks는 제거되었다. 현행 AudioMusicRoutingChecks의 지도 전환·수동 일시정지/정지·방송국 OFF 검사는 유지한다.
+수동 일시정지와 방송국 끄기는 음악 창을 닫거나 지도 모드·HUD가 갱신되어도 유지한다. Minecraft의 전체 소리 재개 뒤에도 일시정지한 플레이리스트 채널은 다시 멈춘다. 곡 선택·재생·방송국 켜기는 명시적으로 재생을 다시 시작하며, 월드 이탈 시 수동 상태를 초기화한다. 화면 종료와 SoundManager.resume 뒤 채널 정지를 검사하던 전용 KoreanMusicChecks는 제거되었다. 현행 AudioMusicRoutingChecks의 지도 전환·수동 일시정지/정지·방송국 OFF 검사는 유지한다.
 
 국가 중점 음악 재생 중에는 플레이리스트의 재생 버튼도 선택된 곡으로 전환한다. 이때 버튼은 일시정지가 아닌 재생으로 표시한다. 곡 직접 선택·이전 곡·다음 곡도 중점 음악을 중단하고 선택한 곡을 재생한다. 슈퍼 이벤트 음악의 우선순위는 유지한다. AudioMusicRoutingChecks는 실제 음악 창의 재생·곡 선택 버튼과 SoundManager의 전환을 검사한다. 플레이리스트 기본 음량은 기존 100%를 유지한다.
 

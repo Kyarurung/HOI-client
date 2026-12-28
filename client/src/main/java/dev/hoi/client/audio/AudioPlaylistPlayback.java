@@ -21,13 +21,14 @@ public final class AudioPlaylistPlayback {
     }
     private final AudioOutput output;
     private List<AudioTrack> tracks = List.of();
-    private int selected, delay;
+    private int selected, delay, played;
     private boolean requested, streaming, paused;
     public AudioPlaylistPlayback(AudioOutput output) { this.output = Objects.requireNonNull(output); }
     public List<AudioTrack> tracks() { return tracks; }
     public int selected() { return selected; }
     public boolean requested() { return requested; }
     public boolean paused() { return paused; }
+    public double elapsed() { return streaming ? played / 20.0 : 0; }
     public void togglePause() {
         if (!requested) { if (!tracks.isEmpty()) play(selected); return; }
         paused = !paused;
@@ -62,9 +63,10 @@ public final class AudioPlaylistPlayback {
             streaming = false; delay = 0; return;
         }
         if (paused) return;
+        if (streaming) played++;
         if (delay > 0) { delay--; return; }
         if (!streaming) {
-            streaming = output.start(tracks.get(selected)); delay = 20;
+            streaming = output.start(tracks.get(selected)); delay = 20; played = 0;
             if (!streaming) selected = (selected + 1) % tracks.size();
         } else if (!output.active()) {
             output.stop(); selected = (selected + 1) % tracks.size(); streaming = false;

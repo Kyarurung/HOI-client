@@ -49,6 +49,23 @@ class AudioPlaylistPlaybackTest {
         player.step(1); player.tick(true);
         assertEquals(0, player.selected()); assertEquals(3, out.starts);
     }
+    @Test void elapsedTimeCountsOnlyWhileTheStreamPlaysAndStartsAgainWithEachTrack() {
+        var out = new AudioTestOutput(); var player = new AudioPlaylistPlayback(out); player.replace(TRACKS);
+        assertEquals(0, player.elapsed());
+        player.play(0); player.tick(true); assertEquals(0, player.elapsed());
+        for (int i = 0; i < 100; i++) player.tick(true);
+        assertEquals(5, player.elapsed());
+        player.togglePause(); for (int i = 0; i < 100; i++) player.tick(true);
+        assertEquals(5, player.elapsed());
+        player.togglePause(); for (int i = 0; i < 20; i++) player.tick(true);
+        assertEquals(6, player.elapsed());
+        out.playing = false; player.tick(true); player.tick(true);
+        assertEquals(1, player.selected()); assertEquals(0, player.elapsed());
+        for (int i = 0; i < 40; i++) player.tick(true);
+        assertEquals(2, player.elapsed());
+        player.tick(false); assertEquals(0, player.elapsed());
+        player.tick(true); player.tick(true); player.stop(); assertEquals(0, player.elapsed());
+    }
     @Test void muteSuperEventAndReloadDoNotSkipTrackOrRestartStoppedPlayback() {
         var out = new AudioTestOutput(); var player = new AudioPlaylistPlayback(out); player.replace(TRACKS);
         player.play(1); player.tick(true); player.tick(false);

@@ -720,6 +720,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
                 world.getServer().runCommand("gamemode spectator @a");
                 dev.hoi.client.audio.AudioMusicRoutingChecks.run(context, world.getServer()::runCommand);
                 dev.hoi.client.audio.AudioPlaylistGainTest.run(context);
+                dev.hoi.client.screen.ScreenKoreanMusicTest.run(context);
             }
             return;
         }
