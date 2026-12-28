@@ -30,7 +30,7 @@ final class HudPieceChecks {
     private static final int SOLID = 235, INK = 24, LEAST = 4;
     private static final Alpha NONE = new Alpha(0, 0, new byte[0]);
     private static final Map<String, Alpha> images = new HashMap<>();
-    private static final Field STRATA = field(GuiRenderState.class, "strata"), LABEL = field(GuiTextRenderState.class, "text"), INKED = field(GuiTextRenderState.class, "color");
+    private static final Field LABEL = field(GuiTextRenderState.class, "text"), INKED = field(GuiTextRenderState.class, "color");
     private HudPieceChecks() {}
     private record Alpha(int width, int height, byte[] values) {}
     record Piece(String kind, String name, int x, int y, int w, int h, int color, int order, BitSet ink, BitSet solid) {
@@ -49,7 +49,7 @@ final class HudPieceChecks {
             return field;
         } catch (ReflectiveOperationException failure) { throw new AssertionError(failure); }
     }
-    private static Object read(Object node, String name) {
+    static Object read(Object node, String name) {
         try { return field(node.getClass(), name).get(node); }
         catch (IllegalAccessException failure) { throw new AssertionError(failure); }
     }
@@ -61,16 +61,20 @@ final class HudPieceChecks {
         if (taken.isEmpty()) throw new AssertionError("No frame was drawn");
         return taken.getFirst();
     }
+    static List<Object> nodes(GuiRenderState state) {
+        var result = new ArrayList<Object>();
+        for (Object stratum : (List<?>) read(state, "strata")) for (Object node = stratum; node != null; node = read(node, "up")) result.add(node);
+        return result;
+    }
     private static List<Piece> pieces(GuiRenderState state) {
         var result = new ArrayList<Piece>();
         try {
-            for (Object stratum : (List<?>) STRATA.get(state))
-                for (Object node = stratum; node != null; node = read(node, "up")) {
-                    if (read(node, "elementStates") instanceof List<?> elements) for (Object element : elements) add(result, (GuiElementRenderState) element);
-                    if (read(node, "itemStates") instanceof List<?> items) for (Object item : items) block(result, ITEM, item.getClass().getSimpleName(), (ScreenArea) item, 0xFFFFFFFF);
-                    if (read(node, "picturesInPictureStates") instanceof List<?> pictures) for (Object picture : pictures) block(result, OTHER, picture.getClass().getSimpleName(), (ScreenArea) picture, 0xFFFFFFFF);
-                    if (read(node, "textStates") instanceof List<?> texts) for (Object text : texts) block(result, TEXT, label((FormattedCharSequence) LABEL.get(text)), (ScreenArea) text, INKED.getInt(text));
-                }
+            for (Object node : nodes(state)) {
+                if (read(node, "elementStates") instanceof List<?> elements) for (Object element : elements) add(result, (GuiElementRenderState) element);
+                if (read(node, "itemStates") instanceof List<?> items) for (Object item : items) block(result, ITEM, item.getClass().getSimpleName(), (ScreenArea) item, 0xFFFFFFFF);
+                if (read(node, "picturesInPictureStates") instanceof List<?> pictures) for (Object picture : pictures) block(result, OTHER, picture.getClass().getSimpleName(), (ScreenArea) picture, 0xFFFFFFFF);
+                if (read(node, "textStates") instanceof List<?> texts) for (Object text : texts) block(result, TEXT, label((FormattedCharSequence) LABEL.get(text)), (ScreenArea) text, INKED.getInt(text));
+            }
         } catch (IllegalAccessException failure) { throw new AssertionError(failure); }
         return result;
     }
