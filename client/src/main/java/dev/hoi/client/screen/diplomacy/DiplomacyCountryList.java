@@ -95,8 +95,8 @@ final class DiplomacyCountryList {
             float cx = x(108 + cell.column() * 105), cy = contentTop + x(1 + cell.row() * 35);
             boolean on = selected.contains(cell.filter().id());
             UiAssets.drawExact(g, "tactic/ui/filter/frame_" + (on ? 0 : 1), cx, cy, x(100), x(29));
-            String label = fit(font, cell.filter().name(), x(100) - 2, scale);
-            UiText.marquee(g, font, label, cx, UiText.centeredY(font, label, cy, x(29), scale), x(100), scale, TEXT, true, 0);
+            String label = cell.filter().name();
+            UiText.marquee(g, font, label, cx + 1, UiText.centeredY(font, label, cy, x(29), scale), x(100) - 2, scale, TEXT, true, 0);
         }
         g.disableScissor();
         filterBar.draw(g, filterScroll);
@@ -130,13 +130,8 @@ final class DiplomacyCountryList {
         UiAssets.drawExact(g, "diplomacy/list/entry", left, rowY, x(505), rowHeight());
         CountryFlags.draw(g, "country/" + row.tag().toLowerCase(Locale.ROOT) + "/flag", "small2", left + x(9), rowY + x(10), x(41), x(26));
         UiAssets.drawExact(g, "map_detail/flag_frame", left + x(5), rowY + x(6), x(52), x(38));
-        float lineHeight = font.lineHeight * scale;
-        int lines = Math.max(1, (int) Math.floor((rowHeight() - x(6)) / lineHeight));
         float nameWidth = Math.min(x(174), left + x(256) - font.width("-100") * scale / 2 - 1 - (left + x(56)));
-        var wrapped = nameLines(font, CountryDisplays.name(row.tag(), row.name()), nameWidth, scale, Math.min(2, lines));
-        float nameTop = rowY + (rowHeight() - wrapped.size() * lineHeight) / 2;
-        for (int line = 0; line < wrapped.size(); line++)
-            UiText.marquee(g, font, wrapped.get(line), left + x(56), nameTop + line * lineHeight, nameWidth, scale, TEXT, true, -1);
+        UiText.marquee(g, font, CountryDisplays.name(row.tag(), row.name()), left + x(56), rowY + (rowHeight() - font.lineHeight * scale) / 2, nameWidth, scale, TEXT, true, -1);
         var listing = row.listing();
         if (listing.ours() == null) return;
         int[] values = {listing.ours(), listing.theirs()};
@@ -157,29 +152,6 @@ final class DiplomacyCountryList {
     private float markLeft(float left, int index, int count) {
         float step = count <= 1 ? 0 : Math.min(35, (80 - 34) / (float) (count - 1));
         return left + x(420 + index * step);
-    }
-    static List<String> nameLines(Font font, String name, float width, float scale, int lines) {
-        var result = new ArrayList<String>();
-        String rest = name.strip();
-        while (!rest.isEmpty() && result.size() < lines) {
-            if (font.width(rest) * scale <= width) { result.add(rest); rest = ""; break; }
-            if (result.size() == lines - 1) { result.add(fit(font, rest, width, scale)); rest = ""; break; }
-            int end = rest.length();
-            while (end > 1 && font.width(rest.substring(0, end)) * scale > width) end--;
-            int space = rest.lastIndexOf(' ', end);
-            if (space > 0 && space < end) end = space;
-            result.add(rest.substring(0, end).stripTrailing());
-            rest = rest.substring(end).stripLeading();
-        }
-        return result;
-    }
-    static String fit(Font font, String text, float width, float scale) {
-        if (font.width(text) * scale <= width) return text;
-        for (int end = text.length() - 1; end > 0; end--) {
-            String candidate = text.substring(0, end).stripTrailing() + "...";
-            if (font.width(candidate) * scale <= width) return candidate;
-        }
-        return "...";
     }
     private CountryView.Choice rowAt(CountryView view, double mx, double my) {
         if (mx < x(12) || mx >= x(12 + 500) || mx >= listBar(view).x() || my < rowsTop() || my >= rowsBottom()) return null;

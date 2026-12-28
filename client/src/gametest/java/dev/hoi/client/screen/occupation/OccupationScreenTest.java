@@ -1,6 +1,7 @@
 package dev.hoi.client.screen.occupation;
 
 import dev.hoi.client.ResearchScreenTest;
+import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.UiTextLines;
 import dev.hoi.protocol.occupation.OccupationPayloads.*;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -22,7 +23,8 @@ public final class OccupationScreenTest {
         var laws=laws();
         var labels=labels();
         var view=new View(token,1,"JAP",rows,templates,laws,"infantry","CIVILIAN_OVERSIGHT","",labels);
-        countryLines(context,token,view);
+        var longName=new ArrayList<>(rows);longName.add(row("s3","평양직할시","PRK","조선민주주의인민공화국",.31,.5));
+        countryLines(context,token,new View(token,1,"JAP",longName,templates,laws,"infantry","CIVILIAN_OVERSIGHT","",labels));
         coreCount(context,token,view);
         comparison(context,token,view);
         context.setScreen(()->new OccupationScreen(token,view,requests::add));context.waitTicks(2);
@@ -198,13 +200,19 @@ public final class OccupationScreenTest {
         for(int[] size:List.of(new int[]{1920,1080,2},new int[]{2560,1440,2},new int[]{1280,720,2},new int[]{2560,1440,3},new int[]{1920,1080,1})) {
             context.getInput().resizeWindow(size[0],size[1]);context.runOnClient(client->client.options.guiScale().set(size[2]));context.setScreen(()->new OccupationScreen(token,view,request->{}));
             context.getInput().setCursorPos(size[0]-4,size[1]-4);context.waitTicks(3);
-            var row=context.computeOnClient(client->{var button=(Button)client.gui.screen().children().stream().filter(w->w instanceof Button b&&b.getMessage().getString().equals("대한민국")).findFirst().orElseThrow();return new double[]{button.getWidth()/282.0*size[2],button.getY()*size[2]};});
+            var bands=new ArrayList<double[]>();
+            for(String name:List.of("대한민국","조선민주주의인민공화국"))bands.add(context.computeOnClient(client->{var button=(Button)client.gui.screen().children().stream().filter(w->w instanceof Button b&&b.getMessage().getString().equals(name)).findFirst().orElseThrow();return new double[]{button.getWidth()/282.0*size[2],button.getY()*size[2]};}));
             var photo=context.takeScreenshot("hoi-occupation-country-lines-"+size[0]+"x"+size[1]+"-gui"+size[2]);
-            double left=row[0]*92,right=row[0]*157,bottom=row[1]+row[0]*38,middle=row[1]+size[2]+row[0]*18;
-            UiTextLines.separated(photo,left,row[1],right,bottom,180,2);
-            var lines=UiTextLines.rows(photo,left,row[1],right,bottom,180);
-            double center=(lines.getFirst()[0]+lines.getLast()[1]+1)/2.0;
-            if(Math.abs(center-middle)>1)throw new AssertionError("The country name and core states stay centred where the original draws them: "+center+" instead of "+middle+" in "+photo.getFileName());
+            context.runOnClient(client->UiText.holdMarquee(false));context.waitTicks(30);
+            var later=context.takeScreenshot("hoi-occupation-country-scrolled-"+size[0]+"x"+size[1]+"-gui"+size[2]);
+            context.runOnClient(client->UiText.holdMarquee(true));
+            for(var band:bands) {
+                double left=band[0]*92,right=band[0]*157,bottom=band[1]+band[0]*38,middle=band[1]+size[2]+band[0]*18;
+                if(band==bands.getLast())UiTextLines.scrolled(photo,later,left,band[1],right,bottom,180,2);else UiTextLines.separated(photo,left,band[1],right,bottom,180,2);
+                var lines=UiTextLines.rows(photo,left,band[1],right,bottom,180);
+                double center=(lines.getFirst()[0]+lines.getLast()[1]+1)/2.0;
+                if(Math.abs(center-middle)>1)throw new AssertionError("The country name and core states stay centred where the original draws them: "+center+" instead of "+middle+" in "+photo.getFileName());
+            }
         }
     }
     private static void coreCount(ClientGameTestContext context,String token,View view) {

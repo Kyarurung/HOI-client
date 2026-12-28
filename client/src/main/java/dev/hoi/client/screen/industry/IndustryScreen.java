@@ -1816,7 +1816,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                     int[] size = UiAssets.imageSize(icon);
                     UiAssets.drawExact(graphics, icon, left + 220 * unit, top + 15 * unit, size[0] * unit, size[1] * unit);
                 }
-                UiText.left(graphics, font, country[2], Math.round(left + 65 * unit), Math.round(top + 9 * unit), Math.round(150 * unit), Math.round(48 * unit), TEXT);
+                UiText.leftSingleLine(graphics, font, Component.literal(country[2]), Math.round(left + 65 * unit), Math.round(top + 9 * unit), Math.round(150 * unit), Math.round(48 * unit), TEXT);
             }
             int itemTop = Math.round(top), itemBottom = Math.round(top + 66 * unit);
             if (itemBottom > clipTop && itemTop < clipBottom) {
@@ -2946,9 +2946,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                     @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float delta) {
                         UiMenuStyle.recess(g,rx,ry,rw,rh);
                         UiAssets.draw(g,"production/design/roles/"+role,rx+size.applyAsInt(5),ry+size.applyAsInt(4),size.applyAsInt(32),rh-size.applyAsInt(8));
-                        var lines=Tooltips.split(font,Component.literal(label),Math.max(1,(int)((rw-size.applyAsInt(46))/UiText.scale(font))));
-                        int lineHeight=UiText.MIN_HEIGHT;
-                        for(int i=0;i<Math.min(2,lines.size());i++)UiText.text(g,font,lines.get(i),rx+size.applyAsInt(43),ry+(rh-Math.min(2,lines.size())*lineHeight)/2+i*lineHeight,TEXT);
+                        UiText.leftSingleLine(g,font,Component.literal(label),rx+size.applyAsInt(43),ry,rw-size.applyAsInt(46),rh,TEXT);
                     }
                 };
                 roleButton.active=pending==0&&d.slots().stream().anyMatch(slot->slot.id().equals("fixed_main_weapon_slot"));
@@ -3128,15 +3126,16 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         String label=dev.hoi.client.ui.industry.IndustryEquipmentDesigns.categoryName(category);
         var button=new UiPanelButton("모듈 분류: "+label,x,y,w,h,()->{tankCategory=category;tankScroll=0;rebuildWidgets();}) {
             @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float delta) {
-                moduleCard(g,dev.hoi.client.ui.industry.IndustryEquipmentDesigns.categoryTexture(category),label,x,y,w,h,false);
+                moduleCard(g,dev.hoi.client.ui.industry.IndustryEquipmentDesigns.categoryTexture(category),label,x,y,w,h,false,false);
             }
         };
         button.active=pending==0;button.setTooltip(Tooltips.createExact(dev.hoi.client.ui.industry.IndustryEquipmentDesigns.categoryTooltip(category)));addRenderableWidget(button);
     }
-    private void moduleCard(GuiGraphicsExtractor g,String texture,String label,int x,int y,int w,int h,boolean cost) {
+    private void moduleCard(GuiGraphicsExtractor g,String texture,String label,int x,int y,int w,int h,boolean cost,boolean wrap) {
         UiAssets.nineSlice(g,"production/design/controls/module_card",x,y,w,h,12,w/244.0);
         int iconWidth=w*72/244,iconHeight=h*44/66,textX=x+w*85/244,textWidth=w*153/244;
         UiAssets.drawContent(g,texture,x+w*6/244,y+(h-iconHeight)/2,iconWidth,iconHeight);
+        if(!wrap) {UiText.leftSingleLine(g,font,Component.literal(label),textX,y,textWidth,h,TEXT);return;}
         var lines=Tooltips.split(font,Component.literal(label),Math.max(1,(int)(textWidth/UiText.scale(font))));
         int count=Math.min(2,lines.size()),areaHeight=cost?h*38/66:h;
         for(int i=0;i<count;i++)UiText.text(g,font,lines.get(i),textX,y+(areaHeight-count*UiText.MIN_HEIGHT)/2+i*UiText.MIN_HEIGHT,TEXT);
@@ -3160,7 +3159,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         boolean selected=part.id().equals(slot.selected());
         var button=new UiPanelButton(part.name(),x,y,w,h,()->{send(TANK_MODULE,slot.id(),part.id(),0);tankSlot="";tankCategory="";}) {
             @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float delta) {
-                moduleCard(g,part.texture(),part.name(),x,y,w,h,!selected);
+                moduleCard(g,part.texture(),part.name(),x,y,w,h,!selected,true);
                 if(!selected)tankExperienceCaption(g,"교체 비용",part.experience(),x+w*85/244+w*153/488,y+h*41/66);
                 if(designBranch().equals("army")&&slot.id().equals("main_armament_slot"))UiAssets.draw(g,"production/design/controls/module_valid",x+w*5/244,y+h*5/66,Math.max(8,w*18/244),Math.max(8,h*18/66));
             }
@@ -3832,7 +3831,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 UiAssets.nineSlice(g, "commander/commands/mini_tooltip/frame_0", x, y, w, 33, 8, .5);
                 if (!texture.isEmpty()) UiAssets.drawAlignedContent(g, texture, texture, x + 4.5f, y + 8.5f, 38, 21);
                 int tw = Math.max(1, w - 43), center = x + 43 + tw / 2;
-                UiText.left(g, font, name, x + 43, y + 2, tw, 11, active ? TEXT : MUTED);
+                UiText.leftSingleLine(g, font, Component.literal(name), x + 43, y + 2, tw, 11, active ? TEXT : MUTED);
                 if (detail.endsWith(" ★")) {
                     String amount = detail.substring(0, detail.length() - 2);
                     var costLabel = Component.literal(amount).withColor(Tooltips.GOLD);

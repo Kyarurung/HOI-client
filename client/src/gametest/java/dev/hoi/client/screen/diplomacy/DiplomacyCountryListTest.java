@@ -1,5 +1,7 @@
 package dev.hoi.client.screen.diplomacy;
 
+import dev.hoi.client.ui.UiText;
+import dev.hoi.client.ui.UiTextLines;
 import dev.hoi.client.ui.hud.HudMenuBar;
 import dev.hoi.protocol.ProtocolTooltip;
 import dev.hoi.protocol.agency.AgencyIntelDomain;
@@ -49,7 +51,13 @@ public final class DiplomacyCountryListTest {
             });
             context.getInput().setCursorPos(size[0] - 4, size[1] / 2);
             context.waitTicks(3);
-            context.takeScreenshot("hoi-diplomacy-list-fixture-" + size[0] + "x" + size[1] + "-gui2");
+            var rest = context.takeScreenshot("hoi-diplomacy-list-fixture-" + size[0] + "x" + size[1] + "-gui2");
+            var cells = context.computeOnClient(client -> { var geometry = Geometry.of((DiplomacyCountryScreen) client.gui.screen()); return List.of(geometry.nameCell(3), geometry.filterCell(0, 2)); });
+            context.runOnClient(client -> UiText.holdMarquee(false));
+            context.waitTicks(30);
+            var later = context.takeScreenshot("hoi-diplomacy-list-scrolled-" + size[0] + "x" + size[1] + "-gui2");
+            context.runOnClient(client -> UiText.holdMarquee(true));
+            for (double[] cell : cells) UiTextLines.scrolled(rest, later, cell[0] * 2, cell[1] * 2, cell[2] * 2, cell[3] * 2, 180, 1);
             context.runOnClient(client -> {
                 var screen = (DiplomacyCountryScreen) client.gui.screen();
                 if (!screen.choosing()) throw new AssertionError("The country list button opens the list");
@@ -88,8 +96,6 @@ public final class DiplomacyCountryListTest {
                 if (!list.tooltip(view, row[0], row[1]).startsWith("§a클릭§f하여 [AST.GetFlag]")) throw new AssertionError("Rows show the original diplomacy opening tooltip");
                 double[] header = geometry.flag(false);
                 if (!list.tooltip(view, header[0], header[1]).equals("우리를 향한 의견순 정렬")) throw new AssertionError("Header flags show the original sort tooltips");
-                if (!DiplomacyCountryList.fit(client.font, "전체주의적 사회주의", 50, 1).endsWith("...")) throw new AssertionError("Long filter labels end with the original ellipsis");
-                if (DiplomacyCountryList.nameLines(client.font, "그레이트브리튼 및 북아일랜드 연합왕국", 87, 1, 2).size() != 2) throw new AssertionError("Long names wrap to two lines");
             });
             if (size[0] == 2560) {
                 double[] box = context.computeOnClient(client -> Geometry.of((DiplomacyCountryScreen) client.gui.screen()).opinion(2, true));
@@ -122,6 +128,8 @@ public final class DiplomacyCountryListTest {
         double[] cell(int column, int row, int scroll) { return new double[]{(108 + column * 105 + 50) * s, Math.round(top + 54 * s) - scroll + (1 + row * 35 + 14.5) * s}; }
         double[] flag(boolean ours) { return new double[]{(ours ? 258 : 320) * s, header + 12.5 * s}; }
         double[] name() { return new double[]{114 * s, header + 16.5 * s}; }
+        double[] nameCell(int index) { return new double[]{70 * s, rows + (7 + index * 45) * s, 240 * s, rows + (47 + index * 45) * s}; }
+        double[] filterCell(int column, int row) { double y = Math.round(top + 54 * s) + (1 + row * 35) * s; return new double[]{(108 + column * 105) * s, y, (208 + column * 105) * s, y + 29 * s}; }
         double[] row(int index) { return new double[]{150 * s, rows + 5 * s + index * 45 * s + 22 * s}; }
         double[] opinion(int index, boolean ours) { return new double[]{(12 + (ours ? 238 : 300) + 18) * s, rows + 5 * s + index * 45 * s + 23.5 * s}; }
         double[] mark(int index, int mark, int count) {

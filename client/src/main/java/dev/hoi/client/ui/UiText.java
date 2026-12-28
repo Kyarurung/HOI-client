@@ -62,6 +62,7 @@ public final class UiText {
         UiAssets.draw(g, icon, left, y + (height - size) / 2, size, size);
         cell(g, font, value, left + size + 3, y, textWidth, height, color, false);
     }
+    private static boolean oneLine(int count, Component text) { return count == 1 && text.getString().indexOf('\n') < 0; }
     private static boolean numeric(FormattedCharSequence text) {
         boolean[] numeric = {true, false};
         text.accept((index, style, point) -> {
@@ -163,6 +164,7 @@ public final class UiText {
     public static void left(GuiGraphicsExtractor g, Font font, Component text, int x, int y, int width, int height, int color, boolean outline) {
         var lines = Tooltips.split(font,text, Math.max(1, (int)(width / scale(font))));
         int count = Math.min(lines.size(), Math.max(1, height / (MIN_HEIGHT + 1)));
+        if (!outline && count < lines.size() && oneLine(count, text)) { marqueeCell(g, font, text, x, y, width, height, color, true, -1); return; }
         int top = y + (height - count * (MIN_HEIGHT + 1) + 1) / 2;
         for (int i = 0; i < count; i++) {
             if (outline) outlined(g, font, lines.get(i), x, top + i * (MIN_HEIGHT + 1), width, scale(font), color, true, -1);
@@ -185,6 +187,7 @@ public final class UiText {
         float scale = scale(font);
         var lines = Tooltips.split(font,text, Math.max(1, (int)(width / scale)));
         int count = Math.min(lines.size(), Math.max(1, height / (MIN_HEIGHT + 1)));
+        if (count < lines.size() && oneLine(count, text)) { marqueeCell(g, font, text, x, y, width, height, color, shadow, 0); return; }
         int top = y + (height - count * (MIN_HEIGHT + 1) + 1) / 2;
         if (count == 1 && numeric(lines.getFirst())) {
             var line = lines.getFirst();

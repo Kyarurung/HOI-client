@@ -175,7 +175,7 @@ public final class AgencyOperation extends Screen implements HudVisibility.HudWi
                     @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
                         UiAssets.draw(g, "commander/ui/army", getX(), getY(), getWidth(), getHeight());
                         if (choosing > 0) portrait(g, choice.value(), getX() + 2, getY() + 1);
-                        UiText.left(g, font, choice.label(), getX() + 33, getY() + 2, getWidth() - 36, 36, active ? UiMenuStyle.TEXT : UiMenuStyle.MUTED);
+                        UiText.leftSingleLine(g, font, Component.literal(choice.label()), getX() + 33, getY() + 2, getWidth() - 36, 36, active ? UiMenuStyle.TEXT : UiMenuStyle.MUTED);
                     }
                 };
                 button.active = !submitted && (choosing == 0 || java.util.stream.IntStream.range(1, operativeEnd())
@@ -317,7 +317,7 @@ public final class AgencyOperation extends Screen implements HudVisibility.HudWi
         String countryName = parent.snapshot().items().stream().flatMap(value -> value.parameters().stream())
                 .flatMap(parameter -> parameter.choices().stream()).filter(choice -> choice.value().equals(country()))
                 .map(AgencyView.Choice::label).findFirst().orElse(CountryDisplays.name(country(), country()));
-        text(g, countryName, x + 57, y + 46, 70);
+        UiText.marquee(g, font, countryName, x + 57, y + 46, 70, 1, UiMenuStyle.TEXT, false, -1);
         int clipboardX = right() - 3, clipboardRight = clipboardX + area() + 5;
         int clipboardTop = y + 23, clipboardBottom = y + h - 60;
         g.blit(net.minecraft.resources.Identifier.parse("hoi:textures/gui/" + sprite("GFX_operations_clipboard_top_bg") + ".png"),

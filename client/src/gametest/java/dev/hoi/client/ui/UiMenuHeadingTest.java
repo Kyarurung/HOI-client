@@ -39,6 +39,8 @@ public final class UiMenuHeadingTest {
                             g.text(font, Component.literal("gypq").withStyle(s -> s.withBold(weight)), 170, 0, 0xFFFFFF00, false);
                             g.pose().popMatrix();
                         }
+                        UiText.centered(g, font, "가 나다라마바사아자차", 410, 250, 60, 12, 0xFFFFFFFF);
+                        UiText.left(g, font, "가 나다라마바사아자차", 410, 280, 60, 12, 0xFFFFFFFF);
                         for (int row = 0; row < 3; row++) {
                             int y = 250 + row * 30;
                             g.fill(10, y, 130, y + 20, 0xFF303030);
@@ -77,6 +79,8 @@ public final class UiMenuHeadingTest {
                             throw new AssertionError("Centered cell ink must match its background center: " + row + "/" + color + "/" + first + "/" + last);
                     }
                 }
+                for (int y : new int[]{500, 560}) if (ink(image, 910, y, 30, 24) == 0 || ink(image, 942, y, 40, 24) != 0)
+                    throw new AssertionError("A one-line cell must scroll a longer text instead of dropping its next words: " + y);
                 for (int row = 0; row < 3; row++) {
                     int korean = bottom(image, 300 + row * 60, 0xFF0000);
                     int digits = bottom(image, 300 + row * 60, 0x00FF00);
