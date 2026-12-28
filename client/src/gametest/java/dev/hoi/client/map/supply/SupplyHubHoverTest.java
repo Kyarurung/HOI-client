@@ -24,7 +24,7 @@ public final class SupplyHubHoverTest {
         SupplyHubHoverPreview() { super(Component.literal("보급 중심지")); }
         @Override public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
             graphics.fill(0, 0, width, height, 0xFF2F4A3A);
-            SupplyHubHover.draw(graphics, font, 40, 30, width, height);
+            Tooltips.drawSourceScrollable(graphics, font, TEXT + "\n\n" + DELAYED, 40, 30, width, height, 0);
         }
         @Override public boolean isPauseScreen() { return false; }
     }
@@ -83,6 +83,7 @@ public final class SupplyHubHoverTest {
             }
             if (blanks != 4) throw new AssertionError("Header, separator and description blank lines: " + blanks);
         });
+        context.waitFor(client -> client.gui.overlay() == null);
         context.setScreen(SupplyHubHoverPreview::new);
         context.waitTicks(2);
         ResearchScreenTest.gui2Screenshot(context, "hoi-supply-hub-tooltip");
