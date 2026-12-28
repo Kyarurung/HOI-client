@@ -22,13 +22,14 @@ final class OccupationOptionButton extends UiPanelButton {
     private final double[] starts;
     private final float textScale;
     OccupationOptionButton(String label, Option option, UiMenuStyle.Frame row, UiScrollBar list, boolean templates, boolean selected, double[] starts, float textScale, Runnable action) {
-        super(label, row.ix(6), row.iy(2), list.x() + 9 - row.ix(6), row.len(PITCH), action);
+        super(label, row.ix(6), row.iy(2), row.ix(500) - row.ix(6), row.len(PITCH), action);
         this.option = option; this.row = row; this.list = list; this.templates = templates; this.selected = selected; this.starts = starts; this.textScale = textScale;
     }
-    static double[] starts(List<Option> options, boolean templates, double limit, float unit, float textScale) {
+    static double[] starts(List<Option> options, boolean templates, float unit, float textScale) {
         var font = Minecraft.getInstance().font;
         var columns = templates ? TEMPLATE : LAW;
         var result = new double[columns.size()];
+        double limit = 490;
         for (int i = columns.size() - 1; i >= 0; i--) {
             int column = i;
             int width = options.stream().filter(option -> option.columns().size() > column).mapToInt(option -> font.width(Tooltips.officerText(option.columns().get(column)))).max().orElse(0);
@@ -40,7 +41,7 @@ final class OccupationOptionButton extends UiPanelButton {
     Option option() { return option; }
     @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
         var columns = templates ? TEMPLATE : LAW;
-        g.enableScissor(row.ix(0), list.top(), list.x() + 9, list.bottom());
+        g.enableScissor(row.ix(0), list.top(), getX() + getWidth(), list.bottom());
         row.art(g, "occupation/select_entry" + (!option.enabled() ? "_disabled" : selected ? "_selected" : ""), 0, 0);
         if (getMessage().getString().equals(option.name())) {
             if (templates) row.art(g, option.icon(), 0, MIDDLE - UiAssets.visibleCenter(option.icon()));

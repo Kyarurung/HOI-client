@@ -187,6 +187,7 @@ public final class OccupationScreenTest {
                 var first=options(screen).getFirst();var last=options(screen).getLast();int full=first.getHeight();
                 if(first.getX()<0||first.getX()+first.getWidth()>screen.width||bar.bottom()>screen.height)throw new AssertionError("The picker stays inside the window: "+size[0]);
                 if(options(screen).size()!=12||last.getHeight()>=full||last.getY()+last.getHeight()!=bar.bottom())throw new AssertionError("A row that fits only partly is drawn as far as the list reaches: "+options(screen).size()+" "+last.getHeight());
+                beside(screen);
                 if(!first.active||options(screen).get(1).active)throw new AssertionError("Only the template that cannot serve is unavailable");
                 screen.mouseScrolled(first.getX()+9,first.getY()+9,0,-3);
                 if(!whole(screen,full).equals("4번 편제"))throw new AssertionError("The wheel moves by whole rows: "+whole(screen,full));
@@ -195,7 +196,7 @@ public final class OccupationScreenTest {
                 click(screen,bar.x()+4,bar.bottom()-9);
                 var end=options(screen).getLast();
                 if(!name(end).equals("20번 편제")||end.getHeight()!=full||end.getY()+full>bar.bottom())throw new AssertionError("The end of the bar shows the whole last row: "+name(end)+" "+end.getHeight());
-                screen.mouseReleased(event(bar.x()+4,bar.bottom()-9));
+                beside(screen);screen.mouseReleased(event(bar.x()+4,bar.bottom()-9));
             });
             context.waitTicks(2);context.takeScreenshot("hoi-occupation-template-list-end-"+size[0]+"-gui2");
             context.runOnClient(client->{
@@ -210,6 +211,9 @@ public final class OccupationScreenTest {
                 if(requests.size()!=1||requests.getFirst().action()!=Action.TEMPLATE||!requests.getFirst().value().equals("t12")||!options(screen).isEmpty())throw new AssertionError("A partly visible row can be chosen and closes the picker: "+requests);
             });
         }
+    }
+    private static void beside(OccupationScreen screen) {
+        for(var row:options(screen))if(row.getX()+row.getWidth()>screen.optionBar().x())throw new AssertionError("A row ends left of the scroll bar: "+name(row)+" "+(row.getX()+row.getWidth())+" "+screen.optionBar().x());
     }
     private static void selection(ClientGameTestContext context,String token,View view) {
         context.getInput().resizeWindow(2560,1440);

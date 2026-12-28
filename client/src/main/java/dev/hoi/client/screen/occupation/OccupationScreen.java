@@ -151,7 +151,7 @@ public final class OccupationScreen extends Screen implements InputSidebarMoveme
         for(var control:controls)control.button().active=false;
         var frame=popup();var options=options();String current=selected(),standard=templates?view.defaultTemplate():view.defaultLaw();
         boolean all=target.equals("*"),own=all||overridden();optionScroll=Math.clamp(optionScroll,0,optionBar().maximum());
-        double[] starts=OccupationOptionButton.starts(options,templates,optionBar().maximum()>0?475:490,frame.scale(),textScale());
+        double[] starts=OccupationOptionButton.starts(options,templates,frame.scale(),textScale());
         if(!all){
             var base=(templates?view.templates():view.laws()).stream().filter(option->option.id().equals(standard)).findFirst();
             String name=templates?templateName(standard):law(standard);
@@ -162,7 +162,7 @@ public final class OccupationScreen extends Screen implements InputSidebarMoveme
     }
     private void option(String label,Option option,int index,boolean selected,double[] starts,Runnable action){
         var frame=popup();var bar=optionBar();
-        var row=new UiMenuStyle.Frame(frame.x(37),frame.y(45+OccupationOptionButton.PITCH*index)-optionScroll,frame.scale());
+        var row=new UiMenuStyle.Frame(frame.x(bar.maximum()>0?12:17),frame.y(45+OccupationOptionButton.PITCH*index)-optionScroll,frame.scale());
         var button=UiImageButton.clip(new OccupationOptionButton(label,option,row,bar,templates,selected,starts,textScale(),()->{action.run();target=null;rebuildWidgets();}),bar.top(),bar.bottom());
         if(button.getHeight()==0)return;
         button.active=option.enabled()&&pending==0;button.setTooltip(optionTooltip(option));addRenderableWidget(button);
