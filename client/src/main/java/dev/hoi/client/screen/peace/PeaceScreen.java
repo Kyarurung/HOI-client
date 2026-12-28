@@ -751,7 +751,7 @@ public final class PeaceScreen extends Screen {
         float wx = wide / 2 - 200, wy = high / 2 - 50;
         tile("commander/commands/tiled_window/frame_0", wx, wy, 400, 100, 64);
         blocker(wx, wy, 400, 100);
-        text(label("WAIT_END_TURN"), wx, wy + 32, 400, 20, 0, WHITE);
+        text(label("WAIT_END_TURN"), wx, wy + 40, 400, 20, 0, WHITE);
         paragraph(label("PEACE_WAITING_FOR_PLAYERS", "PLAYERS", String.join("\n", others)), wx - 10, wy + 100, 370, 0, WHITE);
     }
     private void popup(PeaceView view) {

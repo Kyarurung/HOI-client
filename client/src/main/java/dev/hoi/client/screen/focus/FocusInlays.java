@@ -33,7 +33,7 @@ final class FocusInlays {
         for(var inlay:inlays){
             var window=windows().getAsJsonObject(inlay.window());
             if(window==null)continue;
-            float scale=zoom*.5f;
+            float scale=zoom*.5f,textY=panY+inlay.y()*scale;
             for(var element:window.getAsJsonArray("images")){
                 var image=element.getAsJsonObject();String name=image.get("name").getAsString();
                 String sprite=inlay.images().stream().filter(value->value.name().equals(name)).map(FocusPayloads.InlayImage::sprite).findFirst().orElse(image.get("sprite").getAsString());
@@ -42,6 +42,7 @@ final class FocusInlays {
                 if(dimensions[0]<=0||dimensions[1]<=0)continue;
                 int x=Math.round(panX+(inlay.x()+image.get("x").getAsFloat())*scale);
                 int y=Math.round(panY+(inlay.y()+image.get("y").getAsFloat())*scale);
+                if(name.equals("background_line_icon"))textY=y-image.get("y").getAsFloat()*scale;
                 float imageScale=scale*image.get("scale").getAsFloat();
                 int width=Math.round(dimensions[0]*imageScale),height=Math.round(dimensions[1]*imageScale);
                 if(image.get("background").getAsBoolean()){
@@ -61,7 +62,7 @@ final class FocusInlays {
             for(var element:window.getAsJsonArray("texts")){
                 var box=element.getAsJsonObject();
                 var text=inlay.texts().stream().filter(value->value.name().equals(box.get("name").getAsString())).findFirst().orElse(null);
-                if(text!=null)drawText(g,text.text(),box,panX+inlay.x()*scale,panY+inlay.y()*scale,scale);
+                if(text!=null)drawText(g,text.text(),box,panX+inlay.x()*scale,textY,scale);
             }
         }
     }

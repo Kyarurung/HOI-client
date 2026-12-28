@@ -237,7 +237,7 @@ public final class DiplomacyWorldTension extends Screen implements HudVisibility
         g.blit(id,0,0,1167,240,0,1,0,240f/506);
         g.blit(id,0,240,1167,514,0,1,239f/506,240f/506);
         g.blit(id,0,514,1167,780,0,1,240f/506,1);
-        text(g,war.name(),406,23,350,0xFFE0E0DA,true,true);
+        text(g,war.name(),406,36-lineHeight()/2,350,0xFFE0E0DA,true,true);
         score(g,"tension/score",294,71,579,26,war.balance()); UiAssets.draw(g,"tension/score_frame",287,66,591,38);
         text(g,fill(label("FIELDER_MANPOWER","야전 인력: $MAN|Y*$"),"MAN",manpower(war.attackers())),20,68,250,0xFFE0E0DA,true);
         text(g,fill(label("FIELDER_MANPOWER","야전 인력: $MAN|Y*$"),"MAN",manpower(war.defenders())),900,68,250,0xFFE0E0DA,true);

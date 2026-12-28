@@ -1895,7 +1895,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             for (int priority = 0; priority < 3; priority++) {
                 int value = priority;
                 if (graphics == null) {
-                    var control = new UiPanelButton(IndustryEquipmentDesigns.tooltip("TEMPLATE_PRIO_" + priority), x + 259 + priority * 18, y + (priority == 2 ? 54 : 55), 18, 19, () -> send(TEMPLATE_PRIORITY, "", "", value)) {
+                    var control = new UiPanelButton(IndustryEquipmentDesigns.tooltip("TEMPLATE_PRIO_" + priority), x + 259 + priority * 18, y + 54, 18, 19, () -> send(TEMPLATE_PRIORITY, "", "", value)) {
                         @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
                             String texture = "production/design/division/priority_" + (value + (t.priority() == value ? 3 : 0));
                             UiAssets.drawAlignedContent(g, texture, "production/design/division/priority_" + value, getX() - 0.5f, getY(), 18, 18.5f);
@@ -2663,7 +2663,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         }
         art(armor?"production/tank/panel":"production/design/"+branch+"_panel",x,y,w,h);
         if(graphics!=null) {
-            graphics.pose().pushMatrix();graphics.pose().translate(x+w/2,py.applyAsInt(11)+(navy?2:3));graphics.pose().scale(1.7f);
+            graphics.pose().pushMatrix();graphics.pose().translate(x+w/2,y+(navy?23.5f:25.5f)*w/1092-4.5f*1.7f);graphics.pose().scale(1.7f);
             var caption=Tooltips.officerText(title,true);
             graphics.text(font,caption,-font.width(caption)/2,0,TEXT,false);graphics.pose().popMatrix();
         }
@@ -2852,14 +2852,14 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             }
             if(!designMission.isEmpty())tip("선택한 임무의 능력치입니다. 같은 임무를 다시 누르면 기본 능력치로 돌아갑니다.",px.applyAsInt(540),py.applyAsInt(47),size.applyAsInt(520),size.applyAsInt(202));
         }
-        int footerHeight=size.applyAsInt(30),footerCenter=py.applyAsInt(502)+size.applyAsInt(34)/2,footerY=footerCenter-footerHeight/2;
-        var reset=button("설계 초기화","초기화",px.applyAsInt(10),py.applyAsInt(502),size.applyAsInt(123),size.applyAsInt(34),true,()->send(TANK_RESET,"","",0));
+        int footerHeight=size.applyAsInt(30),footerCenter=Math.round(y+(navy?520.5f:517)*w/1092),footerY=footerCenter-footerHeight/2;
+        var reset=button("설계 초기화","초기화",px.applyAsInt(10),footerCenter-size.applyAsInt(34)/2,size.applyAsInt(123),size.applyAsInt(34),true,()->send(TANK_RESET,"","",0));
         if(reset!=null)reset.background("production/design/division/reset").textShadow(false).sound("ui.designer."+(navy?"ship":"tank")+".reset");
         if(reset!=null)reset.setTooltip(Tooltips.createExact(dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("EQUIPMENT_DESIGNER_RESET_DESC")));
         productionTip(dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("CURRENT_EXPERIENCE"),px.applyAsInt(286),footerY,size.applyAsInt(90),footerHeight);
         if(graphics!=null)UiText.iconText(graphics,font,"hud/"+branch+"_experience",experience==null?"—":integer(experience),px.applyAsInt(286),footerY,size.applyAsInt(90),footerHeight,size.applyAsInt(20),TEXT);
         if(graphics==null) {
-            int bx=px.applyAsInt(400),by=py.applyAsInt(502),bw=size.applyAsInt(123),bh=size.applyAsInt(36);
+            int bx=px.applyAsInt(400),bw=size.applyAsInt(123),bh=size.applyAsInt(36),by=footerCenter-bh/2;
             String label=d.errors().isEmpty()?"설계 저장 · "+(armor?"육군":navy?"해군":"공군")+" 경험치 "+d.experience():tankErrors(d);
             var save=new UiPanelButton(label,bx,by,bw,bh,()->send(TANK_SAVE,tankName,"",0)) {
                 @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float delta) {

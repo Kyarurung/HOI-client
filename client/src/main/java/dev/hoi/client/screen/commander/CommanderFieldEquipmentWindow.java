@@ -22,9 +22,9 @@ public final class CommanderFieldEquipmentWindow {
     record Cell(int iconX, int iconY, int textX, int textWidth) {}
     record Layout(int top, int first, int rowX, int itemX, int itemHeight, List<Cell> cells) {}
     private static final Map<Tab, Layout> LAYOUTS = Map.of(
-            Tab.ARMY, new Layout(108, 111, 19, 19, 55, List.of(new Cell(40, 65, 80, 115), new Cell(201, 72, 231, 60))),
+            Tab.ARMY, new Layout(108, 111, 19, 19, 55, List.of(new Cell(40, 65, 80, 115), new Cell(201, 68, 231, 60))),
             Tab.NAVY, new Layout(89, 109, 20, 19, 69, List.of(new Cell(40, 70, 80, 95), new Cell(180, 65, 220, 80))),
-            Tab.AIR, new Layout(89, 109, 20, 19, 69, List.of(new Cell(30, 72, 70, 52), new Cell(124, 65, 160, 50), new Cell(211, 72, 241, 60))));
+            Tab.AIR, new Layout(89, 109, 20, 19, 69, List.of(new Cell(30, 72, 70, 52), new Cell(124, 65, 160, 50), new Cell(211, 68, 241, 60))));
     private record Entry(Archetype row, Item item, int y, int h) {}
     record Box(double x, double y, double w, double h) { boolean contains(double px, double py) { return px >= x && px < x + w && py >= y && py < y + h; } }
     private final String token = UUID.randomUUID().toString();
@@ -108,9 +108,9 @@ public final class CommanderFieldEquipmentWindow {
         double amount = width(font, entry.item().amount(), 90);
         switch (tab) {
             case ARMY -> {
-                picture(g, entry.item().image(), x + 50, y + 30, .65, 96, 43);
-                text(g, font, entry.item().name(), x + 104, y + 7, 250 - amount - 112, 20, -1);
-                text(g, font, entry.item().amount(), x + 250 - amount, y + 15, amount, 20, 1);
+                picture(g, entry.item().image(), x + 50, y + 27.5, .65, 96, 43);
+                text(g, font, entry.item().name(), x + 104, y + 17.5, 250 - amount - 112, 20, -1);
+                text(g, font, entry.item().amount(), x + 250 - amount, y + 17.5, amount, 20, 1);
             }
             case NAVY, AIR -> {
                 picture(g, entry.item().image(), x + (tab == Tab.NAVY ? 145 : 125), y + 42, tab == Tab.NAVY ? .7 : .8, 220, 50);
