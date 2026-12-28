@@ -12,6 +12,7 @@ import net.minecraft.resources.Identifier;
 
 public final class CountryFlags {
     private static final Set<String> STYLES = Set.of("medium", "small2", "small", "smallest");
+    private static final Identifier FOLDS = Identifier.parse("hoi:textures/gui/flags/smallest/overlay.png");
     private static final Map<String, Identifier> MASKED = new HashMap<>();
     private static int generation;
     private CountryFlags() {}
@@ -40,29 +41,52 @@ public final class CountryFlags {
         UiAssets.draw(g, frame, frameX, frameY, size[0], size[1]);
         return drawn;
     }
+    public static boolean fill(GuiGraphicsExtractor g, String path, float x, float y, float w, float h) {
+        double gui = Minecraft.getInstance().getWindow().getGuiScale();
+        int columns = (int)Math.round(w * gui), rows = (int)Math.round(h * gui);
+        var texture = cached("fill" + columns + "x" + rows, CountryDisplays.texture(path), flag -> {
+            var image = new NativeImage(columns, rows, false);
+            flag.resizeSubRectTo(0, 0, flag.getWidth(), flag.getHeight(), image);
+            return image;
+        });
+        if (texture == null) return false;
+        g.pose().pushMatrix();
+        g.pose().translate(x, y);
+        g.pose().scale(w / 20, h / 13);
+        g.blit(texture, 0, 0, 20, 13, 0, 1, 0, 1);
+        g.blit(FOLDS, 0, 0, 20, 13, 2 / 25f, 22 / 25f, 6 / 25f, 19 / 25f);
+        g.pose().popMatrix();
+        return true;
+    }
     public static void clear() {
         MASKED.values().forEach(id -> { if (id != null) Minecraft.getInstance().getTextureManager().release(id); });
         MASKED.clear();
     }
     private static Identifier masked(String path, String style) {
+        return cached(style, path, flag -> {
+            try (var mask = read("flags/" + style + "/mask")) {
+                if (mask == null) return null;
+                var image = new NativeImage(flag.getWidth(), flag.getHeight(), false);
+                for (int row = 0; row < flag.getHeight(); row++) for (int column = 0; column < flag.getWidth(); column++) {
+                    int alpha = mask.getPixel(column * mask.getWidth() / flag.getWidth(), row * mask.getHeight() / flag.getHeight()) >>> 24;
+                    int color = flag.getPixel(column, row);
+                    image.setPixel(column, row, color & 0xFFFFFF | (alpha * (color >>> 24) / 255) << 24);
+                }
+                return image;
+            }
+        });
+    }
+    private interface Drawing { NativeImage draw(NativeImage flag) throws java.io.IOException; }
+    private static Identifier cached(String style, String path, Drawing drawing) {
         String key = style + "|" + path;
         if (MASKED.containsKey(key)) return MASKED.get(key);
         Identifier id = null;
-        try (var flag = read(path); var mask = read("flags/" + style + "/mask")) {
-            if (flag != null && mask != null) {
-                var image = new NativeImage(flag.getWidth(), flag.getHeight(), false);
+        try (var flag = read(path)) {
+            var image = flag == null ? null : drawing.draw(flag);
+            if (image != null) {
                 DynamicTexture texture;
-                try {
-                    for (int row = 0; row < flag.getHeight(); row++) for (int column = 0; column < flag.getWidth(); column++) {
-                        int alpha = mask.getPixel(column * mask.getWidth() / flag.getWidth(), row * mask.getHeight() / flag.getHeight()) >>> 24;
-                        int color = flag.getPixel(column, row);
-                        image.setPixel(column, row, color & 0xFFFFFF | (alpha * (color >>> 24) / 255) << 24);
-                    }
-                    texture = new DynamicTexture(() -> "HOI masked flag " + key, image);
-                } catch (RuntimeException | Error failure) {
-                    image.close();
-                    throw failure;
-                }
+                try { texture = new DynamicTexture(() -> "HOI masked flag " + key, image); }
+                catch (RuntimeException | Error failure) { image.close(); throw failure; }
                 id = Identifier.fromNamespaceAndPath("hoi", "masked_flag/" + style + "/" + generation++);
                 try { Minecraft.getInstance().getTextureManager().register(id, texture); }
                 catch (RuntimeException | Error failure) { texture.close(); throw failure; }

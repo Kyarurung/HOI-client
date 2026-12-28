@@ -31,6 +31,7 @@ public final class CommanderCaptivityTest {
                 context.runOnClient(client->{var screen=(CommanderCaptivity)client.gui.screen();for(var child:screen.children())if(child instanceof AbstractWidget widget)if(widget.getX()<0||widget.getY()<0||widget.getX()+widget.getWidth()>screen.width||widget.getY()+widget.getHeight()>screen.height)throw new AssertionError("Captivity widget escaped GUI2 bounds: "+stage);if(!requests.isEmpty()||screen.allowsMovement())throw new AssertionError("Rendering must be read-only and block world input");});
                 context.getInput().setCursorPos(size[0]-2,size[1]-2);context.waitTicks(2);
                 var after=javax.imageio.ImageIO.read(context.takeScreenshot("hoi-captivity-"+stage+"-"+size[0]+"x"+size[1]+"-gui2").toFile());
+                if(stage.equals("ours")||stage.equals("theirs"))flags(context,after,view.captivity().rows());
                 int pane=dev.hoi.client.ui.UiPanelLayout.width(MenuTab.OFFICER_CORPS,size[0]/2)*2-6;
                 int margin=6;
                 for(int y=dev.hoi.client.ui.hud.HudMenuBar.height(size[0]/2)*2+margin;y<size[1]-margin;y++)for(int x=margin;x<pane-margin;x++)if(before.getRGB(x,y)!=after.getRGB(x,y))throw new AssertionError("Opening captivity changed officer backdrop at "+x+","+y);
@@ -55,6 +56,23 @@ public final class CommanderCaptivityTest {
         }
         context.setScreen(()->null);
     }
+    private static void flags(ClientGameTestContext context,java.awt.image.BufferedImage photo,List<dev.hoi.protocol.commander.CommanderCaptivityView.Row> rows){
+        int[] start=context.computeOnClient(client->{var tab=button(client.gui.screen(),"우리의 실종된 지휘관");return new int[]{tab.getX()*2+49,tab.getY()*2+38};});
+        var bars=context.computeOnClient(client->{try(var input=client.getResourceManager().open(net.minecraft.resources.Identifier.parse("hoi:textures/gui/officer/hq/captured_bars.png"))){return javax.imageio.ImageIO.read(input);}catch(java.io.IOException error){throw new java.io.UncheckedIOException(error);}});
+        int left=62,right=62,top=81,bottom=81;
+        while(ground(bars.getRGB(left-1,81)))left--;
+        while(ground(bars.getRGB(right+1,81)))right++;
+        while(ground(bars.getRGB(62,top-1)))top--;
+        while(ground(bars.getRGB(62,bottom+1)))bottom++;
+        for(int row=0;row<rows.size();row++)for(int y=top-1;y<=bottom+1;y++)for(int x=left-1;x<=right+1;x++){
+            boolean inside=x>=left&&x<=right&&y>=top&&y<=bottom,edge=x==left||x==right||y==top||y==bottom,corner=(x<left||x>right)&&(y<top||y>bottom);
+            if(corner||inside&&!edge)continue;
+            int own=bars.getRGB(x,y),seen=photo.getRGB(start[0]+x,start[1]+row*98+y),apart=0;
+            for(int shift=0;shift<=16;shift+=8)apart=Math.max(apart,Math.abs((own>>shift&255)-(seen>>shift&255)));
+            if(inside?apart<40:apart>24)throw new AssertionError("The captor flag must fill the inside of its cell and leave the border: "+rows.get(row).captor()+" row "+row+" at "+x+","+y+" cell "+left+".."+right+" x "+top+".."+bottom+" seen "+Integer.toHexString(seen)+" own "+Integer.toHexString(own));
+        }
+    }
+    private static boolean ground(int color){return (color>>16&255)+(color>>8&255)+(color&255)<135;}
     private static Button button(Screen screen,String label){return screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast).filter(b->b.getMessage().getString().equals(label)).findFirst().orElseThrow(()->new AssertionError("Missing captivity button "+label));}
     private static void press(Screen screen,String label,int mouse){var button=button(screen,label);if(!button.active)throw new AssertionError("Inactive captivity button "+label);var event=new MouseButtonEvent(button.getX()+button.getWidth()/2.0,button.getY()+button.getHeight()/2.0,new MouseButtonInfo(mouse,0));if(!screen.mouseClicked(event,false))throw new AssertionError("Captivity click was not consumed: "+label);screen.mouseReleased(event);}
 }
