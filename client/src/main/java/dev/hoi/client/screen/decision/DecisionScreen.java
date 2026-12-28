@@ -231,7 +231,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
             frame.art(g,"decision/ui/event_header",GRID_X,y);
             UiMenuStyle.title(g,font,frame,"사건",34,y+40,78,-1,UiMenuStyle.TEXT);
         }
-        popup(g,widgets,"minor","중요하지 않은 알림",116,y+10,104);
+        popup(g,widgets,"minor","중요하지 않은 알림",116,y+10,102);
         popup(g,widgets,"events","사건 팝업",256,y+10,110);
         popup(g,widgets,"news","뉴스 팝업",256,y+38,110);
         y+=EVENT_HEADER;
@@ -326,13 +326,11 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
     }
     private void popup(GuiGraphicsExtractor g,boolean widgets,String id,String label,int x,int y,int labelWidth) {
         int box=y+2;
-        var lines=text.lines(font,label,frame.len(labelWidth));
-        double pitch=(font.lineHeight+1)/frame.scale();
         if(g!=null) {
             frame.art(g,"decision/ui/checkbox/frame_"+(preferences.popup(id)?1:0),x,box);
-            for(int i=0;i<lines.size();i++)text.line(g,font,frame,lines.get(i),frame.ix(x+36),box+14.5+i*pitch,UiMenuStyle.TEXT);
+            line(g,Component.literal(label),x+36,box+14.5,labelWidth,UiMenuStyle.TEXT,false,false);
         }
-        int left=frame.ix(x),top=frame.iy(box),width=frame.ix(x+36+labelWidth)-left,height=frame.len(30+(lines.size()-1)*pitch);
+        int left=frame.ix(x),top=frame.iy(box),width=frame.ix(x+36+labelWidth)-left,height=frame.len(30);
         if(widgets && visible(top,height)) {
             control(label,left,top,width,height,true,"ui.decision.tab",()->{preferences.popup(id,!preferences.popup(id));rebuildWidgets();});
             String tooltip=switch(id) {

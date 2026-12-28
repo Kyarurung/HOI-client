@@ -59,23 +59,27 @@ public final class DecisionMarqueeTest {
                 if(costChanged>0)throw new AssertionError("The cost icon and value must not move: "+costChanged);
                 int[][] popups=game.computeOnClient(c->{screen.preferences.popup("minor",true);return java.util.stream.Stream.of("중요하지 않은 알림","사건 팝업","뉴스 팝업").map(label->screen.children().stream().filter(w->w instanceof AbstractWidget b&&b.getMessage().getString().equals(label)).map(AbstractWidget.class::cast).findFirst().orElseThrow()).map(b->new int[]{b.getX(),b.getY(),b.getHeight()}).toArray(int[][]::new);});
                 game.waitTicks(2);
-                var aligned=ImageIO.read(game.takeScreenshot("hoi-decisions-popup-checkboxes-"+width+"-gui2").toFile());
-                for(var popup:popups){double box=middle(aligned,(popup[0]+2)*2,(popup[0]+15)*2,popup[1]*2,(popup[1]+13)*2,200),label=middle(aligned,(popup[0]+18)*2,(popup[0]+58)*2,popup[1]*2,(popup[1]+13)*2,150);if(Math.abs(box-label)>1.5)throw new AssertionError("Popup checkbox must be centred on its label: box "+box+" label "+label);}
-                int touching=0;
-                for(int y=popups[0][1]*2;y<(popups[0][1]+popups[0][2])*2;y++)for(int x=popups[1][0]*2;x<popups[1][0]*2+4;x++){int rgb=aligned.getRGB(x,y);if(((rgb>>16&255)+(rgb>>8&255)+(rgb&255))/3>=150)touching++;}
-                if(touching>0)throw new AssertionError("The minor popup label must end before the event popup checkbox: "+touching);
-                boolean original=game.computeOnClient(c->popups[0][0]+18+c.font.width("중요하지 않은")<=popups[1][0]);
-                if(!original)throw new AssertionError("The minor popup label must break where the original does when it fits before the next checkbox: "+width);
-                int[] ends=game.computeOnClient(c->java.util.stream.Stream.of("중요하지 않은","알림").mapToInt(line->c.font.prepareText(net.minecraft.network.chat.Component.literal(line).getVisualOrderText(),0,0,-1,false,false,0).bounds().right()).toArray());
-                if(popups[0][2]!=25)throw new AssertionError("The minor popup label must be clickable on both lines: "+popups[0][2]);
-                for(int line=0;line<2;line++) {
-                    int last=-1;
-                    for(int y=(popups[0][1]+3+line*10)*2;y<(popups[0][1]+12+line*10)*2;y++)for(int x=(popups[0][0]+18)*2;x<popups[1][0]*2;x++){int rgb=aligned.getRGB(x,y);if(((rgb>>16&255)+(rgb>>8&255)+(rgb&255))/3>=150)last=Math.max(last,x);}
-                    int expected=(popups[0][0]+18+ends[line])*2;
-                    if(last<expected-4||last>=expected)throw new AssertionError("Line "+line+" of the minor popup label must be drawn whole: ends at "+last+" instead of "+expected);
+                var photos=new ArrayList<java.awt.image.BufferedImage>();
+                for(int step=0;step<3;step++) {
+                    if(step>0)game.waitTicks(25);
+                    photos.add(ImageIO.read(game.takeScreenshot("hoi-decisions-popup-checkboxes-"+(step==0?"":"later-"+step+"-")+width+"-gui2").toFile()));
                 }
+                for(var photo:photos)for(var popup:popups){double box=middle(photo,(popup[0]+2)*2,(popup[0]+15)*2,popup[1]*2,(popup[1]+13)*2,200),label=middle(photo,(popup[0]+18)*2,(popup[0]+58)*2,popup[1]*2,(popup[1]+13)*2,150);if(Math.abs(box-label)>1.5)throw new AssertionError("Popup checkbox must be centred on its label: box "+box+" label "+label);}
+                int touching=0,labelMoved=0,below=0;
+                for(var photo:photos) {
+                    for(int y=popups[0][1]*2;y<(popups[0][1]+popups[0][2])*2;y++)for(int x=popups[1][0]*2-2;x<popups[1][0]*2+4;x++)if(light(photo,x,y))touching++;
+                    for(int y=(popups[0][1]+popups[0][2])*2;y<(popups[0][1]+popups[0][2]+10)*2;y++)for(int x=popups[0][0]*2;x<popups[1][0]*2;x++)if(light(photo,x,y))below++;
+                }
+                for(var photo:photos)for(int y=popups[0][1]*2;y<(popups[0][1]+popups[0][2])*2;y++)for(int x=(popups[0][0]+18)*2;x<popups[1][0]*2;x++)if(photos.getFirst().getRGB(x,y)!=photo.getRGB(x,y))labelMoved++;
+                if(touching>0)throw new AssertionError("The minor popup label must end before the event popup checkbox: "+touching);
+                if(below>0)throw new AssertionError("The minor popup label must stay on one line: "+below);
+                if(labelMoved<4)throw new AssertionError("The minor popup label must scroll inside its cell: "+labelMoved);
+                if(popups[0][2]!=popups[1][2])throw new AssertionError("The three popup checkboxes must share one row height: "+popups[0][2]+" "+popups[1][2]);
             }
         } catch(java.io.IOException error){throw new AssertionError(error);}
+    }
+    private static boolean light(java.awt.image.BufferedImage image,int x,int y) {
+        int rgb=image.getRGB(x,y);return ((rgb>>16&255)+(rgb>>8&255)+(rgb&255))/3>=150;
     }
     private static double middle(java.awt.image.BufferedImage image,int x0,int x1,int y0,int y1,int minimum){
         int first=-1,last=-1;
