@@ -214,7 +214,7 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
         return addRenderableWidget(new UiPanelButton(label,x,y,w,h,action) {
             @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float delta) {
                 String art="research/detail/gfx_government_button/frame_0";
-                float center=(float)(UiAssets.visibleCenter(art)*getHeight()/UiAssets.imageSize(art)[1]);
+                float center=(float)UiAssets.visibleCenter(art,0,getHeight());
                 UiAssets.draw(g,art,getX(),getY(),getWidth(),getHeight());
                 var text=getMessage().getString();
                 boolean hasTeam = !eligibleTeams().isEmpty();

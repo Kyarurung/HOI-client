@@ -42,6 +42,10 @@ public final class UiMenuStyle {
     public static final Window DIPLOMACY = new Window(TILED_BG, 550, 0, -248, 6, 14, 0, 0, 0, true), OCCUPATION = new Window(TILED_BG, 550, -249, 45),
             TEMPLATES = new Window("commander/commands/tiled_window_1b_thin_border/frame_0", 550, NO_HEADER, 45);
     private UiMenuStyle() {}
+    public static double savePlate(GuiGraphicsExtractor g, int x, int y, int width, int height) {
+        UiAssets.draw(g, "production/design/division/save", x, y, width, height);
+        return y + height * 16.5 / 36;
+    }
     public static Window window(dev.hoi.protocol.menu.MenuTab tab) {
         return switch (tab) {
             case POLITICS -> new Window(THIN_BORDER, 726, -5, -70, 4, 40, 400, 683, 6, true);

@@ -2137,13 +2137,13 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             var save = new UiPanelButton("편제 저장", bx, by, 111, 18,
                     () -> send(SAVE_TEMPLATE, draftName, "", 0)) {
                 @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
-                    UiAssets.draw(g, "production/design/division/save", bx, by, 111, 18);
+                    double middle = UiMenuStyle.savePlate(g, bx, by, 111, 18);
                     var label = Component.literal(integer(t.experienceCost())).withStyle(style -> style.withColor(Tooltips.GOLD))
                             .append(Component.literal(" 저장").withStyle(style -> style.withColor(0xFFFFFF)));
                     int labelWidth = Math.round(font.width(label) * UiText.scale(font));
                     int start = bx + (111 - 12 - labelWidth) / 2;
-                    UiAssets.draw(g, "hud/army_experience", start, by + 4, 10, 10);
-                    UiText.text(g, font, label, start + 12, by + 4, 0xFFFFFFFF);
+                    UiAssets.drawExact(g, "hud/army_experience", start, UiText.pixelY(middle - 5), 10, 10);
+                    UiText.marquee(g, font, label, start + 12, UiText.middleY(middle, UiText.scale(font)), labelWidth + 1, UiText.scale(font), 0xFFFFFFFF, true, -1);
                 }
             };
             save.active = pending == 0 && !draftName.isBlank() && !t.line().isEmpty() && view.economy().armyXp() >= t.experienceCost();
@@ -2495,12 +2495,12 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 int align=equipment.naval()?1:-1;
                 boolean crowded=equipment.group().equals("air")&&equipment.designer()!=null&&equipment.designer().missions().size()>6;
                 if(crowded)familyY=Math.min(familyY,y+Math.round(40*scale)-UiText.MIN_HEIGHT);
-                UiText.marquee(g,font,Tooltips.officerText(equipment.name()),labelX,pickerTextY(y+11.5f*row-UiText.MIN_HEIGHT/2f),right-labelX,textScale,TEXT,true,align);
+                UiText.marquee(g,font,Tooltips.officerText(equipment.name()),labelX,UiText.pixelY(y+11.5f*row-UiText.MIN_HEIGHT/2f),right-labelX,textScale,TEXT,true,align);
                 String general=dev.hoi.client.ui.industry.IndustryEquipmentDesigns.generalName(equipment);
                 var type=Tooltips.officerText(general.equals(equipment.name())?"":general);
                 var lines=Tooltips.split(font,type,Math.max(1,(int)((right-labelX)/textScale)));
                 if(lines.size()>(crowded?1:2))lines=List.of(type.getVisualOrderText());
-                for(int i=0;i<lines.size();i++)UiText.outlined(g,font,lines.get(i),labelX,pickerTextY(familyY)+i*UiText.MIN_HEIGHT,right-labelX,textScale,TEXT,false,align);
+                for(int i=0;i<lines.size();i++)UiText.outlined(g,font,lines.get(i),labelX,UiText.pixelY(familyY)+i*UiText.MIN_HEIGHT,right-labelX,textScale,TEXT,false,align);
                 int costX=x+5,costY=y+h-13,iconSize=10;
                 UiAssets.draw(g,equipment.naval()?"production/picker/naval_cost":"keywords/stat_common_build_cost_ic",costX,costY,iconSize,iconSize);
                 String cost=pickerCost(equipment.cost());
@@ -2863,8 +2863,9 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             String label=d.errors().isEmpty()?"설계 저장 · "+(armor?"육군":navy?"해군":"공군")+" 경험치 "+d.experience():tankErrors(d);
             var save=new UiPanelButton(label,bx,by,bw,bh,()->send(TANK_SAVE,tankName,"",0)) {
                 @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float delta) {
-                    UiAssets.draw(g,"production/design/division/duplicate",bx,by,bw,bh);
-                    tankExperienceCaption(g,"저장",d.experience(),bx+bw/2,by+(bh-UiText.MIN_HEIGHT)/2);
+                    String art="production/design/division/duplicate";
+                    UiAssets.draw(g,art,bx,by,bw,bh);
+                    tankExperienceCaption(g,"저장",d.experience(),bx+bw/2,UiText.middleY(UiAssets.visibleCenter(art,by,bh),UiText.scale(font)));
                 }
             };
             save.sound("ui.designer."+(navy?"ship":"tank")+".save");
@@ -3064,12 +3065,14 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         for(int i=0;i<3;i++)lines.add(designerAdjustmentLine(i,values[i],true)+"\n§f"+dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("BASE")+" §e"+String.format(java.util.Locale.ROOT,"%.1f%%",(1+values[i])*100));
         return String.join("\n\n",lines);
     }
-    private void tankExperienceCaption(GuiGraphicsExtractor g,String label,int amount,int centerX,int y) {
+    private void tankExperienceCaption(GuiGraphicsExtractor g,String label,int amount,int centerX,float y) {
         var cost=dev.hoi.client.ui.tooltip.TooltipKeywordIcons.decorateLines(Tooltips.styled(Component.literal("§f£"+designBranch()+"_experience §e"+amount),false),false);
         String prefix=label+" ";float scale=UiText.scale(font);
         int left=centerX-Math.round((font.width(prefix)+font.width(cost))*scale/2);
-        UiText.text(g,font,prefix,left,y,TEXT);
-        UiText.text(g,font,cost,left+Math.round(font.width(prefix)*scale),y,TEXT);
+        g.pose().pushMatrix();g.pose().translate(0,y);
+        UiText.text(g,font,prefix,left,0,TEXT);
+        UiText.text(g,font,cost,left+Math.round(font.width(prefix)*scale),0,TEXT);
+        g.pose().popMatrix();
     }
     private void tankStatText(String value,int x,int y,int width,int height,boolean right) {
         tankStatText(value,x,y,width,height,right,1);
@@ -3164,10 +3167,6 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         };
         button.active=pending==0;
         button.setTooltip(Tooltips.createExact(tankModuleTooltip(part)));addRenderableWidget(button);
-    }
-    private float pickerTextY(float y) {
-        int gui=minecraft.getWindow().getGuiScale();
-        return (float)(Math.ceil(y*gui-.5)/gui);
     }
     private void pickerScrollbar(int x,int top,int bottom,int visible,int total,int step) {
         productionPickerScrollbar=new UiScrollBar(x,top,bottom,visible,total);

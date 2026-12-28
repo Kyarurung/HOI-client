@@ -236,6 +236,7 @@ public final class UiAssets {
             return bounds.length == 0 ? dimensions(key)[1] / 2.0 : (bounds[3] + bounds[5]) / 2.0;
         });
     }
+    public static double visibleCenter(String path, double y, double height) { return y + visibleCenter(path) * height / imageSize(path)[1]; }
     private static int[] contentBounds(Identifier id) { return contentBounds(id, argb -> argb >>> 24 > 0); }
     private static int[] contentBounds(Identifier id, java.util.function.IntPredicate visible) {
         var resource = Minecraft.getInstance().getResourceManager().getResource(id);

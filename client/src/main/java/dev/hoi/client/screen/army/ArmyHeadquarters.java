@@ -102,9 +102,10 @@ public final class ArmyHeadquarters extends Screen implements InputSidebarMoveme
         var copy=designerButton("복제",150,620,123,36,()->send(HQ_COPY,draft().id(),"",0)).background("production/design/division/duplicate").textShadow(false);scrollingTip(copy,IndustryEquipmentDesigns.tooltip("DESIGNER_DUPLICATE_DESC"));copy.active&=hq().templates().stream().anyMatch(t->t.id().equals(draft().id()));
         var save=new UiPanelButton("저장",x(487),y(667),s(221),s(36),()->send(HQ_SAVE,draftName,"",0)){
             @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float delta){
-                UiAssets.draw(g,"production/design/division/save",getX(),getY(),getWidth(),getHeight());
+                double middle=UiMenuStyle.savePlate(g,getX(),getY(),getWidth(),getHeight());
                 var text=TooltipKeywordIcons.decorateLines(Tooltips.styled(Component.literal(experienceLabel("DESIGNER_ARMY_SAVE",hq().experience())),false),false);
-                UiText.centeredSingleLine(g,font,text,getX(),getY(),getWidth(),getHeight(),active?UiMenuStyle.TEXT:UiMenuStyle.MUTED);
+                float scale=Math.min(UiText.scale(font),getHeight()/(float)font.lineHeight);
+                UiText.marquee(g,font,text,getX(),UiText.middleY(middle,scale),getWidth(),scale,active?UiMenuStyle.TEXT:UiMenuStyle.MUTED,true,0);
             }
         };save.active=!pending&&hq().saveReason().isEmpty()&&!draftName.isBlank();addRenderableWidget(save);
         scrollingTip(save,hq().saveReason().isEmpty()?experienceLabel("DESIGNER_ARMY_SAVE",hq().experience()):hq().saveReason());

@@ -81,6 +81,11 @@ public final class UiText {
         return centeredY(font, Component.literal(text).getVisualOrderText(), y, height, scale);
     }
     public static float scale(Font font) { return Math.max(1f, MIN_HEIGHT / (float)font.lineHeight); }
+    public static float pixelY(double y) {
+        double gui = Minecraft.getInstance().getWindow().getGuiScale();
+        return (float)(Math.ceil(y * gui - .5) / gui);
+    }
+    public static float middleY(double middle, float scale) { return pixelY(middle - 4.5 * scale); }
     public static float sourceNumberScale(float unit) {
         return Math.max(unit * 9f / 7f, 1f / (float)Minecraft.getInstance().getWindow().getGuiScale());
     }

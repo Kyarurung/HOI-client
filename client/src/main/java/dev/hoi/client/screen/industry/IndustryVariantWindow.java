@@ -158,11 +158,13 @@ final class IndustryVariantWindow {
         screen.tradeText(g, at, text, left + size + gap, middle, length + 1, UiMenuStyle.TEXT, -1);
     }
     private void drawSave(GuiGraphicsExtractor g, UiMenuStyle.Frame at) {
-        image(g, at, "commander/commands/button_123x34/atlas", 403, 361, state.enabled());
-        if (state.rename()) { screen.tradeText(g, at, Component.literal(IndustryEquipmentDesigns.tooltip("DESIGNER_RENAME")), 403, 379, 123, UiMenuStyle.TEXT, 0); return; }
+        String button = "commander/commands/button_123x34/atlas";
+        double middle = 361 + UiAssets.visibleCenter(button);
+        image(g, at, button, 403, 361, state.enabled());
+        if (state.rename()) { screen.tradeText(g, at, Component.literal(IndustryEquipmentDesigns.tooltip("DESIGNER_RENAME")), 403, middle, 123, UiMenuStyle.TEXT, 0); return; }
         String[] caption = IndustryEquipmentDesigns.tooltip("DESIGNER_" + screen.view().tankDesigner().branch().toUpperCase(Locale.ROOT) + "_SAVE").replaceFirst("£\\S+\\s*", "").split("\\$VALUE[^$]*\\$", -1);
         var text = Component.literal(caption[0]).append(Component.literal(Integer.toString(state.experience())).withColor(state.enabled() ? Tooltips.GOLD : UNAVAILABLE)).append(caption[1]);
-        experience(g, at, text, 464.5, 379, 2, state.enabled());
+        experience(g, at, text, 464.5, middle, 2, state.enabled());
     }
     void extract(GuiGraphicsExtractor g, int mx, int my, float delta) {
         var design = screen.view().tankDesigner();
