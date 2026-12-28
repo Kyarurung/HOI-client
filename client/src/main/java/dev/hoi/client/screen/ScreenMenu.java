@@ -681,7 +681,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         drawOver(g, mouseX, mouseY);
     }
     private void drawPanel(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-        boolean covered = covers(mouseX, mouseY);
+        boolean covered = politicsWindows() && balanceWindow.covers(mouseX, mouseY) || overArt(mouseX, mouseY);
         int mx = covered ? -1 : mouseX, my = covered ? -1 : mouseY;
         if (selectionPreview) {
             g.pose().pushMatrix();
