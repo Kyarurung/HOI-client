@@ -100,7 +100,7 @@ public final class CommanderRoster extends DialogScreen implements dev.hoi.clien
         addRenderableWidget(UiMenuStyle.close(left+pane-19,top+(nativeRows&&!promoting()?2:4.75f),this::onClose));
         rows=view().tiles().stream().filter(t->!t.section().startsWith("configuration/")||!t.detail().isBlank()).toList();
         if(nativeRows&&!promoting()){
-            var assigned=new UiMenuButton("임명된 지휘관 보기",left+pane-101,top+3,80,14,()->{showAssigned=!showAssigned;scroll=0;rebuildWidgets();}).caption(view().tiles().stream().anyMatch(t->t.leader()!=null&&t.leader().role().equals("제독"))?"":"임명된 지…").background("none").sound("ui.checkbox");
+            var assigned=new UiMenuButton("임명된 지휘관 보기",left+pane-85,top+3,64,14,()->{showAssigned=!showAssigned;scroll=0;rebuildWidgets();}).caption("").background("none").sound("ui.checkbox");
             assigned.setTooltip(Tooltips.createOfficer("임명된 지휘관 보기"));addRenderableWidget(assigned);
             addRenderableWidget(new UiMenuButton("기술 정렬",left+8,top+20,13,14,()->sortBy(0)).caption("").background("commander/ui/sort_skill").sound("ui.scroll"));
             addRenderableWidget(new UiMenuButton("고문 역할 정렬",left+21,top+20,13,14,()->sortBy(7)).caption("").background("commander/ui/sort_adviser").sound("ui.scroll"));
@@ -156,7 +156,7 @@ public final class CommanderRoster extends DialogScreen implements dev.hoi.clien
         if(nativeRows&&!promoting()){
             UiAssets.draw(g,"commander/commands/generic_checkbox/frame_"+(showAssigned?1:0),left+pane-36,top+3,15,14);
             var example=rows.stream().filter(t->t.leader()!=null).findFirst();boolean navy=example.isPresent()&&example.get().leader().role().equals("제독");
-            if(navy){g.text(font,"임명된 지휘관",left+pane-101,top+1,UiMenuStyle.TEXT,false);g.text(font,"보기",left+pane-101,top+10,UiMenuStyle.TEXT,false);}
+            UiText.marquee(g,font,"임명된 지휘관 보기",left+pane-85,UiText.middleY(top+10,1),48,1,UiMenuStyle.TEXT,false,-1);
             for(int i=0;i<4;i++)UiAssets.draw(g,"commander/ui/"+List.of("attack","defense",navy?"maneuver":"planning",navy?"coordination":"logistics").get(i),left+161+i*13,top+20,13,13);
         }
         String hovered="";
