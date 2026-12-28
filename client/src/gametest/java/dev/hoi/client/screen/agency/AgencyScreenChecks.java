@@ -10,6 +10,60 @@ public final class AgencyScreenChecks {
         var button = screen.children().stream().filter(c -> c instanceof net.minecraft.client.gui.components.Button b && b.getMessage().getString().equals(label)).map(c -> (net.minecraft.client.gui.components.Button)c).findFirst().orElseThrow();
         screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(button.getX() + button.getWidth() / 2.0, button.getY() + button.getHeight() * .7, new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0)), false);
     }
+    private static List<AgencyUpgradeButton> upgrades(AgencyScreen screen) {
+        return screen.children().stream().filter(AgencyUpgradeButton.class::isInstance).map(AgencyUpgradeButton.class::cast).toList();
+    }
+    private static void require(boolean value, String message) { if (!value) throw new AssertionError(message); }
+    private static void window(ClientGameTestContext context, List<Item> items, Item running) {
+        var requests = new java.util.ArrayList<dev.hoi.protocol.agency.AgencyPayloads.Request>();
+        var entries = new java.util.ArrayList<>(items);
+        entries.add(new Item("cancel_project", "upgrades", running.title(), "국내 정보 · 12일 남음", "국내 정보 개선 취소", "agency/recruit", "", true, .6, List.of()));
+        var view = new dev.hoi.protocol.agency.AgencyView("agency-window", 1, "KOR", "국가정보원", "", entries, "");
+        context.runOnClient(client -> client.options.guiScale().set(2));
+        for (int[] size : new int[][]{{2560, 1440}, {1920, 1080}, {1280, 720}}) {
+            requests.clear();
+            context.getInput().resizeWindow(size[0], size[1]);
+            context.waitTicks(2);
+            context.setScreen(() -> new AgencyScreen(null, view.session(), view, requests::add));
+            context.runOnClient(client -> press((AgencyScreen)client.gui.screen(), "정보공동체"));
+            context.getInput().setCursorPos(4, size[1] - 4);
+            context.waitTicks(3);
+            context.takeScreenshot("hoi-agency-upgrades-running-" + size[0] + "-gui2");
+            boolean fits = size[1] >= 1080;
+            context.runOnClient(client -> {
+                var screen = (AgencyScreen)client.gui.screen();
+                var shown = upgrades(screen);
+                require(shown.size() == 23 == fits, "Only a window lower than the original list scrolls: " + shown.size());
+                var first = shown.getFirst();
+                int left = first.getX(), top = first.getY();
+                if (!fits) {
+                    screen.mouseScrolled(left, top, 0, -1);
+                    require(upgrades(screen).getFirst().getY() + upgrades(screen).getFirst().getHeight() < top + first.getHeight(), "The wheel scrolls the upgrades");
+                    screen.mouseScrolled(left, top, 0, 1);
+                    require(upgrades(screen).getFirst().getY() == top, "The wheel returns to the first branch");
+                }
+                press(screen, "개선 창 닫기"); press(screen, "신호 정보");
+                var last = upgrades(screen).getLast();
+                require(last.getHeight() == first.getHeight(), "The branch button brings its branch into the window: " + last.getHeight() + "/" + first.getHeight());
+                require(upgrades(screen).stream().allMatch(b -> screen.covers(b.getX(), b.getY() - 30) && screen.covers(b.getX() + b.getWidth(), b.getY() + b.getHeight())), "Upgrades stay below the header and inside the window");
+            });
+            context.waitTicks(3);
+            context.takeScreenshot("hoi-agency-upgrades-branch-" + size[0] + "-gui2");
+            context.runOnClient(client -> {
+                var screen = (AgencyScreen)client.gui.screen();
+                press(screen, "개선 창 닫기"); press(screen, "정보공동체");
+                var cancel = screen.children().stream().filter(c -> c instanceof net.minecraft.client.gui.components.Button b && b.active && b.getMessage().getString().equals("사업 취소")).map(c -> (net.minecraft.client.gui.components.Button)c).toList();
+                require(cancel.size() == 1, "The running upgrade carries the cancel button: " + cancel.size());
+                var cross = cancel.getFirst();
+                screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(cross.getX() + cross.getWidth() / 2.0, cross.getY() + cross.getHeight() / 2.0, new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0)), false);
+                require(requests.size() == 1 && requests.getFirst().item().equals("cancel_project"), "The cross cancels the running upgrade: " + requests);
+                screen.keyPressed(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE, 0, 0));
+                require(client.gui.screen() == screen && upgrades(screen).isEmpty(), "Escape closes only the upgrade window");
+            });
+        }
+        context.getInput().resizeWindow(1600, 1000);
+        context.waitTicks(2);
+    }
     public static void run(ClientGameTestContext context, List<Item> items) {
         var partial = items.stream().filter(i -> i.id().equals("upgrade:domestic_intelligence")).findFirst().orElseThrow();
         if (AgencyScreen.upgradeStages(partial) != 4 || AgencyScreen.upgradeLevel(partial) != 2
@@ -45,6 +99,7 @@ public final class AgencyScreenChecks {
                     throw new AssertionError("Queued action must use the refreshed issued choice");
             });
         }
+        window(context, items, partial);
         var searchItems = new java.util.ArrayList<>(items);
         searchItems.add(new Item("search_fixture", "operations", "대상 검색", "", "", "agency/cryptology", "선택", true, -1,
                 List.of(new dev.hoi.protocol.agency.AgencyView.Parameter("대상 국가", List.of(new dev.hoi.protocol.agency.AgencyView.Choice("KOR", "대한민국"), new dev.hoi.protocol.agency.AgencyView.Choice("JAP", "일본"))))));

@@ -10,6 +10,7 @@ import dev.hoi.client.ui.UiMenuButton;
 import dev.hoi.client.ui.UiMenuStyle;
 import dev.hoi.client.ui.UiPanelLayout;
 import dev.hoi.client.ui.UiAssets;
+import dev.hoi.client.ui.UiImageButton;
 import dev.hoi.client.ui.country.CountryFlags;
 import dev.hoi.client.ui.UiScrollBar;
 import dev.hoi.client.ui.UiHoverRegion;
@@ -33,6 +34,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
     private static final int TEXT = 0xFFE0E3DD, GOLD = 0xFFFFAA00;
     public static final List<String> UPGRADE_ORDER = List.of("foreign_intelligence", "domestic_intelligence", "military_intelligence", "hidden_front", "planning_and_direction", "collection", "processing_and_exploitation", "analysis", "dissemination", "humint", "sigint", "masint", "osint", "geoint", "cell_system", "communication_security", "support_services", "enhanced_interrogation_techniques", "termination", "elint", "comint", "advanced_cryptoanalytical_attack_models", "cryptosystem_algorithm_upgrade", "quantum_cryptography");
     private static final String[] UPGRADE_GROUPS = {"정보공동체", "정보 순환", "정보 수집 분야", "휴민트", "신호 정보"};
+    private static final int UPGRADE_PITCH = 137;
     private final Screen parent;
     private final Consumer<AgencyPayloads.Request> transport;
     private final String token;
@@ -41,8 +43,8 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
     private final List<String> arguments = new ArrayList<>();
     private static final UiMenuStyle.Window WINDOW = UiMenuStyle.window(MenuTab.INTELLIGENCE);
     private UiMenuStyle.Frame frame;
-    private int pane, top, scroll, detailScroll, choosing = -1, choiceScroll, pendingTicks, refreshTicks, overlayStart;
-    private boolean cryptoScrolling;
+    private int pane, top, scroll, detailScroll, choosing = -1, choiceScroll, pendingTicks, refreshTicks, overlayStart, branch = -1;
+    private boolean scrolling;
     private String searchText = "";
     private EditBox search;
     private AgencyPayloads.Kind pendingKind;
@@ -176,7 +178,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
                 };
                 button.active = create.enabled() && pendingTicks == 0; button.setTooltip(Tooltips.createOfficer(create.detail())); addRenderableWidget(button);
             }
-            if (project != null) cancelButton(project, 497, 65);
+            if (project != null) cancelButton(project, frame, 497, 65);
             for (int i=0;i<UPGRADE_GROUPS.length;i++) {
                 var button=branchButton(i,()->{});
                 button.active=false;addRenderableWidget(button);
@@ -187,16 +189,11 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         if (view.items().stream().noneMatch(i -> i.id().equals("recruit"))) return;
         for (int i = 0; i < UPGRADE_GROUPS.length; i++) {
             int category = i;
-            var improveButton = branchButton(i, () -> {
+            addRenderableWidget(branchButton(i, () -> {
                 changeGroup("upgrades");
-                var items = visibleItems();
-                for (int n = 0; n < items.size(); n++) if (upgradeCategory(items.get(n)) == category) {
-                    int columns = upgradeColumns();
-                    scroll = upgradeOffset(items, n, columns) - 14;
-                    rebuildWidgets(); break;
-                }
-            });
-            addRenderableWidget(improveButton);
+                branch = category; scroll = upgradeFrame().len(UPGRADE_PITCH * category);
+                rebuildWidgets();
+            }));
         }
         for (int i = 0; i < 2; i++) addRenderableWidget(tabButton(i));
         var recruit = view.items().stream().filter(i -> i.id().equals("recruit")).findFirst().orElseThrow();
@@ -212,30 +209,20 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
                 330, project == null ? 0 : project.progress(), () -> {});
         improvement.active = false;
         addRenderableWidget(improvement);
-        if (project != null) cancelButton(project, 509, 333);
-        overlayStart = children().size();
-        if (group.equals("upgrades")) {
-            for (var child : children()) if (child instanceof net.minecraft.client.gui.components.AbstractWidget button) button.active = false;
-            addRenderableWidget(UiMenuStyle.close("개선 창 닫기", "menu/close", upgradeX() + upgradeWidth() - 22, upgradeY() + 3, 16, 16.5f, () -> changeGroup("operations")));
-        }
+        if (project != null) cancelButton(project, frame, 509, 333);
+        if (group.equals("upgrades")) { initUpgrades(); return; }
         var items = visibleItems();
-        boolean grid = group.equals("upgrades");
         boolean crypto = group.equals("cryptology");
-        int x = grid ? upgradeX() + 17 : frame.ix(15), y = grid ? upgradeY() + 44 : frame.iy(crypto ? 505 : 450);
-        int areaWidth = grid ? upgradeWidth() - 28 : frame.len(crypto ? 516 : 519);
-        int columns = grid ? upgradeColumns() : 1;
-        int pitch = grid ? 55 : crypto ? cryptoPitch() : frame.len(90);
-        int contentHeight = grid ? (items.isEmpty() ? 0 : upgradeOffset(items, items.size() - 1, columns) + pitch) : crypto ? frame.len(items.size() * 83) : items.size() * pitch;
-        int listBottom = grid ? upgradeY() + upgradeHeight() - 3 : listBottom();
+        int x = frame.ix(15), y = frame.iy(crypto ? 505 : 450);
+        int areaWidth = frame.len(crypto ? 516 : 519);
+        int pitch = crypto ? cryptoPitch() : frame.len(90);
+        int contentHeight = crypto ? frame.len(items.size() * 83) : items.size() * pitch;
+        int listBottom = listBottom();
         scroll = Math.clamp(scroll, 0, Math.max(0, contentHeight - (listBottom - y)));
-        if (selectedId == null || !grid) for (int i = 0; i < items.size(); i++) {
-            var item = items.get(i); int position = grid ? upgradePosition(items, i, columns) : i;
-            int bx = x + (position % columns) * areaWidth / columns, by = y + (grid ? upgradeOffset(items, i, columns) : crypto ? frame.len(i * 83) : i * pitch) - scroll;
+        for (int i = 0; i < items.size(); i++) {
+            var item = items.get(i);
+            int bx = x, by = y + (crypto ? frame.len(i * 83) : i * pitch) - scroll;
             if (crypto ? by + pitch <= y || by >= listBottom : by < y || by + pitch > listBottom) continue;
-            if (grid) {
-                addRenderableWidget(new AgencyUpgradeButton(item, bx, by, areaWidth / columns - 4, pitch, () -> selectItem(item)));
-                continue;
-            }
             int widgetTop = crypto ? Math.max(y, by) : by;
             int widgetHeight = crypto ? Math.max(1, Math.min(listBottom, by + pitch) - widgetTop) : frame.len(88);
             var button = new UiPanelButton(item.title(), bx, widgetTop, areaWidth, widgetHeight, () -> {
@@ -386,6 +373,24 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
             }
         }
     }
+    private void initUpgrades() {
+        for (var child : children()) if (child instanceof net.minecraft.client.gui.components.AbstractWidget button) button.active = false;
+        overlayStart = children().size();
+        var window = upgradeFrame(); var bar = bar(); var project = project();
+        scroll = Math.clamp(scroll, 0, bar.maximum());
+        for (int i = 0; i < UPGRADE_GROUPS.length; i++) {
+            var upgrades = branchUpgrades(i);
+            for (int j = 0; j < upgrades.size(); j++) {
+                var item = upgrades.get(j);
+                boolean running = project != null && project.title().equals(item.title());
+                var entry = new UiMenuStyle.Frame(window.x(31 + 205 * j), window.y(146 + UPGRADE_PITCH * i) - scroll, window.scale());
+                var button = UiImageButton.clip(new AgencyUpgradeButton(item, entry, running, () -> selectItem(item)), bar.top(), bar.bottom());
+                if (button.getHeight() > 0) addRenderableWidget(button);
+                if (running && entry.iy(39.3) > bar.top() && entry.iy(15) < bar.bottom()) UiImageButton.clip(cancelButton(project, entry, 177, 15), bar.top(), bar.bottom());
+            }
+        }
+        addRenderableWidget(UiMenuStyle.close("개선 창 닫기", "menu/close", window.x(1048), window.y(6), window.size(32), window.size(33), () -> changeGroup("operations")));
+    }
     private void initChoices(Item item) {
         int dx = detailX(), dw = detailWidth();
         if (search == null) {
@@ -418,7 +423,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
                 && !i.id().startsWith("auto_commence:") && !i.id().startsWith("auto_repeat:") && !i.id().startsWith("commence_operation:")
                 && !(i.id().startsWith("cancel_operation:") && view.items().stream().anyMatch(o -> o.id().equals("dismiss_operation:" + i.id().substring("cancel_operation:".length()))))).sorted(group.equals("upgrades") ? Comparator.comparingInt(AgencyScreen::upgradeOrder) : Comparator.comparingInt(i -> 0)).toList();
     }
-    private void changeGroup(String next) { capitalMap.clear(); queuedUpgrade = null; group = next; selectedId = null; choosing = -1; scroll = 0; rebuildWidgets(); }
+    private void changeGroup(String next) { capitalMap.clear(); queuedUpgrade = null; group = next; selectedId = null; choosing = -1; scroll = 0; branch = -1; rebuildWidgets(); }
     private void selectItem(Item item) {
         if ((item.id().startsWith("upgrade:") || item.group().equals("cryptology")) && item.parameters().isEmpty()) {
             if (item.enabled()) {
@@ -433,11 +438,12 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         }
         selectedId = item.id(); arguments.clear(); normalizeArguments(item); detailScroll = 0; rebuildWidgets();
     }
-    private int upgradeWidth() { return Math.min(540, width - 16); }
-    private int upgradeHeight() { return Math.min(394, height - top - 12); }
-    private int upgradeColumns() { return Math.max(1, Math.min(5, (upgradeWidth() - 16) / 100)); }
-    private int upgradeX() { return (width - upgradeWidth()) / 2; }
-    private int upgradeY() { return Math.max(top + 4, (height - upgradeHeight()) / 2); }
+    private float upgradeScale() { return Math.min(.5f, width / 1092f); }
+    private int upgradeHeight() { return (int)Math.min(789, Math.min(height * .9f, height - top) / upgradeScale()); }
+    private UiMenuStyle.Frame upgradeFrame() {
+        float scale = upgradeScale();
+        return new UiMenuStyle.Frame((width - 1092 * scale) / 2, Math.max(top, (height - upgradeHeight() * scale) / 2), scale);
+    }
     static int upgradeOrder(Item item) {
         int index = UPGRADE_ORDER.indexOf(item.id().replace("upgrade:", "").toLowerCase(Locale.ROOT));
         return index < 0 ? UPGRADE_ORDER.size() : index;
@@ -464,19 +470,6 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
     static int upgradeCategory(Item item) {
         int index = upgradeOrder(item);
         return index < 4 ? 0 : index < 9 ? 1 : index < 14 ? 2 : index < 19 ? 3 : 4;
-    }
-    private static int upgradePosition(List<Item> items, int index, int columns) {
-        int pos = 0;
-        for (int i = 0; i < index; i++) {
-            pos++;
-            if (upgradeCategory(items.get(i)) != upgradeCategory(items.get(i + 1))) pos = (pos + columns - 1) / columns * columns;
-        }
-        return pos;
-    }
-    private static int upgradeOffset(List<Item> items, int index, int columns) {
-        int headers = 1;
-        for (int i = 1; i <= index; i++) if (upgradeCategory(items.get(i - 1)) != upgradeCategory(items.get(i))) headers++;
-        return upgradePosition(items, index, columns) / columns * 55 + headers * 14;
     }
     private int detailX() { return Math.min(pane + 12, width - 260); }
     private int detailWidth() { return Math.min(540, width - detailX() - 12); }
@@ -541,25 +534,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
                 widget.extractRenderState(g, mx, my, delta);
             g.nextStratum();
         }
-        if (view != null && group.equals("upgrades") && selectedId == null) {
-            int ux = upgradeX(), uw = upgradeWidth();
-            UiMenuStyle.panel(g, ux, upgradeY(), uw, upgradeHeight());
-            UiAssets.cover(g, "agency/ui/upgrade_background", ux, upgradeY(), uw, 43);
-            g.pose().pushMatrix();
-            g.pose().translate(ux + uw / 2f, upgradeY() + 11);
-            g.pose().scale(1.35f);
-            g.centeredText(font, Component.literal("첩보기관 개선").withStyle(net.minecraft.ChatFormatting.BOLD), 0, -font.lineHeight / 2, TEXT);
-            g.pose().popMatrix();
-            UiText.centeredAt(g, font, Tooltips.styled(Component.literal("기관 개선은 §630§r일 후 완료됩니다."), false), ux + uw / 2, upgradeY() + 27, TEXT);
-            var items = visibleItems(); int columns = upgradeColumns();
-            String[] titles = {"정보공동체", "정보 순환", "정보 수집 분야", "휴민트", "신호 정보"};
-            for (int i = 0; i < items.size(); i++) if (i == 0 || upgradeCategory(items.get(i - 1)) != upgradeCategory(items.get(i))) {
-                int by = upgradeY() + 44 + upgradeOffset(items, i, columns) - scroll - 14;
-                if (by < upgradeY() + 34 || by + 14 > upgradeY() + upgradeHeight() - 3) continue;
-                UiAssets.cover(g, "agency/ui/branch", ux + 8, by, uw - 16, 69);
-                UiText.text(g, font, Tooltips.officerText(titles[upgradeCategory(items.get(i))], true), ux + 13, by + Math.round((14 - font.lineHeight * UiText.scale(font)) / 2f), TEXT);
-            }
-        }
+        if (overlay) drawUpgrades(g);
         var item = selected();
         if (item != null) {
             int dx = detailX(), dw = detailWidth();
@@ -583,17 +558,20 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
             }
         }
         if (overlay) {
-            for (int i = overlayStart; i < children().size(); i++) if (children().get(i) instanceof net.minecraft.client.gui.components.Renderable widget)
+            g.enableScissor(0, bar().top(), width, bar().bottom());
+            for (int i = overlayStart; i < children().size(); i++) if (children().get(i) instanceof net.minecraft.client.gui.components.Renderable widget) {
+                if (i == children().size() - 1) g.disableScissor();
                 widget.extractRenderState(g, mx, my, delta);
+            }
         } else super.extractRenderState(g, mx, my, delta);
-        if (group.equals("cryptology") && selectedId == null) cryptoBar().draw(g, scroll);
+        if (scrollable()) bar().draw(g, scroll);
         drawHover(g, mx, my);
         capitalMap.tooltip(g, mx, my);
     }
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
-        if (group.equals("cryptology") && selectedId == null && event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT && cryptoBar().contains(event.x(), event.y())) {
-            cryptoScrolling = !cryptoBar().arrow(event.y());
-            scroll = cryptoScrolling ? cryptoBar().offset(event.y()) : cryptoBar().step(event.y(), scroll, cryptoPitch());
+        if (scrollable() && event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT && bar().contains(event.x(), event.y())) {
+            scrolling = !bar().arrow(event.y());
+            scroll = scrolling ? bar().offset(event.y()) : bar().step(event.y(), scroll, group.equals("upgrades") ? upgradeFrame().len(UPGRADE_PITCH) : cryptoPitch());
             rebuildWidgets();return true;
         }
         var hit = capitalMap.at(event.x(), event.y());
@@ -610,11 +588,11 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         return super.mouseClicked(event, doubleClick);
     }
     private Item project() { return view.items().stream().filter(i -> i.id().equals("cancel_project")).findFirst().orElse(null); }
-    private void cancelButton(Item project, double x, double y) {
+    private UiMenuButton cancelButton(Item project, UiMenuStyle.Frame frame, double x, double y) {
         var cancel = new UiMenuButton("사업 취소", frame.ix(x), frame.iy(y), frame.len(24.3), frame.len(24.3),
                 () -> confirmedAction(project.id(), () -> project() != null)).caption("").background("agency/ui/cancel").art(frame.x(x), frame.y(y), frame.size(24.3), frame.size(24.3)).sound("ui.close");
         cancel.active = project.enabled() && pendingTicks == 0; cancel.setTooltip(Tooltips.createOfficer(project.detail()));
-        addRenderableWidget(cancel);
+        return addRenderableWidget(cancel);
     }
     private boolean cipherActionEnabled(String id) {
         return view != null && !id.isEmpty() && (view.capitals().stream().anyMatch(capital -> capital.item().equals(id))
@@ -656,15 +634,20 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
     }
     private int windowHeight() { return (int)Math.ceil((height - frame.y()) / frame.scale()); }
     private int listBottom() { return Math.min(height, frame.iy(windowHeight() - 10)); }
-    private UiScrollBar cryptoBar() { return new UiScrollBar(frame.ix(512), frame.iy(505), listBottom(), Math.max(1, listBottom() - frame.iy(505)), frame.len(visibleItems().size() * 83)); }
+    private boolean scrollable() { return view != null && selectedId == null && (group.equals("cryptology") || group.equals("upgrades") && !unestablished()); }
+    private UiScrollBar bar() {
+        if (!group.equals("upgrades")) return new UiScrollBar(frame.ix(512), frame.iy(505), listBottom(), Math.max(1, listBottom() - frame.iy(505)), frame.len(visibleItems().size() * 83));
+        var window = upgradeFrame(); int from = window.iy(83), to = window.iy(upgradeHeight() - 9);
+        return new UiScrollBar(window.ix(1070), from, to, to - from, window.len(5 + UPGRADE_PITCH * UPGRADE_GROUPS.length));
+    }
     private float cryptoScale() { return frame.scale(); }
     private int cryptoPitch() { return frame.len(83); }
     @Override public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dx, double dy) {
-        if (cryptoScrolling) { scroll = cryptoBar().offset(event.y());rebuildWidgets();return true; }
+        if (scrolling) { scroll = bar().offset(event.y());rebuildWidgets();return true; }
         return super.mouseDragged(event, dx, dy);
     }
     @Override public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
-        if (cryptoScrolling) { cryptoScrolling = false;return true; }
+        if (scrolling) { scrolling = false;return true; }
         return super.mouseReleased(event);
     }
     private void drawHover(GuiGraphicsExtractor g, int mx, int my) {
@@ -763,6 +746,21 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
             }
         };
     }
+    private void drawUpgrades(GuiGraphicsExtractor g) {
+        var window = upgradeFrame();
+        window.art(g, "agency/ui/upgrade_background", 0, 0);
+        window.tile(g, "commander/commands/tiled_window_1b_thin_border/frame_0", 4, 75, 1084, upgradeHeight() - 76, 64, UiMenuStyle.TILE);
+        UiMenuStyle.title(g, font, window, "첩보기관 개선", 265, 18, 560, 0, TEXT);
+        UiMenuStyle.text(g, font, window, Tooltips.officerText("기관 개선은 §630§r일 후 완료됩니다."), 146, 61.5, 800, 0, TEXT);
+        g.enableScissor(0, bar().top(), width, bar().bottom());
+        for (int i = 0; i < UPGRADE_GROUPS.length; i++) {
+            var row = new UiMenuStyle.Frame(window.x(16), window.y(88 + UPGRADE_PITCH * i) - scroll, window.scale());
+            row.art(g, "agency/ui/branch", 0, 0);
+            if (i == branch) row.art(g, "agency/ui/branch_select", -3, 0);
+            UiMenuStyle.text(g, font, row, Component.literal(UPGRADE_GROUPS[i]), 10, 16.5, 900, -1, TEXT);
+        }
+        g.disableScissor();
+    }
     private boolean unestablished() { return view != null && view.items().stream().noneMatch(i -> i.id().equals("recruit")); }
     private void drawUnestablished(GuiGraphicsExtractor g) {
         var project=project();
@@ -815,7 +813,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
     @Override public int unitHudLeft(){return pane;}
     @Override public boolean covers(double x,double y){
         return selectedId!=null?x>=detailX()&&x<detailX()+detailWidth()&&y>=38&&y<height-36
-                :group.equals("upgrades")&&x>=upgradeX()&&x<upgradeX()+upgradeWidth()&&y>=upgradeY()&&y<upgradeY()+upgradeHeight();
+                :group.equals("upgrades")&&x>=upgradeFrame().x(0)&&x<upgradeFrame().x(1092)&&y>=upgradeFrame().y(0)&&y<upgradeFrame().y(upgradeHeight());
     }
     @Override public boolean allowsMovement() { return selectedId == null && !group.equals("upgrades"); }
     @Override public boolean isPauseScreen() { return false; }
