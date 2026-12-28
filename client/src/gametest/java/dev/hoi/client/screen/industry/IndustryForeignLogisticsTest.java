@@ -38,7 +38,7 @@ public final class IndustryForeignLogisticsTest {
                     ScreenLeaseFixturesTest.screenshot(context, "kor-logistics-" + target + "-hover", width);
                     context.runOnClient(client -> {
                         var screen = (IndustryScreen)client.gui.screen();
-                        for (var child : screen.children()) if (child instanceof Button button && button.getMessage().getString().endsWith(" 메뉴") && !button.getMessage().getString().equals("군수 메뉴")) throw new AssertionError("Foreign logistics exposed another menu");
+                        menus(screen);
                         for (int i = 0; i < 61; i++) screen.tick();
                         if (requests.isEmpty() || requests.stream().anyMatch(request -> request.action() != IndustryPayloads.Action.REFRESH)) throw new AssertionError("Foreign logistics issued a mutation");
                         screen.mouseScrolled(30, screen.height - 50, 0, -100);
@@ -48,6 +48,11 @@ public final class IndustryForeignLogisticsTest {
                 }
             }
         } finally { context.runOnClient(client -> ClientCampaignHud.accept(previous)); }
+    }
+    private static void menus(IndustryScreen screen) {
+        var shown = screen.children().stream().filter(HudMenuBar.HudTabButton.class::isInstance).map(Button.class::cast)
+                .filter(button -> button.visible && button.active).map(button -> button.getMessage().getString()).toList();
+        if (!shown.equals(MenuTab.ORDER.stream().map(tab -> tab.label() + " 메뉴").toList())) throw new AssertionError("Foreign logistics hides menu buttons: " + shown);
     }
     private static void synthetic(ClientGameTestContext context) {
         var json = new com.google.gson.Gson().toJsonTree(IndustryScreenChecks.tankFixture("production-source-fixture.json")).getAsJsonObject();
@@ -64,7 +69,7 @@ public final class IndustryForeignLogisticsTest {
             context.waitTicks(3);
             context.runOnClient(client -> {
                 var screen = (IndustryScreen)client.gui.screen();
-                for (var child : screen.children()) if (child instanceof Button button && button.getMessage().getString().endsWith(" 메뉴") && !button.getMessage().getString().equals("군수 메뉴")) throw new AssertionError("Foreign logistics exposed another menu");
+                menus(screen);
                 for (int i = 0; i < 61; i++) screen.tick();
                 if (requests.isEmpty() || requests.stream().anyMatch(request -> request.action() != IndustryPayloads.Action.REFRESH)) throw new AssertionError("Foreign logistics issued a mutation");
                 screen.mouseScrolled(30, screen.height - 50, 0, -100);
