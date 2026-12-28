@@ -6,9 +6,9 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
-final class IndustryProductionRender {
+public final class IndustryProductionRender {
     private IndustryProductionRender() {}
-    static void startEnd(GuiGraphicsExtractor g, String fill, String background, int x, int y, int w, int h, double value) {
+    public static void startEnd(GuiGraphicsExtractor g, String fill, String background, int x, int y, int w, int h, double value) {
         if (background != null) g.blit(texture(background), x, y, x + w, y + h, 0, 1, 0, 1);
         int filled = Math.round(w * (float)Math.clamp(value, 0, 1));
         if (filled <= 0) return;

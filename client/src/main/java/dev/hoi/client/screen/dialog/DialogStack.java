@@ -68,7 +68,10 @@ public final class DialogStack extends Screen implements HudVisibility.HudWindow
             window.init(width, height);
         }
     }
-    @Override public void tick() { if (backdrop != null) backdrop.tick(); }
+    @Override public void tick() {
+        if (backdrop != null) backdrop.tick();
+        List.copyOf(windows).forEach(Screen::tick);
+    }
     @Override public void removed() {
         if (backdrop != null && !DialogCoordinator.suspending()) { backdrop.removed(); backdrop = null; }
     }

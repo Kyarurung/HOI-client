@@ -1,9 +1,13 @@
 package dev.hoi.client.screen.doctrine;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.protocol.dialog.DialogPayloads;
 import dev.hoi.protocol.dialog.DialogView;
+import dev.hoi.protocol.hud.HudPayloads;
 import dev.hoi.client.screen.dialog.DialogCompletion;
 import dev.hoi.client.screen.dialog.DialogStack;
+import dev.hoi.client.ui.UiImageButton;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -46,22 +50,49 @@ public final class DoctrineNotificationTest {
                     if (overlapX < Math.min(window.panelLeft() + window.panelWidth(), notification.panelLeft() + notification.panelWidth())
                             && overlapY < Math.min(window.panelTop() + window.panelHeight(), notification.panelTop() + notification.panelHeight())
                             && stack.inputAt(overlapX, overlapY) != window) throw new AssertionError("Foreground milestone owns overlapping input");
-                    window.keyPressed(new KeyEvent(257, 0, 0));
-                    window.keyPressed(new KeyEvent(257, 0, 0));
+                    window.keyPressed(new KeyEvent(InputConstants.KEY_RETURN, 0, 0));
+                    window.keyPressed(new KeyEvent(InputConstants.KEY_RETURN, 0, 0));
                     if (!sent.equals(List.of(milestone.token() + ":ack"))) throw new AssertionError("Repeated input cannot acknowledge twice");
                     window.update(milestone.issued(java.util.UUID.randomUUID().toString(), milestone.revision() + 10));
-                    window.keyPressed(new KeyEvent(257, 0, 0));
+                    window.keyPressed(new KeyEvent(InputConstants.KEY_RETURN, 0, 0));
                     window.update(milestone.issued(milestone.token(), 0));
-                    window.keyPressed(new KeyEvent(257, 0, 0));
+                    window.keyPressed(new KeyEvent(InputConstants.KEY_RETURN, 0, 0));
                     if (sent.size() != 1) throw new AssertionError("Unrelated and stale responses preserve acknowledgement lock");
                     window.update(milestone.issued(milestone.token(), milestone.revision() + 1));
-                    window.keyPressed(new KeyEvent(257, 0, 0));
+                    window.keyPressed(new KeyEvent(InputConstants.KEY_RETURN, 0, 0));
                     if (sent.size() != 2) throw new AssertionError("New server revision releases pending state");
-                    stack.mouseClicked(mouse(rewardX, rewardY, 0), false);
+                    stack.mouseClicked(mouse(rewardX, rewardY, InputConstants.MOUSE_BUTTON_LEFT), false);
                     if (sent.size() != 2) throw new AssertionError("Left click does not dismiss reward");
-                    stack.mouseClicked(mouse(rewardX, rewardY, 1), false);
-                    stack.mouseClicked(mouse(rewardX, rewardY, 1), false);
+                    stack.mouseClicked(mouse(rewardX, rewardY, InputConstants.MOUSE_BUTTON_RIGHT), false);
+                    stack.mouseClicked(mouse(rewardX, rewardY, InputConstants.MOUSE_BUTTON_RIGHT), false);
                     if (sent.size() != 3 || !sent.getLast().equals(reward.token() + ":ack")) throw new AssertionError("Right click dismisses reward once");
+                });
+                context.runOnClient(client -> {
+                    var stack = (DialogStack)client.gui.screen();
+                    int before = sent.size();
+                    for (var view : List.of(reward, milestone)) {
+                        var window = (DoctrineNotification)stack.find(view.token());
+                        window.update(view.issued(view.token(), window.view().revision() + 1));
+                        var confirm = window.children().stream().filter(UiImageButton.class::isInstance).map(UiImageButton.class::cast).findFirst().orElseThrow(() -> new AssertionError("Doctrine notification misses its confirm button"));
+                        double x = confirm.getX() + confirm.getWidth() / 2.0, y = confirm.getY() + confirm.getHeight() / 2.0;
+                        for (int i = 0; i < 2; i++) {
+                            stack.mouseClicked(mouse(x, y, InputConstants.MOUSE_BUTTON_LEFT), false);
+                            stack.mouseReleased(mouse(x, y, InputConstants.MOUSE_BUTTON_LEFT));
+                        }
+                        if (sent.size() != ++before || !sent.getLast().equals(view.token() + ":ack")) throw new AssertionError("Confirm button acknowledges once: " + view.presentation());
+                    }
+                    var clock = ClientCampaignHud.clock();
+                    try {
+                        ClientCampaignHud.accept(new HudPayloads.Clock("17:00, 26 12월, 2022", "", false));
+                        var timed = new DialogStack(null, (view, choice) -> sent.add(view.token() + ":" + choice));
+                        timed.add(reward); timed.add(milestone); timed.tick();
+                        ClientCampaignHud.accept(new HudPayloads.Clock("16:59, 29 12월, 2022", "", false));
+                        timed.tick();
+                        if (sent.size() != before) throw new AssertionError("Reward stays open for three game days");
+                        ClientCampaignHud.accept(new HudPayloads.Clock("17:00, 29 12월, 2022", "", false));
+                        timed.tick(); timed.tick();
+                        if (sent.size() != before + 1 || !sent.getLast().equals(reward.token() + ":ack")) throw new AssertionError("Only the reward closes itself after three game days");
+                    } finally { ClientCampaignHud.accept(clock); }
                 });
                 var longBody = new DialogView(milestone.token(), 3, milestone.kind(), milestone.title(), milestone.subtitle(),
                         (milestone.body() + "\n\n").repeat(16), milestone.flag(), milestone.image(), milestone.sound(), milestone.tiles(), milestone.choices(), milestone.presentation());
@@ -82,16 +113,16 @@ public final class DoctrineNotificationTest {
                 context.takeScreenshot("hoi-doctrine-notification-scroll-bottom-" + size[0] + "-gui2-synthetic");
                 context.runOnClient(client -> {
                     var window = (DoctrineNotification)client.gui.screen();
-                    int x = window.panelLeft() + window.panelWidth() - 6;
-                    int y = window.panelTop() + 42;
+                    int x = window.panelLeft() + 237;
+                    int y = window.panelTop() + 45;
                     int bottom = window.scrollOffset();
-                    window.mouseClicked(mouse(x, y + 1, 0), false);
+                    window.mouseClicked(mouse(x, y + 1, InputConstants.MOUSE_BUTTON_LEFT), false);
                     if (window.scrollOffset() >= bottom) throw new AssertionError("Up arrow scrolls source text");
-                    window.mouseClicked(mouse(x, y + 12, 0), false);
-                    window.mouseDragged(mouse(x, y + 12, 0), 0, 0);
-                    window.mouseReleased(mouse(x, y + 12, 0));
+                    window.mouseClicked(mouse(x, y + 12, InputConstants.MOUSE_BUTTON_LEFT), false);
+                    window.mouseDragged(mouse(x, y + 12, InputConstants.MOUSE_BUTTON_LEFT), 0, 0);
+                    window.mouseReleased(mouse(x, y + 12, InputConstants.MOUSE_BUTTON_LEFT));
                     int released = window.scrollOffset();
-                    if (window.mouseDragged(mouse(x, y + 50, 0), 0, 38) || window.scrollOffset() != released) throw new AssertionError("Released scrollbar does not drag");
+                    if (window.mouseDragged(mouse(x, y + 50, InputConstants.MOUSE_BUTTON_LEFT), 0, 38) || window.scrollOffset() != released) throw new AssertionError("Released scrollbar does not drag");
                 });
             }
         } catch (Exception failure) { throw new AssertionError("Doctrine notification source fixture failed", failure); }
