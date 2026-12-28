@@ -40,7 +40,7 @@ public final class AirRadarHover {
     public static int hovered(){return hovered;}
     static void hover(int state){idle=0;if(state!=hovered){hovered=state;text="";delayed="";}}
     static void tick() {
-        if(hovered!=0&&++idle>10)hover(0);
+        if(hovered!=0&&(++idle>10||Minecraft.getInstance().gui.hud.isHidden()))hover(0);
         since=Math.min(ASK_AGAIN,since+1);
         if(hovered==asked?hovered==0||since<(text.isEmpty()?3:ASK_AGAIN):hovered!=0&&since<2)return;
         asked=hovered;since=0;
@@ -62,7 +62,7 @@ public final class AirRadarHover {
     }
     private static int at(GuiGraphicsExtractor g,int mx,int my) {
         var client=Minecraft.getInstance();
-        if(mx<0||stations==null||client.level==null||client.player==null||client.gui.hud.isHidden()||!client.options.getCameraType().isFirstPerson()
+        if(mx<0||stations==null||client.level==null||client.player==null||!client.options.getCameraType().isFirstPerson()
                 ||!stations.dimension().equals(client.level.dimension().identifier().toString())
                 ||!NavalInvasionOverlay.tooltip(mx,my).isEmpty()||!AirParadropOverlay.tooltip(mx,my).isEmpty())return 0;
         var camera=client.gameRenderer.mainCamera();var eye=camera.position();var matrix=camera.getViewRotationProjectionMatrix(new Matrix4f());
