@@ -21,7 +21,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
 
 public final class HudTimeControls {
-    static final int DEFCON_X = 289, DEFCON_Y = 3, STEPS = 5, DATE_RIGHT = 249, DATE_TOP = 17;
+    static final int DEFCON_X = 289, DEFCON_Y = 3, STEPS = 5, DATE_RIGHT = 249, DATE_TOP = 20;
     static final FontDescription CLOCK = new FontDescription.Resource(Identifier.fromNamespaceAndPath("hoi", "clock"));
     static final String PAUSE = "hud/topbar/pause_background", STEP = "hud/topbar/speed_step/";
     record HudBranch(String sprite, String label, Tab tab, int x) {}

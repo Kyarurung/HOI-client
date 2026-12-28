@@ -230,13 +230,13 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
                 if (row < top || row + rowHeight > top + visible) continue;
                 int rowWidth = 149;
                 button(g, raid.open(), "", raid.tooltip(), "GFX_theatre_dropdown_middle", 0, x + 2, row, rowWidth, rowHeight, pending == 0, () -> call(raid.open(), List.of()));
-                original(g, raid.icon(), 0, x + 4, row + 1, .5);
+                original(g, raid.icon(), 0, x + 4, row + 2, .5);
                 if (g != null) {
-                    UiText.scrollingCell(g, font, text.component(raid.description()), x + 19, row + 1, 96, 9, UiMenuStyle.TEXT, false);
-                    UiText.scrollingCell(g, font, text.component(raid.status()), x + 19, row + 10, 96, 9, UiMenuStyle.TEXT, false);
+                    UiText.scrollingCell(g, font, text.component(raid.description()), x + 19, row + 2, 96, 9, UiMenuStyle.TEXT, false);
+                    UiText.scrollingCell(g, font, text.component(raid.status()), x + 19, row + 11, 96, 9, UiMenuStyle.TEXT, false);
                 }
                 original(g, "GFX_raid_outcome_success", 0, x + 117, row + 5, .25);
-                label(g, raid.chance(), x + 132, row + 5, 15, 10, UiMenuStyle.TEXT);
+                label(g, raid.chance(), x + 132, row + 6, 15, 10, UiMenuStyle.TEXT);
             }
             if (g != null) { g.disableScissor(); bar.draw(g, offset); }
             y += visible;
@@ -265,8 +265,8 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
                 button(g, source.select(), "", "", "GFX_tiled_window_small", 0, x + 10, g == null ? top : row, g == null ? 95 : 100, g == null ? visible : 31, pending == 0, () -> call(source.select(), List.of()));
                 tip(g, source.tooltip(), x + 10, top, 95, visible);
                 if (g != null) {
-                    UiText.scrollingCell(g, font, text.component(source.name()), x + 20, row + 5, 80, 12, UiMenuStyle.TEXT, false);
-                    UiText.scrollingCell(g, font, text.component(source.distance()), x + 20, row + 18, 70, 10, UiMenuStyle.TEXT, false);
+                    UiText.scrollingCell(g, font, text.component(source.name()), x + 20, row + 3, 80, 12, UiMenuStyle.TEXT, false);
+                    UiText.scrollingCell(g, font, text.component(source.distance()), x + 20, row + 16, 70, 10, UiMenuStyle.TEXT, false);
                 }
             } else {
                 var unit = setup.units().get(i);
@@ -305,11 +305,11 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
         for (int i = 0; i < 3; i++) label(g, w.equipmentColumns().get(i), x + columns[i], y + 123, widths[i], 10, 0xFF202020);
         equipmentScroll = Math.clamp(equipmentScroll, 0, Math.max(0, w.equipment().size() - 5));
         for (int i = equipmentScroll; i < Math.min(w.equipment().size(), equipmentScroll + 5); i++) {
-            var equipment = w.equipment().get(i); int row = y + 134 + (i - equipmentScroll) * 10;
+            var equipment = w.equipment().get(i); int row = y + 132 + (i - equipmentScroll) * 10;
             if (g != null) {
                 UiText.scrollingCell(g, font, text.component(equipment.name()), x + 169, row, 61, 10, 0xFF202020, false);
-                UiText.cell(g, font, equipment.collected(), x + 232, row, 36, 10, 0xFF202020, true, false);
-                UiText.cell(g, font, equipment.required(), x + 271, row, 30, 10, 0xFF202020, true, false);
+                UiText.cell(g, font, equipment.collected(), x + 232, row + 1, 36, 10, 0xFF202020, true, false);
+                UiText.cell(g, font, equipment.required(), x + 271, row + 1, 30, 10, 0xFF202020, true, false);
             }
         }
         label(g, w.riskHeader(), x + 12, y + 183, 144, 15, UiMenuStyle.TEXT);
