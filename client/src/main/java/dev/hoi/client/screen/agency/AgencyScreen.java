@@ -757,13 +757,9 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
                 }
                 frame.art(g, "agency/ui/progress_frame", 288, sourceY);
                 float center = frame.y(sourceY + 15) - font.lineHeight / 2f;
-                float daysWidth = days.equals("준비 완료!") ? frame.size(48) : font.width(days);
+                float daysWidth = font.width(days);
                 UiText.marquee(g, font, dev.hoi.client.ui.tooltip.Tooltips.officerText(label), frame.x(296), center, Math.max(1, frame.size(207) - daysWidth - (days.isEmpty() ? 0 : 4)), 1, TEXT, true, -1);
-                if (days.equals("준비 완료!")) {
-                    UiText.centeredSingleLine(g, font, Component.literal("준비"), Math.round(frame.x(503) - daysWidth), frame.iy(sourceY + 1), Math.round(daysWidth), frame.len(14), GOLD);
-                    UiText.centeredSingleLine(g, font, Component.literal("완료!"), Math.round(frame.x(503) - daysWidth), frame.iy(sourceY + 15), Math.round(daysWidth), frame.len(14), GOLD);
-                }
-                else UiText.marquee(g, font, Component.literal(days), frame.x(503) - daysWidth, UiText.centeredY(font, days, center, font.lineHeight, 1), daysWidth, 1, GOLD, true, -1);
+                UiText.marquee(g, font, Component.literal(days), frame.x(503) - daysWidth, UiText.centeredY(font, days, center, font.lineHeight, 1), daysWidth, 1, GOLD, true, -1);
             }
         };
     }

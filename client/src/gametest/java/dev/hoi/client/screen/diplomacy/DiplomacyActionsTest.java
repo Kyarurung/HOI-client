@@ -357,7 +357,7 @@ public final class DiplomacyActionsTest {
                 context.getInput().resizeWindow(size[0],size[1]);context.runOnClient(c->{c.options.guiScale().set(2);dev.hoi.client.ClientCampaignHud.accept(HudPayloads.State.of(view.viewer(),view.hud()));if(dev.hoi.client.ui.UiAssets.imageHeight(spirit.icon(),30)<=0)throw new AssertionError("Actual self-reliance spirit must resolve to its original image");});
                 context.setScreen(()->new DiplomacyCountryScreen(view,a->{}));context.getInput().setCursorPos(size[0]-5,80);context.waitTicks(3);context.takeScreenshot("hoi-diplomacy-source-PRK-"+size[0]+"x"+size[1]+"-gui2");
                 context.runOnClient(c->button((DiplomacyCountryScreen)c.gui.screen(),"국가 목록 열기").onPress(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN,0,0)));context.waitTicks(3);
-                context.takeScreenshot("hoi-diplomacy-country-list-"+size[0]+"x"+size[1]+"-gui2");
+                headerFlags(context,context.takeScreenshot("hoi-diplomacy-country-list-"+size[0]+"x"+size[1]+"-gui2"));
                 context.runOnClient(c->{var screen=(DiplomacyCountryScreen)c.gui.screen();if(!screen.choosing()||!screen.listed().containsAll(view.countries().stream().filter(row->row.listing()!=null).map(CountryView.Choice::tag).toList()))throw new AssertionError("Country list shows issued countries");if(screen.children().stream().anyMatch(w->w instanceof Button b&&b.getMessage().getString().equals("국가 목록 열기")))throw new AssertionError("The original list mode has no country list button");});context.setScreen(()->new DiplomacyCountryScreen(view,a->{}));context.waitTicks(2);
                 context.runOnClient(c->{var screen=(DiplomacyCountryScreen)c.gui.screen();if(screen.children().stream().anyMatch(w->w instanceof Button b&&b.getMessage().getString().contains("다음 외교 행동")))throw new AssertionError("Source list must not insert an extra page action");screen.mouseScrolled(screen.panelWidth()-15,screen.height-70,0,-50);});context.waitTicks(3);
                 context.runOnClient(c->{var screen=(DiplomacyCountryScreen)c.gui.screen();var market=view.actions().entries().stream().filter(action -> action.id().equals("naval_blockade")).findFirst().orElseThrow();var control=button(screen,market.name());if(control.getY()<0||control.getBottom()>screen.height||control.active!=market.enabled())throw new AssertionError("Market access must remain reachable with authoritative availability");});
@@ -596,6 +596,22 @@ public final class DiplomacyActionsTest {
         var result = new HashSet<Integer>();
         for (var line : dev.hoi.client.ui.tooltip.Tooltips.sourceLines(font, text, 400)) line.accept((index, style, code) -> { if (style.getColor() != null) result.add(style.getColor().getValue()); return true; });
         return result;
+    }
+    private static void headerFlags(ClientGameTestContext context, java.nio.file.Path photo) {
+        var place = context.computeOnClient(client -> { var screen = (DiplomacyCountryScreen)client.gui.screen(); return new float[]{screen.panelWidth() / 550f * 2, screen.list().headerTop() * 2}; });
+        try {
+            var image = javax.imageio.ImageIO.read(photo.toFile());
+            for (int left : new int[]{251, 313}) {
+                var flag = new IntSummaryStatistics(); var arrow = new IntSummaryStatistics();
+                for (int y = Math.round(place[1]); y < place[1] + 33 * place[0]; y++) for (int x = Math.round(left * place[0]); x < (left + 40) * place[0]; x++) {
+                    int color = image.getRGB(x, y), red = color >> 16 & 255, green = color >> 8 & 255, blue = color & 255;
+                    if (x < (left + 20) * place[0]) { if (Math.min(red, Math.min(green, blue)) >= 100) flag.accept(y); }
+                    else if (x >= (left + 23) * place[0] && green - red >= 12) arrow.accept(y);
+                }
+                if (flag.getCount() == 0 || arrow.getCount() == 0 || Math.abs(flag.getMin() + flag.getMax() - arrow.getMin() - arrow.getMax()) > 2)
+                    throw new AssertionError("Country list header flags and arrows must share one middle line: " + flag + " " + arrow);
+            }
+        } catch (java.io.IOException failure) { throw new java.io.UncheckedIOException(failure); }
     }
     private static Button button(net.minecraft.client.gui.screens.Screen screen, String name) {
         return (Button)screen.children().stream().filter(w -> w instanceof Button b && b.getMessage().getString().equals(name)).findFirst().orElseThrow();

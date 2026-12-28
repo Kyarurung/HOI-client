@@ -1780,7 +1780,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     private void templateFlag(String country, String tooltip, int secondX, int y, double cardScale) {
         float left = (float)(secondX + 5 + 5 * cardScale);
         if (graphics != null) {
-            CountryFlags.draw(graphics, "country/" + country.toLowerCase(Locale.ROOT) + "/flag", "small", (float)(left + 7 * cardScale), (float)(y + 15 * cardScale), (float)(20 * cardScale), (float)(17 * cardScale));
+            CountryFlags.draw(graphics, "country/" + country.toLowerCase(Locale.ROOT) + "/flag", "small", (float)(left + 10 * cardScale), (float)(y + 17 * cardScale), (float)(20 * cardScale), (float)(17 * cardScale));
             int[] frame = UiAssets.imageSize("recruitment/foreign/template_flag_frame");
             UiAssets.drawExact(graphics, "recruitment/foreign/template_flag_frame", (float)(left + 9 * cardScale), (float)(y + 8 * cardScale), (float)(frame[0] * cardScale), (float)(frame[1] * cardScale));
         }

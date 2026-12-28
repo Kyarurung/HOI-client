@@ -334,7 +334,8 @@ public final class AgencyPresentationTest {
             context.runOnClient(client -> install(view, menu));
             context.setScreen(() -> new AgencyScreen(null, view.session(), view, sent::add));
             context.waitTicks(2);
-            context.takeScreenshot("hoi-agency-vacant-" + (vacant.enabled() ? "ready" : "waiting-" + vacant.value()) + "-" + width + "-gui2");
+            var photo = context.takeScreenshot("hoi-agency-vacant-" + (vacant.enabled() ? "ready" : "waiting-" + vacant.value()) + "-" + width + "-gui2");
+            if (vacant.enabled()) ready(context, photo);
             context.runOnClient(client -> {
                 var screen = client.gui.screen();
                 var hit = ((List<?>)field("hits")).stream().filter(value -> hitText(value, "tooltip").equals(vacant.detail())).findFirst().orElseThrow();
@@ -345,6 +346,19 @@ public final class AgencyPresentationTest {
                 if ((client.gui.screen() != screen) != vacant.enabled() || !sent.isEmpty()) throw new AssertionError("Vacant slot must open candidates only when the server enables it");
             });
         }
+    }
+    private static void ready(ClientGameTestContext context, Path photo) {
+        var gauge = context.computeOnClient(client -> client.gui.screen().children().stream().filter(net.minecraft.client.gui.components.AbstractWidget.class::isInstance)
+                .map(net.minecraft.client.gui.components.AbstractWidget.class::cast).filter(widget -> widget.getMessage().getString().equals("정보원 모집"))
+                .map(widget -> new int[]{widget.getX() * 2, widget.getY() * 2, widget.getWidth() * 2, widget.getHeight() * 2}).findFirst().orElseThrow());
+        try {
+            var image = javax.imageio.ImageIO.read(photo.toFile());
+            var rows = new java.util.TreeSet<Integer>();
+            for (int y = gauge[1]; y < gauge[1] + gauge[3]; y++) for (int x = gauge[0] + gauge[2] / 2; x < gauge[0] + gauge[2]; x++)
+                if ((image.getRGB(x, y) & 0xFFFFFF) == 0xFFAA00) rows.add(y);
+            if (rows.isEmpty() || rows.size() < 13 || rows.last() - rows.first() + 1 != rows.size() || Math.abs(rows.first() + rows.last() + 1 - 2 * gauge[1] - gauge[3]) > 2)
+                throw new AssertionError("The finished recruitment label must fill one line on the middle of its gauge: " + rows);
+        } catch (java.io.IOException failure) { throw new java.io.UncheckedIOException(failure); }
     }
     private static void ranks(ClientGameTestContext context, AgencyView source, MenuView menu, int width) {
         var names = List.of("신병", "자산", "정보원", "비밀 요원", "전설");

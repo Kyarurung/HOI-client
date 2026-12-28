@@ -32,7 +32,7 @@ final class DiplomacyCountryList {
     private int filterBottom() { return Math.round(y(40 + 35 * FILTER_ROWS + 33)); }
     private int filterViewTop() { return Math.round(y(54)); }
     private int filterViewBottom() { return Math.round(y(54 + 35 * FILTER_ROWS)); }
-    private int headerTop() { return filterBottom(); }
+    int headerTop() { return filterBottom(); }
     private int listTop() { return Math.round(headerTop() + x(30)); }
     private int listBottom() { return height - Math.max(1, Math.round(x(5))); }
     private int rowsTop() { return Math.round(listTop() + x(8)); }
@@ -106,8 +106,8 @@ final class DiplomacyCountryList {
         String label = view.list() == null ? "" : view.list().texts().getOrDefault("COUNTRYLIST_LABEL", "");
         UiText.marquee(g, font, label, x(13), UiText.centeredY(font, label, header + x(2), x(29), scale), x(202), scale, TEXT, true, 0);
         String flag = "country/" + view.viewer().toLowerCase(Locale.ROOT) + "/flag";
-        CountryFlags.draw(g, flag, "small", x(248), header + x(4), x(20), x(17));
-        CountryFlags.draw(g, flag, "small", x(310), header + x(4), x(20), x(17));
+        CountryFlags.draw(g, flag, "small", x(251), header + x(7), x(20), x(17));
+        CountryFlags.draw(g, flag, "small", x(313), header + x(7), x(20), x(17));
         UiAssets.drawExact(g, "commander/commands/opinion_arrow_right/frame_0", x(274), header + x(8), x(17), x(17));
         UiAssets.drawExact(g, "diplomacy/list/arrow_left", x(335), header + x(8), x(17), x(17));
         assets.tile(g, "commander/commands/tiled_window_1b_thin_border/frame_0", 0, listTop(), Math.round(x(545)), listBottom() - listTop(), 64, 64, s);
