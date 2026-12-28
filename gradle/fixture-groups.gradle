@@ -110,7 +110,7 @@ ext.hoiRendererFixtureGroups = [
             'leader-tactic-low-skill', 'leader-tactic-low-skill-trait-tree',
             'leader-tactic-confirm', 'leader-tactic-selected', 'leader-tactic-selected-trait-tree'
         ],
-        suites: ['all', 'officers', 'officer-review', 'officer-comparison', 'source-scrollbars', 'tactics']
+        suites: ['all', 'officers', 'officer-review', 'officer-comparison', 'source-scrollbars', 'tactics', 'confirmations']
     ],
     doctrine: [
         environment: 'HOI_DOCTRINE_PREVIEW', property: 'hoiDoctrinePreview',

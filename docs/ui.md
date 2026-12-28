@@ -1,5 +1,7 @@
 # 화면과 표시 기준
 
+창 바탕과 칸은 코드로 칠하지 않고 원본 그림으로 그린다. 원본에 그 창이 없으면 만들지 않고 사용자에게 먼저 묻는다. 원본이 묻지 않고 바로 적용하는 일에는 확인 창을 띄우지 않는다.
+
 ## 원본 문구의 £ 텍스트 아이콘
 
 서버의 결정·분류·이벤트·중점·정치 문구는 기존 `TooltipKeywordIcons`로 `hoi:ui/keyword_icons.json`을 조회한다. `GFX_` 접두어가 있는 토큰과 없는 토큰, 1부터 시작하는 `|N` 프레임을 같은 글꼴로 처리한다. 알 수 없는 토큰은 숨기고, 뒤의 공백·한글 조사·구두점·색·정밀도는 유지한다. 단, `|N` 프레임 번호 바로 뒤의 마침표는 원본처럼 번호와 함께 읽혀 표시하지 않는다. 예로 `EFFECT_MODIFY_BUILDING_RESOURCES`의 `£resources_strip|$FRAME$.`는 원본 `20261121090447_1.jpg`·`20261121090455_1.jpg`에서 아이콘 뒤 마침표가 없다. 실제 원본이 없는 토큰과 출처는 HOI-resourcepack의 `keyword-icons-import-report.json`에서 확인한다.
@@ -224,7 +226,7 @@ HQ 설계 하단에는 원본 `GFX_button_221x34` 저장 단추만 둔다(x487/y
 
 지휘관 목록은 `Leader.skillTooltip`·`capacityTooltip`·`assignTooltip`을 각각 큰 기술 숫자·수용량·행의 빈 영역에 표시하고, 이름·초상화에는 기존 `Tile.detail`을 표시한다. 기술·수용량·배정 안내를 클라이언트가 재계산하거나 빈 문구를 채우지 않는다. Shift+좌클릭은 서버가 `deploy/<id>` 선택지를 발급한 경우에만 사령부 배치 요청을 보내며, 없으면 일반 배정으로 처리한다. 특성·고문·진급 단추는 행 선택보다 우선하고 한 클릭으로 두 요청을 보내지 않는다. TFR `unitleaderwindow.gui`의 `sort_skills`·`sort_advisor`는 정렬 단추다. 정렬 단추(지휘관·장교·포획 목록, 정보원 후보)는 원본 그림(`commander/officers/gfx_sort_*`)을 원본 크기와 자리에 그대로 그리고, 3프레임 가운데 0은 정렬하지 않는 열, 1(▲)은 큰 것부터, 2(▼)는 작은 것부터다. 어느 열이든 첫 클릭은 큰 것부터(이름은 하→가)이고 같은 열을 다시 누르면 뒤집힌다. 효과음은 `click_scroll`(ui.scroll)이며 툴팁은 원본처럼 기술·고문 단추에만 있다. 고문 정렬의 첫 클릭은 서버 Leader.advisorState 2(기존 역할) → 1(추가 가능) → 0(없음), 동률이면 기술 내림차순이며 두 번째 클릭은 전체 역순이다. 이 정렬에서는 장군/원수 우선 정렬을 덧붙이지 않는다. 순서는 원본 엔진을 확인하지 못해 정한 서버 계약이며 원본 동일성을 주장하지 않는다.
 
-고문 추가·임명과 장군 진급은 `CommanderConfirmation`의 공통 확인창을 사용한다. TFR `popupwindow.gui`의 `default_confirmation_popup`(480×322, 제목 10/16, 본문 24/90, 취소 90/250, OK 260/250), `popupwindow.gfx`의 테두리 180×85를 GUI2 기준으로 적용한다. 기존 외부 팩의 `mio/ui/gfx_tiled_window_pol_goal/frame_0`와 `commander/commands/button_148x34/frame_0`가 각각 원본 배경·단추다. 긴 한국어 본문에는 창 높이를 늘리고 화면을 넘으면 본문만 스크롤한다. 원작 장군 진급 사진은 `20261024073659_1.jpg`·`20261119042832_1.jpg`, 야전 장교 진급은 `20261119042841_1.jpg`, 고문 추가는 `20261119043913_1.jpg`다. 창은 240×161 GUI, 본문 폭 215, 취소·OK 단추 74×17(x45·x130, y125)이고 단추 글자는 원본처럼 일반 굵기다. 제독의 장교단 역할 임명도 같은 창과 원문을 쓰며, 국가 선호 전술 변경에는 원본 재확인 창(관련 원문 키)이 없어 추가하지 않는다. 이름·역할·비용·색·빈 줄은 서버의 `UNIT_LEADER_ADD_ADVISOR_TITLE`·`UNIT_LEADER_ADD_ADVISOR_DESC`·`UNIT_LEADER_PROMOTE_POPUP_DESC` 결과를 사용한다. 발급된 확인·취소만 허용하며 요청 뒤에는 새 revision까지 잠근다. 비용 부족으로 확인 선택지가 없으면 확인 단추도 만들지 않는다.
+고문 추가·임명, 장군 진급, 지휘관 특성 선택, 지휘관 선호 전술 선택, 전구 해체, 모든 명령 삭제는 `CommanderConfirmation`의 공통 확인창을 사용한다. 창 아래에는 묻기 전에 열려 있던 화면(특성 계통도, 전술 목록, 지도)이 그대로 보이고, 취소·Esc·X는 `cancel`, OK·Enter는 `confirm`을 한 번만 보낸다. `-PhoiTestSuite=confirmations`(`CommanderConfirmationTest`)가 네 물음을 GUI2 세 해상도에서 찍고 이 동작을 확인한다. TFR `popupwindow.gui`의 `default_confirmation_popup`(480×322, 제목 10/16, 본문 24/90, 취소 90/250, OK 260/250), `popupwindow.gfx`의 테두리 180×85를 GUI2 기준으로 적용한다. 기존 외부 팩의 `mio/ui/gfx_tiled_window_pol_goal/frame_0`와 `commander/commands/button_148x34/frame_0`가 각각 원본 배경·단추다. 긴 한국어 본문에는 창 높이를 늘리고 화면을 넘으면 본문만 스크롤한다. 원작 장군 진급 사진은 `20261024073659_1.jpg`·`20261119042832_1.jpg`, 야전 장교 진급은 `20261119042841_1.jpg`, 고문 추가는 `20261119043913_1.jpg`다. 창은 240×161 GUI, 본문 폭 215, 취소·OK 단추 74×17(x45·x130, y125)이고 단추 글자는 원본처럼 일반 굵기다. 제독의 장교단 역할 임명도 같은 창과 원문을 쓰며, 국가 선호 전술 변경에는 원본 재확인 창(관련 원문 키)이 없어 추가하지 않는다. 이름·역할·비용·색·빈 줄은 서버의 `UNIT_LEADER_ADD_ADVISOR_TITLE`·`UNIT_LEADER_ADD_ADVISOR_DESC`·`UNIT_LEADER_PROMOTE_POPUP_DESC` 결과를 사용한다. 발급된 확인·취소만 허용하며 요청 뒤에는 새 revision까지 잠근다. 비용 부족으로 확인 선택지가 없으면 확인 단추도 만들지 않는다.
 
 `HOI_COMMANDER_PREVIEW`를 검증된 서버 fixture 폴더로 설정하고 Java25에서 `test runGameTest remapJar -PhoiTestSuite=commander-contract -PhoiServerSource=<고정 서버> -PhoiProtocolSource=<고정 서버>/protocol/src/main/java -PhoiResourcePack=C:/HOI-resourcepack/build/resources.zip --console=plain --no-daemon`으로 재현한다. `kor-army-roster-tooltips`, `kor-advisor-promote-confirm`, `kor-promote-confirm`, `kor-command-panel-hq-deploying`을 사용한다. GUI2 2560×1440·1280×720에서 실제 호버와 렌더, 화면 MouseButtonEvent, Shift 배치/일반 배정 전환, 비용 부족·취소·반복 클릭·같은 revision 재응답을 검사한다. 사령부의 `DEPLOYING` 라벨·text·남은 일수 툴팁도 서버 상태를 따른다. 요청 전송은 모의 수집이므로 실제 서버 비용 차감·저장·정치 후보 추가의 종단간 검증과 구분한다. 기존 목록·역할·특성 회귀는 `commander-layout`으로 검사한다. 추가 입력의 고문 역할 전후·정치 후보 4명→5명(안병석 추가)·정렬 양방향·인도네시아 국민정신은 advisor-politics 집중 검사로 확인한다. INS 입력은 OpenScreen wrapper를 포함한다. 원본 한글패치 TFR_country_localisation_INS_l_korean.yml:4의 INS_jungle_warfare_tt 두 줄(정글 10.0%, 산악 10.8%)을 그대로 표시한다. 산악 문구 10.8%와 실제 기술 계산 10%의 차이는 원본 자료에 있으며 화면에서 수정하지 않는다. 실제 고문 비용 차감·저장·멀티플레이·직접 음향 청취와 전체 무필터 검사는 별도다.
 
@@ -1168,7 +1170,7 @@ PRC 선택창 집중 검증은 `./gradlew.bat test runGameTest remapJar -PhoiTes
 
 ### 세 이벤트 창의 원본 프레임
 
-국가 이벤트·국제 뉴스·슈퍼 이벤트는 `DialogScreen`의 EVENT/GLOBAL_EVENT/SUPER_EVENT 분기에서 원본 TFR 틀을 사용한다. 지휘관 `leader_event`·완료 창과 다른 종류의 대화창은 이 분기를 사용하지 않는다. 원본 글꼴을 추가하지 않고 Minecraft 기본 글꼴, 제목 볼드체·본문 대비 1.5배·긴 제목 규칙, 본문 9 GUI 픽셀과 12 GUI 픽셀 줄 간격을 유지한다. 종이 위 글과 세 창의 제목은 그림자 없이 그린다. 서버 날짜 표기·선택 요청·슈퍼 이벤트 음원 경로는 바꾸지 않는다.
+국가 이벤트·국제 뉴스·슈퍼 이벤트는 `DialogScreen`의 EVENT/GLOBAL_EVENT/SUPER_EVENT 분기에서 원본 TFR 틀을 사용한다. `DialogScreen`은 이 세 틀만 그린다. 지휘관 `leader_event`·완료 창·외교 제안·확인 창은 저마다 자기 원본 창을 쓰며, 원본에 없는 공용 대화 창은 없다. 원본 글꼴을 추가하지 않고 Minecraft 기본 글꼴, 제목 볼드체·본문 대비 1.5배·긴 제목 규칙, 본문 9 GUI 픽셀과 12 GUI 픽셀 줄 간격을 유지한다. 종이 위 글과 세 창의 제목은 그림자 없이 그린다. 서버 날짜 표기·선택 요청·슈퍼 이벤트 음원 경로는 바꾸지 않는다.
 
 | 창 | 원본 틀과 좌표(원본 px) | 배치 |
 | --- | --- | --- |
@@ -2025,7 +2027,7 @@ HQ 목록 아래 빈 공간도 오른쪽 바깥과 같은 지도 클릭 경로�
 
 연구 트리의 코드 바탕·분류 글자 뒤 바탕·선택 탭 아래 연결부는 검정(`#000000`)이다. 9개 분류의 원본 그림과 겹침 수(공학 1회, 공군 3회, 나머지 2회), 크기·배치·흰색 곱셈을 유지한다. 이전 청록빛 바탕은 `#101A21` 코드 색이었으며 해군 원본 배경 중앙의 `(212,212,212,9)` RGBA와 구분한다. 상세창 본문의 원본 `GFX_tiled_paper_bg`는 중앙 `(23,23,23,255)`의 무채색이라 유지한다. 상단 `GFX_tech_info_top_win`의 청회색은 TFR 원본 DDS 자체의 색(중앙 `(49,53,63,255)`)이며 검은 바탕 요청에 따라 이 연구 화면에서만 기존 `UiAssets.drawGrayscale`로 무채색 표시한다. 저장된 원본 이미지는 바꾸지 않는다. 상세창 내부 밑바탕과 연구 군수산업체 선택창 본문은 검정, 업체 창의 제목 배경은 무채색 그라데이션으로 표시한다. 기존 테두리·업체 행 그림·글꼴·수치·효과 색·입력은 유지한다.
 
-검은 바탕 비교는 `research-background`와 `final-contract`를 같은 고정 입력으로 수정 전후 실행한다. 상세창은 원본 `20261028004018_1`, 업체 선택창은 `20261028004019_1`과 비교한다. 국가 화면 사이드 패널은 [국가 화면 패널 배경](#국가-화면-패널-배경)의 원본 창 배경을 쓴다. 코드로 그린 `UiMenuStyle.panel`은 아직 원본 창을 정하지 않은 팝업·대화상자에만 남는다. 이 집중 렌더는 운영 서버 접속·멀티플레이·최종 무필터 검증을 대신하지 않는다.
+검은 바탕 비교는 `research-background`와 `final-contract`를 같은 고정 입력으로 수정 전후 실행한다. 상세창은 원본 `20261028004018_1`, 업체 선택창은 `20261028004019_1`과 비교한다. 국가 화면 사이드 패널은 [국가 화면 패널 배경](#국가-화면-패널-배경)의 원본 창 배경을 쓴다. 코드로 그린 `UiMenuStyle.panel`은 지휘 명령을 목록으로 고르는 `CommanderRoster` 창에만 남아 있다. 새 창에는 쓰지 않는다. 이 집중 렌더는 운영 서버 접속·멀티플레이·최종 무필터 검증을 대신하지 않는다.
 
 ### 서버 원문 툴팁과 중점 인레이
 

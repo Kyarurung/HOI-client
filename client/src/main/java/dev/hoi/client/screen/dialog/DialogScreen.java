@@ -18,13 +18,12 @@ public class DialogScreen extends Screen implements HudVisibility.HudWindow {
     private boolean pending, textAssets;
     boolean stacked;
     Runnable minimize;
-    Screen parent;
     private final Map<UiMenuButton, DialogView.Choice> choiceTooltips = new LinkedHashMap<>();
     private final DecisionText tooltipText = new DecisionText();
     private dev.hoi.client.ui.tooltip.Tooltips.ScrolledTooltip tooltipBounds;
     private String hoveredChoice = "";
     private int tooltipScroll;
-    private int left, top, pane, panelHeight, bodyTop, bodyBottom, scroll, total, choicePage, quoteViewport;
+    private int left, top, pane, panelHeight, bodyTop, bodyBottom, scroll, total, choicePage;
     private double frameScale;
     private int bodyLeft, bodyWidth, bottomTop, middleHeight, newsShift;
     private int[] eventPicture = new int[4], eventHeading = new int[4];
@@ -58,7 +57,7 @@ public class DialogScreen extends Screen implements HudVisibility.HudWindow {
             id = choice.id(); text = choice.tooltip();
             float scale = Math.max(dev.hoi.client.ui.UiText.scale(font), textScale() + 1f / font.lineHeight);
             if (text.isEmpty() && font.width(choice.label()) * scale > button.getWidth() - 6
-                    && dev.hoi.client.ui.UiMenuButton.labelHeight(font, choice.label(), button.getWidth(), textScale(), boldEvent()) > button.getHeight()) text = choice.label();
+                    && dev.hoi.client.ui.UiMenuButton.labelHeight(font, choice.label(), button.getWidth(), textScale(), true) > button.getHeight()) text = choice.label();
             break;
         }
         if (!id.equals(hoveredChoice)) { hoveredChoice = id; tooltipScroll = 0; }
@@ -75,7 +74,7 @@ public class DialogScreen extends Screen implements HudVisibility.HudWindow {
     public int panelLeft() { return left; }
     public int panelWidth() { return pane; }
     public int panelHeight() { return panelHeight; }
-    @Override public Screen backdrop() { return parent; }
+    @Override public Screen backdrop() { return null; }
     @Override public boolean covers(double x, double y) { return x >= panelLeft() && x < panelLeft() + panelWidth() && y >= panelTop() && y < panelTop() + panelHeight(); }
     int bodyViewportHeight() { return bodyBottom - bodyTop; }
     public int scrollOffset() { return scroll; }
@@ -113,8 +112,6 @@ public class DialogScreen extends Screen implements HudVisibility.HudWindow {
         if (next.revision() > view.revision()) pending = false;
         view = next; rebuildWidgets();
     }
-    private boolean paper() { return view.kind() == DialogView.Kind.EVENT || view.kind() == DialogView.Kind.GLOBAL_EVENT; }
-    private boolean sourceEvent() { return paper() || view.kind() == DialogView.Kind.SUPER_EVENT; }
     private int units(double value) { return (int)Math.round(value * frameScale); }
     int[] eventPictureBounds() { return eventPicture.clone(); }
     int[] eventHeadingBounds() { return eventHeading.clone(); }
@@ -154,103 +151,9 @@ public class DialogScreen extends Screen implements HudVisibility.HudWindow {
             g.pose().popMatrix();
         }
     }
-    boolean boldEvent() { return sourceEvent() || view.leaderEvent(); }
-    public Component bodyText() {
-        Component body = sourceEvent() ? tooltipText.component(view.body())
-                : dev.hoi.client.ui.tooltip.TooltipKeywordIcons.decorateLines(dev.hoi.client.ui.tooltip.Tooltips.sourceSpacing(Component.literal(view.body())),false);
-        return boldEvent() ? body.copy().withStyle(net.minecraft.ChatFormatting.BOLD) : body;
-    }
+    public Component bodyText() { return tooltipText.component(view.body()).copy().withStyle(net.minecraft.ChatFormatting.BOLD); }
     @Override protected void init() {
         resetChoiceTooltips();
-        if (sourceEvent()) { initSourceEvent(); return; }
-        pane = Math.min(width - 16, view.kind() == DialogView.Kind.STATE ? 440 : 450);
-        panelHeight = Math.min(height - 16, 530);
-        left = (width - pane) / 2; top = (height - panelHeight) / 2;
-        int cell = (pane - 28) / 2;
-        int choiceHeight = view.kind() == DialogView.Kind.EVENT ? Math.max(20, view.choices().stream().mapToInt(c -> UiMenuButton.labelHeight(font, c.label(), cell, textScale())).max().orElse(0)) : 20;
-        int rowHeight = choiceHeight + 4;
-        int capacity = 2 * Math.clamp((panelHeight - 60 - 40 - 34) / rowHeight, 1, 3);
-        int shown = Math.min(capacity, view.choices().size()), rows = (shown + 1) / 2;
-        int footer = shown == 0 ? 30 : rows * rowHeight + 10 + (view.choices().size() > capacity ? 24 : 0);
-        bodyTop = top + 60; bodyBottom = top + panelHeight - footer;
-        addRenderableWidget(new UiMenuButton("×", left + pane - 26, top + 5, 20, 20, this::onClose));
-        int pages = Math.max(1, (view.choices().size() + capacity - 1) / capacity); choicePage = Math.clamp(choicePage, 0, pages - 1);
-        if (shown == 0) addRenderableWidget(new UiMenuButton("닫기", left + pane / 2 - 44, bodyBottom + 5, 88, 20, this::onClose));
-        else for (int i = 0; i < shown; i++) {
-            int index = choicePage * capacity + i; if (index >= view.choices().size()) break;
-            var choice = view.choices().get(index);
-            int bx = shown == 1 ? left + (pane - cell) / 2 : left + 12 + (i % 2) * (cell + 4);
-            var button = new UiMenuButton(choice.label(), bx, bodyBottom + 5 + (i / 2) * rowHeight,
-                    cell, choiceHeight, () -> choose(choice.id()));
-            if (view.kind() == DialogView.Kind.EVENT) button.wrapLabel();
-            addRenderableWidget(button);
-        }
-        if (pages > 1) {
-            int y = top + panelHeight - 25;
-            var prev = new UiMenuButton("이전 선택지", left + 12, y, 100, 20, () -> { choicePage--; rebuildWidgets(); }); prev.active = choicePage > 0; addRenderableWidget(prev);
-            var next = new UiMenuButton("다음 선택지", left + pane - 112, y, 100, 20, () -> { choicePage++; rebuildWidgets(); }); next.active = choicePage + 1 < pages; addRenderableWidget(next);
-        }
-        scroll = Math.clamp(scroll, 0, Math.max(0, total - (bodyBottom - bodyTop)));
-        for (var child : children()) if (child instanceof UiMenuButton button) {
-            button.textScale(textScale());
-            if (view.kind() == DialogView.Kind.SUPER_EVENT && button.getY() >= bodyBottom) button.setTooltip(null);
-        }
-    }
-    @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
-        HudVisibility.behind(g, this, mx, my, delta);
-        if (sourceEvent()) { renderSourceEvent(g, mx, my, delta); return; }
-        UiMenuStyle.panel(g, left, top, pane, panelHeight);
-        String caption = switch (view.kind()) {
-            case STATE -> "주 정보"; case DIPLOMACY -> "외교 알림"; case EVENT -> "국가 이벤트 · 자국";
-            case GLOBAL_EVENT -> "국제 뉴스 · 전 세계"; case SUPER_EVENT -> "SUPER EVENT · 전 세계"; case POLITICS -> "정치"; case COMMANDER -> "지휘관";
-        };
-        UiMenuStyle.heading(g, font, caption, left + 12, top + 9, pane - 48, UiMenuStyle.TEXT);
-        int ink = paper() ? 0xff29212b : UiMenuStyle.TEXT;
-        int start = left + 12;
-        if (!view.flag().isEmpty() && UiAssets.draw(g, view.flag(), start, top + 34, 27, 18)) start += 35;
-        if (paper()) {
-            int titleWidth = left + pane - 14 - start;
-            int titleTop = top + Math.min(32, 48 - (int)Math.ceil(font.lineHeight * eventTitleScale()));
-            eventTitle(g, start, titleTop, titleWidth, 18, ink, false);
-        }
-        else dev.hoi.client.ui.UiText.marquee(g, font, dev.hoi.client.ui.tooltip.Tooltips.officerText(view.title(), true), start, top + 35, left + pane - 14 - start, textScale(), ink, !paper(), -1);
-        dev.hoi.client.ui.UiText.marquee(g, font, tooltipText.component(view.subtitle()), left + 12, top + 48, pane - 28, textScale(), paper() ? 0xff62566a : UiMenuStyle.MUTED, !paper(), -1);
-        g.enableScissor(left + 8, bodyTop, left + pane - 8, bodyBottom);
-        int y = bodyTop + 5 - scroll;
-        if (view.kind() != DialogView.Kind.EVENT) y = image(g, y);
-        if (view.kind() != DialogView.Kind.STATE) {
-            for (var line : dev.hoi.client.ui.tooltip.Tooltips.split(font,bodyText(), (int)((pane - 32) / textScale()))) { text(g, line, left + 15, y, ink); y += paper() ? 12 : 13; }
-            if (!view.body().isEmpty()) y += 10;
-        }
-        if (view.kind() == DialogView.Kind.EVENT) y = image(g, y);
-        if (view.kind() == DialogView.Kind.STATE) {
-            for (int i = 0; i < view.tiles().size(); i++) {
-                var tile = view.tiles().get(i); int cell = (pane - 32) / 3;
-                int x = left + 12 + (i % 3) * (cell + 4), ty = y + (i / 3) * 59;
-                UiMenuStyle.recess(g, x, ty, cell, 55);
-                UiAssets.draw(g, tile.icon(), x + 5, ty + 5, 25, 23);
-                dev.hoi.client.ui.UiText.marquee(g, font, tooltipText.component(tile.name()), x + 5, ty + 31, cell - 10, 1, UiMenuStyle.TEXT, true, -1);
-                dev.hoi.client.ui.UiText.marquee(g, font, tooltipText.component(tile.value()), x + 35, ty + 12, cell - 39, 1, UiMenuStyle.ACCENT, true, -1);
-            }
-            y += ((view.tiles().size() + 2) / 3) * 59;
-            y += 8;
-            for (var line : dev.hoi.client.ui.tooltip.Tooltips.split(font,Component.literal(view.body()), pane - 32)) { g.text(font, line, left + 15, y, ink); y += 13; }
-        } else for (var tile : view.tiles()) {
-            dev.hoi.client.ui.UiText.marquee(g, font, tooltipText.component(tile.name() + (tile.value().isEmpty() ? "" : " · " + tile.value())), left + 15, y, pane - 32, textScale(), ink, !paper(), -1); y += paper() ? 15 : 17;
-            for (var line : dev.hoi.client.ui.tooltip.Tooltips.split(font,Component.literal(tile.detail()), (int)((pane - 40) / textScale()))) { text(g, line, left + 19, y, ink); y += paper() ? 12 : 13; }
-            y += 15;
-        }
-        total = y + scroll - bodyTop;
-        g.disableScissor();
-        int available = bodyBottom - bodyTop;
-        if (total > available) {
-            int thumb = Math.max(12, available * available / total);
-            int sy = bodyTop + (available - thumb) * scroll / Math.max(1, total - available);
-            g.fill(left + pane - 6, sy, left + pane - 3, sy + thumb, 0xffa876b6);
-        }
-        super.extractRenderState(g, mx, my, delta);
-    }
-    private void initSourceEvent() {
         boolean news = view.kind() == DialogView.Kind.GLOBAL_EVENT;
         boolean wide = view.kind() == DialogView.Kind.SUPER_EVENT;
         int nativeWidth = wide ? 1001 : news ? 713 : 605;
@@ -340,7 +243,8 @@ public class DialogScreen extends Screen implements HudVisibility.HudWindow {
             addRenderableWidget(next);
         }
     }
-    private void renderSourceEvent(GuiGraphicsExtractor g, int mx, int my, float delta) {
+    @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
+        HudVisibility.behind(g, this, mx, my, delta);
         boolean wide = view.kind() == DialogView.Kind.SUPER_EVENT;
         boolean news = view.kind() == DialogView.Kind.GLOBAL_EVENT;
         if (wide) {
@@ -388,31 +292,11 @@ public class DialogScreen extends Screen implements HudVisibility.HudWindow {
         }
         g.blit(id, left, middleTop + middleHeight - edge, left + pane, middleTop + middleHeight, 0, 1, .8f, 1);
     }
-    private int image(GuiGraphicsExtractor g, int y) {
-        if (view.image().isEmpty()) return y;
-        int imageWidth = paper() ? pane * 2 / 3 : pane - 32;
-        int imageHeight = paper() ? Math.max(48, panelHeight / 5) : Math.min(180, Math.max(75, panelHeight * 2 / 5));
-        if (UiAssets.draw(g, view.image(), left + (pane - imageWidth) / 2, y, imageWidth, imageHeight)) return y + imageHeight + 12;
-        return y;
-    }
-    private void text(GuiGraphicsExtractor g, net.minecraft.util.FormattedCharSequence text, int x, int y, int color) {
-        g.pose().pushMatrix(); g.pose().translate(x, y); g.pose().scale(textScale());
-        g.text(font, text, 0, 0, color, !paper()); g.pose().popMatrix();
-    }
     @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
         if (scrollChoiceTooltip(x, y, vertical)) return true;
-        if (sourceEvent()) {
-            if (x >= bodyLeft && x <= bodyLeft + bodyWidth && y >= bodyTop && y <= bodyBottom) {
-                scroll = Math.clamp(scroll - (int)Math.ceil(Math.abs(vertical) * 3) * (int)Math.signum(vertical) * 12, 0, Math.max(0, total - bodyViewportHeight()));
-                return true;
-            }
-            return false;
-        }
-        if (x >= left && x <= left + pane && y >= bodyTop && y <= bodyBottom) {
-            int visible = view.kind() == DialogView.Kind.SUPER_EVENT ? quoteViewport : bodyBottom - bodyTop;
-            scroll = Math.clamp(scroll - (int)(vertical * 32), 0, Math.max(0, total - visible)); return true;
-        }
-        return super.mouseScrolled(x, y, horizontal, vertical);
+        if (x < bodyLeft || x > bodyLeft + bodyWidth || y < bodyTop || y > bodyBottom) return false;
+        scroll = Math.clamp(scroll - (int)Math.ceil(Math.abs(vertical) * 3) * (int)Math.signum(vertical) * 12, 0, Math.max(0, total - bodyViewportHeight()));
+        return true;
     }
     protected void choose(String choice) {
         if (minimizable()) {
@@ -424,11 +308,10 @@ public class DialogScreen extends Screen implements HudVisibility.HudWindow {
     }
     @Override public void onClose() {
         if (minimizable()) { if (minimize != null) minimize.run(); else minecraft.gui.setScreen(null); return; }
-        if (!stacked && view.choices().stream().anyMatch(choice -> choice.id().equals("cancel"))) { choose("cancel"); return; }
-        choose(""); if (stacked) DialogCoordinator.close(view.token()); else minecraft.gui.setScreen(parent);
+        choose(""); if (stacked) DialogCoordinator.close(view.token()); else minecraft.gui.setScreen(null);
     }
     @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
-        if (sourceEvent() && total > bodyViewportHeight()) {
+        if (total > bodyViewportHeight()) {
             int maximum = total - bodyViewportHeight();
             int next = switch (event.key()) {
                 case com.mojang.blaze3d.platform.InputConstants.KEY_PAGEUP -> scroll - bodyViewportHeight();

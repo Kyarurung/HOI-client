@@ -1,6 +1,5 @@
 package dev.hoi.client.screen.commander;
 
-import dev.hoi.client.screen.dialog.DialogScreen;
 import dev.hoi.protocol.dialog.*;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -19,8 +18,8 @@ public final class CommanderAdvisorTest {
         var roles=source(directory,"kor-advisor-roles");sent.clear();context.setScreen(()->new CommanderTraits(roles,null,sent::add));context.waitTicks(3);context.takeScreenshot("hoi-commander-advisor-roles-gui2");
         String appointment=action(roles,false);
         context.runOnClient(client->{var screen=(CommanderTraits)client.gui.screen();var button=screen.choiceButton(appointment);if(button==null||!button.active)throw new AssertionError("Static role appointment is clickable");screen.mouseClicked(click(button),false);screen.mouseClicked(click(button),true);if(sent.size()!=1||!sent.getFirst().choice().equals(appointment))throw new AssertionError("Role selection sends its issued choice once");});
-        var confirm=source(directory,"kor-advisor-confirm");var choices=new ArrayList<String>();context.setScreen(()->new DialogScreen(confirm){@Override protected void choose(String id){choices.add(id);}});context.waitTicks(3);context.takeScreenshot("hoi-commander-advisor-confirm-gui2");
-        context.runOnClient(client->{var screen=(DialogScreen)client.gui.screen();String body=screen.bodyText().getString();if(!confirm.body().contains("£")||body.contains("£")||body.codePoints().filter(code->code>=0xe000&&code<=0xf8ff).count()<3)throw new AssertionError("Source advisor effect icons must render as keyword glyphs");var button=screen.children().stream().filter(c->c instanceof AbstractWidget).map(c->(AbstractWidget)c).filter(c->c.getMessage().getString().equals("취소")).findFirst().orElseThrow();screen.mouseClicked(click(button),false);if(!choices.equals(List.of("cancel")))throw new AssertionError("Confirmation cancellation sends cancel");});
+        var confirm=source(directory,"kor-advisor-confirm");var choices=new ArrayList<String>();context.setScreen(()->new CommanderConfirmation(confirm,(view,id)->choices.add(id)));context.waitTicks(3);context.takeScreenshot("hoi-commander-advisor-confirm-gui2");
+        context.runOnClient(client->{var screen=(CommanderConfirmation)client.gui.screen();String body=screen.bodyText().getString();if(!confirm.body().contains("£")||body.contains("£")||body.codePoints().filter(code->code>=0xe000&&code<=0xf8ff).count()<3)throw new AssertionError("Source advisor effect icons must render as keyword glyphs");screen.mouseClicked(click(screen.choiceButton("cancel")),false);if(!choices.equals(List.of("cancel")))throw new AssertionError("Confirmation cancellation sends cancel");});
         for(int[] size:List.of(new int[]{2560,1440},new int[]{1280,720}))for(String name:List.of("kor-advisor-roles","kor-advisor-selected","kor-admiral-roles","kor-advisor-admirals","kor-army-appointment-advisors","kor-jeon-advisor-roles")){
             var view=source(directory,name);boolean roleView=view.image().equals("commander/advisor-roles");var actions=new ArrayList<DialogPayloads.Action>();
             if(roleView&&view.tiles().stream().noneMatch(t->t.section().equals("leader")&&t.leader()!=null&&t.gauge()!=null))throw new AssertionError("Advisor roles must preserve the authoritative leader and experience gauge");

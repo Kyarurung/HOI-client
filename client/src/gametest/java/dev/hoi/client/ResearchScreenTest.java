@@ -444,6 +444,10 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             try(var world=context.worldBuilder().create()){dev.hoi.client.map.commander.CommanderHudTest.runArmyLayout(context,fixtureMenu());}
             return;
         }
+        if(System.getProperty("hoi.testSuite","all").equals("confirmations")){
+            try(var world=context.worldBuilder().create()){dev.hoi.client.screen.commander.CommanderConfirmationTest.run(context);}
+            return;
+        }
         if(System.getProperty("hoi.testSuite","all").equals("army-groups")){
             try(var world=context.worldBuilder().create()){dev.hoi.client.map.commander.CommanderHudTest.runArmyGroups(context,fixtureMenu());}
             return;
@@ -834,6 +838,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             IndustryRegimentChecks.run(context);
             dev.hoi.client.screen.ScreenOfficerSourceTest.run(context);
                 dev.hoi.client.screen.commander.CommanderPreferredTacticsTest.run(context);
+                dev.hoi.client.screen.commander.CommanderConfirmationTest.run(context);
                 dev.hoi.client.screen.commander.CommanderSourceTest.run(context);
             dev.hoi.client.screen.doctrine.DoctrineScreenSourceTest.run(context);
             world.getServer().runCommand("gamemode creative @a");context.waitTicks(3);

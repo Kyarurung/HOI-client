@@ -41,7 +41,6 @@ public final class CommanderTraits extends DialogScreen implements dev.hoi.clien
     private float length(double value) {return (float)(value*scale);}
     private int size(double value) {return (int)Math.ceil(length(value));}
     private void sourceArt(GuiGraphicsExtractor g,String asset,float px,float py,int w,int h,float nativeScale) {g.pose().pushMatrix();g.pose().translate(px,py);g.pose().scale(nativeScale*scale);UiAssets.draw(g,asset,0,0,w,h);g.pose().popMatrix();}
-    private boolean confirming() {return view().image().equals("commander/trait-confirm");}
     private boolean advisorRoles() {return view().image().equals("commander/advisor-roles");}
     private List<DialogView.Tile> roleTiles() {return view().tiles().stream().filter(t->t.traitNode()!=null?t.traitNode().kind().equals("advisor_role"):t.leader()==null&&!t.section().equals("preferred-tactic-info")).toList();}
     private boolean chief(DialogView.Tile tile) {return tile.traitNode()!=null?tile.traitNode().column()==1:tile.section().startsWith("ARMY_CHIEF/")||tile.section().startsWith("NAVY_CHIEF/");}
@@ -64,14 +63,10 @@ public final class CommanderTraits extends DialogScreen implements dev.hoi.clien
     @Override protected void init() {
         scale=Math.min(1,Math.min((width-12)/671.5f,(height-HudMenuBar.height(width)-12)/391.5f));left=(width-size(671.5))/2;top=Math.max(HudMenuBar.height(width)+6,(height-size(391.5))/2);choices.clear();nodeButtons.clear();
         addRenderableWidget(UiMenuStyle.close("menu/close",x(648),y(5.5),size(16),size(16.5),this::onClose));
-        if(confirming()) {
-            if(view().choices().stream().anyMatch(c->c.id().equals("confirm")))button("confirm","확인",310,238,60,17);
-            button("cancel","취소",380,238,60,17);
+        if(advisorRoles()) {
+            view().choices().stream().filter(c->c.id().equals("traits")).findFirst().ifPresent(c->button(c.id(),c.label(),259,6.5,120,19.5));
+            for(var tile:roleTiles())if(roleY(tile)>=y(55)&&roleY(tile)+size(26)<=y(380)&&view().choices().stream().anyMatch(c->c.id().equals(tile.section()))){var button=new UiMenuButton(tile.name(),x(chief(tile)?469.5:147),roleY(tile),size(122),size(26),()->submit(tile.section())).caption("");button.active=!pending;choices.put(tile.section(),button);nodeButtons.add(button);addRenderableWidget(button);}
         } else {
-            if(advisorRoles()) {
-                view().choices().stream().filter(c->c.id().equals("traits")).findFirst().ifPresent(c->button(c.id(),c.label(),259,6.5,120,19.5));
-                for(var tile:roleTiles())if(roleY(tile)>=y(55)&&roleY(tile)+size(26)<=y(380)&&view().choices().stream().anyMatch(c->c.id().equals(tile.section()))){var button=new UiMenuButton(tile.name(),x(chief(tile)?469.5:147),roleY(tile),size(122),size(26),()->submit(tile.section())).caption("");button.active=!pending;choices.put(tile.section(),button);nodeButtons.add(button);addRenderableWidget(button);}
-            } else {
             button("advisor-roles","장교단 역할",387,6.5,120,19.5);
             choices.get("advisor-roles").active=!pending&&view().choices().stream().anyMatch(c->c.id().equals("advisor-roles"));
             for(var tile:view().tiles()) {
@@ -80,14 +75,13 @@ public final class CommanderTraits extends DialogScreen implements dev.hoi.clien
                     var button=new UiMenuButton(tile.name(),nodeX(n),nodeY(n),size(83),size(19.5),()->submit(tile.section())).caption("");button.active=!pending;choices.put(tile.section(),button);nodeButtons.add(button);addRenderableWidget(button);
                 }
             }
-            }
-            view().tiles().stream().filter(t->t.section().equals("preferred-tactic-info")).findFirst().ifPresent(tile->{
-                button("preferred-tactic",tile.value(),5,337.5,135,46.5);
-                ((UiMenuButton)choices.get("preferred-tactic")).background("none");
-                choices.get("preferred-tactic").active=!pending&&view().choices().stream().anyMatch(c->c.id().equals("preferred-tactic"));
-                choices.get("preferred-tactic").setTooltip(null);
-            });
         }
+        view().tiles().stream().filter(t->t.section().equals("preferred-tactic-info")).findFirst().ifPresent(tile->{
+            button("preferred-tactic",tile.value(),5,337.5,135,46.5);
+            ((UiMenuButton)choices.get("preferred-tactic")).background("none");
+            choices.get("preferred-tactic").active=!pending&&view().choices().stream().anyMatch(c->c.id().equals("preferred-tactic"));
+            choices.get("preferred-tactic").setTooltip(null);
+        });
         if(pending)children().stream().filter(c->c instanceof AbstractWidget).map(c->(AbstractWidget)c).forEach(w->w.active=false);
     }
     private void label(GuiGraphicsExtractor g,String value,int px,int py,int w,int h,int color,boolean centered) {
@@ -177,18 +171,16 @@ public final class CommanderTraits extends DialogScreen implements dev.hoi.clien
         }
         if(!advisorRoles()||maximum(false)>0)scrollbar(g,false);if(maximum(true)>0)scrollbar(g,true);
         for(var child:children())if(child instanceof net.minecraft.client.gui.components.Renderable widget&&!nodeButtons.contains(child)){if(child instanceof AbstractWidget button&&choices.containsValue(button)){if(child==choices.get("preferred-tactic")){button.extractRenderState(g,mx,my,delta);UiAssets.draw(g,preferred.icon(),x(11.5),y(350),size(45),size(25));int tacticY=y(355);UiText.marquee(g,font,Tooltips.officerText(preferred.value()),x(65),tacticY,size(75),1,0xFFFFFFFF,false,-1);var required=java.util.regex.Pattern.compile("기술 레벨 (\\d+)").matcher(preferred.detail());if(required.find())label(g,"요구 기술 §e"+required.group(1),x(65),Math.max(y(365),tacticY+font.lineHeight-1),size(75),size(10),0xFFFFFFFF,false);}else drawButton(g,button,mx,my,delta);}else widget.extractRenderState(g,mx,my,delta);}
-        if(confirming()) {UiMenuStyle.panel(g,x(230),y(170),size(225),size(93));text(g,view().title(),238,173.5,209,19,UiMenuStyle.TEXT);text(g,view().body(),238,202,209,24,UiMenuStyle.TEXT);for(String key:List.of("confirm","cancel")){var button=choices.get(key);if(button!=null)drawButton(g,button,mx,my,delta);}}
-        else if(!hovered.isEmpty()||!clippedTooltip.isEmpty())tooltipBounds=Tooltips.drawOfficerScrollable(g,font,hovered.isEmpty()?clippedTooltip:hovered,mx,my,width,height,0);
+        if(!hovered.isEmpty()||!clippedTooltip.isEmpty())tooltipBounds=Tooltips.drawOfficerScrollable(g,font,hovered.isEmpty()?clippedTooltip:hovered,mx,my,width,height,0);
     }
     @Override public boolean mouseScrolled(double mx,double my,double horizontal,double vertical) {
-        if(confirming())return false;
         if(mx>=x(8)&&mx<x(140)&&my>=y(87.5)&&my<y(337.5)) {ownedScroll=Math.clamp(ownedScroll-(int)(vertical*20),0,ownedMax);return true;}
         if(mx<x(147)||mx>=x(669)||my<y(55)||my>=y(380))return false;
         boolean terrain=mx>=x(469.5);int max=maximum(terrain);
         if(terrain)terrainScroll=Math.clamp(terrainScroll-(int)(vertical*size(20)),0,Math.max(0,max));else scroll=Math.clamp(scroll-(int)(vertical*size(20)),0,Math.max(0,max));rebuildWidgets();return true;
     }
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice){
-        if(!confirming()&&event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)for(int index=0;index<2;index++){var bar=scrollbar(index==1);if(bar.contains(event.x(),event.y())){if(bar.arrow(event.y())){if(index==1)terrainScroll=bar.step(event.y(),terrainScroll,size(26));else scroll=bar.step(event.y(),scroll,size(26));rebuildWidgets();}else{dragging=index;dragScrollbar(event.y());}return true;}}
+        if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)for(int index=0;index<2;index++){var bar=scrollbar(index==1);if(bar.contains(event.x(),event.y())){if(bar.arrow(event.y())){if(index==1)terrainScroll=bar.step(event.y(),terrainScroll,size(26));else scroll=bar.step(event.y(),scroll,size(26));rebuildWidgets();}else{dragging=index;dragScrollbar(event.y());}return true;}}
         return super.mouseClicked(event,twice)||event.x()>=left&&event.x()<x(671.5)&&event.y()>=top&&event.y()<y(391.5);
     }
     @Override public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event,double dx,double dy){if(dragging<0)return super.mouseDragged(event,dx,dy);dragScrollbar(event.y());return true;}

@@ -17,7 +17,7 @@ public final class CommanderConfirmation extends DialogScreen implements dev.hoi
     private int left,top,pane,panelHeight,scroll,offsetX,offsetY;
     private boolean pending,dragging,moving;
     private net.minecraft.client.gui.screens.Screen parent,restored;
-    public void backdrop(net.minecraft.client.gui.screens.Screen value){parent=value;restored=value instanceof CommanderOverview||value instanceof MapCursor?value:null;}
+    public void backdrop(net.minecraft.client.gui.screens.Screen value){parent=value;while(value instanceof DialogScreen window)value=window.backdrop();restored=value;}
     public net.minecraft.client.gui.screens.Screen restored(){return restored;}
     public net.minecraft.client.gui.screens.Screen parent(){return parent;}
     @Override public net.minecraft.client.gui.screens.Screen backdrop(){return parent instanceof AgencyScreen agency?agency.dismissalBackdrop():parent;}
@@ -28,8 +28,8 @@ public final class CommanderConfirmation extends DialogScreen implements dev.hoi
     private final Map<String,UiMenuButton> buttons=new HashMap<>();
     public CommanderConfirmation(DialogView view){super(view);}
     public CommanderConfirmation(DialogView view,BiConsumer<DialogView,String> send){super(view,send);}
-    static boolean division(DialogView view){return view.image().isEmpty()&&view.tiles().isEmpty()&&List.of("CONFIRMDELETEUNIT","CONFIRMDELETEUNITS","CONFIRMDELETESHIP","CONFIRMCHANGE_UNIT_TEMPLATE").stream().anyMatch(key->view.title().equals(UiCommandLabels.text(key,"")));}
-    public static boolean matches(DialogView view){return view.kind()==DialogView.Kind.COMMANDER&&(division(view)||Set.of("commander/advisor-confirm","commander/advisor-promote","commander/medal-confirm","navy/refit-confirm").contains(view.image())||view.tiles().size()==1&&view.tiles().getFirst().section().equals("promote")&&view.choices().stream().anyMatch(c->c.id().equals("cancel")));}
+    static boolean division(DialogView view){return view.image().equals("mission/army-toolbar")||view.image().isEmpty()&&view.tiles().isEmpty()&&List.of("CONFIRMDELETEUNIT","CONFIRMDELETEUNITS","CONFIRMDELETESHIP","CONFIRMCHANGE_UNIT_TEMPLATE","THEATER_GROUP_DISBAND_TITLE").stream().anyMatch(key->view.title().equals(UiCommandLabels.text(key,"")));}
+    public static boolean matches(DialogView view){return view.kind()==DialogView.Kind.COMMANDER&&(division(view)||Set.of("commander/advisor-confirm","commander/advisor-promote","commander/medal-confirm","commander/trait-confirm","commander/tactic-confirm","navy/refit-confirm").contains(view.image())||view.tiles().size()==1&&view.tiles().getFirst().section().equals("promote")&&view.choices().stream().anyMatch(c->c.id().equals("cancel")));}
     public AbstractWidget choiceButton(String id){return buttons.get(id);}
     @Override public net.minecraft.network.chat.Component bodyText(){return TooltipKeywordIcons.decorateLines(Tooltips.sourceSpacing(parent instanceof AgencyScreen?Tooltips.officerText(view().body(),false):confirmationText(view().body())),false);}
     private net.minecraft.network.chat.Component confirmationText(String text){
