@@ -60,8 +60,7 @@ public final class CommanderHudTest {
                     if(addGroup.height()<=addGroup.width()||addGroup.y()+addGroup.height()!=group.y()+group.height())throw new AssertionError("Create group must use a full source portrait in the same strip");
                     if(CommanderHud.boxes().stream().noneMatch(b->b.request()!=null&&b.request().mode()==Mode.CREATE_ARMY))throw new AssertionError("Army and air maps must retain native army creation controls for actual army cards");
                 }
-                if(!CommanderHud.clickAt(group.x()+2,group.y()+2))throw new AssertionError("Group management must consume actual HUD input");
-                if(branch==Mode.AIR&&!CommanderPanels.selected("group"))throw new AssertionError("Air map group footer must select its army group");
+                if(!CommanderHud.clickAt(group.x()+2,group.y()+2)||!CommanderPanels.selected("group"))throw new AssertionError("The lower part of a group card must select the group like the rest of the card: "+branch);
             });context.takeScreenshot("hoi-army-group-bottom-"+branch.name().toLowerCase(Locale.ROOT)+"-gui2");
         }
         var anchored = context.computeOnClient(client -> List.copyOf(CommanderHud.boxes()));
@@ -103,15 +102,15 @@ public final class CommanderHudTest {
         }
         context.getInput().resizeWindow(2560,1440);context.runOnClient(client->client.options.guiScale().set(2));
         var cards=new ArrayList<Card>();
-        for(int i=0;i<160;i++)cards.add(new Card("hoi:army/"+i,"군 "+(i+1),"미배치","politics/empty/leader","","",i%25,18,"지휘관 임명"));
+        for(int i=0;i<160;i++)cards.add(new Card("hoi:army/"+i,"군 "+(i+1),"미배치","politics/empty/leader","","",1+i%24,18,"지휘관 임명",Mode.ASSIGN_ARMY));
         context.runOnClient(client->{
             ClientCampaignHud.accept(HudPayloads.State.of("KOR",hud));
             CommanderHud.accept(new View("KOR",client.level.dimension().identifier().toString(),Mode.ARMY,cards));
         });
         context.setScreen(MapCursor::new);context.waitTicks(3);context.takeScreenshot("hoi-commander-map-bottom-first-gui2");
         context.runOnClient(client->{
-            var plans=CommanderHud.boxes().stream().filter(b->b.request()!=null&&b.request().mode()==Mode.ARMY_PLANS).findFirst().orElseThrow();
-            if(!plans.request().selection().isEmpty()||!CommanderHud.clickAt(plans.x()+2,plans.y()+2))throw new AssertionError("Army plan entry must consume HUD click with owned card only");
+            var foot=foot("hoi:army/0");
+            if(!foot.request().equals(new Open(Mode.ASSIGN_ARMY,"hoi:army/0"))||!CommanderHud.clickAt(foot.x()+2,foot.y()+2)||!CommanderPanels.selected("hoi:army/0"))throw new AssertionError("The lower part of an army card must select the army like the rest of the card");
             var next=CommanderHud.boxes().stream().filter(b->b.pageDelta()==1).findFirst().orElseThrow();
             if(!CommanderHud.clickAt(next.x()+4,next.y()+4))throw new AssertionError("Next page must consume HUD click");
         });
@@ -155,40 +154,26 @@ public final class CommanderHudTest {
             if(!CommanderUnitHud.selectAt(unit.x()+2,unit.y()+2))throw new AssertionError("Actual own map counter selection is required");
         });
         context.waitTicks(2);context.runOnClient(client->{
-            var move=CommanderHud.boxes().stream().filter(b->b.request()!=null&&b.request().mode()==Mode.MOVE_DIVISIONS).findFirst().orElseThrow();
-            if(!move.request().selection().equals(List.of("commander-test-stack|infantry")))throw new AssertionError("HUD move request must contain exact selected keys");
-            if(!CommanderHud.clickAt(move.x()+2,move.y()+2))throw new AssertionError("Move selection must consume HUD click");
+            var foot=foot("hoi:army/0");var sent=new ArrayList<CommanderOrderPayloads.Command>();CommanderOrders.commandObserver=sent::add;CommanderOrders.selectionObserver=selection->{};
+            try{
+                CommanderOrders.accept(new CommanderOrderPayloads.Context(UUID.randomUUID().toString(),0,"KOR",client.level.dimension().identifier().toString(),""));
+                if(!CommanderHud.clickAt(foot.x()+2,foot.y()+2,com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT,false)||sent.size()!=1||!sent.getFirst().action().equals("FORMATION/MOVE_DIVISIONS")||!sent.getFirst().selection().equals(List.of("target/hoi:army/0","commander-test-stack|infantry")))throw new AssertionError("Right-clicking a card must move exactly the selected divisions without a window: "+sent);
+            }finally{CommanderOrders.commandObserver=null;CommanderOrders.selectionObserver=null;CommanderOrders.reset();}
         });
         context.takeScreenshot("hoi-commander-map-selected-move-gui2");
-        for(var branch:List.of(Mode.NAVY_HQ,Mode.AIR)) {
-            String id=branch==Mode.NAVY_HQ?"hoi:fleet/mission-test":"hoi:wing/mission-test";
-            context.runOnClient(client->{
-                CommanderUnitHud.reset();
-                CommanderHud.accept(new View("KOR",client.level.dimension().identifier().toString(),branch,
-                    List.of(new Card(id,branch==Mode.NAVY_HQ?"함대":"비행단","","politics/empty/leader","","",12,0,"임무 선택"))));
-            });
-            context.waitTicks(2);
-            if(branch==Mode.NAVY_HQ) {
-                context.runOnClient(client->{
-                    for(int frame=0;frame<2;frame++)if(dev.hoi.client.ui.UiAssets.imageHeight("commander/hud/navy_frame/frame_"+frame,44)<=0)throw new AssertionError("Original naval normal/highlight frames are missing");
-                });
-                context.getInput().setCursorPos(2400,300);context.waitTicks(2);context.takeScreenshot("hoi-native-navy-bottom-unselected-gui2");
-                var point=context.computeOnClient(client->{
-                    var box=CommanderHud.boxes().stream().filter(b->b.request()!=null&&b.request().mode()==Mode.NAVY_FLEET).findFirst().orElseThrow();
-                    return new int[]{box.x()+box.width()/2,box.y()+box.height()/2};
-                });
-                context.getInput().setCursorPos(point[0]*2,point[1]*2);context.waitTicks(3);context.takeScreenshot("hoi-native-navy-bottom-hover-gui2");
-                context.runOnClient(client->{if(!CommanderHud.clickAt(point[0],point[1]))throw new AssertionError("Native naval portrait must retain fleet request routing");});
-                context.getInput().setCursorPos(2400,300);context.waitTicks(2);context.takeScreenshot("hoi-native-navy-bottom-selected-gui2");
-            }
-            context.runOnClient(client->{
-                var mode=branch==Mode.NAVY_HQ?Mode.NAVAL_TASK_FORCES:Mode.AIR_MISSION;
-                var box=CommanderHud.boxes().stream().filter(b->b.request()!=null&&b.request().mode()==mode).findFirst().orElseThrow();
-                if(!box.request().target().equals(id)||!box.request().selection().isEmpty())throw new AssertionError("Mission HUD must send only its owned card target");
-                if(!CommanderHud.clickAt(box.x()+2,box.y()+2))throw new AssertionError("Mission strip must consume HUD input");
-            });
-            context.takeScreenshot("hoi-mission-map-"+branch.name().toLowerCase(java.util.Locale.ROOT)+"-entry-gui2");
-        }
+        context.runOnClient(client->{
+            CommanderUnitHud.reset();
+            CommanderHud.accept(new View("KOR",client.level.dimension().identifier().toString(),Mode.NAVY_HQ,List.of(new Card("hoi:fleet/mission-test","함대","","politics/empty/leader","","",12,0,"임무 선택"))));
+            for(int frame=0;frame<2;frame++)if(dev.hoi.client.ui.UiAssets.imageHeight("commander/hud/navy_frame/frame_"+frame,44)<=0)throw new AssertionError("Original naval normal/highlight frames are missing");
+        });
+        context.getInput().setCursorPos(2400,300);context.waitTicks(2);context.takeScreenshot("hoi-native-navy-bottom-unselected-gui2");
+        var fleet=context.computeOnClient(client->CommanderHud.boxes().stream().filter(b->b.request()!=null&&b.request().mode()==Mode.NAVY_FLEET).findFirst().orElseThrow());
+        context.getInput().setCursorPos((fleet.x()+fleet.width()/2)*2,(fleet.y()+fleet.height()/2)*2);context.waitTicks(3);context.takeScreenshot("hoi-native-navy-bottom-hover-gui2");
+        context.runOnClient(client->{
+            var foot=foot("hoi:fleet/mission-test");
+            if(!CommanderHud.clickAt(foot.x()+2,foot.y()+2)||!CommanderPanels.selected("hoi:fleet/mission-test"))throw new AssertionError("The lower part of a fleet card must select the fleet like the rest of the card");
+        });
+        context.getInput().setCursorPos(2400,300);context.waitTicks(2);context.takeScreenshot("hoi-native-navy-bottom-selected-gui2");
         context.runOnClient(client->{ClientCampaignHud.accept(HudPayloads.State.HIDDEN);CommanderHud.accept(new View("",client.level.dimension().identifier().toString(),Mode.ARMY,List.of()));});
         context.waitTicks(2);
         context.runOnClient(client->{if(!CommanderHud.boxes().isEmpty()||!CommanderPanels.selectedCards().isEmpty()||!CommanderPanels.hits().isEmpty())throw new AssertionError("Inactive empty-country snapshots must hide all cards, creation entries and cached controls");});
@@ -198,6 +183,7 @@ public final class CommanderHudTest {
         context.runOnClient(client->{ClientCampaignHud.accept(HudPayloads.State.HIDDEN);if(CommanderHud.clickAt(0,0))throw new AssertionError("Revoked country must reject commander HUD input");CommanderHud.reset();CommanderUnitHud.reset();});
         context.setScreen(()->null);context.getInput().resizeWindow(1600,1000);
     }
+    private static CommanderHud.Box foot(String id){return CommanderHud.boxes().stream().filter(b->b.request()!=null&&b.request().target().equals(id)).reduce((first,last)->last).orElseThrow();}
     private static List<List<Object>> layout(List<CommanderHud.Box> boxes){return boxes.stream().map(b->Arrays.<Object>asList(b.x(),b.y(),b.width(),b.height(),b.request(),b.pageDelta(),b.tip(),b.action()!=null)).toList();}
 
 }

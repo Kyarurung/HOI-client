@@ -3,7 +3,7 @@ package dev.hoi.client.screen.commander;
 import dev.hoi.client.ui.*;
 import dev.hoi.protocol.dialog.DialogView;
 import dev.hoi.client.screen.agency.AgencyScreen;
-import dev.hoi.client.screen.dialog.DialogScreen;
+import dev.hoi.client.screen.dialog.*;
 import dev.hoi.client.screen.map.MapCursor;
 import dev.hoi.client.ui.hud.HudVisibility;
 import dev.hoi.client.ui.tooltip.*;
@@ -28,6 +28,13 @@ public final class CommanderConfirmation extends DialogScreen implements dev.hoi
     private final Map<String,UiMenuButton> buttons=new HashMap<>();
     public CommanderConfirmation(DialogView view){super(view);}
     public CommanderConfirmation(DialogView view,BiConsumer<DialogView,String> send){super(view,send);}
+    public static void ask(String title,String body,Runnable accept){
+        String token=UUID.randomUUID().toString();
+        var question=new CommanderConfirmation(new DialogView(token,0,DialogView.Kind.COMMANDER,title,"",body,"","mission/army-toolbar","",List.of(),List.of(new DialogView.Choice("cancel",UiCommandLabels.text("PDXO_CANCEL","취소"),""),new DialogView.Choice("confirm","OK",""))),(view,choice)->{
+            DialogCoordinator.close(token);if(!choice.equals("cancel"))accept.run();
+        });
+        question.backdrop(DialogCoordinator.contentScreen());DialogCoordinator.setContent(question);
+    }
     static boolean division(DialogView view){return view.image().equals("mission/army-toolbar")||view.image().isEmpty()&&view.tiles().isEmpty()&&List.of("CONFIRMDELETEUNIT","CONFIRMDELETEUNITS","CONFIRMDELETESHIP","CONFIRMCHANGE_UNIT_TEMPLATE","THEATER_GROUP_DISBAND_TITLE").stream().anyMatch(key->view.title().equals(UiCommandLabels.text(key,"")));}
     public static boolean matches(DialogView view){return view.kind()==DialogView.Kind.COMMANDER&&(division(view)||Set.of("commander/advisor-confirm","commander/advisor-promote","commander/medal-confirm","commander/trait-confirm","commander/tactic-confirm","navy/refit-confirm").contains(view.image())||view.tiles().size()==1&&view.tiles().getFirst().section().equals("promote")&&view.choices().stream().anyMatch(c->c.id().equals("cancel")));}
     public AbstractWidget choiceButton(String id){return buttons.get(id);}

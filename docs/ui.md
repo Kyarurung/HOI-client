@@ -113,7 +113,7 @@
 
 v26 고정 입력의 영문 합성 해군·공군 목록(`kor-command-panel-navy*.json`·`air*.json`·`air-following-*.json`)을 그리던 이전 목록 더미 테스트(`air-layout` 묶음, `CommanderPanelsTest`의 해군·공군 종류·이름 스크롤·추종 결과)는 사용자 요청(2026-11-19)으로 삭제했다. 현재 해군 배치는 `navy-layout`, 육군 카드는 `army-layout`이 검사한다. `raids`는 실제 중국 선 툴팁을 시험 지도 좌표에 연결해 이름·줄바꿈과 좌우 입력을 검사하며 시험 지도 좌표로 옮긴 장면임을 구분한다. 네 상태 비교는 PRC preparing/prepared/launchable/in-progress 응답 전체를 각각 읽고, 창만 닫아 선을 노출한다. 상태·툴팁·진행률·세션·revision·발급 동작은 원본 응답 그대로 유지한다. 입력4의 한국 이름은 제1전투비행단~제14전투비행단, 중국 습격 이름은 Hongzhaji Shi 1이다. 원작 사진의 Hongzhaji Shi 5와 캠페인 시점·부대가 다르다. 무필터 전체 검증은 최종 입력 및 지정된 시작 신호 뒤 수행하며 운영 접속·다중 사용자·직접 음향 청취는 별도 검증이다.
 
-공군 임무 배정 목록은 서버 `mission/batch`의 `tiles[].name`을 표시하며 `choices[].id`와 같은 행을 클릭해 발급된 token/revision으로 요청한다. 현재 공군 HUD는 실제 군·집단군 카드를 사용하며 구형 비행단 역할의 카드는 `CommanderHud`의 wing 분기와 `AIR_MISSION` 요청을 유지한다. 임무 배정의 이름 칸은 기존224GUI·23GUI를 유지하고, 들어가는 이름은 기존 중앙 표시를 보존한다. 넘치는 `unit/` 이름만 같은 글자 크기의 `UiText.scrollingCell`로 표시한다. 입력4의 제1~제14전투비행단은 모두 칸 안에 들어간다.
+공군 임무 배정 목록은 서버 `mission/batch`의 `tiles[].name`을 표시하며 `choices[].id`와 같은 행을 클릭해 발급된 token/revision으로 요청한다. 임무 배정의 이름 칸은 기존224GUI·23GUI를 유지하고, 들어가는 이름은 기존 중앙 표시를 보존한다. 넘치는 `unit/` 이름만 같은 글자 크기의 `UiText.scrollingCell`로 표시한다. 입력4의 제1~제14전투비행단은 모두 칸 안에 들어간다.
 
 ## 결정 폭·호버 계층·연구 조합 입력
 
@@ -794,7 +794,7 @@ Advanced candidate details keep their original text, colors and blank lines in a
 
 ## Branch mission selectors
 
-The navy bottom-card count opens its fleet's task forces; legacy wing cards retain AIR_MISSION requests. Current CommanderPanels mission icons send the selected unit IDs directly. Their bounded Open payloads carry only the selected unit IDs; the server checks country ownership, mission capability and valid targets. No air marshal appointment is created. Mission/target/hold actions use server-issued dialog tokens and revisions. A pending mission click remains locked after equal-revision progress updates; only a newer authoritative revision or newly issued view can replace it. Scrolling must keep every issued mission and target reachable.
+The bottom-card count selects the card like the rest of it; no mission or task-force list window opens. Current CommanderPanels mission icons send the selected unit IDs directly, and the server checks country ownership, mission capability and valid targets. No air marshal appointment is created. Mission/target/hold actions use server-issued dialog tokens and revisions. A pending mission click remains locked after equal-revision progress updates; only a newer authoritative revision or newly issued view can replace it. Scrolling must keep every issued mission and target reachable.
 
 The issued mission, target and ace selector dialogs have no client render test because their former fixtures were frozen demo copies; server JUnit tests cover their issued choices. CommanderHudTest checks the map entry requests and absence of naval/air marshal slots. Run the focused render with -PhoiTestSuite=missions before the full suite. Renderer fixtures are not multiplayer evidence. Existing source air-mission sprites and branch icons are reused without extra assets. The issued dialog selector retains generic rows, while current branch command panels expose the imported native mission icons. Full native selector-dialog geometry remains a visual gap.
 
@@ -1417,7 +1417,9 @@ GUI2 두 해상도에서 회색 배치 행, 색 띠 없는 집단군 카드·펼
 
 중간 실행은 199장 캡처 뒤 Fabric `TestSingleplayerContextImpl.close`에서 렌더 스레드가 `IntegratedServer.halt`를 기다리고 서버 스레드가 테스트 Phaser를 기다려 종료되지 않았다. 해당 테스트 프로세스만 종료하고 스레드 덤프·실패 로그를 보존했다. 최종 재실행은 정상 종료했으며 종료 대기 실행을 성공으로 계산하지 않는다. 최종 JAR SHA-256은 `79ba4c91df8a4837474f10350c2450f4aa219a1648d07c6cd01ed5113e2b6b2f`다. JAR와 내장 protocol JAR에는 프로젝트 모드 아이콘 외 게임 정적 이미지/음향, 서버 군사 코드, 시험 차원과 이름 fixture가 없다.
 
-군 카드 X는 원본 `lg_disband_group_btn`의 군 해체 의미로 `FORMATION/DISSOLVE_ARMY [군 id]`를 직접 요청한다. 서버가 소유권·세션·revision을 검사하고 군을 해체하며 사단은 미지정으로 보존한다. 확인창은 열지 않는다. 기존 서버의 계획·지휘관·부속 비행단 처리와 비용 검증을 유지한다. 사단 삭제는 별도로 군·집단군·미지정 목록의 휴지통에서 `DIVISIONS_DISBAND [unit/id…]` 확인창을 사용한다. 군 해체는 지휘 명령 경로, 사단 삭제는 기존 Open/DialogView 경로이며 클라이언트에서 군·사단·선택 상태를 먼저 바꾸지 않는다. 미지정 사단 행의 X는 이미 군 소속이 없는 해당 행의 선택 해제이며, 패널 닫기와 함대 카드 X도 기존 선택 해제다. 편제 변경 활성 상태·후보, 경고/적응, 편제별 구성 툴팁과 전구는 아래 최신 표시 계약으로 연결되어 있다. 실제 HQ 배치 실행은 별도 서버 범위다. 따라서 이 검증은 가 단계 전체 완료나 재리뷰 제출이 아니다.
+군 카드 X는 원본처럼 먼저 되묻는다(`CLeaderGroupPortrait` `0x14185c220` → `CConfirmDeleteOrdersGroup` `0x141d917c0`). 창은 원본 `default_confirmation_popup`을 쓰는 `CommanderConfirmation.ask`이고 글은 `CONFIRMDELETE_ORDERS_GROUP_HEADER`·`_TEXT`다. OK를 누르면 `FORMATION/DISSOLVE_ARMY [군 id]` 하나를 보내고, 취소하면 아무것도 보내지 않으며, 둘 다 지도로 돌아간다. 서버가 소유권·세션·revision을 검사하고 군을 해체하며 사단은 미지정으로 보존한다. 집단군 패널의 해체 단추는 원본(`CArmyBadgeView` `0x141755910`)처럼 그냥 누르면 바로 집단군만 풀고, Shift를 누른 채 누르면 `CONFIRMDELETE_ARMY_GROUP_HEADER`·`_TEXT`로 되물은 뒤 `FORMATION/DISSOLVE_GROUP_ALL`을 보낸다. 집단군 카드에는 원본 사진(`20261009025903_1.jpg`)처럼 X가 없고 접기 화살표만 있다. 기존 서버의 계획·지휘관·부속 비행단 처리와 비용 검증을 유지한다. 사단 삭제는 별도로 군·집단군·미지정 목록의 휴지통에서 `DIVISIONS_DISBAND [unit/id…]` 확인창을 사용한다. 군 해체는 지휘 명령 경로, 사단 삭제는 기존 Open/DialogView 경로이며 클라이언트에서 군·사단·선택 상태를 먼저 바꾸지 않는다. 미지정 사단 행의 X는 이미 군 소속이 없는 해당 행의 선택 해제이며, 패널 닫기와 함대 카드 X도 기존 선택 해제다. 편제 변경 활성 상태·후보, 경고/적응, 편제별 구성 툴팁과 전구는 아래 최신 표시 계약으로 연결되어 있다. 실제 HQ 배치 실행은 별도 서버 범위다. 따라서 이 검증은 가 단계 전체 완료나 재리뷰 제출이 아니다.
+
+지도 아래 카드의 아래쪽 칸(수와 전력 띠가 있는 곳)은 카드의 나머지와 같은 단추다. 왼쪽 클릭은 그 군·집단군·함대를 고르고, 끌면 카드 순서와 소속이 바뀌며, 오른쪽 클릭은 고른 사단·군을 그 카드로 옮긴다. 원본에 없는 계획 목록·집단군 목록·기동부대 목록 창은 열지 않는다. 전력 띠 위에서만 `forces` 툴팁이 나온다. 「+」 카드는 고른 사단이나 군으로 바로 군·집단군을 만들고, 고른 것이 없거나 육군 지도가 아니면 아무것도 보내지 않는다.
 
 전구 설정은 육군 전구에만 있다. 원본 설정 창 생성(`0x142016460`)은 육군 전구 바인더(`0x141ef64f0`)에서만 호출되고, 해군 바인더(`0x141efa5c0`)는 `priority_button`만 연결하므로 해군·공군 전구 머리줄에는 톱니 단추와 설정 창을 그리지 않는다. 서버가 보내는 `NAVAL_THEATER_DISBAND`·`AIR_THEATER_DISBAND` 컨트롤은 화면에 연결하지 않는다. 육군 전구 설정은 `THEATER_SETTINGS/LOW|NORMAL|HIGH|MIXED`를 읽어 머리줄 왼쪽 원본 설정 창을 연다. 이름은 표시만 하며 전구 해체는 이 창의 `THEATER_DISBAND` 서버 확인 요청으로 보낸다. 우선권은 `FORMATION/THEATER_PRIORITY/LOW|NORMAL|HIGH`와 전구 ID 하나로 보내고 응답 전에는 선택 그림을 바꾸지 않는다. 원본 `div_priority_strip`의 비선택 0~2·선택 3~5 프레임이며 MIXED는 모두 비선택이다. X·Escape는 설정 창만 닫고 국가/차원/branch 변경은 팝업을 초기화한다. 공격·방어 컨트롤의 전체/문제 수를 표시하고 0은 회색, 문제 있음은 빨강, 그 밖에는 초록으로 칠한다. 색의 정확한 엔진 RGBA는 미확정이며 전투 이력 창은 차 단계다.
 
@@ -1662,7 +1664,7 @@ GUI2 두 해상도에서 회색 배치 행, 색 띠 없는 집단군 카드·펼
 
 해군의 임무 막대·기동부대 띠와 해당 입력 영역만 기존 위치에서 1GUI 위로 이동한다. 함대 카드 본체·클릭 영역은 이동 전 위치를 유지해 카드와 위 띠 사이를 넓힌다. 이미 원본 중심에 맞춘 카드 숫자의 세로 위치는 별도로 유지한다. 지도 지휘 UI의 최소 배율1 때문에 GUI2의2560×1440·1280×720 모두 위 두 칸의 이동량은2px다. 함대 카드를 누르면 해당 함대의 기동부대만 목록·띠·임무 대상에 포함되고 미선택 때는 숨긴다. Shift를 이용한 명시적인 여러 카드 선택은 유지한다.
 
-공군 지도에서 군·집단군 카드의 본문과 하단 숫자 칸은 같은 카드 선택 요청을 사용하고, 역할 없는 비행단 카드의 하단은 `AIR_MISSION` 요청을 유지한다. 군 카드 하단은 실제 카드 선택에 맞게 군 카드 원문 툴팁을 표시한다.
+공군 지도에서 군·집단군 카드의 본문과 하단 숫자 칸은 같은 카드 선택 요청을 사용한다. 군 카드 하단은 실제 카드 선택에 맞게 군 카드 원문 툴팁을 표시한다.
 
 공군 지도 모드의 아래 군·집단군 카드는 육군 카드다. 군은 `Member.data().attachedArmy()`가 군 id와 같은 비행단, 집단군은 소속 군 id에 배속된 비행단을 선택한다. 군이 없는 비행단이나 다른 군의 비행단을 섞지 않는다. 카드 아래 숫자 영역도 같은 선택 경로를 사용하며 공군 모드에서는 육군 명령 막대·육군 부대 패널을 대신 열지 않는다. 카드 선택 중 서버 스냅샷이 갱신되면 현재 배속을 다시 반영한다. 선택하지 않았거나 배속된 비행단이 없으면 비행단 목록·공군 임무 막대를 숨긴다. 지도 표식·비행장·부속 비행단 버튼으로 직접 비행단을 고르는 기존 경로는 별도로 유지한다. 육군의 기존 선택 동작은 유지한다.
 

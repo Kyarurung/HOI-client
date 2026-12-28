@@ -50,7 +50,7 @@ final class CommanderCardDrag {
         var box=boxes.stream().filter(b->b.contains(x,y)).findFirst().orElse(null);
         if(box==null||box.request()==null||!Set.of(Mode.ASSIGN_ARMY,Mode.ASSIGN_GROUP_MARSHAL,Mode.NAVY_FLEET).contains(box.request().mode()))return false;
         var card=view.cards().stream().filter(c->c.id().equals(box.request().target())&&movable(view,c)).findFirst().orElse(null);if(card==null)return false;
-        var visible=new ArrayList<Slot>();for(var b:boxes)if(b.request()!=null&&Set.of(Mode.ASSIGN_ARMY,Mode.ASSIGN_GROUP_MARSHAL,Mode.NAVY_FLEET).contains(b.request().mode()))view.cards().stream().filter(c->c.id().equals(b.request().target())&&movable(view,c)).findFirst().ifPresent(c->visible.add(new Slot(c,b.x(),b.width())));
+        var visible=new ArrayList<Slot>();var seen=new HashSet<String>();for(var b:boxes)if(b.request()!=null&&Set.of(Mode.ASSIGN_ARMY,Mode.ASSIGN_GROUP_MARSHAL,Mode.NAVY_FLEET).contains(b.request().mode())&&seen.add(b.request().target()))view.cards().stream().filter(c->c.id().equals(b.request().target())&&movable(view,c)).findFirst().ifPresent(c->visible.add(new Slot(c,b.x(),b.width())));
         visible.sort(Comparator.comparingInt(Slot::x));
         creationX=boxes.stream().filter(b->b.request()!=null&&b.request().mode()==Mode.CREATE_ARMY).mapToInt(CommanderHud.Box::x).findFirst().orElse(Integer.MAX_VALUE);
         rightLimit=boxes.stream().filter(b->b.request()!=null&&b.request().mode()==Mode.CREATE_ARMY).mapToInt(b->b.x()+b.width()).findFirst().orElse(visible.getLast().x()+visible.getLast().width());

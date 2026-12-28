@@ -5,6 +5,7 @@ import dev.hoi.protocol.commander.CommanderHudPayloads.*;
 import dev.hoi.protocol.commander.CommanderOrderPayloads;
 import dev.hoi.protocol.commander.CommanderOrderPayloads.*;
 import dev.hoi.client.map.naval.NavalInvasionOrders;
+import dev.hoi.client.ui.UiCommandLabels;
 import java.util.*;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -152,6 +153,10 @@ public final class CommanderOrders {
         var values=new ArrayList<String>();if(!target.isEmpty())values.add("target/"+target);values.addAll(selection);
         if(send("FORMATION/"+action,values,List.of())&&(action.equals("CREATE_ARMY")||action.equals("MOVE_DIVISIONS"))){CommanderPanels.mapSelectionChanged();if(action.equals("CREATE_ARMY"))CommanderPanels.awaitCreatedArmy(selection);}
     }
+    static void disband(Card card){
+        boolean group=card.role()==Mode.ARMY_GROUP;String key=group?"CONFIRMDELETE_ARMY_GROUP_":"CONFIRMDELETE_ORDERS_GROUP_";
+        dev.hoi.client.screen.commander.CommanderConfirmation.ask(UiCommandLabels.text(key+"HEADER",""),UiCommandLabels.text(key+"TEXT",""),()->formation(group?"DISSOLVE_GROUP_ALL":"DISSOLVE_ARMY","",List.of(card.id())));
+    }
     static void repairPolicy(String force,Integer policy,boolean previous){
         if(policy==null)return;
         send("NAVAL_SETTING/"+(previous?"REPAIR_PREVIOUS":"REPAIR_NEXT"),List.of(force,"policy/"+policy),List.of());
@@ -169,10 +174,9 @@ public final class CommanderOrders {
             return true;
         }
         if(request.mode()==Mode.ARMY_ABILITIES){if(Set.of("force_attack","last_stand","staff_office_plan","extra_suplies").contains(request.target()))CommanderPanels.armyAbility(request.target());return true;}
-        if(Set.of(Mode.NAVAL_TASK_FORCES,Mode.NAVAL_MISSION,Mode.AIR_MISSION).contains(request.mode())&&CommanderPanels.openMission(request))return true;
-        if(CommanderPanels.armyInput()&&(request.mode()==Mode.CREATE_ARMY||request.mode()==Mode.MOVE_DIVISIONS)){formation(request.mode().name(),request.target(),request.selection());return true;}
-        if(CommanderPanels.armyInput()&&request.mode()==Mode.ARMY_GROUPS&&request.target().isEmpty()){formation("CREATE_GROUP","",CommanderPanels.formationArmies());return true;}
-        if(request.mode()==Mode.ARMY_PLANS){CommanderPanels.openPlans(request.target());return true;}
+        if(request.mode()==Mode.CREATE_ARMY||request.mode()==Mode.ARMY_GROUPS){
+            boolean group=request.mode()==Mode.ARMY_GROUPS;if(CommanderPanels.armyInput())formation(group?"CREATE_GROUP":"CREATE_ARMY","",group?CommanderPanels.formationArmies():request.selection());return true;
+        }
         if(request.mode()==Mode.AIR_TOOLBAR||request.mode()==Mode.NAVAL_TOOLBAR){
             var values=request.selection();if(values.isEmpty()||!values.getFirst().startsWith("mission/"))return true;
             var ids=values.subList(1,values.size()).stream().filter(id->!id.startsWith("page/")).toList();

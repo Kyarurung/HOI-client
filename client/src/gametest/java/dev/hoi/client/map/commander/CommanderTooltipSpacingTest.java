@@ -26,7 +26,7 @@ public final class CommanderTooltipSpacingTest {
                 game.runOnClient(client->{
                     client.options.guiScale().set(2);ClientCampaignHud.accept(HudPayloads.State.of(source.country(),menu.hud()));CommanderHud.requestObserver=null;CommanderHud.reset();CommanderUnitHud.reset();
                     CommanderHud.accept(new View(source.country(),client.level.dimension().identifier().toString(),source.branch(),source.cards(),source.wings()));
-                    CommanderHud.open(new Open(Mode.NAVAL_TASK_FORCES,source.cards().stream().filter(card->card.role()==Mode.NAVY_FLEET&&card.panel()!=null).findFirst().orElseThrow().id()));
+                    CommanderPanels.select(source.cards().stream().filter(card->card.role()==Mode.NAVY_FLEET&&card.panel()!=null).findFirst().orElseThrow().id());
                     CommanderOrders.selectionObserver=selection->{};
                     CommanderAvailability.queryObserver=query->CommanderAvailability.accept(new CommanderOrderPayloads.Assessment(query.token(),query.revision(),query.sequence(),query.request(),actions));
                     CommanderOrders.accept(new CommanderOrderPayloads.Context(UUID.randomUUID().toString(),0,source.country(),client.level.dimension().identifier().toString(),""));
