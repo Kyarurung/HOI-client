@@ -25,7 +25,8 @@ final class DecisionPanelBand {
     }
     static double[] around(double[] shade,List<int[]> spans,double height,double middle,double ink) {
         int at=source(spans,shade.length,height,middle);
-        if(at<0 || shade[at]<0)return new double[0];
+        if(at<0)return new double[0];
+        if(shade[at]<0)return spans==null?between(shade,at,height/shade.length,ink):new double[0];
         int[] inside=inside(shade,at);
         double top=middle,bottom=middle,step=spans==null?height/shade.length:1;
         if(spans==null) {top=inside[0]*step;bottom=inside[1]*step;}
@@ -35,6 +36,13 @@ final class DecisionPanelBand {
             while(bottom<height && within(inside,source(spans,shade.length,height,bottom+.5)))bottom++;
         }
         return bottom-top<ink-1e-6 || bottom-top>TALLEST*ink?null:new double[]{top,bottom};
+    }
+    private static double[] between(double[] shade,int at,double step,double ink) {
+        int top=at,bottom=at;
+        while(top>=0 && shade[top]<0)top--;
+        while(bottom<shade.length && shade[bottom]<0)bottom++;
+        double height=(bottom-top-1)*step;
+        return top<0 || bottom==shade.length || height<ink || height>TALLEST*ink?new double[0]:new double[]{(top+1)*step,bottom*step};
     }
     private static boolean within(int[] inside,int row) { return row>=inside[0] && row<inside[1]; }
     private static int source(List<int[]> spans,int rows,double height,double at) {

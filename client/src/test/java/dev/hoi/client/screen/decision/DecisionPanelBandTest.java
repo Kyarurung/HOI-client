@@ -24,6 +24,14 @@ class DecisionPanelBandTest {
         var bar = rows(120, 10, 20, 66, 120, 20);
         assertArrayEquals(new double[]{10, 42}, DecisionPanelBand.around(bar, DecisionPanel.spans(62, 96, 52, true), 62, 25, 14), 1e-9);
     }
+    @Test void clearPictureWithRulesOnlyCentresBetweenTwoRules() {
+        var inning = rows(-100, 4, 200, 1, -100, 34, 200, 3, -100, 89, 200, 3, -100, 89, 200, 1, -100, 4);
+        assertArrayEquals(new double[]{5, 39}, DecisionPanelBand.around(inning, null, 228, 20, 14), 1e-9);
+        assertArrayEquals(new double[]{42, 131}, DecisionPanelBand.around(inning, null, 228, 68, 56), 1e-9);
+        assertArrayEquals(new double[0], DecisionPanelBand.around(inning, null, 228, 226, 14));
+        assertArrayEquals(new double[0], DecisionPanelBand.around(inning, null, 228, 68, 14));
+        assertArrayEquals(new double[0], DecisionPanelBand.around(inning, null, 228, 20, 40));
+    }
     @Test void shadingIsNotAnEdge() {
         assertArrayEquals(new double[]{0, 20}, DecisionPanelBand.around(IntStream.range(0, 20).mapToDouble(row -> 20 + 3 * row).toArray(), null, 20, 10, INK), 1e-9);
     }
