@@ -1,16 +1,19 @@
 package dev.hoi.client.screen.dialog;
 
-import dev.hoi.client.ui.UiMenuButton;
-import dev.hoi.client.ui.UiMenuStyle;
 import dev.hoi.client.ui.UiAssets;
+import dev.hoi.client.ui.UiImageButton;
+import dev.hoi.client.ui.UiMenuStyle;
+import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.hud.HudVisibility;
+import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.dialog.DialogView;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 public final class DialogCompletion extends DialogScreen {
+    private static final int WIDTH = 500, HEIGHT = 260, TITLE = 44;
     private final java.util.function.BiConsumer<DialogView, String> send;
     private net.minecraft.client.gui.screens.Screen backdrop;
-    private int left, top, pane, panelHeight, bodyTop, bodyBottom, scroll, total;
+    private UiMenuStyle.Frame frame = new UiMenuStyle.Frame(0, 0, .5f);
     @Override public net.minecraft.client.gui.screens.Screen backdrop() { return backdrop; }
     void dismiss() {
         if (stacked) { DialogCoordinator.close(view().token()); return; }
@@ -25,75 +28,42 @@ public final class DialogCompletion extends DialogScreen {
     public DialogCompletion(DialogView view, java.util.function.BiConsumer<DialogView, String> send) {
         super(view); this.send = send;
     }
-    @Override public int panelTop() { return top; }
-    @Override public int panelHeight() { return panelHeight; }
-    @Override public int panelLeft() { return left; }
-    @Override public int panelWidth() { return pane; }
-    public int scrollOffset() { return scroll; }
+    @Override public int panelTop() { return frame.iy(0); }
+    @Override public int panelHeight() { return frame.len(HEIGHT); }
+    @Override public int panelLeft() { return frame.ix(0); }
+    @Override public int panelWidth() { return frame.len(WIDTH); }
     @Override protected void init() {
-        pane = Math.min(width - 16, 250); panelHeight = Math.min(height - 16, 130);
-        left = (width - pane) / 2; top = (height - panelHeight) / 2;
-        bodyTop = top + 36; bodyBottom = top + panelHeight - 30;
-        int buttonWidth = Math.min(62, (pane - 38) / 2);
-        var details = addRenderableWidget(new UiMenuButton("세부 사항", left + 20, bodyBottom + 1, buttonWidth, 17,
-                () -> respond("details")).background("completion/button").sound(""));
-        details.active = view().choices().stream().anyMatch(c -> c.id().equals("details"));
-        addRenderableWidget(new UiMenuButton("확인", left + 170, bodyBottom + 1, buttonWidth, 17,
-                () -> respond("ack")).background("completion/button").sound(""));
+        frame = new UiMenuStyle.Frame(Math.clamp(Math.round(width / 2f - 112.5f), 0, Math.max(0, width - WIDTH / 2)), Math.clamp(height / 2 - 80, 0, Math.max(0, height - HEIGHT / 2)), .5f);
+        button("세부 사항", 40, "details", view().choices().stream().anyMatch(c -> c.id().equals("details")));
+        button("확인", 340, "ack", true);
+    }
+    private void button(String label, int x, String choice, boolean offered) {
+        var button = addRenderableWidget(new UiImageButton(label, label, "completion/button", frame.x(x), frame.y(203), () -> respond(choice)).offered(offered));
+        button.sound("");
+        button.active = offered;
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
         HudVisibility.behind(g, this, mx, my, delta);
         var view = view();
-        UiMenuStyle.panel(g, left, top, pane, panelHeight);
-        UiAssets.draw(g, "completion/header", left + 1, top + 4, pane - 2, 43);
-        boolean research = view.presentation().equals("research_complete");
-        boolean agency = view.presentation().equals("agency_upgrade_complete");
-        int innerTop = top + 36;
-        if (research) g.fill(left + 7, bodyTop, left + pane - 7, bodyTop + 63, 0xFF161616);
-        else if (agency) UiAssets.draw(g, "completion/research", left + 7, top + 38, pane - 13, 61);
-        else {
-            UiAssets.draw(g, "completion/focus", left + 8, innerTop, 235, 69);
-            symbol(g, view.image());
-        }
-        UiAssets.draw(g, "completion/bottom", left + 2, top + panelHeight - 35, pane - 4, 36);
-        dev.hoi.client.ui.UiText.centered(g, font, dev.hoi.client.ui.tooltip.Tooltips.officerText(research ? "연구 완료" : agency ? "첩보기관 개선 완료!" : "국가중점 완료", true), left + 12, top + 12, pane - 24, 20, UiMenuStyle.TEXT);
-        g.enableScissor(left + 8, bodyTop, left + pane - 8, bodyBottom);
-        int imageHeight = research ? 38 : 60;
-        int imageWidth = research ? 112 : 128;
-        int y = top + 65 - imageHeight / 2 - scroll;
-        if (agency) symbol(g, view.image());
-        else if (research && !UiAssets.drawContent(g, view.image(), left + (pane - imageWidth) / 2, y, imageWidth, imageHeight))
-            UiAssets.draw(g, research ? "menu/research" : "menu/focus", left + pane / 2 - 22, y + (imageHeight - 44) / 2, 44, 44);
-        if (research) view.tiles().stream().filter(tile -> tile.section().equals("design_team") && !tile.icon().isEmpty()).findFirst().ifPresent(team -> {
-            int[] size = UiAssets.imageSize(team.icon());
-            double scale = Math.min(pane / 500.0, 52.0 / Math.max(1, Math.max(size[0], size[1])));
-            int w = (int)Math.round(size[0] * scale), h = (int)Math.round(size[1] * scale);
-            UiAssets.draw(g, team.icon(), left + pane * 400 / 500 - w / 2, top + 65 - h / 2 - scroll, w, h);
-        });
+        boolean research = view.presentation().equals("research_complete"), agency = view.presentation().equals("agency_upgrade_complete"), focus = !research && !agency;
+        frame.tile(g, "commander/commands/tiled_bg/frame_0", 0, 0, WIDTH, HEIGHT, 64, UiMenuStyle.TILE);
+        if (agency) frame.art(g, "completion/research", 13, 75);
+        else if (focus) frame.art(g, "completion/focus", 15, 72);
+        frame.art(g, "completion/header", 1, 8);
+        UiText.marqueeCell(g, font, Tooltips.officerText(research ? "연구 완료!" : agency ? "첩보기관 개선 완료!" : "국가중점 완료", true), frame.x(focus ? 98 : 72), frame.y(TITLE) - font.lineHeight / 2f, frame.size(focus ? 300 : 350), font.lineHeight, UiMenuStyle.TEXT, true, 0);
+        symbol(g, research && UiAssets.imageSize(view.image())[0] == 0 ? "menu/research" : view.image(), 250);
+        if (research) view.tiles().stream().filter(tile -> tile.section().equals("design_team") && !tile.icon().isEmpty()).findFirst().ifPresent(team -> symbol(g, team.icon(), 400));
         g.nextStratum();
-        if (!research && !agency) for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) {
-            if (dx != 0 || dy != 0) dev.hoi.client.ui.UiText.centered(g, font, view.title(), left + 35 + dx,
-                    top + 83 + dy, pane - 70, 12, 0xFF16110B, false);
-        }
-        g.nextStratum();
-        dev.hoi.client.ui.UiText.centered(g, font, view.title(), left + 35,
-                top + (research || agency ? 85 : 83), pane - 70, 12, research || agency ? 0xFFE6C779 : 0xFFFFBD00, research || agency);
-        total = bodyBottom - bodyTop;
-        g.disableScissor();
+        UiText.outlined(g, font, Tooltips.officerText(view.title()).getVisualOrderText(), frame.x(70), frame.y(focus ? 172 : 177) - font.lineHeight / 2f, frame.size(360), 1, 0xFFFFBD00, false, 0);
+        frame.art(g, "completion/bottom", 3, 189);
         for (var child : children()) if (child instanceof net.minecraft.client.gui.components.Renderable widget)
             widget.extractRenderState(g, mx, my, delta);
     }
-    private void symbol(GuiGraphicsExtractor g, String image) {
+    private void symbol(GuiGraphicsExtractor g, String image, int center) {
         int[] size = UiAssets.imageSize(image);
-        int w = (int)Math.round(size[0] * pane / 500.0), h = (int)Math.round(size[1] * pane / 500.0);
-        UiAssets.draw(g, image, left + pane / 2 - w / 2, top + 65 - h / 2, w, h);
+        frame.art(g, image, center - size[0] / 2.0, 130 - size[1] / 2.0);
     }
-    @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
-        if (x >= left && x <= left + pane && y >= bodyTop && y <= bodyBottom) {
-            scroll = Math.clamp(scroll - (int)(vertical * 32), 0, Math.max(0, total - (bodyBottom - bodyTop))); return true;
-        }
-        return false;
-    }
+    @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) { return covers(x, y); }
     private void respond(String choice) {
         dev.hoi.client.audio.AudioUiSounds.play(choice.equals("ack") ? "ui.confirm" : "ui.click");
         send.accept(view(), choice);

@@ -84,7 +84,7 @@ public final class DialogCompletionChecks {
                 context.waitTicks(3); context.takeScreenshot("hoi-" + style + "-" + size[0]);
                 context.runOnClient(c -> {
                     var s = (DialogCompletion)c.gui.screen();
-                    check(Math.abs(s.panelLeft() * 2 + s.panelWidth() - s.width) <= 1, "Completion stays centered");
+                    check(Math.abs(s.panelLeft() + 112.5 - s.width / 2.0) <= 1 && Math.abs(s.panelTop() + 80 - s.height / 2.0) <= 1, "Completion keeps the original offset from the screen centre");
                     check(c.getResourceManager().getResource(net.minecraft.resources.Identifier.parse("hoi:textures/gui/" + art + ".png")).isPresent(), "Original completion art exists");
                     for (var child : s.children()) if (child instanceof Button b)
                         check(b.getY() >= 0 && b.getBottom() <= s.height && b.getRight() <= s.width, "Buttons fit viewport");
@@ -180,11 +180,11 @@ public final class DialogCompletionChecks {
         java.awt.image.BufferedImage screen;
         try { screen = javax.imageio.ImageIO.read(shot.toFile()); } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
         int left = layout[0], top = layout[1], pane = layout[2], scale = layout[3];
-        int w = (int)Math.round(source.getWidth() * pane / 500.0), h = (int)Math.round(source.getHeight() * pane / 500.0);
-        int x0 = (left + pane / 2 - w / 2) * scale, y0 = (top + 65 - h / 2) * scale, frame = (top + 36) * scale, name = (top + 81) * scale;
+        int w = (int)Math.round(source.getWidth() * pane / 500.0 * scale), h = (int)Math.round(source.getHeight() * pane / 500.0 * scale);
+        int x0 = (int)Math.round((left + 125 - source.getWidth() / 4.0) * scale), y0 = (int)Math.round((top + 65 - source.getHeight() / 4.0) * scale), frame = (top + 36) * scale, name = (top + 80) * scale;
         int compared = 0, matched = 0, above = 0, aboveMatched = 0;
-        for (int y = y0; y < Math.min(y0 + h * scale, name); y++) for (int x = x0; x < x0 + w * scale; x++) {
-            double u = (x + .5 - x0) * source.getWidth() / (w * scale), v = (y + .5 - y0) * source.getHeight() / (h * scale);
+        for (int y = y0; y < Math.min(y0 + h, name); y++) for (int x = x0; x < x0 + w; x++) {
+            double u = (x + .5 - x0) * source.getWidth() / w, v = (y + .5 - y0) * source.getHeight() / h;
             boolean opaque = true, match = false;
             for (double du : new double[]{-.01, .01}) for (double dv : new double[]{-.01, .01}) {
                 int argb = source.getRGB(Math.clamp((int)Math.floor(u + du), 0, source.getWidth() - 1), Math.clamp((int)Math.floor(v + dv), 0, source.getHeight() - 1));

@@ -32,8 +32,8 @@ public final class DialogCompletionDesignTeamTest {
                     try {
                         var actual = javax.imageio.ImageIO.read(captured.toFile());
                         var colors = new java.util.HashSet<Integer>();
-                        for (int y = bounds[1] + 90; y < bounds[1] + 145; y++) for (int x = bounds[0] + 24; x < bounds[0] + 80; x++) colors.add(actual.getRGB(x, y) & 0xFFFFFF);
-                        if (source.presentation().equals("research_complete") && !colors.equals(java.util.Set.of(0x161616))) throw new AssertionError("Research completion has a plain black background: " + colors.size());
+                        for (int y = bounds[1] + 96; y < bounds[1] + 145; y++) for (int x = bounds[0] + 24; x < bounds[0] + 80; x++) colors.add(actual.getRGB(x, y) & 0xFFFFFF);
+                        if (source.presentation().equals("research_complete") && !colors.equals(java.util.Set.of(0x151518))) throw new AssertionError("Research completion shows only the original window tile: " + colors.size());
                         if (source.presentation().equals("agency_upgrade_complete") && colors.size() < 30) throw new AssertionError("Agency completion preserves the original textured background");
                     } catch (java.io.IOException e) { throw new RuntimeException(e); }
                     context.runOnClient(client -> {

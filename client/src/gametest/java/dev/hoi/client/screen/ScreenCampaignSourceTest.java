@@ -31,14 +31,14 @@ public final class ScreenCampaignSourceTest {
                 var completionCapture = capture(context, "completion", size);
                 var titleOrigin = context.computeOnClient(client -> {
                     var screen = (DialogCompletion)client.gui.screen();
-                    return new int[]{(screen.panelLeft()+35)*2,(screen.panelTop()+83)*2};
+                    return new int[]{(screen.panelLeft()+35)*2,(screen.panelTop()+80)*2};
                 });
                 try {
                     var pixels = javax.imageio.ImageIO.read(completionCapture.toFile());
                     int outline=0,gold=0;
                     for(int y=titleOrigin[1];y<titleOrigin[1]+24;y++)for(int x=titleOrigin[0];x<titleOrigin[0]+360;x++){
                         int rgb=pixels.getRGB(x,y)&0xffffff;
-                        if(rgb==0x16110b)outline++;
+                        if(rgb==0)outline++;
                         if(rgb==0xffbd00)gold++;
                     }
                     if(outline<40||gold<40)throw new AssertionError("Actual focus completion needs outlined orange-gold title pixels: "+outline+"/"+gold);
