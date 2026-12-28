@@ -237,15 +237,14 @@ public final class NetworkScreens {
         if (pendingMenu.matches(packet.screen())) {
             boolean valid = menuContextValid();
             var tab = pendingTab;
-            String country = menuCountry, target = pendingMenu.target();
+            String country = menuCountry;
             cancelOpen();
             if (!valid) return;
             if (packet.json().isEmpty()) { DialogCoordinator.setContent(null); return; }
             try {
                 var view = new MenuPayloads.OpenScreen(packet.json()).view();
                 if (!country.equals(view.country())) return;
-                var screen = target == null ? new ScreenMenu(view, tab, dev.hoi.client.HoiClient::open) : ScreenMenu.forFocus(view, target);
-                DialogCoordinator.setContent(screen);
+                DialogCoordinator.setContent(new ScreenMenu(view, tab, dev.hoi.client.HoiClient::open));
             } catch (IllegalArgumentException error) { LOGGER.warn("HOI 메뉴 데이터를 읽을 수 없습니다.", error); }
             return;
         }
@@ -254,17 +253,13 @@ public final class NetworkScreens {
         try { menu.update(new MenuPayloads.OpenScreen(packet.json()).view()); }
         catch (RuntimeException error) { LOGGER.warn("HOI 메뉴 갱신 데이터를 읽을 수 없습니다.", error); }
     }
-    public static void openSourceFocusDetail(String id) {
+    public static void openFocusDetail(String id) {
         if (!ClientPlayNetworking.canSend(dev.hoi.protocol.focus.FocusPayloads.Request.TYPE)) return;
         cancelOpen();DialogCoordinator.setContent(new dev.hoi.client.screen.focus.FocusScreen(id));
     }
     public static void openForeignFocus(net.minecraft.client.gui.screens.Screen parent, String target) {
         if (!ClientPlayNetworking.canSend(dev.hoi.protocol.focus.FocusPayloads.Request.TYPE)) return;
         cancelOpen(); DialogCoordinator.setContent(new dev.hoi.client.screen.focus.FocusScreen(parent, target));
-    }
-    public static void openFocusDetail(String id) {
-        openMenu(dev.hoi.protocol.menu.MenuTab.POLITICS);
-        if (pendingMenu.waiting()) pendingMenu.target(id);
     }
     public static void openCountry(String target) {
         if (!ClientPlayNetworking.canSend(dev.hoi.protocol.country.CountryPayloads.Request.TYPE)) return;

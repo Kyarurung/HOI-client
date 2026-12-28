@@ -936,8 +936,8 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             DiplomacyCountryScreenChecks.authoritativePoliticsTooltips(context);
             dev.hoi.client.screen.diplomacy.DiplomacyArtTest.politics(context);
             DiplomacyCountryScreenChecks.politicsHover(context, menu);
-            click(context, "정부 선택 0 · 미지정"); context.waitTicks(2); context.takeScreenshot("hoi-politics-slot-detail");
-            context.runOnClient(client -> client.gui.screen().keyPressed(ESCAPE));
+            click(context, "정부 선택 0 · 미지정"); context.waitTicks(2);
+            context.runOnClient(client -> check(client.gui.screen() instanceof ScreenMenu screen && screen.allowsMovement(), "A politics slot asks the server for its choices and never opens a window of its own"));
             context.runOnClient(client -> {
                 java.util.function.ToIntFunction<String> column = name -> client.gui.screen().children().stream().filter(c -> c instanceof net.minecraft.client.gui.components.AbstractWidget w && w.getMessage().getString().startsWith(name + " · "))
                         .map(c -> ((net.minecraft.client.gui.components.AbstractWidget)c).getX()).findFirst().orElseThrow(() -> new AssertionError("Missing politics slot " + name));

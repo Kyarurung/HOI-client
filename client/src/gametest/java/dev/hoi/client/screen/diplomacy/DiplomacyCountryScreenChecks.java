@@ -381,7 +381,7 @@ public final class DiplomacyCountryScreenChecks {
             for (var child : screen.children()) if (child instanceof Button button) {
                 if (button.getMessage().getString().equals("세력")) throw new AssertionError("Faction emblem must not navigate from politics");
                 if (button.getMessage().getString().equals("점령지") && button.active) throw new AssertionError("Empty occupation list must be disabled");
-                if (button.getMessage().getString().equals("협력정부") && !button.active) throw new AssertionError("Existing subject list must be enabled");
+                if (button.getMessage().getString().equals("협력정부") && button.active) throw new AssertionError("The collaboration icon opens no window and must not take clicks");
             }
             var leader = layout.leader(); var image = layout.focusImage(); var title = layout.focusTitle();
             if (layout.election().x() + layout.election().width() >= layout.parties().x()

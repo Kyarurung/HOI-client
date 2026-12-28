@@ -112,7 +112,6 @@ public final class DialogCoordinator {
         close(packet.token());
         String id = packet.target().substring(packet.target().indexOf('/') + 1);
         if (packet.target().startsWith("research/")) HoiClient.openResearchDetail(id);
-        else if (packet.target().startsWith("source-focus/")) dev.hoi.client.network.NetworkScreens.openSourceFocusDetail(id);
         else dev.hoi.client.network.NetworkScreens.openFocusDetail(id);
     }
     private static void show(DialogView view) {

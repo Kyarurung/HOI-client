@@ -43,7 +43,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
     private int[] captivityCounts;
     public void captivityCounts(int missing,int held){captivityCounts=new int[]{missing,held};}
     private void openCaptivity(boolean ours){var screen=new CommanderCaptivity(this,ours);DialogCoordinator.setContent(screen);screen.open();}
-    @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice){if(politicsWindows()&&balanceWindow.windowClicked(event))return true;if(overArt(event.x(),event.y()))return true;if(balanceOpen&&selected==MenuTab.POLITICS&&view.balance()!=null&&balanceWindow.contains(balanceFrame(),event.x(),event.y())){if(super.mouseClicked(event,twice))return true;if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)balanceWindow.click(event.x(),event.y());return true;}if(manufacturerGroup!=null&&detail==null&&event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&manufacturerScrollbar().contains(event.x(),event.y())){if(manufacturerScrollbar().arrow(event.y())){manufacturerScroll=manufacturerScrollbar().step(event.y(),manufacturerScroll,IndustryOrganizationList.ENTRY_HEIGHT);rebuildWidgets();}else{manufacturerDragging=true;dragManufacturer(event.y());}return true;}if(!selectionPreview&&selected==MenuTab.OFFICER_CORPS&&capturedButton!=null&&capturedButton.active&&capturedButton.isMouseOver(event.x(),event.y())&&event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT){AudioUiSounds.play("ui.click");openCaptivity(false);return true;}if(!selectionPreview&&detail==null&&(selected==MenuTab.POLITICS||selected==MenuTab.OFFICER_CORPS)&&listScrollbar().contains(event.x(),event.y())){if(event.button()!=com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)return true;var bar=listScrollbar();if(bar.arrow(event.y()))scroll=bar.step(event.y(),scroll,40);else{listDragging=true;scroll=bar.offset(event.y());}rebuildWidgets();return true;}if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&overPartyScrollbar(event.x(),event.y())){var bar=partyScrollbar(politicsLayout());partyDragging=!bar.arrow(event.y());partyScroll=partyDragging?bar.offset(event.y()):bar.step(event.y(),partyScroll,1);return true;}return super.mouseClicked(event,twice);}
+    @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice){if(politicsWindows()&&balanceWindow.windowClicked(event))return true;if(overArt(event.x(),event.y()))return true;if(balanceOpen&&selected==MenuTab.POLITICS&&view.balance()!=null&&balanceWindow.contains(balanceFrame(),event.x(),event.y())){if(super.mouseClicked(event,twice))return true;if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)balanceWindow.click(event.x(),event.y());return true;}if(manufacturerGroup!=null&&event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&manufacturerScrollbar().contains(event.x(),event.y())){if(manufacturerScrollbar().arrow(event.y())){manufacturerScroll=manufacturerScrollbar().step(event.y(),manufacturerScroll,IndustryOrganizationList.ENTRY_HEIGHT);rebuildWidgets();}else{manufacturerDragging=true;dragManufacturer(event.y());}return true;}if(!selectionPreview&&selected==MenuTab.OFFICER_CORPS&&capturedButton!=null&&capturedButton.active&&capturedButton.isMouseOver(event.x(),event.y())&&event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT){AudioUiSounds.play("ui.click");openCaptivity(false);return true;}if(!selectionPreview&&(selected==MenuTab.POLITICS||selected==MenuTab.OFFICER_CORPS)&&listScrollbar().contains(event.x(),event.y())){if(event.button()!=com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)return true;var bar=listScrollbar();if(bar.arrow(event.y()))scroll=bar.step(event.y(),scroll,40);else{listDragging=true;scroll=bar.offset(event.y());}rebuildWidgets();return true;}if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&overPartyScrollbar(event.x(),event.y())){var bar=partyScrollbar(politicsLayout());partyDragging=!bar.arrow(event.y());partyScroll=partyDragging?bar.offset(event.y()):bar.step(event.y(),partyScroll,1);return true;}return super.mouseClicked(event,twice);}
     private MenuView view;
     private boolean selectionPreview;
     private final Runnable researchOpen;
@@ -52,10 +52,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
     private int refreshTicks;
     private MenuTab selected = MenuTab.POLITICS;
     private final Set<Integer> collapsed = new HashSet<>();
-    private MenuView.Entry detail;
-    private String focusTarget;
-    private String detailIcon;
-    private String manufacturerGroup, manufacturerDetailId;
+    private String manufacturerGroup;
     private int manufacturerScroll,manufacturerMaximum;
     private boolean manufacturerDragging;
     private boolean manufacturerByName,manufacturerDescending,manufacturerSorted;
@@ -76,7 +73,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
     private record ScreenPolicyHover(PoliticsLayout.PoliticsBox box, MenuView.Entry entry) {}
     private final List<ScreenPolicyHover> policies = new ArrayList<>();
     private UiMenuStyle.Frame frame;
-    private int pane, top, scroll, total, detailScroll, tradeTab, hudScroll;
+    private int pane, top, scroll, total, tradeTab, hudScroll;
     private List<MenuView.Entry> parties = List.of();
     private final List<int[]> partySpans = new ArrayList<>();
     private static final String[] POLITICS_IDS = {"government", "economic_laws", "military_laws", "social_laws", "development", "military_staff", "research_production"};
@@ -84,11 +81,6 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
     private static final int POLITICS_COLUMNS = 7;
     private static final UiMenuStyle.Window IDEAS = new UiMenuStyle.Window("research/source/gfx_tiled_window_2b_border/frame_0", PoliticsLayout.WIDTH, UiMenuStyle.NO_HEADER, 0);
     public ScreenMenu(MenuView view) { this(view, MenuTab.POLITICS, HoiClient::open); }
-    public static ScreenMenu forFocus(MenuView view, String id) {
-        var screen = new ScreenMenu(view);
-        screen.focusTarget = id;
-        return screen;
-    }
     public ScreenMenu(MenuView view, MenuTab selected, Runnable researchOpen) {
         this(view,selected,researchOpen,null);
     }
@@ -109,25 +101,17 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
     public String token() { return token; }
     public void update(MenuView next) {
         if (selectionPreview || next.equals(view)) return;
-        if (!view.country().equals(next.country())) { selected = MenuTab.POLITICS; collapsed.clear(); manufacturerGroup = null; manufacturerDetailId = null; }
-        var old = detail;
+        if (!view.country().equals(next.country())) { selected = MenuTab.POLITICS; collapsed.clear(); manufacturerGroup = null; }
         boolean sameCountry = view.country().equals(next.country());
         view = next;captivityCounts=null;
         if (!sameCountry || next.balance() == null) balanceOpen = false;
         if (!sameCountry || !balanceCategory().equals(balanceWindow.category())) balanceWindow.close();
-        if (old != null) {
-            if (!sameCountry) detail = null;
-            else if (manufacturerDetailId != null) detail = next.manufacturers().stream().filter(m -> m.id().equals(manufacturerDetailId)).map(MenuView.Manufacturer::entry).findFirst().orElse(null);
-            else if (old.name().equals("국가 중점")) detail = politicsFocus();
-            else detail = next.page(selected).sections().stream().filter(s -> s.icon().equals(detailIcon))
-                    .flatMap(s -> s.entries().stream()).filter(e -> e.name().equals(old.name())).findFirst().orElse(null);
-        }
         rebuildWidgets();
     }
     public MenuTab selectedTab() { return selected; }
     public int panelWidth() { return pane; }
     @Override public int unitHudLeft(){return pane;}
-    @Override public boolean allowsMovement() { return !selectionPreview && detail == null && manufacturerGroup == null; }
+    @Override public boolean allowsMovement() { return !selectionPreview && manufacturerGroup == null; }
     @Override protected void init() {
         officerTooltips.clear();capturedButton=null;
         pane = UiPanelLayout.width(selected, width);
@@ -151,23 +135,17 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
             if (tab == MenuTab.CONSTRUCTION && ClientPlayNetworking.canSend(dev.hoi.protocol.industry.IndustryConstructionPayloads.Request.TYPE)) { HoiClient.openConstruction(); return; }
             if (IndustryScreen.supports(tab) && ClientPlayNetworking.canSend(dev.hoi.protocol.industry.IndustryPayloads.Request.TYPE)) { HoiClient.openIndustry(tab); return; }
             HoiClient.cancelOpen();
-            selected = tab; balanceOpen = false; balanceWindow.close(); scroll = 0; collapsed.clear(); detail = null; manufacturerGroup = null; manufacturerDetailId = null; rebuildWidgets();
+            selected = tab; balanceOpen = false; balanceWindow.close(); scroll = 0; collapsed.clear(); manufacturerGroup = null; rebuildWidgets();
         }).forEach(this::addRenderableWidget);
         addRenderableWidget(UiMenuStyle.close(UiMenuStyle.window(selected), frame, this::onClose));
-        if (focusTarget != null) {
-            detail = view.page(MenuTab.POLITICS).sections().stream().filter(s -> s.title().equals("국가 중점"))
-                    .flatMap(s -> s.entries().stream()).filter(e -> e.detail().lines().findFirst().orElse("").equals(focusTarget))
-                    .findFirst().orElse(null);
-            detailIcon = "research"; detailScroll = 0; focusTarget = null;
-        }
         if (selected == MenuTab.POLITICS) {
             if (!balanceWindow.active()) balanceWindow.open(balanceCategory(), minecraft.getResourceManager());
             for (int i = 0; i < 2; i++) {
                 var box = politicsLayout().status(i);
                 var entry = politicsEntry(i == 0 ? "점령지" : "협력정부");
                 var button = new ScreenInvisibleButton(entry.name(), box.x(), box.y(), box.width(), box.height(),
-                        () -> { if(entry.name().equals("점령지"))dev.hoi.client.map.MapOccupationHud.open();else showDetail(entry, "politics"); });
-                button.active = entry.progress() > 0;
+                        dev.hoi.client.map.MapOccupationHud::open);
+                button.active = i == 0 && entry.progress() > 0;
                 addRenderableWidget(button);
             }
             if (view.balance() != null) {
@@ -200,12 +178,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         layoutRows(true, null);
         if (selected == MenuTab.OFFICER_CORPS) officerHeader(true, null);
         if (selected == MenuTab.RESEARCH) addRenderableWidget(new UiMenuButton("연구 선택", 8, height - 27, 88, 20, researchOpen));
-        if (manufacturerGroup != null && detail == null) layoutManufacturers(true, null);
-        if (detail != null) {
-            InputSidebarMovement.release(minecraft);
-            int x = detailX(), w = detailWidth();
-            addRenderableWidget(new UiMenuButton("×", x + w - 25, top + 3, 19, 19, () -> { detail = null; rebuildWidgets(); }));
-        }
+        if (manufacturerGroup != null) layoutManufacturers(true, null);
     }
     private int contentTop() { return selected == MenuTab.POLITICS ? politicsLayout().contentTop()
             : selected == MenuTab.OFFICER_CORPS ? frame.iy(186)
@@ -217,8 +190,8 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         int x = selected == MenuTab.POLITICS ? frame.ix(PoliticsLayout.WIDTH - 23) : frame.ix(527);
         return new dev.hoi.client.ui.UiScrollBar(x, contentTop(), contentBottom(), contentBottom() - contentTop(), total);
     }
-    private int detailX() { return width - pane >= 240 ? pane + 6 : Math.max(8, (width - detailWidth()) / 2); }
-    private int detailWidth() { return Math.min(manufacturerGroup!=null?IndustryOrganizationList.WIDTH:310, width - (width - pane >= 240 ? pane + 14 : 16)); }
+    private int manufacturerX() { return width - pane >= 240 ? pane + 6 : Math.max(8, (width - manufacturerWidth()) / 2); }
+    private int manufacturerWidth() { return Math.min(IndustryOrganizationList.WIDTH, width - (width - pane >= 240 ? pane + 14 : 16)); }
     private int rowHeight() { return selected == MenuTab.PRODUCTION || selected == MenuTab.RECRUITMENT ? 49 : 37; }
     private void layoutRows(boolean widgets, GuiGraphicsExtractor g) {
         if (selected == MenuTab.POLITICS) { layoutPolitics(widgets, g); return; }
@@ -238,7 +211,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
                 var header = new ScreenInvisibleButton(section.title(), 8, y, pane - 16, 21, () -> {
                     if (!collapsed.add(sectionIndex)) collapsed.remove(sectionIndex); rebuildWidgets();
                 });
-                header.active = detail == null; addRenderableWidget(header);
+                addRenderableWidget(header);
             }
             y += 25;
             if (!collapsed.contains(index)) for (var entry : section.entries()) {
@@ -258,9 +231,9 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
                     }
                 }
                 if (widgets && y >= contentTop() && y + h <= contentBottom()) {
-                    var row = new ScreenInvisibleButton(entry.name() + " · " + entry.value(), 10, y, pane - 20, h - 3,
-                            () -> { detail = entry; detailIcon = section.icon(); detailScroll = 0; rebuildWidgets(); });
-                    row.active = detail == null; addRenderableWidget(row);
+                    var row = new dev.hoi.client.ui.UiHoverRegion(entry.name() + " · " + entry.value(), 10, y, pane - 20, h - 3);
+                    officerTooltips.put(row, entry.detail());
+                    addRenderableWidget(row);
                 }
                 y += h;
             }
@@ -310,7 +283,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         if (widgets) {
             var headquarters=new UiMenuButton("육군 사령부 편제",frame.ix(23),frame.iy(121),frame.len(200),frame.len(49),()->{var screen=new ArmyHeadquarters(this);DialogCoordinator.setContent(screen);screen.open();}).caption("").background("none");
             headquarters.setTooltip(null);officerTooltips.put(headquarters,dev.hoi.client.ui.UiCommandLabels.text("ARMY_HQ_TEMPLATES_TOGGLE_TOOLTIP","§G클릭§!하여 §Y육군 사령부 편제§! 목록을 전환합니다. 이 목록에서는 육군 사령부 편제를 검토 및 관리할 수 있습니다."));addRenderableWidget(headquarters);
-            if(deployed!=null){var counter=new dev.hoi.client.ui.UiHoverRegion(deployed.name(),frame.ix(223),frame.iy(135),frame.len(80),frame.len(27));officerTooltips.put(counter,deployed.detail());counter.active=detail==null;addRenderableWidget(counter);}
+            if(deployed!=null){var counter=new dev.hoi.client.ui.UiHoverRegion(deployed.name(),frame.ix(223),frame.iy(135),frame.len(80),frame.len(27));officerTooltips.put(counter,deployed.detail());addRenderableWidget(counter);}
             var button=new UiMenuButton("포획된 지휘관",frame.ix(306),frame.iy(116),frame.len(218),frame.len(62),()->openCaptivity(true)).caption("").background("none");button.setTooltip(null);capturedButton=button;officerTooltips.put(button,capturedTip);addRenderableWidget(button);
         }
     }
@@ -387,7 +360,6 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
                 if (widgets && upper >= contentTop() && upper + cellHeight <= contentBottom()) {
                     var button = new dev.hoi.client.ui.UiHoverRegion(statistic.name(), left, upper, w, cellHeight);
                     officerTooltips.put(button, statistic.detail());
-                    button.active = detail == null;
                     addRenderableWidget(button);
                 }
             }
@@ -405,25 +377,13 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
                     && ClientPlayNetworking.canSend(dev.hoi.protocol.doctrine.DoctrinePayloads.Request.TYPE)) {
                 String folder = switch (section) { case "army" -> "land"; case "navy" -> "naval"; case "special" -> "special_forces"; default -> "air"; };
                 DoctrineScreen.open(this, folder);
-            } else showDetail(entry, section);
+            }
         });
         boolean vacant = entry.value().equals("미지정") || entry.value().isBlank();
         boolean advisor = section.equals("high_command") || slot == 0 && java.util.Set.of("army", "navy", "air").contains(section);
         String title = vacant ? entry.name() : entry.value();
         officerTooltips.put(button, slot < 0 || advisor && vacant ? entry.detail() : "§e" + title + "§r\n" + entry.detail());
-        button.active = detail == null;
         addRenderableWidget(button);
-    }
-    private void officerText(GuiGraphicsExtractor g, String value, int x, int y, int available, int color) {
-        float scale = dev.hoi.client.ui.UiText.scale(font);
-        var styled = Tooltips.styled(Component.literal(value), false);
-        var lines = Tooltips.split(font,styled, Math.max(1, (int)(available / scale)));
-        if (lines.isEmpty()) return;
-        g.pose().pushMatrix(); g.pose().translate(x, y); g.pose().scale(scale);
-        g.text(font, lines.getFirst(), 0, 0, color); g.pose().popMatrix();
-    }
-    private void showDetail(MenuView.Entry entry, String icon) {
-        detail = entry; detailIcon = icon; detailScroll = 0; manufacturerDetailId = null; rebuildWidgets();
     }
     private String fontSafe(String text) { return dev.hoi.protocol.ProtocolTextBounds.ellipsize(text, 2000); }
     private MenuView.Entry politicsFocus() {
@@ -536,7 +496,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         return new dev.hoi.client.ui.UiScrollBar(Math.round(layout.x(687)), Math.round(layout.y(251)), Math.round(layout.y(424)), visibleParties(layout), parties.size());
     }
     private boolean overPartyScrollbar(double x, double y) {
-        return selected == MenuTab.POLITICS && detail == null && manufacturerGroup == null && partyScrollbar(politicsLayout()).contains(selectionPreview ? x - selectionLeft() : x, y);
+        return selected == MenuTab.POLITICS && manufacturerGroup == null && partyScrollbar(politicsLayout()).contains(selectionPreview ? x - selectionLeft() : x, y);
     }
     private void spiritScrollbar(GuiGraphicsExtractor g, PoliticsLayout layout) {
         g.pose().pushMatrix(); g.pose().translate(layout.x(281), layout.y(233)); g.pose().scale((float)layout.scale());
@@ -650,10 +610,10 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
                     var button = new ScreenInvisibleButton(entry.name() + " · " + entry.value(), x, cy, iconSize, iconSize, () -> {
                         if (section.icon().equals("research_production") && position < 4) {
                             manufacturerGroup = List.of("armor", "navy", "air", "materiel").get(position);
-                            manufacturerScroll = 0; detail = null; manufacturerDetailId = null; rebuildWidgets();
+                            manufacturerScroll = 0; rebuildWidgets();
                         } else if (index < 6 && ClientPlayNetworking.canSend(dev.hoi.protocol.dialog.DialogPayloads.PoliticsOpen.TYPE)) {
                             ClientPlayNetworking.send(new dev.hoi.protocol.dialog.DialogPayloads.PoliticsOpen(section.icon(), position));
-                        } else showDetail(entry, section.icon());
+                        }
                     });
                     if (!entry.value().equals("공석") && !entry.value().equals("미지정") && !entry.icon().equals("politics/vacant"))
                         policies.add(new ScreenPolicyHover(new PoliticsLayout.PoliticsBox(x, cy, iconSize, iconSize), entry));
@@ -721,13 +681,12 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         }
         if (hasFooterActions()) UiMenuStyle.metal(g, 0, height - 33, pane, 33);
         if (manufacturerGroup != null) layoutManufacturers(false, g);
-        if (detail != null) drawDetail(g);
         if (balanceOpen && selected == MenuTab.POLITICS && view.balance() != null) drawBalance(g, mx, my);
         super.extractRenderState(g, mx, my, delta);
         if (balanceOpen && selected == MenuTab.POLITICS && view.balance() != null) balanceWindow.drawTooltip(g, font, mx, my);
         drawPoliticsTooltip(g, mx, my, mx);
-        if(manufacturerGroup!=null&&detail==null&&children().stream().noneMatch(c->c instanceof dev.hoi.client.ui.UiMenuButton b&&b.getMessage().getString().equals("세부 사항")&&b.isMouseOver(mx,my)))manufacturerTooltips.entrySet().stream().filter(e->Tooltips.contains(e.getKey(),mx,my)).findFirst().ifPresent(e->Tooltips.drawSourceScrollable(g,font,e.getValue(),mx,my,width,height,0));
-        if (selected == MenuTab.OFFICER_CORPS && detail == null) {
+        if(manufacturerGroup!=null&&children().stream().noneMatch(c->c instanceof dev.hoi.client.ui.UiMenuButton b&&b.getMessage().getString().equals("세부 사항")&&b.isMouseOver(mx,my)))manufacturerTooltips.entrySet().stream().filter(e->Tooltips.contains(e.getKey(),mx,my)).findFirst().ifPresent(e->Tooltips.drawSourceScrollable(g,font,e.getValue(),mx,my,width,height,0));
+        if (selected != MenuTab.POLITICS) {
             String text = officerTooltips.entrySet().stream().filter(entry -> entry.getKey().isMouseOver(mx, my))
                     .map(Map.Entry::getValue).findFirst().orElse("");
             if (!text.equals(hoveredOfficer)) { hoveredOfficer = text; tooltipScroll = 0; }
@@ -775,7 +734,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
     private int maximumSpiritScroll() { return Math.max(0, (int)Math.round((spirits.size() * 68 - 418) * politicsLayout().scale())); }
     private int spiritStart() { return Math.round(politicsLayout().x(291)); }
     public MenuView.Entry politicsHover(double x, double y) {
-        if (selected != MenuTab.POLITICS || detail != null || manufacturerGroup != null) return null;
+        if (selected != MenuTab.POLITICS || manufacturerGroup != null) return null;
         var layout = politicsLayout();
         if (layout.leader().contains(x, y)) {
             var leader = politicsEntry("지도자");
@@ -802,31 +761,14 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
             for (var policy : policies) if (policy.box().contains(x, y)) return policy.entry();
         return null;
     }
-    private void drawDetail(GuiGraphicsExtractor g) {
-        int x = detailX(), w = detailWidth();
-        g.nextStratum();
-        UiMenuStyle.panel(g, x, top, w, height - top - 34);
-        UiMenuStyle.heading(g, font, detail.name(), x + 10, top + 9, w - 44, TEXT);
-        UiMenuStyle.recess(g, x + 8, top + 31, w - 16, 38);
-        UiAssets.draw(g, detail.icon().isEmpty() ? texture(detailIcon) : detail.icon(), x + 12, top + 36, 34, 26);
-        dev.hoi.client.ui.UiText.marquee(g, font, dev.hoi.client.ui.tooltip.Tooltips.officerText(detail.value()), x + 55, top + 44, w - 64, dev.hoi.client.ui.UiText.scale(font), TEXT, true, -1);
-        g.horizontalLine(x + 10, x + w - 10, top + 74, 0xFF4E4F52);
-        var lines = Tooltips.split(font,Component.literal(detail.detail().isBlank() ? "추가 정보 없음" : dev.hoi.client.ui.tooltip.TooltipDelay.full(detail.detail())), w - 28);
-        int visible = Math.max(1, height - top - 128);
-        detailScroll = Math.clamp(detailScroll, 0, Math.max(0, lines.size() * 13 - visible));
-        g.enableScissor(x + 10, top + 84, x + w - 10, height - 44);
-        int y = top + 84 - detailScroll;
-        for (var line : lines) { dev.hoi.client.ui.UiText.text(g, font, line, x + 14, y, TEXT); y += 13; }
-        g.disableScissor();
-    }
-    private UiScrollBar manufacturerScrollbar(){int start=top+IndustryOrganizationList.LIST_TOP,end=Math.min(height-8,top+IndustryOrganizationList.HEIGHT)-10,visible=end-start;return new UiScrollBar(detailX()+detailWidth()-11,start,end,visible,visible+manufacturerMaximum);}
+    private UiScrollBar manufacturerScrollbar(){int start=top+IndustryOrganizationList.LIST_TOP,end=Math.min(height-8,top+IndustryOrganizationList.HEIGHT)-10,visible=end-start;return new UiScrollBar(manufacturerX()+manufacturerWidth()-11,start,end,visible,visible+manufacturerMaximum);}
     private void dragManufacturer(double y){manufacturerScroll=manufacturerScrollbar().offset(y);rebuildWidgets();}
     @Override public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event,double dx,double dy){if(balanceWindow.windowDragged(event,dx,dy))return true;if(manufacturerDragging){dragManufacturer(event.y());return true;}if(partyDragging){partyScroll=partyScrollbar(politicsLayout()).offset(event.y());return true;}if(listDragging){scroll=listScrollbar().offset(event.y());rebuildWidgets();return true;}return super.mouseDragged(event,dx,dy);}
     @Override public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event){if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&balanceWindow.windowReleased())return true;if(manufacturerDragging){manufacturerDragging=false;return true;}if(partyDragging){partyDragging=false;return true;}if(listDragging){listDragging=false;return true;}return super.mouseReleased(event);}
     private boolean listDragging, partyDragging;
     private void layoutManufacturers(boolean widgets, GuiGraphicsExtractor g) {
         if(widgets)manufacturerTooltips.clear();
-        int x = detailX(), w = detailWidth(), bottom = Math.min(height-8,top+IndustryOrganizationList.HEIGHT), start = top + IndustryOrganizationList.LIST_TOP, end = bottom - 10, entryHeight = IndustryOrganizationList.ENTRY_HEIGHT;
+        int x = manufacturerX(), w = manufacturerWidth(), bottom = Math.min(height-8,top+IndustryOrganizationList.HEIGHT), start = top + IndustryOrganizationList.LIST_TOP, end = bottom - 10, entryHeight = IndustryOrganizationList.ENTRY_HEIGHT;
         var groups = List.of("points", "materiel", "armor", "air", "navy");
         var names = List.of("특성 점수 보유", "군수품", "전차", "비행기", "함선");
         var categories = List.of("", "MATERIEL", "TANK", "PLANE", "SHIP");
@@ -888,7 +830,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
             else if (politicsHover(x, y) != null) tooltipScroll -= (int)(vertical * 3);
             return true;
         }
-        if (selected == MenuTab.POLITICS && detail == null && manufacturerGroup == null && politicsLayout().parties().contains(x, y)) {
+        if (selected == MenuTab.POLITICS && manufacturerGroup == null && politicsLayout().parties().contains(x, y)) {
             scrollParties(-(int)Math.signum(vertical));
             return true;
         }
@@ -896,7 +838,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
                 || com.mojang.blaze3d.platform.InputConstants.isKeyDown(com.mojang.blaze3d.platform.InputConstants.KEY_RSHIFT))) {
             tooltipScroll -= (int)(vertical * 3); return true;
         }
-        if (selected == MenuTab.POLITICS && detail == null && manufacturerGroup == null
+        if (selected == MenuTab.POLITICS && manufacturerGroup == null
                 && politicsLayout().spirits().contains(x, y)) {
             spiritScroll = Math.clamp(spiritScroll - (int)((horizontal != 0 ? horizontal : vertical) * spiritPitch()), 0, maximumSpiritScroll());
             return true;
@@ -905,19 +847,17 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
             hudScroll = HudMenuBar.scroll(width, view.hud(), hudScroll, horizontal, vertical);
             return true;
         }
-        if (detail != null) { detailScroll -= (int)(vertical * 26); return true; }
-        if (manufacturerGroup != null && x >= detailX()) { manufacturerScroll -= (int)(vertical * IndustryOrganizationList.ENTRY_HEIGHT); rebuildWidgets(); return true; }
+        if (manufacturerGroup != null && x >= manufacturerX()) { manufacturerScroll -= (int)(vertical * IndustryOrganizationList.ENTRY_HEIGHT); rebuildWidgets(); return true; }
         if (x < pane && y >= contentTop()) { scroll -= (int)(vertical * 35); rebuildWidgets(); return true; }
         return super.mouseScrolled(x, y, horizontal, vertical);
     }
     @Override public boolean keyPressed(KeyEvent event) {
         if (politicsWindows() && balanceWindow.windowKey(event)) return true;
-        if (detail != null && event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) { detail = null; rebuildWidgets(); return true; }
         if (manufacturerGroup != null && event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) { manufacturerGroup = null; rebuildWidgets(); return true; }
         if (allowsMovement() && InputSidebarMovement.consumes(minecraft, event)) return true;
         if (event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_PAGEDOWN || event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_PAGEUP) {
-            int amount = (event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_PAGEDOWN ? 1 : -1) * 100;
-            if (detail != null) detailScroll += amount; else { scroll += amount; rebuildWidgets(); } return true;
+            scroll += (event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_PAGEDOWN ? 1 : -1) * 100;
+            rebuildWidgets(); return true;
         }
         return super.keyPressed(event);
     }
@@ -928,8 +868,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
     @Override public void removed() { InputSidebarMovement.release(minecraft); if (!DialogCoordinator.suspending()) { HoiClient.cancelOpen(); balanceWindow.close(); } }
     @Override public boolean covers(double x, double y) {
         return politicsWindows() && balanceWindow.covers(x, y) || overArt(x, y)
-                || (detail != null || manufacturerGroup != null) && x >= detailX() && x < detailX() + detailWidth() && y >= top
-                && y < (detail != null ? height - 34 : Math.min(height - 8, top + IndustryOrganizationList.HEIGHT));
+                || manufacturerGroup != null && x >= manufacturerX() && x < manufacturerX() + manufacturerWidth() && y >= top && y < Math.min(height - 8, top + IndustryOrganizationList.HEIGHT);
     }
     private void drawOver(GuiGraphicsExtractor g, int mx, int my) {
         if (!politicsWindows()) { art.leave(); return; }
