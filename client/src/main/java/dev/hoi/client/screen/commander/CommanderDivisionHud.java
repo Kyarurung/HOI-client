@@ -18,7 +18,7 @@ public final class CommanderDivisionHud {
     private static int width, height;
     private CommanderDivisionHud() {}
     public static void register() {
-        HudVisibility.register("hoi:division_window", false, CommanderDivisionHud::covers, CommanderDivisionHud::draw);
+        HudVisibility.register("hoi:division_window", false, CommanderDivisionHud::covers, (g, mx, my) -> { if (!CommanderOfficerRoster.showsDetails()) draw(g, mx, my); });
     }
     static CommanderDivisionWindow window() { return window; }
     public static void open(String division) {

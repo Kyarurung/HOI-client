@@ -313,7 +313,8 @@ public final class AgencyOperation extends Screen implements HudVisibility.HudWi
         UiAssets.draw(g, sprite("GFX_container_target_info_bg"), 0, 0, 254, 94);
         UiAssets.draw(g, texture(item.texture()), 10, 3, 85, 85);
         g.pose().popMatrix();
-        dev.hoi.client.ui.country.CountryFlags.draw(g,"country/" + country().toLowerCase(Locale.ROOT) + "/flag","small2", x + 57, y + 28, 23, 16);
+        CountryFlags.draw(g, "country/" + country().toLowerCase(Locale.ROOT) + "/flag", "small2", x + 56f, y + 29f, 20.5f, 13f);
+        UiAssets.drawExact(g, "map_detail/flag_frame_thin", x + 54.5f, y + 28, 23.5f, 16);
         String countryName = parent.snapshot().items().stream().flatMap(value -> value.parameters().stream())
                 .flatMap(parameter -> parameter.choices().stream()).filter(choice -> choice.value().equals(country()))
                 .map(AgencyView.Choice::label).findFirst().orElse(CountryDisplays.name(country(), country()));

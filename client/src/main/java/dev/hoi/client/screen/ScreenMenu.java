@@ -352,8 +352,8 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
                 double dx = special ? 401 : 301, dy = t + (special ? 45 : branch.equals("army") ? 34 : 35);
                 if (g != null) {
                     officerArt(g, "officer/" + branch + "/doctrine_frame", dx, dy, 89, 77);
-                    UiAssets.drawContent(g, doctrine.icon(), Math.round(officerX(dx + 14)), Math.round(officerY(dy + 10)), frame.len(61), frame.len(52));
-                    officerArt(g, special ? "officer/ui/number_container_short" : "officer/ui/number_container", special ? dx + 26 : dx + 10, t + 94 - 10.5, special ? 37 : 69, 21);
+                    officerArt(g, doctrine.icon(), dx + 24, dy + (branch.equals("army") ? 15 : 14), 38, 38);
+                    officerArt(g, special ? "officer/ui/number_container_short" : "officer/ui/number_container", special ? dx + 26 : dx + 10, dy + 60 - 10.5, special ? 37 : 69, 21);
                 }
                 officerControl(widgets, doctrine, branch, -1, Math.round(officerX(dx)), Math.round(officerY(dy)), frame.len(89), frame.len(77), true);
             }

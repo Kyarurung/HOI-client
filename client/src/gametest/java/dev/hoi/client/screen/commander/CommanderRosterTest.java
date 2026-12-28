@@ -68,6 +68,15 @@ public final class CommanderRosterTest {
                     });
                     game.getInput().setCursorPos(size[0]-10,size[1]-10);game.waitTicks(2);
                     game.takeScreenshot("hoi-commander-rank-order-"+(group?"group":"army")+"-synthetic-"+size[0]+"x"+size[1]+"-gui2");
+                    game.runOnClient(c->{
+                        java.util.function.Supplier<List<String>> names=()->screen.children().stream().filter(w->w instanceof dev.hoi.client.ui.UiMenuButton).map(w->((dev.hoi.client.ui.UiMenuButton)w).getMessage().getString()).filter(s->s.contains("-")).toList();
+                        dev.hoi.client.ui.UiSortHeaders.check(screen,"기술 정렬",1);
+                        dev.hoi.client.ui.UiSortHeaders.press(screen,"이름",1);var falling=names.get();
+                        dev.hoi.client.ui.UiSortHeaders.press(screen,"이름",2);var rising=names.get();
+                        if(!falling.equals(group?List.of("marshal-low","marshal-high","general-low","general-high"):List.of("general-low","general-high","marshal-low","marshal-high"))||!rising.equals(group?List.of("general-high","general-low","marshal-high","marshal-low"):List.of("general-high","general-low","marshal-high","marshal-low")))throw new AssertionError("First header click lists the greatest first: "+falling+" "+rising);
+                        for(String header:List.of("고문 역할 정렬","공격 정렬","방어 정렬","계획 정렬","군수 정렬","수용량","기술 정렬"))dev.hoi.client.ui.UiSortHeaders.press(screen,header,1);
+                        if(!sent.isEmpty())throw new AssertionError("Sorting must stay local");
+                    });
                     for(String id:List.of("traits/general-high","promote/general-high","advisor/general-high")){
                         game.runOnClient(c->{var b=screen.choiceButton(id);var e=new net.minecraft.client.input.MouseButtonEvent(b.getX()+b.getWidth()/2.,b.getY()+b.getHeight()/2.,new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0));screen.mouseClicked(e,false);screen.mouseClicked(e,true);if(sent.size()!=1||!sent.getFirst().choice().equals(id))throw new AssertionError("Row control must consume the click before candidate assignment: "+id+" active="+b.active+" sent="+sent);screen.update(view.issued(view.token(),screen.view().revision()+1));sent.clear();});game.waitTicks(2);
                     }

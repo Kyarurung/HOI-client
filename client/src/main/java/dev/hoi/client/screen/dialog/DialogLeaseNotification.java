@@ -47,10 +47,10 @@ public final class DialogLeaseNotification extends DialogScreen {
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
         assets.tile(g, "diplomacy/lease/popup_background", left, top, s(350), s(220), 64, 64, scale);
         UiText.centered(g, font, view().title(), left + s(70), top + s(26), s(210), s(44), UiMenuStyle.TEXT);
-        assets.smallFlag(g, view().flag(), left + s(22), top + s(23), s(41), s(26));
+        assets.smallFlag(g, view().flag(), left + s(24), top + s(25), s(41), s(26));
         UiAssets.draw(g, "map_detail/flag_frame", left + s(18), top + s(19), s(52), s(38));
         if (dev.hoi.client.ClientCampaignHud.visible()) {
-            assets.smallFlag(g, "country/" + dev.hoi.client.ClientCampaignHud.country().toLowerCase(java.util.Locale.ROOT) + "/flag", left + s(287), top + s(23), s(41), s(26));
+            assets.smallFlag(g, "country/" + dev.hoi.client.ClientCampaignHud.country().toLowerCase(java.util.Locale.ROOT) + "/flag", left + s(288), top + s(25), s(41), s(26));
             UiAssets.draw(g, "map_detail/flag_frame", left + s(282), top + s(19), s(52), s(38));
         }
         int x = left + s(21), y = top + s(76), w = s(308), h = s(110);

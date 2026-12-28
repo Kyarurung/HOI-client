@@ -19,7 +19,7 @@ public final class CommanderShipHud {
         CommanderShipPayloads.registerPayloadTypes();
         ClientPlayNetworking.registerGlobalReceiver(Snapshot.TYPE, (packet, context) -> accept(packet.view()));
         ClientPlayNetworking.registerGlobalReceiver(ForceSnapshot.TYPE, (packet, context) -> CommanderShipRows.accept(packet.force()));
-        HudVisibility.register("hoi:ship_window", false, CommanderShipHud::covers, CommanderShipHud::draw);
+        HudVisibility.register("hoi:ship_window", false, CommanderShipHud::covers, (g, mx, my) -> { if (!dev.hoi.client.screen.commander.CommanderOfficerRoster.showsDetails()) draw(g, mx, my); });
     }
     static void send(Request request) {
         if (requestObserver != null) requestObserver.accept(request);

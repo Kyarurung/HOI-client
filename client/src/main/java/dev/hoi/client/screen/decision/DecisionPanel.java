@@ -391,7 +391,7 @@ public final class DecisionPanel {
             var band=bands.around(cell.path(),from,to,tile==null?null:spans(Math.max(1,(int)Math.round(area.height())),size[1],tile.borderY(),tile.tiling()),area.height(),middle-area.y(),ink);
             if(band!=null && band.length==0)continue;
             if(band==null || shared(draws,below,index,font,text,scale,window,new Rect(left,area.y()+band[0],wide,band[1]-band[0]),middle-ink/2,middle+ink/2))return null;
-            double y=UiText.centeredY(font,lines.getFirst(),(float)(area.y()+band[0]),(float)(band[1]-band[0]),(float)crisp);
+            double y=area.y()+(band[0]+band[1])/2-UiText.inkMiddle(lines.getFirst())*crisp;
             return new Lines(lines,new double[]{Math.round(y*pixel)/pixel-bounds.y()});
         }
         return null;
@@ -405,7 +405,8 @@ public final class DecisionPanel {
             if(ink==null && written)continue;
             double blank=window || !written?0:HANGUL_TOP*crisp(scale,draw);
             double left=area.x()+(ink==null?0:ink.left()),right=ink==null?area.x()+area.width():area.x()+ink.right(),first=area.y()+(ink==null?0:ink.top()+blank),last=area.y()+(ink==null?area.height():ink.bottom()-blank);
-            boolean inside=written?last>band.y()+1 && first<band.y()+band.height()-1:first>=band.y()-1 && last<=band.y()+band.height()+1;
+            double reach=written?Math.max(1,Math.min((HANGUL_BOTTOM-HANGUL_TOP)/2*crisp(scale,draw),(band.height()-bottom+top)/2)):0;
+            boolean inside=written?last>band.y()+reach && first<band.y()+band.height()-reach:first>=band.y()-1 && last<=band.y()+band.height()+1;
             if(inside && right>band.x() && left<band.x()+band.width() && (last<=top+2 || first>=bottom-2))return true;
         }
         return false;

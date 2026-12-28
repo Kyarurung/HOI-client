@@ -1,17 +1,49 @@
 package dev.hoi.client.screen.commander;
 
+import dev.hoi.client.map.commander.CommanderShipHud;
 import dev.hoi.client.screen.dialog.DialogCoordinator;
+import dev.hoi.client.ui.*;
 import dev.hoi.protocol.dialog.*;
 import java.nio.file.*;
 import java.util.*;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
-import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.*;
 import net.minecraft.client.input.*;
 import com.mojang.blaze3d.platform.InputConstants;
 
 public final class CommanderOfficerContractTest {
     private static DialogView source(String name)throws java.io.IOException{return new DialogPayloads.Show(Files.readString(Path.of(System.getenv("HOI_COMMANDER_PREVIEW"),name+".json")),true).view().issued(UUID.randomUUID().toString(),7);}
     private static MouseButtonEvent click(AbstractWidget b,int button){return new MouseButtonEvent(b.getX()+b.getWidth()/2.,b.getY()+2,new MouseButtonInfo(button,0));}
+    private static void details(ClientGameTestContext game,CommanderOfficerRoster screen,DialogView view,String branch,int[] size){
+        boolean ship=branch.equals("ship-captain");String[] headers={"EXPERIENCE","TYPE","MEDALS","TOTAL_EXPERIENCE"};
+        var opened=new ArrayList<String>();
+        CommanderDivisionWindow.requestObserver=request->opened.add(request.action()+"/"+request.division());CommanderShipHud.requestObserver=request->opened.add(request.action()+"/"+request.target());
+        try{
+            var points=new ArrayList<int[]>();var units=new ArrayList<String>();
+            game.runOnClient(c->{
+                screen.children().stream().filter(w->w instanceof EditBox).map(w->(EditBox)w).findFirst().orElseThrow().setValue("");
+                String first=UiCommandLabels.text("DIVISION_COMMANDER_EXPERIENCE_SORT","");UiSortHeaders.check(screen,first,1);
+                for(String key:headers)if(!key.equals("EXPERIENCE")){String label=UiCommandLabels.text("DIVISION_COMMANDER_"+key+"_SORT","");UiSortHeaders.press(screen,label,1);UiSortHeaders.press(screen,label,2);}
+                UiSortHeaders.press(screen,first,1);
+                var shown=view.tiles().stream().filter(t->screen.choiceButton("details/"+t.section())!=null&&screen.choiceButton("details/"+t.section()).getHeight()>0).toList();
+                int full=shown.stream().mapToInt(t->screen.choiceButton("details/"+t.section()).getHeight()).max().orElseThrow();
+                for(boolean whole:List.of(true,false)){
+                    var row=shown.stream().filter(t->screen.choiceButton("details/"+t.section()).getHeight()==full==whole).findFirst().orElseThrow(()->new AssertionError("A row cut by the list edge is required"));
+                    var button=screen.choiceButton("details/"+row.section());units.add(row.section());points.add(new int[]{button.getX()+button.getWidth()/2,button.getY()+button.getHeight()/2});
+                }
+            });
+            for(int row=0;row<2;row++){
+                var point=points.get(row);String unit=units.get(row);boolean cut=row==1;
+                game.getInput().setCursorPos(point[0]*2,point[1]*2);game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);game.waitTicks(3);
+                game.runOnClient(c->{
+                    if(!opened.equals(List.of("OPEN/"+unit))||c.gui.screen()!=screen)throw new AssertionError("Officer details must open the unit window above the list: "+opened+" cut="+cut);
+                    for(int x=0;x<screen.width;x+=4)for(int y=80;y<screen.height;y+=4)if((ship?CommanderShipHud.covers(x,y):CommanderDivisionHud.covers(x,y))&&screen.covers(x,y))throw new AssertionError("The opened unit window must keep its own input");
+                });
+                game.getInput().setCursorPos(size[0]-5,80);game.waitTicks(2);if(!cut)game.takeScreenshot("hoi-"+branch+"-details-"+size[0]+"-gui2");
+                game.runOnClient(c->{CommanderDivisionHud.reset();CommanderShipHud.reset();opened.clear();});
+            }
+        }finally{game.runOnClient(c->{CommanderDivisionHud.reset();CommanderShipHud.reset();CommanderDivisionWindow.requestObserver=null;CommanderShipHud.requestObserver=null;});}
+    }
     public static void run(ClientGameTestContext game){
         int previous=game.computeOnClient(c->c.options.guiScale().get());
         try{
@@ -30,6 +62,8 @@ public final class CommanderOfficerContractTest {
                     game.runOnClient(c->{screen.mouseClicked(click(button,InputConstants.MOUSE_BUTTON_RIGHT),false);if(!actions.isEmpty())throw new AssertionError("Right click promoted officer");screen.mouseClicked(click(button,InputConstants.MOUSE_BUTTON_LEFT),false);screen.mouseClicked(click(button,InputConstants.MOUSE_BUTTON_LEFT),true);screen.update(view);if(!actions.equals(List.of(offered.id()))||screen.choiceButton(offered.id()).active)throw new AssertionError("Officer promotion must lock repeated same revision");});
                     var denied=new DialogView(view.token(),8,view.kind(),view.title(),view.subtitle(),view.body(),view.flag(),view.image(),view.sound(),view.tiles(),List.of());
                     game.runOnClient(c->{screen.update(denied);if(screen.choiceButton(offered.id()).active)throw new AssertionError("Unoffered promotion enabled");screen.choose(offered.id());if(actions.size()!=1)throw new AssertionError("Unoffered promotion sent");});
+                    details(game,screen,view,branch,size);
+                    if(actions.size()!=1)throw new AssertionError("Officer details and sorting must stay local: "+actions);
                     for(String choice:List.of("promote","cancel")){
                         actions.clear();var modal=game.computeOnClient(c->new CommanderConfirmation(confirm,(v,id)->actions.add(id)));
                         game.runOnClient(c->modal.backdrop(new CommanderRoster(roster,null,a->{})));game.setScreen(()->modal);game.runOnClient(c->modal.backdrop().init(modal.width,modal.height));

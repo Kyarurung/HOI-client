@@ -128,7 +128,7 @@ final class DiplomacyCountryList {
     private void drawRow(GuiGraphicsExtractor g, Font font, CountryView.Choice row, float rowY, float scale) {
         float left = x(12);
         UiAssets.drawExact(g, "diplomacy/list/entry", left, rowY, x(505), rowHeight());
-        CountryFlags.draw(g, "country/" + row.tag().toLowerCase(Locale.ROOT) + "/flag", "small2", left + x(9), rowY + x(10), x(41), x(26));
+        CountryFlags.draw(g, "country/" + row.tag().toLowerCase(Locale.ROOT) + "/flag", "small2", left + x(11), rowY + x(12), x(41), x(26));
         UiAssets.drawExact(g, "map_detail/flag_frame", left + x(5), rowY + x(6), x(52), x(38));
         float nameWidth = Math.min(x(174), left + x(256) - font.width("-100") * scale / 2 - 1 - (left + x(56)));
         UiText.marquee(g, font, CountryDisplays.name(row.tag(), row.name()), left + x(56), rowY + (rowHeight() - font.lineHeight * scale) / 2, nameWidth, scale, TEXT, true, -1);

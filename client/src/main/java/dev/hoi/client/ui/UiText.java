@@ -78,6 +78,7 @@ public final class UiText {
         return bounds == null ? y + (height - font.lineHeight * scale) / 2
                 : y + (height - bounds.height() * scale) / 2 - bounds.top() * scale;
     }
+    public static float inkMiddle(FormattedCharSequence text) { return numeric(text) ? 3.5f : 4.5f; }
     public static float centeredY(Font font, String text, float y, float height, float scale) {
         return centeredY(font, Component.literal(text).getVisualOrderText(), y, height, scale);
     }

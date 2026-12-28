@@ -74,9 +74,10 @@ public final class AgencyDesignTeamCandidatesTest {
             context.runOnClient(client->{
                 var screen=(AgencyCandidates)client.gui.screen();
                 check(DialogCoordinator.contentScreen()==screen.parent(),"Private snapshots route to agency parent");
-                click(screen,button(screen,"이름"),InputConstants.MOUSE_BUTTON_LEFT);
-                click(screen,button(screen,"이름"),InputConstants.MOUSE_BUTTON_LEFT);
-                click(screen,button(screen,"기술"),InputConstants.MOUSE_BUTTON_LEFT);
+                dev.hoi.client.ui.UiSortHeaders.check(screen,"기술",0);
+                dev.hoi.client.ui.UiSortHeaders.press(screen,"이름",1);
+                dev.hoi.client.ui.UiSortHeaders.press(screen,"이름",2);
+                dev.hoi.client.ui.UiSortHeaders.press(screen,"기술",1);
                 var close=button(screen,"모집 창 닫기");int originalX=close.getX(),originalY=close.getY();
                 var press=new MouseButtonEvent(originalX-240,originalY+5,new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT,0));
                 screen.mouseClicked(press,false);

@@ -82,30 +82,30 @@ public final class CommanderSourceTest {
                 return new int[]{button.getX()+156+2*13+6,button.getY()+10};
             });
             context.getInput().setCursorPos(abilityPosition[0]*2,abilityPosition[1]*2);context.waitTicks(3);context.takeScreenshot("hoi-commander-jeon-planning-breakdown-gui2");
+            if(jeonTile.leader().traitDetails().stream().noneMatch(t->t.name().equals("직업장교")&&t.icon().equals("commander/traits/tfrkp/career_officer")&&t.tooltip().contains("평생을 장교로 헌신")))throw new AssertionError("Original career trait icon and individual description required");
+            var careerTraitPosition=context.computeOnClient(client->{
+                var traits=jeonTile.leader().traitDetails();var button=client.gui.screen().children().stream().filter(c->c instanceof AbstractWidget).map(c->(AbstractWidget)c).filter(c->c.getMessage().getString().equals(jeonTile.name())).findFirst().orElseThrow();
+                int index=java.util.stream.IntStream.range(0,traits.size()).filter(i->traits.get(i).name().equals("직업장교")).findFirst().orElseThrow();
+                for(var trait:traits)if(!trait.icon().isEmpty()&&client.getResourceManager().getResource(net.minecraft.resources.Identifier.parse("hoi:textures/gui/"+trait.icon()+".png")).isEmpty())throw new AssertionError("Missing declared source trait texture "+trait.icon());
+                int x=dev.hoi.client.ui.country.CountryFlagStack.left(index,traits.size(),button.getX()+65,94,12),visibleWidth=dev.hoi.client.ui.country.CountryFlagStack.visibleWidth(index,traits.size(),button.getX()+65,94,12);
+                return new int[]{x+visibleWidth/2,button.getY()+36};
+            });
+            context.getInput().setCursorPos(careerTraitPosition[0]*2,careerTraitPosition[1]*2);context.waitTicks(3);context.takeScreenshot("hoi-commander-career-trait-source-tooltip-gui2");
             var promotion=new DialogPayloads.Show(Files.readString(Path.of(directory,"kor-marshal-discount.json")),true).view().issued(UUID.randomUUID().toString(),7);
-            if(!promotion.tiles().getFirst().value().equals("지휘력 30")||!promotion.choices().getFirst().id().equals("promote"))throw new AssertionError("Source career-officer marshal quote must be30");
-            if(promotion.tiles().getFirst().leader().traitDetails().stream().noneMatch(t->t.name().equals("직업장교")&&t.icon().equals("commander/traits/tfrkp/career_officer")&&t.tooltip().contains("평생을 장교로 헌신")))throw new AssertionError("Original career trait icon and individual description required");
-            var promotionSent=new ArrayList<DialogPayloads.Action>();
-            context.setScreen(()->new CommanderRoster(promotion,parent,promotionSent::add));context.waitTicks(2);
+            if(!promotion.tiles().getFirst().value().equals("지휘력 30")||!promotion.choices().getFirst().id().equals("promote")||!CommanderConfirmation.matches(promotion))throw new AssertionError("Source career-officer marshal quote must be30");
+            var promotionSent=new ArrayList<String>();
+            var question=context.computeOnClient(client->{var modal=new CommanderConfirmation(promotion,(v,id)->promotionSent.add(v.token()+"/"+v.revision()+"/"+id));modal.backdrop(client.gui.screen());return modal;});
+            context.setScreen(()->question);context.runOnClient(client->question.backdrop().init(question.width,question.height));context.waitTicks(2);
             var promotionPosition=context.computeOnClient(client->{
-                var button=((CommanderRoster)client.gui.screen()).choiceButton("promote");
+                var button=question.choiceButton("promote");
                 if(button==null||!button.active)throw new AssertionError("Discount promotion must expose the server-issued confirmation button");
                 return new int[]{button.getX()+button.getWidth()/2,button.getY()+button.getHeight()/2};
             });
             context.getInput().setCursorPos(promotionPosition[0]*2,promotionPosition[1]*2);context.waitTicks(3);context.takeScreenshot("hoi-commander-marshal-discount-quote-gui2");
-            var careerTraitPosition=context.computeOnClient(client->{
-                var tile=promotion.tiles().getFirst();var button=client.gui.screen().children().stream().filter(c->c instanceof AbstractWidget).map(c->(AbstractWidget)c).filter(c->c.getMessage().getString().equals(tile.name())).findFirst().orElseThrow();
-                int index=java.util.stream.IntStream.range(0,tile.leader().traitDetails().size()).filter(i->tile.leader().traitDetails().get(i).name().equals("직업장교")).findFirst().orElseThrow();
-                for(var trait:tile.leader().traitDetails())if(!trait.icon().isEmpty()&&client.getResourceManager().getResource(net.minecraft.resources.Identifier.parse("hoi:textures/gui/"+trait.icon()+".png")).isEmpty())throw new AssertionError("Missing declared source trait texture "+trait.icon());
-                int x=dev.hoi.client.ui.country.CountryFlagStack.left(index,tile.leader().traitDetails().size(),button.getX()+65,94,12),visibleWidth=dev.hoi.client.ui.country.CountryFlagStack.visibleWidth(index,tile.leader().traitDetails().size(),button.getX()+65,94,12);
-                return new int[]{x+visibleWidth/2,button.getY()+36};
-            });
-            context.getInput().setCursorPos(careerTraitPosition[0]*2,careerTraitPosition[1]*2);context.waitTicks(3);context.takeScreenshot("hoi-commander-career-trait-source-tooltip-gui2");
             context.runOnClient(client->{
-                var screen=(CommanderRoster)client.gui.screen();
                 var click=new net.minecraft.client.input.MouseButtonEvent(promotionPosition[0],promotionPosition[1],new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0));
-                screen.mouseClicked(click,false);screen.mouseClicked(click,true);
-                if(promotionSent.size()!=1||!promotionSent.getFirst().equals(new DialogPayloads.Action(promotion.token(),7,"promote")))throw new AssertionError("Marshal discount click must send one server-issued promotion");
+                question.mouseClicked(click,false);question.mouseClicked(click,true);
+                if(!promotionSent.equals(List.of(promotion.token()+"/7/promote")))throw new AssertionError("Marshal discount click must send one server-issued promotion: "+promotionSent);
             });
             var selectedView=new DialogPayloads.Show(Files.readString(Path.of(directory,"kor-army-selected.json")),true).view();
             if(selectedView.tiles().stream().noneMatch(t->t.value().equals("선택 중"))||selectedView.choices().stream().noneMatch(c->c.id().equals("remove")))throw new AssertionError("Selected server fixture must contain appointment and removal");

@@ -53,8 +53,9 @@ final class AgencyCapitalMap {
         var cipher = hit.cipher();
         double progress = cipher != null ? cipher.progress() : item != null ? item.progress() : -1;
         boolean decrypting = cipher != null ? cipher.state().equals("decrypting") : item != null && item.id().startsWith("pause:");
-        dev.hoi.client.ui.country.CountryFlags.draw(g,"country/" + hit.country().toLowerCase(Locale.ROOT) + "/flag","small2", x - 7, y + 1, 15, 10);
-        UiAssets.draw(g, "agency/map/flag_frame/frame_0", x - 9, y, 17, 11);
+        g.pose().pushMatrix(); g.pose().translate(x - 8.58f, y); g.pose().scale(11 / 32f);
+        dev.hoi.client.ui.country.CountryFlags.framed(g, "country/" + hit.country().toLowerCase(Locale.ROOT) + "/flag", "agency/map/flag_frame/frame_0", 0, 0, 41, 26);
+        g.pose().popMatrix();
         if (progress >= 0) dev.hoi.client.ui.agency.AgencyProgress.draw(g, x + 3, y + 3, progress);
         String icon = progress >= 1 ? "done/frame_0" : decrypting
                 ? "animated/frame_" + (int)((net.minecraft.util.Util.getMillis() * 24 / 1000) % 73) : "still/frame_0";

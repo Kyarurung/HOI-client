@@ -22,7 +22,6 @@ public final class CommanderRoster extends DialogScreen implements dev.hoi.clien
     private final Screen parent;
     private final Consumer<DialogPayloads.Action> sender;
     private boolean pending,nativeRows,descending=true,showAssigned=true;
-    private boolean promoting(){return view().tiles().size()==1&&view().tiles().getFirst().section().equals("promote")&&view().choices().stream().anyMatch(c->c.id().equals("cancel"));}
     private String leaderChoice(String prefix,DialogView.Tile tile){return prefix+(tile.section().startsWith("admiral/")?tile.section().substring(8):tile.section());}
     private int left,top,pane,bottom,scroll,listTop,rowHeight,sort;
     private boolean dragging;
@@ -82,30 +81,35 @@ public final class CommanderRoster extends DialogScreen implements dev.hoi.clien
         String icon=IndustryEquipmentDesigns.productionMissionIcon(source);
         return icon.isEmpty()?"map_selector/air":icon;
     }
-    private void rowButton(String id,String label,String tooltip,int x,int y,int w){
-        var button=new UiMenuButton(label,x,y,w,14,()->submit(id)).caption("").background("none").textShadow(false);
-        button.active=!pending&&view().choices().stream().anyMatch(c->c.id().equals(id));
+    private void rowButton(String id,String label,String tooltip,float x,float y){
+        boolean offered=view().choices().stream().anyMatch(c->c.id().equals(id));
+        var button=UiImageButton.clip(new UiImageButton(label,label,"commander/commands/leader_selection_button/frame_0",x,y,()->submit(id)).offered(offered),listTop,bottom-30);
+        button.active=!pending&&offered;
         button.setTooltip(Tooltips.createOfficer(tooltip));choiceButtons.put(id,button);addRenderableWidget(button);
     }
-    private void sortBy(int column){if(sort==column)descending=!descending;else{sort=column;descending=column!=1;}scroll=0;rebuildWidgets();}
-    private void rowButtonText(GuiGraphicsExtractor g,AbstractWidget button){UiAssets.drawTinted(g,"commander/ui/button",button.getX(),button.getY(),button.getWidth(),button.getHeight(),button.getMessage().getString().equals("진급")&&!view().image().equals("commander/group")?(button.active?0xFF6A2B33:0xFF242424):0xFF8E8E8E);float scale=Math.max(UiText.scale(font),1+1f/font.lineHeight);g.pose().pushMatrix();g.pose().translate(button.getX()+(button.getWidth()-font.width(button.getMessage())*scale)/2,button.getY()+(button.getHeight()-font.lineHeight*scale)/2);g.pose().scale(scale);g.text(font,button.getMessage(),0,0,0xFFFFFFFF,false);g.pose().popMatrix();}
+    private void sortBy(int column){descending=sort!=column||!descending;sort=column;scroll=0;rebuildWidgets();}
+    private int[] advisorBox(DialogView.Leader leader,int y){return leader.advisorIcon().isEmpty()?new int[]{left+13,y+33,14}:new int[]{left+8,y+23,24};}
     private void skill(GuiGraphicsExtractor g,int value,int x,int y){var text=Component.literal(Integer.toString(value)).withStyle(net.minecraft.ChatFormatting.BOLD);float scale=2;g.pose().pushMatrix();g.pose().translate(x+(20-font.width(text)*scale)/2,y);g.pose().scale(scale);g.text(font,text,0,0,0xFFFFFFFF,false);g.pose().popMatrix();}
     private void label(GuiGraphicsExtractor g,Component text,int x,int y,int w,int h,int color){UiText.marquee(g,font,text,x,y+Math.max(0,(h-font.lineHeight)/2),w,1,color,false,-1);}
-    private void header(String text,int x,int w,int column){addRenderableWidget(new UiMenuButton(text,left+x,top+20,w,13,()->sortBy(column)));}
+    private UiImageButton header(String label,String caption,String image,float x,int column){
+        return addRenderableWidget(UiImageButton.sort(label,caption,"commander/officers/gfx_sort_"+image,left+x,top+19.5f,sort==column,descending,()->sortBy(column)));
+    }
     @Override protected void init(){
         choiceButtons.clear();longDetails.clear();clearDetail();
         nativeRows=view().tiles().stream().anyMatch(t->t.leader()!=null);rowHeight=nativeRows?49:62;
         if(nativeRows){pane=Math.min(275,width-12);left=Math.clamp(width/2-113,6,Math.max(6,width-pane-6));top=Math.max(HudMenuBar.height(width),height/2-148);bottom=Math.min(height-8,top+304);listTop=top+38;}
         else{left=parent==null?0:UiPanelLayout.width(MenuTab.OFFICER_CORPS,width);top=HudMenuBar.height(width);pane=Math.min(290,width-left-6);if(pane<180){pane=Math.min(290,width-12);left=Math.max(0,width-pane-6);}bottom=Math.min(height-8,top+360);listTop=top+52;}
-        addRenderableWidget(UiMenuStyle.close(left+pane-19,top+(nativeRows&&!promoting()?2:4.75f),this::onClose));
+        addRenderableWidget(UiMenuStyle.close(left+pane-19,top+(nativeRows?2:4.75f),this::onClose));
         rows=view().tiles().stream().filter(t->!t.section().startsWith("configuration/")||!t.detail().isBlank()).toList();
-        if(nativeRows&&!promoting()){
+        if(nativeRows){
             var assigned=new UiMenuButton("임명된 지휘관 보기",left+pane-85,top+3,64,14,()->{showAssigned=!showAssigned;scroll=0;rebuildWidgets();}).caption("").background("none").sound("ui.checkbox");
             assigned.setTooltip(Tooltips.createOfficer("임명된 지휘관 보기"));addRenderableWidget(assigned);
-            addRenderableWidget(new UiMenuButton("기술 정렬",left+8,top+20,13,14,()->sortBy(0)).caption("").background("commander/ui/sort_skill").sound("ui.scroll"));
-            addRenderableWidget(new UiMenuButton("고문 역할 정렬",left+21,top+20,13,14,()->sortBy(7)).caption("").background("commander/ui/sort_adviser").sound("ui.scroll"));
-            header("이름",46,46,1);header("수용량",220,43,6);
-            for(int i=0;i<4;i++)header(List.of("공","방","계","군").get(i),161+i*13,12,2+i);
+            header("기술 정렬","","skill",8,0).setTooltip(Tooltips.createOfficer(UiCommandLabels.text("UNIT_LEADER_SORT_SKILL","")));
+            header("고문 역할 정렬","","adviser",21,7).setTooltip(Tooltips.createOfficer(UiCommandLabels.text("UNIT_LEADER_SORT_ADVISOR","")));
+            String name=UiCommandLabels.text("UNIT_LEADER_NAME_SORT","이름"),capacity=UiCommandLabels.text("UNIT_LEADER_CAPACITY_SORT","수용량");
+            header(name,name,"up_down_button_83x29",47.5f,1);header(capacity,capacity,"up_down_button_83x29",220,6);
+            boolean navy=view().image().equals("navy/admirals")||view().tiles().stream().anyMatch(t->t.leader()!=null&&t.leader().role().equals("제독"));
+            for(int i=0;i<4;i++)header(List.of("공격","방어",navy?"기동":"계획",navy?"협동":"군수").get(i)+" 정렬","",List.of("attack","defense",navy?"maneuvering":"planning",navy?"coordination":"supply").get(i)+"_trait",161.5f+i*13,2+i);
             search=new EditBox(font,left+100,top+22,58,11,Component.literal("검색"));search.setMaxLength(128);search.setBordered(false);search.setHint(Component.literal("검색"));search.setValue(query);
             search.setResponder(v->{query=v;scroll=0;rebuildWidgets();setFocused(search);});addRenderableWidget(search);
             Comparator<DialogView.Tile> order=switch(sort){case 1->Comparator.comparing(DialogView.Tile::name);case 7->Comparator.<DialogView.Tile>comparingInt(t->t.leader().advisorState()).thenComparingInt(t->t.leader().skill());case 6->Comparator.comparingInt(t->t.leader().capacity());case 2,3,4,5->Comparator.comparingInt(t->t.leader().abilities().get(sort-2));default->Comparator.comparingInt(t->t.leader().skill());};
@@ -119,50 +123,40 @@ public final class CommanderRoster extends DialogScreen implements dev.hoi.clien
             var officers=new UiMenuButton(view().image().equals("navy/admirals")?"함선 지휘관 보기":"야전 장교 보기",left+pane-268,bottom-25,131,17,()->submit(view().image().equals("navy/admirals")?"captains":"officers")).background("mio/ui/gfx_button_261x34/frame_0").textShadow(false);officers.active=!pending&&view().choices().stream().anyMatch(c->c.id().equals(view().image().equals("navy/admirals")?"captains":"officers"));choiceButtons.put(view().image().equals("navy/admirals")?"captains":"officers",officers);addRenderableWidget(officers);
             var remove=new UiMenuButton("배정 해제",left+pane-125,bottom-26,111,17,()->submit("remove")).background("mio/ui/gfx_button_221x34/frame_0").textShadow(false);remove.active=!pending;view().tiles().stream().filter(t->t.section().equals("remove")).findFirst().ifPresent(t->remove.setTooltip(Tooltips.createOfficer(UiCommandLabels.withoutShortcuts(t.detail()))));choiceButtons.put("remove",remove);addRenderableWidget(remove);
         }
-        if(promoting()){
-            top=Math.max(HudMenuBar.height(width),height/2-85);bottom=top+170;listTop=top+25;
-            clearWidgets();addRenderableWidget(new UiMenuButton("×",left+pane-18,top+3,14,14,this::onClose));
-            rowButton("promote","진급",view().body(),left+pane/2-65,bottom-23,60);
-            rowButton("cancel","취소","",left+pane/2+5,bottom-23,60);
-        }
         int end=nativeRows?bottom-30:bottom;scroll=Math.clamp(scroll,0,nativeRows?maximumScroll():Math.max(0,rows.size()*rowHeight-(end-listTop)));
         for(int i=0;i<rows.size();i++){
             var tile=rows.get(i);int y=listTop+i*rowHeight-scroll;if(nativeRows?y+rowHeight<=listTop||y>=end:y<listTop||y+rowHeight-2>end)continue;
             boolean choice=view().choices().stream().anyMatch(c->c.id().equals(tile.section()));
             if(!nativeRows&&!choice&&Tooltips.exactLines(font,UiCommandLabels.withoutShortcuts(tile.detail()),204).size()>8)longDetails.add(tile.section());
-            var button=new UiMenuButton(tile.name(),left+5,Math.max(listTop,y),pane-(nativeRows?20:10),Math.min(y+rowHeight-2,end)-Math.max(listTop,y),()->submit(tile.section())).caption("");button.active=!pending&&choice&&!promoting();button.setTooltip(nativeRows||longDetails.contains(tile.section())?null:Tooltips.createOfficer(UiCommandLabels.withoutShortcuts(tile.detail())));addRenderableWidget(button);if(choice&&!promoting())choiceButtons.put(tile.section(),button);
-            if(nativeRows&&!promoting()){
+            var button=new UiMenuButton(tile.name(),left+5,Math.max(listTop,y),pane-(nativeRows?20:10),Math.min(y+rowHeight-2,end)-Math.max(listTop,y),()->submit(tile.section())).caption("");button.active=!pending&&choice;button.setTooltip(nativeRows||longDetails.contains(tile.section())?null:Tooltips.createOfficer(UiCommandLabels.withoutShortcuts(tile.detail())));addRenderableWidget(button);if(choice)choiceButtons.put(tile.section(),button);
+            if(nativeRows){
                 String details=leaderChoice("traits/",tile);
-                rowButton(details,"세부 사항",view().choices().stream().filter(c->c.id().equals(details)).map(DialogView.Choice::tooltip).findFirst().orElse("지휘관 세부 사항을 봅니다."),left+165,y+28,48);
-                if(!tile.leader().promotion().isEmpty())rowButton(leaderChoice("promote/",tile),"진급",tile.leader().promotion(),left+213,y+28,48);
+                rowButton(details,"세부 사항",view().choices().stream().filter(c->c.id().equals(details)).map(DialogView.Choice::tooltip).findFirst().orElse("지휘관 세부 사항을 봅니다."),left+165.5f,y+28);
+                if(!tile.leader().promotion().isEmpty())rowButton(leaderChoice("promote/",tile),"진급",tile.leader().promotion(),left+213.5f,y+28);
                 if(!tile.leader().advisor().isEmpty()){
                     String advisor=leaderChoice("advisor/",tile);
-                    boolean appointed=!tile.leader().advisorIcon().isEmpty();
-                    var control=new UiMenuButton("장교단 역할",left+(appointed?8:13),y+(appointed?23:33),appointed?24:14,appointed?24:14,()->submit(advisor)).caption("").background("none");
+                    int[] box=advisorBox(tile.leader(),y);
+                    var control=UiImageButton.clip(new UiMenuButton("장교단 역할",box[0],box[1],box[2],box[2],()->submit(advisor)).caption("").background("none"),listTop,bottom-30);
                     control.active=!pending&&view().choices().stream().anyMatch(c->c.id().equals(advisor));control.setTooltip(Tooltips.createOfficer(tile.leader().advisor()));choiceButtons.put(advisor,control);addRenderableWidget(control);
                 }
             }
         }
         if(view().choices().stream().anyMatch(c->c.id().equals("confirm")))addRenderableWidget(new UiMenuButton("확인",left+pane-70,top+28,63,19,()->submit("confirm")));
-        if(nativeRows&&!promoting())for(var entry:choiceButtons.entrySet())if(entry.getKey().startsWith("traits/")||entry.getKey().startsWith("promote/")||entry.getKey().startsWith("advisor/")){var b=entry.getValue();b.active&=b.getY()>=listTop&&b.getY()+b.getHeight()<=bottom-30;}
         if(pending)children().stream().filter(c->c instanceof AbstractWidget).map(c->(AbstractWidget)c).forEach(w->w.active=false);
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta){
         HudVisibility.behind(g,this,mx,my,delta);
-        if(nativeRows&&!promoting())UiAssets.draw(g,"commander/ui/panel",left,top,pane,(int)Math.round(pane*607.0/550));else UiMenuStyle.panel(g,left,top,pane,bottom-top+3);UiText.leftSingleLine(g,font,Tooltips.officerText(view().title(),true),left+7,top+(nativeRows&&!promoting()?3:0),nativeRows&&!promoting()?pane-110:pane-30,nativeRows&&!promoting()?14:25,0xFFFFFFFF);
+        if(nativeRows)UiAssets.draw(g,"commander/ui/panel",left,top,pane,(int)Math.round(pane*607.0/550));else UiMenuStyle.panel(g,left,top,pane,bottom-top+3);UiText.leftSingleLine(g,font,Tooltips.officerText(view().title(),true),left+(nativeRows?10:7),top+(nativeRows?3:0),nativeRows?pane-113:pane-30,nativeRows?14:25,0xFFFFFFFF);
         if(!nativeRows)UiText.centered(g,font,view().body(),left+6,top+27,pane-12,19,UiMenuStyle.MUTED);
-        for(var child:children())if(child instanceof net.minecraft.client.gui.components.Renderable widget){if(nativeRows&&!promoting()&&child instanceof AbstractWidget b&&b.getY()>=listTop&&b.getY()<bottom-30){g.enableScissor(left+5,listTop,left+pane-12,bottom-30);widget.extractRenderState(g,my>=listTop&&my<bottom-30?mx:-1,my,delta);g.disableScissor();}else widget.extractRenderState(g,mx,my,delta);}
-        if(nativeRows&&!promoting())UiAssets.draw(g,"commander/commands/division_list_column_button/frame_7",left+14,top+20,9,8);
-        if(nativeRows&&!promoting()){
+        for(var child:children())if(child instanceof net.minecraft.client.gui.components.Renderable widget){if(nativeRows&&child instanceof AbstractWidget b&&b.getY()>=listTop&&b.getY()<bottom-30){g.enableScissor(left+5,listTop,left+pane-12,bottom-30);widget.extractRenderState(g,my>=listTop&&my<bottom-30?mx:-1,my,delta);g.disableScissor();}else widget.extractRenderState(g,mx,my,delta);}
+        if(nativeRows){
             UiAssets.draw(g,"commander/commands/generic_checkbox/frame_"+(showAssigned?1:0),left+pane-36,top+3,15,14);
-            var example=rows.stream().filter(t->t.leader()!=null).findFirst();boolean navy=example.isPresent()&&example.get().leader().role().equals("제독");
             UiText.marquee(g,font,"임명된 지휘관 보기",left+pane-85,UiText.middleY(top+10,1),48,1,UiMenuStyle.TEXT,false,-1);
-            for(int i=0;i<4;i++)UiAssets.draw(g,"commander/ui/"+List.of("attack","defense",navy?"maneuver":"planning",navy?"coordination":"logistics").get(i),left+161+i*13,top+20,13,13);
         }
         String hovered="";
         if(!overDetail(mx,my))clearDetail();
         int end=nativeRows?bottom-30:bottom;
-        if(nativeRows&&!promoting())g.enableScissor(left+5,listTop,left+pane-12,end);
+        if(nativeRows)g.enableScissor(left+5,listTop,left+pane-12,end);
         for(int i=0;i<rows.size();i++){
             var tile=rows.get(i);int y=listTop+i*rowHeight-scroll;if(nativeRows?y+rowHeight<=listTop||y>=end:y<listTop||y+rowHeight-2>end)continue;
             if(nativeRows){
@@ -178,7 +172,7 @@ public final class CommanderRoster extends DialogScreen implements dev.hoi.clien
                 if(leader.assigned())background+="_assigned";else if(background.equals("army")&&tile.value().equals("사용 불가"))background="army_unavailable";
                 UiAssets.draw(g,"commander/ui/"+background,left+6,y,255,49);
                 if(tile.value().equals("선택 중"))g.fill(left+6,y+1,left+261,y+47,0x303F6D1D);
-                skill(g,leader.skill(),left+9,y+(promoting()||choiceButtons.get(leaderChoice("advisor/",tile))==null?14:9));
+                skill(g,leader.skill(),left+9,y+(choiceButtons.get(leaderChoice("advisor/",tile))==null?14:9));
                 UiAssets.draw(g,tile.icon(),left+34,y+3,33,44);
                 label(g,Tooltips.officerText(leader.role(),true),left+70,y+6,85,9,0xFFFFFFFF);label(g,Tooltips.officerText(tile.name(),true),left+70,y+15,85,9,0xFFFFFFFF);
                 for(int a=0;a<4;a++){
@@ -194,9 +188,9 @@ public final class CommanderRoster extends DialogScreen implements dev.hoi.clien
                     else UiText.centered(g,font,trait.name(),traitX,y+28,12,16,UiMenuStyle.MUTED);
                     if(mx>=traitX&&mx<traitX+visibleWidth&&my>=y+28&&my<y+44)hovered=trait.tooltip();
                 }
-                if(!promoting())for(String prefix:List.of("traits/","promote/","advisor/")){
+                for(String prefix:List.of("traits/","promote/","advisor/")){
                     var control=choiceButtons.get(leaderChoice(prefix,tile));
-                    if(control!=null){control.extractRenderState(g,mx,my,delta);if(prefix.equals("advisor/"))UiAssets.drawLeaderControl(g,leader.advisorIcon().isEmpty()?"commander/commands/give_role_leader_strip/frame_0":leader.advisorIcon(),control.getX(),control.getY(),control.getWidth(),control.getHeight(),true);else rowButtonText(g,control);if(Tooltips.contains(control,mx,my))hovered=prefix.equals("advisor/")?leader.advisor():prefix.equals("promote/")?leader.promotion():"지휘관 세부 사항을 봅니다.";}
+                    if(control!=null){control.extractRenderState(g,mx,my,delta);if(prefix.equals("advisor/")){int[] box=advisorBox(leader,y);UiAssets.drawLeaderControl(g,leader.advisorIcon().isEmpty()?"commander/commands/give_role_leader_strip/frame_0":leader.advisorIcon(),box[0],box[1],box[2],box[2],true);}if(Tooltips.contains(control,mx,my))hovered=prefix.equals("advisor/")?leader.advisor():prefix.equals("promote/")?leader.promotion():"지휘관 세부 사항을 봅니다.";}
                 }
             }else{
                 if(detailRow<0&&longDetails.contains(tile.section())&&mx>=left+5&&mx<left+pane-10&&my>=y&&my<y+rowHeight-2){detailText=UiCommandLabels.withoutShortcuts(tile.detail());detailRow=i;}
@@ -205,14 +199,9 @@ public final class CommanderRoster extends DialogScreen implements dev.hoi.clien
                 else UiText.centered(g,font,tile.name(),left+57,y+5,pane-66,23,UiMenuStyle.TEXT);
                 UiText.centered(g,font,tile.value(),left+57,y+30,pane-66,20,tile.value().equals("사용 불가")||tile.value().equals("승진 불가")?0xFFE15B5B:0xFFFFAA00);}
         }
-        if(nativeRows&&!promoting())g.disableScissor();
+        if(nativeRows)g.disableScissor();
         if(my<listTop||my>=end)hovered="";
-        if(promoting()){
-            for(String id:List.of("promote","cancel"))rowButtonText(g,choiceButtons.get(id));
-            var lines=font.split(TooltipKeywordIcons.decorateLines(Tooltips.officerText(view().body()),false),pane-22);int lineY=listTop+rowHeight+8;
-            for(var line:lines){g.text(font,line,left+11,lineY,UiMenuStyle.TEXT,false);lineY+=11;}
-        }
-        if(nativeRows&&!promoting())scrollbar().draw(g,scroll);
+        if(nativeRows)scrollbar().draw(g,scroll);
         if(detailRow>=0){detailTooltip=Tooltips.drawOfficerScrollable(g,font,detailText,mx,my,width,height,detailScroll);detailScroll=detailTooltip.scroll();}
         renderedTooltip=hovered;
         if(!hovered.isEmpty())Tooltips.drawExact(g,font,hovered,mx,my);
@@ -229,8 +218,8 @@ public final class CommanderRoster extends DialogScreen implements dev.hoi.clien
     }
     @Override public void removed(){dev.hoi.client.map.commander.CommanderHud.cancelDrag();super.removed();}
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice){
-        if(nativeRows&&!promoting()&&event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&scrollbar().contains(event.x(),event.y())){if(scrollbar().arrow(event.y())){scroll=scrollbar().step(event.y(),scroll,rowHeight);rebuildWidgets();}else{dragging=true;dragScroll(event.y());}return true;}
-        if(nativeRows&&!promoting()&&event.y()>=bottom-30&&event.y()<bottom-26)return true;
+        if(nativeRows&&event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&scrollbar().contains(event.x(),event.y())){if(scrollbar().arrow(event.y())){scroll=scrollbar().step(event.y(),scroll,rowHeight);rebuildWidgets();}else{dragging=true;dragScroll(event.y());}return true;}
+        if(nativeRows&&event.y()>=bottom-30&&event.y()<bottom-26)return true;
         if(nativeRows&&event.y()>=listTop&&event.y()<bottom-30&&event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)for(var entry:choiceButtons.entrySet())if((entry.getKey().startsWith("traits/")||entry.getKey().startsWith("promote/")||entry.getKey().startsWith("advisor/"))&&Tooltips.contains(entry.getValue(),event.x(),event.y())){if(entry.getValue().active){entry.getValue().playDownSound(minecraft.getSoundManager());submit(entry.getKey());}return true;}
         if(nativeRows&&!pending&&event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) {
             for(int i=0;i<rows.size();i++) {
@@ -240,7 +229,7 @@ public final class CommanderRoster extends DialogScreen implements dev.hoi.clien
                 if(event.x()>=left+70&&event.x()<left+165&&event.y()>=rowY+28&&event.y()<rowY+47&&view().choices().stream().anyMatch(c->c.id().equals(choice))) {submit(choice);return true;}
             }
         }
-        if(nativeRows&&!promoting()&&!pending&&event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&(event.modifiers()&com.mojang.blaze3d.platform.InputConstants.MOD_SHIFT)!=0) {
+        if(nativeRows&&!pending&&event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&(event.modifiers()&com.mojang.blaze3d.platform.InputConstants.MOD_SHIFT)!=0) {
             for(var tile:rows){var button=choiceButtons.get(tile.section());String deploy=leaderChoice("deploy/",tile);if(button!=null&&button.active&&Tooltips.contains(button,event.x(),event.y())&&view().choices().stream().anyMatch(c->c.id().equals(deploy))){button.playDownSound(minecraft.getSoundManager());submit(deploy);return true;}}
         }
         if((event.modifiers()&com.mojang.blaze3d.platform.InputConstants.MOD_SHIFT)!=0

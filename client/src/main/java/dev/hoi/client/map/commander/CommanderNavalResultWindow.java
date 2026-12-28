@@ -48,7 +48,7 @@ public final class CommanderNavalResultWindow extends CommanderBattleWindow {
         if (detailed) { panel(g, font, result.attacker().details(), 0); panel(g, font, result.defender().details(), 1); }
     }
     private void side(GuiGraphicsExtractor g, Font font, ResultSide side, boolean attacker) {
-        flag(g, side.country(), attacker ? 43 : 624, 126, side.countryTooltip());
+        flag(g, side.country(), attacker ? 44 : 625, 128, side.countryTooltip());
         frame.art(g, "map_detail/flag_frame", attacker ? 38 : 619, 122);
         if (!side.portrait().isEmpty()) {
             frame.art(g, side.portrait(), attacker ? 28 : 609, 161, 70.2, 94.5);

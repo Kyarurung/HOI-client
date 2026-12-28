@@ -65,7 +65,7 @@ public final class CommanderNavalBattleWindow extends CommanderBattleWindow {
         }
         traits(g, fleet.traits(), attacker ? 225 : 830, 130, 24, 32, 6, !attacker);
         text(g, font, fleet.leader(), attacker ? 149 : 721, 177, 188, attacker ? -1 : 1);
-        flag(g, fleet.country(), attacker ? 344 : 672, 162, fleet.countryTooltip());
+        flag(g, fleet.country(), attacker ? 345 : 673, 164, fleet.countryTooltip());
         frame.art(g, "map_detail/flag_frame", attacker ? 339 : 667, 158);
         for (int i = 0; i < STATS.length; i++) {
             double x = attacker ? LEFT_STAT[i] : RIGHT_STAT[i], y = STATS[i].equals("positioning") ? 194 : 196;

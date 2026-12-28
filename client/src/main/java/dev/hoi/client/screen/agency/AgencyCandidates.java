@@ -57,8 +57,12 @@ public final class AgencyCandidates extends Screen implements HudVisibility.HudW
         left = Math.clamp(width / 2 - 112 + offsetX, 4, Math.max(4,width - 279));
         top = Math.clamp(height / 2 - 112 + offsetY, HudMenuBar.height(width) + 4, Math.max(HudMenuBar.height(width) + 4,height - 308));
         addRenderableWidget(new UiMenuButton("모집 창 닫기",left+256,top+2,16,17,this::onClose).caption("").background("menu/close").sound("ui.close"));
-        addRenderableWidget(new UiMenuButton("기술",left+7,top+19,41,15,()->{reverse=sorted&&!byName&&!reverse;byName=false;sorted=true;rebuildWidgets();}).background(sortTexture(sorted&&!byName)).sound("ui.scroll"));
-        addRenderableWidget(new UiMenuButton("이름",left+48,top+19,41,15,()->{reverse=sorted&&byName&&!reverse;byName=true;sorted=true;rebuildWidgets();}).background(sortTexture(sorted&&byName)).sound("ui.scroll"));
+        for (boolean name : new boolean[]{false,true}) {
+            String label = name ? "이름" : "기술";
+            addRenderableWidget(UiImageButton.sort(label,label,"commander/officers/gfx_sort_up_down_button_83x29",left+(name?47.5f:6.5f),top+18.5f,sorted&&byName==name,!reverse,()->{
+                reverse=sorted&&byName==name&&!reverse;byName=name;sorted=true;rebuildWidgets();
+            }));
+        }
         if (search == null) {
             search = new EditBox(font,left+101,top+22,133,12,Component.literal("검색"));
             search.setBordered(false); search.setMaxLength(64); search.setHint(Component.literal("검색"));
@@ -88,8 +92,7 @@ public final class AgencyCandidates extends Screen implements HudVisibility.HudW
                             UiAssets.draw(g, "agency/operations/gfx_operative_mission_icons_small/frame_"+frame, getX()+52, getY()+34, 10, 10);
                         }
                     }
-                    g.pose().pushMatrix();g.pose().translate(getX()+227.5f,getY()+9.25f);
-                    dev.hoi.client.ui.country.CountryFlags.draw(g,"country/"+view.country().toLowerCase(Locale.ROOT)+"/flag","small2",0,0,13,9);g.pose().popMatrix();
+                    dev.hoi.client.ui.country.CountryFlags.draw(g,"country/"+view.country().toLowerCase(Locale.ROOT)+"/flag","small",getX()+222f,getY()+9f,10f,8.5f);
                     for(int j=0;j<candidate.traits().size();j++)UiAssets.draw(g,art(candidate.traits().get(j).icon()),getX()+65+j*12,getY()+30,12,16);
                 }
             };
@@ -110,7 +113,6 @@ public final class AgencyCandidates extends Screen implements HudVisibility.HudW
             addRenderableWidget(checkbox);
         }
     }
-    private String sortTexture(boolean selected) { return "commander/officers/gfx_sort_up_down_button_83x29/frame_" + (selected ? reverse ? 2 : 1 : 0); }
     private UiScrollBar scrollbar() { return new UiScrollBar(left + 264, top + 38, top + 283, 5, rows().size()); }
     private String art(String source) {
         return "agency/operative/"+(source.replace('\\','/').toLowerCase(Locale.ROOT).contains("/kor/")?"korea/":"tfr/")+source.replace('\\','/').replaceAll("\\.[^.]+$","").toLowerCase(Locale.ROOT);

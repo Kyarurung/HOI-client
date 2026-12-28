@@ -6,6 +6,7 @@ import dev.hoi.client.HoiClient;
 import dev.hoi.client.input.InputSidebarMovement;
 import dev.hoi.client.map.MapModeHud;
 import dev.hoi.client.ui.*;
+import dev.hoi.client.ui.country.CountryFlags;
 import dev.hoi.protocol.raid.RaidPayloads;
 import dev.hoi.protocol.raid.RaidView;
 import dev.hoi.protocol.raid.RaidView.*;
@@ -395,8 +396,8 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
         original(g, "GFX_raid_outcome_" + f.outcome().toLowerCase(Locale.ROOT), 0, x + 262, y + 15, .25);
         unitPicture(g, w.unitIcon(), x + 17, y + 44, y + 34 + UiAssets.imageSize(asset("GFX_raids_terrain_" + w.terrain(), 0))[1] / 4f);
         if (g != null) {
-            UiAssets.draw(g, "country/" + f.actor().toLowerCase(Locale.ROOT) + "/flag", x + 22, y + 82, 31, 20);
-            UiAssets.draw(g, "country/" + f.victim().toLowerCase(Locale.ROOT) + "/flag", x + 270, y + 82, 31, 20);
+            CountryFlags.draw(g, "country/" + f.actor().toLowerCase(Locale.ROOT) + "/flag", "medium", x + 21, y + 82.2f, 32.8f, 20.8f);
+            CountryFlags.draw(g, "country/" + f.victim().toLowerCase(Locale.ROOT) + "/flag", "medium", x + 269, y + 82.2f, 32.8f, 20.8f);
         }
         original(g, "GFX_large_flag_frame", 0, x + 19, y + 81, .4);
         original(g, "GFX_large_flag_frame", 0, x + 267, y + 81, .4);
