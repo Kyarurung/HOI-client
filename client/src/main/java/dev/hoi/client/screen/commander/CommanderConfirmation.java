@@ -56,7 +56,7 @@ public final class CommanderConfirmation extends DialogScreen implements dev.hoi
             UiAssets.draw(g,"completion/header",left+1,top+4,pane-2,43);
             UiAssets.draw(g,"completion/research",left+7,top+38,pane-13,61);
             UiAssets.draw(g,"completion/bottom",left+2,top+panelHeight-35,pane-4,36);
-            UiText.centered(g,font,Tooltips.officerText(view().title(),true),left+36,top+14,175,12,UiMenuStyle.TEXT,false);
+            UiText.centered(g,font,Tooltips.officerText(view().title(),true),left+36,top+12,175,20,UiMenuStyle.TEXT,false);
             g.enableScissor(left+12,top+38,left+pane-12,top+99);
             int bodyY=top+60-scroll;
             for(var line:lines){g.text(font,line,left+(pane-font.width(line))/2,bodyY,UiMenuStyle.TEXT,false);bodyY+=10;}

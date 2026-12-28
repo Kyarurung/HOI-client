@@ -890,7 +890,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     private static final String[][] FUEL_LINES = {{"fuel_line_grid_entry_6", "produced"}, {"fuel_line_grid_entry_1", "consumed"}, {"fuel_line_grid_entry_3", "navy"},
             {"fuel_line_grid_entry_4", "air"}, {"fuel_line_grid_entry_2", "army"}, {"fuel_line_grid_entry_5", "other"}};
     private static final int[] FUEL_COLORS = {0xFFCCCCCC, 0xFFCC0000, 0xFF0000CC, 0xFF00CCCC, 0xFF00CC00, 0xFFCCCC00};
-    private static final double[] RESOURCE_CELL_X = {1, 52, 102}, RESOURCE_CELL_W = {49, 48, 48}, RESOURCE_CELL_Y = {1, 33}, RESOURCE_CELL_H = {28, 30};
+    private static final double[] RESOURCE_CELL_X = {1, 52, 102}, RESOURCE_CELL_W = {49, 48, 48}, RESOURCE_CELL_Y = {3, 33}, RESOURCE_CELL_H = {27, 30};
     private int logisticsSort = -1, variantScroll, equipmentScale;
     private boolean logisticsSortReverse, confirming;
     private String logisticsInfo = "";
@@ -1674,7 +1674,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 art("recruitment/summary", 7, summaryY, pane - 14, lineHeight);
                 art("recruitment/equipment_state", 8 + (int)(212 * gs), summaryY + 1 + (int)(3 * gs), (int)(27 * gs), (int)(27 * gs));
                 bar(7 + (int)(238 * gs), summaryY + (int)(10 * gs), (int)(65 * gs), Math.max(3, (int)(11 * gs)), rows.stream().mapToDouble(r -> fillRatio(t.equipment(), r.equipment())).average().orElse(0), 0xFF7EAF69);
-                cellText(rows.size() + "개 사단", 7 + (int)(315 * gs), summaryY, (int)(150 * gs), lineHeight, TEXT, false);
+                cellText(rows.size() + "개 사단", 7 + (int)(315 * gs), summaryY, (int)(150 * gs), (int)(33 * gs), TEXT, false);
                 textureButton(collapsedRecruitment.contains(entry.getKey()) ? "클릭하여 펼치기" : "클릭하여 접기", "", collapsedRecruitment.contains(entry.getKey()) ? "recruitment/expand" : "recruitment/collapse", 7 + (int)(481 * gs), summaryY + (int)(4 * gs), (int)(26 * gs), (int)(26 * gs), true,
                         () -> { if (!collapsedRecruitment.add(entry.getKey())) collapsedRecruitment.remove(entry.getKey()); rebuildWidgets(); });
             }
@@ -1685,7 +1685,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 if (!visible(y, lineHeight, start)) continue;
                 int lineX = 7 + (int)Math.round(2 * gs);
                 art("recruitment/line", lineX, y, (int)Math.round(514 * gs), lineHeight);
-                compactText(t.name()+" "+number, lineX + (int)(9 * gs), y + (int)(20 * gs) - 3, (int)(190 * gs), TEXT);
+                if (graphics != null) UiText.leftSingleLine(graphics, font, Component.literal(t.name()+" "+number), lineX + (int)(9 * gs), y, (int)(190 * gs), lineHeight, TEXT);
                 double manpowerRatio = t.manpower() == 0 ? 1 : (double) r.manpower() / t.manpower();
                 double equipped = fillRatio(t.equipment(), r.equipment());
                 art("recruitment/equipment_state", lineX + 1 + (int)(211 * gs), y + 1 + (int)(7 * gs), (int)(27 * gs), (int)(27 * gs));
@@ -2663,7 +2663,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         }
         art(armor?"production/tank/panel":"production/design/"+branch+"_panel",x,y,w,h);
         if(graphics!=null) {
-            graphics.pose().pushMatrix();graphics.pose().translate(x+w/2,py.applyAsInt(11)+2);graphics.pose().scale(1.7f);
+            graphics.pose().pushMatrix();graphics.pose().translate(x+w/2,py.applyAsInt(11)+(navy?2:3));graphics.pose().scale(1.7f);
             var caption=Tooltips.officerText(title,true);
             graphics.text(font,caption,-font.width(caption)/2,0,TEXT,false);graphics.pose().popMatrix();
         }
@@ -3417,7 +3417,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             };
             slider.active=!background&&pending==0&&limit>0;addRenderableWidget(slider);
         }
-        cellText("(슬라이더를 0에 두면 거래 취소)",x,py.applyAsInt(348),w,size.applyAsInt(18),MUTED,false);
+        cellText("(슬라이더를 0에 두면 거래 취소)",x,py.applyAsInt(344),w,size.applyAsInt(29),MUTED,false);
         tradeButton("계약 창 닫기","닫기",px.applyAsInt(70),py.applyAsInt(382),size.applyAsInt(123),size.applyAsInt(34),true,()->{partner="";rebuildWidgets();});
         tradeButton("수입 계약 체결","보내기",px.applyAsInt(350),py.applyAsInt(382),size.applyAsInt(123),size.applyAsInt(34),tradeAmount==0?current>0:p.route(),()->{
             String target=partner;partner="";send(TRADE,target,resource,tradeAmount);

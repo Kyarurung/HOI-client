@@ -56,7 +56,7 @@ public final class DialogCompletion extends DialogScreen {
             symbol(g, view.image());
         }
         UiAssets.draw(g, "completion/bottom", left + 2, top + panelHeight - 35, pane - 4, 36);
-        dev.hoi.client.ui.UiText.centeredAt(g, font, dev.hoi.client.ui.tooltip.Tooltips.officerText(research ? "연구 완료" : agency ? "첩보기관 개선 완료!" : "국가중점 완료", true), left + pane / 2, top + 20 - font.lineHeight / 2, UiMenuStyle.TEXT);
+        dev.hoi.client.ui.UiText.centered(g, font, dev.hoi.client.ui.tooltip.Tooltips.officerText(research ? "연구 완료" : agency ? "첩보기관 개선 완료!" : "국가중점 완료", true), left + 12, top + 12, pane - 24, 20, UiMenuStyle.TEXT);
         g.enableScissor(left + 8, bodyTop, left + pane - 8, bodyBottom);
         int imageHeight = research ? 38 : 60;
         int imageWidth = research ? 112 : 128;

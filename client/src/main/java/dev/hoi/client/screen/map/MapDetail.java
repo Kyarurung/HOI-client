@@ -110,7 +110,7 @@ public final class MapDetail extends DialogScreen implements InputSidebarMovemen
         if(standing){
             art(g,"map_detail/level_bg",x+(w-50)/2,y+50,50,28);
             g.pose().pushMatrix();
-            g.pose().translate(tile.section().equals("province")&&tile.icon().endsWith("/port")?1:0,tile.section().equals("province")||tile.section().equals("state")?1:0);
+            g.pose().translate(tile.section().equals("province")&&tile.icon().endsWith("/port")?1:0,0);
             label(g,level(tile.value()),x+(w-50)/2,y+50,50,28,UiMenuStyle.TEXT,14,true);
             g.pose().popMatrix();
         }
@@ -217,9 +217,9 @@ public final class MapDetail extends DialogScreen implements InputSidebarMovemen
         g.pose().pushMatrix();
         g.pose().translate(x(165),y(143)+(n(20)-font.lineHeight*slotScale)/2);
         g.pose().scale(slotScale);
-        g.text(font,Component.literal("열린 슬롯 "),0,-1,UiMenuStyle.TEXT);
-        g.text(font,slotNumber,numberX,-1,UiMenuStyle.TEXT);
-        g.text(font,Component.literal("개"),numberX+font.width(slotNumber),-1,UiMenuStyle.TEXT);
+        g.text(font,Component.literal("열린 슬롯 "),0,0,UiMenuStyle.TEXT);
+        g.text(font,slotNumber,numberX,0,UiMenuStyle.TEXT);
+        g.text(font,Component.literal("개"),numberX+font.width(slotNumber),0,UiMenuStyle.TEXT);
         g.pose().popMatrix();
         if(!slots.isEmpty())hovers.add(new MapHover(slots.getFirst(),x(149),y(137),n(289),n(25)));
         var shared=tiles("shared");
@@ -245,7 +245,7 @@ public final class MapDetail extends DialogScreen implements InputSidebarMovemen
         var features=tiles("features");
         for(int i=0;i<features.size()&&i<6;i++) {
             var t=features.get(i);int px=5+i*64;
-            art(g,t.icon(),px,421,64,64);
+            art(g,t.icon(),px,419,64,64);
             hovers.add(new MapHover(t,x(px),y(419),n(64),n(65)));
         }
         for(String section:List.of("energy","building_modifiers")) {

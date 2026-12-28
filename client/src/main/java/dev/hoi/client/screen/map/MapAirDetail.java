@@ -150,11 +150,11 @@ public final class MapAirDetail extends DialogScreen implements InputSidebarMove
         for (boolean enemy : new boolean[]{false, true}) {
             var entries = tiles(enemy ? "enemy" : "own");
             int[] ix = enemy ? new int[]{500, 500, 428, 429} : new int[]{8, 8, 79, 79};
-            int[] cx = enemy ? new int[]{484, 484, 413, 413} : new int[]{56, 56, 127, 127}, cy = {49, 84, 49, 84};
+            int[] cx = enemy ? new int[]{484, 484, 413, 413} : new int[]{56, 56, 127, 127};
             for (int i = 0; i < Math.min(4, entries.size()); i++) {
-                double top = (i % 2 == 0 ? 48.5 : 83.5) - (enemy ? 1 : 0) - UiAssets.visibleCenter(entries.get(i).icon());
+                double middle = (i % 2 == 0 ? 48.5 : 83.5) - (enemy ? 1 : 0), top = middle - UiAssets.visibleCenter(entries.get(i).icon());
                 frame.art(g, entries.get(i).icon(), ix[i], top);
-                text(g, frame, entries.get(i).value(), cx[i], cy[i]);
+                text(g, frame, entries.get(i).value(), cx[i], middle - .5 / scale);
                 hover(entries.get(i), frame, Math.min(ix[i], cx[i] - 16), top, 66, 24);
             }
         }
