@@ -18,6 +18,7 @@ public final class DiplomacyActionsTest {
         proposal(context);
         scrollbars(context);
         DiplomacySubjectRelationTest.run(context);
+        DiplomacyConfirmationTest.run(context);
         context.getInput().resizeWindow(2560, 1440);
         context.runOnClient(c -> c.options.guiScale().set(2));
         String session = UUID.randomUUID().toString();
@@ -38,29 +39,30 @@ public final class DiplomacyActionsTest {
             int x = accept.getX() + accept.getWidth() / 2, y = accept.getY() + accept.getHeight() / 2;
             screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(x, y,
                     new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT, 0)), false);
-            if (screen.children().stream().anyMatch(w -> w instanceof Button b && b.getMessage().getString().equals("확인")))
-                throw new AssertionError("Right click opened a diplomatic action");
+            if (c.gui.screen() != screen || !requests.isEmpty()) throw new AssertionError("Right click opened a diplomatic action");
             screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(x, y,
                     new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0)), false);
-            if (screen.allowsMovement()) throw new AssertionError("Confirmation failed to capture movement input");
+            if (!(c.gui.screen() instanceof DiplomacyConfirmation window) || window.allowsMovement()) throw new AssertionError("Confirmation failed to capture movement input");
             if (!requests.isEmpty()) throw new AssertionError("Opening confirmation sent an action");
         });
         context.waitTicks(3);
         context.takeScreenshot("hoi-diplomacy-proposal-confirm-gui2");
         context.runOnClient(c -> {
-            var screen = (DiplomacyCountryScreen)c.gui.screen();
-            screen.mouseScrolled(screen.panelWidth() + 20, 100, 0, -20);
+            var window = (DiplomacyConfirmation)c.gui.screen();
+            window.mouseScrolled(window.width / 2.0, window.height / 2.0, 0, -20);
             if (!requests.isEmpty()) throw new AssertionError("Scrolling confirmation sent an action");
-            screen.keyPressed(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE, 0, 0));
-            if (!screen.allowsMovement() || !requests.isEmpty()) throw new AssertionError("Escape cancellation mutated diplomacy");
+            window.keyPressed(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE, 0, 0));
+            var screen = window.parent;
+            if (c.gui.screen() != screen || !screen.allowsMovement() || !requests.isEmpty()) throw new AssertionError("Escape cancellation mutated diplomacy");
             press(button(screen, "군사 통행권 요청"));
-            press(button(screen, "확인"));
-            press(button(screen, "확인"));
+            var send = button(c.gui.screen(), "실행");
+            press(send);
+            press(send);
+            if (c.gui.screen() != screen || button(screen, "군사 통행권 요청").active) throw new AssertionError("Sending must return to the diplomacy screen and lock its rows until the server answers");
             if (requests.size() != 1 || !requests.getFirst().session().equals(session) || requests.getFirst().revision() != 3
                     || !requests.getFirst().id().equals("access")) throw new AssertionError("Request did not retain its authoritative session and action");
             for (int tick = 0; tick < 100; tick++) screen.tick();
-            if (screen.children().stream().anyMatch(w -> w instanceof Button b && b.getMessage().getString().equals("확인")))
-                throw new AssertionError("Lost response left diplomacy permanently pending");
+            if (!button(screen, "군사 통행권 요청").active) throw new AssertionError("Lost response left diplomacy permanently pending");
             if (requests.size() != 1) throw new AssertionError("Timeout retransmitted a mutation");
             screen.update(CountryPayloads.Response.of(screen.token(), fixture(session, 4)));
             screen.update(CountryPayloads.Response.of(screen.token(), view));
@@ -77,7 +79,7 @@ public final class DiplomacyActionsTest {
             var screen = (DiplomacyCountryScreen)c.gui.screen();
             screen.mouseScrolled(screen.panelWidth() - 15, screen.height - 70, 0, -50);
             press(button(screen, "시장 접근권 협상"));
-            press(button(screen, "확인"));
+            press(button(c.gui.screen(), "실행"));
             if (requests.size() != 2 || !requests.getLast().id().equals("market_access")) throw new AssertionError("Final diplomacy action was unreachable");
             String old = screen.token();
             screen.select("JAP");

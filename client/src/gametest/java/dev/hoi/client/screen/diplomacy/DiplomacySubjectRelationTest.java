@@ -41,9 +41,9 @@ public final class DiplomacySubjectRelationTest {
         context.waitTicks(3);
         context.takeScreenshot("hoi-diplomacy-raise-autonomy-confirm-1080-gui2");
         context.runOnClient(c -> {
-            var screen = (DiplomacyCountryScreen)c.gui.screen();
+            var screen = c.gui.screen();
             if (!requests.isEmpty()) throw new AssertionError("Opening the autonomy confirmation sent a request");
-            var confirm = button(screen, "확인");
+            var confirm = button(screen, "실행");
             screen.mouseClicked(new MouseButtonEvent(confirm.getX() + confirm.getWidth() / 2.0, confirm.getY() + confirm.getHeight() / 2.0, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0)), false);
             if (requests.size() != 1 || !requests.getFirst().id().equals("raise_autonomy")) throw new AssertionError("Autonomy action request: " + requests);
         });
@@ -79,7 +79,7 @@ public final class DiplomacySubjectRelationTest {
         context.waitTicks(12);
         context.takeScreenshot(name);
     }
-    private static Button button(DiplomacyCountryScreen screen, String label) {
+    private static Button button(net.minecraft.client.gui.screens.Screen screen, String label) {
         return screen.children().stream().filter(child -> child instanceof Button button && button.getMessage().getString().equals(label)).map(child -> (Button)child).findFirst()
                 .orElseThrow(() -> new AssertionError("Missing diplomacy button " + label));
     }

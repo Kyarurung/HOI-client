@@ -8,6 +8,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 
@@ -51,8 +52,7 @@ final class DiplomacyVolunteerActionsTest {
                     check(screen.view().equals(source), "Rendering changed authoritative tooltip, cost or availability data");
                     click(screen, dispatch, InputConstants.MOUSE_BUTTON_RIGHT);
                     click(screen, recall, InputConstants.MOUSE_BUTTON_RIGHT);
-                    check(requests.isEmpty() && screen.children().stream().noneMatch(child -> child instanceof Button button && button.getMessage().getString().equals("확인")),
-                            "Right click activated a volunteer action");
+                    check(requests.isEmpty() && client.gui.screen() == screen, "Right click activated a volunteer action");
                     if (!recall.active) {
                         click(screen, recall, InputConstants.MOUSE_BUTTON_LEFT);
                         check(requests.isEmpty(), "Disabled source recall sent a request");
@@ -109,8 +109,10 @@ final class DiplomacyVolunteerActionsTest {
             click(screen, control, InputConstants.MOUSE_BUTTON_LEFT);
             if (id.equals("recall_volunteers")) {
                 check(requests.isEmpty(), "Opening recall confirmation sent a mutation");
-                click(screen, button(screen, "확인"), InputConstants.MOUSE_BUTTON_LEFT);
-                click(screen, button(screen, "확인"), InputConstants.MOUSE_BUTTON_LEFT);
+                var window = client.gui.screen();
+                var send = button(window, "실행");
+                click(window, send, InputConstants.MOUSE_BUTTON_LEFT);
+                click(window, send, InputConstants.MOUSE_BUTTON_LEFT);
             } else click(screen, control, InputConstants.MOUSE_BUTTON_LEFT);
             check(requests.size() == 1 && requests.getFirst().id().equals(id)
                     && requests.getFirst().session().equals(source.actions().session()) && requests.getFirst().revision() == source.actions().revision(),
@@ -119,11 +121,11 @@ final class DiplomacyVolunteerActionsTest {
         context.waitTicks(3);
         context.takeScreenshot("hoi-diplomacy-volunteer-actions-synthetic-enabled-" + id + "-" + width + "-gui2");
     }
-    private static Button button(DiplomacyCountryScreen screen, String title) {
+    private static Button button(Screen screen, String title) {
         return screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast)
                 .filter(button -> button.getMessage().getString().equals(title)).findFirst().orElseThrow();
     }
-    private static void click(DiplomacyCountryScreen screen, Button button, int mouseButton) {
+    private static void click(Screen screen, Button button, int mouseButton) {
         var event = new MouseButtonEvent(button.getX() + button.getWidth() / 2.0, button.getY() + button.getHeight() / 2.0, new MouseButtonInfo(mouseButton, 0));
         screen.mouseClicked(event, false);
         screen.mouseReleased(event);
