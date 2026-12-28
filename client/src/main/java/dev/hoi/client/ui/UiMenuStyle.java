@@ -105,6 +105,12 @@ public final class UiMenuStyle {
         float scale = UiText.scale(font);
         UiText.marquee(g, font, line, frame.x(x), UiText.centeredY(font, line, frame.y(center) - font.lineHeight / 2f, font.lineHeight, scale), frame.size(width), scale, color, false, align);
     }
+    public static double number(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font, Frame frame, String value, double right, double center, int color) {
+        float scale = UiText.sourceNumberScale(frame.scale());
+        int width = font.width(value);
+        UiText.sourceNumber(g, font, value, frame.x(right) - (width / 2f - 1) * scale, UiText.centeredY(font, value, frame.y(center), 0, scale), frame.scale(), color);
+        return right - (width - 1) * scale / frame.scale();
+    }
     public static UiMenuButton close(Window window, Frame frame, Runnable action) {
         return new UiMenuButton("×", frame.ix(window.closeX()), frame.iy(window.closeY()), frame.len(32), frame.len(33), action)
                 .caption("").background("menu/close").art(frame.x(window.closeX()), frame.y(window.closeY()), frame.size(32), frame.size(33)).sound("ui.close");

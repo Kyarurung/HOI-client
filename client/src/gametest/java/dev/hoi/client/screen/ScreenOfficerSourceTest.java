@@ -210,14 +210,14 @@ public final class ScreenOfficerSourceTest {
                         context.waitTicks(3);
                         var shot=javax.imageio.ImageIO.read(context.takeScreenshot("hoi-officer-spirit-group-"+group+"-gui2").toFile());
                         if(!groupQuote.tiles().isEmpty()) {
-                            var first=groupQuote.tiles().getFirst();
+                            var first=groupQuote.tiles().stream().filter(tile->!tile.value().equals("적용 중")).findFirst().orElseThrow();
                             var box=context.computeOnClient(client -> client.gui.screen().children().stream()
                                     .filter(c->c instanceof AbstractWidget).map(c->(AbstractWidget)c)
                                     .filter(c->c.getMessage().getString().equals(first.name())).findFirst()
                                     .map(c->new int[]{c.getX(),c.getY(),c.getWidth(),c.getHeight()}).orElseThrow());
                             int[] size=context.computeOnClient(client->dev.hoi.client.ui.UiAssets.imageSize(first.icon()));
                             int left=Integer.MAX_VALUE,right=-1,top=Integer.MAX_VALUE,bottom=-1;
-                            for(int y=(box[1]+3)*2;y<(box[1]+box[3]-3)*2;y++)for(int x=(box[0]+3)*2;x<(box[0]+33)*2;x++){
+                            for(int y=(box[1]+3)*2;y<(box[1]+box[3]-3)*2;y++)for(int x=(box[0]+3)*2;x<(box[0]+31)*2;x++){
                                 int c=shot.getRGB(x,y);
                                 if(((c>>16&255)+(c>>8&255)+(c&255))/3>110){left=Math.min(left,x);right=Math.max(right,x+1);top=Math.min(top,y);bottom=Math.max(bottom,y+1);}
                             }
@@ -234,6 +234,7 @@ public final class ScreenOfficerSourceTest {
                             context.takeScreenshot("hoi-officer-spirit-group-"+group+"-candidate-tooltip-gui2");
                         }
                     }
+                    dev.hoi.client.screen.politics.PoliticsSpiritTest.run(context,new DialogPayloads.Show(Files.readString(Path.of(directory,"kor-spirit-choices-1.json")),true).view(),parent);
                 }
             }
         } catch (Exception failure) {
