@@ -106,10 +106,18 @@ public final class UiMenuStyle {
         UiText.marquee(g, font, line, frame.x(x), UiText.centeredY(font, line, frame.y(center) - font.lineHeight / 2f, font.lineHeight, scale), frame.size(width), scale, color, false, align);
     }
     public static double number(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font, Frame frame, String value, double right, double center, int color) {
-        float scale = UiText.sourceNumberScale(frame.scale());
-        int width = font.width(value);
-        UiText.sourceNumber(g, font, value, frame.x(right) - (width / 2f - 1) * scale, UiText.centeredY(font, value, frame.y(center), 0, scale), frame.scale(), color);
-        return right - (width - 1) * scale / frame.scale();
+        var text = net.minecraft.network.chat.Component.literal(value);
+        double x = right - numberWidth(font, frame, text, 9);
+        number(g, font, frame, text, x, center, 9, color);
+        return x;
+    }
+    public static void number(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font, Frame frame, net.minecraft.network.chat.Component value, double x, double center, int height, int color) {
+        float unit = frame.scale() * height / 9, scale = UiText.sourceNumberScale(unit);
+        var line = value.getVisualOrderText();
+        UiText.sourceNumber(g, font, line, frame.x(x) + font.width(line) * scale / 2, UiText.centeredY(font, line, frame.y(center), 0, scale), unit, color);
+    }
+    public static double numberWidth(net.minecraft.client.gui.Font font, Frame frame, net.minecraft.network.chat.Component value, int height) {
+        return (font.width(value) - 1) * UiText.sourceNumberScale(frame.scale() * height / 9) / frame.scale();
     }
     public static UiMenuButton close(Window window, Frame frame, Runnable action) {
         return new UiMenuButton("×", frame.ix(window.closeX()), frame.iy(window.closeY()), frame.len(32), frame.len(33), action)

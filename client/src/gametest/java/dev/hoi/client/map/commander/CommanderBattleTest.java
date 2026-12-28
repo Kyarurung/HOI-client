@@ -219,9 +219,10 @@ public final class CommanderBattleTest {
             check(land.tactics().getFirst().chance() > 0, "The highest weighted eligible tactic is first");
             double pixel = dev.hoi.client.ui.UiText.scale(client.font) / frame.size(1);
             java.util.function.ToDoubleFunction<String> wide = text -> client.font.width(dev.hoi.client.ui.tooltip.Tooltips.panelText(text)) * pixel;
+            java.util.function.ToDoubleFunction<String> value = text -> dev.hoi.client.ui.UiMenuStyle.numberWidth(client.font, frame, dev.hoi.client.ui.tooltip.Tooltips.panelText(text), CommanderBattleTactics.DIGITS);
             double[] iconX = CommanderBattleTactics.ICON_X, valueX = CommanderBattleTactics.VALUE_X;
             for (var row : land.tactics()) {
-                var effects = row.effects(); java.util.function.IntToDoubleFunction end = i -> CommanderBattleTactics.shown(effects, i) ? valueX[i] + wide.applyAsDouble(effects.get(i)) : 0;
+                var effects = row.effects(); java.util.function.IntToDoubleFunction end = i -> CommanderBattleTactics.shown(effects, i) ? valueX[i] + value.applyAsDouble(effects.get(i)) : 0;
                 check(end.applyAsDouble(0) < iconX[1], "The attack value clears the defence icon: " + row.id());
                 check(end.applyAsDouble(1) < CommanderBattleTactics.CHANCE_RIGHT - wide.applyAsDouble(CommanderBattleTactics.percent(row.chance()) + "%"), "The defence value clears the selection chance: " + row.id());
                 check(Math.max(end.applyAsDouble(2), end.applyAsDouble(4)) < iconX[5], "The width or attacker organisation value clears the defender organisation icon: " + row.id());

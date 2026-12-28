@@ -18,7 +18,7 @@ public final class CommanderPreferredTactics extends DialogScreen {
     private final Screen parent;
     private final Consumer<DialogPayloads.Action> sender;
     private final Map<String,AbstractWidget> buttons=new HashMap<>();
-    private static final int WIDTH=392,HEIGHT=613,DESCRIPTION=66,LIST=125,LIST_END=599,ENTRY=94;
+    private static final int WIDTH=392,HEIGHT=613,DESCRIPTION=66,LIST=125,LIST_END=599,ENTRY=94,COST=318;
     private static final String HEADER="commander/commands/unit_list_header/frame_0";
     private UiMenuStyle.Frame frame;
     private AbstractWidget close;
@@ -101,9 +101,10 @@ public final class CommanderPreferredTactics extends DialogScreen {
         if(tooltipBounds!=null)tooltipScroll=tooltipBounds.scroll();
     }
     private void cost(GuiGraphicsExtractor g,String value,double center) {
-        var text=Tooltips.panelText(value);double icon=UiAssets.imageSize("hud/command_power")[0],number=font.width(text)/frame.scale(),x=348-number-2-icon;
-        UiMenuStyle.text(g,font,frame,text,x,center,number,-1,UiMenuStyle.TEXT);
-        frame.art(g,"hud/command_power",x+number+2,center-UiAssets.visibleCenter("hud/command_power"));
+        String icon="hud/command_power";var text=Tooltips.panelText(value);
+        double number=UiMenuStyle.numberWidth(font,frame,text,CommanderBattleTactics.DIGITS),x=COST-(number+2+UiAssets.imageSize(icon)[0])/2;
+        UiMenuStyle.number(g,font,frame,text,x,center,CommanderBattleTactics.DIGITS,UiMenuStyle.TEXT);
+        frame.art(g,icon,x+number+2,center-UiAssets.visibleCenter(icon));
     }
     private UiScrollBar scrollbar(){return new UiScrollBar(frame.ix(366),rowsTop,frame.iy(LIST_END),frame.iy(LIST_END)-rowsTop,rows().size()*entry());}
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice){if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&scrollbar().contains(event.x(),event.y())){if(scrollbar().arrow(event.y()))scroll=scrollbar().step(event.y(),scroll,entry());else{dragging=true;scroll=scrollbar().offset(event.y());}rebuildWidgets();return true;}return super.mouseClicked(event,twice);}

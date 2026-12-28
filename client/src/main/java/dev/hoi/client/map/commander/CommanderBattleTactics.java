@@ -1,5 +1,6 @@
 package dev.hoi.client.map.commander;
 
+import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiMenuStyle;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.tooltip.Tooltips;
@@ -12,8 +13,9 @@ public final class CommanderBattleTactics extends CommanderBattleWindow {
     static final int WIDTH = 392, HEIGHT = 613;
     private static final int ENTRY = 94, TOP = 125;
     private static final String[] ICONS = {"attack", "defend", "width", "speed", "attacker_org", "defender_org"};
-    static final double[] ICON_X = {115, 210, 108, 241, 115, 190}, ICON_Y = {33, 33, 61, 61, 61, 61}, VALUE_X = {140, 235, 140, 268, 140, 215}, VALUE_Y = {33, 35, 61, 62, 62, 62};
-    static final double LOCK_X = 292, LOCK_OPAQUE_X = 26, CHANCE_RIGHT = 332;
+    static final double[] ICON_X = {115, 210, 108, 222, 115, 178}, ICON_Y = {33, 33, 61, 61, 61, 61}, VALUE_X = {140, 235, 140, 247, 140, 203};
+    static final double LOCK_X = 275, LOCK_OPAQUE_X = 27, CHANCE_RIGHT = 332;
+    public static final int DIGITS = 11;
     private static final int[] UNDER_NAME = {1, 2, 0, 3}, OVER_NAME = {4, 5};
     private static final long CHANCE_SCALE = 100000;
     private final CommanderLandBattleWindow battle;
@@ -60,8 +62,9 @@ public final class CommanderBattleTactics extends CommanderBattleWindow {
     }
     private static void effect(GuiGraphicsExtractor g, Font font, UiMenuStyle.Frame frame, List<String> effects, int i, double y) {
         if (i >= effects.size()) return;
-        frame.art(g, "tactic/ui/" + ICONS[i] + "/frame_0", 13 + ICON_X[i], y + ICON_Y[i]);
-        if (shown(effects, i)) UiMenuStyle.text(g, font, frame, Tooltips.panelText(effects.get(i)), 13 + VALUE_X[i], y + VALUE_Y[i] + 11, 280, -1, UiMenuStyle.TEXT);
+        String icon = "tactic/ui/" + ICONS[i] + "/frame_0";
+        frame.art(g, icon, 13 + ICON_X[i], y + ICON_Y[i]);
+        if (shown(effects, i)) UiMenuStyle.number(g, font, frame, Tooltips.panelText(effects.get(i)), 13 + VALUE_X[i], y + ICON_Y[i] + UiAssets.visibleCenter(icon), DIGITS, UiMenuStyle.TEXT);
     }
     static boolean shown(List<String> effects, int i) {
         if (i != 2 && i != 4 || effects.size() <= 4) return true;
