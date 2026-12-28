@@ -80,7 +80,7 @@ public final class PoliticsChoice extends DialogScreen {
         pane = Math.min(250, width - left - 6);
         if (pane < 170) { pane = Math.min(250, width - 12); left = width - pane - 6; }
         bottom = Math.min(height - 10, top + (advisor() ? 295 : spirit() ? 329 : 300));
-        addRenderableWidget(UiMenuStyle.close(left + pane - (spirit() ? 21 : 25), top + (spirit() ? 2.5f : advisor() ? 6 : 5), this::onClose));
+        addRenderableWidget(UiMenuStyle.close(left + pane - (spirit() ? 21 : 25), top + (spirit() ? 4.75f : advisor() ? 6 : 5), this::onClose));
         int start = top + headerHeight();
         scroll = Math.clamp(scroll, 0, Math.max(0, ((view().tiles().size() + columns() - 1) / columns()) * rowStep() - (bottom - start)));
         for (int i = 0; i < view().tiles().size(); i++) {
@@ -112,7 +112,7 @@ public final class PoliticsChoice extends DialogScreen {
             UiAssets.nineSlice(g,"politics/choice/window/frame_0",left,listTop,pane,bottom-listTop,64,.5);
             UiAssets.nineSlice(g,"politics/choice/overlay/frame_0",left-1,listTop,pane,bottom-listTop,144,.5);
         }
-        int titleY = spirit() ? top + 1 : top + 2, subtitleY = spirit() ? top + 12 : top + 14;
+        int titleY = top + (spirit() ? 3 : 2), subtitleY = top + 14;
         dev.hoi.client.ui.UiText.centeredSingleLine(g,font,Component.literal(view().title()).withStyle(s->s.withBold(true)),left+12,titleY,pane-24,10,0xFFFFFFFF);
         if (!view().subtitle().isEmpty()) dev.hoi.client.ui.UiText.centeredSingleLine(g,font,
                 dev.hoi.client.ui.tooltip.Tooltips.officerText(view().subtitle()),left+24,subtitleY,pane-48,10,UiMenuStyle.TEXT);

@@ -278,7 +278,7 @@ public class DialogScreen extends Screen implements HudVisibility.HudWindow {
         bodyWidth = units(wide ? 500 : news ? 560 : 526);
         total = bodyRows().stream().mapToInt(BodyRow::rowHeight).sum();
         int headingWidth = units(wide ? 490 : news ? 460 : 551), titleHeight = eventTitleHeight(headingWidth), oneLine = (int)Math.ceil(eventTitleBlock(1));
-        int headingTop = units(wide ? 20 : news ? 106 : 70), headingHeight = Math.max(units(wide ? 20 : 32), titleHeight);
+        int headingTop = units(wide ? 9 : news ? 106 : 70), headingHeight = Math.max(units(wide ? 55 : 32), titleHeight);
         if (wide && titleHeight > oneLine) { headingTop = units(5); headingHeight = units(60); }
         newsShift = news ? headingHeight - Math.max(units(32), oneLine) : 0;
         int optionTop;

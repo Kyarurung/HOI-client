@@ -470,7 +470,7 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
         UiMenuStyle.window(g, WINDOW, frame, height);
         UiMenuStyle.title(g, font, WINDOW, frame, "연구");
         frame.art(g, "mio/ui/gfx_tab_large/frame_0", 150, 44);
-        UiText.marquee(g, font, Tooltips.officerText(UiCommandLabels.text("RESEARCH_TAB_SLOTS", "연구 슬롯")), frame.x(150), frame.y(67.5) - font.lineHeight / 2f, frame.size(258), 1, TEXT, true, 0);
+        UiText.marquee(g, font, Tooltips.officerText(UiCommandLabels.text("RESEARCH_TAB_SLOTS", "연구 슬롯")), frame.x(150), frame.y(65.5) - font.lineHeight / 2f, frame.size(258), 1, TEXT, true, 0);
         frame.tile(g, "commander/commands/tiled_bg/frame_0", 0, 80, 550, bottom - 85, 64, UiMenuStyle.TILE);
         frame.tile(g, "commander/commands/tiled_window_thin_border2/frame_0", 0, 220, 550, bottom - 226, 64, UiMenuStyle.TILE);
         if (!frame.art(g, "panel/research_banner", 5, 90)) ResearchIcons.fallback(g, "ENGINEERING", frame.ix(271) - 10, frame.iy(159) - 8, 0xFFBB98CD, 2);

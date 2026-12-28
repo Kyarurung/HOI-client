@@ -497,7 +497,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         }
         politicsCell(g, "경제 모델", layout.economy());
         String economy = politicsEntry("경제 모델").value();
-        if (!economy.equals("정보 없음")) politicsText(g, layout, economy, 9, 410.5, 175, TEXT, 0);
+        if (!economy.equals("정보 없음")) politicsText(g, layout, economy, 13, 410.5, 162, TEXT, 0);
         politicsCell(g, "세력", layout.faction());
         for (int i = 0; !selectionPreview && i < 2; i++) {
             var entry = politicsEntry(i == 0 ? "점령지" : "협력정부");

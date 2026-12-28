@@ -97,7 +97,7 @@ public final class CommanderRoster extends DialogScreen implements dev.hoi.clien
         nativeRows=view().tiles().stream().anyMatch(t->t.leader()!=null);rowHeight=nativeRows?49:62;
         if(nativeRows){pane=Math.min(275,width-12);left=Math.clamp(width/2-113,6,Math.max(6,width-pane-6));top=Math.max(HudMenuBar.height(width),height/2-148);bottom=Math.min(height-8,top+304);listTop=top+38;}
         else{left=parent==null?0:UiPanelLayout.width(MenuTab.OFFICER_CORPS,width);top=HudMenuBar.height(width);pane=Math.min(290,width-left-6);if(pane<180){pane=Math.min(290,width-12);left=Math.max(0,width-pane-6);}bottom=Math.min(height-8,top+360);listTop=top+52;}
-        addRenderableWidget(UiMenuStyle.close(left+pane-19,top+2,this::onClose));
+        addRenderableWidget(UiMenuStyle.close(left+pane-19,top+(nativeRows&&!promoting()?2:4.75f),this::onClose));
         rows=view().tiles().stream().filter(t->!t.section().startsWith("configuration/")||!t.detail().isBlank()).toList();
         if(nativeRows&&!promoting()){
             var assigned=new UiMenuButton("임명된 지휘관 보기",left+pane-101,top+3,80,14,()->{showAssigned=!showAssigned;scroll=0;rebuildWidgets();}).caption(view().tiles().stream().anyMatch(t->t.leader()!=null&&t.leader().role().equals("제독"))?"":"임명된 지…").background("none").sound("ui.checkbox");
@@ -149,7 +149,7 @@ public final class CommanderRoster extends DialogScreen implements dev.hoi.clien
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta){
         HudVisibility.behind(g,this,mx,my,delta);
-        if(nativeRows&&!promoting())UiAssets.draw(g,"commander/ui/panel",left,top,pane,(int)Math.round(pane*607.0/550));else UiMenuStyle.panel(g,left,top,pane,bottom-top+3);UiText.leftSingleLine(g,font,Tooltips.officerText(view().title(),true),left+7,top+3,nativeRows&&!promoting()?pane-110:pane-30,nativeRows?14:19,0xFFFFFFFF);
+        if(nativeRows&&!promoting())UiAssets.draw(g,"commander/ui/panel",left,top,pane,(int)Math.round(pane*607.0/550));else UiMenuStyle.panel(g,left,top,pane,bottom-top+3);UiText.leftSingleLine(g,font,Tooltips.officerText(view().title(),true),left+7,top+(nativeRows&&!promoting()?3:0),nativeRows&&!promoting()?pane-110:pane-30,nativeRows&&!promoting()?14:25,0xFFFFFFFF);
         if(!nativeRows)UiText.centered(g,font,view().body(),left+6,top+27,pane-12,19,UiMenuStyle.MUTED);
         for(var child:children())if(child instanceof net.minecraft.client.gui.components.Renderable widget){if(nativeRows&&!promoting()&&child instanceof AbstractWidget b&&b.getY()>=listTop&&b.getY()<bottom-30){g.enableScissor(left+5,listTop,left+pane-12,bottom-30);widget.extractRenderState(g,my>=listTop&&my<bottom-30?mx:-1,my,delta);g.disableScissor();}else widget.extractRenderState(g,mx,my,delta);}
         if(nativeRows&&!promoting())UiAssets.draw(g,"commander/commands/division_list_column_button/frame_7",left+14,top+20,9,8);

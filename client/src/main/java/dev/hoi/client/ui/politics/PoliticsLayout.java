@@ -31,7 +31,7 @@ public record PoliticsLayout(int pane, int top, float left) {
     public PoliticsBox election() { return box(192, 294, 140, 22); }
     public PoliticsBox parties() { return box(500, 251, 205, 173); }
     public PoliticsBox economy() { return box(15, 322, 68, 68); }
-    public PoliticsBox economyName() { return box(9, 393.5, 175, 34); }
+    public PoliticsBox economyName() { return box(13, 393.5, 162, 34); }
     public PoliticsBox faction() { return box(105, 325, 68, 68); }
     public PoliticsBox partyChart() { return box(398, 325.5, 90, 90); }
     public PoliticsBox balance() { return box(379, 253, 129, 57); }

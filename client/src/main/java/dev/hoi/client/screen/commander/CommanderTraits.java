@@ -153,13 +153,13 @@ public final class CommanderTraits extends DialogScreen implements dev.hoi.clien
         }
         boolean navy=hero!=null?hero.leader().role().equals("제독"):roleTiles().stream().anyMatch(t->t.section().contains("NAVY_CHIEF/"));
         if(advisorRoles()) {
-            text(g,"§l최고사령부",147,35,305,13,0xFFFFFFFF);text(g,navy?"§l해군참모총장":"§l육군참모총장",469.5,35,192,13,0xFFFFFFFF);
+            text(g,"§l최고사령부",147,32,305,13,0xFFFFFFFF);text(g,navy?"§l해군참모총장":"§l육군참모총장",469.5,32,192,13,0xFFFFFFFF);
             for(var tile:roleTiles()) {
                 int px=x(chief(tile)?469.5:147),py=roleY(tile);if(py<y(55)||py+size(26)>y(380))continue;
                 boolean owned=tile.traitNode()!=null?tile.traitNode().owned():tile.section().endsWith("/dismiss"),hover=mx>=px&&mx<px+size(122)&&my>=py&&my<py+size(26);
                 sourceArt(g,"commander/commands/trait_adviser_"+(owned?"picked":"disabled")+"/frame_0",px,py,244,52,.5f);
                 if(!tile.icon().isEmpty())UiAssets.draw(g,tile.icon(),px+size(3),py+size(3),size(20),size(20));
-                String[] lines=dev.hoi.client.ui.tooltip.TooltipText.sourceSpacing(tile.name()).split("\n",-1);int textHeight=Math.max(font.lineHeight,size(10)),textTop=py+size(2);
+                String[] lines=dev.hoi.client.ui.tooltip.TooltipText.sourceSpacing(tile.name()).split("\n",-1);int textHeight=Math.max(font.lineHeight,size(10)),textTop=py+(size(26)-lines.length*textHeight)/2;
                 for(int index=0;index<lines.length;index++)label(g,lines[index],px+size(25),textTop+index*textHeight,size(94),textHeight,0xFFFFFFFF,false);
                 if(hover)hovered=tile.detail();
             }

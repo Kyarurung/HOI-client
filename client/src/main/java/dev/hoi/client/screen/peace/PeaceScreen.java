@@ -770,7 +770,7 @@ public final class PeaceScreen extends Screen {
         image("tension/background", px, py, 527, 534);
         blocker(px, py, 527, 534);
         hit(px, py, 527, 60, "", () -> moving = true, null);
-        text(label(contest ? "PEACE_BIDDINGS_POPUP_CONTESTED_TITLE" : "PEACE_BIDDINGS_POPUP_SELECTED_TITLE"), px, py + 28, 527, 20, 0, WHITE);
+        text(label(contest ? "PEACE_BIDDINGS_POPUP_CONTESTED_TITLE" : "PEACE_BIDDINGS_POPUP_SELECTED_TITLE"), px, py + 20, 527, 42, 0, WHITE);
         boolean all = !offers.isEmpty() && checked.size() == offers.size();
         button("commander/commands/button_148x34/frame_0", px + 40, py + 84, 148, 34, label(all ? "PEACE_BIDDINGS_POPUP_UNSELECT_ALL" : "PEACE_BIDDINGS_POPUP_SELECT_ALL"), !offers.isEmpty(), "", () -> {
             AudioUiSounds.play("ui.confirm");

@@ -128,11 +128,10 @@ public final class UiText {
     public static void scrollingCell(GuiGraphicsExtractor g, Font font, Component text, int x, int y, int width, int height, int color, boolean centered) {
         if(dev.hoi.client.ui.tooltip.TooltipKeywordIcons.tokens(text.getString()))text=dev.hoi.client.ui.tooltip.TooltipKeywordIcons.decorateLines(text,false);
         var styled = text.copy().withStyle(style -> style.withColor(color).withShadowColor(0));
-        var bounds = font.prepareText(styled.getVisualOrderText(), 0, 0, color, false, false, 0).bounds();
-        int lineHeight = bounds == null ? font.lineHeight : bounds.top() * 2 + bounds.height() + 2;
+        int top = Math.round(centeredY(font, styled.getVisualOrderText(), y, height, 1));
         var renderer = g.textRenderer();
         renderer.defaultScrollingHelper(styled, x + (centered ? width : Math.min(width, font.width(text))) / 2,
-                x, x + width, y, y + height, font.width(text), lineHeight, renderer.defaultParameters());
+                x, x + width, y, y + height, font.width(text), 2 * (y - top) + height + 2, renderer.defaultParameters());
     }
     public static void left(GuiGraphicsExtractor g, Font font, String text, int x, int y, int width, int height, int color) {
         left(g, font, Component.literal(text), x, y, width, height, color);

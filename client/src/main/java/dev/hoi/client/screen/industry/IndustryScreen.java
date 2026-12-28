@@ -961,12 +961,12 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 graphics.blit(net.minecraft.resources.Identifier.parse("hoi:textures/gui/logistics/status_bg.png"), at.ix(205), at.iy(ry + 19), at.ix(267), at.iy(ry + 33), 0, 1, 0, 1);
                 if (coverage > 0) graphics.blit(net.minecraft.resources.Identifier.parse("hoi:textures/gui/logistics/status_bar.png"), at.ix(205), at.iy(ry + 19), at.ix(205 + IndustryLogisticsRows.BAR * coverage), at.iy(ry + 33), 0, (float) coverage, 0, 1);
                 at.art(graphics, "logistics/ui/progress_marker", 205 + row.marker(), ry + 18);
-                tradeText(graphics, at, Component.literal(IndustryLogisticsRows.amount(row.daily())), 166, ry + 27, 36, GOLD, 0);
-                tradeText(graphics, at, Component.literal(IndustryLogisticsRows.amount(row.need())), 269, ry + 27, 36, GOLD, 0);
+                tradeText(graphics, at, Component.literal(IndustryLogisticsRows.amount(row.daily())), 166, ry + 27.5, 36, GOLD, 0);
+                tradeText(graphics, at, Component.literal(IndustryLogisticsRows.amount(row.need())), 269, ry + 27.5, 36, GOLD, 0);
                 String balance = IndustryLogisticsRows.signedAmount(row.balance());
-                tradeText(graphics, at, Component.literal(balance), 303, ry + 27, 50, balance.startsWith("+") ? GOOD : balance.startsWith("-") ? BAD : GOLD, 0);
+                tradeText(graphics, at, Component.literal(balance), 303, ry + 28, 50, balance.startsWith("+") ? GOOD : balance.startsWith("-") ? BAD : GOLD, 0);
                 long stock = row.inStock();
-                tradeText(graphics, at, Component.literal(IndustryLogisticsRows.signedStock(stock)), 360, ry + 27, 50, stock > 0 ? GOOD : stock < 0 ? BAD : GOLD, 0);
+                tradeText(graphics, at, Component.literal(IndustryLogisticsRows.signedStock(stock)), 360, ry + 28, 50, stock > 0 ? GOOD : stock < 0 ? BAD : GOLD, 0);
             }
             int n = 0;
             for (var resource : row.resources().keySet()) {
@@ -1396,7 +1396,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                     long[] needs = {Math.round(r.available() - r.demand() - r.fuelCurrent()), Math.round(r.available() - r.demand() - r.fuelMaximum())};
                     double pitch = font.lineHeight / at.scale();
                     for (int k = 0; k < needs.length; k++) {
-                        double center = 282.5 + (k - .5) * pitch + 1 / at.scale();
+                        double center = 282.5 + (k - .5) * pitch;
                         if (k < labels.length) tradeText(graphics, at, Component.literal(labels[k]), ex + 5, center, 20, TEXT, -1);
                         tradeText(graphics, at, Component.literal(Long.toString(needs[k])), ex + 22, center, 49, needs[k] < 0 ? BAD : TEXT, 1);
                     }

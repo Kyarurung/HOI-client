@@ -286,12 +286,12 @@ public final class DoctrineScreen extends Screen implements InputSidebarMovement
         for (int i = 0; i < view.folders().size(); i++) {
             var f = view.folders().get(i); int x = 8 + i * 128;
             UiAssets.draw(g, f.texture() + "/frame_" + tabFrame(f.id(), view.folder()), x, top, 128, 31);
-            UiMenuStyle.title(g, font, UiMenuStyle.SCREEN, f.name(), x + 42, top + (tabFrame(f.id(), view.folder()) == 0 ? 15.5 : 13), 77, 0, TEXT);
+            UiMenuStyle.title(g, font, UiMenuStyle.SCREEN, f.name(), x + 42, top + (tabFrame(f.id(), view.folder()) == 0 ? 15.5 : 14), 77, 0, TEXT);
         }
         UiAssets.draw(g, "doctrine/gfx_grand_doctrine_frame/frame_" + frame, width / 2 - 112, top + 38, 225, 65);
         var grand = view.grands().stream().filter(DoctrineView.Choice::selected).findFirst();
         grand.ifPresent(choice -> UiAssets.draw(g, choice.texture(), width / 2 - 14, top + 40, 32, 32));
-        centeredHeading(g, grand.map(DoctrineView.Choice::name).orElse("대교리 선택"), width / 2 - 95, top + 74, 190, 18, 1.35f);
+        centeredHeading(g, grand.map(DoctrineView.Choice::name).orElse("대교리 선택"), width / 2 - 95, top + 76, 190, 18, 1.35f);
         if (grand.isEmpty() && !grandPreview()) {
             String missing = view.uiText().getOrDefault("NO_GRAND_DOCTRINE_ASSIGNED", "");
             String benefits = view.uiText().getOrDefault("GRAND_DOCTRINE_BENEFIT_DESCRIPTION", "");
