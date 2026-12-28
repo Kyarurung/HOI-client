@@ -17,7 +17,7 @@ import java.util.function.Consumer;
 
 public final class OccupationScreen extends Screen implements InputSidebarMovement.InputMovementScreen {
     private record Entry(Row row,boolean country,int count,int offset) {}
-    private record Control(UiMenuButton button,String texture,String icon,String caption,boolean left) {}
+    private record Control(UiMenuButton button,String texture,String icon,String caption) {}
     private final String token;
     private final Consumer<Request> transport;
     private final Set<String> expanded=new HashSet<>();
@@ -25,7 +25,7 @@ public final class OccupationScreen extends Screen implements InputSidebarMoveme
     private List<Entry> entries=List.of();
     private View view;
     private int pane,top,scroll,sort,pending,refresh,optionScroll;
-    private boolean compliance,templates,showPeaceful=true;
+    private boolean compliance,templates,showPeaceful=true,dragging;
     private String target;
     private Row returnTarget;
     private int returnScroll;
@@ -53,8 +53,8 @@ public final class OccupationScreen extends Screen implements InputSidebarMoveme
         addRenderableWidget(UiMenuStyle.close("menu/close",pane-45*pane/550f,top+8*pane/550f,32*pane/550f,33*pane/550f,this::onClose));
         if(view==null)return;
         rebuildEntries();
-        add("주둔 사단 편제","occupation/template_button",templateIcon(view.defaultTemplate()),"",s(13),headerControlsY(),s(76),s(31),false,()->select("*",true)).setTooltip(Tooltips.createExact(templateTooltip(null)));
-        add(law(view.defaultLaw()),"occupation/select_law_button",lawIcon(view.defaultLaw()),law(view.defaultLaw()),s(93),headerControlsY(),s(169),s(32),false,()->select("*",false)).setTooltip(Tooltips.createExact(currentLawTooltip(null,view.defaultLaw())));
+        add("주둔 사단 편제","occupation/template_button",templateIcon(view.defaultTemplate()),"",s(13),headerControlsY(),s(76),s(31),()->select("*",true)).setTooltip(Tooltips.createExact(templateTooltip(null)));
+        add(law(view.defaultLaw()),"occupation/select_law_button",lawIcon(view.defaultLaw()),law(view.defaultLaw()),s(93),headerControlsY(),s(169),s(32),()->select("*",false)).setTooltip(Tooltips.createExact(currentLawTooltip(null,view.defaultLaw())));
         control("저항도 지도",compliance?"occupation/resistance_tab_inactive":"occupation/resistance_tab",null,"",446,68,47,54,()->{compliance=false;send(Action.RESISTANCE,"","");}).setTooltip(Tooltips.createExact(label("OCCUPATION_RESISTANCE_TAB_TOOLTIP")));
         control("순응도 지도",compliance?"occupation/compliance_tab_active":"occupation/compliance_tab",null,"",493,79,47,43,()->{compliance=true;send(Action.COMPLIANCE,"","");}).setTooltip(Tooltips.createExact(label("OCCUPATION_COMPLIANCE_TAB_TOOLTIP")));
         String[] labels={"이름","주둔군","경제","저항도","순응도"};
@@ -64,21 +64,21 @@ public final class OccupationScreen extends Screen implements InputSidebarMoveme
         for(var entry:entries){
             int y=rowY(entry);if(!visible(entry,y))continue;var row=entry.row();
             if(entry.country()){
-                add((expanded.contains(row.country())?"▾ ":"▸ ")+row.countryName(),"occupation/"+(expanded.contains(row.country())?"collapse":"expand"),null,"",s(9),y+s(38),s(19),s(19),false,()->{if(!expanded.add(row.country()))expanded.remove(row.country());rebuildWidgets();}).setTooltip(null);
-                if(row.hasResistance())add("주둔 사단 편제","occupation/template_button",templateIcon(row.template()),"",s(18),y+s(84),s(76),s(31),false,()->select(row.state(),true)).setTooltip(Tooltips.createExact(templateTooltip(entry)));
+                add((expanded.contains(row.country())?"▾ ":"▸ ")+row.countryName(),"occupation/"+(expanded.contains(row.country())?"collapse":"expand"),null,"",s(9),y+s(38),s(19),s(19),()->{if(!expanded.add(row.country()))expanded.remove(row.country());rebuildWidgets();}).setTooltip(null);
+                if(row.hasResistance())add("주둔 사단 편제","occupation/template_button",templateIcon(row.template()),"",s(18),y+s(84),s(76),s(31),()->select(row.state(),true)).setTooltip(Tooltips.createExact(templateTooltip(entry)));
                 var admin=row.administration();boolean returning=admin!=null&&admin.returnTerritory();String caption=returning?"영토 반환":"국가 해방";
-                var release=add(caption,"occupation/release",null,caption,s(190),y+s(84),s(149),s(27),false,()->openReturn(row.country()));release.active=pending==0&&returning&&admin.enabled();
+                var release=add(caption,"occupation/release",null,caption,s(190),y+s(84),s(149),s(27),()->openReturn(row.country()));release.active=pending==0&&returning&&admin.enabled();
                 release.setTooltip(Tooltips.createExact(admin==null?"현재 게임 조건에서는 국가를 해방할 수 없습니다.":admin.tooltip()));
-                if(row.hasResistance())add(law(row.law()),"occupation/select_law_button",lawIcon(row.law()),law(row.law()),s(346),y+s(84),s(169),s(32),false,()->select(row.state(),false)).setTooltip(Tooltips.createExact(currentLawTooltip(entry,row.law())));
+                if(row.hasResistance())add(law(row.law()),"occupation/select_law_button",lawIcon(row.law()),law(row.law()),s(346),y+s(84),s(169),s(32),()->select(row.state(),false)).setTooltip(Tooltips.createExact(currentLawTooltip(entry,row.law())));
             }else{
-                if(row.hasResistance())add("주둔 사단 편제","occupation/template_button",templateIcon(row.template()),"",s(18),y+s(28),s(76),s(31),false,()->select(row.state(),true)).setTooltip(Tooltips.createExact(templateTooltip(entry)));
-                if(row.hasResistance())add(law(row.law()),"occupation/state_law",lawIcon(row.law()),"",s(477),y+s(24),s(40),s(34),false,()->select(row.state(),false)).setTooltip(Tooltips.createExact(currentLawTooltip(entry,row.law())));
+                if(row.hasResistance())add("주둔 사단 편제","occupation/template_button",templateIcon(row.template()),"",s(18),y+s(28),s(76),s(31),()->select(row.state(),true)).setTooltip(Tooltips.createExact(templateTooltip(entry)));
+                if(row.hasResistance())add(law(row.law()),"occupation/state_law",lawIcon(row.law()),"",s(477),y+s(24),s(40),s(34),()->select(row.state(),false)).setTooltip(Tooltips.createExact(currentLawTooltip(entry,row.law())));
             }
         }
         for(var entry:entries){
             int y=rowY(entry);if(!visible(entry,y))continue;var row=entry.row();
             String state=entry.country()?"country:"+row.country():row.state();
-            add(entry.country()?row.countryName():row.name(),null,null,"",s(12),y,s(entry.country()?282:280),s(entry.country()?38:row.hasResistance()?26:30),false,()->send(Action.ZOOM,state,"")).setTooltip(Tooltips.createExact(label("OCCUPATION_ZOOM_TO_STATE_TOOLTIP")));
+            add(entry.country()?row.countryName():row.name(),null,null,"",s(12),y,s(entry.country()?282:280),s(entry.country()?38:row.hasResistance()?26:30),()->send(Action.ZOOM,state,"")).setTooltip(Tooltips.createExact(label("OCCUPATION_ZOOM_TO_STATE_TOOLTIP")));
         }
         if(target!=null)buildPopup();
         if(returnTarget!=null)buildReturn();
@@ -149,22 +149,33 @@ public final class OccupationScreen extends Screen implements InputSidebarMoveme
     }
     private void buildPopup(){
         for(var control:controls)control.button().active=false;
-        int x=popupX(),y=popupY(),w=popupWidth(),h=popupHeight();
-        addRenderableWidget(UiMenuStyle.close("menu/close",x+w-44*pane/550f,y+8*pane/550f,32*pane/550f,33*pane/550f,()->{target=null;rebuildWidgets();}));
-        var options=options();int available=h-s(52);optionScroll=Math.clamp(optionScroll,0,Math.max(0,s(options.size()*38+(target.equals("*")?0:38))-available));
-        if(!target.equals("*")){
-            String label="기본 ("+(templates?templateName(view.defaultTemplate()):law(view.defaultLaw()))+") 사용";
-            add(label,selected().equals(templates?view.defaultTemplate():view.defaultLaw())?"occupation/select_entry_selected":"occupation/select_entry",null,"",x+s(15),y+s(44)-optionScroll,w-s(29),s(38),true,()->{send(Action.RESET,target,templates?"template":"law");target=null;});
+        var frame=popup();var options=options();String current=selected(),standard=templates?view.defaultTemplate():view.defaultLaw();
+        boolean all=target.equals("*"),own=all||overridden();optionScroll=Math.clamp(optionScroll,0,optionBar().maximum());
+        double[] starts=OccupationOptionButton.starts(options,templates,optionBar().maximum()>0?475:490,frame.scale(),textScale());
+        if(!all){
+            var base=(templates?view.templates():view.laws()).stream().filter(option->option.id().equals(standard)).findFirst();
+            String name=templates?templateName(standard):law(standard);
+            option("기본 ("+name+") 사용",new Option(standard,name,"",base.map(Option::tooltip).orElse(""),true,base.map(Option::columns).orElse(List.of()),base.map(Option::comparisons).orElse(Map.of())),0,!own,starts,()->send(Action.RESET,target,templates?"template":"law"));
         }
-        for(int i=0;i<options.size();i++){
-            var option=options.get(i);int by=optionY(i);if(by<y+s(44)||by+s(38)>y+h-s(8))continue;
-            var b=add(option.name(),option.id().equals(selected())?"occupation/select_entry_selected":"occupation/select_entry",option.icon(),"",x+s(15),by,w-s(29),s(38),true,()->{send(templates?Action.TEMPLATE:Action.LAW,target,option.id());target=null;});
-            b.active=option.enabled()&&pending==0;b.setTooltip(Tooltips.createExact(templates?option.tooltip():lawTooltip(targetEntry(),option.id())));
-        }
+        for(int i=0;i<options.size();i++){var option=options.get(i);option(option.name(),option,all?i:i+1,own&&option.id().equals(current),starts,()->send(templates?Action.TEMPLATE:Action.LAW,target,option.id()));}
+        addRenderableWidget(UiMenuStyle.close("menu/close",frame.x(496),frame.y(8),frame.size(32),frame.size(33),()->{target=null;rebuildWidgets();}));
     }
-    private UiMenuButton control(String name,String texture,String icon,String caption,int x,int y,int w,int h,Runnable action){return add(name,texture,icon,caption,s(x),top+s(y),s(w),s(h),false,action);}
-    private UiMenuButton add(String name,String texture,String icon,String caption,int x,int y,int w,int h,boolean left,Runnable action){
-        var button=new UiMenuButton(name,x,y,w,h,action).background("none").caption("");button.active=pending==0;addRenderableWidget(button);controls.add(new Control(button,texture,icon,caption,left));return button;
+    private void option(String label,Option option,int index,boolean selected,double[] starts,Runnable action){
+        var frame=popup();var bar=optionBar();
+        var row=new UiMenuStyle.Frame(frame.x(37),frame.y(45+OccupationOptionButton.PITCH*index)-optionScroll,frame.scale());
+        var button=UiImageButton.clip(new OccupationOptionButton(label,option,row,bar,templates,selected,starts,textScale(),()->{action.run();target=null;rebuildWidgets();}),bar.top(),bar.bottom());
+        if(button.getHeight()==0)return;
+        button.active=option.enabled()&&pending==0;button.setTooltip(optionTooltip(option));addRenderableWidget(button);
+    }
+    private net.minecraft.client.gui.components.Tooltip optionTooltip(Option option){
+        return Tooltips.createExact(templates?option.tooltip():UiPriorityControls.controlled()?option.comparisons().getOrDefault(selected(),option.tooltip()):lawTooltip(targetEntry(),option.id()));
+    }
+    private boolean overridden(){
+        return !selected().equals(templates?view.defaultTemplate():view.defaultLaw())||!templates&&view.rows().stream().anyMatch(row->(target.equals(row.state())||target.equals("country:"+row.country()))&&row.details()!=null&&row.details().lawOverride());
+    }
+    private UiMenuButton control(String name,String texture,String icon,String caption,int x,int y,int w,int h,Runnable action){return add(name,texture,icon,caption,s(x),top+s(y),s(w),s(h),action);}
+    private UiMenuButton add(String name,String texture,String icon,String caption,int x,int y,int w,int h,Runnable action){
+        var button=new UiMenuButton(name,x,y,w,h,action).background("none").caption("");button.active=pending==0;addRenderableWidget(button);controls.add(new Control(button,texture,icon,caption));return button;
     }
     private void select(String state,boolean template){target=state;templates=template;optionScroll=0;rebuildWidgets();}
     private String law(String id){return view.laws().stream().filter(o->o.id().equals(id)).map(Option::name).findFirst().orElse("혼합");}
@@ -173,11 +184,12 @@ public final class OccupationScreen extends Screen implements InputSidebarMoveme
     private String templateIcon(String id){return view.templates().stream().filter(o->o.id().equals(id)).map(Option::icon).findFirst().orElse("production/units/infantry");}
     private String selected(){if(target.equals("*"))return templates?view.defaultTemplate():view.defaultLaw();return entries.stream().filter(e->e.row().state().equals(target)).map(e->templates?e.row().template():e.row().law()).findFirst().orElse("");}
     private List<Option> options(){return templates?view.templates():view.laws().stream().filter(Option::enabled).toList();}
-    private int popupWidth(){return Math.min(s(540),Math.max(160,width-pane-8));}
-    private int popupX(){return Math.min(pane+s(6),width-popupWidth());}
-    private int popupY(){return top+s(42);}
-    private int popupHeight(){return Math.min(s(488),height-popupY()-3);}
-    private int optionY(int i){return popupY()+s(44+(i+(target.equals("*")?0:1))*38)-optionScroll;}
+    private UiMenuStyle.Frame popup(){float unit=pane/550f;return new UiMenuStyle.Frame(Math.min(545*unit,width-540*unit),top+42*unit,unit);}
+    private int popupHeight(){return (int)Math.min(488,(height-3-popup().y())/popup().scale());}
+    UiScrollBar optionBar(){
+        var frame=popup();int from=frame.iy(45),to=frame.iy(popupHeight()-14);
+        return new UiScrollBar(frame.ix(514),from,to,to-from,frame.len(OccupationOptionButton.PITCH*(options().size()+(target.equals("*")?0:1))+5));
+    }
     private int rowY(Entry e){return top+s(190+e.offset())-scroll;}
     private boolean visible(Entry e,int y){return y>=top+s(190)&&y+s(e.country()?120:e.row().hasResistance()?60:30)<=height-3;}
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta){
@@ -202,13 +214,14 @@ public final class OccupationScreen extends Screen implements InputSidebarMoveme
             text(g,"저항하지 않는 국가 보기 ("+view.rows().stream().filter(r->r.resistance()==0).map(Row::country).distinct().count()+")",s(53),top+s(167),s(450),UiMenuStyle.TEXT,false);
             for(var entry:entries){int y=rowY(entry);if(visible(entry,y))drawRow(g,entry,y);}
             if(entries.isEmpty())text(g,"관리 중인 비핵심 점령지가 없습니다.",s(20),top+s(207),pane-s(35),UiMenuStyle.MUTED,false);
-            if(target!=null){int x=popupX(),y=popupY(),w=popupWidth();UiMenuStyle.panel(g,x,y,w,popupHeight());UiAssets.draw(g,"occupation/select_header",x+s(7),y+s(5),w-s(14),s(40));String title=target.equals("*")?(templates?label("OCCUPATION_PRIMARY_GARRISON_TITLE"):"기본 법률"):entries.stream().filter(e->e.row().state().equals(target)).map(e->e.row().name()).findFirst().orElse("");text(g,title,x+s(25),y+s(13),w-s(75),UiMenuStyle.TEXT,false);}
-            for(var control:controls){drawControl(g,control,mx,my);if(target!=null&&!templates&&control.left()&&Tooltips.contains(control.button(),mx,my)){var option=options().stream().filter(o->o.name().equals(control.button().getMessage().getString())).findFirst().orElse(null);if(option!=null)control.button().setTooltip(Tooltips.createExact(UiPriorityControls.controlled()?option.comparisons().getOrDefault(selected(),option.tooltip()):lawTooltip(targetEntry(),option.id())));}}
-            if(target!=null)drawOptions(g);
+            for(var control:controls)drawControl(g,control,mx,my);
+            if(target!=null)drawPopup(g);
         }
         if(returnTarget!=null)drawReturn(g);
         if(view!=null&&target==null&&returnTarget==null)for(var entry:entries){int y=rowY(entry);if(visible(entry,y)&&entry.country()&&entry.row().details()!=null&&mx>=s(69)&&mx<s(158)&&my>=countryLineY(y,1)&&my<countryLineY(y,1)+Math.round(font.lineHeight*textScale())+1)Tooltips.drawExact(g,font,format("OCCUPIED_COUNTRY_CORE_COUNT_TOOLTIP",Map.of("NUM_CONTROLLED_CORES",Integer.toString(entry.count()),"NUM_CORES",Integer.toString(entry.row().details().totalStates()))),mx,my);}
+        if(target!=null&&!templates)for(var child:children())if(child instanceof OccupationOptionButton row&&Tooltips.contains(row,mx,my))row.setTooltip(optionTooltip(row.option()));
         super.extractRenderState(g,mx,my,delta);
+        if(view!=null&&target!=null)optionBar().draw(g,optionScroll);
         if(view!=null&&target==null&&returnTarget==null){
             if(mx>=s(288)&&mx<s(408)&&my>=headerControlsY()&&my<headerControlsY()+s(31))Tooltips.drawExact(g,font,label("FOREIGN_SUPPORT_TOOLTIP"),mx,my);
             for(var entry:entries){int y=rowY(entry);if(!visible(entry,y)||!entry.row().hasResistance())continue;drawDetailsTooltip(g,entry,y,mx,my);if(drawResistanceEffectTooltip(g,entry,y,mx,my))continue;int bx=s(entry.country()?292:280),by=y+s(entry.country()?8:35);if(mx>=bx&&mx<s(516)&&my>=by&&my<by+s(entry.country()?70:25)){boolean comp=entry.country()?my>=by+s(35):mx>=s(397);Tooltips.drawExact(g,font,comp?entry.row().complianceTooltip():entry.row().resistanceTooltip(),mx,my);}}
@@ -322,20 +335,18 @@ public final class OccupationScreen extends Screen implements InputSidebarMoveme
         var b=c.button();int x=b.getX(),y=b.getY(),w=b.getWidth(),h=b.getHeight();
         boolean mapMode=c.texture()!=null&&(c.texture().startsWith("occupation/resistance_tab")||c.texture().startsWith("occupation/compliance_tab"));
         if(mapMode){g.pose().pushMatrix();g.pose().translate(0,1f/minecraft.getWindow().getGuiScale());}
-        if(c.texture()!=null){if(c.texture().startsWith("occupation/select_entry"))UiAssets.nineSlice(g,c.texture(),x,y,w,h,5,pane/550.0);else UiAssets.draw(g,c.texture(),x,y,w,h);}
+        if(c.texture()!=null)UiAssets.draw(g,c.texture(),x,y,w,h);
         if(mapMode)g.pose().popMatrix();
         if(c.icon()!=null&&!c.icon().isEmpty()){int size=Math.min(h-s(2),s(30));if(c.icon().startsWith("production/units/"))UiAssets.drawContent(g,c.icon(),x+s(7),y+(h-size)/2,s(47),size);else UiAssets.draw(g,c.icon(),x+s(4),y+(h-size)/2,size,size);if(c.texture()!=null&&c.texture().equals("occupation/template_button"))UiAssets.draw(g,"occupation/template_change",x+w-s(16),y+s(6),s(12),s(18));}
         if("occupation/release".equals(c.texture())){UiText.centered(g,font,Component.literal(c.caption()).withStyle(net.minecraft.ChatFormatting.BOLD),x,y,w,h,UiMenuStyle.TEXT,false);return;}
-        if(!c.caption().isEmpty()){int inset=c.icon()==null?(c.left()?s(4):0):s(32);text(g,c.caption(),x+inset,y+(h-font.lineHeight*textScale())/2f,w-inset-(c.icon()==null?0:s(5)),b.active||"occupation/release".equals(c.texture())?UiMenuStyle.TEXT:UiMenuStyle.MUTED,!c.left());}
+        if(!c.caption().isEmpty()){int inset=c.icon()==null?0:s(32);text(g,c.caption(),x+inset,y+(h-font.lineHeight*textScale())/2f,w-inset-(c.icon()==null?0:s(5)),b.active||"occupation/release".equals(c.texture())?UiMenuStyle.TEXT:UiMenuStyle.MUTED,true);}
     }
-    private void drawOptions(GuiGraphicsExtractor g){
-        var options=options();int x=popupX(),w=popupWidth();
-        int[] starts=new int[3],widths=new int[3];int right=x+w-s(30);
-        for(int c=2;c>=0;c--){int column=c; widths[c]=options.stream().filter(o->o.columns().size()>column).mapToInt(o->Math.round(font.width(o.columns().get(column).replaceAll("§.",""))*textScale())).max().orElse(0);starts[c]=right-widths[c]-s(27);right=starts[c]-s(8);}
-        for(int i=target.equals("*")?0:-1;i<options.size();i++){int y=optionY(i);if(y<popupY()+s(44)||y+s(38)>popupY()+popupHeight()-s(8))continue;var option=i<0?options.stream().filter(o->o.id().equals(templates?view.defaultTemplate():view.defaultLaw())).findFirst().orElse(null):options.get(i);if(option==null)continue;int color=option.id().equals(selected())?0xFFD9BE38:UiMenuStyle.TEXT;int nameX=x+s(templates?78:57),nameWidth=starts[0]-nameX-s(8);String caption=option.name();if(i<0)caption="기본 ("+caption+") 사용";text(g,caption,nameX,y+(s(38)-Math.round(font.lineHeight*textScale()))/2,nameWidth,color,false);
-            String[] icons=templates?new String[]{"occupation/manpower_cost","occupation/production_cost","stats/hardness"}:new String[]{"map_detail/resistance","map_detail/compliance","hud/manpower"};
-            for(int c=0;c<option.columns().size();c++){int cx=starts[c];UiAssets.draw(g,icons[c],cx,y+(s(38)-s(21))/2,s(22),s(21));text(g,option.columns().get(c),cx+s(27),y+(s(38)-Math.round(font.lineHeight*textScale()))/2,widths[c]+1,UiMenuStyle.TEXT,false);}
-        }
+    private void drawPopup(GuiGraphicsExtractor g){
+        var frame=popup();var entry=targetEntry();
+        g.nextStratum();
+        frame.tile(g,"commander/commands/tiled_bg/frame_0",0,0,540,popupHeight(),64,UiMenuStyle.TILE);
+        frame.art(g,"occupation/select_header",7,5);
+        UiMenuStyle.title(g,font,frame,target.equals("*")?(templates?label("OCCUPATION_PRIMARY_GARRISON_TITLE"):"기본 법률"):entry==null?"":entry.row().name(),25,25,430,-1,UiMenuStyle.TEXT);
     }
     private void art(GuiGraphicsExtractor g,String texture,int x,int y,int w,int h){UiAssets.draw(g,texture,s(x),top+s(y),s(w),s(h));}
     private void text(GuiGraphicsExtractor g,String value,int x,float y,int w,int color,boolean center){UiText.marquee(g,font,value,x,y,w,textScale(),color,true,center?0:-1);}
@@ -343,12 +354,21 @@ public final class OccupationScreen extends Screen implements InputSidebarMoveme
     private static String number(double value){return value>=1000?String.format(Locale.ROOT,"%.1fK",value/1000):String.format(Locale.ROOT,"%.0f",value);}
     private void send(Action action,String state,String value){if(pending>0&&action!=Action.CLOSE)return;pending=100;transport.accept(new Request(action,token,view==null?0:view.revision(),state,value));rebuildWidgets();}
     @Override public void tick(){if(pending>0)--pending;else if(++refresh%60==0&&view!=null&&returnTarget==null)send(Action.REFRESH,"","");}
+    @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent e,boolean twice){
+        if(target==null||e.button()!=com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT||!optionBar().contains(e.x(),e.y()))return super.mouseClicked(e,twice);
+        dragging=!optionBar().arrow(e.y());optionScroll=dragging?optionBar().offset(e.y()):optionBar().step(e.y(),optionScroll,popup().len(OccupationOptionButton.PITCH));rebuildWidgets();return true;
+    }
+    @Override public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent e,double dx,double dy){
+        if(!dragging||target==null)return super.mouseDragged(e,dx,dy);
+        optionScroll=optionBar().offset(e.y());rebuildWidgets();return true;
+    }
+    @Override public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent e){dragging=false;return super.mouseReleased(e);}
     @Override public boolean mouseScrolled(double x,double y,double h,double v){if(returnTarget!=null){returnScroll-=(int)(v*22);return true;}if(target!=null){optionScroll-=(int)(v*s(38));rebuildWidgets();return true;}if(x<pane){scroll-=(int)(v*s(40));rebuildWidgets();return true;}return super.mouseScrolled(x,y,h,v);}
     @Override public boolean keyPressed(KeyEvent e){if(returnTarget!=null){if(e.key()==com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE){returnTarget=null;rebuildWidgets();}else if(e.key()==com.mojang.blaze3d.platform.InputConstants.KEY_RETURN||e.key()==com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER)confirmReturn();return true;}if(e.key()==com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE&&target!=null){target=null;rebuildWidgets();return true;}return InputSidebarMovement.consumes(minecraft,e)||super.keyPressed(e);}
     @Override public boolean keyReleased(KeyEvent e){return InputSidebarMovement.consumes(minecraft,e)||super.keyReleased(e);}
     @Override public void removed(){InputSidebarMovement.release(minecraft);transport.accept(new Request(Action.CLOSE,token,view==null?0:view.revision(),"",""));}
     @Override public boolean allowsMovement(){return true;}
-    @Override public int unitHudLeft(){return target==null?pane:popupX()+popupWidth();}
+    @Override public int unitHudLeft(){return target==null?pane:popup().ix(540);}
     @Override public boolean isPauseScreen(){return false;}
     @Override public boolean isInGameUi(){return true;}
 }

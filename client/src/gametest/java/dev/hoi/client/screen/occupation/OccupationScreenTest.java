@@ -27,6 +27,8 @@ public final class OccupationScreenTest {
         countryLines(context,token,new View(token,1,"JAP",longName,templates,laws,"infantry","CIVILIAN_OVERSIGHT","",labels));
         coreCount(context,token,view);
         comparison(context,token,view);
+        picker(context,token,view);
+        selection(context,token,view);
         context.setScreen(()->new OccupationScreen(token,view,requests::add));context.waitTicks(2);
         context.getInput().setCursorPos(1500,900); ResearchScreenTest.gui2Screenshot(context,"hoi-occupation");
         for(int[] size:List.of(new int[]{2560,1440},new int[]{1280,720})){
@@ -169,6 +171,80 @@ public final class OccupationScreenTest {
         });
         context.getInput().releaseKey(com.mojang.blaze3d.platform.InputConstants.KEY_LCONTROL);
     }
+    private static void picker(ClientGameTestContext context,String token,View view) {
+        var templates=new ArrayList<Option>();
+        for(int i=1;i<=20;i++)templates.add(new Option("t"+i,i+"번 편제","production/units/infantry","인력: 1",i!=2,List.of("261.8","1042.5","75%")));
+        var many=new View(token,1,"JAP",view.rows(),templates,view.laws(),"t1",view.defaultLaw(),"",view.labels());
+        var requests=new ArrayList<Request>();
+        context.runOnClient(client->client.options.guiScale().set(2));
+        for(int[] size:List.of(new int[]{2560,1440},new int[]{1920,1080},new int[]{1280,720})) {
+            context.getInput().resizeWindow(size[0],size[1]);context.setScreen(()->new OccupationScreen(token,many,requests::add));context.waitTicks(2);
+            context.getInput().setCursorPos(size[0]-4,size[1]-4);
+            context.runOnClient(client->press((OccupationScreen)client.gui.screen(),"주둔 사단 편제"));context.waitTicks(2);
+            context.takeScreenshot("hoi-occupation-template-list-"+size[0]+"-gui2");
+            context.runOnClient(client->{
+                var screen=(OccupationScreen)client.gui.screen();var bar=screen.optionBar();
+                var first=options(screen).getFirst();var last=options(screen).getLast();int full=first.getHeight();
+                if(first.getX()<0||first.getX()+first.getWidth()>screen.width||bar.bottom()>screen.height)throw new AssertionError("The picker stays inside the window: "+size[0]);
+                if(options(screen).size()!=12||last.getHeight()>=full||last.getY()+last.getHeight()!=bar.bottom())throw new AssertionError("A row that fits only partly is drawn as far as the list reaches: "+options(screen).size()+" "+last.getHeight());
+                if(!first.active||options(screen).get(1).active)throw new AssertionError("Only the template that cannot serve is unavailable");
+                screen.mouseScrolled(first.getX()+9,first.getY()+9,0,-3);
+                if(!whole(screen,full).equals("4번 편제"))throw new AssertionError("The wheel moves by whole rows: "+whole(screen,full));
+                click(screen,bar.x()+4,bar.top()+4);
+                if(!whole(screen,full).equals("3번 편제"))throw new AssertionError("The arrow moves by one row: "+whole(screen,full));
+                click(screen,bar.x()+4,bar.bottom()-9);
+                var end=options(screen).getLast();
+                if(!name(end).equals("20번 편제")||end.getHeight()!=full||end.getY()+full>bar.bottom())throw new AssertionError("The end of the bar shows the whole last row: "+name(end)+" "+end.getHeight());
+                screen.mouseReleased(event(bar.x()+4,bar.bottom()-9));
+            });
+            context.waitTicks(2);context.takeScreenshot("hoi-occupation-template-list-end-"+size[0]+"-gui2");
+            context.runOnClient(client->{
+                var screen=(OccupationScreen)client.gui.screen();
+                screen.keyPressed(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE,0,0));
+                if(client.gui.screen()!=screen||!options(screen).isEmpty())throw new AssertionError("Escape closes only the picker");
+                press(screen,"주둔 사단 편제");var close=(Button)screen.children().getLast();
+                click(screen,close.getX()+close.getWidth()/2.0,close.getY()+close.getHeight()/2.0);
+                if(client.gui.screen()!=screen||!options(screen).isEmpty())throw new AssertionError("The cross closes only the picker");
+                press(screen,"주둔 사단 편제");var partial=options(screen).getLast();requests.clear();
+                click(screen,partial.getX()+9,partial.getY()+partial.getHeight()/2.0);
+                if(requests.size()!=1||requests.getFirst().action()!=Action.TEMPLATE||!requests.getFirst().value().equals("t12")||!options(screen).isEmpty())throw new AssertionError("A partly visible row can be chosen and closes the picker: "+requests);
+            });
+        }
+    }
+    private static void selection(ClientGameTestContext context,String token,View view) {
+        context.getInput().resizeWindow(2560,1440);
+        for(boolean own:new boolean[]{false,true}) {
+            var rows=view.rows().stream().map(row->own&&row.state().equals("s2")?law(row,"LOCAL_POLICE"):row).toList();
+            context.setScreen(()->new OccupationScreen(token,new View(token,1,"JAP",rows,view.templates(),view.laws(),view.defaultTemplate(),view.defaultLaw(),"",view.labels()),request->{}));context.waitTicks(2);
+            context.getInput().setCursorPos(2556,1436);
+            context.runOnClient(client->{
+                var screen=(OccupationScreen)client.gui.screen();press(screen,"▸ 대한민국");
+                ((Button)screen.children().stream().filter(w->w instanceof Button b&&b.getWidth()<30&&b.getMessage().getString().equals(own?"지역 경찰대":"민간 감독")).findFirst().orElseThrow()).onPress(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN,0,0));
+            });
+            context.waitTicks(2);
+            var photo=context.takeScreenshot("hoi-occupation-law-"+(own?"own":"default")+"-gui2");
+            var marked=context.computeOnClient(client->options((OccupationScreen)client.gui.screen()).stream().filter(row->marked(photo,row)).map(OccupationScreenTest::name).toList());
+            if(!marked.equals(List.of(own?"지역 경찰대":"기본 (민간 감독) 사용")))throw new AssertionError("Only the law in force is marked, the default row when the state has none of its own: "+marked);
+        }
+    }
+    private static Row law(Row row,String law) {
+        var d=row.details();
+        return new Row(row.state(),row.name(),row.country(),row.countryName(),row.resistance(),row.compliance(),row.garrison(),row.factories(),row.template(),law,row.resistanceTooltip(),row.complianceTooltip(),row.resistanceEffects(),row.complianceEffects(),row.x(),row.y(),row.z(),new Details(d.totalStates(),d.factoryShare(),d.resourceShare(),d.divisions(),d.coverage(),d.economy(),true),row.administration());
+    }
+    private static boolean marked(java.nio.file.Path photo,Button row) {
+        try {
+            var image=javax.imageio.ImageIO.read(photo.toFile());int warm=0;
+            for(int x=row.getX()*2+20;x<row.getX()*2+220;x++){int argb=image.getRGB(x,row.getY()*2+5);warm+=(argb>>16&255)-(argb&255);}
+            return warm>200*12;
+        }catch(java.io.IOException error){throw new java.io.UncheckedIOException(error);}
+    }
+    private static List<OccupationOptionButton> options(OccupationScreen screen) {
+        return screen.children().stream().filter(w->w instanceof OccupationOptionButton).map(w->(OccupationOptionButton)w).toList();
+    }
+    private static String whole(OccupationScreen screen,int height){return name(options(screen).stream().filter(row->row.getHeight()==height).findFirst().orElseThrow());}
+    private static String name(Button button){return button.getMessage().getString();}
+    private static net.minecraft.client.input.MouseButtonEvent event(double x,double y){return new net.minecraft.client.input.MouseButtonEvent(x,y,new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0));}
+    private static void click(OccupationScreen screen,double x,double y){screen.mouseClicked(event(x,y),false);}
     private static Button law(OccupationScreen screen) {
         return (Button)screen.children().stream().filter(w->w instanceof Button b&&b.getMessage().getString().equals("지역 자치")).findFirst().orElseThrow();
     }
