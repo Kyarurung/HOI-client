@@ -23,6 +23,15 @@ public final class UiMenuStyle {
             int[] size = UiAssets.imageSize(path);
             return size[0] > 0 && UiAssets.drawExact(g, path, x(px), y(py), size(size[0]), size(size[1]));
         }
+        public boolean art(GuiGraphicsExtractor g, String path, double px, double py, boolean offered) {
+            int[] size = UiAssets.imageSize(path);
+            g.pose().pushMatrix();
+            g.pose().translate(x(px), y(py));
+            g.pose().scale(scale);
+            boolean drawn = offered ? UiAssets.draw(g, path, 0, 0, size[0], size[1]) : UiAssets.drawGrayscale(g, path, 0, 0, size[0], size[1]);
+            g.pose().popMatrix();
+            return drawn;
+        }
         public boolean art(GuiGraphicsExtractor g, String path, double px, double py, double pw, double ph) {
             return UiAssets.drawExact(g, path, x(px), y(py), size(pw), size(ph));
         }
@@ -90,6 +99,11 @@ public final class UiMenuStyle {
         var line = net.minecraft.locale.Language.getInstance().getVisualOrder(Tooltips.officerText(text, true));
         if (outline) UiText.outlined(g, font, line, frame.x(x), frame.y(center) - 4.5f * scale, frame.size(width), scale, color, true, align);
         else UiText.marquee(g, font, line, frame.x(x), frame.y(center) - 4.5f * scale, frame.size(width), scale, color, true, align);
+    }
+    public static void text(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font, Frame frame, net.minecraft.network.chat.Component text, double x, double center, double width, int align, int color) {
+        var line = net.minecraft.locale.Language.getInstance().getVisualOrder(text);
+        float scale = UiText.scale(font);
+        UiText.marquee(g, font, line, frame.x(x), UiText.centeredY(font, line, frame.y(center) - font.lineHeight / 2f, font.lineHeight, scale), frame.size(width), scale, color, false, align);
     }
     public static UiMenuButton close(Window window, Frame frame, Runnable action) {
         return new UiMenuButton("×", frame.ix(window.closeX()), frame.iy(window.closeY()), frame.len(32), frame.len(33), action)

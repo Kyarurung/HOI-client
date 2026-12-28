@@ -120,10 +120,7 @@ public abstract class CommanderBattleWindow {
         }
     }
     void text(GuiGraphicsExtractor g, Font font, String value, double x, double center, double w, int align) {
-        if (value.isEmpty()) return;
-        var line = Language.getInstance().getVisualOrder(Tooltips.panelText(value));
-        float scale = UiText.scale(font);
-        UiText.marquee(g, font, line, frame.x(x), UiText.centeredY(font, line, frame.y(center) - LINE / 2f, LINE, scale), frame.size(w), scale, UiMenuStyle.TEXT, false, align);
+        if (!value.isEmpty()) UiMenuStyle.text(g, font, frame, Tooltips.panelText(value), x, center, w, align, UiMenuStyle.TEXT);
     }
     void outlined(GuiGraphicsExtractor g, Font font, String value, double x, double center, double w, int align) { outlined(g, font, value, x, center, w, align, false); }
     void outlined(GuiGraphicsExtractor g, Font font, String value, double x, double center, double w, int align, boolean large) {

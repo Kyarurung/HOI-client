@@ -29,11 +29,7 @@ public final class UiImageButton extends UiPanelButton {
     public UiImageButton offered(boolean value) { offered = value; return this; }
     public String image() { return image; }
     @Override protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-        g.pose().pushMatrix();
-        g.pose().translate(artX, artY);
-        g.pose().scale(.5f);
-        if (offered) UiAssets.draw(g, image, 0, 0, size[0], size[1]); else UiAssets.drawGrayscale(g, image, 0, 0, size[0], size[1]);
-        g.pose().popMatrix();
+        new UiMenuStyle.Frame(artX, artY, .5f).art(g, image, 0, 0, offered);
         if (caption.isEmpty()) return;
         var font = Minecraft.getInstance().font;
         float scale = UiText.scale(font);
