@@ -12,7 +12,6 @@ import dev.hoi.client.ui.hud.HudMenuBar;
 import dev.hoi.client.screen.army.ArmyLandPlanGesture;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -46,8 +45,7 @@ public final class MapCursor extends Screen implements InputSidebarMovement.Inpu
             graphics.fill(right-1,top,right,bottom,0xFFFFFFFF);
         }
         HudMenuBar.draw(graphics, width, ClientCampaignHud.hud(), mouseX, mouseY, hudScroll);
-        for (var child : children()) if (child instanceof Renderable renderable)
-            renderable.extractRenderState(graphics, mouseX, mouseY, delta);
+        super.extractRenderState(graphics, mouseX, mouseY, delta);
     }
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean twice) {
         if (MapWindowInput.click(event, twice)) return true;
