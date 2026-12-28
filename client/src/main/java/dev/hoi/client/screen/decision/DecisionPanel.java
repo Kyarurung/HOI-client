@@ -400,10 +400,13 @@ public final class DecisionPanel {
         for(int index=cell+1;index<draws.size();index++) {
             var draw=draws.get(index);var area=draw.bounds();
             if(index==own || !painted(draw.element()))continue;
-            var ink=draw.element().kind().equals("text")?ink(draw,font,text,scale,window?draws:null):null;
-            if(ink==null && draw.element().kind().equals("text"))continue;
-            double left=area.x()+(ink==null?0:ink.left()),right=ink==null?area.x()+area.width():area.x()+ink.right(),first=area.y()+(ink==null?0:ink.top()),last=ink==null?area.y()+area.height():area.y()+ink.bottom();
-            if(right>band.x() && left<band.x()+band.width() && first>=band.y()-1 && last<=band.y()+band.height()+1 && (last<=top+2 || first>=bottom-2))return true;
+            boolean written=draw.element().kind().equals("text");
+            var ink=written?ink(draw,font,text,scale,window?draws:null):null;
+            if(ink==null && written)continue;
+            double blank=window || !written?0:HANGUL_TOP*crisp(scale,draw);
+            double left=area.x()+(ink==null?0:ink.left()),right=ink==null?area.x()+area.width():area.x()+ink.right(),first=area.y()+(ink==null?0:ink.top()+blank),last=area.y()+(ink==null?area.height():ink.bottom()-blank);
+            boolean inside=written?last>band.y()+1 && first<band.y()+band.height()-1:first>=band.y()-1 && last<=band.y()+band.height()+1;
+            if(inside && right>band.x() && left<band.x()+band.width() && (last<=top+2 || first>=bottom-2))return true;
         }
         return false;
     }
