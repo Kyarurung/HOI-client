@@ -6,6 +6,7 @@ import dev.hoi.client.ui.industry.IndustryEquipmentDesigns;
 import dev.hoi.client.ui.industry.IndustryOrganizationList;
 import dev.hoi.client.ui.industry.IndustryOrganizationRow;
 import dev.hoi.client.ui.UiHoverRegion;
+import dev.hoi.client.ui.UiImageButton;
 import dev.hoi.client.HoiClient;
 import dev.hoi.client.input.InputSidebarMovement;
 import dev.hoi.client.ui.UiPanelButton;
@@ -100,7 +101,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     private UiScrollBar foreignScrollbar;
     private boolean foreignDragging;
     private String foreignSubject = "";
-    private String location = "", locationRecruit = "", draftName = "";
+    private String locationRecruit = "", draftName = "";
     private record IndustryDeploymentLocation(int x,int y,int width,int height,String recruit,String label) {}
     private final List<IndustryDeploymentLocation> deploymentLocations = new ArrayList<>();
     private record IndustryProductionLine(Line line, int y, int height) {}
@@ -184,8 +185,6 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         if (selectingDeployment && (next.message().equals("배치 장소를 지정했습니다.") || next.recruits().stream().noneMatch(r -> r.id().equals(locationRecruit)))) {
             selectingDeployment = false; dev.hoi.client.map.scene.SceneRenderer.clearDeployment();
         }
-        if (view.locations().stream().noneMatch(l -> l.id().equals(location)))
-            location = "";
         rebuildWidgets();
     }
     int panelWidth() { return pane; }
@@ -2309,64 +2308,42 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     private void layoutPicker() {
         if(picker.equals("manufacturer")){layoutManufacturers();return;}
         if(picker.equals("naval_ports")){layoutNavalPorts();return;}
-        if (picker.equals("equipment") || picker.equals("repairs")) { layoutProductionPicker(); return; }
-        int w = Math.min(270, width - 16), x = width - pane >= w + 8 ? pane + 4 : (width - w) / 2, y = hudBottom() + 3;
-        overlay(x, y, w, height - y - 27);
-        panel(x, y, w, height - y - 27);
-        text("배치 장소 지정", x + 9, y + 8, w - 40, TEXT);
-        button("목록 닫기", "×", x + w - 25, y + 3, 19, 19, true, () -> { picker = ""; rebuildWidgets(); });
-        int start = y + 29;
-        pickerScroll = clampScroll(pickerScroll, view.locations().size(), 25, start);
-        for (int i = 0; i < view.locations().size(); i++) {
-            var l = view.locations().get(i); int by = start + i * 25 - pickerScroll;
-            if (!visible(by, 25, start)) continue;
-            button(l.name(), l.name(), x + 7, by, w - 14, 22, true, () -> { location = l.id(); picker = ""; send(LOCATION, locationRecruit, l.id(), 0); rebuildWidgets(); });
-        }
+        if (picker.equals("equipment") || picker.equals("repairs")) layoutProductionPicker();
     }
     private void selectNavalPort(String port) {
         send(NAVAL_PORT,navalProductionLine,port,0);navalProductionLine="";picker="";
         pickerScroll=0;rebuildWidgets();
     }
     private void layoutNavalPorts() {
-        int w=productionPickerWidth(),x=width-pane>=w+4?pane+2:(width-w)/2,y=hudBottom()+3,end=Math.min(bottom(),y+Math.round(height*.7f));
-        double scale=w/375.0;
-        overlay(x,y,w,end-y);
-        panel(x,y,w,end-y);
-        heading(dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("PRODUCTION_NAVAL_DEPLOY_LIST"),x+9,y+8,w-38,TEXT);
-        var closeFrame=new UiMenuStyle.Frame(x,y,(float)scale);
-        sourceButton("×",closeFrame,w/scale-43,9,32,33,()->{picker="";rebuildWidgets();},(g,b)->closeFrame.art(g,"menu/close",w/scale-43,9,32,33));
-        var deployment=view.navalDeployment();
-        if(deployment==null)return;
-        int start=y+Math.round((float)(57*scale)),row=Math.max(18,Math.round((float)(36*scale)));
-        var targets=new ArrayList<IndustryView.NavalTarget>();
-        targets.add(new IndustryView.NavalTarget("",dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("PRODUCTION_NAVAL_DEPLOYMENT_AUTO_DEPLOYMENT"),"",0,0));
-        targets.addAll(deployment.targets());
-        pickerScroll=Math.clamp(pickerScroll,0,Math.max(0,targets.size()*row-(end-start-6)));
-        for(int i=0;i<targets.size();i++) {
-            var target=targets.get(i);int by=start+i*row-pickerScroll;
-            if(by<start||by+row>end-6||graphics!=null)continue;
-            int bx=x+(int)Math.round(12*scale),bw=(int)Math.round(335*scale),bh=row-1;
-            var entry=new UiPanelButton(target.name(),bx,by,bw,bh,()->selectNavalPort(target.id())) {
-                @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice) {
-                    if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT&&isMouseOver(event.x(),event.y())&&!target.port().isEmpty()) {
-                        if(active){playDownSound(minecraft.getSoundManager());send(NAVAL_LOCATE,target.id(),"",0);}return true;
-                    }
-                    return super.mouseClicked(event,twice);
-                }
-                @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float delta) {
-                    UiAssets.draw(g,"production/deployment/entry",bx,by,bw,bh);
-                    int icon=Math.max(12,Math.round(bh*31f/35)),iconCell=Math.round(bw*34f/335);
-                    UiAssets.draw(g,"production/deployment/"+(target.id().isEmpty()?"theater":"port"),bx+(iconCell-icon)/2,by+(bh-icon)/2,icon,icon);
-                    if(target.fleet())UiText.cell(g,font,Integer.toString(target.ships()),bx,by+bh/2,iconCell,bh/2,TEXT,false);
-                    String caption=target.fleet()||target.id().isEmpty()?target.name():target.name()+" (§e"+target.level()+"§r)";
-                    UiText.cell(g,font,caption,bx+iconCell,by,bw-iconCell-4,bh,TEXT,false);
-                }
-            };
-            entry.active=pending==0;
-            entry.setTooltip(Tooltips.createExact(IndustryNavalDeployment.tooltip(target)));
-            addRenderableWidget(entry);
+        int w = productionPickerWidth();
+        var at = new UiMenuStyle.Frame(width - pane >= w + 4 ? frame.x(546) : (width - w) / 2f, frame.y(0), frame.scale());
+        int end = Math.min(bottom(), at.iy(0) + Math.round(height * .7f)), from = at.iy(57), to = end - at.len(12);
+        double tall = (end - at.y(0)) / at.scale();
+        overlay(at.ix(0), at.iy(0), w, end - at.iy(0));
+        if (graphics != null) {
+            at.tile(graphics, "commander/commands/tiled_plain_bg/frame_0", 0, 0, 375, (int)Math.ceil(tall), 64, UiMenuStyle.TILE);
+            at.art(graphics, "production/deployment/title", 5, 7);
+            UiMenuStyle.title(graphics, font, at, IndustryEquipmentDesigns.tooltip("PRODUCTION_NAVAL_DEPLOY_LIST"), 35, 26, 293, -1, TEXT);
+            at.tile(graphics, "commander/commands/tiled_bg_1_scrollbar/frame_0", 0, 43, 375, (int)Math.ceil(tall - 43), 64, UiMenuStyle.TILE);
         }
-        pickerScrollbar(x+w-11,y+Math.round((float)(43*scale)),end-6,end-start-6,targets.size()*row,row);
+        sourceButton("×", at, 332, 9, 32, 33, () -> { picker = ""; rebuildWidgets(); }, (g, b) -> at.art(g, "menu/close", 332, 9, 32, 33));
+        var deployment = view.navalDeployment();
+        if (deployment == null) return;
+        var targets = new ArrayList<IndustryView.NavalTarget>();
+        targets.add(new IndustryView.NavalTarget("", IndustryEquipmentDesigns.tooltip("PRODUCTION_NAVAL_DEPLOYMENT_AUTO_DEPLOYMENT"), "", 0, 0));
+        targets.addAll(deployment.targets());
+        int content = at.len(36 * targets.size());
+        pickerScroll = Math.clamp(pickerScroll, 0, Math.max(0, content - (to - from)));
+        pickerScrollbar(at.ix(352), from, to, to - from, content, at.len(36));
+        if (graphics != null) return;
+        for (int i = 0; i < targets.size(); i++) {
+            var target = targets.get(i);
+            var row = new UiMenuStyle.Frame(at.x(12), at.y(57 + 36 * i) - pickerScroll, at.scale());
+            if (row.iy(35) <= from || row.iy(0) >= to) continue;
+            var entry = new IndustryNavalTargetButton(target, row, from, to, () -> selectNavalPort(target.id()), () -> send(NAVAL_LOCATE, target.id(), "", 0));
+            entry.active = pending == 0;
+            addRenderableWidget(UiImageButton.clip(entry, from, to));
+        }
     }
     private void layoutProductionPicker() {
         boolean repair=picker.equals("repairs"), naval=group.equals("navy");
@@ -3674,6 +3651,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         if ((fuelWindow || !logisticsInfo.isEmpty()) && tab == MenuTab.LOGISTICS && e.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) { fuelWindow = false; logisticsInfo = ""; rebuildWidgets(); return true; }
         if ((designerManufacturer || !manufacturerEquipment.isEmpty() || picker.equals("manufacturer")) && e.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) { closeManufacturers(); return true; }
         if (variant() && e.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) { send(TANK_CLOSE, "", "", 0); return true; }
+        if (!picker.isEmpty() && e.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) { picker = ""; rebuildWidgets(); return true; }
         if (designer && !divisionPicker.isEmpty() && e.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) {
             divisionPicker = ""; rebuildWidgets(); return true;
         }
@@ -3722,9 +3700,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     private static String manpower(double n) { return HudMenuBar.number(n); }
     private int clampScroll(int value, int count, int h, int start) { return Math.clamp(value / h, 0, Math.max(0, count - Math.max(1, (bottom() - start) / h))) * h; }
     private boolean visible(int y, int h, int start) { return y >= start && y + h <= bottom(); }
-    private void rail(int x, int y, int w, int h) { if (graphics != null) UiMenuStyle.metal(graphics, x, y, w, h); }
     private void recess(int x, int y, int w, int h) { if (graphics != null) UiMenuStyle.recess(graphics, x, y, w, h); }
-    private void panel(int x, int y, int w, int h) { if (graphics != null) UiMenuStyle.panel(graphics, x, y, w, h); }
     private void art(String path, int x, int y, int w, int h) { if (graphics != null) UiAssets.draw(graphics, path, x, y, w, h); }
     private void cellText(String value, int x, int y, int width, int height, int color, boolean right) {
         if (graphics != null) UiText.cell(graphics, font, value, x, y, width, height, color, right);
@@ -3766,11 +3742,6 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         var button = new UiMenuButton(accessible, x, y, w, h, action).caption(label);
         button.active = enabled && pending == 0; button.setTooltip(dev.hoi.client.ui.tooltip.Tooltips.create(Component.literal(label.equals("×") || label.equals("X") ? "닫기" : accessible)));
         addRenderableWidget(button);return button;
-    }
-    private void imageButton(String name, String texture, int x, int y, int w, int h, boolean enabled, Runnable action) {
-        if (graphics != null) return;
-        var button = new UiMenuButton(name, texture, false, x, y, w, h, action);
-        button.active = enabled && pending == 0; addRenderableWidget(button);
     }
     private void originalButton(String name, String texture, int x, int y, int w, int h, Runnable action) {
         originalButton(name, texture, x, y, w, h, true, action);

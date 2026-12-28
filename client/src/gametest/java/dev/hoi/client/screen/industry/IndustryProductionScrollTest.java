@@ -104,6 +104,7 @@ public final class IndustryProductionScrollTest {
                                 default->"생산: "+view.equipment().stream().filter(e->e.group().equals(page.equals("hull")?"navy":page)).reduce((a,b)->b).orElseThrow().name();
                             };
                             if(screen.children().stream().noneMatch(w->w instanceof Button b&&b.getMessage().getString().equals(last)&&b.getBottom()<=bar.bottom()))throw new AssertionError("Last row is unreachable: "+name+" / "+last);
+                            if(page.equals("ports")&&screen.children().stream().anyMatch(w->w instanceof Button b&&b.getMessage().getString().startsWith("항구 ")&&(b.getRight()>bar.x()||b.getY()<bar.top()||b.getBottom()>bar.bottom())))throw new AssertionError("Port rows stay beside the scroll bar and inside the list: "+name);
                             if(!page.equals("lines")&&(int)field(screen,"scroll")!=0)throw new AssertionError("Picker scroll changed production list: "+name);
                         }
                         if(sent.stream().anyMatch(r->r.action()!=IndustryPayloads.Action.REFRESH))throw new AssertionError("Scrolling mutated gameplay: "+sent);

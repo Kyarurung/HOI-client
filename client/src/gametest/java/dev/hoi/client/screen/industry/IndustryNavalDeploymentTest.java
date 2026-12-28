@@ -51,6 +51,8 @@ public final class IndustryNavalDeploymentTest {
             b.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(b.getX()+2,b.getY()+2,new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT,0)),false);
             var locate=requests.getLast();
             if(locate.action()!=IndustryPayloads.Action.NAVAL_LOCATE||!locate.item().equals("busan"))throw new AssertionError("Right click locates the port without assigning it");
+            if(!screen.keyPressed(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE,0,0))||client.gui.screen()!=screen)throw new AssertionError("Escape closes only the port picker");
+            if(screen.children().stream().anyMatch(w->w instanceof Button port&&port.getMessage().getString().equals("부산")))throw new AssertionError("Escape removes the port rows");
         });
         context.setScreen(()->new IndustryScreen(MenuTab.PRODUCTION,fixture.session(),gson.fromJson(json,IndustryView.class),requests::add));
         press(context,"생산 배치 대상 · "+line);
