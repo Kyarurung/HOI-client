@@ -367,10 +367,11 @@ public final class CommanderPanels {
         if(total>room)for(float next=room/need.length;next!=level;){level=next;float fixed=0;int free=0;for(float gap:need)if(gap>level)fixed+=gap;else free++;next=free==0?level:(room-fixed)/free;}
         return level;
     }
-    static float[] summaryCenters(float[] widths){
-        int n=widths.length;var centers=new float[n];if(n==0)return centers;centers[0]=94.5f;var need=new float[n-1];
+    static float[] summaryCenters(float[] widths){return summaryCenters(widths,94.5f,161);}
+    public static float[] summaryCenters(float[] widths,float first,float room){
+        int n=widths.length;var centers=new float[n];if(n==0)return centers;centers[0]=first;var need=new float[n-1];
         for(int i=0;i<n-1;i++)need[i]=(widths[i]+widths[i+1])/2+5;
-        float level=spacing(need,31,161);for(int i=1;i<n;i++)centers[i]=centers[i-1]+Math.max(level,need[i-1]);return centers;
+        float level=spacing(need,31,room);for(int i=1;i<n;i++)centers[i]=centers[i-1]+Math.max(level,need[i-1]);return centers;
     }
     static int[] hullLefts(float[] widths,int x,int right){
         int n=widths.length;var lefts=new int[n+1];lefts[0]=x;if(n==0)return lefts;var need=new float[n-1];
@@ -709,7 +710,7 @@ public final class CommanderPanels {
         out.add(new Hit(0,y,493,123,rowTip,select,null,"ui.fleet.select"));
     }
     public static String armyUnitIcon(String icon){return armyUnitIcon(icon,"medium",76);}
-    private static String armyUnitIcon(String icon,String size,int width){
+    public static String armyUnitIcon(String icon,String size,int width){
         String type=icon.substring(icon.lastIndexOf('/')+1);
         String sprite=switch(type){case "motorized_infantry"->"motorized";case "mechanized_infantry"->"mechanized";case "airborne"->"paratrooper";case "mountaineer"->"mountaineers";case "tank"->"modern_armor";case "light_tank"->"light_armor";case "artillery"->"artillery_brigade";case "self_propelled_artillery"->"modern_sp_artillery_brigade";case "anti_tank"->"anti_tank_brigade";case "air_defense"->"anti_air_brigade";case "self_propelled_air_defense"->"spaa_brigade";case "headquarters"->"bus";case "motorized_rocket_artillery"->"motorized_rocket_brigade";case "motorized_militia"->"mot_militia";case "exoskeleton_infantry"->"exoskeleton_unit";default->type;};
         String asset=source("unit_"+sprite+"_icon_"+size);return UiAssets.imageHeight(asset,width)>0?asset:icon;

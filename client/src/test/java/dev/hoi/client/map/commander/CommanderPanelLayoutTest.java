@@ -34,6 +34,12 @@ class CommanderPanelLayoutTest {
         assertEquals(255.5f,centers[9],.01f);
         for(int n=1;n<10;n++)assertTrue(centers[n]-centers[n-1]>=(n==1?27:n==2?21:15)-.01f);
     }
+    @Test void volunteerRowsKeepElevenTypesInsideTheirOwnSourceWidth(){
+        assertArrayEquals(new float[]{299.5f,330.5f,361.5f},CommanderPanels.summaryCenters(new float[]{22,10,10},299.5f,171),.001f);
+        var centers=CommanderPanels.summaryCenters(widths(11,10),299.5f,171);
+        assertEquals(470.5f,centers[10],.01f);
+        for(int n=1;n<11;n++)assertTrue(centers[n]-centers[n-1]>=15);
+    }
     private static void assertHullCells(int[] lefts,float[] widths){for(int n=0;n<widths.length;n++)assertTrue(lefts[n+1]-lefts[n]>=28+widths[n],n+" "+Arrays.toString(lefts));}
     @Test void hullsKeepTheSourceSpacingWhileTheirCountsFit(){
         assertArrayEquals(new int[]{75},CommanderPanels.hullLefts(new float[0],75,443));

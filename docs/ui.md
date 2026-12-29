@@ -490,7 +490,7 @@ The production-source and production-china fixtures are generated server snapsho
 
 `IndustryView.Equipment.resources`의 삽입 순서가 생산 장비 행·자원 툴팁의 순서다. 서버는 OIL·ALUMINUM·RUBBER·TUNGSTEN·IRON·CHROMIUM·COAL 중 실제 항목만 넣는다. 클라이언트는 `entrySet()`을 그대로 순회하고 재정렬하지 않으며 선택 목록의 기존 세 아이콘 제한도 유지한다. `authoritative-fields`는 현재 서버의 연구/설계 업체 fixture를 새로 생성하여 복수 자원 행을 포함한 전체 장비의 순서를 검사한다.
 
-외교 의용군 군 방패는 `ArmyRow.insignia/color`로 기존 `diplomacy/volunteers/shield/frame_N`을 그린다. 원본 `countrydiplomacyview.gui/diplomacy_send_units_group_entry/army/army_shield`의 x5/y4·33×32 크기와 사단 수를 유지한다. 프레임을 발급하지 않은 군에는 임의의 기본 휘장을 넣지 않는다. 서버 `ArmyInsignia`가 제공하는 원본 프레임은 81개이며 프로토콜 한도 255가 모든 프레임의 자산 존재를 뜻하지 않는다.
+외교 의용군 군 방패는 다른 군 화면과 같은 `CommanderInsigniaWindow.armyShield`로 `ArmyRow.insignia/color`를 그린다. 원본 `countrydiplomacyview.gui/diplomacy_send_units_group_entry/army/army_shield`의 x5/y4·33×32 크기를 지키고, 사단 수는 가로로 원본 `division_count`(x15·폭 28 가운데), 세 자리면 `division_count_wide`(x−5·폭 45 오른쪽) 자리에, 세로로 방패의 가운데에 쓴다. 서버는 휘장을 고른 군에만 프레임을 보내므로 고르지 않은 군은 원본처럼 0번 방패를 군 색으로 그린다. 색이 없는 응답에는 방패를 그리지 않는다. 병과 칸은 지휘관 창과 같은 원본 `divisions_summary`라 「small」 30×12 그림과 `CommanderPanels.summaryCenters`의 간격을 같이 쓰고 사단이 많은 병과부터 놓는다. 시간·의용 항공대·배정되지 않은 사단·군 이름·지휘관 이름은 원본에 `format = center`가 없으므로 왼쪽에 맞춘다. 서버 `ArmyInsignia`가 제공하는 원본 프레임은 81개이며 프로토콜 한도 255가 모든 프레임의 자산 존재를 뜻하지 않는다.
 
 독립 `HudPayloads.State`가 열린 메뉴의 오래된 `hud`보다 우선한다. 일시정지·확인창·메뉴 재열기 여부에 관계없이 다음 HUD의 인력과 툴팁을 사용하고, live HUD가 숨겨지거나 unknown이면 해당 화면의 스냅샷을 사용한다. 이것은 서버가 다음 틱에 재전송한 값을 표시하는 규칙이며 클라이언트가 편제/해산 비용이나 인력을 계산하는 기능이 아니다. 실제 서버의 변경 승인·일시정지 틱 전송과 운영 멀티플레이 검증은 별도다.
 

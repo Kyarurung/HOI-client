@@ -122,6 +122,11 @@ public final class ScreenAuthoritativeFieldsTest {
         double scale=game.computeOnClient(c->c.getWindow().getGuiScale());
         int x=(int)Math.round(button.getX()*scale),y=(int)Math.round(button.getY()*scale),width=(int)Math.round(button.getWidth()*44/489d*scale),height=(int)Math.round(button.getHeight()*scale);
         var json=new Gson().toJsonTree(source).getAsJsonObject();
+        json.getAsJsonArray("armies").get(0).getAsJsonObject().addProperty("insignia",0);
+        var plain=new Gson().fromJson(json,DiplomacyVolunteerView.class);
+        game.setScreen(()->new DiplomacyVolunteers(null,plain,r->{}));game.waitTicks(3);
+        var standard=javax.imageio.ImageIO.read(game.takeScreenshot("hoi-k1-volunteer-frame0-synthetic-"+size[0]+"-gui"+size[2]).toFile());
+        if(!same(image,standard,x,y,width,height))throw new AssertionError("An army without a chosen insignia must carry the source shield");
         json.getAsJsonArray("armies").get(0).getAsJsonObject().addProperty("insignia",7);
         var framed=new Gson().fromJson(json,DiplomacyVolunteerView.class);
         game.setScreen(()->new DiplomacyVolunteers(null,framed,r->{}));game.waitTicks(3);
@@ -136,7 +141,11 @@ public final class ScreenAuthoritativeFieldsTest {
         var missing=new Gson().fromJson(json,DiplomacyVolunteerView.class);
         game.setScreen(()->new DiplomacyVolunteers(null,missing,r->{}));game.waitTicks(3);
         var hidden=javax.imageio.ImageIO.read(game.takeScreenshot("hoi-k1-volunteer-null-color-synthetic-"+size[0]+"-gui"+size[2]).toFile());
-        if(!same(image,hidden,x,y,width,height))throw new AssertionError("Missing army color must not invent a default tint");
+        json.getAsJsonArray("armies").get(0).getAsJsonObject().remove("insignia");
+        var colorless=new Gson().fromJson(json,DiplomacyVolunteerView.class);
+        game.setScreen(()->new DiplomacyVolunteers(null,colorless,r->{}));game.waitTicks(3);
+        var bare=javax.imageio.ImageIO.read(game.takeScreenshot("hoi-k1-volunteer-null-color-insignia-synthetic-"+size[0]+"-gui"+size[2]).toFile());
+        if(!same(hidden,bare,x,y,width,height)||same(image,bare,x,y,width,height))throw new AssertionError("Missing army color must not invent a default tint");
     }
     private static void eventDays(ClientGameTestContext game,DialogView source,MenuView menu,int[] size) throws java.io.IOException {
         var stack=game.computeOnClient(c->new DialogStack(null,(v,id)->{}));

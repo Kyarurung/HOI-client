@@ -33,10 +33,10 @@ public final class DiplomacyVolunteersTest {
     private static void runWithFixtures(ClientGameTestContext context) throws IOException {
         String directory = System.getenv("HOI_VOLUNTEER_PREVIEW");
         if (directory == null || directory.isBlank()) throw new AssertionError("Authoritative volunteer fixtures are required");
-        var initial = read(directory, "unselected");
-        var selected = read(directory, "selected");
-        var multipleSelected = read(directory, "multiple-selected");
-        var air = read(directory, "air-disabled");
+        var initial = armies(read(directory, "unselected"));
+        var selected = armies(read(directory, "selected"));
+        var multipleSelected = armies(read(directory, "multiple-selected"));
+        var air = armies(read(directory, "air-disabled"));
         for (int[] size : List.of(new int[]{2560, 1440}, new int[]{1280, 720})) {
             context.getInput().resizeWindow(size[0], size[1]);
             context.runOnClient(client -> client.options.guiScale().set(2));
@@ -70,6 +70,29 @@ public final class DiplomacyVolunteersTest {
     private static DiplomacyVolunteerView read(String directory, String stage) throws IOException {
         return new DiplomacyVolunteerPayloads.Response(UUID.randomUUID().toString(), DiplomacyVolunteerPayloads.Status.OPEN,
                 Files.readString(Path.of(directory, stage + ".json")), "").view();
+    }
+    private static DiplomacyVolunteerView armies(DiplomacyVolunteerView view) {
+        var rows = new ArrayList<>(view.armies());
+        check(rows.size() > 4 && rows.stream().allMatch(row -> row.color() != null), "Every issued army must have its color");
+        rows.set(0, army(rows.get(0), null, null, "infantry", 1, "mechanized_infantry", 6, "tank", 13));
+        rows.set(1, army(rows.get(1), 1, new String[]{"안병석", "kor_ahn_byung_seok_char", "4"}, "mechanized_infantry", 4));
+        rows.set(2, army(rows.get(2), null, new String[]{"이두희", "kor_lee_doo_hee_char", "3"}, "airborne", 3, "infantry", 28, "marine", 5,
+                "mechanized_infantry", 30, "motorized_infantry", 8, "self_propelled_artillery", 12, "special_forces", 1, "tank", 17));
+        rows.set(3, army(rows.get(3), 2, new String[]{"전동진", "kor_jeon_dong_jin_char", "4"}, "marine", 2, "motorized_infantry", 2));
+        return new DiplomacyVolunteerView(view.session(), view.revision(), view.viewer(), view.target(), view.title(), view.sourceDescription(),
+                view.transferText(), view.unassignedText(), rows, view.selectedArmyKeys(), view.summaryText(), view.capText(), view.threatText(),
+                view.airEnabled(), view.airSelected(), view.airReason(), view.submitEnabled(), view.submitReason());
+    }
+    private static DiplomacyVolunteerView.ArmyRow army(DiplomacyVolunteerView.ArmyRow issued, Integer insignia, String[] commander, Object... types) {
+        var units = new ArrayList<DiplomacyVolunteerView.UnitCount>();
+        int divisions = 0;
+        for (int index = 0; index < types.length; index += 2) {
+            units.add(new DiplomacyVolunteerView.UnitCount("unit_hud/" + types[index], types[index + 1].toString()));
+            divisions += (Integer)types[index + 1];
+        }
+        return new DiplomacyVolunteerView.ArmyRow(issued.key(), issued.name(), issued.icon(), Integer.toString(divisions),
+                commander == null ? issued.commanderName() : commander[0], commander == null ? issued.commanderPortrait() : "commander/tfrkp/" + commander[1] + "/army",
+                commander == null ? issued.commanderSkillText() : commander[2], issued.commanderTooltip(), units, issued.allowed(), issued.reason(), insignia, issued.color());
     }
     private static void cancelRefresh(ClientGameTestContext context, DiplomacyVolunteerView initial) {
         var requests = new ArrayList<DiplomacyVolunteerPayloads.Request>();
