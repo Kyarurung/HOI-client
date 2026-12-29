@@ -749,6 +749,12 @@ public final class CommanderPanels {
             var combat=combats.get(n);int x=421+extra+46*n;UiAssets.draw(g,source("land_unit_combat_icon").replace("frame_0",combat.attacking()?"frame_0":"frame_1"),x,y,42,32);
             progress(g,"land_unit_combat_progressbar",x+1,y+25,40,5,combat.progress(),-1,-1);out.add(new Hit(x,y,42,32,combat.tooltip(),()->CommanderBattleHud.show(dev.hoi.protocol.commander.CommanderBattlePayloads.Kind.LAND,combat.battle()),null,"ui.click","division_combat"));
         }
+        String blocked=memberTooltip(member,"recall_blocked"),recall=blocked.isEmpty()?memberTooltip(member,"recall"):blocked;
+        if(!recall.isEmpty()){
+            int x=420+extra+46*combats.size(),frame=blocked.isEmpty()?0:2;
+            g.pose().pushMatrix();g.pose().translate(x,y-5);g.pose().scale(.5f);g.blit(net.minecraft.resources.Identifier.parse("hoi:textures/gui/decision/ui/timer.png"),0,0,53,56,frame/4f,(frame+1)/4f,0,1);g.pose().popMatrix();
+            out.add(new Hit(x,y-5,27,28,recall,()->{},gesture,"","division_recall"));
+        }
         out.add(new Hit(7,y,390+extra,33,String.join("\n",UiCommandLabels.text("ARMY_LIST_CLICK_SELECT_DIVISION",""),UiCommandLabels.text("ARMY_LIST_RIGHT_CLICK_PAN",""),UiCommandLabels.text("ARMY_LIST_DOUBLE_CLICK_TEMPLATE",""),UiCommandLabels.text("ARMY_LIST_CTRL_CLICK_TOGGLE",""))+"\n\n§Y"+member.name()+"§!\n"+member.detail(),()->{},gesture));
     }
     static java.util.function.Consumer<String> designer=dev.hoi.client.network.NetworkScreens::openDesigner;
