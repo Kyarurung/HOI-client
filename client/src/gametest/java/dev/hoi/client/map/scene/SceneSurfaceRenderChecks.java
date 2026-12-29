@@ -3,6 +3,7 @@ package dev.hoi.client.map.scene;
 import dev.hoi.client.map.commander.CommanderMissionOverlayRenderTest;
 import dev.hoi.client.map.commander.CommanderUnitHud;
 import com.google.gson.*;
+import dev.hoi.client.screen.diplomacy.DiplomacySourceViews;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import java.nio.file.Path;
 import java.nio.charset.StandardCharsets;
@@ -187,9 +188,10 @@ public final class SceneSurfaceRenderChecks {
                     context.waitTicks(3);
                     context.takeScreenshot("hoi-starting-"+mode.toLowerCase()+"-gui2");
                     context.runOnClient(client->{
+                        dev.hoi.client.ClientCampaignHud.accept(dev.hoi.protocol.hud.HudPayloads.State.HIDDEN);
                         var box=CommanderUnitHud.boxes().stream().filter(b->mode.equals("ARMY")?!b.counter().navy()&&!b.counter().air():mode.equals("NAVY")?b.counter().navy():b.counter().air()).reduce((below,above)->above).orElseThrow();
                         if(CommanderUnitHud.selectAt(box.x()+box.width()/2.0,box.y()+box.height()/2.0))throw new AssertionError("A viewer without a country must not select a counter");
-                        dev.hoi.client.ClientCampaignHud.accept(dev.hoi.protocol.hud.HudPayloads.State.of(box.counter().country(),dev.hoi.protocol.country.CountryHud.UNKNOWN));
+                        dev.hoi.client.ClientCampaignHud.accept(dev.hoi.protocol.hud.HudPayloads.State.of(box.counter().country(),DiplomacySourceViews.hud()));
                         if(!CommanderUnitHud.selectAt(box.x()+box.width()/2.0,box.y()+box.height()/2.0))throw new AssertionError("Starting counter selection failed");
                     });
                     context.waitTicks(2);

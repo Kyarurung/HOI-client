@@ -366,8 +366,8 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
             else politicsText(g, layout, focus.value(), 280, 105.5, 258, 0xFFFFFFFF, 0);
         }
         politicsCell(g, "경제-정치 연합", layout.union());
-        var ideology = politicsEntry("세부 이념");
-        String ideologyArt = ideology.icon().isEmpty() ? politicsEntry("이념").icon() : ideology.icon();
+        var ideology = politicsEntry("이념");
+        String ideologyArt = ideology.icon();
         politicsArt(g, layout, ideologyArt.isEmpty() ? "politics/empty/ideology" : ideologyArt, 193, 174, 66, 68);
         if (!ideology.value().equals("정보 없음")) politicsText(g, layout, ideology.value(), 192, 270, 175, TEXT, -1);
         var strip = layout.spirits();
@@ -459,7 +459,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
     }
     private MenuView.Entry politicsEntry(String name) {
         return view.page(MenuTab.POLITICS).sections().stream().filter(s -> s.title().equals("국가 현황"))
-                .flatMap(s -> s.entries().stream()).filter(e -> e.name().equals(name) || name.equals("세부 이념") && e.name().equals("이념")).findFirst()
+                .flatMap(s -> s.entries().stream()).filter(e -> e.name().equals(name)).findFirst()
                 .orElse(new MenuView.Entry(name, "정보 없음", ""));
     }
     private void politicsCell(GuiGraphicsExtractor g, String label, int x, int y, int w, int h) {
@@ -665,7 +665,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
             int position = (int)x - spiritStart() + spiritScroll, index = position / spiritPitch();
             if (position >= 0 && index < spirits.size()) return spirits.get(index);
         }
-        if (layout.ideology().contains(x, y)) return politicsEntry("세부 이념");
+        if (layout.ideology().contains(x, y)) return politicsEntry("이념");
         if (layout.economy().contains(x, y)) return politicsEntry("경제 모델");
         if (layout.government().contains(x, y)) return politicsEntry("정치 체제");
         if (!selectionPreview) for (int i=0;i<2;i++) if (layout.status(i).contains(x,y)) return politicsEntry(i==0?"점령지":"협력정부");

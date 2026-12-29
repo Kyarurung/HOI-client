@@ -3,9 +3,9 @@ package dev.hoi.client.map.air;
 import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.client.map.MapModeToggle;
 import dev.hoi.client.map.scene.SceneRenderer;
+import dev.hoi.client.screen.diplomacy.DiplomacySourceViews;
 import dev.hoi.client.screen.map.MapCursor;
 import dev.hoi.client.ui.hud.HudMenuBar;
-import dev.hoi.protocol.country.CountryHud;
 import dev.hoi.protocol.hud.HudPayloads;
 import dev.hoi.protocol.map.MapAtlasVisibility;
 import dev.hoi.protocol.map.MapRadarPayloads.*;
@@ -32,7 +32,7 @@ public final class AirRadarHoverTest {
                 game.getInput().resizeWindow(size[0],size[1]);
                 game.runOnClient(client->{
                     client.options.guiScale().set(2);client.options.fov().set(60);if(client.gui.hud.isHidden())client.gui.hud.toggle();
-                    ClientCampaignHud.accept(HudPayloads.State.of("KOR",CountryHud.UNKNOWN));ranges(false);SceneRenderer.clear();AirRadarHover.reset();AirRadarHover.queryObserver=asked::add;asked.clear();
+                    ClientCampaignHud.accept(HudPayloads.State.of("KOR",DiplomacySourceViews.hud()));ranges(false);SceneRenderer.clear();AirRadarHover.reset();AirRadarHover.queryObserver=asked::add;asked.clear();
                     AirRadarHover.accept(new Stations(dimension(client),List.of(OWN,ALLY)));
                 });
                 game.setScreen(MapCursor::new);hover(game,size,OWN);

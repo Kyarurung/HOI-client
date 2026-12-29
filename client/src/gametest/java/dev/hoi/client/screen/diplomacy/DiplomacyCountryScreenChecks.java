@@ -319,32 +319,15 @@ public final class DiplomacyCountryScreenChecks {
         context.waitTicks(3);
     }
     public static void politicsHover(ClientGameTestContext context, MenuView source) {
-        var sections = new ArrayList<>(politics());
-        var overview = new ArrayList<>(sections.getFirst().entries());
-        overview.set(1, new MenuView.Entry("지도자", "검증용 지도자", "검증용 특성\n안정도: §a+5%§r\n정치력: §4-3%§r\n\n지도자 설명 줄바꿈과 호버 영역을 확인하는 렌더링 검증 데이터입니다.", -1, "politics/empty/leader"));
-        overview.add(new MenuView.Entry("점령지", "0개 주", "점령지 없음", 0));
-        overview.add(new MenuView.Entry("협력정부", "1개국", "검증용 종속국", 1));
-        overview.removeIf(e -> e.name().equals("이념"));
-        overview.add(new MenuView.Entry("세부 이념", "공격적 자유주의", "[image:politics/banner/gfx_ideology_ultra_conservatism]\n\n설명 이미지는 툴팁 안에 표시합니다.\n\n긴 설명은 화면 폭에 맞춰 줄바꿈합니다."));
-        overview.removeIf(e -> e.icon().startsWith("politics/ideology/"));
-        String[] names = {"민중민주당", "민주노동당", "민주노동당", "민주노동당", "더불어민주당", "국민의힘", "국민의힘", "우리공화당", "대한민국 국군", "자유의새벽당", "가자코리아"};
-        int[] shares = {0,5,6,5,33,36,3,5,0,1,6};
-        String[] colors = {"640000","a40000","ce3b3b","e76d77","e4bf39","eddf58","3261d0","434b81","636369","70411d","312b20"};
-        for (int i = 0; i < names.length; i++) overview.add(new MenuView.Entry(names[i], shares[i] + "%", "정당 지지도 · 검증용 분포", shares[i] / 100.0, "politics/party/" + colors[i]));
-        sections.set(0, new MenuView.Section("국가 현황", "politics", overview));
-        sections.set(1, new MenuView.Section("국가 정신", "politics", java.util.stream.IntStream.range(0, 24)
-                .mapToObj(i -> new MenuView.Entry("검증용 정신 " + i, "", "연구 속도: §a+5%§r\n안정도: §4-3%§r\n\n현재 아이콘에 해당하는 설명입니다.", -1, "menu/politics")).toList()));
-        sections.removeIf(section -> section.icon().equals("government"));
-        sections.add(new MenuView.Section("정부", "government", List.of(new MenuView.Entry("정부 수반", "검증용 관료", "안정도: §a+5%§r\n정치력: §4-3%§r", -1, "politics/empty/leader"))));
-        var pages = source.pages().stream().map(p -> p.tab() == MenuTab.POLITICS ? new MenuView.Page(p.tab(), sections) : p).toList();
-        context.setScreen(() -> new ScreenMenu(new MenuView(source.country(), source.countryName(), source.date(), source.speed(), pages, source.hud())));
+        var head = entries(source, "정부").getFirst();
+        context.setScreen(() -> new ScreenMenu(source));
         context.waitTicks(2);
         context.runOnClient(c -> {
             var screen = (ScreenMenu)c.gui.screen(); var layout = screen.politicsLayout();
-            var policy = screen.children().stream().filter(w -> w instanceof Button b && b.getMessage().getString().contains("검증용 관료"))
+            var policy = screen.children().stream().filter(w -> w instanceof Button b && b.getMessage().getString().equals(head.name() + " · " + head.value()))
                     .map(w -> (Button)w).findFirst().orElseThrow();
             var effects = screen.politicsHover(policy.getX() + 2, policy.getY() + 2);
-            if (effects == null || !effects.detail().contains("+5%")) throw new AssertionError("Government hover exposes current effect values");
+            if (!head.equals(effects)) throw new AssertionError("Government hover exposes current effect values");
             for (int pane : new int[]{248,363,726}) {
                 var sizing = new dev.hoi.client.ui.politics.PoliticsLayout(pane, 40);
                 var focusImage = sizing.focusImage();
@@ -393,7 +376,13 @@ public final class DiplomacyCountryScreenChecks {
                     .map(w -> (Button)w).findFirst().orElseThrow();
             if (focus.isMouseOver(image.x()+2,image.y()+2) || !focus.isMouseOver(title.x()+2,title.y()+2))
                 throw new AssertionError("Only focus title must be clickable");
-            var strip=layout.spirits(); int x=strip.x()+6,y=strip.y()+strip.height()/2;
+        });
+        var spirits = new ArrayList<>(entries(source, "국가 정신"));
+        spirits.addAll(entries(DiplomacySourceViews.menu("mio-menu-prc"), "국가 정신"));
+        context.setScreen(() -> new ScreenMenu(replaced(source, "국가 정신", spirits)));
+        context.waitTicks(2);
+        context.runOnClient(c -> {
+            var screen = (ScreenMenu)c.gui.screen(); var strip=screen.politicsLayout().spirits(); int x=strip.x()+6,y=strip.y()+strip.height()/2;
             if(screen.politicsHover(strip.x()+1,y)!=null)throw new AssertionError("Spirit spacer must stay empty");
             var first=screen.politicsHover(x,y);screen.mouseScrolled(x,y,-3,0);
             var last=screen.politicsHover(x,y);
@@ -401,12 +390,15 @@ public final class DiplomacyCountryScreenChecks {
             screen.mouseScrolled(x,y,0,100);
             if(!first.equals(screen.politicsHover(x,y)))throw new AssertionError("Vertical wheel must restore strip");
         });
+        context.setScreen(() -> new ScreenMenu(source));
+        context.waitTicks(2);
         context.runOnClient(c -> {
             var screen = (ScreenMenu)c.gui.screen(); var box = screen.politicsLayout().ideology();
             var entry = screen.politicsHover(box.x()+2, box.y()+2);
-            if (entry == null || !entry.detail().contains("[image:politics/banner/")) throw new AssertionError("Description image is tooltip content");
-            var id = net.minecraft.resources.Identifier.fromNamespaceAndPath("hoi", "textures/gui/politics/banner/gfx_ideology_ultra_conservatism.png");
-            if (c.getResourceManager().getResource(id).isEmpty()) throw new AssertionError("Original description image must exist");
+            var image = java.util.regex.Pattern.compile("\\[image:([^]]+)]").matcher(entry == null ? "" : entry.detail());
+            if (!image.find()) throw new AssertionError("Description image is tooltip content");
+            if (c.getResourceManager().getResource(net.minecraft.resources.Identifier.fromNamespaceAndPath("hoi", "textures/gui/" + image.group(1) + ".png")).isEmpty())
+                throw new AssertionError("Original description image must exist: " + image.group(1));
         });
         var point = context.computeOnClient(c -> {
             var screen = (ScreenMenu)c.gui.screen(); var box = screen.politicsLayout().ideology();
@@ -414,7 +406,7 @@ public final class DiplomacyCountryScreenChecks {
             return new double[]{(box.x()+3)*scale, (box.y()+3)*scale};
         });
         context.getInput().setCursorPos(point[0],point[1]);
-        context.waitTicks(2); context.takeScreenshot("hoi-politics-description-image");
+        context.waitTicks(28); context.takeScreenshot("hoi-politics-description-image");
         context.getInput().setCursorPos(1500,800);
         context.takeScreenshot("hoi-politics-layout");
         dev.hoi.client.ResearchScreenTest.gui2Screenshot(context, "hoi-politics-party-names");
@@ -425,15 +417,13 @@ public final class DiplomacyCountryScreenChecks {
         });
         context.waitTicks(2); context.takeScreenshot("hoi-politics-party-list-scrolled");
         context.getInput().setCursorPos(1500,800);
-        sections.set(1, new MenuView.Section("국가 정신", "politics", List.of(sections.get(1).entries().getFirst())));
-        sections.replaceAll(s -> s.title().equals("국가 중점") ? new MenuView.Section("국가 중점", "research", List.of()) : s);
-        var singleSpiritPages = source.pages().stream().map(p -> p.tab() == MenuTab.POLITICS ? new MenuView.Page(p.tab(), sections) : p).toList();
-        context.setScreen(() -> new ScreenMenu(new MenuView(source.country(), source.countryName(), source.date(), source.speed(), singleSpiritPages, source.hud())));
+        var single = spirits.getFirst();
+        context.setScreen(() -> new ScreenMenu(replaced(replaced(source, "국가 정신", List.of(single)), "국가 중점", entries(DiplomacySourceViews.menu("kor-selected-menu"), "국가 중점"))));
         context.waitTicks(2);
         context.runOnClient(c -> {
             var screen = (ScreenMenu)c.gui.screen();
             var spirit = screen.politicsHover(screen.politicsLayout().spirits().x() + 6, screen.politicsLayout().spirits().y() + screen.politicsLayout().spirits().height()/2);
-            if (spirit == null || !spirit.name().equals("검증용 정신 0")) throw new AssertionError("A single spirit must start at the left edge");
+            if (!single.equals(spirit)) throw new AssertionError("A single spirit must start at the left edge");
         });
         context.takeScreenshot("hoi-politics-left-aligned-spirit");
         context.setScreen(() -> new ScreenMenu(source)); context.waitTicks(2);
@@ -504,36 +494,19 @@ public final class DiplomacyCountryScreenChecks {
         });
         dev.hoi.client.ResearchScreenTest.gui2Screenshot(context, "hoi-adviser-original-frames");
     }
-    public static List<MenuView.Section> politics() {
-        var result = new ArrayList<MenuView.Section>();
-        result.add(new MenuView.Section("국가 현황", "politics", List.of(new MenuView.Entry("정치력","72","화면 검증용 데이터"),
-                new MenuView.Entry("지도자","정보 없음","",-1,"politics/empty/leader"),
-                new MenuView.Entry("집권 정당","민주주의",""),new MenuView.Entry("이념","민주주의",""),
-                new MenuView.Entry("경제-정치 연합","정보 없음",""),new MenuView.Entry("통치 형태","민주주의",""),
-                new MenuView.Entry("다음 선거","5월 2032",""),
-                new MenuView.Entry("경제 모델","정보 없음",""),new MenuView.Entry("세력","미가입",""),new MenuView.Entry("정치 체제","정보 없음",""),
-                new MenuView.Entry("민주주의","70%","검증 데이터",.7,"politics/ideology/democratic"),
-                new MenuView.Entry("공산주의","10%","검증 데이터",.1,"politics/ideology/communist"),
-                new MenuView.Entry("파시즘","5%","검증 데이터",.05,"politics/ideology/fascist"),
-                new MenuView.Entry("비동맹","15%","검증 데이터",.15,"politics/ideology/non_aligned"))));
-        result.add(new MenuView.Section("국가 정신", "politics", List.of(new MenuView.Entry("국가 정신","활성",""))));
-        result.add(new MenuView.Section("국가 중점", "research", List.of(new MenuView.Entry("산업 시설 확대","진행 중","검증용 중점",.3))));
-        String[] names = {"정부","경제법","군법","사회법","발전도","군사 참모","연구 & 생산"};
-        String[] ids = {"government","economic_laws","military_laws","social_laws","development","military_staff","research_production"};
-        String[][] icons = {
-                {"vacant","vacant","vacant","vacant","vacant","vacant"},
-                {"economic_focus","trade","taxes","interest_rates","welfare","safety"},
-                {"conscription","female_service_medium","medium_supervision","training","medium_racial_integration","general_exemptions"},
-                {"immigration","education","racial","gender_equality","prison","security"},
-                {"academic_development","farming_development","poverty_development","industrial_development","military_development","society_development"},
-                {"army_chief","navy_chief","air_chief","high_command","high_command","high_command"},
-                {"tank_manufacturer","naval_manufacturer","aircraft_manufacturer","materiel_manufacturer"}};
-        for (int i=0;i<7;i++) {
-            var entries=new ArrayList<MenuView.Entry>();
-            for(int j=0;j<icons[i].length;j++) entries.add(new MenuView.Entry(names[i]+" 선택 "+j,i!=0&&j==0?"적용 중":"미지정","선택된 항목의 설명",-1,"politics/"+icons[i][j]));
-            result.add(new MenuView.Section(names[i],ids[i],entries));
-        }
-        return result;
+    public static List<MenuView.Section> politics() { return menu(CountryHud.UNKNOWN).page(MenuTab.POLITICS).sections(); }
+    public static MenuView menu(CountryHud hud) {
+        var source = DiplomacySourceViews.menu("kor-selected-menu");
+        return replaced(new MenuView(source.country(), source.countryName(), source.date(), source.speed(), source.pages(), hud, source.manufacturers()), "국가 중점",
+                List.of(new MenuView.Entry("21세기의 새로운 10년", "진행 중", "21세기의 새로운 10년이 밝았습니다...", .3, "politics/art/gfx_kor_a_new")));
+    }
+    private static List<MenuView.Entry> entries(MenuView menu, String title) {
+        return menu.page(MenuTab.POLITICS).sections().stream().filter(section -> section.title().equals(title)).findFirst().orElseThrow().entries();
+    }
+    private static MenuView replaced(MenuView menu, String title, List<MenuView.Entry> entries) {
+        var pages = menu.pages().stream().map(page -> page.tab() != MenuTab.POLITICS ? page : new MenuView.Page(page.tab(), page.sections().stream()
+                .map(section -> section.title().equals(title) ? new MenuView.Section(section.title(), section.icon(), entries) : section).toList())).toList();
+        return new MenuView(menu.country(), menu.countryName(), menu.date(), menu.speed(), pages, menu.hud(), menu.manufacturers());
     }
     public static void run(ClientGameTestContext context, CountryHud hud) {
         CountryPayloads.registerPayloadTypes(); CountryPayloads.registerPayloadTypes();

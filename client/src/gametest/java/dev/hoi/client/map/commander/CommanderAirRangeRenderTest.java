@@ -2,6 +2,7 @@ package dev.hoi.client.map.commander;
 
 import com.google.gson.*;
 import dev.hoi.client.ClientCampaignHud;
+import dev.hoi.client.screen.diplomacy.DiplomacySourceViews;
 import dev.hoi.client.screen.map.MapCursor;
 import dev.hoi.protocol.commander.CommanderHudPayloads.*;
 import dev.hoi.client.map.air.AirRangeOverlay;
@@ -25,7 +26,7 @@ public final class CommanderAirRangeRenderTest {
             for(var element:json.getAsJsonArray("wings")){var value=element.getAsJsonObject().getAsJsonObject("data").getAsJsonObject("air").getAsJsonObject("wing").getAsJsonObject("range");if(value!=null){value.addProperty("x",value.get("x").getAsFloat()+48-range.x());value.addProperty("z",value.get("z").getAsFloat()+48-range.z());}}
             var source=new Snapshot(json.toString()).view();command.accept("gamemode spectator @a");command.accept("time set noon");command.accept("weather clear");command.accept("tp @a 48 300 48 0 90");game.waitTicks(30);command.accept("fill 0 249 0 96 249 96 minecraft:stone strict");game.waitTicks(5);
             for(int[] size:List.of(new int[]{2560,1440},new int[]{1280,720})){
-                game.getInput().resizeWindow(size[0],size[1]);game.runOnClient(client->{client.options.guiScale().set(2);client.options.fov().set(60);client.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);if(client.gui.hud.isHidden())client.gui.hud.toggle();SceneRenderer.clear();CommanderHud.reset();CommanderUnitHud.reset();ClientCampaignHud.accept(HudPayloads.State.of("KOR",CountryHud.UNKNOWN));CommanderHud.accept(new View("KOR",client.level.dimension().identifier().toString(),Mode.AIR,source.cards(),source.wings()));CommanderPanels.showWings(List.of(first.id()));});
+                game.getInput().resizeWindow(size[0],size[1]);game.runOnClient(client->{client.options.guiScale().set(2);client.options.fov().set(60);client.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);if(client.gui.hud.isHidden())client.gui.hud.toggle();SceneRenderer.clear();CommanderHud.reset();CommanderUnitHud.reset();ClientCampaignHud.accept(HudPayloads.State.of("KOR",DiplomacySourceViews.hud()));CommanderHud.accept(new View("KOR",client.level.dimension().identifier().toString(),Mode.AIR,source.cards(),source.wings()));CommanderPanels.showWings(List.of(first.id()));});
                 game.setScreen(MapCursor::new);game.getInput().setCursorPos(size[0]-3,size[1]-3);game.runOnClient(client->{client.player.setXRot(90);client.player.setYRot(0);});game.waitTicks(8);String suffix=size[0]+"x"+size[1]+"-gui2";check(game,1);Path single=game.takeScreenshot("hoi-air-range-single-"+suffix);
                 game.runOnClient(client->CommanderPanels.showWings(List.of(first.id(),duplicate)));game.waitTicks(3);check(game,1);game.takeScreenshot("hoi-air-range-deduplicated-"+suffix);
                 game.runOnClient(client->CommanderPanels.showWings(List.of(first.id(),duplicate,other)));game.waitTicks(3);check(game,2);Path multiple=game.takeScreenshot("hoi-air-range-multiple-"+suffix);
@@ -36,7 +37,7 @@ public final class CommanderAirRangeRenderTest {
                 int center=green.getRGB(size[0]/2,size[1]/2),plain=empty.getRGB(size[0]/2,size[1]/2);if((center>>8&255)<=(plain>>8&255))throw new AssertionError("Range interior must be brighter than the same cleared terrain");
                 NavalAirHoverTest.run(game,source,size);
                 CommanderLandHoverTest.run(game,source,size);
-                game.runOnClient(client->{CommanderPanels.showWings(List.of(first.id()));ClientCampaignHud.accept(HudPayloads.State.of("PRK",CountryHud.UNKNOWN));});game.waitTicks(3);check(game,0);game.takeScreenshot("hoi-air-range-country-revoked-"+suffix);
+                game.runOnClient(client->{CommanderPanels.showWings(List.of(first.id()));ClientCampaignHud.accept(HudPayloads.State.of("PRK",DiplomacySourceViews.hud()));});game.waitTicks(3);check(game,0);game.takeScreenshot("hoi-air-range-country-revoked-"+suffix);
                 Files.writeString(cleared.getParent().resolve("hoi-air-range-evidence-"+suffix+".json"),new Gson().toJson(Map.of("source",file.toString(),"sha256",HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(file))),"rangeKm",range.km(),"radiusBlocks",range.radius(),"sourceX",range.x(),"sourceZ",range.z(),"translatedX",48,"translatedZ",48,"greenPixels",greenPixels,"yellowPixels",yellowPixels)));
             }
         }catch(java.io.IOException e){throw new java.io.UncheckedIOException(e);}catch(java.security.NoSuchAlgorithmException e){throw new IllegalStateException(e);}finally{game.runOnClient(client->{CommanderHud.reset();CommanderUnitHud.reset();SceneRenderer.clear();});}

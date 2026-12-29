@@ -15,6 +15,7 @@ import dev.hoi.client.screen.doctrine.DoctrineScreen;
 import dev.hoi.client.screen.focus.FocusScreen;
 import dev.hoi.client.screen.industry.IndustryConstruction;
 import dev.hoi.client.screen.industry.IndustryScreen;
+import dev.hoi.client.screen.map.MapCursor;
 import dev.hoi.client.screen.map.MapDetail;
 import dev.hoi.client.screen.occupation.OccupationScreen;
 import dev.hoi.client.screen.research.ResearchScreen;
@@ -60,7 +61,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
@@ -195,7 +195,7 @@ public final class HudAlertBarTest {
         game.getInput().resizeWindow(1920, 1080);
         game.runOnClient(c -> { c.options.guiScale().set(2); HudMenuBar.clear(); ClientCampaignHud.accept(HudPayloads.State.of(country, with(hud, NATIVE))); c.getSoundManager().addListener(listener); });
         try {
-            game.setScreen(() -> new AlertScreen(country));
+            game.setScreen(() -> new MapCursor());
             game.getInput().setCursorPos(960, 1000);
             game.waitTicks(3);
             check(game.computeOnClient(c -> HudAlertBar.update(ClientCampaignHud.hud(), country).stream().map(CountryHud.Alerts.Alert::index).toList()).equals(NATIVE), "The alert button keeps the original order");
@@ -229,7 +229,7 @@ public final class HudAlertBarTest {
             check(heard.stream().filter("ui.menu_over"::equals).count() == 2, "Moving to another alert plays the over sound again: " + heard);
             game.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
             game.waitTicks(2);
-            game.runOnClient(c -> check(HudMenuBar.suffix(HudAlertBar.control(52)).equals("_down") && DialogCoordinator.contentScreen() instanceof AlertScreen, "A held alert shows its pressed frame and an alert without a view opens nothing"));
+            game.runOnClient(c -> check(HudMenuBar.suffix(HudAlertBar.control(52)).equals("_down") && DialogCoordinator.contentScreen() instanceof MapCursor, "A held alert shows its pressed frame and an alert without a view opens nothing"));
             synchronize(game, NATIVE);
             var pressed = HudMenuGlowTest.read(game, "hoi-alert-bar-press-1920x1080-gui2");
             icon(pressed, down, yellow, 52, LEFT + 6 * HudAlertBar.STEP_X, TOP, LEFT + 6 * HudAlertBar.STEP_X + 30, "pressed");
@@ -316,7 +316,7 @@ public final class HudAlertBarTest {
             int opened = requests.get("research").get();
             game.runOnClient(c -> {
                 check(click(23, 0), "An alert without an original view still takes its click");
-                check(DialogCoordinator.contentScreen() instanceof AlertScreen, "An alert without an original view opens nothing");
+                check(DialogCoordinator.contentScreen() instanceof MapCursor, "An alert without an original view opens nothing");
                 check(click(8, InputConstants.MOD_SHIFT), "Shift-clicking the research alert takes its click");
             });
             game.waitFor(c -> DialogCoordinator.contentScreen() instanceof ResearchScreen);
@@ -391,7 +391,7 @@ public final class HudAlertBarTest {
             game.waitFor(c -> !sent.isEmpty());
             game.waitTicks(2);
             check(sent.equals(List.of(new HudPayloads.Alert(country, 39, true))), "Shift-click asks the server once to cover the shortage with automatic import: " + sent);
-            game.runOnClient(c -> check(DialogCoordinator.contentScreen() instanceof AlertScreen && heard.contains("ui.click"), "Shift-click opens nothing and plays the original default click: " + heard));
+            game.runOnClient(c -> check(DialogCoordinator.contentScreen() instanceof MapCursor && heard.contains("ui.click"), "Shift-click opens nothing and plays the original default click: " + heard));
         } finally {
             game.runOnClient(c -> c.getSoundManager().removeListener(listener));
         }
@@ -444,7 +444,7 @@ public final class HudAlertBarTest {
         check(sent.size() == 3 && countries.containsAll(List.of("JAP", "PRK", "AST", country)), "The country views ask for their own country without moving the camera: " + sent + countries);
         reset(game, country, full);
         game.runOnClient(c -> {
-            check(click(24, 0) && DialogCoordinator.contentScreen() instanceof AlertScreen, "A faction member's war goal opens nothing as in the original");
+            check(click(24, 0) && DialogCoordinator.contentScreen() instanceof MapCursor, "A faction member's war goal opens nothing as in the original");
             check(click(40, 0) && click(40, 0) && click(40, 0), "The resistance alert takes its clicks");
         });
         game.waitTicks(3);
@@ -669,7 +669,7 @@ public final class HudAlertBarTest {
         game.runOnClient(c -> {
             for (int press = 0; press < targets.size(); press++) check(click(73, 0), "The raid alert takes its click");
             check(click(74, 0) && click(73, InputConstants.MOD_SHIFT) && click(76, 0) && click(77, 0), "Every raid alert takes its click");
-            check(DialogCoordinator.contentScreen() instanceof AlertScreen, "A raid alert opens no window");
+            check(DialogCoordinator.contentScreen() instanceof MapCursor, "A raid alert opens no window");
         });
         game.waitTicks(4);
         check(asked.equals(List.of(new HudPayloads.Alert(country, 73, false, targets.get(0)), new HudPayloads.Alert(country, 73, false, targets.get(1)), new HudPayloads.Alert(country, 73, false, targets.get(2)),
@@ -829,7 +829,7 @@ public final class HudAlertBarTest {
     private static void reset(ClientGameTestContext game, String country, CountryHud hud) {
         game.setScreen(() -> null);
         game.runOnClient(c -> { HudMenuBar.clear(); ClientCampaignHud.accept(HudPayloads.State.of(country, hud)); });
-        game.setScreen(() -> new AlertScreen(country));
+        game.setScreen(() -> new MapCursor());
         game.waitTicks(2);
     }
     private static boolean click(int index, int modifiers) { return click(index, modifiers, InputConstants.MOUSE_BUTTON_LEFT); }
@@ -849,11 +849,6 @@ public final class HudAlertBarTest {
             var field = ResearchScreen.class.getDeclaredField("selectedSlot"); field.setAccessible(true);
             return field.getInt(screen);
         } catch (ReflectiveOperationException failure) { throw new AssertionError(failure); }
-    }
-    private static final class AlertScreen extends Screen {
-        private final String country;
-        AlertScreen(String country) { super(Component.literal("HOI alert test")); this.country = country; }
-        @Override protected void init() { HudMenuBar.buttons(width, country, null, tab -> {}).forEach(this::addRenderableWidget); }
     }
     private static int[] sheet(String suffix) {
         var resource = Minecraft.getInstance().getResourceManager().getResource(Identifier.parse("hoi:textures/gui/alerts/global_alert_icons" + suffix + ".png")).orElseThrow();

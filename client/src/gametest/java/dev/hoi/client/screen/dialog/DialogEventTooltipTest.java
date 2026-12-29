@@ -4,8 +4,8 @@ import com.google.gson.GsonBuilder;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.client.map.commander.CommanderHud;
+import dev.hoi.client.screen.diplomacy.DiplomacySourceViews;
 import dev.hoi.protocol.commander.CommanderHudPayloads;
-import dev.hoi.protocol.country.CountryHud;
 import dev.hoi.protocol.hud.HudPayloads;
 import dev.hoi.protocol.dialog.DialogPayloads;
 import dev.hoi.protocol.dialog.DialogView;
@@ -30,7 +30,7 @@ public final class DialogEventTooltipTest {
                 context.getInput().resizeWindow(size[0], size[1]);
                 context.runOnClient(c -> {
                     c.options.guiScale().set(2); DialogCoordinator.reset(); sourceText();
-                    ClientCampaignHud.accept(HudPayloads.State.of("KOR", CountryHud.UNKNOWN));
+                    ClientCampaignHud.accept(HudPayloads.State.of("KOR", DiplomacySourceViews.hud()));
                     CommanderHud.accept(new CommanderHudPayloads.View("KOR", c.level.dimension().identifier().toString(), CommanderHudPayloads.Mode.ARMY, List.of(), List.of(), false));
                 });
                 for (String name : List.of("event-korea-21", "event-korea-504", "event-china-98", "china-705", "china-182", "event-korea-356", "news-turkey-2", "event-korea-782", "event-korea-106", "news-pakistan-7", "event-pakistan-10", "event-pakistan-16")) {

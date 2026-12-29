@@ -1,9 +1,12 @@
 package dev.hoi.client.screen.commander;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.hoi.client.ClientCampaignHud;
+import dev.hoi.client.screen.diplomacy.DiplomacySourceViews;
 import dev.hoi.client.screen.map.MapCursor;
 import dev.hoi.client.ui.UiCommandLabels;
 import dev.hoi.protocol.dialog.*;
+import dev.hoi.protocol.hud.HudPayloads;
 import java.nio.file.*;
 import java.util.*;
 import java.util.function.Supplier;
@@ -60,6 +63,8 @@ public final class CommanderConfirmationTest {
         }
     }
     public static void run(ClientGameTestContext context) {
+        var previous=context.computeOnClient(client->ClientCampaignHud.visible()?HudPayloads.State.of(ClientCampaignHud.country(),ClientCampaignHud.hud()):HudPayloads.State.HIDDEN);
+        context.runOnClient(client->ClientCampaignHud.accept(HudPayloads.State.of("KOR",DiplomacySourceViews.hud())));
         for(var question:context.computeOnClient(client->questions())) {
             boolean matches=context.computeOnClient(client->CommanderConfirmation.matches(question.view()));
             if(!matches||question.view().title().equals("missing")||question.view().body().contains("missing"))throw new AssertionError("The question needs the original confirmation window and text: "+question);
@@ -71,5 +76,6 @@ public final class CommanderConfirmationTest {
             }
         }
         context.setScreen(()->null);
+        context.runOnClient(client->ClientCampaignHud.accept(previous));
     }
 }

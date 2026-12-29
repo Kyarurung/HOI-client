@@ -1,5 +1,6 @@
 package dev.hoi.client.screen.dialog;
 
+import dev.hoi.client.screen.diplomacy.DiplomacySourceViews;
 import dev.hoi.client.screen.map.*;
 import dev.hoi.client.screen.politics.PoliticsChoice;
 import dev.hoi.client.screen.politics.PoliticsChoiceTest;
@@ -31,14 +32,14 @@ public final class DialogScreenChecks {
             dev.hoi.client.ClientCampaignHud.accept(hud);
         });
     }
-    private static void detailFlags(ClientGameTestContext context) {
+    private static void detailFlags(ClientGameTestContext context, DialogView land) {
         var previous = context.computeOnClient(c -> dev.hoi.client.ClientCampaignHud.visible()
                 ? HudPayloads.State.of(dev.hoi.client.ClientCampaignHud.country(), dev.hoi.client.ClientCampaignHud.hud()) : HudPayloads.State.HIDDEN);
         try {
             context.getInput().resizeWindow(2560, 1440);
             context.runOnClient(c -> {
                 c.options.guiScale().set(2);
-                dev.hoi.client.ClientCampaignHud.accept(HudPayloads.State.of("KOR", previous.hud()));
+                dev.hoi.client.ClientCampaignHud.accept(HudPayloads.State.of("KOR", DiplomacySourceViews.hud()));
             });
             context.setScreen(MapCursor::new);
             context.getInput().setCursorPos(1800, 800); context.waitTicks(3);
@@ -48,8 +49,8 @@ public final class DialogScreenChecks {
                 int left = (int)Math.ceil(4.5 * k * scale), top = (int)Math.ceil(7.5 * k * scale);
                 return new int[]{left, top, (int)Math.floor(45.5 * k * scale) - left, (int)Math.floor(32.5 * k * scale) - top};
             });
-            for (String image : List.of("map_detail/terrain/plains", "map_detail/sea", "air_detail/background")) {
-                var view = new DialogView(UUID.randomUUID().toString(), 1, DialogView.Kind.STATE, "국기 유지 검증", "", "", "", image, "", List.of(), List.of());
+            for (var view : List.of(land, DiplomacySourceViews.window("kor-sea-region"), DiplomacySourceViews.window("kor-air-region"))) {
+                String image = view.image();
                 context.runOnClient(c -> DialogCoordinator.receive(DialogPayloads.Show.of(view, true)));
                 context.waitTicks(3);
                 var actual = javax.imageio.ImageIO.read(context.takeScreenshot("hoi-detail-country-flag-" + image.substring(image.lastIndexOf('/') + 1) + "-gui2").toFile());
@@ -153,9 +154,9 @@ public final class DialogScreenChecks {
     public static void run(ClientGameTestContext context) {
         DialogEventFrameTest.run(context);
         disconnectThread(context);
-        MapDetailChecks.run(context);
+        var regions = MapDetailChecks.run(context);
         MapAirDetailChecks.run(context);
-        detailFlags(context);
+        detailFlags(context, regions.get(1));
         tooltipNumbers(context);
         choiceLayouts(context);
         DialogFixtures fixture;

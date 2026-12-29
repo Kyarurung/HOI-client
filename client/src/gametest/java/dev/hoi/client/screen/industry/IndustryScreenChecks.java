@@ -770,7 +770,7 @@ public final class IndustryScreenChecks {
                         "picker/variant", "picker/variant_armor", "picker/variant_air", "picker/variant_navy", "picker/expand", "picker/collapse", "picker/manufacturer", "picker/role_any", "picker/filter_carrier"))
                     check(client.getResourceManager().getResource(net.minecraft.resources.Identifier.parse("hoi:textures/gui/production/" + path + ".png")).isPresent(), "Production and designer asset " + path);
             });
-            if (tab == MenuTab.TRADE) { click(context, "경제와 무역 화면 간 전환"); context.waitTicks(2); context.takeScreenshot("hoi-industry-economy"); click(context, "경제와 무역 화면 간 전환"); }
+            if (tab == MenuTab.TRADE) { click(context, "경제와 무역 화면 간 전환"); context.waitTicks(2); click(context, "경제와 무역 화면 간 전환"); }
             context.getInput().resizeWindow(854, 480); context.waitTicks(3);
             context.runOnClient(client -> { var s = (IndustryScreen)client.gui.screen(); s.mouseScrolled(20, 170, 0, -100); checkBounds(s); });
             context.waitTicks(2); context.takeScreenshot("hoi-industry-compact-" + tab.id());

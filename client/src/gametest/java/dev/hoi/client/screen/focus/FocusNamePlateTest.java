@@ -77,7 +77,7 @@ public final class FocusNamePlateTest {
     }
     private void politics(ClientGameTestContext context) {
         var shots=new ArrayList<Path>();
-        for(String name:List.of("산업 시설 확대","")) {
+        for(String name:List.of("21세기의 새로운 10년","")) {
             var sections=DiplomacyCountryScreenChecks.politics().stream().map(section->section.title().equals("국가 중점")?new MenuView.Section(section.title(),section.icon(),List.of(new MenuView.Entry(name,"진행 중","",.3))):section).toList();
             var pages=MenuTab.ORDER.stream().map(tab->new MenuView.Page(tab,sections)).toList();
             context.setScreen(()->new ScreenMenu(new MenuView("KOR","대한민국","2020년 1월 1일 00시","PAUSED",pages)));

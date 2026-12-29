@@ -3,7 +3,6 @@ package dev.hoi.client.screen.diplomacy;
 import com.google.gson.Gson;
 import com.google.gson.JsonParser;
 import dev.hoi.client.ClientCampaignHud;
-import dev.hoi.protocol.country.CountryHud;
 import dev.hoi.protocol.diplomacy.DiplomacyPayloads;
 import dev.hoi.protocol.diplomacy.DiplomacyView;
 import dev.hoi.protocol.hud.HudPayloads;
@@ -418,7 +417,7 @@ public final class DiplomacyLeaseTest {
             var view = read(directory, name);
             var presentation = name.startsWith("kor-lease-request") ? DiplomacyLease.Presentation.REQUEST : DiplomacyLease.Presentation.OFFER;
             var requests = new ArrayList<DiplomacyPayloads.Request>();
-            context.runOnClient(client -> ClientCampaignHud.accept(HudPayloads.State.of(view.viewer(), CountryHud.UNKNOWN)));
+            context.runOnClient(client -> ClientCampaignHud.accept(HudPayloads.State.of(view.viewer(), DiplomacySourceViews.hud())));
             context.getInput().setCursorPos(2558, 1438);
             context.setScreen(() -> new DiplomacyLease(null, view, presentation, requests::add));
             context.waitTicks(3);

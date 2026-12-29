@@ -4,8 +4,8 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.client.screen.commander.CommanderConfirmation;
 import dev.hoi.client.screen.dialog.DialogPeacePopup;
+import dev.hoi.client.screen.diplomacy.DiplomacySourceViews;
 import dev.hoi.protocol.ProtocolTooltip;
-import dev.hoi.protocol.country.CountryHud;
 import dev.hoi.protocol.dialog.DialogView;
 import dev.hoi.protocol.hud.*;
 import dev.hoi.protocol.peace.PeacePayloads;
@@ -57,7 +57,7 @@ public final class PeaceScreenTest {
     }
     private static void show(ClientGameTestContext context, String country, PeaceView view) {
         context.runOnClient(client -> {
-            ClientCampaignHud.accept(HudPayloads.State.of(country, CountryHud.UNKNOWN));
+            ClientCampaignHud.accept(HudPayloads.State.of(country, DiplomacySourceViews.hud()));
             PeaceScreen.accept(view);
         });
         context.setScreen(PeaceScreen::new);

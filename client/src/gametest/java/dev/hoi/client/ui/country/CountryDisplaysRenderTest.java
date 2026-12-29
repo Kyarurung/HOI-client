@@ -29,7 +29,7 @@ public final class CountryDisplaysRenderTest {
                 if (UiAssets.imageHeight("GFX_KOR_hog_ha_tae_kyung", 20) <= 0) throw new AssertionError("Raw portrait must resolve to its original external texture");
                 if (UiAssets.imageHeight("politics/art/gfx_idea_prc_plan_dynamic", 20) <= 0) throw new AssertionError("Server normalized dynamic modifier icon must resolve");
                 for(String key:List.of("gfx_idea_prk_economic_sovereignty","gfx_idea_prk_military_preparedness","gfx_idea_prc_made_in_china_idea"))if(UiAssets.imageHeight("politics/art/"+key,20)<=0)throw new AssertionError("Starting national spirit must resolve its original image: "+key);
-                client.gui.setScreen(new ScreenMenu(assetMenu(menu), MenuTab.POLITICS, () -> {}));
+                client.gui.setScreen(new ScreenMenu(menu, MenuTab.POLITICS, () -> {}));
             });
             context.waitTicks(4);
             context.takeScreenshot("hoi-country-display-cosmetic-synthetic-gui2");
@@ -72,18 +72,5 @@ public final class CountryDisplaysRenderTest {
             context.takeScreenshot("hoi-country-flag-name-" + state + "-" + size[0] + "-gui2");
         }
         context.getInput().setCursorPos(600, 350);
-    }
-    private static MenuView assetMenu(MenuView menu) {
-        var pages = menu.pages().stream().map(page -> page.tab() != MenuTab.POLITICS ? page :
-                new MenuView.Page(page.tab(), page.sections().stream().map(section ->
-                        new MenuView.Section(section.title(), section.icon(), section.title().equals("국가 정신") ?
-                                List.of(new MenuView.Entry("합성 원본 아이콘", "", "합성 렌더 입력: 실제 수정치 효과 검증이 아님.", -1,
-                                        "politics/art/gfx_idea_prc_plan_dynamic"),
-                                        new MenuView.Entry("자립경제","","원본 그림 바인딩 검증용 합성 입력",-1,"politics/art/gfx_idea_prk_economic_sovereignty"),
-                                        new MenuView.Entry("선군정치","","원본 그림 바인딩 검증용 합성 입력",-1,"politics/art/gfx_idea_prk_military_preparedness"),
-                                        new MenuView.Entry("중국 특색 사회주의","","원본 그림 바인딩 검증용 합성 입력",-1,"politics/art/gfx_idea_prc_made_in_china_idea")) : section.entries().stream().map(entry ->
-                                        entry.name().equals("지도자") ? new MenuView.Entry(entry.name(), "합성 원본 초상",
-                                                "합성 렌더 입력: 실제 인물 역할 검증이 아님.", -1, UiStoryAssets.asset("GFX_KOR_hog_ha_tae_kyung")) : entry).toList())).toList())).toList();
-        return new MenuView(menu.country(), menu.countryName(), menu.date(), menu.speed(), pages, menu.hud(), menu.manufacturers(), menu.balance());
     }
 }

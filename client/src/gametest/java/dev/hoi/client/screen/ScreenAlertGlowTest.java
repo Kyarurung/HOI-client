@@ -13,14 +13,14 @@ public final class ScreenAlertGlowTest {
         context.getInput().setCursorPos(2, 2);
         var plain = capture(context, fixture, MenuTab.POLITICS, Map.of(), "politics-off");
         var glowing = capture(context, fixture, MenuTab.POLITICS, Map.of("economic_laws", 1, "military_laws", 2), "politics-on");
-        for (String slot : List.of("경제법 선택 1 · 미지정", "군법 선택 2 · 미지정")) {
+        for (String slot : List.of("무역법 · 자유무역", "군사감독 · 보고 의무화")) {
             int[] box = box(context, slot);
             glowing(slot, box, glow(box), plain, glowing, true);
         }
-        quiet("경제법 선택 4 · 미지정", box(context, "경제법 선택 4 · 미지정"), plain, glowing);
+        quiet("복지법", box(context, "복지법 · 한국식 사회보장제도"), plain, glowing);
         plain = capture(context, fixture, MenuTab.OFFICER_CORPS, Map.of(), "officer-off");
         glowing = capture(context, fixture, MenuTab.OFFICER_CORPS, Map.of("high_command", 1, "army", 2), "officer-on");
-        int[] commander = box(context, "최고사령부 2 · 미지정"), spirit = box(context, "정신 · 미지정");
+        int[] commander = box(context, "최고사령부 2 · 미지정"), spirit = box(context, "육군사관학교의 정신 · 미지정");
         glowing("최고사령부 2", commander, glow(commander), plain, glowing, true);
         glowing("육군 정신 1", spirit, new int[]{spirit[0] - spirit[2], spirit[1] - spirit[3], spirit[0] + 2 * spirit[2], spirit[1] + 2 * spirit[3]}, plain, glowing, false);
         quiet("해군 참모총장 · 미지정", box(context, "해군 참모총장 · 미지정"), plain, glowing);

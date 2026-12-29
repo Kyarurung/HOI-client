@@ -63,7 +63,7 @@ public final class DiplomacyLeaseRequestTest {
     private static void routing(ClientGameTestContext context) {
         var previous = context.computeOnClient(client -> dev.hoi.client.ClientCampaignHud.visible() ? dev.hoi.protocol.hud.HudPayloads.State.of(dev.hoi.client.ClientCampaignHud.country(), dev.hoi.client.ClientCampaignHud.hud()) : dev.hoi.protocol.hud.HudPayloads.State.HIDDEN);
         try {
-            context.runOnClient(client -> dev.hoi.client.ClientCampaignHud.accept(dev.hoi.protocol.hud.HudPayloads.State.of("KOR", dev.hoi.protocol.country.CountryHud.UNKNOWN)));
+            context.runOnClient(client -> dev.hoi.client.ClientCampaignHud.accept(dev.hoi.protocol.hud.HudPayloads.State.of("KOR", DiplomacySourceViews.hud())));
             for (String action : List.of("request_lend_lease", "answer_lease:fixture")) {
                 var sent = new ArrayList<dev.hoi.protocol.country.CountryPayloads.Action>();
                 var reports = java.util.Arrays.stream(dev.hoi.protocol.agency.AgencyIntelDomain.values()).map(domain -> new dev.hoi.protocol.country.CountryView.Report(domain, 0, List.of())).toList();

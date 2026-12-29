@@ -8,7 +8,7 @@ import net.minecraft.resources.Identifier;
 import java.util.*;
 
 public final class MapDetailChecks {
-    public static void run(ClientGameTestContext context) {
+    public static List<DialogView> run(ClientGameTestContext context) {
         DialogView tokyo;
         try(var input=MapDetailChecks.class.getResourceAsStream("/tokyo-slots-fixture.json")) {
             tokyo=new com.google.gson.Gson().fromJson(new java.io.InputStreamReader(Objects.requireNonNull(input),java.nio.charset.StandardCharsets.UTF_8),DialogView.class);
@@ -287,6 +287,7 @@ public final class MapDetailChecks {
             }
         }
         context.setScreen(() -> null);
+        return fixtures;
     }
     private static void late(ClientGameTestContext context, String section, String name) {
         context.waitTicks(28);

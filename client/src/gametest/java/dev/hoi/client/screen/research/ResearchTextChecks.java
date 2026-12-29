@@ -214,8 +214,9 @@ public final class ResearchTextChecks {
             var screen = (ResearchScreen)client.gui.screen();
             screen.showDetail("hoi:tfr/technology/power_plants4");
             var close = screen.children().stream().filter(w -> w instanceof net.minecraft.client.gui.components.Button b && b.getMessage().getString().equals("×"))
-                    .map(w -> (net.minecraft.client.gui.components.Button)w).findFirst().orElseThrow();
+                    .map(w -> (net.minecraft.client.gui.components.Button)w).reduce((main, detail) -> detail).orElseThrow();
             close.onPress(new net.minecraft.client.input.MouseButtonEvent(close.getX() + 1, close.getY() + 1, new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0)));
+            check(client.gui.screen() == screen, "Closing the technology detail keeps the research window open");
         });
         context.waitTicks(3); context.takeScreenshot("hoi-engineering-exclusive-caption-gui2");
         context.getInput().resizeWindow(1600, 1000); context.waitTicks(2);

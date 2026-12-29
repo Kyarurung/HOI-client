@@ -69,6 +69,10 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             dev.hoi.client.screen.ScreenNetworkCampaignTest.run(context);
             return;
         }
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+            if (net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.getGlobalReceivers().contains(dev.hoi.protocol.map.MapModePayloads.Select.TYPE.id()))
+                ClientCampaignHud.accept(HudPayloads.State.of("KOR", dev.hoi.client.screen.diplomacy.DiplomacySourceViews.hud()));
+        });
         loadPack(context);
         if(Set.of("all","map-models").contains(System.getProperty("hoi.testSuite","all"))){
             try(var world=context.worldBuilder().create()){dev.hoi.client.map.scene.SceneMapModelTest.run(context,world.getServer()::runCommand);}
@@ -761,14 +765,17 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             SceneSurfaceRenderChecks.run(context);
             return;
         }
+        boolean menus = System.getProperty("hoi.testSuite", "all").equals("menus");
         AudioChecks.run(context);
-        dev.hoi.client.map.MapCountryNameVisibilityTest.run(context);
-        dev.hoi.client.map.MapCountryNamePlacementTest.run(context);
-        dev.hoi.client.map.scene.SceneChunkFadeTest.run(context);
-        dev.hoi.client.map.MapSkyTest.run(context,fixtureMenu());
-        dev.hoi.client.map.MapFogTest.run(context,fixtureMenu());
-        dev.hoi.client.map.scene.SceneNightTest.run(context,fixtureMenu());
-        SceneSurfaceRenderChecks.run(context);
+        if (!menus) {
+            dev.hoi.client.map.MapCountryNameVisibilityTest.run(context);
+            dev.hoi.client.map.MapCountryNamePlacementTest.run(context);
+            dev.hoi.client.map.scene.SceneChunkFadeTest.run(context);
+            dev.hoi.client.map.MapSkyTest.run(context,fixtureMenu());
+            dev.hoi.client.map.MapFogTest.run(context,fixtureMenu());
+            dev.hoi.client.map.scene.SceneNightTest.run(context,fixtureMenu());
+            SceneSurfaceRenderChecks.run(context);
+        }
         context.getInput().resizeWindow(1600, 1000);
         context.runOnClient(client -> client.options.guiScale().set(2));
         try (var world = context.worldBuilder().adjustSettings(settings -> settings.setGameMode(
@@ -776,10 +783,12 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             context.setScreen(() -> null); context.waitTicks(3);
             ClientScoreboardChecks.run(context);
             var menu = fixtureMenu();
-            dev.hoi.client.audio.AudioMusicRoutingChecks.run(context, world.getServer()::runCommand);
-            dev.hoi.client.audio.AudioPlaylistGainTest.run(context);
+            if (!menus) {
+                dev.hoi.client.audio.AudioMusicRoutingChecks.run(context, world.getServer()::runCommand);
+                dev.hoi.client.audio.AudioPlaylistGainTest.run(context);
+            }
             dev.hoi.client.audio.AudioUnitVoicesChecks.run(context);
-            dev.hoi.client.map.commander.CommanderUnitHudChecks.run(context);
+            if (!menus) dev.hoi.client.map.commander.CommanderUnitHudChecks.run(context);
             dev.hoi.client.screen.ScreenSelectionPreviewChecks.run(context, menu);
             context.runOnClient(client -> ClientCampaignHud.accept(HudPayloads.State.of("KOR",menu.hud())));
             context.setScreen(() -> null); context.waitTicks(3); context.takeScreenshot("hoi-persistent-country-hud");
@@ -808,6 +817,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
                 check(ClientCampaignHud.visible(), "Closing politics keeps the country HUD");
                 ClientCampaignHud.accept(HudPayloads.State.HIDDEN);
                 check(!ClientCampaignHud.visible(), "Stop/unassignment immediately hides the country HUD");
+                ClientCampaignHud.accept(HudPayloads.State.of("KOR", menu.hud()));
             });
             ResearchArtChecks.run(context);
             ResearchTextChecks.run(context);
@@ -818,30 +828,34 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             world.getServer().runCommand("tp @a 0.5 150 0.5");
             world.getServer().runCommand("time set day");
             context.waitTicks(3);
-            IndustryScreenChecks.run(context,menu.hud());
-            DialogCompletionChecks.run(context);
-            dev.hoi.client.screen.doctrine.DoctrineNotificationTest.run(context);
-            dev.hoi.client.screen.industry.IndustryDesignerButtonsTest.run(context);
-            IndustryConstructionTest.run(context,menu.hud());
-            dev.hoi.client.screen.occupation.OccupationScreenTest.run(context); dev.hoi.client.screen.ScreenPoliticsTooltipsTest.run(context,fixtureMenu()); dev.hoi.client.screen.ScreenAlertGlowTest.run(context,fixtureMenu()); dev.hoi.client.screen.ScreenOfficerSpiritTest.run(context,fixtureMenu()); dev.hoi.client.map.MapOccupationHudTest.run(context);
-            DiplomacyCountryScreenChecks.run(context,menu.hud());
-            dev.hoi.client.screen.diplomacy.DiplomacyActionsTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyCountryListTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyLeaseTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyLeaseTest.runSource(context); dev.hoi.client.screen.diplomacy.DiplomacyLeaseRequestTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyVolunteersTest.run(context);
-            dev.hoi.client.screen.peace.PeaceScreenTest.run(context);
-            dev.hoi.client.screen.ScreenAuthoritativeFieldsTest.run(context,menu);
-            dev.hoi.client.screen.decision.DecisionScreenChecks.run(context,menu.hud());
-            dev.hoi.client.screen.focus.FocusScreenChecks.run(context);
-            dev.hoi.client.screen.diplomacy.DiplomacyWorldTensionChecks.run(context);
+            if (!menus) {
+                IndustryScreenChecks.run(context,menu.hud());
+                DialogCompletionChecks.run(context);
+                dev.hoi.client.screen.doctrine.DoctrineNotificationTest.run(context);
+                dev.hoi.client.screen.industry.IndustryDesignerButtonsTest.run(context);
+                IndustryConstructionTest.run(context,menu.hud());
+                dev.hoi.client.screen.occupation.OccupationScreenTest.run(context); dev.hoi.client.screen.ScreenPoliticsTooltipsTest.run(context,fixtureMenu()); dev.hoi.client.screen.ScreenAlertGlowTest.run(context,fixtureMenu()); dev.hoi.client.screen.ScreenOfficerSpiritTest.run(context,fixtureMenu()); dev.hoi.client.map.MapOccupationHudTest.run(context);
+                DiplomacyCountryScreenChecks.run(context,menu.hud());
+                dev.hoi.client.screen.diplomacy.DiplomacyActionsTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyCountryListTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyLeaseTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyLeaseTest.runSource(context); dev.hoi.client.screen.diplomacy.DiplomacyLeaseRequestTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyVolunteersTest.run(context);
+                dev.hoi.client.screen.peace.PeaceScreenTest.run(context);
+                dev.hoi.client.screen.ScreenAuthoritativeFieldsTest.run(context,menu);
+                dev.hoi.client.screen.decision.DecisionScreenChecks.run(context,menu.hud());
+                dev.hoi.client.screen.focus.FocusScreenChecks.run(context);
+                dev.hoi.client.screen.diplomacy.DiplomacyWorldTensionChecks.run(context);
+            }
             DialogScreenChecks.run(context);
-            dev.hoi.client.screen.dialog.DialogLeaderEventTest.run(context);
-            IndustryRegimentChecks.run(context);
-            dev.hoi.client.screen.ScreenOfficerSourceTest.run(context);
-                dev.hoi.client.screen.commander.CommanderPreferredTacticsTest.run(context);
-                dev.hoi.client.screen.commander.CommanderConfirmationTest.run(context);
-                dev.hoi.client.screen.commander.CommanderSourceTest.run(context);
-            dev.hoi.client.screen.doctrine.DoctrineScreenSourceTest.run(context);
-            world.getServer().runCommand("gamemode creative @a");context.waitTicks(3);
-            dev.hoi.client.map.commander.CommanderHudTest.run(context,menu);
-            dev.hoi.client.map.commander.CommanderNavyLayoutTest.run(context,menu);
+            if (!menus) {
+                dev.hoi.client.screen.dialog.DialogLeaderEventTest.run(context);
+                IndustryRegimentChecks.run(context);
+                dev.hoi.client.screen.ScreenOfficerSourceTest.run(context);
+                    dev.hoi.client.screen.commander.CommanderPreferredTacticsTest.run(context);
+                    dev.hoi.client.screen.commander.CommanderConfirmationTest.run(context);
+                    dev.hoi.client.screen.commander.CommanderSourceTest.run(context);
+                dev.hoi.client.screen.doctrine.DoctrineScreenSourceTest.run(context);
+                world.getServer().runCommand("gamemode creative @a");context.waitTicks(3);
+                dev.hoi.client.map.commander.CommanderHudTest.run(context,menu);
+                dev.hoi.client.map.commander.CommanderNavyLayoutTest.run(context,menu);
+            }
             world.getServer().runCommand("gamemode spectator @a");context.waitTicks(3);
             context.setScreen(() -> new ScreenMenu(menu)); context.waitTicks(5);
             context.runOnClient(client -> check(((ScreenMenu)client.gui.screen()).panelWidth() == UiPanelLayout.width(MenuTab.POLITICS,client.gui.screen().width), "Country panel follows the original 726-pixel container"));
@@ -878,9 +892,11 @@ public final class ResearchScreenTest implements FabricClientGameTest {
                 }
             });
             context.runOnClient(client -> check(HudMenuBar.scroll(427, armed, 0, 0, -100) == HudMenuBar.maximumScroll(427, armed), "Compact HUD can reach the final indicators"));
+            band(context, armed);
             context.setScreen(() -> new ScreenMenu(new MenuView(menu.country(), menu.countryName(), menu.date(), menu.speed(), menu.pages(), armed)));
             context.waitTicks(2); context.takeScreenshot("hoi-hud-nuclear-researched-zero");
             var stocked = new CountryHud(150.0, 119.0, 209.0, 1707.0, 704.314, .36, true, 12L, fixtureNational());
+            band(context, stocked);
             context.setScreen(() -> new ScreenMenu(new MenuView(menu.country(), menu.countryName(), menu.date(), menu.speed(), menu.pages(), stocked)));
             context.waitTicks(2); context.takeScreenshot("hoi-hud-nuclear-stockpile");
             var texts = java.util.Map.of("TOPBAR_DECISIONVIEW", "결정", "TOPBAR_DECISIONVIEW_DESC", "결정을 내리고 국가에 일어나는 사건에 대응합니다.\n",
@@ -926,9 +942,11 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             }
             for (Double tension : new Double[]{0.0, .4, .6, 1.0, null}) {
                 var hud = new CountryHud(150.0, 119.0, 209.0, 1707.0, 704.314, tension, false, 0L, fixtureNational());
+                band(context, hud);
                 context.setScreen(() -> new ScreenMenu(new MenuView(menu.country(), menu.countryName(), menu.date(), menu.speed(), menu.pages(), hud)));
                 context.waitTicks(2); context.takeScreenshot("hoi-defcon-frame-" + HudMenuBar.defconFrame(tension));
             }
+            band(context, menu.hud());
             context.setScreen(() -> new ScreenMenu(menu)); context.waitTicks(2);
             context.takeScreenshot("hoi-menu-politics"); gui2Screenshot(context, "hoi-menu-politics");
             context.runOnClient(c -> check(c.gui.screen().children().stream().noneMatch(child -> child instanceof Button b && b.getMessage().getString().equals("권력의 균형")), "Inactive power balance remains hidden"));
@@ -940,21 +958,21 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             DiplomacyCountryScreenChecks.authoritativePoliticsTooltips(context);
             dev.hoi.client.screen.diplomacy.DiplomacyArtTest.politics(context);
             DiplomacyCountryScreenChecks.politicsHover(context, menu);
-            click(context, "정부 선택 0 · 미지정"); context.waitTicks(2);
+            click(context, "정부수반 · 이낙연"); context.waitTicks(2);
             context.runOnClient(client -> check(client.gui.screen() instanceof ScreenMenu screen && screen.allowsMovement(), "A politics slot asks the server for its choices and never opens a window of its own"));
             context.runOnClient(client -> {
                 java.util.function.ToIntFunction<String> column = name -> client.gui.screen().children().stream().filter(c -> c instanceof net.minecraft.client.gui.components.AbstractWidget w && w.getMessage().getString().startsWith(name + " · "))
                         .map(c -> ((net.minecraft.client.gui.components.AbstractWidget)c).getX()).findFirst().orElseThrow(() -> new AssertionError("Missing politics slot " + name));
-                check(column.applyAsInt("연구 & 생산 선택 0") == column.applyAsInt("경제법 선택 1") && column.applyAsInt("연구 & 생산 선택 3") == column.applyAsInt("경제법 선택 4"),
+                check(column.applyAsInt("전차") == column.applyAsInt("무역법") && column.applyAsInt("군수품") == column.applyAsInt("복지법"),
                         "Industrial organizations fill the second to fifth politics columns");
             });
-            click(context, "연구 & 생산 선택 0 · 적용 중");
+            click(context, "전차 · ");
             context.runOnClient(client -> check(client.gui.screen().children().stream().filter(c -> c instanceof Button b
-                    && b.getMessage().getString().equals("세부 사항")).count() == 1, "Armor manufacturer filter"));
+                    && b.getMessage().getString().equals("세부 사항")).count() == manufacturers(menu, "armor"), "Armor manufacturer filter"));
             context.waitTicks(2); context.takeScreenshot("hoi-politics-manufacturers-armor");
             click(context, "군수품");
             context.runOnClient(client -> check(client.gui.screen().children().stream().filter(c -> c instanceof Button b
-                    && b.getMessage().getString().equals("세부 사항")).count() == 2, "Shared artillery manufacturer also appears in materiel"));
+                    && b.getMessage().getString().equals("세부 사항")).count() == Math.min(5, manufacturers(menu, "materiel")), "Shared artillery manufacturers also appear in materiel"));
             context.waitTicks(2); context.takeScreenshot("hoi-politics-manufacturers-materiel");
             context.runOnClient(client -> client.gui.screen().keyPressed(ESCAPE));
             for (var tab : List.of(MenuTab.OFFICER_CORPS, MenuTab.POLITICS)) {
@@ -986,11 +1004,13 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             }
             context.getInput().resizeWindow(1600, 1000); context.waitTicks(3);
             movement(context);
-            agency(context);
-            dev.hoi.client.screen.agency.AgencyScreenSourceTest.run(context);
-            dev.hoi.client.screen.agency.AgencyCapitalMapTest.run(context);
-            dev.hoi.client.screen.agency.AgencyOperationTest.run(context);
-            dev.hoi.client.map.agency.AgencyPresentationTest.run(context, fixtureMenu(), world.getServer()::runCommand);
+            if (!menus) {
+                agency(context);
+                dev.hoi.client.screen.agency.AgencyScreenSourceTest.run(context);
+                dev.hoi.client.screen.agency.AgencyCapitalMapTest.run(context);
+                dev.hoi.client.screen.agency.AgencyOperationTest.run(context);
+                dev.hoi.client.map.agency.AgencyPresentationTest.run(context, fixtureMenu(), world.getServer()::runCommand);
+            }
             var requests = new ArrayList<ResearchPayloads.Request>();
             var view = fixtureResearch();
             dev.hoi.client.screen.research.ResearchSlotTooltipTest.run(context, view);
@@ -1377,32 +1397,9 @@ public final class ResearchScreenTest implements FabricClientGameTest {
                 new ResearchScreen(research, requests::add, tab -> net.minecraft.client.Minecraft.getInstance().gui.setScreen(
                         fixtureMainMenu(menu, tab, research, requests)))));
     }
+    private static long manufacturers(MenuView menu, String group) { return menu.manufacturers().stream().filter(m -> m.groups().contains(group)).count(); }
     private static MenuView fixtureMenu() {
-        var pages = MenuTab.ORDER.stream().map(tab -> new MenuView.Page(tab, tab == MenuTab.POLITICS ? DiplomacyCountryScreenChecks.politics()
-                : tab == MenuTab.OFFICER_CORPS ? fixtureOfficers() : List.of(new MenuView.Section(tab.label(), "politics", List.of())))).toList();
-        return new MenuView("KOR", "대한민국", "2020년 1월 1일 00시", "PAUSED", pages,
-                new CountryHud(150.0, 119.0, 209.0, 1707.0, 704.314, .36, false, null, fixtureNational()), List.of(
-                        new MenuView.Manufacturer("fixture:artillery", List.of("armor", "materiel"), new MenuView.Entry("포 제조사", "포 · 기갑", "검증용: 포 연구 +5% · 기갑 연구 +10%", -1, "politics/tank_manufacturer")),
-                        new MenuView.Manufacturer("fixture:infantry", List.of("materiel"), new MenuView.Entry("보병 장비 제조사", "보병", "검증용: 보병 연구 +15%", -1, "politics/materiel_manufacturer"))));
-    }
-    private static List<MenuView.Section> fixtureOfficers() {
-        var sections = new ArrayList<MenuView.Section>();
-        sections.add(new MenuView.Section("최고사령부", "high_command", java.util.stream.IntStream.range(0, 3)
-                .mapToObj(i -> new MenuView.Entry("최고사령부 " + (i + 1), "미지정", "정치에서 임명", 0, "politics/high_command")).toList()));
-        sections.add(new MenuView.Section("국가 선호 전술", "preferred_tactic", List.of(
-                new MenuView.Entry("국가 선호 전술", "미지정", "육군 교리", 0, "officer/preferred_tactic"))));
-        for (var branch : List.of("army", "navy", "air")) {
-            String name = branch.equals("army") ? "육군" : branch.equals("navy") ? "해군" : "공군";
-            var entries = new ArrayList<MenuView.Entry>();
-            entries.add(new MenuView.Entry(name + " 참모총장", "미지정", "정치에서 임명", 0, "politics/" + branch + "_chief"));
-            entries.add(new MenuView.Entry(name + " 교리", "미지정", "미지정 교리", 0, "officer/" + branch + "/doctrine"));
-            for (var medal : branch.equals("air") ? List.of("air", "command") : List.of("academy", branch, "command"))
-                entries.add(new MenuView.Entry("정신", "미지정", "정신 선택", 0, "officer/medal/" + medal));
-            sections.add(new MenuView.Section(name + " 사령부", branch, entries));
-        }
-        sections.add(new MenuView.Section("특수부대", "special", List.of(
-                new MenuView.Entry("특수부대 교리", "미지정", "미지정 교리", 0, "officer/special/doctrine"))));
-        return sections;
+        return DiplomacyCountryScreenChecks.menu(new CountryHud(150.0, 119.0, 209.0, 1707.0, 704.314, .36, false, null, fixtureNational()));
     }
     private static void convoyGauge(ClientGameTestContext context, MenuView menu) {
         context.getInput().resizeWindow(2560,1440);
@@ -1412,6 +1409,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             var n=fixtureNational();
             var national=new CountryHud.NationalIndicators(n.politicalPower(),n.stability(),n.warSupport(),n.factories(),n.energyRatio(),n.fuel(),n.supplies(),n.supplyEfficiency(),n.convoys(),ratio,n.commandPower(),n.rulingPartySupport(),n.manpower(),n.fuelRatio());
             var hud=new CountryHud(150.0,119.0,209.0,1707.0,704.314,.36,false,0L,national);
+            band(context, hud);
             context.setScreen(() -> new ScreenMenu(new MenuView(menu.country(),menu.countryName(),menu.date(),menu.speed(),menu.pages(),hud)));
             context.waitTicks(3);
             try {
@@ -1424,6 +1422,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
                 check(filled==(int)Math.round(width*ratio)*2,"Convoy gauge pixels follow transport efficiency without changing colour at "+ratio);
             } catch(java.io.IOException failure) { throw new AssertionError(failure); }
         }
+        band(context, menu.hud());
         context.getInput().resizeWindow(1600,1000);
         context.waitTicks(3);
     }
@@ -1435,6 +1434,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             var n=fixtureNational();
             var national=new CountryHud.NationalIndicators(n.politicalPower(),n.stability(),n.warSupport(),n.factories(),n.energyRatio(),n.fuel(),n.supplies(),n.supplyEfficiency(),n.convoys(),n.transportEfficiency(),n.commandPower(),n.rulingPartySupport(),n.manpower(),ratio,ratio>.5?100.0:-100.0,5.0);
             var hud=new CountryHud(150.0,119.0,209.0,1707.0,704.314,.36,false,0L,national);
+            band(context, hud);
             context.setScreen(() -> new ScreenMenu(new MenuView(menu.country(),menu.countryName(),menu.date(),menu.speed(),menu.pages(),hud)));
             context.getInput().setCursorPos(2400,1300);context.waitTicks(3);
             check(HudMenuBar.indicators(hud).stream().filter(i->i.icon().equals("fuel")).findFirst().orElseThrow().value().equals(ratio>=1?"가득 참":"5 일"),"Full fuel overrides day estimates with the TFR full label");
@@ -1451,8 +1451,12 @@ public final class ResearchScreenTest implements FabricClientGameTest {
                 check(colored>0,"Fuel day text uses the exact original TFR colour");
             } catch(java.io.IOException failure) { throw new AssertionError(failure); }
         }
+        band(context, menu.hud());
         context.getInput().resizeWindow(1600,1000);
         context.waitTicks(3);
+    }
+    private static void band(ClientGameTestContext context, CountryHud hud) {
+        context.runOnClient(client -> ClientCampaignHud.accept(HudPayloads.State.of("KOR", hud)));
     }
     private static void checkHudBody(net.minecraft.client.gui.Font font, String key, List<net.minecraft.util.FormattedCharSequence> body, String shown) {
         check(body.stream().allMatch(line -> font.width(line) + 2 * dev.hoi.client.ui.tooltip.Tooltips.PADDING <= dev.hoi.client.ui.tooltip.Tooltips.MAX_WIDTH), "HUD tooltip keeps the common maximum width: " + key);
@@ -1482,6 +1486,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             }
         });
         var issued=new MenuView(menu.country(),menu.countryName(),menu.date(),menu.speed(),menu.pages(),dev.hoi.client.screen.industry.IndustryScreenChecks.tankFixture("tank-empty-fixture.json").hud());
+        band(context, issued.hud());
         context.getInput().resizeWindow(2560,1440);
         context.runOnClient(client->client.options.guiScale().set(2));
         context.setScreen(()->new ScreenMenu(issued));context.waitTicks(3);
@@ -1512,6 +1517,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
                 check(particle.contains("(으)로부터, ") && particle.endsWith(", 끝.") && !particle.contains("£"), "Other characters after a framed texticon stay visible: " + particle);
             });
             var sourceMenu = new MenuView(menu.country(),menu.countryName(),menu.date(),menu.speed(),menu.pages(),original);
+            band(context, original);
             context.setScreen(() -> new ScreenMenu(sourceMenu)); context.waitTicks(3);
             for (String key : List.of("political_power","stability","war_support","manpower","factories","fuel","supplies","convoys","command_power","army_experience","navy_experience","air_experience","party_support","nuclear","gdp","debt")) {
                 context.runOnClient(client -> {
@@ -1544,6 +1550,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
                 context.takeScreenshot("hoi-source-"+key+"-tooltip-gui2");
             }
             dev.hoi.client.ui.hud.HudTooltipTest.run(context, sourceMenu);
+            band(context, issued.hud());
             context.setScreen(() -> new ScreenMenu(issued)); context.waitTicks(3);
         } catch (java.io.IOException failure) { throw new AssertionError(failure); }
         int fuel=HudMenuBar.statsLeft(1280)+HudMenuBar.indicators(issued.hud()).stream().takeWhile(i->!i.icon().equals("fuel")).mapToInt(HudMenuBar.HudIndicator::width).sum()+20;
@@ -1565,6 +1572,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
         context.takeScreenshot("hoi-tension-tooltip-hover-gui2");
         context.getInput().setCursorPos(2200,1100);context.waitTicks(5);
         context.takeScreenshot("hoi-hud-tooltip-pointer-outside-gui2");
+        band(context, menu.hud());
     }
     private static CountryHud.NationalIndicators fixtureNational() {
         return new CountryHud.NationalIndicators(1350.75, .62, .48, 45L, .85, 894_920.0, 580.0, .72, 10000L, .95, 150.75, .36, 280_900L, .27);

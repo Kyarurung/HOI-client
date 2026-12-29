@@ -1,9 +1,9 @@
 package dev.hoi.client.map.commander;
 
 import dev.hoi.client.ClientCampaignHud;
+import dev.hoi.client.screen.diplomacy.DiplomacySourceViews;
 import dev.hoi.client.screen.map.MapCursor;
 import dev.hoi.protocol.commander.CommanderBattlePayloads.*;
-import dev.hoi.protocol.country.CountryHud;
 import dev.hoi.protocol.hud.HudPayloads;
 import java.awt.image.BufferedImage;
 import java.util.*;
@@ -17,7 +17,7 @@ public final class CommanderMissionNumbersTest {
         for(int[] size:List.of(new int[]{2560,1369},new int[]{2560,1440})) {
             String name=size[0]+"x"+size[1];
             game.getInput().resizeWindow(size[0],size[1]);
-            game.runOnClient(client->{client.options.guiScale().set(2);ClientCampaignHud.accept(HudPayloads.State.of("KOR",CountryHud.UNKNOWN));CommanderHud.reset();CommanderUnitHud.reset();});
+            game.runOnClient(client->{client.options.guiScale().set(2);ClientCampaignHud.accept(HudPayloads.State.of("KOR",DiplomacySourceViews.hud()));CommanderHud.reset();CommanderUnitHud.reset();});
             game.setScreen(MapCursor::new);game.getInput().setCursorPos(2,size[1]-3);game.waitTicks(3);
             game.runOnClient(client->CommanderBattleMarkers.accept(new Markers(client.level.dimension().identifier().toString(),List.of(air("84",-10),air("120",-6),naval("1/3",0,75,-2),naval("§R0/2§!",1,-1,2),naval("4/4",2,-1,6),naval("12/34",3,100,10)))));
             game.waitTicks(3);game.takeScreenshot("hoi-mission-numbers-map-"+name);

@@ -10,7 +10,6 @@ import dev.hoi.client.ui.hud.HudMenuBar;
 import dev.hoi.protocol.country.CountryHud;
 import dev.hoi.protocol.decision.DecisionPanelView;
 import dev.hoi.protocol.decision.DecisionPayloads;
-import dev.hoi.protocol.menu.MenuTab;
 import dev.hoi.protocol.menu.MenuView;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -56,8 +55,7 @@ public final class DecisionPanelWindowsTest {
         var fixture = read(directory.resolve("decision-windows.json"));
         states = states(fixture, "states");
         politics = states(fixture, "politics");
-        menu = new MenuView("KOR", "대한민국", "2020년 1월 1일 00시", "PAUSED", MenuTab.ORDER.stream().map(tab -> new MenuView.Page(tab, tab == MenuTab.POLITICS ? DiplomacyCountryScreenChecks.politics()
-                : List.of(new MenuView.Section(tab.label(), tab.id(), List.of(new MenuView.Entry("진행 현황", "12", "검증용 데이터")))))).toList(), hud);
+        menu = DiplomacyCountryScreenChecks.menu(hud);
         require(List.copyOf(states.keySet()).equals(List.of("focus-active", "lead", "focus-ready", "select", "clear", "control", "variant", "variant-full", "keypad", "keypad-typed", "keypad-denied",
                 "documents-locked", "documents-alert", "documents-list", "documents-plan", "documents-nuclear", "documents-nuclear-ready")), "Source window states changed: " + states.keySet());
         require(List.copyOf(politics.keySet()).equals(List.of("gaw-button", "gaw-main", "gaw-ongoing", "gaw-cards", "gaw-experience", "gaw-end")), "Politics window states changed: " + politics.keySet());

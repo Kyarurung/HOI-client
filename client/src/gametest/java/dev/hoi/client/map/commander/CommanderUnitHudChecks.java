@@ -3,9 +3,9 @@ package dev.hoi.client.map.commander;
 import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.client.input.InputSidebarMovement;
 import dev.hoi.client.map.MapModeToggle;
+import dev.hoi.client.screen.diplomacy.DiplomacySourceViews;
 import dev.hoi.client.ui.country.CountryDisplays;
 import dev.hoi.protocol.country.CountryDisplay;
-import dev.hoi.protocol.country.CountryHud;
 import dev.hoi.protocol.hud.HudPayloads;
 import dev.hoi.protocol.unit.UnitHud.*;
 import dev.hoi.protocol.unit.UnitHudHover.Part;
@@ -141,7 +141,7 @@ public final class CommanderUnitHudChecks {
                 if(CommanderUnitHud.selectable(c,"hoi:atlas_air_test")!=c.air())throw new AssertionError("Air selection filter");
                 if(CommanderUnitHud.selectable(c,"hoi:atlas_construction_test"))throw new AssertionError("Other map selection filter");
             }
-            dev.hoi.client.ClientCampaignHud.accept(dev.hoi.protocol.hud.HudPayloads.State.of("KOR",dev.hoi.protocol.country.CountryHud.UNKNOWN));
+            dev.hoi.client.ClientCampaignHud.accept(dev.hoi.protocol.hud.HudPayloads.State.of("KOR",DiplomacySourceViews.hud()));
         });
         context.setScreen(dev.hoi.client.screen.map.MapCursor::new);context.waitTicks(3);
         context.runOnClient(client->CommanderUnitHud.accept(concealed(fixture(client))));context.waitTicks(2);context.takeScreenshot("hoi-unit-hud-unknown-composition-gui2");
@@ -182,10 +182,10 @@ public final class CommanderUnitHudChecks {
         context.runOnClient(client->{
             CommanderUnitHud.selectArea(0,0,1,1);
             if(!CommanderUnitHud.selectedKeys().isEmpty())throw new AssertionError("Empty rectangle must clear selection");
-            dev.hoi.client.ClientCampaignHud.accept(dev.hoi.protocol.hud.HudPayloads.State.of("PRK",dev.hoi.protocol.country.CountryHud.UNKNOWN));
+            dev.hoi.client.ClientCampaignHud.accept(dev.hoi.protocol.hud.HudPayloads.State.of("PRK",DiplomacySourceViews.hud()));
             CommanderUnitHud.selectArea(drag[0],drag[1],drag[2],drag[3]);
             boolean foreign=!CommanderUnitHud.selectedKeys().isEmpty();
-            dev.hoi.client.ClientCampaignHud.accept(dev.hoi.protocol.hud.HudPayloads.State.of("KOR",dev.hoi.protocol.country.CountryHud.UNKNOWN));
+            dev.hoi.client.ClientCampaignHud.accept(dev.hoi.protocol.hud.HudPayloads.State.of("KOR",DiplomacySourceViews.hud()));
             if(foreign)throw new AssertionError("Another country's divisions, fleets and wings are never selectable");
         });
         context.setScreen(()->null);
@@ -264,7 +264,7 @@ public final class CommanderUnitHudChecks {
         context.waitTicks(2);
         context.runOnClient(client->{
             if(!CommanderUnitHud.boxes().isEmpty()||!CommanderUnitHud.selectedKeys().equals(delayedSelection))throw new AssertionError("Without a campaign HUD a delayed snapshot must hide stale counters and preserve the exact selection");
-            dev.hoi.client.ClientCampaignHud.accept(dev.hoi.protocol.hud.HudPayloads.State.of("KOR",dev.hoi.protocol.country.CountryHud.UNKNOWN));
+            dev.hoi.client.ClientCampaignHud.accept(dev.hoi.protocol.hud.HudPayloads.State.of("KOR",DiplomacySourceViews.hud()));
             CommanderUnitHud.accept(fixture(client));if(!CommanderUnitHud.selectedKeys().equals(delayedSelection))throw new AssertionError("A delayed authoritative refresh must retain the surviving selection");
             CommanderUnitHud.accept(new Snapshot("hoi:elsewhere",List.of()));
             if(!CommanderUnitHud.boxes().isEmpty()||!CommanderUnitHud.selectedKeys().isEmpty())throw new AssertionError("Dimension change must clear both private HUD and selection");
@@ -281,7 +281,7 @@ public final class CommanderUnitHudChecks {
                 CommanderUnitHud.accept(new Snapshot(source.dimension(),rows));CountryDisplays.accept(new CountryDisplay.Table(List.of(new CountryDisplay.Entry("KOR","대한민국","KOR",0xff0000),new CountryDisplay.Entry("PRK","북한","PRK",0x0000ff))));
                 ClientCampaignHud.accept(HudPayloads.State.HIDDEN);MapModeToggle.PLAYERS_ONLY.flip();
             });
-            context.waitTicks(3);context.runOnClient(client->{countries(Map.of("KOR",6L,"PRK",1L,"JAP",1L),"Without a country the player filter hides nothing");ClientCampaignHud.accept(HudPayloads.State.of("KOR",CountryHud.UNKNOWN));});
+            context.waitTicks(3);context.runOnClient(client->{countries(Map.of("KOR",6L,"PRK",1L,"JAP",1L),"Without a country the player filter hides nothing");ClientCampaignHud.accept(HudPayloads.State.of("KOR",DiplomacySourceViews.hud()));});
             context.waitTicks(3);context.runOnClient(client->countries(Map.of("KOR",6L,"JAP",1L),"The player filter keeps the own divisions and fleets and every air wing"));
             context.takeScreenshot("hoi-unit-hud-players-only-gui2");
             context.runOnClient(client->{MapModeToggle.PLAYERS_ONLY.flip();MapModeToggle.COUNTRY_COLORS.flip();});context.waitTicks(3);

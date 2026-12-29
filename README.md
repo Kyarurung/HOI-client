@@ -79,6 +79,8 @@ Linux에서는 `./gradlew`, 화면 없는 환경에서는 `xvfb-run -a ./gradlew
 
 외교는 `./gradlew :client:runClientGameTest -PhoiTestSuite=diplomacy`로 재현합니다. 무기대여 뷰 4종과 출처 메타데이터, 의용군 입력 4종도 같은 자동 생성·출처 검증을 거치며, 서버 공통 API가 컴파일 가능한 상태여야 합니다. 새 화면의 실제 렌더링 검증 한계는 [UI 안내](docs/ui.md#복수-장비-무기대여와-의용군-화면)를 참고하세요. 평화 회담 화면만 보려면 `-PhoiTestSuite=peace`를 씁니다([평화 회담 화면](docs/ui.md#평화-회담-화면)).
 
+메뉴 화면만 재현하려면 `./gradlew :client:runClientGameTest -PhoiTestSuite=menus`를 실행합니다. 묶음을 지정하지 않은 전체 검사에서 지도·음악·산업·외교·결정·중점·장교단·교리·지휘 화면처럼 따로 묶음이 있는 검사를 뺀 나머지를 한 게임에서 이어 검사합니다.
+
 전술만 재현하려면 `./gradlew :client:runClientGameTest -PhoiTestSuite=tactics`를 실행합니다. 이 과정은 개발 테스트만 실행하며 운영 HOI-server를 시작하지 않습니다.
 
 HQ·포획 집중 검사는 `test runGameTest remapJar -PhoiTestSuite=captivity`를 사용한다. 서버 원본 응답으로 GUI2 두 해상도, Esc/Enter/숫자패드 Enter, 추가·제거 좌표 클릭, 화면 경계, 지역 툴팁과 긴 후보 증감의 화면 내 표시·스크롤을 검사한다. 전체 서버·클라이언트 출하 검사는 필터 없는 `test runGameTest remapJar`로 실행하며 집중 검사 결과와 구분한다.

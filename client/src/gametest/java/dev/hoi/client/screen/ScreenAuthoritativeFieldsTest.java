@@ -8,6 +8,7 @@ import dev.hoi.client.screen.decision.DecisionText;
 import dev.hoi.client.screen.dialog.DialogCoordinator;
 import dev.hoi.client.screen.dialog.DialogStack;
 import dev.hoi.client.screen.diplomacy.DiplomacyLease;
+import dev.hoi.client.screen.diplomacy.DiplomacySourceViews;
 import dev.hoi.client.screen.diplomacy.DiplomacyVolunteers;
 import dev.hoi.client.screen.research.ResearchScreen;
 import dev.hoi.client.ui.UiAssets;
@@ -78,7 +79,7 @@ public final class ScreenAuthoritativeFieldsTest {
                 game.getInput().resizeWindow(size[0],size[1]);
                 game.runOnClient(c->{c.options.guiScale().set(size[2]);CountryDisplays.clear();ClientCampaignHud.accept(HudPayloads.State.of(menu.country(),menu.hud()));});
                 eventDays(game,event,menu,size);
-                game.runOnClient(c->ClientCampaignHud.accept(HudPayloads.State.of(answer.viewer(),CountryHud.UNKNOWN)));
+                game.runOnClient(c->ClientCampaignHud.accept(HudPayloads.State.of(answer.viewer(),DiplomacySourceViews.hud())));
                 game.setScreen(()->new DiplomacyLease(null,answer,DiplomacyLease.Presentation.ANSWER,r->{}));
                 game.waitTicks(3);
                 var leaseImage=javax.imageio.ImageIO.read(game.takeScreenshot("hoi-k1-lease-answer-"+size[0]+"-gui"+size[2]).toFile());
@@ -114,7 +115,7 @@ public final class ScreenAuthoritativeFieldsTest {
         if(!same(before,after,bounds[0],bounds[1],bounds[2],bounds[3]))throw new AssertionError("Equipment type name must not be painted over the equipment image");
     }
     private static void shields(ClientGameTestContext game,DiplomacyVolunteerView source,int[] size) throws java.io.IOException {
-        game.runOnClient(c->ClientCampaignHud.accept(HudPayloads.State.of(source.viewer(),CountryHud.UNKNOWN)));
+        game.runOnClient(c->ClientCampaignHud.accept(HudPayloads.State.of(source.viewer(),DiplomacySourceViews.hud())));
         game.setScreen(()->new DiplomacyVolunteers(null,source,r->{}));game.waitTicks(3);
         var image=javax.imageio.ImageIO.read(game.takeScreenshot("hoi-k1-volunteer-unassigned-source-"+size[0]+"-gui"+size[2]).toFile());
         var button=game.computeOnClient(c->c.gui.screen().children().stream().filter(w->w instanceof Button b&&b.getMessage().getString().equals(source.armies().getFirst().name())).map(w->(Button)w).findFirst().orElseThrow());

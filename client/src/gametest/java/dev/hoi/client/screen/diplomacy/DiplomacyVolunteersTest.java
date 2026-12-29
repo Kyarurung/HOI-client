@@ -1,7 +1,6 @@
 package dev.hoi.client.screen.diplomacy;
 
 import dev.hoi.client.ClientCampaignHud;
-import dev.hoi.protocol.country.CountryHud;
 import dev.hoi.protocol.diplomacy.DiplomacyVolunteerPayloads;
 import dev.hoi.protocol.diplomacy.DiplomacyVolunteerView;
 import dev.hoi.protocol.hud.HudPayloads;
@@ -44,7 +43,7 @@ public final class DiplomacyVolunteersTest {
             int stage = 0;
             for (var view : List.of(initial, selected, multipleSelected, air)) {
                 var requests = new ArrayList<DiplomacyVolunteerPayloads.Request>();
-                context.runOnClient(client -> ClientCampaignHud.accept(HudPayloads.State.of(view.viewer(), CountryHud.UNKNOWN)));
+                context.runOnClient(client -> ClientCampaignHud.accept(HudPayloads.State.of(view.viewer(), DiplomacySourceViews.hud())));
                 context.setScreen(() -> new DiplomacyVolunteers(null, view, requests::add));
                 context.waitTicks(3);
                 context.runOnClient(client -> {
@@ -75,7 +74,7 @@ public final class DiplomacyVolunteersTest {
     private static void cancelRefresh(ClientGameTestContext context, DiplomacyVolunteerView initial) {
         var requests = new ArrayList<DiplomacyVolunteerPayloads.Request>();
         var parent = context.computeOnClient(client -> new DiplomacyCountryScreen(initial.target()));
-        context.runOnClient(client -> ClientCampaignHud.accept(HudPayloads.State.of(initial.viewer(), CountryHud.UNKNOWN)));
+        context.runOnClient(client -> ClientCampaignHud.accept(HudPayloads.State.of(initial.viewer(), DiplomacySourceViews.hud())));
         context.setScreen(() -> new DiplomacyVolunteers(parent, initial, requests::add));
         context.waitTicks(2);
         context.runOnClient(client -> {
@@ -106,7 +105,7 @@ public final class DiplomacyVolunteersTest {
         var selected = issued(selectedSource, session, 2);
         var requests = new ArrayList<DiplomacyVolunteerPayloads.Request>();
         var parent = context.computeOnClient(client -> new Screen(Component.literal(original.title())) {});
-        context.runOnClient(client -> ClientCampaignHud.accept(HudPayloads.State.of(initial.viewer(), CountryHud.UNKNOWN)));
+        context.runOnClient(client -> ClientCampaignHud.accept(HudPayloads.State.of(initial.viewer(), DiplomacySourceViews.hud())));
         context.setScreen(() -> new DiplomacyVolunteers(parent, initial, requests::add));
         context.waitTicks(3);
         context.runOnClient(client -> {

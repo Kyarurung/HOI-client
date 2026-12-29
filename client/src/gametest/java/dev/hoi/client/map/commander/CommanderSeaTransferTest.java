@@ -2,6 +2,7 @@ package dev.hoi.client.map.commander;
 
 import com.google.gson.Gson;
 import dev.hoi.client.ClientCampaignHud;
+import dev.hoi.client.screen.diplomacy.DiplomacySourceViews;
 import dev.hoi.protocol.country.*;
 import dev.hoi.protocol.hud.*;
 import dev.hoi.protocol.unit.*;
@@ -25,7 +26,7 @@ public final class CommanderSeaTransferTest {
             if (!fixture.signal().equals("ORDER_CONVOY_TRANSPORT") || fixture.sea().size() != 3) throw new AssertionError("Actual cue and three producer phases required");
             if (!fixture.sea().stream().map(Phase::model).toList().equals(List.of("hoi:army/self_propelled_artillery", "hoi:army/transport", "hoi:army/self_propelled_artillery"))) throw new AssertionError("Models must switch only at the completed sea/arrival legs");
             context.setScreen(() -> null);
-            context.runOnClient(c -> { c.options.guiScale().set(2); if (c.gui.hud.isHidden()) c.gui.hud.toggle(); ClientCampaignHud.accept(HudPayloads.State.of(fixture.country(), CountryHud.UNKNOWN)); CommanderHud.reset(); CommanderUnitHud.reset(); });
+            context.runOnClient(c -> { c.options.guiScale().set(2); if (c.gui.hud.isHidden()) c.gui.hud.toggle(); ClientCampaignHud.accept(HudPayloads.State.of(fixture.country(), DiplomacySourceViews.hud())); CommanderHud.reset(); CommanderUnitHud.reset(); });
             command.accept("gamemode spectator @a"); command.accept("time set noon"); command.accept("weather clear");
             command.accept("fill -4 249 -4 12 249 12 minecraft:light_blue_concrete strict");
             for (int[] size : List.of(new int[]{2560, 1440}, new int[]{1280, 720})) {

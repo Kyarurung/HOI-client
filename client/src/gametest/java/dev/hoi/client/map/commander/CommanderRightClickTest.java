@@ -2,6 +2,7 @@ package dev.hoi.client.map.commander;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.hoi.client.ClientCampaignHud;
+import dev.hoi.client.screen.diplomacy.DiplomacySourceViews;
 import dev.hoi.client.screen.map.MapCursor;
 import dev.hoi.protocol.commander.CommanderHudPayloads.*;
 import dev.hoi.protocol.commander.*;
@@ -27,7 +28,7 @@ public final class CommanderRightClickTest {
                 var member=source.branch()==Mode.AIR?source.wings().getFirst():source.cards().stream().filter(c->c.panel()!=null&&!c.panel().members().isEmpty()).findFirst().orElseThrow().panel().members().getFirst();
                 for(int[] size:List.of(new int[]{2560,1440},new int[]{1280,720}))for(boolean counter:List.of(false,true)) {
                     context.getInput().resizeWindow(size[0],size[1]);
-                    context.runOnClient(client->{client.options.guiScale().set(2);client.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);if(client.gui.hud.isHidden())client.gui.hud.toggle();CommanderHud.reset();CommanderUnitHud.reset();ClientCampaignHud.accept(HudPayloads.State.of("KOR",CountryHud.UNKNOWN));CommanderHud.accept(new View("KOR",client.level.dimension().identifier().toString(),source.branch(),source.cards(),source.wings()));});
+                    context.runOnClient(client->{client.options.guiScale().set(2);client.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);if(client.gui.hud.isHidden())client.gui.hud.toggle();CommanderHud.reset();CommanderUnitHud.reset();ClientCampaignHud.accept(HudPayloads.State.of("KOR",DiplomacySourceViews.hud()));CommanderHud.accept(new View("KOR",client.level.dimension().identifier().toString(),source.branch(),source.cards(),source.wings()));});
                     context.setScreen(MapCursor::new);context.runOnClient(client->{source.cards().forEach(CommanderHud.groups::reveal);if(source.branch()==Mode.AIR&&!counter)CommanderPanels.showWings(List.of(member.id()));});context.waitTicks(3);
                     if(counter) {
                         String key=member.selectionKey();if(key.isEmpty())key=member.id()+"|"+(source.branch()==Mode.NAVY_HQ?"navy_destroyer":member.icon().substring("unit_hud/".length()));int split=key.lastIndexOf('|');
