@@ -53,7 +53,7 @@ public final class PoliticsChoice extends DialogScreen {
     private boolean advisor() { return view().image().startsWith("advisor/"); }
     private boolean officer() { return view().image().startsWith("officer/"); }
     private boolean minister() { return view().image().startsWith("minister/"); }
-    private boolean spirit() { return officer() && !view().image().equals("officer/political_power") && !view().image().equals("officer/command_power"); }
+    public boolean spirit() { return officer() && !view().image().equals("officer/political_power") && !view().image().equals("officer/command_power"); }
     private boolean grid() { return advisor() || officer() || minister(); }
     private boolean sourceTooltips() { return advisor() || officer() || minister(); }
     private int headerHeight() { return advisor() ? 57 : 28; }

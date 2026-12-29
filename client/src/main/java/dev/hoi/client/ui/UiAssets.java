@@ -159,7 +159,7 @@ public final class UiAssets {
             net.minecraft.client.renderer.texture.DynamicTexture texture;
             try {
                 for (int y = 0; y < image.getHeight(); y++) for (int x = 0; x < image.getWidth(); x++) {
-                    image.setPixel(x, y, UiDiplomacyAssets.shade(image.getPixel(x, y), effect, state, 0));
+                    image.setPixel(x, y, UiDiplomacyAssets.shade(image.getPixel(x, y), effect, state, 1));
                 }
                 texture = new net.minecraft.client.renderer.texture.DynamicTexture(() -> "HOI " + id.getPath(), image);
             } catch (RuntimeException | Error failure) {

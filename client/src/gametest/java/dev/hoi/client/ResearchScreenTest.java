@@ -699,7 +699,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             return;
         }
         if (System.getProperty("hoi.testSuite", "all").equals("politics")) {
-            try (var world = context.worldBuilder().create()) { DiplomacyCountryScreenChecks.authoritativePoliticsTooltips(context); dev.hoi.client.screen.diplomacy.DiplomacyArtTest.politics(context); dev.hoi.client.screen.ScreenAlertGlowTest.run(context, fixtureMenu()); dev.hoi.client.screen.ScreenOfficerSpiritTest.run(context, fixtureMenu()); }
+            try (var world = context.worldBuilder().create()) { DiplomacyCountryScreenChecks.authoritativePoliticsTooltips(context); dev.hoi.client.screen.diplomacy.DiplomacyArtTest.politics(context); dev.hoi.client.screen.ScreenAlertGlowTest.run(context); dev.hoi.client.screen.ScreenOfficerSpiritTest.run(context); }
             return;
         }
         if (System.getProperty("hoi.testSuite", "all").equals("power-balance")) {
@@ -834,7 +834,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
                 dev.hoi.client.screen.doctrine.DoctrineNotificationTest.run(context);
                 dev.hoi.client.screen.industry.IndustryDesignerButtonsTest.run(context);
                 IndustryConstructionTest.run(context,menu.hud());
-                dev.hoi.client.screen.occupation.OccupationScreenTest.run(context); dev.hoi.client.screen.ScreenPoliticsTooltipsTest.run(context,fixtureMenu()); dev.hoi.client.screen.ScreenAlertGlowTest.run(context,fixtureMenu()); dev.hoi.client.screen.ScreenOfficerSpiritTest.run(context,fixtureMenu()); dev.hoi.client.map.MapOccupationHudTest.run(context);
+                dev.hoi.client.screen.occupation.OccupationScreenTest.run(context); dev.hoi.client.screen.ScreenPoliticsTooltipsTest.run(context,fixtureMenu()); dev.hoi.client.screen.ScreenAlertGlowTest.run(context); dev.hoi.client.screen.ScreenOfficerSpiritTest.run(context); dev.hoi.client.map.MapOccupationHudTest.run(context);
                 DiplomacyCountryScreenChecks.run(context,menu.hud());
                 dev.hoi.client.screen.diplomacy.DiplomacyActionsTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyCountryListTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyLeaseTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyLeaseTest.runSource(context); dev.hoi.client.screen.diplomacy.DiplomacyLeaseRequestTest.run(context); dev.hoi.client.screen.diplomacy.DiplomacyVolunteersTest.run(context);
                 dev.hoi.client.screen.peace.PeaceScreenTest.run(context);

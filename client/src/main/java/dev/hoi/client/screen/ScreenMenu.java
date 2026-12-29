@@ -11,6 +11,7 @@ import dev.hoi.client.ui.UiMenuButton;
 import dev.hoi.client.ui.UiMenuStyle;
 import dev.hoi.client.ui.UiPanelLayout;
 import dev.hoi.client.ui.UiAssets;
+import dev.hoi.client.ui.UiGlow;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.menu.MenuTab;
 import dev.hoi.protocol.menu.MenuView;
@@ -24,6 +25,7 @@ import dev.hoi.client.screen.focus.FocusScreen;
 import dev.hoi.client.ui.UiCommandLabels;
 import dev.hoi.client.ui.industry.IndustryOrganizationList;
 import dev.hoi.client.ui.industry.IndustryOrganizationRow;
+import dev.hoi.client.screen.politics.PoliticsChoice;
 import dev.hoi.client.screen.politics.PoliticsPartyChart;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -35,6 +37,7 @@ import java.util.*;
 
 public final class ScreenMenu extends Screen implements InputSidebarMovement.InputMovementScreen {
     private static final int TEXT = UiMenuStyle.TEXT, GOLD = 0xFFFFAA00, MUTED = UiMenuStyle.MUTED;
+    private static final List<String> VACANT_ADVISORS = List.of("politics/high_command", "politics/navy_chief", "politics/army_chief", "politics/air_chief");
     private final Map<net.minecraft.client.gui.components.AbstractWidget, String> officerTooltips = new IdentityHashMap<>();
     private String hoveredOfficer = "";
     String hoveredOfficerTooltip() { return hoveredOfficer; }
@@ -71,7 +74,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
     private record ScreenPolicyHover(PoliticsLayout.PoliticsBox box, MenuView.Entry entry) {}
     private final List<ScreenPolicyHover> policies = new ArrayList<>();
     private UiMenuStyle.Frame frame;
-    private int pane, top, scroll, total, hudScroll;
+    private int pane, top, scroll, total, hudScroll, pointerX, pointerY;
     private List<MenuView.Entry> parties = List.of();
     private final List<int[]> partySpans = new ArrayList<>();
     private static final String[] POLITICS_IDS = {"government", "economic_laws", "military_laws", "social_laws", "development", "military_staff", "research_production"};
@@ -189,13 +192,13 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         var sections = view.page(MenuTab.OFFICER_CORPS).sections();
         var commanders = sections.stream().filter(v -> v.icon().equals("high_command")).flatMap(v -> v.entries().stream()).toList();
         if (g != null) frame.art(g, "officer/ui/advisor_theorist_entry", 11, 45);
-        int count = Math.min(3, commanders.size()), by = frame.iy(59.5), size = frame.len(55);
-        if (g != null) for (int i = 0; i < count; i++) if (commanders.get(i).alert()) alertGlow(g, frame.ix(33.5 + 60 * i), by, size, size);
+        int count = Math.min(3, commanders.size());
+        if (g != null) for (int i = 0; i < count; i++) if (commanders.get(i).alert()) alertGlow(g, "officer/" + commanders.get(i).name(), commanders.get(i).icon(), frame.x(32 + 60 * i), frame.y(56), frame.scale());
         for (int i = 0; i < count; i++) {
             var entry = commanders.get(i);
-            int bx = frame.ix(33.5 + 60 * i);
-            if (g != null) UiAssets.drawContent(g, entry.icon().isEmpty() ? "politics/high_command" : entry.icon(), bx, by, size, size);
-            officerControl(widgets, entry, "high_command", i, bx, by, size, size, false);
+            int bx = frame.ix(32 + 60 * i);
+            if (g != null) advisor(g, entry, frame.x(32 + 60 * i), frame.y(56), true);
+            officerControl(widgets, entry, "high_command", i, bx, frame.iy(56), (i < count - 1 ? frame.ix(92 + 60 * i) : frame.ix(100 + 60 * i)) - bx, frame.len(68), false);
         }
         var tactic = sections.stream().filter(v -> v.icon().equals("preferred_tactic")).flatMap(v -> v.entries().stream()).findFirst().orElse(null);
         if (tactic != null) {
@@ -250,13 +253,12 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
             if (!special && !entries.isEmpty()) {
                 var chief = entries.getFirst();
                 double cx = branch.equals("army") ? 118 : branch.equals("navy") ? 120 : 122, cy = t + (branch.equals("navy") ? 38 : 39);
-                int bx = Math.round(officerX(cx)), by = Math.round(officerY(cy)), bw = frame.len(61), bh = frame.len(83);
                 if (g != null) {
-                    if (chief.alert()) alertGlow(g, bx, by, bw, bw);
-                    UiAssets.drawContent(g, chief.icon(), bx, by, bw, bh);
-                    if (!chief.value().equals("미지정")) dev.hoi.client.ui.UiText.marquee(g, font, Component.literal(chief.value()), officerX(183), officerY(t + 57) - font.lineHeight / 2f, frame.size(110), 1, TEXT, true, -1);
+                    if (chief.alert()) alertGlow(g, "officer/" + chief.name(), chief.icon(), officerX(cx), officerY(cy), frame.scale());
+                    advisor(g, chief, officerX(cx), officerY(cy), false);
+                    if (!vacant(chief)) dev.hoi.client.ui.UiText.marquee(g, font, Component.literal(chief.value()), officerX(cx + 65), officerY(cy + 18) - font.lineHeight / 2f, frame.size(110), 1, TEXT, true, -1);
                 }
-                officerControl(widgets, chief, branch, 0, bx, by, frame.len(176), bh, true);
+                officerControl(widgets, chief, branch, 0, Math.round(officerX(cx)), Math.round(officerY(cy)), frame.len(176), frame.len(68), true);
             }
             int doctrineIndex = special ? 0 : 1;
             if (entries.size() > doctrineIndex) {
@@ -269,20 +271,15 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
                 }
                 officerControl(widgets, doctrine, branch, -1, Math.round(officerX(dx)), Math.round(officerY(dy)), frame.len(89), frame.len(77), true);
             }
-            int spirits = Math.max(0, entries.size() - 2);
-            int[] spiritX = air ? new int[]{112, 278} : new int[]{29, 195, 361};
-            for (int i = 0; !special && i < spirits && i < spiritX.length; i++) {
+            var cells = ScreenOfficerSpirit.CELLS.getOrDefault(branch, List.of());
+            for (int i = 0; i < cells.size() && i + 2 < entries.size(); i++) {
                 var entry = entries.get(i + 2);
-                double sx = spiritX[i], sy = t + 124;
-                int bx = Math.round(officerX(sx)), by = Math.round(officerY(sy)), bw = frame.len(151), bh = frame.len(63);
-                if (g != null) {
-                    boolean selectedSpirit = entry.progress() > 0;
-                    officerArt(g, "officer/spirit/ui/background_" + (selectedSpirit ? "enabled" : "disabled"), sx, sy, 151.2, 63);
-                    if (entry.alert()) officerArt(g, "officer/spirit/ui/glow/frame_0", sx + 3.95, sy - 20.25, 143.1, 103.5);
-                    int[] size = UiAssets.imageSize(entry.icon());
-                    double iconScale = selectedSpirit ? .9 : .72, centerX = sx + 75.6 + (selectedSpirit ? .9 : 1.8), centerY = sy + 31.5 + (selectedSpirit ? 2.7 : -7.2);
-                    if (size[0] > 0) officerArt(g, entry.icon(), centerX - size[0] * iconScale / 2, centerY - size[1] * iconScale / 2, size[0] * iconScale, size[1] * iconScale);
-                }
+                var cell = cells.get(i);
+                float left = officerX(cell.x()), upper = officerY(t + cell.y());
+                int bx = Math.round(left), by = Math.round(upper), bw = frame.len(151), bh = frame.len(63);
+                if (g != null) cell.draw(g, entry, left, upper, frame.scale(),
+                        DialogCoordinator.contentScreen() instanceof PoliticsChoice choice && choice.spirit() && choice.view().title().equals(entry.name()),
+                        by >= contentTop() && by + bh <= contentBottom() && pointerX >= bx && pointerX < bx + bw && pointerY >= by && pointerY < by + bh);
                 officerControl(widgets, entry, branch, i + 1, bx, by, bw, bh, true);
             }
             var statistics = sections.stream().filter(v -> v.icon().equals(branch + "_stats"))
@@ -318,11 +315,37 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
                 DoctrineScreen.open(this, folder);
             }
         });
-        boolean vacant = entry.value().equals("미지정") || entry.value().isBlank();
+        boolean vacant = vacant(entry);
         boolean advisor = section.equals("high_command") || slot == 0 && java.util.Set.of("army", "navy", "air").contains(section);
         String title = vacant ? entry.name() : entry.value();
         officerTooltips.put(button, slot < 0 || advisor && vacant ? entry.detail() : "§e" + title + "§r\n" + entry.detail());
         addRenderableWidget(button);
+    }
+    private static boolean vacant(MenuView.Entry entry) { return entry.value().equals("미지정") || entry.value().isBlank(); }
+    private void advisor(GuiGraphicsExtractor g, MenuView.Entry entry, float x, float y, boolean command) {
+        float scale = frame.scale();
+        appointment(g, entry.icon(), x, y, scale);
+        vacancy(g, entry.icon(), x + (command ? 29 : 28) * scale, y + (command ? 30 : 31) * scale, scale);
+    }
+    private static void vacancy(GuiGraphicsExtractor g, String icon, float x, float y, float scale) {
+        int type = VACANT_ADVISORS.indexOf(icon);
+        if (type >= 0) UiAssets.drawExact(g, "officer/spirit/ui/advisor_type/frame_" + type, x, y, 28 * scale, 28 * scale);
+    }
+    private static int[] appointmentSize(String icon) {
+        int[] size = UiAssets.imageSize(icon);
+        return size[0] == 156 && size[1] == 210 ? new int[]{62, 67} : size[0] > 0 ? size : new int[]{63, 63};
+    }
+    private static void appointment(GuiGraphicsExtractor g, String icon, float x, float y, float scale) {
+        int[] size = appointmentSize(icon);
+        g.pose().pushMatrix();
+        g.pose().translate(x, y);
+        g.pose().scale(scale);
+        UiAssets.draw(g, icon, 0, 0, size[0], size[1]);
+        g.pose().popMatrix();
+    }
+    private static void alertGlow(GuiGraphicsExtractor g, String key, String icon, float x, float y, float scale) {
+        int[] size = appointmentSize(icon);
+        UiGlow.draw(g, key, "doctrine/gfx_ongoing_generic_glow_yellow", x + (size[0] - 91.65f) / 2 * scale, y + (size[1] - 74.75f) / 2 * scale, 91.65f * scale, 74.75f * scale);
     }
     private MenuView.Entry politicsFocus() {
         var entries = view.page(MenuTab.POLITICS).sections().stream().filter(s -> s.title().equals("국가 중점")).flatMap(s -> s.entries().stream()).toList();
@@ -518,7 +541,6 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
     private void layoutPolitics(boolean widgets, GuiGraphicsExtractor g) {
         if (widgets) policies.clear();
         var layout = politicsLayout(); double scale = layout.scale();
-        int iconSize = (int)Math.round(63 * scale);
         float origin = layout.y(PoliticsLayout.CATEGORY_Y) - scroll;
         for (int i = 0; i < POLITICS_IDS.length; i++) {
             final int index = i;
@@ -534,18 +556,20 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
             }
             var entries = section.entries();
             int count = Math.max(1, Math.min(POLITICS_COLUMNS, entries.size())), firstColumn = section.icon().equals("research_production") ? 1 : 0;
-            if (g != null) for (int j = 0; j < Math.min(count, entries.size()); j++) if (entries.get(j).alert())
-                alertGlow(g, Math.round(layout.x(104 + 80 * (j + firstColumn))), Math.round(y + (float)(44 * scale)), iconSize, iconSize);
             for (int j = 0; j < count; j++) {
-                int x = Math.round(layout.x(104 + 80 * (j + firstColumn))), cy = Math.round(y + (float)(44 * scale));
+                float left = layout.x(104 + 80 * (j + firstColumn)), upper = y + (float)(44 * scale);
                 var entry = entries.isEmpty() ? new MenuView.Entry(section.title(), "정보 없음", "서버가 이 구역의 상태를 제공하지 않습니다.") : entries.get(j);
+                String icon = entry.icon().isEmpty() ? "menu/politics" : entry.icon();
                 if (g != null) {
-                    String icon = entry.icon().isEmpty() ? "menu/politics" : entry.icon();
-                    UiAssets.draw(g, icon, x, cy, iconSize, iconSize);
+                    if (entry.alert()) alertGlow(g, "politics/" + section.icon() + "/" + j, icon, left, upper, (float)scale);
+                    appointment(g, icon, left, upper, (float)scale);
+                    vacancy(g, icon, (float)(left + 29 * scale), (float)(upper + 32 * scale), (float)scale);
                 }
-                if (widgets && cy >= contentTop() && cy + iconSize <= contentBottom()) {
+                int[] size = appointmentSize(icon);
+                int x = Math.round(left), cy = Math.round(upper), w = (int)Math.round(size[0] * scale), h = (int)Math.round(size[1] * scale);
+                if (widgets && cy >= contentTop() && cy + h <= contentBottom()) {
                     final int position = j;
-                    var button = new ScreenInvisibleButton(entry.name() + " · " + entry.value(), x, cy, iconSize, iconSize, () -> {
+                    var button = new ScreenInvisibleButton(entry.name() + " · " + entry.value(), x, cy, w, h, () -> {
                         if (section.icon().equals("research_production") && position < 4) {
                             manufacturerGroup = List.of("armor", "navy", "air", "materiel").get(position);
                             manufacturerScroll = 0; rebuildWidgets();
@@ -554,17 +578,12 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
                         }
                     });
                     if (!entry.value().equals("공석") && !entry.value().equals("미지정") && !entry.icon().equals("politics/vacant"))
-                        policies.add(new ScreenPolicyHover(new PoliticsLayout.PoliticsBox(x, cy, iconSize, iconSize), entry));
+                        policies.add(new ScreenPolicyHover(new PoliticsLayout.PoliticsBox(x, cy, w, h), entry));
                     button.active = true; addRenderableWidget(button);
                 }
             }
         }
         total = Math.round(layout.y(PoliticsLayout.CATEGORY_Y + PoliticsLayout.CATEGORY_PITCH * POLITICS_IDS.length)) - contentTop();
-    }
-    private static void alertGlow(GuiGraphicsExtractor g, int x, int y, int w, int h) {
-        float unit = Math.min(w, h) / 63f;
-        int glowW = Math.round(91.65f * unit), glowH = Math.round(74.75f * unit);
-        UiAssets.draw(g, "doctrine/gfx_ongoing_generic_glow_yellow/frame_0", x + (w - glowW) / 2, y + (h - glowH) / 2, glowW, glowH);
     }
     private void requestRefresh() {
         if (ClientPlayNetworking.canSend(MenuPayloads.Refresh.TYPE)) ClientPlayNetworking.send(new MenuPayloads.Refresh(token));
@@ -581,6 +600,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
     private void drawPanel(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         boolean covered = politicsWindows() && balanceWindow.covers(mouseX, mouseY) || overArt(mouseX, mouseY);
         int mx = covered ? -1 : mouseX, my = covered ? -1 : mouseY;
+        pointerX = mx; pointerY = my;
         if (selectionPreview) {
             g.pose().pushMatrix();
             g.pose().translate(selectionLeft(), 0);
