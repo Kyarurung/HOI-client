@@ -13,6 +13,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 public final class CommanderContractTest {
     private CommanderContractTest() {}
     private static DialogView source(String name)throws java.io.IOException{return new DialogPayloads.Show(Files.readString(Path.of(System.getenv("HOI_COMMANDER_PREVIEW"),name+".json")),true).view().issued(UUID.randomUUID().toString(),7);}
+    private static DialogView dialog(String image){return new DialogView(UUID.randomUUID().toString(),7,DialogView.Kind.COMMANDER,"지휘관 선택","","","",image,"",List.of(),List.of(new DialogView.Choice("confirm","확인")));}
     private static MouseButtonEvent click(AbstractWidget b,int modifiers,int button){return new MouseButtonEvent(b.getX()+b.getWidth()/2.,b.getY()+2,new MouseButtonInfo(button,modifiers));}
     public static void run(ClientGameTestContext game){
         int previous=game.computeOnClient(c->c.options.guiScale().get());
@@ -45,6 +46,16 @@ public final class CommanderContractTest {
                     var actions=new ArrayList<String>();var modal=game.computeOnClient(c->new CommanderConfirmation(denied,(v,choice)->actions.add(choice)));game.setScreen(()->modal);game.runOnClient(c->{if(modal.choiceButton("confirm")!=null||modal.choiceButton("promote")!=null)throw new AssertionError("Insufficient cost must not create an approval choice");modal.onClose();modal.onClose();if(!actions.equals(List.of("cancel")))throw new AssertionError("Closing must cancel once");});
                 }
             }
+            game.setScreen(()->null);
+            game.runOnClient(c->{
+                DialogCoordinator.reset();DialogCoordinator.receive(DialogPayloads.Show.of(dialog("mission/view"),true));
+                if(c.gui.screen()!=null)throw new AssertionError("A commander dialog without an original window must not open one: "+c.gui.screen());
+                for(String list:List.of("commander/view","commander/group","navy/admirals")){
+                    DialogCoordinator.receive(DialogPayloads.Show.of(dialog(list),true));
+                    if(!(c.gui.screen() instanceof CommanderRoster))throw new AssertionError("An empty leader list must open the original window: "+list);
+                    DialogCoordinator.reset();
+                }
+            });
         }catch(java.io.IOException e){throw new java.io.UncheckedIOException(e);}finally{game.runOnClient(c->{DialogCoordinator.reset();c.options.guiScale().set(previous);});game.setScreen(()->null);}
     }
 }
