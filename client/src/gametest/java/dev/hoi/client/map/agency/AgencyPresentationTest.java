@@ -2,6 +2,7 @@ package dev.hoi.client.map.agency;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.hoi.client.ClientCampaignHud;
+import dev.hoi.client.screen.agency.AgencyCandidateFlagsTest;
 import dev.hoi.client.screen.agency.AgencyScreen;
 import dev.hoi.client.screen.map.MapCursor;
 import dev.hoi.client.map.commander.CommanderHud;
@@ -144,6 +145,7 @@ public final class AgencyPresentationTest {
                 if (!before) {
                     context.runOnClient(client -> field("selectedAt", net.minecraft.util.Util.getMillis() - 9000));
                     context.waitTicks(2); context.takeScreenshot("hoi-agency-badge-scrolled-" + size[0] + "-gui2");
+                    if (size[0] == 2560) badgeFlags(context, source);
                 }
                 context.runOnClient(client -> {
                     if (!before) {
@@ -425,6 +427,24 @@ public final class AgencyPresentationTest {
     private static void press(ClientGameTestContext context, int[] point) {
         context.getInput().setCursorPos(point[0], point[1]); context.waitTicks(2);
         context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT); context.waitTicks(2);
+    }
+    private static void badgeFlags(ClientGameTestContext context, AgencyView source) {
+        var gson = new com.google.gson.Gson();
+        var own = source.operatives().getFirst().nationalities();
+        if (own.size() != 1 || !own.getFirst().country().equals(source.country())) throw new AssertionError("The server names the operative's own country: " + own);
+        for (int count : new int[]{1, 2, 3, 6}) {
+            var json = gson.toJsonTree(source).getAsJsonObject();
+            json.getAsJsonArray("operatives").get(0).getAsJsonObject().add("nationalities", AgencyCandidateFlagsTest.flags(own.getFirst(), count));
+            var flagged = gson.fromJson(json, AgencyView.class);
+            context.runOnClient(client -> { field("view", flagged); field("selectedAt", net.minecraft.util.Util.getMillis()); });
+            context.waitTicks(2); context.takeScreenshot("hoi-agency-badge-nationalities-" + count + "-2560-gui2");
+            context.runOnClient(client -> {
+                var flags = ((List<?>)field("hits")).stream().filter(hit -> hitNumber(hit, "width") == 13 && hitNumber(hit, "height") == 10).toList();
+                if (flags.size() != count || hitNumber(flags.getLast(), "x") != 201 || flags.stream().map(hit -> hitText(hit, "tooltip")).distinct().count() != count)
+                    throw new AssertionError("The first flag keeps its place and every flag has its own tooltip: " + flags);
+            });
+        }
+        context.runOnClient(client -> field("view", source));
     }
     private static AgencyView revised(AgencyView view, long revision, String withdrawn) {
         var gson = new com.google.gson.Gson();

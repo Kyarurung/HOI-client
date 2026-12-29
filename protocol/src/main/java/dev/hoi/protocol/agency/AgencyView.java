@@ -64,12 +64,12 @@ public record AgencyView(String session, long revision, String country, String n
     }
     public record Operative(String id, String name, String portrait, String status, String mission, String country, int province,
             double x, double z, String until, String experience, List<Trait> traits, String operation, String statusText,
-            String codename, int level, String rank, double progress, String tooltip, String location, String activity, double activityProgress) {
+            String codename, int level, String rank, double progress, String tooltip, String location, String activity, double activityProgress, List<Nationality> nationalities) {
         public static final List<String> ACTIVITIES = List.of("mission", "disabled", "captured", "operation");
         public Operative(String id, String name, String portrait, String status, String mission, String country, int province,
                 double x, double z, String until, String experience, List<Trait> traits, String operation, String statusText,
                 String codename, int level, String rank, double progress, String tooltip, String location) {
-            this(id, name, portrait, status, mission, country, province, x, z, until, experience, traits, operation, statusText, codename, level, rank, progress, tooltip, location, "mission", 1);
+            this(id, name, portrait, status, mission, country, province, x, z, until, experience, traits, operation, statusText, codename, level, rank, progress, tooltip, location, "mission", 1, List.of());
         }
         public Operative(String id, String name, String portrait, String status, String mission, String country, int province,
                 double x, double z, String until, String experience, List<Trait> traits, String operation, String statusText) {
@@ -82,6 +82,7 @@ public record AgencyView(String session, long revision, String country, String n
         public Operative {
             statusText = statusText == null ? "" : statusText; codename = codename == null ? "" : codename; rank = rank == null ? "" : rank;
             tooltip = tooltip == null ? "" : tooltip; location = location == null ? "" : location; activity = activity == null || activity.isEmpty() ? "mission" : activity;
+            nationalities = Nationality.bounded(nationalities);
             if (!ACTIVITIES.contains(activity) || !Double.isFinite(activityProgress) || activityProgress < 0 || activityProgress > 1) throw new IllegalArgumentException("Invalid operative activity");
             text(id, 128); text(name, 128); text(portrait, 160); text(status, 64); text(mission, 128); text(country, 64);
             text(until, 64); text(experience, 32); text(operation, 128); text(statusText, 256); traits = List.copyOf(traits);
@@ -243,8 +244,18 @@ public record AgencyView(String session, long revision, String country, String n
     public record Segment(int fromX, int fromZ, int toX, int toZ) {
         public Segment { if (fromX != toX && fromZ != toZ || fromX == toX && fromZ == toZ) throw new IllegalArgumentException("Invalid agency network segment"); }
     }
-    public record Candidate(String item, String name, String portrait, int level, String rank, String title, List<Trait> traits) {
+    public record Nationality(String country, String tooltip) {
+        public static final int MAX = 16;
+        public Nationality { text(country, 64); text(tooltip, 2000); }
+        private static List<Nationality> bounded(List<Nationality> values) {
+            var result = values == null ? List.<Nationality>of() : List.copyOf(values);
+            if (result.size() > MAX || result.stream().map(Nationality::country).distinct().count() != result.size()) throw new IllegalArgumentException("Invalid operative nationalities");
+            return result;
+        }
+    }
+    public record Candidate(String item, String name, String portrait, int level, String rank, String title, List<Trait> traits, List<Nationality> nationalities) {
         public Candidate {
+            nationalities = Nationality.bounded(nationalities);
             text(item, 128); text(name, 128); text(portrait, 160); text(rank, 64); text(title, 128); traits = List.copyOf(traits);
             if (level < 1 || level > 10 || traits.size() > 8) throw new IllegalArgumentException("Invalid operative candidate");
         }

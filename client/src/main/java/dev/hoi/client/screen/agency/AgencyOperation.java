@@ -58,7 +58,7 @@ public final class AgencyOperation extends Screen implements HudVisibility.HudWi
     List<AgencyView.Candidate> candidates(int parameter) {
         return item.parameters().get(parameter).choices().stream().map(choice -> parent.snapshot().operatives().stream()
                 .filter(operative -> operative.id().equals(choice.value())).findFirst().map(operative -> new AgencyView.Candidate(
-                        operative.id(), operative.name(), operative.portrait(), operative.level(), operative.rank(), getTitle().getString(), operative.traits())).orElse(null))
+                        operative.id(), operative.name(), operative.portrait(), operative.level(), operative.rank(), getTitle().getString(), operative.traits(), operative.nationalities())).orElse(null))
                 .filter(Objects::nonNull).toList();
     }
     boolean candidateEnabled(int parameter, String id) {

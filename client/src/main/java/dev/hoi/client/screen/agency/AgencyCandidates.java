@@ -92,7 +92,7 @@ public final class AgencyCandidates extends Screen implements HudVisibility.HudW
                             UiAssets.draw(g, "agency/operations/gfx_operative_mission_icons_small/frame_"+frame, getX()+52, getY()+34, 10, 10);
                         }
                     }
-                    dev.hoi.client.ui.country.CountryFlags.draw(g,"country/"+view.country().toLowerCase(Locale.ROOT)+"/flag","small",getX()+222f,getY()+9f,10f,8.5f);
+                    AgencyNationalities.draw(g,candidate.nationalities(),getX(),getY());
                     for(int j=0;j<candidate.traits().size();j++)UiAssets.draw(g,art(candidate.traits().get(j).icon()),getX()+65+j*12,getY()+30,12,16);
                 }
             };
@@ -129,6 +129,8 @@ public final class AgencyCandidates extends Screen implements HudVisibility.HudW
         for(int i=scroll;i<Math.min(rows.size(),scroll+5);i++) {
             var candidate=rows.get(i);int y=top+38+(i-scroll)*49;
             for(int j=0;j<candidate.traits().size();j++)if(mx>=left+72+j*12&&mx<left+84+j*12&&my>=y+30&&my<y+46)Tooltips.drawSourceScrollable(g,font,candidate.traits().get(j).tooltip(),mx,my,width,height,0);
+            String nationality=AgencyNationalities.tooltip(candidate.nationalities(),mx-left-7,my-y);
+            if(!nationality.isEmpty())Tooltips.drawSourceScrollable(g,font,nationality,mx,my,width,height,0);
         }
     }
     @Override public boolean mouseScrolled(double x,double y,double horizontal,double vertical) {

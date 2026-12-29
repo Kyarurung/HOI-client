@@ -1,6 +1,7 @@
 package dev.hoi.client.map.agency;
 
 import dev.hoi.client.ClientCampaignHud;
+import dev.hoi.client.screen.agency.AgencyNationalities;
 import dev.hoi.client.screen.agency.AgencyScreen;
 import dev.hoi.client.screen.dialog.DialogCoordinator;
 import dev.hoi.client.audio.AudioUiSounds;
@@ -273,8 +274,10 @@ public final class AgencyHud {
             UiAssets.draw(g, sprite("land_battle_leader_skill_bg") + "/frame_0", 85, top + 9, 12, 18);
             if (operative.level() > 0) UiText.centered(g, Minecraft.getInstance().font, Integer.toString(operative.level()), 85, top + 9, 12, 18, 0xFFE0E3DD, false);
             scrollText(g, operative.codename(), 102, top + 3, 96);
-            scrollText(g, operative.name(), 102, top + 13, 96);
-            scrollText(g, operative.rank(), 102, top + 23, 96);
+            var nationalities = operative.nationalities();
+            int beside = AgencyNationalities.badgeLeft(nationalities.size() - 1, nationalities.size(), 201, 13) - 105;
+            scrollText(g, operative.name(), 102, top + 13, beside);
+            scrollText(g, operative.rank(), 102, top + 23, beside);
             regions.add(new Hit(54, top + 3, 145, 31, "", "", detail(current, operative)));
             String status = status(current, operative);
             String activity = switch (operative.activity()) {
@@ -293,7 +296,12 @@ public final class AgencyHud {
             if (missionFrame >= 0) UiAssets.draw(g, sprite("operative_mission_icons_small") + "/frame_" + missionFrame, 81, top + 40, 10, 10);
             scrollText(g, status, 93, top + 42, 110);
             if (!operative.country().isEmpty()) CountryFlags.draw(g, "country/" + operative.country().toLowerCase(Locale.ROOT) + "/flag", "smallest", 209, top + 43, 8, 6);
-            UiAssets.draw(g, "country/" + current.country().toLowerCase(Locale.ROOT) + "/flag", 201, top + 18, 13, 10);
+            for (int i = nationalities.size() - 1; i >= 0; i--) {
+                int x0 = AgencyNationalities.badgeLeft(i, nationalities.size(), 201, 13);
+                UiAssets.draw(g, AgencyNationalities.path(nationalities.get(i)), x0, top + 18, 13, 10);
+                if (i + 1 < nationalities.size()) { g.pose().pushMatrix(); g.pose().translate(x0 - .5f, top + 18); g.pose().scale(.5f); g.fill(0, 0, 1, 20, 0xFF000000); g.pose().popMatrix(); }
+                regions.add(new Hit(x0, top + 18, 13, 10, "", "", nationalities.get(i).tooltip()));
+            }
             regions.add(new Hit(82, top + 39, 135, 15, "", "", status));
             var dismiss = current.items().stream().filter(item -> item.id().equals("dismiss:" + operative.id())).findFirst().orElse(null);
             UiAssets.drawLeaderControl(g, sprite("nv_btn_delete") + "/frame_0", 54, top + 34, 11, 11, dismiss != null && dismiss.enabled());

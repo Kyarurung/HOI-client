@@ -435,5 +435,6 @@ public final class AgencyOperationTest {
             context.waitTicks(2);
             context.takeScreenshot("hoi-agency-candidate-rank-boundary-" + level + "-" + width + "-gui2");
         }
+        AgencyCandidateFlagsTest.run(context, view, width);
     }
 }
