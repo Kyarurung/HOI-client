@@ -17,6 +17,7 @@ public final class AudioMusicRoutingChecks {
     }
     public static void run(ClientGameTestContext context, java.util.function.Consumer<String> command) {
         var volume=new double[1];
+        var home=context.computeOnClient(client->client.player.position());
         context.runOnClient(client->{volume[0]=client.options.getSoundSourceVolume(SoundSource.MUSIC);client.options.getSoundSourceOptionInstance(SoundSource.MUSIC).set(0.0);});
         context.runOnClient(client -> { AudioUiSounds.reset(); AudioUiSounds.receive(AudioPayloads.Cue.SELECT); });
         context.waitTicks(25);
@@ -189,5 +190,9 @@ public final class AudioMusicRoutingChecks {
             client.gui.screen().onClose();
             if(listed)throw new AssertionError("Playlist rows are listed only while the station is ON");
         });
+        transfer(context, command, "minecraft:overworld");
+        command.accept(String.format(java.util.Locale.ROOT, "tp @a %.3f %.3f %.3f", home.x, home.y, home.z));
+        context.waitFor(client -> client.player.position().distanceTo(home) < 1);
+        context.waitTicks(25);
     }
 }
