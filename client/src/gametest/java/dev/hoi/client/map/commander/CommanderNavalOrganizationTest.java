@@ -7,8 +7,10 @@ import dev.hoi.client.screen.commander.CommanderConfirmation;
 import dev.hoi.client.screen.map.MapCursor;
 import dev.hoi.client.ui.UiCommandLabels;
 import dev.hoi.protocol.commander.CommanderHudPayloads.*;
+import dev.hoi.protocol.commander.CommanderOrderPayloads.Assessment;
 import dev.hoi.protocol.commander.CommanderOrderPayloads.Command;
 import dev.hoi.protocol.commander.CommanderOrderPayloads.Context;
+import dev.hoi.protocol.commander.CommanderOrderPayloads.Decision;
 import dev.hoi.protocol.commander.CommanderShipPayloads.Action;
 import dev.hoi.protocol.commander.CommanderShipPayloads.Force;
 import dev.hoi.protocol.commander.CommanderShipPayloads.ForceSnapshot;
@@ -20,6 +22,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.Minecraft;
 
@@ -30,6 +34,9 @@ final class CommanderNavalOrganizationTest {
     private static String json, token;
     private static long revision;
     private CommanderNavalOrganizationTest() {}
+    private static Map<String, Decision> decisions() {
+        return Stream.of("CREATE", "SELECT_HALF", "RESERVE", "DELETE", "SPLIT", "MERGE", "AUTO_ORGANIZE").collect(Collectors.toMap(tool -> "NAVAL_TB/" + tool, tool -> new Decision(true, false, "", tool.equals("RESERVE") ? UiCommandLabels.text("SET_TASK_FORCES_AS_RESERVE_FLEET", "missing") : "")));
+    }
     private static View view(String force, int ships) {
         var root = JsonParser.parseString(json).getAsJsonObject();
         for (var card : root.getAsJsonArray("cards")) for (var member : card.getAsJsonObject().getAsJsonObject("panel").getAsJsonArray("members"))
@@ -55,6 +62,7 @@ final class CommanderNavalOrganizationTest {
             CommanderShipHud.requestObserver = requests::add;
             CommanderOrders.selectionObserver = selection -> {};
             CommanderOrders.commandObserver = commands::add;
+            CommanderAvailability.queryObserver = query -> CommanderAvailability.accept(new Assessment(query.token(), query.revision(), query.sequence(), query.request(), decisions()));
             accept(client, view);
             context(client);
             CommanderPanels.select(fleet, false);
@@ -101,7 +109,7 @@ final class CommanderNavalOrganizationTest {
         show(game, menu, size, view(force, source.ships().size()), fleet.id());
         CommanderAirOrganizationTest.left(game, "naval_force_select/" + force);
         CommanderAirOrganizationTest.left(game, "naval_tool_CREATE");
-        game.runOnClient(client -> check(CommanderForceWindow.window() instanceof CommanderShipTransferWindow && !CommanderForceWindow.covers(client.getWindow().getGuiScaledWidth() / 2.0, client.getWindow().getGuiScaledHeight() / 2.0), "The ship choice must wait for its ships"));
+        game.runOnClient(client -> check(CommanderForceWindow.window() instanceof CommanderShipTransferWindow && !CommanderForceWindow.covers(client.getWindow().getGuiScaledWidth() / 2.0, client.getWindow().getGuiScaledHeight() / 2.0), "The ship choice must wait for its ships: " + CommanderForceWindow.window() + " " + CommanderPanels.commandSelection() + " " + CommanderShipRows.selection() + " " + commands));
         ships(game, source, force, source.ships());
         silent(game, "Opening the ship choice must not order anything");
         game.runOnClient(client -> check(CommanderForceWindow.covers(client.getWindow().getGuiScaledWidth() / 2.0, client.getWindow().getGuiScaledHeight() / 2.0), "The ship choice must open in the middle of the screen"));
@@ -113,10 +121,10 @@ final class CommanderNavalOrganizationTest {
         String first = source.ships().get(0).id(), second = source.ships().get(1).id();
         ordered(game, "NAVAL_TB/CREATE", List.of(force, "ship/" + first));
         CommanderAirOrganizationTest.sounds(game, List.of("ui.click"), "Choosing a ship clicks once");
-        entry(game, 2);
-        silent(game, "No ship may move before the new list came");
         game.runOnClient(client -> accept(client, view(force, source.ships().size() - 1)));
         game.waitTicks(3);
+        entry(game, 2);
+        silent(game, "No ship may move before the new list came");
         ships(game, source, force, source.ships().subList(1, source.ships().size()));
         entry(game, 2);
         ordered(game, "NAVAL_TB/JOIN", List.of("to/ship/" + first, force, "ship/" + second));
@@ -213,6 +221,10 @@ final class CommanderNavalOrganizationTest {
         var fleet = fleet("1st Fleet");
         var force = fleet.panel().members().stream().filter(member -> member.name().equals("12th Combat Squadron")).findFirst().orElseThrow();
         show(game, menu, size, view("", 0), fleet.id());
+        for (int step = 0; step < 24 && game.computeOnClient(client -> CommanderPanels.hits().stream().noneMatch(hit -> hit.icon().equals("naval_force_select/" + force.id()))); step++) {
+            game.runOnClient(client -> client.gui.screen().mouseScrolled(100, 170, 0, -1));
+            game.waitTicks(1);
+        }
         CommanderAirOrganizationTest.left(game, "naval_force_select/" + force.id());
         CommanderAirOrganizationTest.left(game, "nv_btn_composition_editor");
         silent(game, "Opening the composition editor must not order anything");
@@ -267,6 +279,7 @@ final class CommanderNavalOrganizationTest {
                 client.getSoundManager().removeListener(CommanderAirOrganizationTest.LISTENER);
                 CommanderOrders.commandObserver = null;
                 CommanderOrders.selectionObserver = null;
+                CommanderAvailability.queryObserver = null;
                 CommanderHud.requestObserver = null;
                 CommanderShipHud.requestObserver = null;
                 CommanderOrders.reset();
