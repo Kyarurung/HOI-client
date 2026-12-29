@@ -2317,6 +2317,18 @@ HQ 설계의 X·Esc는 별도 초안 폐기 확인창 없이 `HQ_DISCARD`를 한
 
 작전 목록은 `OperationOffer.item`을 발급된 Item.id와 그대로 연결한다. 원본 작전 id를 분해하거나 예전 enum 이름으로 바꾸지 않는다. 필요 요원·정보망·기간은 `required`, `network`, `days`를 표시한다. 진행 중 항목은 `Operation.item`으로 상세를 열고 `total - days`를 남은 일수로 표시한다. 목록의 미제공 숫자는 기존 보드 지시에 따른 0이며 서버 값을 생성하거나 저장하지 않는다.
 
+작전 칸은 `AgencyOperationRow`가 원본 `countryintelligenceagencyview.gui/operation_view_entry`의 차례대로 그린다. 바탕, 이름과 이름 옆 그림, 초시계, 국기, 작전 그림, 완료 줄무늬와 경고 그림, 요원 수, 연결망, 요구 그림, 날짜, 단추의 차례이므로 줄무늬는 이름 위에 놓이고 숫자와 날짜와 단추는 줄무늬 위에 놓인다. 바탕은 단계와 관계없이 `GFX_operation_entry_bg`의 첫 프레임이다. 단추(395, 45)와 그 문구와 줄무늬는 `AgencyView.Operation.stage`를 따른다.
+
+| 단계 | 단추 바탕 | 단추 문구 | 단추의 움직이는 줄무늬 | 더 나오는 것 |
+| --- | --- | --- | --- | --- |
+| 시작하지 않음 | 갈색 | `PREPARE` | 없음 | 시작할 수 없으면 바탕, 작전 그림, 단추가 회색 |
+| `COLLECTING` | 갈색 | `OPERATION_VIEW_COLLECTING` | 있음 | 없음 |
+| `PREPARED` | 녹색 | `PREPARED` | 없음 | 초시계(370, 5)와 `expires` 일수, 툴팁 `PREPARED_OPERATION_REFUND_TOOLTIP` |
+| `RUNNING` | 녹색 | `OPERATION_VIEW_PROGRESS` | 있음 | 없음 |
+| `COMPLETED` | 녹색 | `OPERATION_VIEW_COMPLETED` | 없음 | 칸 전체의 완료 줄무늬. `risked`이면 회색 줄무늬와 경고 그림(250, 40) |
+
+완료 줄무늬 `GFX_operation_complete_list`는 gui에 (10, 3)으로 적혀 있지만 원본 화면에서는 (10, 2.2)에 0.94배로 부드럽게 보간되어 나온다. 그래서 팩의 두 프레임에 `blur`·`clamp` 메타가 있고 좌표도 화면에서 잰 값을 쓴다. 단추 줄무늬는 `GFX_launch_operation_button_anim`의 회전, 띠 너비, 속도를 `import_agency_operations.py`가 그림으로 만들고 20초에 한 바퀴 흐른다. TFR의 `clip.dds`는 완전히 투명하므로 `clip_icon`은 그리지 않는다. 이름, 국기, 글자의 자리는 원본과 조금 다르며 사용자 지시에 따라 그대로 둔다. `AgencyOperationRowTest`가 단계별 바탕과 문구를, `agency` 묶음의 `AgencyOperationRowsTest`가 일곱 칸의 실제 픽셀과 줄무늬의 흐름을 두 해상도에서 검사한다.
+
 상세의 배경·머리줄·대상 영역·클립보드는 TFR `operationoverview.gui/operation_overview_window`의 780×560 원본을 GUI2에서 절반 크기로 표시한다. 단계 그림·이름·설명은 `Operation.phases`의 원본 순서 그대로 쓰고, 원본 `GFX_phase_*` 그림과 작은 아이콘을 팩에서 읽는다. 준비 전 `OperationOffer`에는 단계 자료가 없으므로 임의의 침투/수행/탈출 그림을 넣지 않는다. 배정 초상은 같은 응답의 공작원 id를 연결한다. 본문이 넘칠 때만 원본 크기 스크롤바를 표시하며 휠·화살표·손잡이와 제목줄 드래그를 지원한다. 단계별 완료 상태가 없는 계약으로 완료나 결과 발생을 추정하지 않는다.
 
 요원 선택은 서버 후보만 쓰며 같은 요원을 중복 제출하지 않는다. 준비/취소는 발급된 id와 현재 세션·revision으로 한 번 요청하고, 비활성·우클릭·반복 입력을 차단한다. 갱신으로 매개변수 수가 변하면 선택 목록도 새 계약에 맞춰 조정한다. 국가 권한 회수는 상세창도 닫는다. Minecraft 26.3의 `InputConstants.MOUSE_BUTTON_LEFT/RIGHT`를 사용한다.
@@ -2352,6 +2364,8 @@ TFR `interface/doctrines/doctrines_view.gui:600`의 `doctrine_selection_list`는
 배치·배경 근거는 TFR `interface/operativeleader.gui`의 80×150 카드 슬롯, `operative_leader_portrait_window`와 `operative_badge_view`다. 초상은 발급된 TFR/TFRKP 경로만 사용한다. 카드 배경·배지·모집 틀은 등록된 `/frame_0`을 참조한다. `GFX_operative_frame` 원본은 173×117, 두 프레임이므로 보존한 atlas를 86/87픽셀 경계로 나누어 선택 여부를 표시한다. 서버에 없는 계급·별명은 만들어 넣지 않는다. 현재 작전 단계는 아래의 서버 Progress 계약으로만 연결한다.
 
 선택 배지(`operative_badge_view` 437×109, GUI2 0.5배)의 기관 문양은 원본 `agency_insignia` x2/y0·0.9배(119px 문양 → 54GUI), 국적 국기는 `nationalities_grid`(x324/y34, 오른쪽 정렬)의 `GFX_flag_small` 크기(26×21 → 13×10GUI)를 x201/y18에, 특성 줄은 `traits_grid` y56(→ y28)에 둔다(사용자 지시 2026-11-19). 별명·이름·계급 글자는 원본 `VCR02_12`(약 12px)보다 크지만 GUI2에서 획이 깨지지 않는 최소 크기 규칙에 따라 Minecraft 기본 크기와 기존 10GUI 줄 간격을 유지한다.
+
+요원의 국기는 서버가 보낸 `nationalities`만 그린다(`AgencyNationalities`). 사용자 지시(2026-12-30): 「요원의 국적을 배치할때 중앙에 국기를 배치하고 외교 라인처럼 추가 될때마다 겹치게 합니다.」 요원 고르기 창의 초록 칸은 원본 510×98 바탕의 x434~503·y15~40이고, 검은 테까지 22×17픽셀인 `flags/small` 국기를 칸의 가운데에 놓는다. 둘부터는 `CountryFlagStack`으로 국기 너비의 3분의 1씩 겹치고, 묶음이 61픽셀을 넘을 만큼 많으면 더 많이 겹친다. 묶음 전체가 칸의 가운데에 온다. 지도 배지에서는 첫 국기를 제자리에 두고 나머지를 그 왼쪽 뒤로 겹친다. 묶음은 36GUI까지이고, 이름과 계급은 그만큼 좁아진 칸에서 흐른다. 보이는 국기마다 서버가 보낸 툴팁이 따로 뜬다. 검사는 `AgencyNationalitiesTest`(자리와 툴팁), `AgencyCandidateFlagsTest`(국적 1·2·3·6개의 실제 사진), `AgencyPresentationTest`(배지)이다.
 
 정보망은 `Network.segments`의 발급 선분을 그대로 사용하며 로드된 지면 위에 흰 점선으로 표시한다. 원본 `gfx/maparrows/maparrows.txt`의 `intel_network_edge`와 `intel_network_mask.dds`가 마스크·7회 반복·폭 배율의 근거다. 흰색은 사용자 화면 요구이며 원본 황색 패턴의 색을 복제한 것이 아니다. 원본의 시간 애니메이션과 엔진 카메라별 폭 변환까지 동일하다는 검증은 하지 않았다. 끝점 청크가 로드되지 않은 선분은 그리지 않는다. 네트워크는 화면 뷰이며 저장된 영역을 만들거나 바꾸지 않는다.
 

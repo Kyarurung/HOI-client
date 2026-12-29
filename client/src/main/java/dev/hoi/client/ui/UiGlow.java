@@ -33,6 +33,7 @@ public final class UiGlow {
         ANIMATIONS.clear(); CLOCKS.clear(); canvas = null; now = turn = 0;
     }
     public static void hold(long millis) { held = millis; }
+    public static long clock() { return held < 0 ? Util.getMillis() : held; }
     public static long shown(String key) { return CLOCKS.containsKey(key) ? CLOCKS.get(key)[1] : 0; }
     public static int frames(String path) { return animation(path).frames().size(); }
     public static void draw(GuiGraphicsExtractor g, String key, String path, float x, float y, float w, float h) { draw(g, key, path, 1, x, y, w, h, 0xFFFFFFFF); }

@@ -218,72 +218,16 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
             if (crypto ? by + pitch <= y || by >= listBottom : by < y || by + pitch > listBottom) continue;
             int widgetTop = crypto ? Math.max(y, by) : by;
             int widgetHeight = crypto ? Math.max(1, Math.min(listBottom, by + pitch) - widgetTop) : frame.len(88);
+            var row = crypto ? null : new AgencyOperationRow(view, item, bx, by, frame.scale());
             var button = new UiPanelButton(item.title(), bx, widgetTop, areaWidth, widgetHeight, () -> {
                 selectItem(item);
             }) {
                 @Override public boolean isMouseOver(double mouseX, double mouseY) {
-                    if (item.id().startsWith("dismiss_operation:") && mouseX >= bx + getWidth() - 69
-                            && mouseX < bx + getWidth() - 7 && mouseY >= by + getHeight() - 25
-                            && mouseY < by + getHeight() - 7) return false;
-                    return super.isMouseOver(mouseX, mouseY);
+                    return super.isMouseOver(mouseX, mouseY) && !(row != null && row.completed() && row.overButton(mouseX, mouseY));
                 }
                 @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
-                    int w = getWidth(), h = getHeight();
-                    if (item.group().equals("operations")) {
-                        var operation = view.operations().stream().filter(value -> value.item().equals(item.id())).findFirst().orElse(null);
-                        var offer = view.offers().stream().filter(value -> value.item().equals(item.id())).findFirst().orElse(null);
-                        var tokens = operation != null ? operation.tokens() : offer != null ? offer.tokens() : List.<AgencyView.Token>of();
-                        boolean completed = operation != null && operation.stage().equals("COMPLETED");
-                        UiAssets.drawExact(g, "agency/ui/operation_row" + (item.progress() >= 0 ? 1 : 0), bx, by, frame.size(519), frame.size(89));
-                        int imageLeft = bx + Math.round(w * 10f / 519), imageRight = bx + Math.round(w * 96f / 519);
-                        int textX = imageRight + 5, flagX = bx + w - 26;
-                        int actionX = bx + w - 69, actionY = by + h - 25;
-                        UiAssets.cover(g, AgencyOperation.texture(item.texture()), imageLeft, by + 1, imageRight - imageLeft, h - 4);
-                        if (completed) UiAssets.draw(g, AgencyOperation.sprite("GFX_operation_complete_list"), bx + 4, by + 3, Math.round(w * 408f / 519), h - 6);
-                        g.enableScissor(bx + 4, by + 4, bx + w - 4, by + h - 4);
-                        var title = Tooltips.officerText(item.title());
-                        int titleWidth = (int)(flagX - textX - 6 - tokens.stream().filter(token -> !token.required()).count() * 15);
-                        UiText.marquee(g, font, title, textX, by + 7, titleWidth, UiText.scale(font), TEXT, true, -1);
-                        float tokenX = textX + Math.min(titleWidth, Math.round(font.width(title) * UiText.scale(font))) + 6;
-                        float tokenY = by + 5;
-                        for (var token : tokens) if (!token.required()) { AgencyOperation.token(g, token, tokenX, tokenY); tokenX += 15; }
-                        tokenX = bx + 107.5f;
-                        for (var token : tokens) if (token.required()) { AgencyOperation.token(g, token, tokenX, by + 25); tokenX += 17; }
-                        String target=operation != null ? operation.country() : item.parameters().isEmpty()?"":item.parameters().getFirst().choices().stream().findFirst().map(Choice::value).orElse("");
-                        if(!target.isEmpty())dev.hoi.client.ui.country.CountryFlags.draw(g,"country/"+target.toLowerCase(Locale.ROOT)+"/flag","small",flagX,by+7,16,11);
-                        if(offer != null || operation != null) {
-                            int requirementY = by + 25;
-                            g.pose().pushMatrix(); g.pose().translate(bx, requirementY); g.pose().scale(.5f);
-                            UiAssets.draw(g,"agency/ui/required",98,0,33,29);
-                            UiAssets.draw(g,"agency/ui/network",145,0,33,29);
-                            g.pose().popMatrix();
-                            UiText.text(g,font,Integer.toString(operation != null ? operation.required() : offer.required()),bx+67,requirementY+3,TEXT);
-                            UiText.text(g,font,java.math.BigDecimal.valueOf(operation != null ? operation.network() : offer.network()).stripTrailingZeros().toPlainString() + "%",bx+91,requirementY+3,TEXT);
-                            String duration = completed ? operation.completes() : (operation != null ? operation.total() - operation.days() : offer.days()) + "일";
-                            int[] actionBounds = UiAssets.visibleBounds(AgencyOperation.sprite("GFX_launch_operation_button_anim"), actionX, actionY, 62, 18);
-                            float durationRight = actionBounds[0] - 2.5f, durationWidth = font.width(duration) * UiText.scale(font);
-                            float durationX = durationRight - durationWidth, overflow = durationWidth - (durationRight - bx - 127);
-                            if (overflow > 0) {
-                                double phase = net.minecraft.util.Util.getMillis() % 6000 / 3000.0;
-                                durationX = bx + 127 - (float)(overflow * (phase <= 1 ? phase : 2 - phase));
-                            }
-                            g.enableScissor(bx + 127, actionY, (int)Math.ceil(durationRight), actionY + 18);
-                            g.pose().pushMatrix();
-                            g.pose().translate(durationX, actionY + 4);
-                            UiText.text(g,font,duration,0,0,GOLD);
-                            g.pose().popMatrix();
-                            g.disableScissor();
-                        } else UiText.marquee(g,font,Tooltips.officerText(item.value()),textX,actionY+4,actionX-textX-6,UiText.scale(font),GOLD,true,-1);
-                        UiAssets.draw(g, AgencyOperation.sprite("GFX_launch_operation_button_anim"), actionX, actionY, 62, 18);
-                        String caption = operation == null ? "준비하기"
-                                : completed ? item.button()
-                                : operation.stage().equals("RUNNING") ? dev.hoi.client.ui.UiCommandLabels.text("OPERATION_VIEW_PROGRESS", "작전 중...")
-                                : operation.stage().equals("PREPARED") ? dev.hoi.client.ui.UiCommandLabels.text("PREPARED", "준비됨")
-                                : dev.hoi.client.ui.UiCommandLabels.text("OPERATION_VIEW_COLLECTING", "준비 중...");
-                        UiText.centered(g, font, caption, actionX, actionY, 62, 18, TEXT);
-                        g.disableScissor();
-                        return;
-                    }
+                    if (row != null) { row.draw(g, font, pendingTicks > 0); return; }
+                    int w = getWidth();
                     if (item.group().equals("cryptology")) {
                         g.enableScissor(bx, y, bx + w, listBottom);
                         float scale = cryptoScale();
@@ -317,13 +261,13 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
                 }
             };
             button.active = !item.group().equals("cryptology"); addRenderableWidget(button);
-            if (item.id().startsWith("dismiss_operation:")) {
-                var complete = new UiMenuButton(item.button(), bx + areaWidth - 69, by + widgetHeight - 25, 62, 18, () -> operationAction(item.id()))
-                        .background(AgencyOperation.sprite("GFX_launch_operation_button_anim"));
+            if (row != null && row.completed()) {
+                var complete = row.completeButton(() -> operationAction(item.id()));
                 complete.active = item.enabled() && pendingTicks == 0;
-                complete.setTooltip(Tooltips.create(Component.literal(item.detail())));
                 addRenderableWidget(complete);
             }
+            var countdown = row == null ? null : row.countdownRegion(font);
+            if (countdown != null) addRenderableWidget(countdown);
             if (item.id().startsWith("cipher:")) {
                 var cipher = view.ciphers().stream().filter(value -> item.id().equals("cipher:" + value.country())).findFirst().orElseThrow();
                 cipherButton(cipher.toggle(), cipher.toggleTooltip(), !cipher.toggle().isEmpty(), "GFX_crypto_decryption_start_stop_button", cipher.state().equals("paused") ? 1 : 0, bx, by, 205, 38, 36, 36, y, listBottom);
