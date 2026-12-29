@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.UUID;
 
 public record DiplomacyVolunteerView(String session, long revision, String viewer, String target, String title,
-        String sourceDescription, String transferText, String unassignedText, List<ArmyRow> armies,
+        String sourceDescription, String transferText, List<ArmyRow> armies,
         List<String> selectedArmyKeys, String summaryText, String capText, String threatText,
         boolean airEnabled, boolean airSelected, String airReason, boolean submitEnabled, String submitReason) {
     public static final int MAX_ARMIES = 128;
@@ -19,7 +19,6 @@ public record DiplomacyVolunteerView(String session, long revision, String viewe
         CountryView.text(title, 128);
         CountryView.text(sourceDescription, 4000);
         CountryView.text(transferText, 128);
-        CountryView.text(unassignedText, 1000);
         CountryView.text(summaryText, 4000);
         CountryView.text(capText, 4000);
         CountryView.text(threatText, 1000);

@@ -220,7 +220,7 @@ public final class HudBehindScreenTest {
     private static void volunteers() {
         var armies = new ArrayList<DiplomacyVolunteerView.ArmyRow>();
         for (int i = 0; i < 6; i++) armies.add(new DiplomacyVolunteerView.ArmyRow("army-" + i, (i + 1) + " 군", "", Integer.toString(i + 2), "남영신", "politics/empty/leader", "4", "", List.of(new DiplomacyVolunteerView.UnitCount("unit_hud/infantry", Integer.toString(i + 2))), true, "", null, 0xDB0B0B));
-        show(new DiplomacyVolunteers(shown(), new DiplomacyVolunteerView(UUID.randomUUID().toString(), 1, "KOR", "JAP", "의용군 파견", "일본국에 의용군을 보냅니다.", "파견할 부대", "없음", armies, List.of("army-0"), "사단 2개", "최대 5개", "세계 긴장도", false, false, "", true, "")));
+        show(new DiplomacyVolunteers(shown(), new DiplomacyVolunteerView(UUID.randomUUID().toString(), 1, "KOR", "JAP", "의용군 파견", "일본국에 의용군을 보냅니다.", "파견할 부대", armies, List.of("army-0"), "사단 2개", "최대 5개", "세계 긴장도", false, false, "", true, "")));
     }
     private static void targets() {
         var rows = new ArrayList<CountryView.Action>();

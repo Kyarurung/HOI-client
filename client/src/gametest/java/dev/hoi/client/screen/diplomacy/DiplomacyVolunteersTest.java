@@ -41,11 +41,12 @@ public final class DiplomacyVolunteersTest {
         var multipleSelected = armies(read(directory, "multiple-selected"));
         var air = armies(read(directory, "air-selected"));
         var granted = armies(read(directory, "air-granted"));
+        var loose = armies(read(directory, "unassigned-selected"));
         for (int[] size : List.of(new int[]{2560, 1440}, new int[]{1280, 720})) {
             context.getInput().resizeWindow(size[0], size[1]);
             context.runOnClient(client -> client.options.guiScale().set(2));
             int stage = 0;
-            for (var view : List.of(initial, selected, multipleSelected, air, granted)) {
+            for (var view : List.of(initial, selected, multipleSelected, air, granted, loose)) {
                 var requests = new ArrayList<DiplomacyVolunteerPayloads.Request>();
                 context.runOnClient(client -> ClientCampaignHud.accept(HudPayloads.State.of(view.viewer(), DiplomacySourceViews.hud())));
                 context.setScreen(() -> new DiplomacyVolunteers(null, view, requests::add));
@@ -64,7 +65,7 @@ public final class DiplomacyVolunteersTest {
                             "hoi:textures/gui/diplomacy/volunteers/row/frame_0.png", "hoi:textures/gui/diplomacy/volunteers/row/frame_1.png"))
                         check(client.getResourceManager().getResource(Identifier.parse(path)).isPresent(), "Missing source asset: " + path);
                 });
-                context.takeScreenshot("hoi-diplomacy-volunteers-" + List.of("unselected", "selected", "multiple-selected", "air-selected", "air-granted").get(stage++) + "-" + size[0] + "x" + size[1] + "-gui2");
+                context.takeScreenshot("hoi-diplomacy-volunteers-" + List.of("unselected", "selected", "multiple-selected", "air-selected", "air-granted", "unassigned-selected").get(stage++) + "-" + size[0] + "x" + size[1] + "-gui2");
             }
         }
         context.getInput().resizeWindow(2560, 1440);
@@ -73,6 +74,7 @@ public final class DiplomacyVolunteersTest {
         context.waitTicks(3);
         context.takeScreenshot("hoi-diplomacy-volunteers-empty-gui2");
         requests(context, initial, selected, air);
+        firstRow(context, initial, loose);
         airBox(context, initial, air, granted);
         cancelRefresh(context, initial);
         context.runOnClient(client -> ClientCampaignHud.accept(HudPayloads.State.HIDDEN));
@@ -84,19 +86,19 @@ public final class DiplomacyVolunteersTest {
     }
     private static DiplomacyVolunteerView empty(DiplomacyVolunteerView view) {
         return new DiplomacyVolunteerView(view.session(), view.revision(), view.viewer(), view.target(), view.title(), view.sourceDescription(),
-                view.transferText(), "", List.of(), List.of(), view.summaryText(), view.capText(), view.threatText(),
+                view.transferText(), List.of(), List.of(), view.summaryText(), view.capText(), view.threatText(),
                 view.airEnabled(), view.airSelected(), view.airReason(), view.submitEnabled(), view.submitReason());
     }
     private static DiplomacyVolunteerView armies(DiplomacyVolunteerView view) {
         var rows = new ArrayList<>(view.armies());
-        check(rows.size() > 4 && rows.stream().allMatch(row -> row.color() != null), "Every issued army must have its color");
-        rows.set(0, army(rows.get(0), null, null, "infantry", 1, "mechanized_infantry", 6, "tank", 13));
-        rows.set(1, army(rows.get(1), 1, new String[]{"안병석", "kor_ahn_byung_seok_char", "4"}, "mechanized_infantry", 4));
-        rows.set(2, army(rows.get(2), null, new String[]{"이두희", "kor_lee_doo_hee_char", "3"}, "airborne", 3, "infantry", 28, "marine", 5,
+        check(rows.size() > 5 && rows.getFirst().color() == null && rows.stream().skip(1).allMatch(row -> row.color() != null), "Every issued army must have its color after the divisions without an army");
+        rows.set(1, army(rows.get(1), null, null, "infantry", 1, "mechanized_infantry", 6, "tank", 13));
+        rows.set(2, army(rows.get(2), 1, new String[]{"안병석", "kor_ahn_byung_seok_char", "4"}, "mechanized_infantry", 4));
+        rows.set(3, army(rows.get(3), null, new String[]{"이두희", "kor_lee_doo_hee_char", "3"}, "airborne", 3, "infantry", 28, "marine", 5,
                 "mechanized_infantry", 30, "motorized_infantry", 8, "self_propelled_artillery", 12, "special_forces", 1, "tank", 17));
-        rows.set(3, army(rows.get(3), 2, new String[]{"전동진", "kor_jeon_dong_jin_char", "4"}, "marine", 2, "motorized_infantry", 2));
+        rows.set(4, army(rows.get(4), 2, new String[]{"전동진", "kor_jeon_dong_jin_char", "4"}, "marine", 2, "motorized_infantry", 2));
         return new DiplomacyVolunteerView(view.session(), view.revision(), view.viewer(), view.target(), view.title(), view.sourceDescription(),
-                view.transferText(), view.unassignedText(), rows, view.selectedArmyKeys(), view.summaryText(), view.capText(), view.threatText(),
+                view.transferText(), rows, view.selectedArmyKeys(), view.summaryText(), view.capText(), view.threatText(),
                 view.airEnabled(), view.airSelected(), view.airReason(), view.submitEnabled(), view.submitReason());
     }
     private static DiplomacyVolunteerView.ArmyRow army(DiplomacyVolunteerView.ArmyRow issued, Integer insignia, String[] commander, Object... types) {
@@ -128,7 +130,7 @@ public final class DiplomacyVolunteersTest {
     }
     private static DiplomacyVolunteerView issued(DiplomacyVolunteerView source, String session, long revision) {
         return new DiplomacyVolunteerView(session, revision, source.viewer(), source.target(), source.title(),
-                source.sourceDescription(), source.transferText(), source.unassignedText(), source.armies(), source.selectedArmyKeys(),
+                source.sourceDescription(), source.transferText(), source.armies(), source.selectedArmyKeys(),
                 source.summaryText(), source.capText(), source.threatText(), source.airEnabled(), source.airSelected(),
                 source.airReason(), source.submitEnabled(), source.submitReason());
     }
@@ -212,7 +214,7 @@ public final class DiplomacyVolunteersTest {
             var button = button(screen, row.name());
             int count = requests.size();
             double scale = button.getWidth() / 489.0;
-            int index = initial.armies().indexOf(row) + (initial.unassignedText().isEmpty() ? 0 : 1);
+            int index = initial.armies().indexOf(row);
             double titleX = button.getX() + 20 * scale;
             double titleY = button.getY() - (104 + index * 38) * scale;
             int oldX = button.getX(), oldY = button.getY();
@@ -244,6 +246,25 @@ public final class DiplomacyVolunteersTest {
             screen.submit(); screen.toggleAir(); screen.tick(); screen.update(issued(selectedSource, session, 30));
             check(requests.size() == count && client.gui.screen() == null, "Revoked campaign context retained private controls");
         });
+    }
+    private static void firstRow(ClientGameTestContext context, DiplomacyVolunteerView off, DiplomacyVolunteerView on) {
+        check(on.selectedArmyKeys().equals(List.of(on.armies().getFirst().key())), "The fixture must choose only the divisions without an army");
+        var requests = new ArrayList<DiplomacyVolunteerPayloads.Request>();
+        for (var view : List.of(off, on)) {
+            context.runOnClient(client -> ClientCampaignHud.accept(HudPayloads.State.of(view.viewer(), DiplomacySourceViews.hud())));
+            context.setScreen(() -> new DiplomacyVolunteers(null, view, requests::add));
+            context.waitTicks(2);
+            requests.clear();
+            context.runOnClient(client -> {
+                var screen = (DiplomacyVolunteers)client.gui.screen();
+                var row = view.armies().getFirst();
+                click(screen, button(screen, row.name()), MOUSE_BUTTON_RIGHT);
+                check(requests.isEmpty(), "Right click chose the divisions without an army");
+                click(screen, button(screen, row.name()), MOUSE_BUTTON_LEFT);
+                check(requests.size() == 1 && requests.getFirst().operation() == SELECT && requests.getFirst().key().equals(row.key())
+                        && requests.getFirst().selected() == (view == off), "The divisions without an army must be chosen and left out like an army");
+            });
+        }
     }
     private static void airBox(ClientGameTestContext context, DiplomacyVolunteerView off, DiplomacyVolunteerView on, DiplomacyVolunteerView granted) {
         check(off.airEnabled() && !off.airSelected() && on.airEnabled() && on.airSelected() && on.selectedArmyKeys().isEmpty() && on.submitEnabled(), "Planes alone must be an offer");

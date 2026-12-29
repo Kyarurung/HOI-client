@@ -209,9 +209,8 @@ public final class DiplomacyVolunteers extends Screen implements InputSidebarMov
         addRenderableWidget(button);
         return button;
     }
-    private int headerRows() { return view.unassignedText().isEmpty() ? 0 : 1; }
-    private int rowY(int index) { return LIST_TOP + (index + headerRows()) * ROW_HEIGHT - scroll; }
-    private int maximumScroll() { return Math.max(0, (view.armies().size() + headerRows()) * ROW_HEIGHT - (LIST_BOTTOM - LIST_TOP)); }
+    private int rowY(int index) { return LIST_TOP + index * ROW_HEIGHT - scroll; }
+    private int maximumScroll() { return Math.max(0, view.armies().size() * ROW_HEIGHT - (LIST_BOTTOM - LIST_TOP)); }
     private void setScroll(int value) { scroll = Math.clamp(value, 0, maximumScroll()); rebuildWidgets(); }
     private void moveScroll(double mouseY) {
         int trackTop = y(LIST_TOP + 18);
@@ -290,6 +289,10 @@ public final class DiplomacyVolunteers extends Screen implements InputSidebarMov
     private void row(GuiGraphicsExtractor g, DiplomacyVolunteerView.ArmyRow row, int rowY) {
         int rowX = x(13), rowTop = y(rowY);
         UiAssets.draw(g, "diplomacy/volunteers/row/frame_" + (view.selectedArmyKeys().contains(row.key()) ? 1 : 0), rowX, rowTop, s(489), s(38));
+        if (row.commanderPortrait().isEmpty()) {
+            text(g, row.name(), rowX + s(13), rowTop + s(9), s(470), s(19), -1);
+            return;
+        }
         if (row.color() != null) {
             int shield = Objects.requireNonNullElse(row.insignia(), 0);
             UiAssets.drawExact(g, CommanderInsigniaWindow.armyShield(shield), (float)(rowX + 5 * scale), (float)(rowTop + 4 * scale), (float)(33 * scale), (float)(32 * scale), CommanderInsigniaWindow.armyTint(shield, row.color()));
@@ -346,10 +349,7 @@ public final class DiplomacyVolunteers extends Screen implements InputSidebarMov
         assets.tile(g, "diplomacy/dialog/panel_border", x(0), y(121), s(527), s(216), 64, 64, scale);
         String hovered = mx >= x(370) && mx < x(520) && my >= y(91) && my < y(115) ? view.airReason() : "";
         g.enableScissor(x(13), y(LIST_TOP), x(503), y(LIST_BOTTOM));
-        if (!view.unassignedText().isEmpty()) {
-            UiAssets.draw(g, "diplomacy/volunteers/row/frame_0", x(13), y(LIST_TOP - scroll), s(489), s(38));
-            text(g, view.unassignedText(), x(26), y(LIST_TOP + 9 - scroll), s(470), s(19), -1);
-        } else if (view.armies().isEmpty()) text(g, label("NO_VALID_VOLUNTEERS"), x(28), y(LIST_TOP + 30), s(470), s(19), 0);
+        if (view.armies().isEmpty()) text(g, label("NO_VALID_VOLUNTEERS"), x(28), y(LIST_TOP + 30), s(470), s(19), 0);
         for (int index = 0; index < view.armies().size(); index++) {
             var army = view.armies().get(index);
             int rowY = rowY(index);
