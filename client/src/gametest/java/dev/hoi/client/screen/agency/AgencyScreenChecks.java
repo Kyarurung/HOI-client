@@ -117,7 +117,7 @@ public final class AgencyScreenChecks {
         }
         window(context, running);
         context.runOnClient(client -> {
-            for(String path:List.of("section","operatives","tab0","tab1","operation_row0","operation_row1","operation_bottom"))
+            for(String path:List.of("section","operatives","tab0","tab1","operation_row0","operation_bottom"))
                 if(client.getResourceManager().getResource(Identifier.parse("hoi:textures/gui/agency/ui/"+path+".png")).isEmpty())
                     throw new AssertionError("Missing original agency UI asset " + path);
             for (int i = 0; i < 14; i++)

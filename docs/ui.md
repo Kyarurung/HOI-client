@@ -2305,6 +2305,18 @@ HQ 설계의 X·Esc는 별도 초안 폐기 확인창 없이 `HQ_DISCARD`를 한
 
 작전 목록은 `OperationOffer.item`을 발급된 Item.id와 그대로 연결한다. 원본 작전 id를 분해하거나 예전 enum 이름으로 바꾸지 않는다. 필요 요원·정보망·기간은 `required`, `network`, `days`를 표시한다. 진행 중 항목은 `Operation.item`으로 상세를 열고 `total - days`를 남은 일수로 표시한다. 목록의 미제공 숫자는 기존 보드 지시에 따른 0이며 서버 값을 생성하거나 저장하지 않는다.
 
+작전 칸은 `AgencyOperationRow`가 원본 `countryintelligenceagencyview.gui/operation_view_entry`의 차례대로 그린다. 바탕, 이름과 이름 옆 그림, 초시계, 국기, 작전 그림, 완료 줄무늬와 경고 그림, 요원 수, 연결망, 요구 그림, 날짜, 단추의 차례이므로 줄무늬는 이름 위에 놓이고 숫자와 날짜와 단추는 줄무늬 위에 놓인다. 바탕은 단계와 관계없이 `GFX_operation_entry_bg`의 첫 프레임이다. 단추(395, 45)와 그 문구와 줄무늬는 `AgencyView.Operation.stage`를 따른다.
+
+| 단계 | 단추 바탕 | 단추 문구 | 단추의 움직이는 줄무늬 | 더 나오는 것 |
+| --- | --- | --- | --- | --- |
+| 시작하지 않음 | 갈색 | `PREPARE` | 없음 | 시작할 수 없으면 바탕, 작전 그림, 단추가 회색 |
+| `COLLECTING` | 갈색 | `OPERATION_VIEW_COLLECTING` | 있음 | 없음 |
+| `PREPARED` | 녹색 | `PREPARED` | 없음 | 초시계(370, 5)와 `expires` 일수, 툴팁 `PREPARED_OPERATION_REFUND_TOOLTIP` |
+| `RUNNING` | 녹색 | `OPERATION_VIEW_PROGRESS` | 있음 | 없음 |
+| `COMPLETED` | 녹색 | `OPERATION_VIEW_COMPLETED` | 없음 | 칸 전체의 완료 줄무늬. `risked`이면 회색 줄무늬와 경고 그림(250, 40) |
+
+완료 줄무늬 `GFX_operation_complete_list`는 gui에 (10, 3)으로 적혀 있지만 원본 화면에서는 (10, 2.2)에 0.94배로 부드럽게 보간되어 나온다. 그래서 팩의 두 프레임에 `blur`·`clamp` 메타가 있고 좌표도 화면에서 잰 값을 쓴다. 단추 줄무늬는 `GFX_launch_operation_button_anim`의 회전, 띠 너비, 속도를 `import_agency_operations.py`가 그림으로 만들고 20초에 한 바퀴 흐른다. TFR의 `clip.dds`는 완전히 투명하므로 `clip_icon`은 그리지 않는다. 이름, 국기, 글자의 자리는 원본과 조금 다르며 사용자 지시에 따라 그대로 둔다. `AgencyOperationRowTest`가 단계별 바탕과 문구를, `agency` 묶음의 `AgencyOperationRowsTest`가 일곱 칸의 실제 픽셀과 줄무늬의 흐름을 두 해상도에서 검사한다.
+
 상세의 배경·머리줄·대상 영역·클립보드는 TFR `operationoverview.gui/operation_overview_window`의 780×560 원본을 GUI2에서 절반 크기로 표시한다. 단계 그림·이름·설명은 `Operation.phases`의 원본 순서 그대로 쓰고, 원본 `GFX_phase_*` 그림과 작은 아이콘을 팩에서 읽는다. 준비 전 `OperationOffer`에는 단계 자료가 없으므로 임의의 침투/수행/탈출 그림을 넣지 않는다. 배정 초상은 같은 응답의 공작원 id를 연결한다. 본문이 넘칠 때만 원본 크기 스크롤바를 표시하며 휠·화살표·손잡이와 제목줄 드래그를 지원한다. 단계별 완료 상태가 없는 계약으로 완료나 결과 발생을 추정하지 않는다.
 
 요원 선택은 서버 후보만 쓰며 같은 요원을 중복 제출하지 않는다. 준비/취소는 발급된 id와 현재 세션·revision으로 한 번 요청하고, 비활성·우클릭·반복 입력을 차단한다. 갱신으로 매개변수 수가 변하면 선택 목록도 새 계약에 맞춰 조정한다. 국가 권한 회수는 상세창도 닫는다. Minecraft 26.3의 `InputConstants.MOUSE_BUTTON_LEFT/RIGHT`를 사용한다.

@@ -166,6 +166,7 @@ public final class AgencyOperationTest {
                     if (client.gui.screen() != null) throw new AssertionError("Revocation must close operation details");
                 });
                 stages(context, directory, size[0]);
+                AgencyOperationRowsTest.run(context, directory, size[0]);
                 preparationFill(context, view, size[0]);
                 recruitment(context, directory, size[0]);
             }

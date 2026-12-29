@@ -107,14 +107,15 @@ public record AgencyView(String session, long revision, String country, String n
     public record Operation(String id, String item, String type, String name, String country, int province, double x, double z,
             String completes, int days, int total, List<String> operatives, int required, double network, String icon, String mapIcon,
             String description, List<Phase> phases, String detail, Progress progress, String stage, boolean autoCommence, boolean autoRepeat,
-            double risk, double bonus, String outlook, String reward, String outlookLabel, Preparation preparation, List<String> resume, List<Token> tokens) {
+            double risk, double bonus, String outlook, String reward, String outlookLabel, Preparation preparation, List<String> resume, List<Token> tokens,
+            int expires, boolean risked) {
         public static final List<String> STAGES = List.of("COLLECTING", "PREPARED", "RUNNING", "COMPLETED");
         public Operation(String id, String item, String type, String name, String country, int province, double x, double z,
                 String completes, int days, int total, List<String> operatives, int required, double network, String icon, String mapIcon,
                 String description, List<Phase> phases, String detail, Progress progress, String stage, boolean autoCommence, boolean autoRepeat,
                 double risk, double bonus, String outlook, String reward, String outlookLabel, Preparation preparation, List<String> resume) {
             this(id, item, type, name, country, province, x, z, completes, days, total, operatives, required, network, icon, mapIcon, description, phases, detail, progress,
-                    stage, autoCommence, autoRepeat, risk, bonus, outlook, reward, outlookLabel, preparation, resume, List.of());
+                    stage, autoCommence, autoRepeat, risk, bonus, outlook, reward, outlookLabel, preparation, resume, List.of(), 0, false);
         }
         public Operation(String id, String item, String type, String name, String country, int province, double x, double z,
                 String completes, int days, int total, List<String> operatives, int required, double network, String icon, String mapIcon,
@@ -163,7 +164,8 @@ public record AgencyView(String session, long revision, String country, String n
             tokens = Token.list(tokens);
             if (province < 0 || !Double.isFinite(x) || !Double.isFinite(z) || total < 1 || days < 0 || days > total || operatives.size() > 8
                     || progress != null && progress.index() >= phases.size()
-                    || required < 1 || required > 8 || !Double.isFinite(network) || network < 0 || network > 100 || phases.size() > 8)
+                    || required < 1 || required > 8 || !Double.isFinite(network) || network < 0 || network > 100 || phases.size() > 8
+                    || expires < 0 || expires > 3650 || expires > 0 && !stage.equals("PREPARED") || risked && !stage.equals("COMPLETED"))
                 throw new IllegalArgumentException("Invalid agency operation");
         }
     }
