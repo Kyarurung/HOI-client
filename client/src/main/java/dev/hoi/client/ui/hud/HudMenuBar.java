@@ -1,6 +1,7 @@
 package dev.hoi.client.ui.hud;
 
 import dev.hoi.client.audio.AudioUiSounds;
+import dev.hoi.client.screen.industry.IndustryProductionRender;
 import dev.hoi.protocol.ProtocolNumberBounds;
 import dev.hoi.protocol.ProtocolTooltip;
 import dev.hoi.protocol.menu.MenuTab;
@@ -243,11 +244,13 @@ public final class HudMenuBar {
         var font = Minecraft.getInstance().font;
         String value = item.value();
         int color = indicatorColor(item);
-        UiText.cell(g, font, value, x + 15, STATS_TOP, w - 18, item.barLabel() == null ? h : 10, color, false);
-        if (item.barLabel() != null) {
-            g.fill(x + 15, STATS_TOP + 10, x + w - 3, STATS_TOP + 12, 0xFF18201A);
-            if (item.ratio() != null) g.fill(x + 15, STATS_TOP + 10, x + 15 + (int)Math.round((w - 18) * Math.clamp(item.ratio(),0,1)), STATS_TOP + 12, 0xFF6D9C61);
-        }
+        UiText.cell(g, font, value, x + 15, STATS_TOP, w - 18, item.ratio() == null ? h : 8, color, false);
+        if (item.ratio() == null) return;
+        g.pose().pushMatrix();
+        g.pose().translate(x + 15, STATS_TOP + 8);
+        g.pose().scale(.5f);
+        IndustryProductionRender.startEnd(g, "hud/topbar/fuel_bar", "hud/topbar/fuel_bar_bg", 0, 0, 2 * (w - 18), 8, item.ratio(), 3);
+        g.pose().popMatrix();
     }
     static HudIndicator fuelIndicator(CountryHud.NationalIndicators n) {
         if(n.fuelRatio()!=null&&n.fuelRatio()>=1)return new HudIndicator("fuel","연료",n.fuel(),HudFormat.NUMBER,"연료 비축",n.fuelRatio(),"가득 참");
