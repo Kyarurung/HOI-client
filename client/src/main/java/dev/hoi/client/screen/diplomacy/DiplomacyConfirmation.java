@@ -7,15 +7,17 @@ import dev.hoi.client.input.InputSidebarMovement;
 import dev.hoi.client.screen.dialog.DialogCoordinator;
 import dev.hoi.client.ui.UiDiplomacyAssets;
 import dev.hoi.client.ui.UiMenuStyle;
+import dev.hoi.client.ui.UiScrollBar;
 import dev.hoi.client.ui.UiText;
+import dev.hoi.client.ui.country.CountryFlags;
 import dev.hoi.client.ui.hud.HudMenuBar;
 import dev.hoi.client.ui.hud.HudVisibility;
-import dev.hoi.client.ui.tooltip.TooltipDelay;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.country.CountryView;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -36,6 +38,8 @@ class DiplomacyConfirmation extends Screen implements InputSidebarMovement.Input
     private final Layout layout;
     private Map<String, String> labels = Map.of();
     private int left, top;
+    private boolean dragging;
+    int scroll;
     double scale;
     UiMenuStyle.Frame frame;
     DiplomacyConfirmation(DiplomacyCountryScreen parent, CountryView.Action action) { this(parent, action, layout(action.id())); }
@@ -89,6 +93,25 @@ class DiplomacyConfirmation extends Screen implements InputSidebarMovement.Input
         if (parent != null) parent.init(width, height);
         button(label("DIPLOMACY_CANCEL"), "diplomacy/dialog/footer_button/frame_0", x(70), y(layout.height() - layout.footer()), s(123), s(36), "ui.close", this::onClose);
         button(label("DIPLOMACY_SEND"), "diplomacy/dialog/footer_button/frame_0", x(350), y(layout.height() - layout.footer()), s(123), s(36), "ui.air.filter", this::send).active = canSend();
+        for (int row = 0; row < goals().size(); row++)
+            button(goals().get(row).value(), "commander/log/filter/frame_" + (row == 0 ? 1 : 0), x(goalX()), y(goalY(row)), s(202), s(29), "ui.click", () -> {});
+    }
+    private boolean declaring() { return layout.picture().equals("declare"); }
+    private List<CountryView.Item> goals() { return action.question() == null ? List.of() : action.question().goals(); }
+    private List<CountryView.Item> countries() { return action.question() == null ? List.of() : action.question().countries(); }
+    private int goalX() { return declaring() ? 37 : 33; }
+    private int goalY(int row) { return declaring() ? 144 + row * 30 : 237 + row * 35; }
+    private int flagX(int index) { return declaring() ? 30 + index % 4 * 50 : 39 + index % 8 * 60; }
+    private int flagY(int index) { return declaring() ? 353 + index / 4 * 37 - scroll : 206 + index / 8 * 30; }
+    int maximumScroll() { return declaring() ? Math.max(0, 1 + (countries().size() + 3) / 4 * 37 - 109) : 0; }
+    int pitch() { return 37; }
+    UiScrollBar bar() { return bar(244, 340, 465, 109); }
+    UiScrollBar bar(int px, int from, int to, int visible) { return new UiScrollBar(x(px), y(from), y(to), s(visible), s(visible) + s(maximumScroll())); }
+    boolean overList(double mx, double my) { return over(mx, my, 21, 340, 246, 125); }
+    boolean over(double mx, double my, int px, int py, int width, int height) { return mx >= x(px) && mx < x(px + width) && my >= y(py) && my < y(py + height); }
+    private void scroll(double value) {
+        scroll = Math.clamp(Math.round(value), 0, maximumScroll());
+        rebuildWidgets();
     }
     TargetButton button(String text, String texture, int x, int y, int width, int height, String sound, Runnable action) {
         return addRenderableWidget(new TargetButton(text, texture, x, y, Math.max(1, width), Math.max(1, height), sound, action));
@@ -99,10 +122,26 @@ class DiplomacyConfirmation extends Screen implements InputSidebarMovement.Input
         return super.keyPressed(event);
     }
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean twice) {
-        if (event.button() == MOUSE_BUTTON_LEFT) super.mouseClicked(event, twice);
+        if (event.button() != MOUSE_BUTTON_LEFT) return true;
+        if (bar().contains(event.x(), event.y())) {
+            dragging = !bar().arrow(event.y());
+            scroll(dragging ? bar().offset(event.y()) / scale : scroll + (event.y() < bar().top() + 8 ? -pitch() : pitch()));
+        } else super.mouseClicked(event, twice);
         return true;
     }
-    @Override public boolean mouseScrolled(double mx, double my, double horizontal, double vertical) { return true; }
+    @Override public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (!dragging || event.button() != MOUSE_BUTTON_LEFT) return super.mouseDragged(event, dx, dy);
+        scroll(bar().offset(event.y()) / scale);
+        return true;
+    }
+    @Override public boolean mouseReleased(MouseButtonEvent event) {
+        dragging = false;
+        return super.mouseReleased(event);
+    }
+    @Override public boolean mouseScrolled(double mx, double my, double horizontal, double vertical) {
+        if (maximumScroll() > 0 && overList(mx, my)) scroll(scroll - vertical * pitch());
+        return true;
+    }
     @Override public Screen backdrop() { return parent; }
     @Override public boolean covers(double x, double y) { return x >= left && x < left + s(527) && y >= top && y < top + s(layout.height()); }
     @Override public boolean allowsMovement() { return false; }
@@ -111,8 +150,7 @@ class DiplomacyConfirmation extends Screen implements InputSidebarMovement.Input
     @Override public boolean isPauseScreen() { return false; }
     @Override public boolean isInGameUi() { return true; }
     void paragraph(GuiGraphicsExtractor g, double x, double center, double width, int align, boolean downward) {
-        String text = action.confirmation().isEmpty() ? TooltipDelay.summary(action.detail()) : action.confirmation();
-        var lines = Tooltips.sourceLines(font, text.replace("§T", "§W"), Math.max(1, frame.len(width)));
+        var lines = Tooltips.sourceLines(font, action.confirmation().replace("§T", "§W"), frame.len(width) + 24);
         float first = frame.y(center) - font.lineHeight / 2f - (downward ? 0 : (lines.size() - 1) * 5);
         for (int index = 0; index < lines.size(); index++)
             UiText.marquee(g, font, lines.get(index), frame.x(x), first + index * 10, frame.size(width), 1, 0xFFFFFFFF, true, align);
@@ -123,11 +161,55 @@ class DiplomacyConfirmation extends Screen implements InputSidebarMovement.Input
         UiText.marqueeCell(g, font, Tooltips.officerText(action.prediction().split("\n", 2)[0]), frame.x(117), frame.y(layout.strip() + 1), frame.size(315), frame.size(37), 0xFFFFFFFF, true, 0);
         frame.art(g, "diplomacy/dialog/accept/frame_" + answer(action), 432, layout.strip() + 9);
     }
+    private void line(GuiGraphicsExtractor g, String text, int px, double center, int width, int align) {
+        var shown = Tooltips.officerText(text);
+        UiText.marquee(g, font, shown, frame.x(px), UiText.centeredY(font, shown.getVisualOrderText(), frame.y(center) - font.lineHeight / 2f, font.lineHeight, 1), frame.size(width), 1, 0xFFFFFFFF, true, align);
+    }
+    private void goal(GuiGraphicsExtractor g, int px, double center, int width) {
+        line(g, goals().isEmpty() ? label("DIPLOMACY_NO_WARGOAL") : goals().getFirst().value(), px, center, width, 0);
+    }
+    private void tension(GuiGraphicsExtractor g, int px, int py) {
+        if (action.question().tension() == null) return;
+        frame.art(g, "commander/commands/generic_w_box/frame_0", px, py);
+        frame.art(g, "hud/world_tension", px + 3, py + 1);
+        line(g, action.question().tension().value(), px + 43, py + 13.5, 55, 0);
+    }
+    private void flags(GuiGraphicsExtractor g, int px, int py, int width, int height, int margin) {
+        frame.tile(g, "agency/operations/gfx_tiled_paper_bg2/frame_0", px, py, width, height, 64, UiMenuStyle.TILE);
+        g.enableScissor(x(px), y(py + margin), x(px + width), y(py + height - margin));
+        for (int index = 0; index < countries().size(); index++) {
+            CountryFlags.draw(g, HudMenuBar.flagTexture(countries().get(index).value()), "small2", frame.x(flagX(index) + 3), frame.y(flagY(index) + 2), frame.size(41), frame.size(26));
+            frame.art(g, "map_detail/flag_frame_thin", flagX(index), flagY(index));
+        }
+        g.disableScissor();
+    }
     void content(GuiGraphicsExtractor g, int mx, int my) {
+        boolean asked = action.question() != null;
         switch (layout.picture()) {
-            case "declare" -> paragraph(g, 20, 103.5, 372, 0, false);
-            case "justify" -> paragraph(g, 22, 173, 480, 0, false);
-            case "guarantee" -> paragraph(g, 31, 97.5, 470, -1, true);
+            case "declare" -> {
+                paragraph(g, 20, 99.5, 372, 0, false);
+                if (!asked) return;
+                tension(g, 400, 86);
+                frame.tile(g, "decision/ui/list_frame", 18, 125, 250, 200, 64, UiMenuStyle.TILE);
+                goal(g, 275, 141.5, 230);
+                flags(g, 21, 340, 246, 125, 8);
+                line(g, label("POTENTIAL_ENEMIES"), 32, 328.5, 220, 0);
+                bar().draw(g, s(scroll));
+            }
+            case "justify" -> {
+                paragraph(g, 18, asked ? 164 : 173.5, 489, 0, false);
+                if (!asked) return;
+                goal(g, 30, 108, 470);
+                frame.art(g, "diplomacy/dialog/wargoal_modifiers", 153, 188);
+                tension(g, 213, 186);
+                frame.tile(g, "decision/ui/list_frame", 15, 220, 250, 240, 64, UiMenuStyle.TILE);
+            }
+            case "guarantee" -> {
+                paragraph(g, 31, 97.5, 470, -1, true);
+                if (!asked) return;
+                line(g, label("ACTIVE_THREATS"), 40, 185.5, 270, -1);
+                flags(g, 29, 197, 470, 95, 0);
+            }
             default -> {
                 paragraph(g, 31, 107.5, 470, 0, true);
                 if (answered(action)) reply(g);
@@ -137,6 +219,16 @@ class DiplomacyConfirmation extends Screen implements InputSidebarMovement.Input
     void tooltip(GuiGraphicsExtractor g, int mx, int my) {
         if (layout.strip() > 0 && !action.prediction().isEmpty() && mx >= x(117) && mx < x(456) && my >= y(layout.strip()) && my < y(layout.strip() + 38))
             Tooltips.drawExact(g, font, action.prediction(), mx, my);
+        if (action.question() == null) return;
+        if (layout.picture().equals("justify")) {
+            if (over(mx, my, 153, 188, 40, 25)) Tooltips.drawExact(g, font, action.question().modifiers(), mx, my);
+            if (action.question().tension() != null && over(mx, my, 213, 186, 102, 27)) Tooltips.drawExact(g, font, action.question().tension().detail(), mx, my);
+        }
+        for (int row = 0; row < goals().size(); row++)
+            if (over(mx, my, goalX(), goalY(row), 202, 29)) Tooltips.drawExact(g, font, goals().get(row).detail(), mx, my);
+        for (int index = 0; index < countries().size(); index++)
+            if (over(mx, my, flagX(index), flagY(index), 47, 32) && (declaring() ? over(mx, my, 21, 348, 223, 109) : over(mx, my, 29, 197, 470, 95)))
+                Tooltips.drawExact(g, font, countries().get(index).detail(), mx, my);
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
         assets.beginFrame();

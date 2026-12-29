@@ -33,7 +33,17 @@ public record CountryView(String viewer, CountryHud hud, String target, String n
     public record Actions(String session, long revision, String message, List<Action> entries) {
         public Actions { UUID.fromString(session); if (revision < 0) throw new IllegalArgumentException("Invalid revision"); text(message, 1000); entries = bounded(entries, 64); }
     }
-    public record Action(String id, String name, String detail, boolean enabled, List<Cost> costs, boolean declined, boolean human, String prediction, String confirmation) {
+    public record Item(String value, String detail) {
+        public Item { text(value, 128); text(detail, 2000); }
+    }
+    public record Question(Item tension, String modifiers, List<Item> goals, List<Item> countries) {
+        public Question {
+            text(modifiers, 2000); goals = bounded(goals, 64); countries = bounded(countries, 128);
+            countries.forEach(country -> tag(country.value()));
+        }
+    }
+    public record Action(String id, String name, String detail, boolean enabled, List<Cost> costs, boolean declined, boolean human, String prediction, String confirmation, Question question) {
+        public Action(String id,String name,String detail,boolean enabled,List<Cost> costs,boolean declined,boolean human,String prediction,String confirmation) {this(id,name,detail,enabled,costs,declined,human,prediction,confirmation,null);}
         public Action(String id,String name,String detail,boolean enabled,List<Cost> costs,boolean declined,boolean human) {this(id,name,detail,enabled,costs,declined,human,"","");}
         public Action(String id,String name,String detail,boolean enabled) {this(id,name,detail,enabled,List.of(),false);}
         public Action(String id,String name,String detail,boolean enabled,List<Cost> costs,boolean declined) {this(id,name,detail,enabled,costs,declined,false);}

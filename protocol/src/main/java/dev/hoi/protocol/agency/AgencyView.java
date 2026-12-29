@@ -5,7 +5,15 @@ import java.util.List;
 public record AgencyView(String session, long revision, String country, String name, String status,
         List<Item> items, String message, List<Candidate> candidates, List<Capital> capitals,
         List<Operative> operatives, List<Operation> operations, List<Network> networks, List<OperationOffer> offers, Integer operativeCapacity,
-        List<Confirm> confirms, List<Cipher> ciphers) {
+        List<Confirm> confirms, List<Cipher> ciphers, Boost boost) {
+    public AgencyView(String session, long revision, String country, String name, String status, List<Item> items, String message,
+            List<Candidate> candidates, List<Capital> capitals, List<Operative> operatives, List<Operation> operations, List<Network> networks, List<OperationOffer> offers,
+            Integer operativeCapacity, List<Confirm> confirms, List<Cipher> ciphers) {
+        this(session, revision, country, name, status, items, message, candidates, capitals, operatives, operations, networks, offers, operativeCapacity, confirms, ciphers, null);
+    }
+    public AgencyView asking(Boost boost) {
+        return new AgencyView(session, revision, country, name, status, items, message, candidates, capitals, operatives, operations, networks, offers, operativeCapacity, confirms, ciphers, boost);
+    }
     public AgencyView(String session, long revision, String country, String name, String status, List<Item> items, String message,
             List<Candidate> candidates, List<Capital> capitals, List<Operative> operatives, List<Operation> operations, List<Network> networks, List<OperationOffer> offers,
             Integer operativeCapacity, List<Confirm> confirms) {
@@ -50,7 +58,8 @@ public record AgencyView(String session, long revision, String country, String n
                 || networks.size() > 256 || networks.stream().map(Network::country).distinct().count() != networks.size()
                 || offers.size() > 512 || offers.stream().map(OperationOffer::item).distinct().count() != offers.size()
                 || confirms.size() > 320 || !java.util.stream.Stream.concat(items.stream().map(Item::id), ciphers.stream().flatMap(c -> java.util.stream.Stream.of(c.toggle(), c.activate(), c.delete())))
-                        .toList().containsAll(confirms.stream().map(Confirm::item).toList()))
+                        .toList().containsAll(confirms.stream().map(Confirm::item).toList())
+                || boost != null && items.stream().noneMatch(i -> i.id().equals(boost.item())))
             throw new IllegalArgumentException("Invalid agency catalog");
     }
     public record Operative(String id, String name, String portrait, String status, String mission, String country, int province,
@@ -80,6 +89,9 @@ public record AgencyView(String session, long revision, String country, String n
             if (province < 0 || !Double.isFinite(x) || !Double.isFinite(z) || traits.size() > 8 || level < 0 || level > 10
                     || !Double.isFinite(progress) || progress < -1 || progress > 1) throw new IllegalArgumentException("Invalid operative");
         }
+    }
+    public record Boost(String item, String target, String ideology, String label, String description, String tooltip) {
+        public Boost { text(item, 128); text(target, 128); text(ideology, 128); text(label, 128); text(description, 1000); text(tooltip, 2000); }
     }
     public record Confirm(String item, String title, String body) {
         public Confirm { text(item, 128); text(title, 128); text(body, 1000); }
