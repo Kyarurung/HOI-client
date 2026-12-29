@@ -22,8 +22,8 @@ public final class CommanderShipPayloads {
         public static final StreamCodec<RegistryFriendlyByteBuf,Request> CODEC=StreamCodec.of((b,p)->{b.writeUtf(p.token,36);b.writeEnum(p.action);b.writeUtf(p.target,160);},b->new Request(b.readUtf(36),b.readEnum(Action.class),b.readUtf(160)));
         @Override public Type<Request> type(){return TYPE;}
     }
-    public record Row(String id,String name,String type,String icon,int level,double progress,double strength,double organization,String strengthTooltip,String organizationTooltip,String tooltip,boolean refit,String refitCancel) {
-        public Row(String id,String name,String type,String icon,int level,double progress,double strength,double organization,String strengthTooltip,String organizationTooltip){this(id,name,type,icon,level,progress,strength,organization,strengthTooltip,organizationTooltip,"",false,"");}
+    public record Row(String id,String name,String type,String icon,int level,double progress,double strength,double organization,String strengthTooltip,String organizationTooltip,String tooltip,boolean refit,String refitCancel,boolean pride) {
+        public Row(String id,String name,String type,String icon,int level,double progress,double strength,double organization,String strengthTooltip,String organizationTooltip){this(id,name,type,icon,level,progress,strength,organization,strengthTooltip,organizationTooltip,"",false,"",false);}
         public Row {tooltip=tooltip==null?"":tooltip;refitCancel=refitCancel==null?"":refitCancel;identifier(id);text(name,160);text(type,200);asset(icon);text(strengthTooltip,400);text(organizationTooltip,400);text(tooltip,1000);text(refitCancel,1000);if(refit&&!refitCancel.isEmpty()||level<0||level>4||!ratio(progress)||!ratio(strength)||!ratio(organization))throw new IllegalArgumentException("Invalid ship row");}
     }
     public record Force(String token,String force,List<Row> ships,Map<String,String> labels,String error) {

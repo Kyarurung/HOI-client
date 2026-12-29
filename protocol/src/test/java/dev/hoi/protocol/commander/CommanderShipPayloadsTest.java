@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class CommanderShipPayloadsTest {
     private static final String TOKEN=UUID.randomUUID().toString();
     private static Row row(String id,int level,double strength){return new Row(id,"ROKS Sejong","구축함","unit_hud/navy_heavy_cruiser",level,.5,strength,1,"내구도","조직력");}
-    private static Row refit(String id,boolean refit,String cancel){return new Row(id,"ROKS Ulsan","구축함","unit_hud/navy_heavy_cruiser",0,0,1,1,"내구도","조직력","",refit,cancel);}
+    private static Row refit(String id,boolean refit,String cancel){return new Row(id,"ROKS Ulsan","구축함","unit_hud/navy_heavy_cruiser",0,0,1,1,"내구도","조직력","",refit,cancel,!refit);}
     @Test void requestsKeepTheirTargetAndRejectMalformedInput(){
         for(var action:Action.values()){
             var request=new Request(TOKEN,action,"hoi:ship/KOR_12");var buffer=new RegistryFriendlyByteBuf(Unpooled.buffer(),RegistryAccess.EMPTY);

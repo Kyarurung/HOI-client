@@ -4,6 +4,7 @@ import dev.hoi.client.map.agency.AgencyRaidHud;
 import dev.hoi.client.map.commander.CommanderAirWingHud;
 import dev.hoi.client.map.commander.CommanderBattleHud;
 import dev.hoi.client.map.commander.CommanderCombatLogHud;
+import dev.hoi.client.map.commander.CommanderForceWindow;
 import dev.hoi.client.map.commander.CommanderInsigniaWindow;
 import dev.hoi.client.map.commander.CommanderShipHud;
 import dev.hoi.client.screen.commander.CommanderDivisionHud;
@@ -23,6 +24,7 @@ public final class MapWindowInput {
         CommanderDivisionHud.register();
         CommanderCombatLogHud.register();
         CommanderBattleHud.register();
+        CommanderForceWindow.register();
         CommanderInsigniaWindow.register();
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             if (!HudVisibility.own(screen)) return;
@@ -34,19 +36,19 @@ public final class MapWindowInput {
     }
     private static boolean cursor(Screen screen) { return (screen instanceof DialogStack stack ? stack.backdrop() : screen) instanceof MapCursor; }
     public static boolean click(MouseButtonEvent event, boolean twice) {
-        return CommanderInsigniaWindow.click(event) || CommanderBattleHud.click(event) || CommanderCombatLogHud.click(event) || CommanderDivisionHud.click(event, twice)
+        return CommanderInsigniaWindow.click(event) || CommanderForceWindow.click(event) || CommanderBattleHud.click(event) || CommanderCombatLogHud.click(event) || CommanderDivisionHud.click(event, twice)
                 || CommanderAirWingHud.click(event) || CommanderShipHud.click(event) || AgencyRaidHud.click(event, twice);
     }
     public static boolean drag(MouseButtonEvent event, double dx, double dy) {
-        return CommanderInsigniaWindow.drag(event) || CommanderBattleHud.drag(event) || CommanderCombatLogHud.drag(event) || CommanderDivisionHud.drag(event)
+        return CommanderInsigniaWindow.drag(event) || CommanderForceWindow.drag(event) || CommanderBattleHud.drag(event) || CommanderCombatLogHud.drag(event) || CommanderDivisionHud.drag(event)
                 || CommanderAirWingHud.drag(event) || CommanderShipHud.drag(event) || AgencyRaidHud.drag(event, dx, dy);
     }
     public static boolean release(MouseButtonEvent event) {
-        return CommanderInsigniaWindow.release() || CommanderBattleHud.release() || CommanderCombatLogHud.release() || CommanderDivisionHud.release()
+        return CommanderInsigniaWindow.release() || CommanderForceWindow.release() || CommanderBattleHud.release() || CommanderCombatLogHud.release() || CommanderDivisionHud.release()
                 || CommanderAirWingHud.release() || CommanderShipHud.release() || AgencyRaidHud.release(event);
     }
     public static boolean scroll(double x, double y, double horizontal, double vertical) {
-        return CommanderInsigniaWindow.scroll(x, y, vertical) || CommanderBattleHud.scroll(x, y, vertical) || CommanderCombatLogHud.scroll(x, y, vertical)
+        return CommanderInsigniaWindow.scroll(x, y, vertical) || CommanderForceWindow.scroll(x, y, vertical) || CommanderBattleHud.scroll(x, y, vertical) || CommanderCombatLogHud.scroll(x, y, vertical)
                 || CommanderDivisionHud.scroll(x, y, vertical) || CommanderShipHud.scroll(x, y, vertical) || AgencyRaidHud.scroll(x, y, horizontal, vertical);
     }
 }

@@ -2,6 +2,7 @@ package dev.hoi.client.map.commander;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.hoi.client.ClientCampaignHud;
+import dev.hoi.client.screen.commander.CommanderConfirmation;
 import dev.hoi.client.screen.map.MapCursor;
 import dev.hoi.client.ui.UiCommandLabels;
 import dev.hoi.protocol.commander.CommanderHudPayloads.*;
@@ -80,6 +81,7 @@ public final class CommanderNavyLayoutTest {
             tenForces(game,menu,directory);
             admiralTraits(game,menu,directory);
             CommanderShipWindowTest.run(game,menu,directory);
+            CommanderNavalOrganizationTest.run(game,menu,directory);
         }catch(java.io.IOException e){throw new AssertionError("Cannot read authoritative navy fixture",e);}
     }
     private static void admiralTraits(ClientGameTestContext game,MenuView menu,String directory)throws java.io.IOException {
@@ -125,7 +127,14 @@ public final class CommanderNavyLayoutTest {
             game.takeScreenshot("hoi-navy-ten-forces-scrolled-"+size[0]+"x"+size[1]+"-gui2");
             for(var force:forces){
                 var badge=game.computeOnClient(client->CommanderPanels.hits().stream().filter(h->h.icon().equals("theater_force/"+force.id())).findFirst().orElseThrow());
-                click(game,badge,InputConstants.MOUSE_BUTTON_RIGHT);game.runOnClient(client->{if(!commands.isEmpty())throw new AssertionError("Theater badge right click sent an order");});
+                var others=game.computeOnClient(client->CommanderPanels.commandSelection().stream().map(id->id.substring("navy/".length())).filter(id->!id.equals(force.id())).toList());
+                for(String answer:List.of("cancel","confirm")){
+                    click(game,badge,InputConstants.MOUSE_BUTTON_RIGHT);game.runOnClient(client->{if(!(client.gui.screen() instanceof CommanderConfirmation)||!commands.isEmpty())throw new AssertionError("Moving every ship away must ask the original question first: "+client.gui.screen()+" "+commands);});game.waitTicks(2);
+                    if(answer.equals("cancel")&&force==forces.getFirst())game.takeScreenshot("hoi-navy-reassign-question-"+size[0]+"x"+size[1]+"-gui2");
+                    CommanderAirOrganizationTest.answer(game,answer);game.waitTicks(2);
+                    game.runOnClient(client->{if(!(client.gui.screen() instanceof MapCursor)||commands.size()!=(answer.equals("cancel")?0:1))throw new AssertionError("The reassign question must send nothing on cancel and one order on confirm: "+client.gui.screen()+" "+commands);});
+                }
+                game.runOnClient(client->{var sent=commands.getFirst();if(others.isEmpty()||!sent.action().equals("NAVAL_TB/JOIN")||!sent.selection().getFirst().equals("to/"+force.id())||!Set.copyOf(sent.selection().subList(1,sent.selection().size())).equals(Set.copyOf(others)))throw new AssertionError("A right click must move the selected task forces into the clicked one: "+sent);commands.clear();CommanderOrders.accept(new CommanderOrderPayloads.Context(UUID.randomUUID().toString(),1,source.country(),client.level.dimension().identifier().toString(),""));});
                 game.runOnClient(client->{var e=mouse(badge.x()+badge.w()-1,badge.y()+badge.h()/2.,InputConstants.MOUSE_BUTTON_LEFT);client.gui.screen().mouseClicked(e,false);client.gui.screen().mouseReleased(e);});game.waitTicks(2);
                 game.runOnClient(client->{if(!CommanderPanels.commandSelection().equals(List.of("navy/"+force.id())))throw new AssertionError("Overlapping badge selected the wrong force: "+force.id());});
             }

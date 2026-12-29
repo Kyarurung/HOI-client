@@ -2,6 +2,7 @@ package dev.hoi.client.map.commander;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.hoi.client.ClientCampaignHud;
+import dev.hoi.client.screen.commander.CommanderConfirmation;
 import dev.hoi.client.screen.map.MapCursor;
 import dev.hoi.protocol.commander.CommanderHudPayloads.*;
 import dev.hoi.protocol.commander.*;
@@ -63,7 +64,13 @@ final class CommanderGroupsRenderTest {
             game.runOnClient(client->CommanderPanels.select("G1",false));game.waitTicks(2);
             game.runOnClient(client->{CommanderHud.reset();commands.clear();requests.clear();var members=List.of(new Member("f1","기동부대 1","대기 중","unit_hud/navy_destroyer","",1,new Open(Mode.NAVAL_MISSION,"f1")),new Member("f2","기동부대 2","대기 중","unit_hud/navy_destroyer","",1,new Open(Mode.NAVAL_MISSION,"f2")));var fleet=new Card("F","함대","","politics/empty/leader","","",2,10,"",Mode.NAVY_FLEET,new Panel("","",null,members,2,List.of()));CommanderHud.accept(new View("KOR",source[0].dimension(),Mode.NAVY_HQ,List.of(fleet)));CommanderPanels.select("F",false);});game.waitTicks(2);
             game.runOnClient(client->{var fleet=portrait("F");var close=control(fleet,true);var units=CommanderLayout.units(client.getWindow().getGuiScaledWidth(),client.getWindow().getGuiScaledHeight());if(!fleetRowVisible()||!fleetSelection()||!controls(fleet,false).isEmpty())throw new AssertionError("Fleet must retain rows and selection without a fold control");if(close.x()!=fleet.x()+units.size(31.5)||close.y()!=fleet.y()+units.size(3.5)||Math.abs(close.pixelShift()*client.getWindow().getGuiScale()-1)>0.001)throw new AssertionError("Fleet X must use the army X position and one physical pixel shift");click(close,InputConstants.MOUSE_BUTTON_RIGHT);if(!fleetSelection()||!commands.isEmpty()||!requests.isEmpty())throw new AssertionError("Fleet X right-click must not mutate selection or membership");});game.takeScreenshot("hoi-fleet-card-no-fold-army-close-position-"+size[0]+"x"+size[1]+"-gui2");
-            game.runOnClient(client->{click(control(portrait("F"),true),InputConstants.MOUSE_BUTTON_LEFT);if(!CommanderPanels.commandSelection().isEmpty()||!commands.isEmpty()||!requests.isEmpty())throw new AssertionError("Fleet X deselects without disbanding task forces");});
+            for(String answer:List.of("cancel","confirm")){
+                game.runOnClient(client->{CommanderOrders.accept(new CommanderOrderPayloads.Context(UUID.randomUUID().toString(),0,"KOR",source[0].dimension(),""));click(control(portrait("F"),true),InputConstants.MOUSE_BUTTON_LEFT);if(!(client.gui.screen() instanceof CommanderConfirmation)||!commands.isEmpty()||!requests.isEmpty())throw new AssertionError("Fleet X must ask the original question before anything is sent: "+client.gui.screen()+" "+commands+" "+requests);});game.waitTicks(2);
+                if(answer.equals("cancel"))game.takeScreenshot("hoi-fleet-disband-question-"+size[0]+"x"+size[1]+"-gui2");
+                CommanderAirOrganizationTest.answer(game,answer);game.waitTicks(2);
+                game.runOnClient(client->{if(!(client.gui.screen() instanceof MapCursor)||!requests.isEmpty()||commands.size()!=(answer.equals("cancel")?0:1))throw new AssertionError("The fleet question must send nothing on cancel and one order on confirm: "+client.gui.screen()+" "+commands);});
+            }
+            game.runOnClient(client->{if(!commands.getFirst().action().equals("FLEET/DISBAND")||!commands.getFirst().selection().equals(List.of("to/F")))throw new AssertionError("The disband order must name its fleet: "+commands);commands.clear();CommanderOrders.accept(new CommanderOrderPayloads.Context(UUID.randomUUID().toString(),0,"KOR",source[0].dimension(),""));});
             game.runOnClient(client->{CommanderHud.accept(appearanceView(source[0]));CommanderPanels.select("A",false);});game.getInput().setCursorPos(size[0]-30,90);game.waitTicks(2);
             game.runOnClient(client->{
                 var hits=CommanderPanels.hits();

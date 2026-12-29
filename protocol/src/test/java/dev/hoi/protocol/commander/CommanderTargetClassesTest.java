@@ -14,6 +14,6 @@ class CommanderTargetClassesTest {
         assertEquals(Set.of("CONVOY"),new NavalData(null,null,null,"MEDIUM",Map.of(),true).resolvedExcludedTargets());assertEquals(Set.of(),new NavalData(null,null,null,"MEDIUM",Map.of()).resolvedExcludedTargets());assertEquals(Set.of(),new NavalData(null,null,null,"MEDIUM",Map.of(),true,Set.of()).resolvedExcludedTargets());assertThrows(IllegalArgumentException.class,()->new NavalData(null,null,null,"MEDIUM",Map.of(),null,Set.of("TRANSPORT")));
     }
     @Test void newRoutesPreserveExactOwnedIdentityAndSelection() {
-        var gson=new Gson();for(var request:List.of(new Open(Mode.NAVAL_AREAS,"fleet/owned",List.of("clear")),new Open(Mode.NAVAL_REINFORCEMENT,"force/owned"),new Open(Mode.ARMY_ABILITIES,"extra_suplies",List.of("army/owned"))))assertEquals(request,gson.fromJson(gson.toJson(request),Open.class));
+        var gson=new Gson();for(var request:List.of(new Open(Mode.NAVAL_ORGANIZE,"DELETE_SHIP",List.of("ship/owned")),new Open(Mode.AIR_ACES,"wing/owned"),new Open(Mode.ARMY_TOOLBAR,"INVASION",List.of("army/owned"))))assertEquals(request,gson.fromJson(gson.toJson(request),Open.class));
     }
 }

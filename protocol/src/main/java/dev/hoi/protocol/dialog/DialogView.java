@@ -1,5 +1,6 @@
 package dev.hoi.protocol.dialog;
 
+import dev.hoi.protocol.industry.IndustryTankDesigner;
 import java.util.*;
 
 public record DialogView(String token,long revision,Kind kind,String title,String subtitle,String body,
@@ -61,7 +62,19 @@ public record DialogView(String token,long revision,Kind kind,String title,Strin
             if(unitLevel<0||unitLevel>4||!Double.isFinite(unitExperience)||unitExperience<0||unitExperience>1||medals<0||medals>1000||!Double.isFinite(experience)||experience<0||experience>100000||insignia!=null&&(insignia<0||insignia>80))throw new IllegalArgumentException("Invalid unit officer row");
         }
     }
-    public record Tile(String section,String name,String value,String icon,String detail,Gauge gauge,String overlay,Leader leader,TraitNode traitNode,TacticCard tactic,Officer officer) {
+    public record Ace(String effects,List<String> types,boolean alive,boolean current) {
+        public Ace {text(effects,600);types=List.copyOf(types);types.forEach(type->text(type,40));if(types.size()>8)throw new IllegalArgumentException("Invalid ace row");}
+    }
+    public record Plane(int category,int stock,int size,boolean carrier,List<String> missions,long manpower,List<IndustryTankDesigner.Stat> stats) {
+        public Plane {
+            missions=List.copyOf(missions);stats=List.copyOf(stats);missions.forEach(mission->text(mission,40));
+            if(category<0||category>8||stock<1||size<1||size>100||missions.size()>12||manpower<0||stats.size()>64)throw new IllegalArgumentException("Invalid plane row");
+        }
+    }
+    public record Tile(String section,String name,String value,String icon,String detail,Gauge gauge,String overlay,Leader leader,TraitNode traitNode,TacticCard tactic,Officer officer,Ace ace,Plane plane) {
+        public Tile(String section,String name,String value,String icon,String detail,Ace ace) {this(section,name,value,icon,detail,null,"",null,null,null,null,ace,null);}
+        public Tile(String section,String name,String value,String icon,String detail,Plane plane) {this(section,name,value,icon,detail,null,"",null,null,null,null,null,plane);}
+        public Tile(String section,String name,String value,String icon,String detail,Gauge gauge,String overlay,Leader leader,TraitNode traitNode,TacticCard tactic,Officer officer) {this(section,name,value,icon,detail,gauge,overlay,leader,traitNode,tactic,officer,null,null);}
         public Tile(String section,String name,String value,String icon,String detail,Gauge gauge,String overlay,Leader leader,TraitNode traitNode,TacticCard tactic) {this(section,name,value,icon,detail,gauge,overlay,leader,traitNode,tactic,null);}
         public Tile(String section,String name,String value,String icon,String detail,Gauge gauge,String overlay,Leader leader,TraitNode traitNode) {this(section,name,value,icon,detail,gauge,overlay,leader,traitNode,null);}
         public Tile(String section,String name,String value,String icon,String detail,Gauge gauge,String overlay,Leader leader) {this(section,name,value,icon,detail,gauge,overlay,leader,null);}

@@ -173,7 +173,6 @@ public final class CommanderOrders {
             }
             return true;
         }
-        if(request.mode()==Mode.ARMY_ABILITIES){if(Set.of("force_attack","last_stand","staff_office_plan","extra_suplies").contains(request.target()))CommanderPanels.armyAbility(request.target());return true;}
         if(request.mode()==Mode.CREATE_ARMY||request.mode()==Mode.ARMY_GROUPS){
             boolean group=request.mode()==Mode.ARMY_GROUPS;if(CommanderPanels.armyInput())formation(group?"CREATE_GROUP":"CREATE_ARMY","",group?CommanderPanels.formationArmies():request.selection());return true;
         }

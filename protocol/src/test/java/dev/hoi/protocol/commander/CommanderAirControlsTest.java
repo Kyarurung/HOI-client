@@ -27,7 +27,7 @@ class CommanderAirControlsTest {
         assertThrows(IllegalArgumentException.class,()->new AirData("group/actual","","ANY"));
         assertThrows(IllegalArgumentException.class,()->new AirData("","Invented group","ANY"));
         assertThrows(IllegalArgumentException.class,()->new AirData("bad group","Invalid","ANY"));
-        assertEquals("merge",new Open(Mode.AIR_GROUPS,"merge",List.of("group/a","group/b")).target());
-        assertEquals(Mode.AIR_REINFORCEMENT,new Open(Mode.AIR_REINFORCEMENT,"policy",List.of("wing/a")).mode());
+        assertEquals("hoi:air/base",new Open(Mode.AIR_CREATE,"hoi:air/base").target());
+        assertEquals(Mode.AIR_ACES,new Open(Mode.AIR_ACES,"wing/a").mode());
     }
 }

@@ -101,9 +101,13 @@ public final class UiMenuStyle {
         else UiText.marquee(g, font, line, frame.x(x), frame.y(center) - 4.5f * scale, frame.size(width), scale, color, true, align);
     }
     public static void text(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font, Frame frame, net.minecraft.network.chat.Component text, double x, double center, double width, int align, int color) {
+        text(g, font, frame, text, x, center, width, align, color, false);
+    }
+    public static void text(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font, Frame frame, net.minecraft.network.chat.Component text, double x, double center, double width, int align, int color, boolean outline) {
         var line = net.minecraft.locale.Language.getInstance().getVisualOrder(text);
-        float scale = UiText.scale(font);
-        UiText.marquee(g, font, line, frame.x(x), UiText.centeredY(font, line, frame.y(center) - font.lineHeight / 2f, font.lineHeight, scale), frame.size(width), scale, color, false, align);
+        float scale = UiText.scale(font), top = UiText.centeredY(font, line, frame.y(center) - font.lineHeight / 2f, font.lineHeight, scale);
+        if (outline) UiText.outlined(g, font, line, frame.x(x), top, frame.size(width), scale, color, false, align);
+        else UiText.marquee(g, font, line, frame.x(x), top, frame.size(width), scale, color, false, align);
     }
     public static double number(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font, Frame frame, String value, double right, double center, int color) {
         var text = net.minecraft.network.chat.Component.literal(value);

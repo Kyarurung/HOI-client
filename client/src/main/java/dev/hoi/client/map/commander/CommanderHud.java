@@ -154,7 +154,7 @@ public final class CommanderHud {
     static View visibleCards(View view){var cards=view.cards().stream().filter(card->card.role()!=Mode.ASSIGN_ARMY||card.count()>0).toList();return new View(view.country(),view.dimension(),view.branch(),cards,view.wings(),view.running(),view.theaters(),view.armyTheaters(),view.orderToken(),view.orderRevision(),view.insignia());}
     static View view(){return view;}
     public static boolean arrived(){var client=Minecraft.getInstance();return view!=null&&client.level!=null&&view.dimension().equals(client.level.dimension().identifier().toString());}
-    public static void reset(){CommanderInsigniaWindow.reset();CommanderShipRows.reset();CommanderShipHud.reset();CommanderAirWingHud.reset();dev.hoi.client.screen.commander.CommanderDivisionHud.reset();CommanderCombatLogHud.reset();CommanderBattleHud.reset();theaters.clear();NavalSeaHover.reset();CommanderTheaters.reset();CommanderCardDrag.reset();groups.clear();bands=List.of();tooltipBounds=null;renderedTooltip="";hovered="";CommanderOrders.reset();CommanderPanels.reset();selectedCard="";view=null;retained=null;boxes=List.of();cardArea=null;page=0;}
+    public static void reset(){CommanderInsigniaWindow.reset();CommanderForceWindow.reset();CommanderShipRows.reset();CommanderShipHud.reset();CommanderAirWingHud.reset();dev.hoi.client.screen.commander.CommanderDivisionHud.reset();CommanderCombatLogHud.reset();CommanderBattleHud.reset();theaters.clear();NavalSeaHover.reset();CommanderTheaters.reset();CommanderCardDrag.reset();groups.clear();bands=List.of();tooltipBounds=null;renderedTooltip="";hovered="";CommanderOrders.reset();CommanderPanels.reset();selectedCard="";view=null;retained=null;boxes=List.of();cardArea=null;page=0;}
     public static void open(Open request){if(request.mode()==Mode.AIR_ATTACH){CommanderOrders.route(request);return;}if(requestObserver!=null){requestObserver.accept(request);return;}if(CommanderOrders.route(request))return;if(ClientPlayNetworking.canSend(Open.TYPE))ClientPlayNetworking.send(request);}
     public static boolean pressAt(double x,double y,int button,boolean twice){if(retaining())return retained.covers(x,y);if(AgencyHud.active())return AgencyHud.clickAt(x,y,button);if(button==InputConstants.MOUSE_BUTTON_LEFT&&view!=null&&!Minecraft.getInstance().gui.hud.isHidden()&&view.country().equals(ClientCampaignHud.country())&&(CommanderPanels.pressScroll(x,y)||CommanderCardDrag.begin(view,boxes,x,y)))return true;return clickAt(x,y,button,twice);}
     public static boolean dragAt(double x,double y){return CommanderPanels.dragScroll(y)||CommanderCardDrag.move(x);}
@@ -162,7 +162,7 @@ public final class CommanderHud {
     public static boolean releaseAt(double x,int button){return button==InputConstants.MOUSE_BUTTON_LEFT&&(CommanderPanels.releaseScroll()||CommanderCardDrag.release(x));}
     public static void cancelDrag(){CommanderCardDrag.cancel();}
     static void reconcileCardOrder(){if(view!=null)CommanderCardDrag.reconcile(view);}
-    public static boolean closeSelection(){if(AgencyHud.active())return AgencyHud.deselect();boolean closed=CommanderInsigniaWindow.closeWindow()||CommanderBattleHud.closeWindow()||CommanderCombatLogHud.closeWindow()||CommanderShipHud.closeWindow()||CommanderAirWingHud.closeWindow()||dev.hoi.client.screen.commander.CommanderDivisionHud.closeWindow()||CommanderTheaters.closeSettings()||CommanderPanels.closeNavalMenu()||CommanderPanels.closeSelection();if(closed)dev.hoi.client.audio.AudioUiSounds.play("ui.close");return closed;}
+    public static boolean closeSelection(){if(AgencyHud.active())return AgencyHud.deselect();boolean closed=CommanderInsigniaWindow.closeWindow()||CommanderForceWindow.closeWindow()||CommanderBattleHud.closeWindow()||CommanderCombatLogHud.closeWindow()||CommanderShipHud.closeWindow()||CommanderAirWingHud.closeWindow()||dev.hoi.client.screen.commander.CommanderDivisionHud.closeWindow()||CommanderTheaters.closeSettings()||CommanderPanels.closeNavalMenu()||CommanderPanels.closeSelection();if(closed)dev.hoi.client.audio.AudioUiSounds.play("ui.close");return closed;}
     public static boolean scrollAt(double x,double y,double amount){
         if(retaining())return retained.covers(x,y);
         if(AgencyHud.active())return AgencyHud.scrollAt(x,y,amount);
@@ -181,6 +181,7 @@ public final class CommanderHud {
     private static boolean armyCount(Card card){return card.role()==Mode.ASSIGN_ARMY||card.role()==Mode.ARMY_GROUP;}
     static int countColor(Card card){return (card.role()==Mode.ARMY_GROUP||hasCommander(card))&&card.count()>card.capacity()?0xFFE15B5B:armyCount(card)||card.role()==Mode.NAVY_FLEET||card.role()==Mode.NAVY_HQ||!hasCommander(card)?UiMenuStyle.TEXT:0xFF83C64F;}
     private static boolean formationAt(double x,double y){
+        if(view.branch()==Mode.NAVY_HQ)for(var box:boxes)if(box.contains(x,y)&&box.request()!=null&&box.request().mode()==Mode.NAVY_FLEET){view.cards().stream().filter(card->card.id().equals(box.request().target())).findFirst().ifPresent(CommanderNavalOrganization::move);return true;}
         if(view.branch()!=Mode.ARMY||!CommanderPanels.attachmentWings().isEmpty())return false;
         for(var box:boxes)if(box.contains(x,y)&&box.request()!=null){
             var request=box.request();var card=view.cards().stream().filter(c->c.id().equals(request.target())).findFirst().orElse(null);
@@ -242,7 +243,7 @@ public final class CommanderHud {
         } else {
             addX=stripX;
             g.pose().pushMatrix();g.pose().translate(addX,y);g.pose().scale(units.scale()*.5f);UiAssets.draw(g,"commander/hud/army_background/frame_0",9,7,61,83);UiAssets.draw(g,"commander/hud/army_border/frame_0",0,0,79,111);g.pose().popMatrix();
-            creationBoxes.add(new Box(addX,y,cardWidth,cardHeight,new Open(Mode.NAVY_HQ,""),"함대 생성·태스크 포스 편입"));
+            creationBoxes.add(new Box(addX,y,cardWidth,cardHeight,null,0,CommanderNavalOrganization.createFleetTooltip(),CommanderNavalOrganization::createFleet));
         }
         int areaTop=bottom-units.size(89);
         cardArea=new int[]{stripX,areaTop,Math.max(addX+cardWidth,ordinaryX+offsets[shown])-stripX,g.guiHeight()-areaTop};
@@ -275,8 +276,8 @@ public final class CommanderHud {
             if(!group&&card.role()!=Mode.NAVY_HQ){
                 int controlX=bx+units.size(31.5),closeY=by+units.size(3.5),controlWidth=units.size(naval?9:8),controlHeight=units.size(naval?9:8);
                 float pixelShift=1f/(float)client.getWindow().getGuiScale();g.pose().pushMatrix();g.pose().translate(-pixelShift,pixelShift);UiAssets.draw(g,"commander/commands/lg_disband_group_btn/frame_0",controlX,closeY,units.size(8),units.size(8));g.pose().popMatrix();
-                String closeTip=naval?"선택 해제 · "+card.name():UiCommandLabels.text("UNITS_VIEW_BTN_DISBAND_GROUP","")+"\n"+UiCommandLabels.text("UNITS_VIEW_BTN_DISBAND_GROUP_TOOLTIP","");
-                list.add(new Box(controlX,closeY,controlWidth,controlHeight,null,0,closeTip,()->{if(naval)CommanderPanels.closeCard(card);else CommanderOrders.disband(card);},0,pixelShift,naval?"ui.click":"ui.disband"));
+                String closeTip=naval?"":UiCommandLabels.text("UNITS_VIEW_BTN_DISBAND_GROUP","")+"\n"+UiCommandLabels.text("UNITS_VIEW_BTN_DISBAND_GROUP_TOOLTIP","");
+                list.add(new Box(controlX,closeY,controlWidth,controlHeight,null,0,closeTip,()->{if(naval)CommanderNavalOrganization.disband(card);else CommanderOrders.disband(card);},0,pixelShift,"ui.disband"));
             }
             if(group){
                 boolean expanded=groups.expanded(card.id());int controlX=bx+units.size(36),foldY=by+units.size(4),controlWidth=units.size(7),controlHeight=units.size(10);

@@ -3,7 +3,7 @@ package dev.hoi.client.screen.industry;
 import dev.hoi.protocol.industry.IndustryView;
 import dev.hoi.client.ui.industry.IndustryEquipmentDesigns;
 
-final class IndustryProductionTooltips {
+public final class IndustryProductionTooltips {
     private static final java.util.List<String> STAT_ORDER=java.util.List.of("manpower","air_range","defense","breakthrough","hardness","soft_attack","hard_attack","air_defence","air_attack","air_agility","air_superiority","naval_strike_attack","naval_strike_targetting","surface_detection","sub_detection","surface_visibility","sub_visibility","lg_attack","lg_armor_piercing","hg_attack","hg_armor_piercing","torpedo_attack","sub_attack","anti_air_attack","maximum_speed","naval_speed","naval_range","max_organisation","max_strength","armor_value","ap_attack","reliability","fuel_consumption","weight","thrust");
     static String navalWaiting(IndustryView view,IndustryView.Line line) {
         String title=IndustryEquipmentDesigns.tooltip("PRODUCTION_CAN_NOT_DEPLOY");
@@ -77,8 +77,10 @@ final class IndustryProductionTooltips {
     }
     static void appendStats(StringBuilder text,IndustryView.Equipment equipment) {
         if(!equipment.stats().isEmpty())text.append("\n");
-        var ordered=equipment.stats().stream().sorted(java.util.Comparator.comparingInt(stat->{int index=STAT_ORDER.indexOf(stat.id());return index<0?STAT_ORDER.size():index;})).toList();
-        for(var stat:ordered)if(!stat.id().equals("build_cost_ic")) {
+        appendStats(text,equipment.stats().stream().filter(stat->!stat.id().equals("build_cost_ic")).sorted(java.util.Comparator.comparingInt(stat->{int index=STAT_ORDER.indexOf(stat.id());return index<0?STAT_ORDER.size():index;})).toList());
+    }
+    public static void appendStats(StringBuilder text,java.util.List<dev.hoi.protocol.industry.IndustryTankDesigner.Stat> stats) {
+        for(var stat:stats) {
             String caption=IndustryEquipmentDesigns.statCaption(stat.id(),stat.name()).strip();
             text.append("\n").append(caption).append(caption.endsWith(":")?" ":": ").append(!IndustryEquipmentDesigns.signed(stat.id())?"§e":IndustryEquipmentDesigns.beneficial(stat.id(),stat.value())?"§a":"§c")
                     .append(IndustryEquipmentDesigns.statValue(stat,stat.value())).append("§r");

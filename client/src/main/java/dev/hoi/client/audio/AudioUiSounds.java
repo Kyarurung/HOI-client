@@ -18,7 +18,7 @@ public final class AudioUiSounds {
     }
     public static String selection(dev.hoi.protocol.commander.CommanderHudPayloads.Mode mode) {
         return switch(mode) {
-            case NAVY_HQ, NAVY_FLEET, NAVAL_MISSION, NAVAL_TASK_FORCES -> "ui.fleet.select";
+            case NAVY_HQ, NAVY_FLEET, NAVAL_MISSION -> "ui.fleet.select";
             case AIR, AIR_MISSION -> "ui.aircraft.select";
             default -> "ui.division.select";
         };

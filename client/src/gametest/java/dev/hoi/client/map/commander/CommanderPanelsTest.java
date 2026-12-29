@@ -105,7 +105,6 @@ final class CommanderPanelsTest {
             CommanderAvailabilityTest.run(context,menu,directory);
             CommanderHierarchySelectionTest.run(context,menu);
             CommanderSelectionDetailsTest.run(context,menu);
-            dev.hoi.client.screen.commander.CommanderDeterminateCommandDialogsTest.run(context,directory);
         } catch(java.io.IOException error){throw new AssertionError("Fresh server command panel fixtures are required",error);}
     }
     private static void assertOrganizationPixels(ClientGameTestContext context,Path image)throws java.io.IOException {

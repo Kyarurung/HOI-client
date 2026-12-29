@@ -112,7 +112,7 @@ public final class CommanderAirWingWindow {
         if(!contains(event.x(),event.y()))return false;
         if(event.button()!=InputConstants.MOUSE_BUTTON_LEFT)return true;
         if(gui(closeBox()).contains(event.x(),event.y())){AudioUiSounds.play("ui.close");closer.run();return true;}
-        if(view!=null&&view.error().isEmpty()&&gui(deleteBox()).contains(event.x(),event.y())){AudioUiSounds.play("ui.disband");CommanderHud.open(new CommanderHudPayloads.Open(CommanderHudPayloads.Mode.AIR_ORGANIZE,"",List.of("action/DISBAND",wing)));return true;}
+        if(view!=null&&view.error().isEmpty()&&gui(deleteBox()).contains(event.x(),event.y())){AudioUiSounds.play("ui.disband");CommanderAirOrganization.disbandWing(wing,view.name());return true;}
         moving=true;grabX=event.x()-left;grabY=event.y()-top;return true;
     }
     boolean mouseDragged(MouseButtonEvent event){if(!moving)return false;left=(float)(event.x()-grabX);top=(float)(event.y()-grabY);return true;}

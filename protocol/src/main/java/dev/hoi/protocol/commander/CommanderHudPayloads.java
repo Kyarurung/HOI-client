@@ -15,11 +15,11 @@ public final class CommanderHudPayloads {
     private static final Gson JSON=new Gson();
     private static boolean registered;
     private CommanderHudPayloads() {}
-    public enum Mode { ARMY, FIELD_OFFICERS, NAVY, NAVY_HQ, AIR, ASSIGN_ARMY, PROMOTE, CREATE_ARMY, MOVE_DIVISIONS, NAVAL_TASK_FORCES, NAVAL_MISSION, AIR_MISSION, ARMY_PLANS, ARMY_UNITS, ARMY_GROUPS, ARMY_GROUP, ARMY_GROUP_MEMBERS, ASSIGN_GROUP_MARSHAL, NAVY_FLEET, NAVY_FLEET_MEMBERS, NAVAL_ORDERS, AIR_ORDERS, NAVY_HEADQUARTERS, COMMANDER_TRAITS, COMMANDER_TRAIT_CONFIRM, COMMANDER_TACTICS, COMMANDER_TACTIC_CONFIRM, COMMANDER_ADVISOR_ROLES, COMMANDER_ADVISOR_CONFIRM, AIR_ATTACH, NAVAL_TOOLBAR, AIR_TOOLBAR, ARMY_TOOLBAR, AIR_ORGANIZE, NAVAL_SETTINGS, NAVAL_INVASION_PLANS, NAVAL_ORGANIZE, AIR_GROUPS, AIR_REINFORCEMENT, NAVAL_AREAS, NAVAL_REINFORCEMENT, ARMY_ABILITIES, ORGANIZATION, ORGANIZATION_POLICIES, SHIP_CAPTAINS }
+    public enum Mode { ARMY, FIELD_OFFICERS, NAVY_HQ, AIR, ASSIGN_ARMY, PROMOTE, CREATE_ARMY, NAVAL_MISSION, AIR_MISSION, ARMY_UNITS, ARMY_GROUPS, ARMY_GROUP, ASSIGN_GROUP_MARSHAL, NAVY_FLEET, COMMANDER_TRAITS, COMMANDER_TRAIT_CONFIRM, COMMANDER_TACTICS, COMMANDER_TACTIC_CONFIRM, COMMANDER_ADVISOR_ROLES, COMMANDER_ADVISOR_CONFIRM, AIR_ATTACH, NAVAL_TOOLBAR, AIR_TOOLBAR, ARMY_TOOLBAR, AIR_CREATE, AIR_ACES, NAVAL_ORGANIZE, ORGANIZATION, ORGANIZATION_POLICIES, SHIP_CAPTAINS }
     public record Open(Mode mode,String target,List<String> selection) implements CustomPacketPayload {
         public Open {Objects.requireNonNull(mode);id(target,160);selection=List.copyOf(selection);if(selection.size()>2048||selection.stream().distinct().count()!=selection.size())throw new IllegalArgumentException("Invalid commander selection");selection.forEach(s->id(s,160));}
         public Open(Mode mode,String target){this(mode,target,List.of());}
-        public static final Type<Open> TYPE=new Type<>(Identifier.parse("hoi:commander_open_v2"));
+        public static final Type<Open> TYPE=new Type<>(Identifier.parse("hoi:commander_open_v3"));
         public static final StreamCodec<RegistryFriendlyByteBuf,Open> CODEC=StreamCodec.of((b,p)->{b.writeEnum(p.mode);b.writeUtf(p.target,160);b.writeVarInt(p.selection.size());p.selection.forEach(s->b.writeUtf(s,160));},b->{var mode=b.readEnum(Mode.class);var target=b.readUtf(160);int n=b.readVarInt();if(n<0||n>2048)throw new IllegalArgumentException("Invalid commander selection count");var selection=new ArrayList<String>();for(int i=0;i<n;i++)selection.add(b.readUtf(160));return new Open(mode,target,selection);});
         @Override public Type<Open> type(){return TYPE;}
     }
