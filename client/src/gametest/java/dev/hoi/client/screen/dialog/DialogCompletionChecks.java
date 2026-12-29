@@ -1,5 +1,6 @@
 package dev.hoi.client.screen.dialog;
 
+import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.client.screen.research.ResearchScreen;
 import dev.hoi.client.ui.hud.HudMenuBar;
 import dev.hoi.client.ui.hud.HudTooltip;
@@ -362,6 +363,8 @@ public final class DialogCompletionChecks {
         var hud = new CountryHud(null, null, null, null, null, null, false, null,
                 CountryHud.NationalIndicators.UNKNOWN, Map.of("political_power", new HudDetail(rows), "supplies", new HudDetail(List.of(new HudDetail.Row("병참 상황", "", HudDetail.Tone.HEADING), new HudDetail.Row("요구", "0", HudDetail.Tone.NORMAL), new HudDetail.Row("비축 물자", "0 (0%)", HudDetail.Tone.NORMAL)))));
         var pages = MenuTab.ORDER.stream().map(t -> new MenuView.Page(t, List.of(new MenuView.Section(t.label(), t.id(), List.of())))).toList();
+        var previous = context.computeOnClient(client -> ClientCampaignHud.visible() ? HudPayloads.State.of(ClientCampaignHud.country(), ClientCampaignHud.hud()) : HudPayloads.State.HIDDEN);
+        context.runOnClient(client -> ClientCampaignHud.accept(HudPayloads.State.of("KOR", hud)));
         context.setScreen(() -> new ScreenMenu(new MenuView("KOR", "대한민국", "2020-01-01", "PAUSED", pages, hud)));
         context.getInput().setCursorPos(135, 14); context.waitTicks(3);
         context.runOnClient(c -> {
@@ -385,6 +388,8 @@ public final class DialogCompletionChecks {
             check(HudMenuBar.rawNumber(-1.25).equals("-1.25"), "Actual negative effects retain their sign and decimals");
             for (var line : lines) check(c.font.width(line) <= 310, "HUD lines wrap within viewport");
         });
+        context.runOnClient(client -> ClientCampaignHud.accept(previous));
+        context.waitTicks(3);
         context.takeScreenshot("hoi-hud-detail-compact");
     }
     private static void press(DialogCompletion s, String name) {
