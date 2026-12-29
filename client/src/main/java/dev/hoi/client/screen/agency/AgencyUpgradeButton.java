@@ -1,6 +1,6 @@
 package dev.hoi.client.screen.agency;
 
-import dev.hoi.client.ui.UiAssets;
+import dev.hoi.client.ui.UiGlow;
 import dev.hoi.client.ui.UiMenuStyle;
 import dev.hoi.client.ui.UiPanelButton;
 import dev.hoi.client.ui.UiText;
@@ -36,11 +36,7 @@ final class AgencyUpgradeButton extends UiPanelButton {
     @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
         var font = Minecraft.getInstance().font;
         boolean completed = item.progress() >= 1;
-        if (running) {
-            long time = net.minecraft.util.Util.getMillis();
-            int next = Math.round(255 * (time % 1000) / 1000f), shown = (int)(time / 1000 % 3);
-            for (int i = 0; i < 2; i++) UiAssets.drawExact(g, "agency/ui/glow/frame_" + (shown + i) % 3, entry.x(23), entry.y(-40), entry.size(141), entry.size(115), (i == 0 ? 255 - next : next) << 24 | 0xFFFFFF);
-        }
+        if (running) UiGlow.draw(g, "agency/upgrade/" + item.id(), "agency/ui/glow", entry.x(23), entry.y(-40), entry.size(141), entry.size(115));
         entry.art(g, "agency/ui/" + (completed ? "completed" : running || item.enabled() ? "available" : "unavailable"), 10, 24);
         entry.art(g, "agency/frames/" + shape() + "_" + (completed ? "completed" : "unavailable"), 10, -22);
         entry.art(g, item.texture(), 10, -22);

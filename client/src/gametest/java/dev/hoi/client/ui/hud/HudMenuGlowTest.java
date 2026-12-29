@@ -3,6 +3,7 @@ package dev.hoi.client.ui.hud;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.hoi.client.ClientCampaignHud;
+import dev.hoi.client.ui.UiGlow;
 import dev.hoi.protocol.country.CountryHud;
 import dev.hoi.protocol.hud.HudPayloads;
 import dev.hoi.protocol.menu.MenuTab;
@@ -20,6 +21,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Util;
 
 public final class HudMenuGlowTest {
     private static final int TAB_Y = 35, TAB_WIDTH = 55, TAB_HEIGHT = 41, DECISIONS_X = 109, PRODUCTION_X = 387;
@@ -32,7 +34,7 @@ public final class HudMenuGlowTest {
             flows(game, country, menu.hud());
         } finally {
             game.setScreen(() -> null);
-            game.runOnClient(c -> { HudMenuBar.clear(); ClientCampaignHud.accept(previous); });
+            game.runOnClient(c -> { UiGlow.hold(0); HudMenuBar.clear(); ClientCampaignHud.accept(previous); });
         }
     }
     static Map<String, String> texts() {
@@ -67,13 +69,18 @@ public final class HudMenuGlowTest {
         game.runOnClient(c -> ClientCampaignHud.accept(HudPayloads.State.of(country, alerted(hud))));
         game.waitTicks(2);
         check(game.computeOnClient(c -> HudMenuBar.added(MenuTab.DECISIONS, alerted(hud)) && HudMenuBar.added(MenuTab.PRODUCTION, alerted(hud))), "A new timing-out event and a new design light both glows: " + size);
-        game.waitFor(c -> HudMenuBar.glowBlend(MenuTab.DECISIONS) > .97f && HudMenuBar.glowBlend(MenuTab.PRODUCTION) > .97f);
-        var peak = read(game, "hoi-menu-glow-peak-" + size);
         int[][] decisions = game.computeOnClient(c -> frames("decisions")), production = game.computeOnClient(c -> frames("production"));
-        compare(off, peak, production, PRODUCTION_X, -1, -1, "production " + size);
-        compare(off, peak, decisions, DECISIONS_X, 100, 148, "decisions " + size);
-        game.waitFor(c -> HudMenuBar.glowBlend(MenuTab.DECISIONS) < .03f);
-        read(game, "hoi-menu-glow-trough-" + size);
+        for (var time : List.of(Map.entry(0, "trough"), Map.entry(500, "rising"), Map.entry(1000, "peak"), Map.entry(1500, "falling"), Map.entry(2000, "again"))) {
+            game.runOnClient(c -> UiGlow.hold(time.getKey()));
+            game.waitTicks(2);
+            var shot = read(game, "hoi-menu-glow-" + time.getValue() + "-" + size);
+            compare(off, shot, production, time.getKey(), time.getKey(), PRODUCTION_X, -1, -1, "production " + time.getValue() + " " + size);
+            compare(off, shot, decisions, time.getKey(), time.getKey(), DECISIONS_X, 100, 148, "decisions " + time.getValue() + " " + size);
+        }
+        game.runOnClient(c -> UiGlow.hold(-1));
+        game.waitFor(c -> Math.abs(UiGlow.shown("menu/production") % 2000 - 1000) < 40);
+        compare(off, read(game, "hoi-menu-glow-running-" + size), production, 900, 1000, PRODUCTION_X, -1, -1, "running production " + size);
+        game.runOnClient(c -> UiGlow.hold(0));
     }
     private static void flows(ClientGameTestContext game, String country, CountryHud hud) {
         game.runOnClient(c -> { HudMenuBar.clear(); ClientCampaignHud.accept(HudPayloads.State.of(country, quiet(hud))); });
@@ -86,13 +93,17 @@ public final class HudMenuGlowTest {
         game.waitTicks(2);
         game.runOnClient(c -> {
             check(HudMenuBar.added(MenuTab.DECISIONS, alerted(hud)), "A new timing-out event lights the decisions glow");
-            check(HudMenuBar.glowBlend(MenuTab.DECISIONS) < .5f, "The glow animation starts from its first frame when shown");
+            check(UiGlow.shown("menu/decisions") < 500, "The glow animation starts from its first frame when shown: " + UiGlow.shown("menu/decisions"));
         });
+        game.waitFor(c -> UiGlow.shown("menu/decisions") > 600);
         game.setScreen(() -> new TabScreen(country, MenuTab.DECISIONS)); game.waitTicks(2);
         game.runOnClient(c -> {
             check(!HudMenuBar.added(MenuTab.DECISIONS, alerted(hud)), "Opening the decisions screen marks every timing-out event and decision seen");
             check(HudMenuBar.added(MenuTab.PRODUCTION, alerted(hud)), "Opening decisions leaves the production glow");
         });
+        long[] paused = game.computeOnClient(c -> new long[]{UiGlow.shown("menu/decisions"), UiGlow.shown("menu/production"), Util.getMillis()});
+        game.waitFor(c -> Util.getMillis() - paused[2] > 700);
+        game.runOnClient(c -> check(UiGlow.shown("menu/decisions") == paused[0] && UiGlow.shown("menu/production") > paused[1] + 300, "Only a shown glow moves on"));
         game.setScreen(() -> null); game.waitTicks(2);
         var next = hud.withDecisionAlerts(14, new CountryHud.DecisionAlerts(available(14), List.of(EVENT, new CountryHud.DecisionAlerts.Item("event/8", "검증용 사건", 13, true), MISSION), texts())).withUnlockedEquipment(12);
         game.runOnClient(c -> {
@@ -102,7 +113,8 @@ public final class HudMenuGlowTest {
         game.waitTicks(2);
         game.runOnClient(c -> {
             check(HudMenuBar.added(MenuTab.DECISIONS, next), "Another timing-out event lights the glow again");
-            check(HudMenuBar.glowBlend(MenuTab.DECISIONS) < .5f, "The glow restarts from its first frame");
+            long shown = UiGlow.shown("menu/decisions");
+            check(shown >= paused[0] && shown < paused[0] + 700, "The glow goes on from where it was hidden like the original: " + paused[0] + " -> " + shown);
         });
         game.setScreen(() -> new TabScreen(country, MenuTab.PRODUCTION)); game.waitTicks(2);
         game.runOnClient(c -> {
@@ -118,8 +130,8 @@ public final class HudMenuGlowTest {
             button.mouseClicked(new MouseButtonEvent(button.getX() + button.getWidth() / 2.0, button.getY() + button.getHeight() / 2.0, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0)), false);
             check(!HudMenuBar.added(MenuTab.PRODUCTION, next.withUnlockedEquipment(13)), "Clicking the production button clears the production glow");
         });
-        check(HudMenuBar.blendTexel(0x00FFFFFF, 0x6DF07169, 0) == 0x00FFFFFF && HudMenuBar.blendTexel(0x00FFFFFF, 0x6DF07169, 255) == 0x6DF07169
-                && HudMenuBar.blendTexel(0x00000000, 0xFFFFFFFF, 128) == 0x80808080, "Glow frames blend every channel linearly like the original blend-frames shader");
+        check(UiGlow.blendTexel(0x00FFFFFF, 0x6DF07169, 0) == 0x00FFFFFF && UiGlow.blendTexel(0x00FFFFFF, 0x6DF07169, 255) == 0x6DF07169
+                && UiGlow.blendTexel(0x00000000, 0xFFFFFFFF, 128) == 0x80808080, "Glow frames blend every channel linearly like the original blend-frames shader");
     }
     private static final class TabScreen extends Screen {
         private final String country;
@@ -141,14 +153,16 @@ public final class HudMenuGlowTest {
         }
         return frames;
     }
-    private static void compare(BufferedImage off, BufferedImage peak, int[][] frames, int left, int skipFrom, int skipTo, String label) {
+    private static int texel(int[][] frames, int index, int time) {
+        return UiGlow.blendTexel(frames[time / 1000 % frames.length][index], frames[(time / 1000 + 1) % frames.length][index], (int)Math.round(time % 1000 * .255));
+    }
+    private static void compare(BufferedImage off, BufferedImage shot, int[][] frames, int from, int to, int left, int skipFrom, int skipTo, String label) {
         int checked = 0, wrong = 0, changed = 0;
         for (int y = 0; y < TAB_HEIGHT; y++) for (int x = 0; x < TAB_WIDTH; x++) {
             int px = left + x, py = TAB_Y + y;
             if (px >= skipFrom && px < skipTo) continue;
-            int under = off.getRGB(px, py), shown = peak.getRGB(px, py);
-            int low = composite(HudMenuBar.blendTexel(frames[0][y * TAB_WIDTH + x], frames[1][y * TAB_WIDTH + x], 230), under);
-            int high = composite(frames[1][y * TAB_WIDTH + x], under);
+            int under = off.getRGB(px, py), shown = shot.getRGB(px, py);
+            int low = composite(texel(frames, y * TAB_WIDTH + x, from), under), high = composite(texel(frames, y * TAB_WIDTH + x, to), under);
             checked++;
             if (difference(under, shown) > 8) changed++;
             for (int shift = 0; shift < 24; shift += 8) {
@@ -157,22 +171,22 @@ public final class HudMenuGlowTest {
             }
         }
         check(checked > 600 && wrong * 100 <= checked, "The " + label + " glow covers its button exactly: " + wrong + " of " + checked + " pixels differ");
-        check(changed * 2 > checked, "The " + label + " glow is drawn over the button art: " + changed + " of " + checked);
+        check(to != 1000 || changed * 2 > checked, "The " + label + " glow is drawn over the button art: " + changed + " of " + checked);
         for (int y = TAB_Y - 4; y < TAB_Y; y++) for (int x = left - 4; x < left + TAB_WIDTH + 4; x++)
-            check(difference(off.getRGB(x, y), peak.getRGB(x, y)) <= 2, "No glow strip above the " + label + " button at " + x + "," + y);
+            check(difference(off.getRGB(x, y), shot.getRGB(x, y)) <= 2, "No glow strip above the " + label + " button at " + x + "," + y);
     }
-    static int composite(int argb, int under) {
+    public static int composite(int argb, int under) {
         int alpha = argb >>> 24, out = 0;
         for (int shift = 0; shift < 24; shift += 8)
             out |= ((argb >> shift & 0xFF) * alpha + (under >> shift & 0xFF) * (255 - alpha) + 127) / 255 << shift;
         return out;
     }
-    static int difference(int a, int b) {
+    public static int difference(int a, int b) {
         int most = 0;
         for (int shift = 0; shift < 24; shift += 8) most = Math.max(most, Math.abs((a >> shift & 0xFF) - (b >> shift & 0xFF)));
         return most;
     }
-    static BufferedImage read(ClientGameTestContext game, String name) {
+    public static BufferedImage read(ClientGameTestContext game, String name) {
         try { return ImageIO.read(game.takeScreenshot(name).toFile()); }
         catch (IOException failure) { throw new AssertionError(failure); }
     }

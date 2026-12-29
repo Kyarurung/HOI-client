@@ -1,12 +1,11 @@
 package dev.hoi.client.map.commander;
 
 import dev.hoi.client.ui.UiMenuStyle;
-import dev.hoi.client.ui.UiAssets;
+import dev.hoi.client.ui.UiGlow;
 import dev.hoi.protocol.commander.CommanderBattlePayloads.*;
 import java.util.List;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.util.Util;
 
 public final class CommanderLandBattleWindow extends CommanderBattleWindow {
     static final int WIDTH = 567, HEIGHT = 617;
@@ -54,9 +53,7 @@ public final class CommanderLandBattleWindow extends CommanderBattleWindow {
         frame.art(g, ART + "leader_frame", attacker ? 5 : 478, 110);
         hit(face, 112, 78, 105, side.leaderTooltip());
         if (side.initiative()) {
-            frame.art(g, ART + "initiative/frame_0", attacker ? 4 : 476, 108);
-            float glow = (1 - (float)Math.cos(Util.getMillis() / 1000.0 * 1.5 * Math.PI)) / 2;
-            UiAssets.drawExact(g, ART + "initiative/frame_1", frame.x(attacker ? 4 : 476), frame.y(108), frame.size(87), frame.size(118), Math.round(glow * 255) << 24 | 0xFFFFFF);
+            UiGlow.draw(g, ART + "initiative/" + attacker, ART + "initiative", 1.5, frame.x(attacker ? 4 : 476), frame.y(108), frame.size(87), frame.size(118), 0xFFFFFFFF);
             hit(attacker ? 4 : 476, 205, 87, 21, land.label("LEADER_HAS_INITIATIVE"));
         }
         traits(g, side.traits(), attacker ? 100 : 470, 148, 21, 25, 16, !attacker);

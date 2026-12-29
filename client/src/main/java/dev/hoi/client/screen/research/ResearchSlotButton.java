@@ -2,6 +2,7 @@ package dev.hoi.client.screen.research;
 
 import dev.hoi.client.audio.AudioUiSounds;
 import dev.hoi.client.ui.UiAssets;
+import dev.hoi.client.ui.UiGlow;
 import dev.hoi.protocol.research.ResearchView;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -33,11 +34,7 @@ public final class ResearchSlotButton extends Button {
         g.pose().translate(left, top);
         g.pose().scale(scale);
         UiAssets.draw(g, background, 0, 0, 508, 99);
-        if (technology == null) {
-            long phase = dev.hoi.client.ui.UiText.marqueeMillis() % 2000;
-            int alpha = Math.round(255 * (phase < 1000 ? phase : 2000 - phase) / 1000f);
-            if (alpha > 0) UiAssets.drawTinted(g, "research/ui/empty_slot_glow/frame_1", 5, 5, 494, 83, alpha << 24 | 0xFFFFFF);
-        }
+        if (technology == null) UiGlow.draw(g, "research/" + slot.index(), "research/ui/empty_slot_glow", 5, 5, 494, 83);
         if (technology != null) {
             g.blit(texture(background), 220, 16, 284, 76, 300 / 508f, 364 / 508f, 16 / 99f, 76 / 99f);
             String art = UiAssets.technologyPath(country, technology);

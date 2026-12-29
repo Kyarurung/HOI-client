@@ -50,7 +50,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
     private static final KeyEvent ENTER = new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, 0, 0);
     private static final KeyEvent ESCAPE = new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE, 0, 0);
     @Override public void runTest(ClientGameTestContext context) {
-        context.runOnClient(client -> dev.hoi.client.ui.UiText.holdMarquee(true));
+        context.runOnClient(client -> { dev.hoi.client.ui.UiText.holdMarquee(true); dev.hoi.client.ui.UiGlow.hold(0); });
         dev.hoi.client.ui.hud.HudFrameChecks.server(true);
         context.runOnClient(client -> {
             var dispatcher = new com.mojang.brigadier.CommandDispatcher<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource>();
@@ -1017,6 +1017,9 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             context.setScreen(() -> fixtureMainMenu(menu, MenuTab.OFFICER_CORPS, view, requests));
             click(context, "연구 메뉴"); context.waitTicks(3);
             context.takeScreenshot("hoi-research-slots"); gui2Screenshot(context, "hoi-research-slots");
+            context.getInput().setCursorPos(1590, 990);
+            dev.hoi.client.ui.UiGlowTest.cycle(context, "hoi-research-empty-slot-glow", "research/ui/empty_slot_glow", 1, context.computeOnClient(client -> client.gui.screen().children().stream()
+                    .filter(c -> c instanceof ResearchSlotButton b && b.index() != 1).map(c -> (Button)c).map(b -> new int[]{b.getX() * 2, b.getY() * 2, b.getWidth() * 2, b.getHeight() * 2}).toList()));
             context.runOnClient(client -> {
                 checkToolbar(client.gui.screen());
                 var slots = client.gui.screen().children().stream().filter(c -> c instanceof ResearchSlotButton).map(c -> (ResearchSlotButton)c).toList();

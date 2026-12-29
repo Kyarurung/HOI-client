@@ -12,6 +12,7 @@ import dev.hoi.client.ui.industry.IndustryEquipmentDesigns;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiCommandLabels;
+import dev.hoi.client.ui.UiGlow;
 import dev.hoi.client.ui.UiScrollBar;
 import dev.hoi.protocol.industry.IndustryConstructionView.*;
 import dev.hoi.client.screen.dialog.DialogCoordinator;
@@ -110,12 +111,6 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
     private void label(GuiGraphicsExtractor g,String value,float x,float center,float width,int color,int align) {
         UiText.marquee(g,font,Tooltips.officerText(value),x,center-font.lineHeight/2f,width,1,color,true,align);
     }
-    private static void blend(GuiGraphicsExtractor g,String path,float x,float y,float w,float h) {
-        long phase=UiText.marqueeMillis()%1334;
-        int alpha=Math.round(255*(phase<667?phase:1334-phase)/667f);
-        UiAssets.drawExact(g,path+"/frame_0",x,y,w,h,(255-alpha)<<24|0xFFFFFF);
-        if(alpha>0)UiAssets.drawExact(g,path+"/frame_1",x,y,w,h,alpha<<24|0xFFFFFF);
-    }
     private static String ongoing(){return "construction/ui/ongoing/frame_"+(UiText.marqueeMillis()*24/1000%12);}
     @Override protected void init() {
         queueScrollbar=null;paletteScrollbar=null;repairScrollbar=null;projectWidgets.clear();repairWidgets=List.of();
@@ -191,7 +186,7 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
                         float x=frame.x(sx),y=frame.y(sy)-paletteScroll;
                         if(!b.texture().isBlank())UiAssets.drawExact(g,b.texture()+(b.enabled()?"":"_disabled"),x,y,frame.size(45),frame.size(45),0xFFFFFFFF);
                         else UiText.cell(g,font,b.name(),getX(),getY(),getWidth(),getHeight(),UiMenuStyle.TEXT,false);
-                        if(!repairWindow&&b.enabled()&&view.selected().equals(b.id()))blend(g,"construction/ui/glow_overlay",frame.x(sx-1),y,frame.size(48),frame.size(48));
+                        if(!repairWindow&&b.enabled()&&view.selected().equals(b.id()))UiGlow.draw(g,"construction/"+b.id(),"construction/ui/glow_overlay",1.5,frame.x(sx-1),y,frame.size(48),frame.size(48),0xFFFFFFFF);
                         int number=order.indexOf(id);
                         if(repairWindow&&number>=0) {
                             UiAssets.drawExact(g,"construction/ui/number_circle",frame.x(sx+23),y,frame.size(22.1),frame.size(22.1),0xFFFFFFFF);
@@ -438,7 +433,7 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
                 UiAssets.drawExact(g,"construction/ui/entry",x,y,402*s,54*s,0xFFFFFFFF);
                 label(g,r.name(),(float)rx.applyAsDouble(20),(float)ry.applyAsDouble(27),150*s,UiMenuStyle.TEXT,-1);
                 UiAssets.drawExact(g,"construction/"+r.building(),(float)rx.applyAsDouble(172),(float)ry.applyAsDouble(5),45*s,45*s,0xFFFFFFFF);
-                blend(g,"construction/ui/repair",(float)rx.applyAsDouble(174),(float)ry.applyAsDouble(7),42*s,42*s);
+                UiGlow.draw(g,"construction/repair/"+entry.index(),"construction/ui/repair",1.5,(float)rx.applyAsDouble(174),(float)ry.applyAsDouble(7),42*s,42*s,0xFFFFFFFF);
                 if(r.factories()>0)UiAssets.drawExact(g,ongoing(),(float)rx.applyAsDouble(254),(float)ry.applyAsDouble(9),54*s,20*s,0xFFFFFFFF);
                 label(g,r.factories()+"/"+LINE_FACTORIES,(float)rx.applyAsDouble(254),(float)ry.applyAsDouble(19),50*s,UiMenuStyle.TEXT,0);
                 progress(g,x,y,r.level()<=0?0:Math.clamp((r.level()-r.damage())/r.level(),0,1));

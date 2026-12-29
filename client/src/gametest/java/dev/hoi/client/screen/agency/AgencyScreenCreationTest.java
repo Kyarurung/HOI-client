@@ -2,7 +2,7 @@ package dev.hoi.client.screen.agency;
 
 import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.client.screen.commander.CommanderConfirmation;
-import dev.hoi.client.ui.UiAssets;
+import dev.hoi.client.ui.UiGlow;
 import dev.hoi.client.ui.UiMenuStyle;
 import dev.hoi.client.ui.UiPanelLayout;
 import dev.hoi.protocol.agency.*;
@@ -128,8 +128,10 @@ public final class AgencyScreenCreationTest {
         require(expected.spy() || days > 12, "The remaining days lose their original colour: " + measured);
     }
     private static BufferedImage pulse(ClientGameTestContext context, String name, boolean lit) throws java.io.IOException {
-        context.waitFor(client -> lit ? UiAssets.pulse() > .9f : UiAssets.pulse() < .1f, ClientGameTestContext.NO_TIMEOUT);
-        return javax.imageio.ImageIO.read(context.takeScreenshot(name).toFile());
+        context.runOnClient(client -> UiGlow.hold(lit ? 1000 : 0));
+        context.waitTicks(2);
+        try { return javax.imageio.ImageIO.read(context.takeScreenshot(name).toFile()); }
+        finally { context.runOnClient(client -> UiGlow.hold(0)); }
     }
     private static void counters(ClientGameTestContext context) throws java.io.IOException {
         var plain = javax.imageio.ImageIO.read(context.takeScreenshot("hoi-agency-before-counters").toFile());

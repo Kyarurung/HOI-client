@@ -2,6 +2,7 @@ package dev.hoi.client.map.commander;
 
 import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.client.screen.map.MapCursor;
+import dev.hoi.client.ui.UiGlowTest;
 import dev.hoi.protocol.commander.CommanderHudPayloads.*;
 import dev.hoi.protocol.commander.CommanderOrderPayloads.*;
 import dev.hoi.protocol.hud.*;
@@ -42,6 +43,7 @@ final class CommanderMissionButtonsTest {
                 game.runOnClient(client->{int before=commands.size();click(icon);click(icon);if(commands.size()!=before||CommanderAvailability.reason(action).isEmpty())throw new AssertionError("Authoritative equipment rejection must block repeated mission clicks");var q=queries.getLast();CommanderAvailability.accept(new Assessment(q.token(),q.revision(),q.sequence(),q.request()-1,Map.of(action,new Decision(true,false,""))));if(CommanderAvailability.reason(action).isEmpty())throw new AssertionError("Stale availability cannot clear a current denial");});
                 var hit=game.computeOnClient(client->CommanderPanels.hits().stream().filter(h->h.icon().equals(icon)).findFirst().orElseThrow());game.getInput().setCursorPos((hit.x()+hit.w()/2.)*2,(hit.y()+hit.h()/2.)*2);game.waitTicks(2);game.takeScreenshot("hoi-mission-disabled-contract-"+(navy?"navy":"air")+"-"+size[0]+"x"+size[1]+"-gui2");
                 game.runOnClient(client->{var q=queries.getLast();CommanderAvailability.accept(new Assessment(q.token(),q.revision(),q.sequence(),q.request(),Map.of(action,new Decision(true,true,"","지역을 지정하세요.",true))));if(!CommanderAvailability.reason(action).isEmpty())throw new AssertionError("Enabled server warning must not disable a mission");click(icon);if(commands.size()!=3)throw new AssertionError("Enabled warning must permit mission assignment");});
+                if(navy&&size[0]==2560){game.getInput().setCursorPos(size[0]-20,80);UiGlowTest.cycle(game,"hoi-mission-warning-glow","commander/commands/btn_yellow_glow",1,List.of(new int[]{Math.round(hit.x()*2),Math.round(hit.y()*2),Math.round(hit.w()*2),Math.round(hit.h()*2)}));}
                 game.setScreen(()->null);
             }
         }finally{game.runOnClient(client->{CommanderAvailability.queryObserver=null;CommanderOrders.commandObserver=null;CommanderOrders.selectionObserver=null;CommanderOrders.reset();CommanderHud.reset();CommanderUnitHud.reset();});}

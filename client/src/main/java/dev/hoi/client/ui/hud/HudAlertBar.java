@@ -10,6 +10,7 @@ import dev.hoi.client.screen.decision.DecisionPreferences;
 import dev.hoi.client.screen.dialog.DialogCoordinator;
 import dev.hoi.client.screen.diplomacy.DiplomacyCountryScreen;
 import dev.hoi.client.screen.doctrine.DoctrineScreen;
+import dev.hoi.client.ui.UiGlow;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.ProtocolTooltip;
 import dev.hoi.protocol.commander.CommanderHudPayloads;
@@ -59,7 +60,6 @@ public final class HudAlertBar {
     private HudAlertBar() {}
     private static Identifier sheet(String suffix) { return Identifier.fromNamespaceAndPath("hoi", "textures/gui/alerts/global_alert_icons" + suffix + ".png"); }
     public static void clear() {
-        shown.forEach(index -> HudMenuBar.showGlow(control(index), false));
         shown.clear(); hidden.clear(); visited.clear(); results.clear(); dismissedCombats.clear(); dismissedSpotters.clear(); owner = ""; doctrine = 0;
         HudAlertRegions.clear();
     }
@@ -83,7 +83,6 @@ public final class HudAlertBar {
             int index = iterator.next();
             if (active.containsKey(index)) continue;
             iterator.remove();
-            HudMenuBar.showGlow(control(index), false);
         }
         hidden.entrySet().removeIf(entry -> !active.containsKey(entry.getKey()) || renewed(active.get(entry.getKey()), entry.getValue()));
         for (var alert : active.values()) {
@@ -91,7 +90,6 @@ public final class HudAlertBar {
             int slot = 0;
             for (int i = 0; i < shown.size(); i++) if (active.get(shown.get(i)).category() <= alert.category()) slot = i + 1;
             shown.add(slot, alert.index());
-            HudMenuBar.showGlow(control(alert.index()), true);
         }
         return shown.stream().map(active::get).toList();
     }
@@ -116,7 +114,6 @@ public final class HudAlertBar {
         if (!shown.remove((Integer)alert.index())) return;
         if (RESULTS.contains(alert.index())) ask(alert.index(), false);
         hidden.put(alert.index(), alert.targets());
-        HudMenuBar.showGlow(control(alert.index()), false);
     }
     private static boolean renewed(CountryHud.Alerts.Alert alert, List<String> dismissed) {
         if (alert.index() == UNASSIGNED_DIVISIONS) return Integer.parseInt(alert.targets().getFirst()) > Integer.parseInt(dismissed.getFirst());
@@ -185,7 +182,7 @@ public final class HudAlertBar {
             int x = x(slot, perRow), y = y(slot, perRow), frame = FRAMES[alert.index()];
             String control = control(alert.index());
             g.blit(SHEETS.get(HudMenuBar.suffix(control)), x, y, x + ICON_WIDTH, y + ICON_HEIGHT, (frame - 1) * ICON_WIDTH / (float)SHEET_WIDTH, frame * ICON_WIDTH / (float)SHEET_WIDTH, 0, 1);
-            HudMenuBar.glow(g, control, "alerts/glow/" + (alert.category() == CountryHud.Alerts.Alert.HIGH ? "red" : "yellow"), x, y);
+            UiGlow.draw(g, control, "alerts/glow/" + (alert.category() == CountryHud.Alerts.Alert.HIGH ? "red" : "yellow"), x, y, ICON_WIDTH, ICON_HEIGHT - 1);
         }
         g.pose().popMatrix();
     }

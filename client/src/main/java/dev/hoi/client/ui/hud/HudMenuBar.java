@@ -24,16 +24,11 @@ public final class HudMenuBar {
     private static List<HudIndicator> cachedIndicators = List.of();
     private HudMenuBar() {}
     public static void clear() {
-        cachedHud = null; cachedIndicators = List.of(); seenDecisions.clear(); seenUnlocked = null; productionOpen = false; pressedControl = ""; hoveredControl = ""; behind = List.of(); behindKey = ""; HudTooltip.clear(); HudAlertBar.clear();
-        GLOWS.values().forEach(glow -> { if (glow != null) Minecraft.getInstance().getTextureManager().release(glow.id()); });
-        GLOWS.clear(); GLOW_SHOWN.clear();
+        cachedHud = null; cachedIndicators = List.of(); seenDecisions.clear(); seenUnlocked = null; productionOpen = false; pressedControl = ""; hoveredControl = ""; behind = List.of(); behindKey = ""; HudTooltip.clear(); HudAlertBar.clear(); UiGlow.clear();
     }
     private static final java.util.Set<String> seenDecisions = new java.util.HashSet<>();
     private static Integer seenUnlocked;
     private static boolean productionOpen;
-    private record Glow(Identifier id, String path, int[] first, int[] second, int width, int height, net.minecraft.client.renderer.texture.DynamicTexture texture, int[] step) {}
-    private static final java.util.Map<String, Glow> GLOWS = new java.util.HashMap<>();
-    private static final java.util.Map<String, Long> GLOW_SHOWN = new java.util.HashMap<>();
     private static String pressedControl = "", hoveredControl = "";
     static final String DEFCON = "hud/defcon";
     public static void register() {
@@ -392,12 +387,9 @@ public final class HudMenuBar {
             int x = TAB_X[tab.ordinal() - 1];
             drawn = UiAssets.draw(g, "menu/" + tab.id() + (selected ? "_selected" : "") + suffix(state), x, TAB_Y, TAB_WIDTH, TAB_HEIGHT);
             if (tab == MenuTab.DECISIONS || tab == MenuTab.PRODUCTION) {
-                String kind = glowKind(tab);
                 if (tab == MenuTab.DECISIONS ? selected : selected && !productionOpen) seen(tab, hud);
                 if (tab == MenuTab.PRODUCTION) productionOpen = selected;
-                boolean added = added(tab, hud);
-                showGlow(kind, added);
-                if (added) glow(g, kind, "menu/glow/" + kind, x, TAB_Y);
+                if (added(tab, hud)) UiGlow.draw(g, "menu/" + tab.id(), "menu/glow/" + tab.id(), x, TAB_Y, TAB_WIDTH, TAB_HEIGHT);
             }
         }
         g.pose().popMatrix();
@@ -415,72 +407,6 @@ public final class HudMenuBar {
     private static void badge(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font, int frame, int amount, int x, int y, int size, int color) {
         UiAssets.draw(g, "mio/ui/gfx_topbar_alert_bg/frame_" + frame, x, y, size, size);
         UiText.centered(g, font, Integer.toString(amount), x - 6, y, size + 12, size, color, false);
-    }
-    private static String glowKind(MenuTab tab) { return tab == MenuTab.DECISIONS ? "decisions" : "production"; }
-    public static float glowBlend(MenuTab tab) { return blend(glowKind(tab)); }
-    static float blend(String key) {
-        Long shown = GLOW_SHOWN.get(key);
-        if (shown == null) return 0;
-        float cycle = Math.floorMod(net.minecraft.util.Util.getMillis() - shown, 2000L) / 1000f;
-        return cycle < 1 ? cycle : 2 - cycle;
-    }
-    static void showGlow(String key, boolean shown) {
-        if (shown) GLOW_SHOWN.putIfAbsent(key, net.minecraft.util.Util.getMillis());
-        else GLOW_SHOWN.remove(key);
-    }
-    static void glow(GuiGraphicsExtractor g, String key, String path, int x, int y) {
-        var glow = GLOWS.get(key);
-        if (glow != null && !glow.path().equals(path)) { Minecraft.getInstance().getTextureManager().release(glow.id()); GLOWS.remove(key); }
-        if (!GLOWS.containsKey(key)) GLOWS.put(key, loadGlow(key, path));
-        glow = GLOWS.get(key);
-        if (glow == null) return;
-        int step = Math.round(blend(key) * 255);
-        if (glow.step()[0] != step) {
-            var pixels = glow.texture().getPixels();
-            for (int i = 0; i < glow.first().length; i++) pixels.setPixel(i % glow.width(), i / glow.width(), blendTexel(glow.first()[i], glow.second()[i], step));
-            glow.texture().upload();
-            glow.step()[0] = step;
-        }
-        g.blit(glow.id(), x, y, x + glow.width(), y + glow.height(), 0, 1, 0, 1);
-    }
-    public static int blendTexel(int from, int to, int step) {
-        int out = 0;
-        for (int shift = 0; shift < 32; shift += 8)
-            out |= ((from >>> shift & 0xFF) * (255 - step) + (to >>> shift & 0xFF) * step + 127) / 255 << shift;
-        return out;
-    }
-    private static Glow loadGlow(String key, String path) {
-        var manager = Minecraft.getInstance().getResourceManager();
-        int[][] frames = new int[2][];
-        int width = 0, height = 0;
-        for (int frame = 0; frame < 2; frame++) {
-            var resource = manager.getResource(Identifier.parse("hoi:textures/gui/" + path + "/frame_" + frame + ".png"));
-            if (resource.isEmpty()) return null;
-            try (var input = resource.get().open(); var image = com.mojang.blaze3d.platform.NativeImage.read(input)) {
-                if (frame > 0 && (image.getWidth() != width || image.getHeight() != height)) return null;
-                width = image.getWidth(); height = image.getHeight();
-                frames[frame] = new int[width * height];
-                for (int i = 0; i < frames[frame].length; i++) frames[frame][i] = image.getPixel(i % width, i / width);
-            } catch (java.io.IOException failure) {
-                return null;
-            }
-        }
-        var image = new com.mojang.blaze3d.platform.NativeImage(width, height, false);
-        net.minecraft.client.renderer.texture.DynamicTexture texture;
-        try {
-            texture = new net.minecraft.client.renderer.texture.DynamicTexture(() -> "HOI menu glow " + key, image);
-        } catch (RuntimeException | Error failure) {
-            image.close();
-            throw failure;
-        }
-        var id = Identifier.fromNamespaceAndPath("hoi", "menu_glow/" + key);
-        try {
-            Minecraft.getInstance().getTextureManager().register(id, texture);
-        } catch (RuntimeException | Error failure) {
-            texture.close();
-            throw failure;
-        }
-        return new Glow(id, path, frames[0], frames[1], width, height, texture, new int[]{-1});
     }
     static String decisionCountry(String country) {
         return country == null || country.isBlank() ? dev.hoi.client.ClientCampaignHud.country() : country;

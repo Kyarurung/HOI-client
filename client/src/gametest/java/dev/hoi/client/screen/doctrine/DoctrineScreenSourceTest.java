@@ -45,7 +45,7 @@ public final class DoctrineScreenSourceTest {
             var infantry=view.tracks().stream().filter(t->t.id().equals("infantry")).findFirst().orElseThrow();
             var future=infantry.candidates().stream().filter(c->c.id().equals("future_soldier")).findFirst().orElseThrow();
             var mechanized=view.tracks().stream().filter(t->t.id().equals("mechanized")).findFirst().orElseThrow();
-            previewGlowReview(context, view, infantry, future);
+            previewGlowReview(context);
             for(int[] size:List.of(new int[]{2560,1440},new int[]{1280,720})) {
                 context.getInput().resizeWindow(size[0],size[1]);context.runOnClient(client->client.options.guiScale().set(2));
                 var actions=new ArrayList<DoctrinePayloads.Request>();
@@ -70,10 +70,12 @@ public final class DoctrineScreenSourceTest {
         }catch(Exception failure){throw new AssertionError("Original doctrine icon review failed",failure);}
         finally{context.setScreen(()->null);}
     }
-    private static void previewGlowReview(ClientGameTestContext context, DoctrineView view,
-            DoctrineView.Track track, DoctrineView.Choice choice) throws Exception {
-        var milestoneView = new DoctrinePayloads.Response(Files.readString(Path.of(
-            Objects.requireNonNull(System.getenv("HOI_DOCTRINE_MILESTONE_PREVIEW")), "kor-doctrine-preview-land.json"))).view();
+    private static void previewGlowReview(ClientGameTestContext context) throws Exception {
+        String directory = System.getenv("HOI_DOCTRINE_MILESTONE_PREVIEW"), glow = "doctrine/gfx_ongoing_generic_glow_yellow";
+        if (directory == null) return;
+        var view = new DoctrinePayloads.Response(Files.readString(Path.of(directory, "kor-doctrine-preview-land.json"))).view();
+        var track = view.tracks().stream().filter(each -> each.id().equals("infantry")).findFirst().orElseThrow();
+        var choice = track.candidates().stream().filter(each -> each.id().equals("future_soldier")).findFirst().orElseThrow();
         long[] times = {0, 300, 600, 900, 1500, 2100, 2700, 3000};
         int[][] expected = {{0, 0, 0, 0, 0}, {128, 0, 0, 0, 0}, {255, 0, 0, 0, 0},
             {255, 128, 0, 0, 0}, {255, 255, 128, 0, 0}, {255, 255, 255, 128, 0},
@@ -97,9 +99,12 @@ public final class DoctrineScreenSourceTest {
                     for (int j = 0; j < alphas.length; j++) if (screen.previewAlpha(j) != alphas[j])
                         throw new AssertionError("Reward " + j + " opacity differs at " + (clock.get() - 10000));
                 });
+                long time = times[i];
+                context.runOnClient(client -> dev.hoi.client.ui.UiGlow.hold(time));
                 context.waitTicks(2);
                 context.takeScreenshot("hoi-doctrine-preview-glow-" + times[i] + "ms-" + size[0] + "-gui2");
             }
+            context.runOnClient(client -> dev.hoi.client.ui.UiGlow.hold(0));
             click(context, position(context, choice.name()));
             context.runOnClient(client -> {
                 if (((DoctrineScreen)client.gui.screen()).previewAlpha(0) != 0)
@@ -119,10 +124,15 @@ public final class DoctrineScreenSourceTest {
                 if (((DoctrineScreen)client.gui.screen()).previewAlpha(0) != 0 || !actions.isEmpty())
                     throw new AssertionError("Reopening preview must restart glow without server mutations");
             });
-            context.setScreen(() -> new DoctrineScreen(null, "land", milestoneView.session(), milestoneView, actions::add, clock::get));
-            var grand = milestoneView.grands().stream().filter(DoctrineView.Choice::selected).map(DoctrineView.Choice::name).findFirst().orElse("대교리 선택");
-            var candidate = milestoneView.grands().stream().filter(value -> !value.selected()).findFirst().orElseThrow();
-            if (milestoneView.previewTracks().isEmpty() || candidate.milestones().isEmpty())
+            if (size[0] == 2560) {
+                clock.addAndGet(3000);
+                dev.hoi.client.ui.UiGlowTest.cycle(context, "hoi-doctrine-reward-glow", glow, 1, List.of(new int[]{0, 0, size[0], size[1]}));
+                actions.clear();
+            }
+            context.setScreen(() -> new DoctrineScreen(null, "land", view.session(), view, actions::add, clock::get));
+            var grand = view.grands().stream().filter(DoctrineView.Choice::selected).map(DoctrineView.Choice::name).findFirst().orElse("대교리 선택");
+            var candidate = view.grands().stream().filter(value -> !value.selected()).findFirst().orElseThrow();
+            if (view.previewTracks().isEmpty() || candidate.milestones().isEmpty())
                 throw new AssertionError("Grand glow review requires authoritative preview tracks and milestones");
             click(context, position(context, grand));
             click(context, position(context, candidate.name()));
@@ -135,10 +145,13 @@ public final class DoctrineScreenSourceTest {
                     if (!screen.grandPreview() || screen.milestonePreviewAlpha() != Math.round(time * 255f / 400))
                         throw new AssertionError("Grand milestone fade differs at " + time);
                 });
+                context.runOnClient(client -> dev.hoi.client.ui.UiGlow.hold(time));
                 context.waitTicks(2);
                 context.takeScreenshot("hoi-doctrine-milestone-glow-" + time + "ms-" + size[0] + "-gui2");
             }
+            context.runOnClient(client -> dev.hoi.client.ui.UiGlow.hold(0));
             if (!actions.isEmpty()) throw new AssertionError("Grand preview must not mutate doctrine");
+            if (size[0] == 2560) dev.hoi.client.ui.UiGlowTest.cycle(context, "hoi-doctrine-milestone-cycle", glow, 1, List.of(new int[]{0, 0, size[0], size[1]}));
         }
     }
     private static void branchColorReview(ClientGameTestContext context, String directory) throws Exception {
@@ -704,6 +717,7 @@ public final class DoctrineScreenSourceTest {
             sourceReview(context);
             grandReview(context);
             authoritativeMilestoneReview(context);
+            previewGlowReview(context);
         } catch (Exception failure) { throw new AssertionError("Server doctrine screen fixture failed", failure); }
     }
     private static void masteryAnimation(ClientGameTestContext context, DoctrineView view) {

@@ -1,6 +1,7 @@
 package dev.hoi.client.screen.industry;
 
 import dev.hoi.client.ResearchScreenTest;
+import dev.hoi.client.ui.UiGlowTest;
 import dev.hoi.client.ui.UiPanelLayout;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.country.*;
@@ -102,6 +103,8 @@ public final class IndustryConstructionTest {
             if(!buildingButton(ref.get(),"refinery").active)throw new AssertionError("Research unlock activates the existing palette button");
         });
         context.getInput().setCursorPos(cursor[0]*2,cursor[1]*2);context.waitTicks(8);context.takeScreenshot("hoi-construction-research-unlocked-gui2");
+        context.getInput().setCursorPos(2500,1400);context.waitTicks(3);
+        UiGlowTest.cycle(context,"hoi-construction-selected-glow","construction/ui/glow_overlay",1.5,context.computeOnClient(client->{var b=buildingButton(ref.get(),"civilian_factory");return List.of(new int[]{b.getX()*2,b.getY()*2,b.getWidth()*2,b.getHeight()*2});}));
         context.getInput().setCursorPos(800,500);context.getInput().resizeWindow(1600,1000);
         context.waitTicks(3);context.takeScreenshot("hoi-construction-queue");
         ResearchScreenTest.gui2Screenshot(context,"hoi-construction-queue");
@@ -208,7 +211,9 @@ public final class IndustryConstructionTest {
             press(screen,"우선순위");
             if(!screen.repairWindowOpen())throw new AssertionError("The repair order button opens the repair order window");
         });
-        context.waitTicks(3);ResearchScreenTest.gui2Screenshot(context,"hoi-construction-repair-order");
+        context.waitTicks(3);
+        UiGlowTest.cycle(context,"hoi-construction-repair-glow","construction/ui/repair",1.5,context.computeOnClient(client->{var screen=ref.get();int first=screen.repairRow(0);return java.util.stream.IntStream.range(first,first+2).mapToObj(row->new int[]{0,screen.rowTop(row)*2,screen.unitHudLeft()*2,(screen.rowBottom(row)-screen.rowTop(row))*2}).toList();}));
+        ResearchScreenTest.gui2Screenshot(context,"hoi-construction-repair-order");
         context.getInput().setCursorPos(cursor[0]*2,cursor[1]*2);context.waitTicks(28);context.takeScreenshot("hoi-construction-repair-palette-tooltip-gui2");context.getInput().setCursorPos(800,500);context.waitTicks(2);
         context.runOnClient(client->{
             var screen=ref.get();requests.clear();

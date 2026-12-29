@@ -354,7 +354,7 @@ public final class DoctrineScreen extends Screen implements InputSidebarMovement
                 if (!grandPreview() && preview() != null && track.id().equals(picking) && !preview().selected()) {
                     g.pose().pushMatrix();g.pose().translate(x + (j % 2 == 0 ? 29 : 118), ry - 4.5f);g.pose().scale(.5f);
                     int alpha = previewAlpha(j);
-                    if (alpha > 0) UiAssets.drawTinted(g, "doctrine/gfx_ongoing_generic_glow_yellow/frame_0", 0, 0, 141, 115, alpha << 24 | 0xFFFFFF);
+                    if (alpha > 0) UiGlow.draw(g, "doctrine/reward/" + j, "doctrine/gfx_ongoing_generic_glow_yellow", 1, 0, 0, 141, 115, alpha << 24 | 0xFFFFFF);
                     g.pose().popMatrix();
                 }
                 drawTrackAsset(g, "doctrine/gfx_mastery_reward_frame/frame_" + rewardFrame(frame, reward.unlocked()), x + (j % 2 == 0 ? 37 : 126), ry, 50, 44);
@@ -373,7 +373,7 @@ public final class DoctrineScreen extends Screen implements InputSidebarMovement
                 int alpha = milestonePreviewAlpha();
                 if (alpha > 0) {
                     g.pose().pushMatrix(); g.pose().translate(x + 53.5f, tracksTop - 20); g.pose().scale(.75f);
-                    UiAssets.drawTinted(g, "doctrine/gfx_ongoing_generic_glow_yellow/frame_0", 0, 0, 141, 115, alpha << 24 | 0xFFFFFF);
+                    UiGlow.draw(g, "doctrine/milestone/" + i, "doctrine/gfx_ongoing_generic_glow_yellow", 1, 0, 0, 141, 115, alpha << 24 | 0xFFFFFF);
                     g.pose().popMatrix();
                 }
             }

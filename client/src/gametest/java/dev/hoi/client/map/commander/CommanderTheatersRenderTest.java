@@ -3,6 +3,7 @@ package dev.hoi.client.map.commander;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.hoi.client.ClientCampaignHud;
+import dev.hoi.client.ui.UiGlowTest;
 import dev.hoi.protocol.ProtocolTooltip;
 import dev.hoi.protocol.commander.CommanderHudPayloads.*;
 import dev.hoi.protocol.commander.CommanderOrderPayloads;
@@ -88,7 +89,9 @@ final class CommanderTheatersRenderTest {
             if(size[0]==2560){
                 game.getInput().resizeWindow(1920,1080);game.waitTicks(3);game.getInput().setCursorPos(1900,540);game.waitTicks(2);game.takeScreenshot("hoi-theater-regions-1920x1080-gui2");
                 for(var icon:List.of("alert/4/theater/1","alert/45/"+land,"alert/22/"+east,"alert/46/"+south,"region_pin/"+yellow,"region_access/"+east)){var h=game.computeOnClient(client->hit(icon,null));game.getInput().setCursorPos((h.x()+h.w()/2.)*2,(h.y()+h.h()/2.)*2);game.waitTicks(2);game.takeScreenshot("hoi-theater-regions-"+icon.substring(0,icon.indexOf('/'))+"-"+icon.substring(icon.indexOf('/')+1).replaceAll("[^a-z0-9]+","-")+"-1920x1080-gui2");}
-                game.getInput().resizeWindow(size[0],size[1]);game.waitTicks(3);
+                game.getInput().resizeWindow(size[0],size[1]);game.waitTicks(3);game.getInput().setCursorPos(size[0]-20,size[1]/2.);
+                var glowing=List.of("alert/4/theater/1","alert/45/"+land,"alert/22/"+east,"alert/46/"+south);
+                UiGlowTest.cycle(game,"hoi-theater-alert-glow","commander/commands/theatre_alert_red_glow",1,game.computeOnClient(client->glowing.stream().map(icon->hit(icon,null)).map(h->new int[]{Math.round(h.x()*2),Math.round(h.y()*2),Math.round(h.w()*2),Math.round(h.h()*2)}).toList()));
             }
             game.runOnClient(client->{click(hit("region_pin/"+yellow,null),left);click(hit("region_access/"+east,null),left);click(hit("alert/7/"+east,null),left);var background=hit("region/"+land,null);click(background,right);click(background,left);click(hit("region/"+east,null),left);click(hit("alert/45/"+land,null),left);click(hit("alert/46/"+south,null),left);var combats=hit("alert/22/"+east,null);click(combats,left);click(combats,left);click(hit("alert/4/theater/1",null),left);});
             var expected=List.<Object>of(new HudPayloads.Region(country,yellow,HudPayloads.Region.PIN),new HudPayloads.Region(country,east,HudPayloads.Region.ACCESS),new HudPayloads.Region(country,east,HudPayloads.Region.ACCESS),new HudPayloads.Region(country,land,HudPayloads.Region.FOCUS),new HudPayloads.Alert(country,22,false,"hoi-region-c1-"+size[0]+"|f1"),new HudPayloads.Alert(country,22,false,"hoi-region-c2-"+size[0]+"|f2"),new HudPayloads.Alert(country,4,false,"theater/1"));

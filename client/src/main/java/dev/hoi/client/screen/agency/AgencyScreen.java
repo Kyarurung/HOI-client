@@ -10,6 +10,7 @@ import dev.hoi.client.ui.UiMenuButton;
 import dev.hoi.client.ui.UiMenuStyle;
 import dev.hoi.client.ui.UiPanelLayout;
 import dev.hoi.client.ui.UiAssets;
+import dev.hoi.client.ui.UiGlow;
 import dev.hoi.client.ui.UiImageButton;
 import dev.hoi.client.ui.country.CountryFlags;
 import dev.hoi.client.ui.UiScrollBar;
@@ -689,7 +690,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         boolean available=view.items().stream().anyMatch(i->i.id().equals("create")&&i.enabled());
         frame.art(g,available?"agency/ui/create":"agency/ui/create_disabled",25,56);
         UiText.marquee(g,font,Tooltips.officerText(project==null?"기관 창설":"정보기관 창설 중...",true),frame.x(25),frame.y(105.5)-font.lineHeight/2f,frame.size(508),1,TEXT,true,0);
-        if(available)UiAssets.drawExact(g,"agency/ui/create_glow",frame.x(39),frame.y(65),frame.size(475),frame.size(78),Math.round(255*UiAssets.pulse())<<24|0xFFFFFF);
+        if(available)UiGlow.draw(g,"agency/create","agency/ui/create_glow",frame.x(39),frame.y(65),frame.size(475),frame.size(78));
         frame.art(g,"construction/summary/civilian_factory",87,109,21.6,18.4);
         UiText.marquee(g,font,Component.literal("5"),frame.x(112),frame.y(118)-font.lineHeight/2f,frame.size(117),1,available||project!=null?0xFFE0E3DD:0xFF000000|Tooltips.BAD,true,-1);
         String days=project==null?"30":project.value().substring(project.value().lastIndexOf('·')+1).replace("일 남음", "").trim();

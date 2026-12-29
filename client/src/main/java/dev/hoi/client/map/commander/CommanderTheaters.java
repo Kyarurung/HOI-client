@@ -125,7 +125,7 @@ final class CommanderTheaters {
         int frame=HudAlertRegions.frame(alert.index())-1;
         g.blit(net.minecraft.resources.Identifier.parse("hoi:textures/gui/commander/commands/alerts/atlas.png"),x,y,x+u.size(19),y+u.size(24.5),frame/14f,(frame+1)/14f,0,1);
         String glow=alert.category()==CountryHud.Alerts.Alert.HIGH?"red":alert.category()==1?"yellow":"green";
-        UiAssets.draw(g,art("theatre_alert_"+glow+"_glow").replace("frame_0","frame_"+net.minecraft.util.Util.getMillis()/1000%2),x-u.size(1),y-u.size(.5),u.size(18.5),u.size(24.5));
+        UiGlow.draw(g,"alert/"+alert.index()+"/"+place,"commander/commands/theatre_alert_"+glow+"_glow",x-u.length(1),y-u.length(.5),u.length(18.5),u.length(24.5));
         out.add(new CommanderPanels.Hit(x,y,u.size(18),u.size(24.5),HudAlertRegions.tooltip(alert),()->{},(button,twice)->HudAlertRegions.click(place,alert,button),"","alert/"+alert.index()+"/"+place));
     }
     private static int regions(GuiGraphicsExtractor g,UiUnits u,List<CommanderPanels.Hit> out,List<CountryHud.Alerts.Region> rows,int y){

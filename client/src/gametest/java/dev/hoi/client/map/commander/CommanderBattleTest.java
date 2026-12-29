@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.client.HoiClient;
 import dev.hoi.client.screen.map.MapCursor;
+import dev.hoi.client.ui.UiGlowTest;
 import dev.hoi.client.ui.hud.HudMenuBar;
 import dev.hoi.client.ui.hud.HudVisibility;
 import dev.hoi.protocol.commander.CommanderBattlePayloads.*;
@@ -185,6 +186,11 @@ public final class CommanderBattleTest {
         });
         away(game, size);
         game.takeScreenshot("hoi-land-battle" + suffix);
+        if (size[0] == 2560) UiGlowTest.cycle(game, "hoi-land-battle-initiative", "commander/battle/initiative", 1.5, game.computeOnClient(client -> {
+            var land = landWindow().land(); var frame = landWindow().frame();
+            check(land.attacker().initiative() != land.defender().initiative(), "One side of the test battle holds the initiative");
+            return List.of(new int[]{Math.round(frame.x(land.attacker().initiative() ? 4 : 476) * 2), Math.round(frame.y(108) * 2), Math.round(frame.size(87) * 2), Math.round(frame.size(118) * 2)});
+        }));
         game.runOnClient(client -> {
             var land = landWindow().land(); var frame = landWindow().frame();
             onScreen(client, frame, CommanderLandBattleWindow.WIDTH, CommanderLandBattleWindow.HEIGHT);
