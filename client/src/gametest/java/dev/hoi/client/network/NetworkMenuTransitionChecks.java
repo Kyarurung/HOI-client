@@ -34,20 +34,20 @@ public final class NetworkMenuTransitionChecks {
         context.waitTicks(3); context.takeScreenshot("hoi-menu-ready-without-zero-frame");
         context.runOnClient(client -> {
             var origin = client.gui.screen();
-            var request = NetworkScreens.beginMenu(MenuTab.TRADE);
+            var request = NetworkScreens.beginMenu(MenuTab.OFFICER_CORPS);
             NetworkScreens.receiveMenu(new MenuPayloads.Update(request.screen(), ""));
             check(client.gui.screen() == null, "Revoked access closes the previous private screen");
             client.gui.setScreen(origin);
-            request = NetworkScreens.beginMenu(MenuTab.TRADE);
+            request = NetworkScreens.beginMenu(MenuTab.OFFICER_CORPS);
             NetworkScreens.cancelOpen();
             NetworkScreens.receiveMenu(new MenuPayloads.Update(request.screen(), json));
             check(client.gui.screen() == origin, "Canceled reply cannot reopen a screen");
-            request = NetworkScreens.beginMenu(MenuTab.TRADE);
+            request = NetworkScreens.beginMenu(MenuTab.OFFICER_CORPS);
             ClientCampaignHud.accept(HudPayloads.State.of("PRC", view.hud()));
             NetworkScreens.receiveMenu(new MenuPayloads.Update(request.screen(), json));
             check(client.gui.screen() == origin, "Country change rejects old private data");
             ClientCampaignHud.accept(HudPayloads.State.of(view.country(), view.hud()));
-            request = NetworkScreens.beginMenu(MenuTab.TRADE);
+            request = NetworkScreens.beginMenu(MenuTab.OFFICER_CORPS);
             client.gui.setScreen(new PauseScreen(true));
             var pause = client.gui.screen();
             NetworkScreens.receiveMenu(new MenuPayloads.Update(request.screen(), json));

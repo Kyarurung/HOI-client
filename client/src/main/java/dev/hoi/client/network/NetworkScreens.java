@@ -309,7 +309,8 @@ public final class NetworkScreens {
         if (!ClientCampaignHud.visible()) return;
         if (tab == dev.hoi.protocol.menu.MenuTab.RESEARCH) { open(); return; }
         if (tab == dev.hoi.protocol.menu.MenuTab.INTELLIGENCE) { openAgency(); return; }
-        if (tab == dev.hoi.protocol.menu.MenuTab.DECISIONS && ClientPlayNetworking.canSend(dev.hoi.protocol.decision.DecisionPayloads.Request.TYPE)) {
+        if (tab == dev.hoi.protocol.menu.MenuTab.DECISIONS) {
+            if (!ClientPlayNetworking.canSend(dev.hoi.protocol.decision.DecisionPayloads.Request.TYPE)) return;
             cancelOpen(); DialogCoordinator.setContent(new dev.hoi.client.screen.decision.DecisionScreen()); return;
         }
         if (IndustryScreen.supports(tab)) { openIndustry(tab); return; }

@@ -64,7 +64,7 @@ public final class CommanderHudTest {
             });context.takeScreenshot("hoi-army-group-bottom-"+branch.name().toLowerCase(Locale.ROOT)+"-gui2");
         }
         var anchored = context.computeOnClient(client -> List.copyOf(CommanderHud.boxes()));
-        for (var tab : List.of(MenuTab.POLITICS, MenuTab.OFFICER_CORPS, MenuTab.TRADE, MenuTab.POLITICS)) {
+        for (var tab : List.of(MenuTab.POLITICS, MenuTab.OFFICER_CORPS, MenuTab.POLITICS)) {
             context.runOnClient(client -> CommanderHud.accept(new View("KOR",client.level.dimension().identifier().toString(),Mode.AIR,hierarchy)));
             context.setScreen(() -> new dev.hoi.client.screen.ScreenMenu(menu,tab,() -> {}));
             context.waitTicks(2);

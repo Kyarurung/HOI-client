@@ -959,7 +959,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
                     && b.getMessage().getString().equals("세부 사항")).count() == 2, "Shared artillery manufacturer also appears in materiel"));
             context.waitTicks(2); context.takeScreenshot("hoi-politics-manufacturers-materiel");
             context.runOnClient(client -> client.gui.screen().keyPressed(ESCAPE));
-            for (var tab : MenuTab.ORDER) if (tab != MenuTab.RESEARCH && tab != MenuTab.INTELLIGENCE) {
+            for (var tab : List.of(MenuTab.OFFICER_CORPS, MenuTab.POLITICS)) {
                 click(context, tab.label() + " 메뉴");
                 context.runOnClient(client -> {
                     var screen = (ScreenMenu)client.gui.screen();
@@ -967,18 +967,13 @@ public final class ResearchScreenTest implements FabricClientGameTest {
                     check(screen.panelWidth() == UiPanelLayout.width(tab,screen.width), "Original container width for " + tab);
                 });
             }
-            for (var captureTab : List.of(MenuTab.DECISIONS, MenuTab.LOGISTICS)) {
-                click(context, captureTab.label() + " 메뉴"); context.waitTicks(2); gui2Screenshot(context, "hoi-menu-" + captureTab.id());
-            }
             click(context, MenuTab.OFFICER_CORPS.label() + " 메뉴");
             context.waitTicks(2); context.takeScreenshot("hoi-menu-officers"); gui2Screenshot(context, "hoi-menu-officers");
-            click(context, "무역 & 경제 메뉴"); context.waitTicks(2); context.takeScreenshot("hoi-menu-economy");
-            click(context, "무역"); context.waitTicks(2); context.takeScreenshot("hoi-menu-trade");
             context.getInput().resizeWindow(854, 480); context.waitTicks(3);
             context.runOnClient(client -> client.gui.screen().mouseScrolled(100, 5, 0, -100));
             context.waitTicks(2); context.takeScreenshot("hoi-hud-compact-final-indicators");
             context.runOnClient(client -> client.gui.screen().mouseScrolled(100, 5, 0, 100));
-            for (var tab : List.of(MenuTab.POLITICS, MenuTab.TRADE, MenuTab.RECRUITMENT)) {
+            for (var tab : List.of(MenuTab.OFFICER_CORPS, MenuTab.POLITICS)) {
                 click(context, tab.label() + " 메뉴");
                 context.runOnClient(client -> {
                     var screen = (ScreenMenu)client.gui.screen(); checkToolbar(screen);
@@ -1001,7 +996,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             var requests = new ArrayList<ResearchPayloads.Request>();
             var view = fixtureResearch();
             dev.hoi.client.screen.research.ResearchSlotTooltipTest.run(context, view);
-            context.setScreen(() -> fixtureMainMenu(menu, MenuTab.RECRUITMENT, view, requests));
+            context.setScreen(() -> fixtureMainMenu(menu, MenuTab.OFFICER_CORPS, view, requests));
             click(context, "연구 메뉴"); context.waitTicks(3);
             context.takeScreenshot("hoi-research-slots"); gui2Screenshot(context, "hoi-research-slots");
             context.runOnClient(client -> {
@@ -1053,9 +1048,9 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             click(context, "연구");
             context.runOnClient(client -> check(requests.getLast().action() == ResearchPayloads.Action.CANCEL
                     && requests.getLast().slot() == 1, "Cancel uses the actual active slot"));
-            click(context, "무역 & 경제 메뉴");
+            click(context, "장교단 메뉴");
             context.runOnClient(client -> {
-                check(client.gui.screen() instanceof ScreenMenu screen && screen.selectedTab() == MenuTab.TRADE,
+                check(client.gui.screen() instanceof ScreenMenu screen && screen.selectedTab() == MenuTab.OFFICER_CORPS,
                         "Shared navigation works from research detail");
                 check(requests.getLast().action() == ResearchPayloads.Action.CLOSE, "Leaving research closes its private session");
             });
@@ -1432,13 +1427,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
     }
     private static MenuView fixtureMenu() {
         var pages = MenuTab.ORDER.stream().map(tab -> new MenuView.Page(tab, tab == MenuTab.POLITICS ? DiplomacyCountryScreenChecks.politics()
-                : tab == MenuTab.TRADE ? List.of(
-                        new MenuView.Section("경제 현황", "trade", List.of(new MenuView.Entry("민간공장", "20", "화면 검증용 데이터"),
-                                new MenuView.Entry("군수공장", "18", "화면 검증용 데이터"))),
-                        new MenuView.Section("자원 무역", "trade", List.of(new MenuView.Entry("석유", "38", "화면 검증용 데이터"),
-                                new MenuView.Entry("강철", "200", "화면 검증용 데이터"))))
-                : tab == MenuTab.OFFICER_CORPS ? fixtureOfficers()
-                : List.of(new MenuView.Section(tab.label(), tab.id(), List.of(new MenuView.Entry("진행 현황", "12", "검증용 데이터")))))).toList();
+                : tab == MenuTab.OFFICER_CORPS ? fixtureOfficers() : List.of(new MenuView.Section(tab.label(), "politics", List.of())))).toList();
         return new MenuView("KOR", "대한민국", "2020년 1월 1일 00시", "PAUSED", pages,
                 new CountryHud(150.0, 119.0, 209.0, 1707.0, 704.314, .36, false, null, fixtureNational()), List.of(
                         new MenuView.Manufacturer("fixture:artillery", List.of("armor", "materiel"), new MenuView.Entry("포 제조사", "포 · 기갑", "검증용: 포 연구 +5% · 기갑 연구 +10%", -1, "politics/tank_manufacturer")),
