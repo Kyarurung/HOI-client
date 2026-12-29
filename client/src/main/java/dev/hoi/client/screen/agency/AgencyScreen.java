@@ -48,7 +48,8 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
     private String searchText = "";
     private EditBox search;
     private AgencyPayloads.Kind pendingKind;
-    private String queuedUpgrade, queuedGroup = "", queuedItem = "";
+    private String queuedUpgrade, queuedMission, queuedGroup = "", queuedItem = "";
+    private List<String> missionArguments = List.of();
     private final AgencyCapitalMap capitalMap = new AgencyCapitalMap();
     List<AgencyCapitalMap.Hit> capitalHits() { return capitalMap.hits(); }
     public AgencyScreen(Screen parent) {
@@ -63,14 +64,17 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
     public Screen dismissalBackdrop() { return parent instanceof MapCursor ? parent : this; }
     private void closeDismissal() { if (parent instanceof MapCursor) onClose(); else minecraft.gui.setScreen(this); }
     public boolean awaitingResponse() { return pendingTicks > 0; }
+    public boolean ordering() { return pendingTicks > 0 && pendingKind != AgencyPayloads.Kind.REFRESH || queuedMission != null; }
     public void highlightMission(String id) {
-        if (view != null && pendingTicks == 0 && id.startsWith("assign:") && view.items().stream().anyMatch(item -> item.id().equals(id) && item.enabled()))
+        if (view != null && !ordering() && id.startsWith("assign:") && view.items().stream().anyMatch(item -> item.id().equals(id) && item.enabled()))
             transport.accept(new AgencyPayloads.Request(AgencyPayloads.Kind.HIGHLIGHT, token, view.revision(), id, List.of()));
     }
     public void assignMission(String id, List<String> args) {
-        if (view == null || pendingTicks > 0 || !id.startsWith("assign:")) return;
+        if (view == null || ordering() || !id.startsWith("assign:")) return;
         var item = view.items().stream().filter(value -> value.id().equals(id) && value.enabled()).findFirst().orElse(null);
-        if (item != null && item.parameters().size() == args.size()) send(AgencyPayloads.Kind.CALL, id, args);
+        if (item == null || args.size() > item.parameters().size()) return;
+        if (pendingTicks > 0) { queuedMission = id; missionArguments = args; }
+        else send(AgencyPayloads.Kind.CALL, id, args);
     }
     void operationAction(String id) {
         if (view == null || pendingTicks > 0) return;
@@ -130,6 +134,10 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         if (queued != null && view.items().stream().anyMatch(i -> i.id().equals(queued) && i.enabled() && i.parameters().isEmpty())) {
             send(AgencyPayloads.Kind.CALL, queued, List.of());
         } else rebuildWidgets();
+        String mission = queuedMission;
+        queuedMission = null;
+        if (mission != null) assignMission(mission, missionArguments);
+        dev.hoi.client.map.agency.AgencyIdeologyWindow.update(view);
         String opened = queuedItem;
         queuedItem = "";
         if (!opened.isEmpty() && minecraft.gui.screen() == this) showMapItem(opened);

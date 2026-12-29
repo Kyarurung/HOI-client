@@ -3,6 +3,7 @@ package dev.hoi.client.map.agency;
 import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.client.screen.agency.AgencyScreen;
 import dev.hoi.client.screen.dialog.DialogCoordinator;
+import dev.hoi.client.audio.AudioUiSounds;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.hud.HudMenuBar;
 import dev.hoi.client.ui.hud.HudVisibility;
@@ -37,7 +38,7 @@ public final class AgencyHud {
     private static Tooltips.ScrolledTooltip tooltip;
     private static String hovered = "";
     private static int tooltipScroll;
-    private static String targeting = "", targetRay = "", targetingSession = "", targetingDimension = "";
+    private static String targeting = "", targetingSession = "", targetingDimension = "";
     private static int highlightCooldown;
     private static boolean highlightQueued;
     private static final SceneAssembler HIGHLIGHT = new SceneAssembler();
@@ -82,29 +83,32 @@ public final class AgencyHud {
         if (session.isEmpty() || !next.session().equals(session)) return;
         if (!active() || !next.country().equals(country) || !country.equals(ClientCampaignHud.country())) { reset(); cooldown = 100; return; }
         if (view != null && next.revision() <= view.revision()) return;
-        pendingRevision = -1; clearTarget();
-        view = next; hits = List.of();
+        pendingRevision = -1; view = next;
         if (view.operatives().stream().noneMatch(operative -> operative.id().equals(selected))) selected = "";
+        if (!targetable(view)) clearTarget();
+        AgencyIdeologyWindow.update(view);
     }
-    public static void reset() { session = ""; country = ""; dimension = ""; selected = ""; clearTarget(); pendingRevision = -1; view = null; hits = List.of(); tooltip = null; hovered = ""; tooltipScroll = 0; OPERATIONS.clear(); ticks = 0; page = 0; }
-    private static void clearTarget() { targeting = ""; targetRay = ""; targetingSession = ""; targetingDimension = ""; highlightQueued = false; highlight = null; HIGHLIGHT.clear(); }
+    public static void reset() { session = ""; country = ""; dimension = ""; selected = ""; clearTarget(); AgencyIdeologyWindow.closeWindow(); pendingRevision = -1; view = null; hits = List.of(); tooltip = null; hovered = ""; tooltipScroll = 0; OPERATIONS.clear(); ticks = 0; page = 0; }
+    private static boolean targetable(AgencyView current) {
+        return !targeting.isEmpty() && current.session().equals(targetingSession) && Minecraft.getInstance().level.dimension().identifier().toString().equals(targetingDimension)
+                && current.items().stream().anyMatch(item -> item.id().equals(targeting) && item.enabled());
+    }
+    private static void clearTarget() { targeting = ""; targetingSession = ""; targetingDimension = ""; highlightQueued = false; highlight = null; HIGHLIGHT.clear(); }
     public static SceneMesh highlight() {
         var current = snapshot();
-        var client = Minecraft.getInstance();
-        if (!active() || current == null || !current.country().equals(ClientCampaignHud.country()) || targeting.isEmpty()
-                || current.revision() != targetingRevision || !current.session().equals(targetingSession) || !client.level.dimension().identifier().toString().equals(targetingDimension) || highlight != null && !highlight.dimension().equals(client.level.dimension().identifier().toString())) clearTarget();
+        if (!active() || current == null || !current.country().equals(ClientCampaignHud.country()) || !targetable(current)
+                || highlight != null && !highlight.dimension().equals(targetingDimension)) clearTarget();
         return highlight;
     }
     public static void accept(AgencyPayloads.Highlight packet) {
         var current = snapshot();
-        if (!active() || current == null || !current.country().equals(ClientCampaignHud.country()) || targeting.isEmpty()
+        if (!active() || current == null || !current.country().equals(ClientCampaignHud.country()) || !targetable(current)
                 || !packet.session().equals(targetingSession) || !packet.page().dimension().equals(targetingDimension)
-                || !packet.session().equals(current.session()) || packet.revision() != current.revision() || packet.revision() != targetingRevision
-                || !packet.item().equals(targeting) || !packet.page().dimension().equals(Minecraft.getInstance().level.dimension().identifier().toString())) return;
+                || packet.revision() != targetingRevision || !packet.item().equals(targeting)) return;
         var boxes = HIGHLIGHT.accept(packet.page());
         if (boxes != null) highlight = SceneMesh.build(packet.page().dimension(), boxes);
     }
-    public static boolean deselect() { if (!targeting.isEmpty()) { clearTarget(); return true; } boolean had = !selected.isEmpty(); selected = ""; return had; }
+    public static boolean deselect() { if (AgencyIdeologyWindow.closeWindow()) return true; if (!targeting.isEmpty()) { clearTarget(); return true; } boolean had = !selected.isEmpty(); selected = ""; return had; }
     public static boolean scrollAt(double x, double y, double amount) {
         if (active() && tooltip != null && tooltip.maxScroll() > 0) {
             tooltipScroll = Math.clamp(tooltipScroll - (int)(amount * 20), 0, tooltip.maxScroll()); return true;
@@ -177,7 +181,7 @@ public final class AgencyHud {
         if (!active() || Minecraft.getInstance().gui.hud.isHidden()) return;
         var current = snapshot();
         if (current == null || !current.country().equals(ClientCampaignHud.country())) return;
-        if (targetingRevision != current.revision()) { clearTarget(); }
+        if (!targetable(current)) clearTarget();
         OPERATIONS.draw(g, current, HudMenuBar.height(g.guiWidth()));
         var regions = new ArrayList<Hit>();
         var recruit = current.items().stream().filter(item -> item.id().equals("recruit")).findFirst().orElse(null);
@@ -247,8 +251,7 @@ public final class AgencyHud {
                 int buttonX = barX + Math.round(MISSION_X[i] / 2f), buttonY = barY + 12;
                 String assignmentId = "assign:" + operative.id() + ":" + MISSIONS[i];
                 var assignment = current.items().stream().filter(value -> value.id().equals(assignmentId)).findFirst().orElse(null);
-                boolean enabled = assignment != null && assignment.enabled() && pendingRevision < 0
-                        && (!(DialogCoordinator.contentScreen() instanceof AgencyScreen agency) || !agency.awaitingResponse());
+                boolean enabled = assignment != null && assignment.enabled() && !ordering();
                 String mission = MISSIONS[i];
                 var choice = missionItem == null || missionItem.parameters().isEmpty() ? null : missionItem.parameters().getFirst().choices().stream()
                         .filter(value -> value.value().equals(mission)).findFirst().orElse(null);
@@ -259,21 +262,6 @@ public final class AgencyHud {
                 String key = mission.equals("BUILD_NETWORK") ? "BUILD_INTEL_NETWORK" : mission.equals("QUIET_NETWORK") ? "QUIET_INTEL_NETWORK" : mission;
                 regions.add(new Hit(buttonX, buttonY, 24, 24, "", assignment == null ? "" : assignment.id(), assignment == null
                         ? UiCommandLabels.text("OPERATIVE_MISSION_" + key + "_TITLE", MISSION_TITLES[i]) : "§H" + assignment.title() + "§!\n\n" + assignment.detail()));
-            }
-            if (!targetRay.isEmpty()) {
-                var assignment = current.items().stream().filter(value -> value.id().equals(targeting)).findFirst().orElse(null);
-                if (assignment != null && assignment.parameters().size() == 2) {
-                    var choices = assignment.parameters().get(1).choices();
-                    int columns = Math.max(1, (g.guiWidth() - left - 16) / 95);
-                    for (int i = 0; i < choices.size(); i++) {
-                        var choice = choices.get(i);
-                        int bx = left + 8 + i % columns * 95, by = barY - 23 - i / columns * 20;
-                        UiAssets.nineSlice(g, sprite("button_123x34") + "/frame_0", bx, by, 92, 18, 4, .5);
-                        if (Minecraft.getInstance().font.width(choice.label()) > 88) scrollText(g, choice.label(), bx + 2, by + 5, 88);
-                        else UiText.centered(g, Minecraft.getInstance().font, choice.label(), bx + 2, by, 88, 18, 0xFFE0E3DD, false);
-                        regions.add(new Hit(bx, by, 92, 18, "", "ideology:" + choice.value(), choice.label()));
-                    }
-                }
             }
         }
         if (operative != null && left == 0) {
@@ -336,11 +324,11 @@ public final class AgencyHud {
         var current = snapshot();
         if (current == null || !current.country().equals(ClientCampaignHud.country())) return false;
         if (!(DialogCoordinator.contentScreen() instanceof AgencyScreen) && !dimension.equals(Minecraft.getInstance().level.dimension().identifier().toString())) { reset(); return false; }
-        if (!targeting.isEmpty() && targetingRevision != current.revision()) { clearTarget(); }
+        if (!targetable(current)) clearTarget();
         var hit = hits.reversed().stream().filter(value -> value.contains(x, y)).findFirst().orElse(null);
         if (hit == null && !targeting.isEmpty()) {
             if (button == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT) { clearTarget(); return true; }
-            if (button != com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT || !targetRay.isEmpty()) return true;
+            if (button != com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) return true;
             var client = Minecraft.getInstance();
             if (!client.options.getCameraType().isFirstPerson()) return true;
             var matrix = client.gameRenderer.mainCamera().getViewRotationProjectionMatrix(new org.joml.Matrix4f()).invert();
@@ -348,34 +336,29 @@ public final class AgencyHud {
                     (float)(1 - y / client.getWindow().getGuiScaledHeight() * 2), 1)).normalize();
             try {
                 var ray = new dev.hoi.protocol.commander.CommanderHudPayloads.Ray(direction.x, direction.y, direction.z);
-                String argument = "ray:" + ray.x() + "," + ray.y() + "," + ray.z();
-                var assignment = current.items().stream().filter(value -> value.id().equals(targeting)).findFirst().orElse(null);
-                if (assignment != null && assignment.parameters().size() == 2) targetRay = argument;
-                else assign(current, targeting, List.of(argument));
+                if (assign(targeting, List.of("ray:" + ray.x() + "," + ray.y() + "," + ray.z()))) AudioUiSounds.play("ui.click");
             } catch (IllegalArgumentException sky) { return true; }
             return true;
         }
         if (hit == null) return OPERATIONS.click(x, y, button, item -> openItem(current, item));
         if (hit.item().startsWith("assign:")) {
             var assignment = current.items().stream().filter(value -> value.id().equals(hit.item()) && value.enabled()).findFirst().orElse(null);
-            if (assignment == null || pendingRevision >= 0 || assignment.parameters().isEmpty()
-                    || DialogCoordinator.contentScreen() instanceof AgencyScreen agency && agency.awaitingResponse()) return true;
+            if (assignment == null || ordering() || assignment.parameters().isEmpty()) return true;
             if (button == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT && hit.item().endsWith(":COUNTER_INTELLIGENCE")
-                    && assignment.parameters().getFirst().choices().stream().anyMatch(choice -> choice.value().equals(current.country())))
-                assign(current, hit.item(), List.of(current.country()));
-            else if (button == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) {
-                String next = targeting.equals(hit.item()) ? "" : hit.item(); clearTarget(); targeting = next; targetingRevision = current.revision();
+                    && assignment.parameters().getFirst().choices().stream().anyMatch(choice -> choice.value().equals(current.country()))) {
+                if (assign(hit.item(), List.of(current.country()))) AudioUiSounds.play("ui.click");
+            } else if (button == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) {
+                String next = targeting.equals(hit.item()) ? "" : hit.item(); clearTarget(); targeting = next;
                 if (!targeting.isEmpty()) {
                     targetingSession = current.session(); targetingDimension = Minecraft.getInstance().level.dimension().identifier().toString();
                     highlightQueued = true; requestHighlight();
                 }
-                dev.hoi.client.audio.AudioUiSounds.play("ui.click");
+                AudioUiSounds.play("ui.click");
             }
             return true;
         }
         if (button != com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) return true;
         if (hit.item().equals("deselect")) { clearTarget(); selected = ""; return true; }
-        if (hit.item().startsWith("ideology:") && !targetRay.isEmpty()) { assign(current, targeting, List.of(targetRay, hit.item().substring(9))); return true; }
         if (!hit.operative().isEmpty()) { clearTarget(); selected = selected.equals(hit.operative()) ? "" : hit.operative(); selectedAt = net.minecraft.util.Util.getMillis(); return true; }
         if (!hit.item().isEmpty()) {
             openItem(current, hit.item());
@@ -387,25 +370,27 @@ public final class AgencyHud {
         highlight();
         if (!highlightQueued || targeting.isEmpty()) return;
         var current = snapshot();
-        highlightQueued = false; highlightCooldown = 4;
+        highlightQueued = false; highlightCooldown = 4; targetingRevision = current.revision();
         if (DialogCoordinator.contentScreen() instanceof AgencyScreen agency) agency.highlightMission(targeting);
         else transport.accept(new AgencyPayloads.Request(AgencyPayloads.Kind.HIGHLIGHT, current.session(), current.revision(), targeting, List.of()));
     }
-    private static void assign(AgencyView current, String id, List<String> args) {
-        if (pendingRevision >= 0) return;
+    private static boolean ordering() {
+        return DialogCoordinator.contentScreen() instanceof AgencyScreen agency ? agency.ordering() : pendingRevision >= 0;
+    }
+    static boolean assign(String id, List<String> args) {
+        var current = snapshot();
+        if (current == null || ordering()) return false;
         var item = current.items().stream().filter(value -> value.id().equals(id) && value.enabled()).findFirst().orElse(null);
-        if (item == null || item.parameters().size() != args.size() || args.isEmpty()) return;
-        if (!args.getFirst().startsWith("ray:") && item.parameters().getFirst().choices().stream().noneMatch(choice -> choice.value().equals(args.getFirst()))) return;
-        if (args.size() == 2 && item.parameters().get(1).choices().stream().noneMatch(choice -> choice.value().equals(args.get(1)))) return;
-        if (DialogCoordinator.contentScreen() instanceof AgencyScreen agency) {
-            if (agency.awaitingResponse()) return;
-            agency.assignMission(id, args);
-        } else {
+        if (item == null || args.isEmpty() || args.size() > item.parameters().size()) return false;
+        if (args.getFirst().indexOf(':') < 0 && item.parameters().getFirst().choices().stream().noneMatch(choice -> choice.value().equals(args.getFirst()))) return false;
+        if (args.size() == 2 && item.parameters().get(1).choices().stream().noneMatch(choice -> choice.value().equals(args.get(1)))) return false;
+        if (DialogCoordinator.contentScreen() instanceof AgencyScreen agency) agency.assignMission(id, args);
+        else {
             pendingRevision = current.revision();
             transport.accept(new AgencyPayloads.Request(AgencyPayloads.Kind.CALL, current.session(), current.revision(), id, args));
         }
         clearTarget();
-        dev.hoi.client.audio.AudioUiSounds.play("ui.click");
+        return true;
     }
     private static void openItem(AgencyView current, String item) {
         if (item.startsWith("dismiss:") && current.items().stream().noneMatch(value -> value.id().equals(item) && value.enabled())) return;

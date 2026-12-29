@@ -392,12 +392,37 @@ public final class AgencyPresentationTest {
                 new net.minecraft.client.input.MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
         screen.mouseClicked(event, false); screen.mouseClicked(event, false);
     }
+    private static Object ideology(String name) {
+        try { var field = AgencyIdeologyWindow.class.getDeclaredField(name); field.setAccessible(true); return field.get(null); }
+        catch (ReflectiveOperationException failure) { throw new AssertionError(failure); }
+    }
+    private static int[] ideologyPoint(ClientGameTestContext context, double px, double py) {
+        return context.computeOnClient(client -> {
+            var frame = (dev.hoi.client.ui.UiMenuStyle.Frame)ideology("frame");
+            if (!AgencyIdeologyWindow.covers(frame.x(px), frame.y(py))) throw new AssertionError("The original ideology window must be open");
+            return new int[]{Math.round(frame.x(px) * 2), Math.round(frame.y(py) * 2)};
+        });
+    }
+    private static void press(ClientGameTestContext context, int[] point) {
+        context.getInput().setCursorPos(point[0], point[1]); context.waitTicks(2);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT); context.waitTicks(2);
+    }
+    private static AgencyView revised(AgencyView view, long revision, String withdrawn) {
+        var gson = new com.google.gson.Gson();
+        var json = gson.toJsonTree(view).getAsJsonObject(); json.addProperty("revision", revision);
+        for (var item : json.getAsJsonArray("items")) if (item.getAsJsonObject().get("id").getAsString().equals(withdrawn)) item.getAsJsonObject().addProperty("enabled", false);
+        return gson.fromJson(json, AgencyView.class);
+    }
     private static void missions(ClientGameTestContext context, AgencyView source, MenuView menu, int width) {
         Object previous = field("transport");
         var sent = new java.util.ArrayList<AgencyPayloads.Request>();
         var highlights = new java.util.ArrayList<AgencyPayloads.Request>();
         String operative = source.operatives().get(1).id();
         String prefix = "assign:" + operative + ":";
+        AgencyView asked;
+        try { asked = new AgencyPayloads.Response(Files.readString(Path.of(System.getenv("HOI_AGENCY_OPERATION_PREVIEW"), "kor-agency-boost.json"))).view(); }
+        catch (java.io.IOException failure) { throw new java.io.UncheckedIOException(failure); }
+        var boost = asked.boost();
         try {
             context.runOnClient(client -> { install(source, menu); field("transport", (java.util.function.Consumer<AgencyPayloads.Request>)(request -> { if (request.kind() == AgencyPayloads.Kind.HIGHLIGHT) highlights.add(request); else sent.add(request); })); field("selected", operative); });
             context.setScreen(MapCursor::new);
@@ -497,20 +522,68 @@ public final class AgencyPresentationTest {
             });
             context.waitTicks(2);
             context.runOnClient(client -> {
-                if (dev.hoi.client.ui.UiAssets.imageHeight("agency/operations/gfx_button_123x34/frame_0", 92) <= 0) throw new AssertionError("Missing original ideology button background");
                 clickMission(prefix + "BOOST_IDEOLOGY", InputConstants.MOUSE_BUTTON_LEFT);
+                AgencyHud.accept(revised(source, source.revision() + 1, ""));
+                if (!field("targeting").equals(prefix + "BOOST_IDEOLOGY")) throw new AssertionError("An automatic refresh must keep the chosen mission");
                 AgencyHud.clickAt(client.getWindow().getGuiScaledWidth() / 2, client.getWindow().getGuiScaledHeight() / 2, InputConstants.MOUSE_BUTTON_LEFT);
-                if (field("targetRay").equals("") || !sent.isEmpty()) throw new AssertionError("Ideology mission must await issued ideology choice");
+                if (sent.size() != 1 || !sent.getFirst().item().equals(prefix + "BOOST_IDEOLOGY") || sent.getFirst().revision() != source.revision() + 1 || sent.getFirst().arguments().size() != 1 || !sent.getFirst().arguments().getFirst().startsWith("ray:"))
+                    throw new AssertionError("A map target must ask the server for the original ideology window: " + sent);
+                AgencyHud.accept(revised(asked, source.revision() + 2, ""));
+            });
+            context.getInput().setCursorPos(width - 3, 3); context.waitTicks(3);
+            context.takeScreenshot("hoi-agency-mission-ideology-" + width + "-gui2");
+            var row = ideologyPoint(context, 154 + 61, 151 + 18);
+            context.getInput().setCursorPos(row[0], row[1]);
+            context.waitFor(client -> dev.hoi.client.ui.tooltip.TooltipDelay.visible(boost.tooltip()).equals(dev.hoi.client.ui.tooltip.TooltipDelay.full(boost.tooltip())));
+            context.waitTicks(2);
+            context.takeScreenshot("hoi-agency-ideology-tooltip-" + width + "-gui2");
+            var grab = ideologyPoint(context, 263, 10);
+            context.getInput().setCursorPos(grab[0], grab[1]); context.waitTicks(1);
+            context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT); context.waitTicks(1);
+            context.getInput().setCursorPos(grab[0] + 60, grab[1] + 40); context.waitTicks(2);
+            context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT); context.waitTicks(2);
+            var dragged = ideologyPoint(context, 263, 10);
+            if (dragged[0] - grab[0] != 60 || dragged[1] - grab[1] != 40) throw new AssertionError("The original window can be moved: " + java.util.Arrays.toString(grab) + " -> " + java.util.Arrays.toString(dragged));
+            press(context, ideologyPoint(context, 70 + 61, 302 + 18));
+            context.runOnClient(client -> {
+                if (ideology("boost") != null || sent.size() != 1) throw new AssertionError("Back must close the ideology window without an order");
+                AgencyHud.accept(revised(asked, source.revision() + 3, ""));
+                if (!AgencyHud.deselect() || ideology("boost") != null || !field("selected").equals(operative)) throw new AssertionError("Esc must close the ideology window and keep the operative");
+                AgencyHud.accept(revised(asked, source.revision() + 4, ""));
+                AgencyHud.accept(revised(source, source.revision() + 5, ""));
+                if (ideology("boost") == null) throw new AssertionError("An automatic refresh must keep the ideology window");
+                AgencyHud.accept(revised(source, source.revision() + 6, prefix + "BOOST_IDEOLOGY"));
+                if (ideology("boost") != null) throw new AssertionError("A withdrawn mission must close the ideology window");
+                AgencyHud.accept(revised(asked, source.revision() + 7, ""));
             });
             context.waitTicks(2);
-            context.takeScreenshot("hoi-agency-mission-ideology-" + width + "-gui2");
+            press(context, ideologyPoint(context, 350 + 61, 302 + 18));
             context.runOnClient(client -> {
-                String ideology = source.items().stream().filter(item -> item.id().equals(prefix + "BOOST_IDEOLOGY")).findFirst().orElseThrow().parameters().get(1).choices().getFirst().value();
-                clickMission("ideology:" + ideology, InputConstants.MOUSE_BUTTON_LEFT);
-                clickMission("ideology:" + ideology, InputConstants.MOUSE_BUTTON_LEFT);
-                if (sent.size() != 1 || sent.getFirst().arguments().size() != 2 || !sent.getFirst().arguments().get(1).equals(ideology)) throw new AssertionError("Ideology selection must send one issued two-argument request");
+                if (ideology("boost") != null || sent.size() != 2 || !sent.getLast().item().equals(boost.item()) || !sent.getLast().arguments().equals(List.of(boost.target(), boost.ideology())))
+                    throw new AssertionError("Execute must send the place and the ruling ideology once: " + sent);
+            });
+            context.setScreen(() -> new AgencyScreen(null, source.session(), source, sent::add));
+            context.waitTicks(3);
+            context.runOnClient(client -> ((AgencyScreen)client.gui.screen()).update(revised(asked, source.revision() + 1, "")));
+            context.waitTicks(3);
+            context.runOnClient(client -> {
+                if (((dev.hoi.client.ui.UiMenuStyle.Frame)ideology("frame")).x(0) < dev.hoi.client.ui.hud.HudVisibility.left()) throw new AssertionError("The ideology window must stay beside the open agency screen");
+            });
+            context.takeScreenshot("hoi-agency-ideology-sidebar-" + width + "-gui2");
+            context.waitFor(client -> sent.getLast().kind() == AgencyPayloads.Kind.REFRESH);
+            int before = sent.size();
+            press(context, ideologyPoint(context, 350 + 61, 302 + 18));
+            context.runOnClient(client -> {
+                if (sent.size() != before || ideology("boost") != null) throw new AssertionError("An order during an automatic refresh must wait for its answer: " + sent);
+                ((AgencyScreen)client.gui.screen()).update(revised(source, source.revision() + 2, ""));
+                if (sent.size() != before + 1 || sent.getLast().kind() != AgencyPayloads.Kind.CALL || sent.getLast().revision() != source.revision() + 2 || !sent.getLast().arguments().equals(List.of(boost.target(), boost.ideology())))
+                    throw new AssertionError("The waiting order must be sent once with the new revision: " + sent);
+            });
+            context.setScreen(MapCursor::new);
+            context.runOnClient(client -> {
+                int orders = sent.size();
                 ClientCampaignHud.accept(HudPayloads.State.HIDDEN);
-                if (AgencyHud.clickAt(320, 180, InputConstants.MOUSE_BUTTON_LEFT) || sent.size() != 1) throw new AssertionError("Revocation must block mission input");
+                if (AgencyHud.clickAt(320, 180, InputConstants.MOUSE_BUTTON_LEFT) || sent.size() != orders) throw new AssertionError("Revocation must block mission input");
             });
         } finally { context.runOnClient(client -> { field("transport", previous); AgencyHud.reset(); }); }
     }

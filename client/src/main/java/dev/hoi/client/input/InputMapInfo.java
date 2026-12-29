@@ -52,6 +52,7 @@ public final class InputMapInfo {
             client.gui.setScreen(new dev.hoi.client.screen.map.MapCursor()); return true;
         }
         var centre=new net.minecraft.client.input.MouseButtonEvent(client.getWindow().getGuiScaledWidth()/2.0,client.getWindow().getGuiScaledHeight()/2.0,new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0));
+        if(dev.hoi.client.map.agency.AgencyIdeologyWindow.click(centre)){dev.hoi.client.map.agency.AgencyIdeologyWindow.release();return true;}
         if(dev.hoi.client.map.commander.CommanderInsigniaWindow.click(centre)){dev.hoi.client.map.commander.CommanderInsigniaWindow.release();return true;}
         if(dev.hoi.client.map.commander.CommanderForceWindow.click(centre)){dev.hoi.client.map.commander.CommanderForceWindow.release();return true;}
         if(dev.hoi.client.map.commander.CommanderBattleHud.click(centre)){dev.hoi.client.map.commander.CommanderBattleHud.release();return true;}
