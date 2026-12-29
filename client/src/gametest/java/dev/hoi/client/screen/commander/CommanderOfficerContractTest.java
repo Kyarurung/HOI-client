@@ -15,16 +15,16 @@ public final class CommanderOfficerContractTest {
     private static DialogView source(String name)throws java.io.IOException{return new DialogPayloads.Show(Files.readString(Path.of(System.getenv("HOI_COMMANDER_PREVIEW"),name+".json")),true).view().issued(UUID.randomUUID().toString(),7);}
     private static MouseButtonEvent click(AbstractWidget b,int button){return new MouseButtonEvent(b.getX()+b.getWidth()/2.,b.getY()+2,new MouseButtonInfo(button,0));}
     private static void details(ClientGameTestContext game,CommanderOfficerRoster screen,DialogView view,String branch,int[] size){
-        boolean ship=branch.equals("ship-captain");String[] headers={"EXPERIENCE","TYPE","MEDALS","TOTAL_EXPERIENCE"};
+        boolean ship=branch.equals("ship-captain");
         var opened=new ArrayList<String>();
         CommanderDivisionWindow.requestObserver=request->opened.add(request.action()+"/"+request.division());CommanderShipHud.requestObserver=request->opened.add(request.action()+"/"+request.target());
         try{
             var points=new ArrayList<int[]>();var units=new ArrayList<String>();
             game.runOnClient(c->{
                 screen.children().stream().filter(w->w instanceof EditBox).map(w->(EditBox)w).findFirst().orElseThrow().setValue("");
-                String first=UiCommandLabels.text("DIVISION_COMMANDER_EXPERIENCE_SORT","");UiSortHeaders.check(screen,first,1);
-                for(String key:headers)if(!key.equals("EXPERIENCE")){String label=UiCommandLabels.text("DIVISION_COMMANDER_"+key+"_SORT","");UiSortHeaders.press(screen,label,1);UiSortHeaders.press(screen,label,2);}
-                UiSortHeaders.press(screen,first,1);
+                UiSortHeaders.check(screen,0,1);
+                for(int header=1;header<4;header++){UiSortHeaders.press(screen,header,1);UiSortHeaders.press(screen,header,2);}
+                UiSortHeaders.press(screen,0,1);
                 var shown=view.tiles().stream().filter(t->screen.choiceButton("details/"+t.section())!=null&&screen.choiceButton("details/"+t.section()).getHeight()>0).toList();
                 int full=shown.stream().mapToInt(t->screen.choiceButton("details/"+t.section()).getHeight()).max().orElseThrow();
                 for(boolean whole:List.of(true,false)){
