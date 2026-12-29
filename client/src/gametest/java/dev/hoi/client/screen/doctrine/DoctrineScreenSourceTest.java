@@ -454,6 +454,28 @@ public final class DoctrineScreenSourceTest {
             client.gui.screen().mouseClicked(click, false);
         });
     }
+    private static void cellPlaces(ClientGameTestContext context, List<DoctrineView.Choice> choices, int left, int top) {
+        context.runOnClient(client -> {
+            for (int i = 0; i < choices.size(); i++) {
+                String name = choices.get(i).name();
+                var cell = client.gui.screen().children().stream().filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast).filter(widget -> widget.getMessage().getString().equals(name)).toList().getLast();
+                int x = left + 32 + 250 * (i % 2), y = top + 185 + 75 * (i / 2);
+                if (Math.abs(cell.getX() * 2 - x) > 1 || Math.abs(cell.getY() * 2 - y) > 1 || Math.abs(cell.getWidth() * 2 - 246) > 1 || Math.abs(cell.getHeight() * 2 - 71) > 1)
+                    throw new AssertionError("Doctrine choice " + name + " must use the original cell place " + x + "," + y + ": " + cell.getX() * 2 + "," + cell.getY() * 2 + " " + cell.getWidth() * 2 + "x" + cell.getHeight() * 2);
+            }
+        });
+    }
+    private static void costPlace(Path shot, int x, int y) throws Exception {
+        var image = javax.imageio.ImageIO.read(shot.toFile());
+        int right = 0, first = Integer.MAX_VALUE, last = 0;
+        for (int py = y + 36; py < y + 70; py++) for (int px = x + 212; px < x + 244; px++) {
+            int rgb = image.getRGB(px, py) & 0xFFFFFF;
+            if (rgb != 0xE7C779 && rgb != 0xC85F5C) continue;
+            right = Math.max(right, px + 1); first = Math.min(first, py); last = Math.max(last, py + 1);
+        }
+        if (Math.abs(right - x - DoctrineScreen.COST_RIGHT) > 1 || Math.abs((first + last) / 2.0 - y - DoctrineScreen.COST_CENTER) > 1)
+            throw new AssertionError("The doctrine cost must end at the original place inside its cell: right " + (right - x) + ", rows " + (first - y) + ".." + (last - y));
+    }
     private static void branchSelection(ClientGameTestContext context, String folder, String trackId, String selectedId) throws Exception {
         var before = fixture("doctrine-" + folder + "-ready"); var after = fixture("doctrine-" + folder + "-selected");
         if (!before.folder().equals(folder) || !before.session().equals(after.session()) || !before.experience().equals("300") || !after.experience().equals("200"))
@@ -463,7 +485,14 @@ public final class DoctrineScreenSourceTest {
         if (!choice.enabled() || !choice.cost().equals("100")) throw new AssertionError("Server-owned branch quote required");
         var sent = new ArrayList<DoctrinePayloads.Request>();
         context.setScreen(() -> new DoctrineScreen(null, folder, before.session(), before, sent::add));
-        click(context, position(context, track.name())); context.waitTicks(2);
+        int slots = before.tracks().size();
+        for (int index : new int[]{slots - 1, before.tracks().indexOf(track)}) {
+            var shown = before.tracks().get(index);
+            int left = (2560 - 424 * slots) / 2 + 424 * index;
+            click(context, position(context, shown.name())); context.waitTicks(2);
+            cellPlaces(context, shown.candidates(), left + 385 + 560 > 2560 ? left - 500 : left + 385, 492);
+            if (index != before.tracks().indexOf(track)) { click(context, position(context, "선택 창 닫기")); context.waitTicks(2); }
+        }
         var target = position(context, choice.name());
         context.getInput().setCursorPos(target[0] * 2, target[1] * 2); context.waitTicks(3);
         context.takeScreenshot("hoi-doctrine-" + folder + "-candidate-gui2");
@@ -697,8 +726,10 @@ public final class DoctrineScreenSourceTest {
             context.runOnClient(client -> ((DoctrineScreen)client.gui.screen()).update(air));
             context.waitTicks(3); context.takeScreenshot("hoi-doctrine-air-empty-gui2");
             var grandName = air.grands().stream().filter(DoctrineView.Choice::selected).findFirst().map(DoctrineView.Choice::name).orElse("대교리 선택");
-            click(context, position(context, grandName)); context.waitTicks(3); context.takeScreenshot("hoi-doctrine-air-grand-candidates-gui2");
+            click(context, position(context, grandName)); context.waitTicks(3); var grandShot = context.takeScreenshot("hoi-doctrine-air-grand-candidates-gui2");
             var alternative=air.grands().stream().filter(c->!c.selected()).findFirst().orElseThrow();
+            cellPlaces(context, air.grands(), 995, 435);
+            costPlace(grandShot, 995 + 32 + 250 * (air.grands().indexOf(alternative) % 2), 435 + 185 + 75 * (air.grands().indexOf(alternative) / 2));
             if(!alternative.detail().contains("대교리를 교체하면 §R모든§! £doctrine_mastery §H통달치§!§R가 초기화됩니다.§!"))throw new AssertionError("Native grand-switch warning must retain its wording, icon and colors");
             context.runOnClient(client -> {
                 var icon = dev.hoi.client.ui.tooltip.TooltipKeywordIcons.decorateLines(net.minecraft.network.chat.Component.literal("£doctrine_mastery"), false).getString();

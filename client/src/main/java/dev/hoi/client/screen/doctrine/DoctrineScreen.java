@@ -21,6 +21,8 @@ import java.util.function.LongSupplier;
 
 public final class DoctrineScreen extends Screen implements InputSidebarMovement.InputMovementScreen {
     private static final int SLOT = 212, TEXT = 0xFFE3E1D8, GOLD = 0xFFE7C779;
+    private static final int LIST_TOP = 170, LIST_BOTTOM = 516, CELL_X = 32, CELL_Y = 185, COLUMN = 250, ROW = 75, CELL_WIDTH = 246, CELL_HEIGHT = 71;
+    static final int COST_RIGHT = 233, COST_CENTER = 52;
     private final Screen parent;
     private final String token, target;
     private final Consumer<DoctrinePayloads.Request> transport;
@@ -34,7 +36,7 @@ public final class DoctrineScreen extends Screen implements InputSidebarMovement
     private boolean advanced;
     private boolean popupScrolling;
     private boolean popupDragging;
-    private int popupLeft = -1, popupTop = -1;
+    private float popupLeft = -1, popupTop = -1;
     private double popupGrabX, popupGrabY;
     private final Map<net.minecraft.client.gui.components.AbstractWidget, String> scrollableTooltips = new IdentityHashMap<>();
     private final Set<net.minecraft.client.gui.components.AbstractWidget> popupButtons = Collections.newSetFromMap(new IdentityHashMap<>());
@@ -152,14 +154,21 @@ public final class DoctrineScreen extends Screen implements InputSidebarMovement
         rebuildWidgets();
     }
     private int trackX(int index) { return Math.max(0, (width - milestoneSlots().size() * SLOT) / 2) + index * SLOT - horizontal; }
-    private int popupX() {
-        if (popupLeft >= 0) return Math.clamp(popupLeft, 4, Math.max(4, width - 284));
-        if (picking.equals("grand")) return (width - 280) / 2;
-        for (int i = 0; i < displayedTracks().size(); i++) if (displayedTracks().get(i).id().equals(picking))
-            return Math.clamp(trackX(i) + 193, 4, Math.max(4, width - 284));
-        return (width - 280) / 2;
+    private float popupX() {
+        float last = Math.max(4, width - 284);
+        if (popupLeft >= 0) return Math.clamp(popupLeft, 4, last);
+        var tracks = displayedTracks();
+        for (int i = 0; i < tracks.size(); i++) if (tracks.get(i).id().equals(picking)) {
+            float right = trackX(i) + 192.5f;
+            return Math.clamp(right + 280 > width ? trackX(i) - 250 : right, 4, last);
+        }
+        return (width - 285) / 2f;
     }
-    private int popupY() { return Math.max(top + 4, Math.min(height - 292, popupTop >= 0 ? popupTop : picking.equals("grand") ? top + 183 : tracksTop + 105)); }
+    private float popupY() { return Math.max(top + 4, Math.min(height - 292, popupTop >= 0 ? popupTop : picking.equals("grand") ? top + 176.5f : tracksTop + 105)); }
+    private UiMenuStyle.Frame popup() { return new UiMenuStyle.Frame(popupX(), popupY(), .5f); }
+    private UiMenuStyle.Frame cell(UiMenuStyle.Frame popup, int index) {
+        return new UiMenuStyle.Frame(popup.x(CELL_X + COLUMN * (index % 2)), popup.y(CELL_Y + ROW * (index / 2)) - popupScroll, popup.scale());
+    }
     private List<DoctrineView.Choice> choices() {
         if (picking == null) return List.of();
         if (picking.equals("grand")) return view.grands();
@@ -228,22 +237,22 @@ public final class DoctrineScreen extends Screen implements InputSidebarMovement
         return List.copyOf(slots);
     }
     private void popupWidgets() {
-        var choices = choices(); int x = popupX(), y = popupY();
+        var choices = choices(); var popup = popup(); var bar = popupBar();
         var previous = new HashSet<>(children());
         var preview = preview();
-        button("고급 세부 사항", x + 250, y + 260, 21, 21, () -> { advanced = !advanced; rebuildWidgets(); },
+        button("고급 세부 사항", popup.ix(500), popup.iy(519), 21, 21, () -> { advanced = !advanced; rebuildWidgets(); },
             preview == null ? view.uiText().getOrDefault(advanced ? "DOCTRINE_DETAILS_BUTTON_DISABLE" : "DOCTRINE_DETAILS_BUTTON_ENABLE", "")
                 : advanced ? preview.advancedDetail() : preview.detail(), pendingTicks == 0);
-        if (preview != null) button("잠금 해제", x + 109, y + 260, 62, 19,
+        if (preview != null) button("잠금 해제", popup.ix(219), popup.iy(521), 62, 18,
             () -> send(picking.equals("grand") ? DoctrinePayloads.Kind.SELECT_GRAND : DoctrinePayloads.Kind.SELECT_SUBDOCTRINE,
                 picking.equals("grand") ? "" : picking, preview.id()), preview.assignDetail(), pendingTicks == 0 && preview.enabled() && previewGrandId == null);
-        popupScroll = Math.clamp(popupScroll, 0, popupBar().maximum());
-        button("선택 창 닫기", x + 257, y + 6, 17, 17, this::closePicker, "닫기", true);
+        popupScroll = Math.clamp(popupScroll, 0, bar.maximum());
+        button("선택 창 닫기", popup.ix(515), popup.iy(13), 16, 17, this::closePicker, "닫기", true);
         for (int i = 0; i < choices.size(); i++) {
-            var choice = choices.get(i); int row = i / 2 - popupScroll;
-            if (row < 0 || row >= 5) continue;
-            int cx = x + 13 + i % 2 * 125, cy = y + 91 + row * 38;
-            button(choice.name(), cx, cy, 123, Math.min(35, y + 258 - cy), () -> preview(choice.id()),
+            var choice = choices.get(i); var cell = cell(popup, i);
+            int from = Math.clamp(cell.iy(0), bar.top(), bar.bottom()), to = Math.clamp(cell.iy(CELL_HEIGHT), bar.top(), bar.bottom());
+            if (to <= from) continue;
+            button(choice.name(), cell.ix(0), from, cell.ix(CELL_WIDTH) - cell.ix(0), to - from, () -> preview(choice.id()),
                 advanced && !choice.advancedDetail().isEmpty() ? choice.advancedDetail() : choice.detail(), pendingTicks == 0, advanced && !choice.advancedDetail().isEmpty());
         }
         for (var child : children()) if (!previous.contains(child) && child instanceof net.minecraft.client.gui.components.AbstractWidget widget) popupButtons.add(widget);
@@ -418,46 +427,45 @@ public final class DoctrineScreen extends Screen implements InputSidebarMovement
         }catch(NumberFormatException unknown){return 0;}
     }
     private void drawPopup(GuiGraphicsExtractor g) {
-        int x = popupX(), y = popupY(); var choices = choices();
-        UiAssets.tiledNineSlice(g, "doctrine/gfx_tiled_window_w_close", x, y, 280, 288, 64, .5);
+        var popup = popup(); var bar = popupBar(); var choices = choices();
+        popup.tile(g, "doctrine/gfx_tiled_window_w_close", 0, 0, 560, 576, 64, 0);
         var preview = preview();
         String heading = preview != null ? preview.name() : view.uiText().getOrDefault(picking.equals("grand") ? "GRAND_DOCTRINE_SELECTION_TITLE" : "SUB_DOCTRINE_SELECTION_TITLE",
             picking.equals("grand") ? "대교리 선택" : "하위 교리 선택");
-        centeredHeading(g, heading, x + 15, y + 11, 250, 20, 1.5f);
-        UiAssets.tiledNineSlice(g, "doctrine/gfx_tiled_paper_bg", x + 15, y + 33, 250, 49, 64, .5);
-        UiAssets.tiledNineSlice(g, "doctrine/gfx_tiled_paper_small_bg", x + 10, y + 85, 260, 173, 64, .5);
+        popup.tile(g, "doctrine/gfx_tiled_paper_bg", 30, 65, 500, 98, 64, 0);
+        popup.tile(g, "doctrine/gfx_tiled_paper_small_bg", 20, LIST_TOP, 520, LIST_BOTTOM - LIST_TOP, 64, 0);
         String description = preview != null ? preview.description() : view.uiText().getOrDefault(picking.equals("grand") ? "GRAND_DOCTRINE_DESCRIPTION" : "SUBDOCTRINE_DESCRIPTION", "");
-        centeredParagraph(g, TooltipKeywordIcons.decorateLines(Tooltips.officerText(description, false), false), x + 25, y + 39, 230, 40);
-        g.enableScissor(x + 10, y + 85, x + 270, y + 258);
+        g.pose().pushMatrix(); g.pose().translate(popup.x(0), popup.y(0));
+        centeredHeading(g, heading, 15, 11, 250, 20, 1.5f);
+        centeredParagraph(g, TooltipKeywordIcons.decorateLines(Tooltips.officerText(description, false), false), 25, 39, 230, 40);
+        g.pose().popMatrix();
+        String currency = "hud/" + view.branch().toLowerCase(Locale.ROOT) + "_experience";
+        g.enableScissor(popup.ix(20), bar.top(), popup.ix(540), bar.bottom());
         for (int i = 0; i < choices.size(); i++) {
-            var choice = choices.get(i); int row = i / 2 - popupScroll;
-            if (row < 0 || row >= 5) continue;
-            int cx = x + 13 + i % 2 * 125, cy = y + 91 + row * 38;
-            UiAssets.tiledNineSlice(g, "doctrine/gfx_tiled_decisions_bg_small", cx, cy, 123, 35, 16, .5);
-            if (choice.id().equals(previewId) || previewId == null && choice.selected()) UiAssets.tiledNineSlice(g, "doctrine/gfx_tiled_research_bg", cx - 2, cy - 2, 127, 40, 32, .5);
-            if (choice.enabled() || choice.selected()) UiAssets.draw(g, choice.texture(), cx + 5, cy + 2, 31, 31);
-            else UiAssets.draw(g, choice.texture() + "/disabled", cx + 5, cy + 2, 31, 31);
+            var choice = choices.get(i); var cell = cell(popup, i);
+            if (cell.iy(ROW) <= bar.top() || cell.iy(0) >= bar.bottom()) continue;
+            cell.tile(g, "doctrine/gfx_tiled_decisions_bg_small", 0, 0, CELL_WIDTH, CELL_HEIGHT, 16, 0);
+            if (choice.id().equals(previewId) || previewId == null && choice.selected()) cell.tile(g, "doctrine/gfx_tiled_research_bg", -4, -5, 255, 80, 32, 0);
+            cell.art(g, choice.enabled() || choice.selected() ? choice.texture() : choice.texture() + "/disabled", 10, 4);
             var name = TooltipKeywordIcons.decorateLines(Component.literal((choice.requirementsMet() || choice.selected() ? "" : "£trigger_no ") + choice.name()), false);
-            UiText.centered(g, font, name, cx + 36, cy + 3, 63, 24, TEXT);
-            if (!choice.selected()) {
-                String currency = "hud/" + view.branch().toLowerCase(Locale.ROOT) + "_experience";
-                float scale = 8f / font.lineHeight;
-                int costX = cx + 119 - Math.round(font.width(choice.cost()) * scale);
-                UiAssets.draw(g, currency, costX - 9, cy + 25, 8, 8);
-                g.pose().pushMatrix();g.pose().translate(costX, cy + 25);g.pose().scale(scale);
-                g.text(font, choice.cost(), 0, 0, canAfford(choice) ? GOLD : 0xFFC85F5C);
-                g.pose().popMatrix();
-            }
+            g.pose().pushMatrix(); g.pose().translate(cell.x(72), cell.y(8.5));
+            UiText.centered(g, font, name, 0, 0, 63, 28, TEXT);
+            g.pose().popMatrix();
+            if (choice.selected()) continue;
+            double left = UiMenuStyle.number(g, font, cell, choice.cost(), COST_RIGHT, COST_CENTER, canAfford(choice) ? GOLD : 0xFFC85F5C) - 1 - UiAssets.imageSize(currency)[0];
+            cell.art(g, currency, left, COST_CENTER - UiAssets.visibleCenter(currency));
         }
         g.disableScissor();
-        popupBar().draw(g, popupScroll);
+        bar.draw(g, popupScroll);
         if (preview != null) {
-            UiAssets.drawExact(g, "commander/commands/button_123x34/frame_0", x + 109.5f, y + 260.5f, 61.5f, 18);
-            drawUnlockLabel(g, preview, x + 111, y + 260);
+            popup.art(g, "commander/commands/button_123x34/frame_0", 219, 521);
+            g.pose().pushMatrix(); g.pose().translate(popup.x(222), popup.y(520));
+            drawUnlockLabel(g, preview, 0, 0);
+            g.pose().popMatrix();
         }
-        UiAssets.draw(g, "doctrine/gfx_focus_filter_icon_bg", x + 250, y + 260, 21, 21);
-        UiAssets.draw(g, "doctrine/gfx_focus_filter_historical", x + 254, y + 264, 14, 14);
-        UiAssets.drawExact(g, "menu/close", x + 257.5f, y + 6.5f, 16, 16.5f);
+        popup.art(g, "doctrine/gfx_focus_filter_icon_bg", 500, 519);
+        popup.art(g, "doctrine/gfx_focus_filter_historical", 507, 527);
+        popup.art(g, "menu/close", 515, 13);
     }
     private void drawUnlockLabel(GuiGraphicsExtractor g, DoctrineView.Choice preview, int x, int y) {
         var caption = Component.literal(preview.cost() + " 잠금 해제");
@@ -475,7 +483,10 @@ public final class DoctrineScreen extends Screen implements InputSidebarMovement
     private boolean contains(net.minecraft.client.gui.components.AbstractWidget widget, double x, double y) {
         return widget.visible && x >= widget.getX() && x < widget.getRight() && y >= widget.getY() && y < widget.getBottom();
     }
-    private UiScrollBar popupBar() { return new UiScrollBar(popupX() + 268, popupY() + 85, popupY() + 258, 4, (choices().size() + 1) / 2); }
+    private UiScrollBar popupBar() {
+        var popup = popup(); int from = popup.iy(LIST_TOP), to = popup.iy(LIST_BOTTOM);
+        return new UiScrollBar(popup.ix(536), from, to, to - from, popup.len(CELL_Y - LIST_TOP + ROW * ((choices().size() + 1) / 2)));
+    }
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean twice) {
         if (picking != null && event.x() >= popupX() && event.x() < popupX() + 280 && event.y() >= popupY() && event.y() < popupY() + 288) {
             if (event.button() != com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) return true;
@@ -488,15 +499,15 @@ public final class DoctrineScreen extends Screen implements InputSidebarMovement
         }
         if (picking != null && event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT && popupBar().contains(event.x(), event.y())) {
             popupScrolling = !popupBar().arrow(event.y());
-            popupScroll = popupScrolling ? popupBar().offset(event.y()) : popupBar().step(event.y(), popupScroll, 1);
+            popupScroll = popupScrolling ? popupBar().offset(event.y()) : popupBar().step(event.y(), popupScroll, popup().len(ROW));
             rebuildWidgets(); return true;
         }
         return super.mouseClicked(event, twice);
     }
     @Override public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dx, double dy) {
         if (popupDragging && picking != null) {
-            popupLeft = Math.clamp((int)Math.round(event.x() - popupGrabX), 4, Math.max(4, width - 284));
-            popupTop = Math.max(top + 4, Math.min(height - 292, (int)Math.round(event.y() - popupGrabY)));
+            popupLeft = Math.clamp((float)(event.x() - popupGrabX), 4, Math.max(4, width - 284));
+            popupTop = Math.max(top + 4, Math.min(height - 292, (float)(event.y() - popupGrabY)));
             rebuildWidgets(); return true;
         }
         if (popupScrolling && picking != null) { popupScroll = popupBar().offset(event.y()); rebuildWidgets(); return true; }
@@ -537,7 +548,7 @@ public final class DoctrineScreen extends Screen implements InputSidebarMovement
             tooltipScroll = Math.clamp(tooltipScroll - (int)(verticalDelta * 30), 0, tooltipBounds.maxScroll());
             return true;
         }
-        if (picking != null && x >= popupX() && x < popupX() + 280 && y >= popupY() && y < popupY() + 288) popupScroll -= (int)verticalDelta;
+        if (picking != null && x >= popupX() && x < popupX() + 280 && y >= popupY() && y < popupY() + 288) popupScroll -= (int)(verticalDelta * popup().len(70));
         else horizontal -= (int)((horizontalDelta != 0 ? horizontalDelta : verticalDelta) * SLOT / 2);
         rebuildWidgets(); return true;
     }
