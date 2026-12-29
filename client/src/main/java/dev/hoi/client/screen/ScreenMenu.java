@@ -324,12 +324,11 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         officerTooltips.put(button, slot < 0 || advisor && vacant ? entry.detail() : "§e" + title + "§r\n" + entry.detail());
         addRenderableWidget(button);
     }
-    private String fontSafe(String text) { return dev.hoi.protocol.ProtocolTextBounds.ellipsize(text, 2000); }
     private MenuView.Entry politicsFocus() {
         var entries = view.page(MenuTab.POLITICS).sections().stream().filter(s -> s.title().equals("국가 중점")).flatMap(s -> s.entries().stream()).toList();
         var active = entries.stream().filter(e -> e.progress() >= 0 || e.value().contains("진행")).findFirst();
         String label = active.map(MenuView.Entry::name).orElse("국가 중점 선택");
-        return new MenuView.Entry("국가 중점", label, fontSafe(entries.stream().map(e -> e.name() + " · " + e.value() + "\n" + e.detail()).collect(java.util.stream.Collectors.joining("\n\n"))), active.map(MenuView.Entry::progress).orElse(-1.0), active.map(MenuView.Entry::icon).orElse(""));
+        return new MenuView.Entry("국가 중점", label, "", active.map(MenuView.Entry::progress).orElse(-1.0), active.map(MenuView.Entry::icon).orElse(""));
     }
     private void politicsArt(GuiGraphicsExtractor g, PoliticsLayout layout, String art, double x, double y, double w, double h) {
         UiAssets.drawExact(g, art, layout.x(x), layout.y(y), (float)(w * layout.scale()), (float)(h * layout.scale()));
