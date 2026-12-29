@@ -107,7 +107,7 @@ public final class CommanderShipWindow {
                 double x = COLUMN_X[c], y = ROWS[r] - 10;
                 String icon = "production/design/stats/" + stat.id(), value = IndustryEquipmentDesigns.statValue(stat, stat.value());
                 int indent = UiAssets.imageSize(icon)[0] > 0 ? 20 : 0;
-                if (indent > 0) UiAssets.drawAlignedContent(g, icon, icon, frame.x(x), frame.y(y + 1), frame.size(18), frame.size(18));
+                if (indent > 0) UiAssets.drawAlignedContent(g, icon, icon, frame.x(x), frame.y(y), frame.size(20), frame.size(20));
                 double width = Math.min(90, font.width(value) * UiText.scale(font) / frame.scale() + 4);
                 text(g, font, IndustryEquipmentDesigns.statName(stat.id()).strip(), x + indent, y, VALUE_RIGHT - indent - width, 20, -1, UiMenuStyle.TEXT);
                 text(g, font, value, x + VALUE_RIGHT - width, y, width, 20, 1, stat.id().equals("hit_profile") ? UiMenuStyle.TEXT : Tooltips.GOLD | 0xFF000000);

@@ -350,9 +350,9 @@ public final class IndustryScreenChecks {
             var rifled=emptySlot.choices().stream().filter(entry->entry.id().equals("tank_heavy_cannon")).findFirst().orElseThrow();
             for(String key:List.of("hard_attack","ap_attack")) {
                 String name=key.equals("hard_attack")?"대물 공격":"관통";
-                String token=key.equals("hard_attack")?"hard_attack_texticon":"piercing_texticon";
+                String token=key.equals("hard_attack")?"hard_attack_modifier_texticon":"piercing_modifier_texticon";
                 check(dev.hoi.client.ui.industry.IndustryEquipmentDesigns.statName(key).contains(name),"Zero-valued tank stats retain Korean source labels: "+key);
-                check(dev.hoi.client.ui.industry.IndustryEquipmentDesigns.statCaption(key,key).contains("£"+token),"Tank stat tooltip uses its TFR modifier icon: "+key);
+                check(dev.hoi.client.ui.industry.IndustryEquipmentDesigns.statCaption(key,key).contains("£"+token),"Tank stat tooltip uses the icon of Descriptive Icons: "+key);
                 check(client.getResourceManager().getResource(net.minecraft.resources.Identifier.parse("hoi:textures/gui/production/design/stats/"+key+".png")).isPresent(),"Tank stat texture exists: "+key);
                 var change=rifled.changes().stream().filter(stat->stat.id().equals(key)).findFirst().orElseThrow();
                 check(change.name().contains(name)&&change.value()==(key.equals("hard_attack")?20.0:90.0),"Empty-slot rifled gun preview retains source hard attack and piercing values: "+key);

@@ -2079,7 +2079,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 int iconWidth = icon.isEmpty() ? 0 : 10;
                 if (graphics != null) {
                     if (compact) graphics.fill(sx, sy, sx + colWidth - 1, sy + 10, row % 2 == 0 ? 0xFF858585 : 0xFF909090);
-                    if (!icon.isEmpty()) UiAssets.draw(graphics, icon, sx + 2, sy + 1, 9, 8);
+                    if (!icon.isEmpty()) UiAssets.drawAlignedContent(graphics, icon, icon, sx + 1.5f, sy - 0.5f, 10, 10);
                     UiText.marquee(graphics, font, label, sx + 2 + iconWidth, sy, contentWidth - valueWidth - iconWidth - 5, UiText.scale(font), 0xFF000000, false, -1);
                     UiText.text(graphics, font, Component.literal(amount).getVisualOrderText(), sx + contentWidth - valueWidth, sy, 0xFF000000, false);
                 }
@@ -2484,7 +2484,8 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 if(lines.size()>(crowded?1:2))lines=List.of(type.getVisualOrderText());
                 for(int i=0;i<lines.size();i++)UiText.outlined(g,font,lines.get(i),labelX,UiText.pixelY(familyY)+i*UiText.MIN_HEIGHT,right-labelX,textScale,TEXT,false,align);
                 int costX=x+5,costY=y+h-13,iconSize=10;
-                UiAssets.draw(g,equipment.naval()?"production/picker/naval_cost":"keywords/stat_common_build_cost_ic",costX,costY,iconSize,iconSize);
+                String costIcon=equipment.naval()?"production/picker/naval_cost":"keywords/source/production_cost";
+                UiAssets.drawAlignedContent(g,costIcon,costIcon,costX+(iconSize-18*scale)/2,costY+(iconSize-18*scale)/2,18*scale,18*scale);
                 String cost=pickerCost(equipment.cost());
                 UiText.cell(g,font,cost,costX+iconSize+1,costY,Math.round(font.width(cost)*UiText.scale(font)),iconSize,GOLD,false);
                 int resourceWidth=resourceRight-resourceX,resourceIcon=Math.min(10,Math.max(6,(resourceWidth-4)/2));
@@ -2788,7 +2789,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 int rowTop=py.applyAsInt(73+row*20),rowHeight=py.applyAsInt(93+row*20)-rowTop,by=rowTop+1;
                 int valueWidth=size.applyAsInt(key.equals("maximum_speed")?82:57);
                 String icon=armor?tankStatIcon(key):"production/design/stats/"+key;
-                if(graphics!=null)UiAssets.drawAlignedContent(graphics,icon,icon,px.applyAsInt(sx+2),by+(rowHeight-size.applyAsInt(18))/2f,size.applyAsInt(19),size.applyAsInt(18));
+                if(graphics!=null)UiAssets.drawAlignedContent(graphics,icon,icon,px.applyAsInt(sx+1),by+(rowHeight-size.applyAsInt(20))/2f,size.applyAsInt(20),size.applyAsInt(20));
                 if(stat==null)stat=new IndustryTankDesigner.Stat(key,dev.hoi.client.ui.industry.IndustryEquipmentDesigns.statName(key),0,false);
                 String label=stat.name().replaceAll("£[^ ]+\\s*","").replace(":","").strip();
                 tankStatText(label,px.applyAsInt(sx+24),by,column-valueWidth-size.applyAsInt(25),rowHeight,false);
@@ -2866,10 +2867,10 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         if(graphics!=null) {
             String label="생산 비용:",cost=ProtocolNumberBounds.fixed(d.cost()+preview.getOrDefault("build_cost_ic",0.0),navy?0:2);
             float textScale=UiText.scale(font);
-            int labelWidth=Math.round(font.width(label)*textScale),costWidth=Math.round(font.width(cost)*textScale),iconSize=size.applyAsInt(17),gap=2;
+            int labelWidth=Math.round(font.width(label)*textScale),costWidth=Math.round(font.width(cost)*textScale),iconSize=size.applyAsInt(18),gap=2;
             int costLeft=px.applyAsInt(1060)-labelWidth-iconSize-costWidth-2*gap,textY=footerCenter-Math.round(font.lineHeight*textScale/2);
             UiText.text(graphics,font,label,costLeft,textY,TEXT);
-            UiAssets.draw(graphics,navy?"production/design/stats/naval_build_cost_ic":"keywords/stat_common_build_cost_ic",costLeft+labelWidth+gap,footerCenter-iconSize/2,iconSize,iconSize);
+            UiAssets.draw(graphics,navy?"production/design/stats/naval_build_cost_ic":"keywords/source/production_cost",costLeft+labelWidth+gap,footerCenter-iconSize/2,iconSize,iconSize);
             UiText.text(graphics,font,cost,costLeft+labelWidth+iconSize+2*gap,textY,TEXT);
             var costStat=statsById.get("build_cost_ic");
             if(costStat!=null)productionTip(dev.hoi.client.ui.industry.IndustryEquipmentDesigns.statTooltip(costStat),costLeft,footerY,px.applyAsInt(1060)-costLeft,footerHeight);

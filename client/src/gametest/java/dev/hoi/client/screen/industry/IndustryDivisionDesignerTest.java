@@ -190,6 +190,22 @@ public final class IndustryDivisionDesignerTest {
                 if (red > 90 && red > green * 1.2 && red > blue * 1.5) colored++;
             }
             if (colored < 15) throw new AssertionError("Reserve and elite chevrons must render at the original header position: " + priority);
+            statPictures(game, image);
+        }
+    }
+    private static void statPictures(ClientGameTestContext game, java.awt.image.BufferedImage image) {
+        for (String id : List.of("SOFT_ATTACK", "HARD_ATTACK", "AIR_ATTACK")) {
+            var icon = game.computeOnClient(c -> {
+                try (var input = c.getResourceManager().open(net.minecraft.resources.Identifier.parse("hoi:textures/gui/" + dev.hoi.client.ui.industry.IndustryEquipmentDesigns.divisionStatField(id, "texture") + ".png"))) { return javax.imageio.ImageIO.read(input); }
+                catch (java.io.IOException error) { throw new java.io.UncheckedIOException(error); }
+            });
+            boolean drawn = false;
+            for (int y = 0; y <= image.getHeight() - icon.getHeight() && !drawn; y++) for (int x = image.getWidth() / 2; x <= image.getWidth() - icon.getWidth() && !drawn; x++) {
+                drawn = true;
+                for (int py = 0; py < icon.getHeight() && drawn; py++) for (int px = 0; px < icon.getWidth() && drawn; px++)
+                    drawn = icon.getRGB(px, py) >>> 24 != 255 || icon.getRGB(px, py) == image.getRGB(x + px, y + py);
+            }
+            if (!drawn) throw new AssertionError("Division stats must draw the icon of the installed mod at its own size: " + id);
         }
     }
     private static void compactContent(ClientGameTestContext game, IndustryView view, String fixture, Set<String> expectedSlots) {

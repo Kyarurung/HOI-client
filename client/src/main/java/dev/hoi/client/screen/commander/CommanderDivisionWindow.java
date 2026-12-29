@@ -209,7 +209,7 @@ public final class CommanderDivisionWindow {
                 if (!stat.group().equals(GROUPS[c]) || row >= ROWS.length) continue;
                 double x = COLUMNS[c][1], y = ROWS[row++] - 10;
                 String icon = IndustryEquipmentDesigns.divisionStatField(stat.id(), "texture");
-                if (!icon.isEmpty()) frame.art(g, icon, x, y + 2, 18, 16);
+                if (!icon.isEmpty()) UiAssets.drawAlignedContent(g, icon, icon, frame.x(x), frame.y(y), frame.size(20), frame.size(20));
                 String value = value(stat);
                 double valueWidth = Math.min(110, font.width(value) * UiText.scale(font) / frame.scale() + 4);
                 text(g, font, IndustryEquipmentDesigns.divisionStatField(stat.id(), "name"), x + 20, y, VALUE_RIGHT - 20 - valueWidth, 20, -1, UiMenuStyle.TEXT);

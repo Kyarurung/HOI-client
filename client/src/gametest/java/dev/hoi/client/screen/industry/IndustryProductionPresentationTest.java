@@ -49,6 +49,8 @@ final class IndustryProductionPresentationTest {
             });
             context.getInput().setCursorPos(point[0],point[1]);context.waitTicks(5);
             context.takeScreenshot("hoi-production-equipment-tooltip-"+source.country().toLowerCase(java.util.Locale.ROOT)+"-gui2");
+            context.waitTicks(28);
+            context.takeScreenshot("hoi-production-equipment-tooltip-"+source.country().toLowerCase(java.util.Locale.ROOT)+"-details-gui2");
             context.getInput().setCursorPos(2400,1300);
             context.runOnClient(client->{
                 var first=source.equipment().stream().filter(e->!e.stats().isEmpty()).findFirst().orElseThrow();
