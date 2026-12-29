@@ -24,6 +24,12 @@ class IndustryProductionIndicatorsTest {
         assertEquals("PROD_LINE_LAND_DEST_UPGRADING",IndustryProductionIndicators.targetKey(1));
         assertEquals("PROD_LINE_LAND_DEST_REINFORCEMENT",IndustryProductionIndicators.targetKey(2));
     }
+    @Test void theBarTurnsYellowForMissingResourcesAndRedFromEightyPercentAndIsFullAboveOneUnitADay() {
+        for(var expected:Map.of(0.0,"",.05,"_yellow",.79,"_yellow",.8,"_red",1.0,"_red").entrySet())
+            assertEquals("production/line/progress_fill"+expected.getValue(),IndustryProductionIndicators.fill(new IndustryView.Line("line","new",1,1,.5,1,0,expected.getKey())));
+        assertEquals(.25,IndustryProductionIndicators.filled(new IndustryView.Line("line","new",1,1,.5,1,.25,0)));
+        assertEquals(1,IndustryProductionIndicators.filled(new IndustryView.Line("line","new",1,1,.5,1.01,.25,0)));
+    }
     private static IndustryView.Line withNeed(IndustryView.Line line,int state,long value) {return line.withNeed(state,value);}
     @Test void sourceRolesDistinguishTankDestroyersArtilleryAndAirDefense() {
         assertEquals("production/roles/land_0",IndustryProductionIndicators.landRole(equipment("modern_tank_destroyer_equipment_1",0,0,0,"")));

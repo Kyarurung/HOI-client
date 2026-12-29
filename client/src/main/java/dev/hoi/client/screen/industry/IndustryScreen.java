@@ -732,7 +732,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         }
         if (graphics != null) {
             graphics.pose().pushMatrix();graphics.pose().translate(productionLeft(),y);graphics.pose().scale(scale);
-            IndustryProductionRender.startEnd(graphics,"production/line/progress_fill","production/line/progress_bg",157,34,118,21,line.progress());
+            IndustryProductionRender.startEnd(graphics,IndustryProductionIndicators.fill(line),"production/line/progress_bg",157,34,118,21,IndustryProductionIndicators.filled(line));
             graphics.pose().popMatrix();
             IndustryProductionRender.text(graphics,font,IndustryProductionIndicators.speed(line,equipment.naval()),productionLeft()+157*scale,y+34*scale,120*scale,21*scale,line.daily()>0?TEXT:BAD,0);
         }
@@ -795,7 +795,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 IndustryProductionRender.outlined(g,font,dev.hoi.client.ui.industry.IndustryEquipmentDesigns.generalName(equipment),x+2,labelY,w-4,bottom-labelY,TEXT,-1);
                 int lineY=y-Math.round(30*scale),barX=equipment.naval()?158:157,barY=progressTop(equipment);
                 g.pose().pushMatrix();g.pose().translate(productionLeft(),lineY);g.pose().scale(scale);
-                IndustryProductionRender.startEnd(g,"production/line/progress_fill","production/line/progress_bg",barX,barY,118,21,line.progress());
+                IndustryProductionRender.startEnd(g,IndustryProductionIndicators.fill(line),"production/line/progress_bg",barX,barY,118,21,IndustryProductionIndicators.filled(line));
                 g.pose().popMatrix();
                 if(line.refit()!=null)IndustryProductionRender.text(g,font,line.refit().name(),productionLeft()+324*scale,lineY+77*scale,133*scale,22*scale,TEXT,0);
                 IndustryProductionRender.text(g,font,waiting?dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("PRODUCTION_NAVAL_DEPLOYMENT_NOT_DEPLOYABLE"):IndustryProductionIndicators.speed(line,equipment.naval()),productionLeft()+160*scale,lineY+barY*scale,115*scale,21*scale,!waiting&&line.daily()>0?TEXT:BAD,1);
@@ -966,8 +966,8 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 graphics.blit(net.minecraft.resources.Identifier.parse("hoi:textures/gui/logistics/status_bg.png"), at.ix(205), at.iy(ry + 19), at.ix(267), at.iy(ry + 33), 0, 1, 0, 1);
                 if (coverage > 0) graphics.blit(net.minecraft.resources.Identifier.parse("hoi:textures/gui/logistics/status_bar.png"), at.ix(205), at.iy(ry + 19), at.ix(205 + IndustryLogisticsRows.BAR * coverage), at.iy(ry + 33), 0, (float) coverage, 0, 1);
                 at.art(graphics, "logistics/ui/progress_marker", 205 + row.marker(), ry + 18);
-                tradeText(graphics, at, Component.literal(IndustryLogisticsRows.amount(row.daily())), 166, ry + 27.5, 36, GOLD, 0);
-                tradeText(graphics, at, Component.literal(IndustryLogisticsRows.amount(row.need())), 269, ry + 27.5, 36, GOLD, 0);
+                tradeText(graphics, at, Component.literal(IndustryLogisticsRows.amount(row.daily())), 172, ry + 27.5, 36, GOLD, 0);
+                tradeText(graphics, at, Component.literal(IndustryLogisticsRows.amount(row.need())), 266, ry + 27.5, 36, GOLD, 0);
                 String balance = IndustryLogisticsRows.signedAmount(row.balance());
                 tradeText(graphics, at, Component.literal(balance), 303, ry + 28, 50, balance.startsWith("+") ? GOOD : balance.startsWith("-") ? BAD : GOLD, 0);
                 long stock = row.inStock();
@@ -983,7 +983,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             }
             double[] columns = {21, 43, 164, 205, 257, 303, 360, 410};
             if (mouseY >= listTop && mouseY < listBottom) for (int column = 0; column < 7; column++)
-                productionTip(IndustryLogisticsTooltips.row(row, column, view.lines()), at.ix(columns[column]), at.iy(ry), at.ix(columns[column + 1]) - at.ix(columns[column]), at.len(57));
+                productionTip(IndustryLogisticsTooltips.row(row, column, view.lines(), this::resourceName), at.ix(columns[column]), at.iy(ry), at.ix(columns[column + 1]) - at.ix(columns[column]), at.len(57));
         }
         tradeClipTop = 0; tradeClipBottom = Integer.MAX_VALUE;
         if (graphics != null) { graphics.disableScissor(); if (listScrollbar.maximum() > 0) listScrollbar.draw(graphics, scroll); }
@@ -998,7 +998,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         for (int box = 0; box < 4; box++) {
             double bx = 20 + 127 * box;
             if (graphics != null) {
-                frame.tile(graphics, "commander/commands/mini_tooltip/frame_0", bx, boxTop + 3, 120, 68, 12, 32);
+                frame.tile(graphics, "commander/commands/mini_tooltip/frame_0", bx, boxTop + 3, 120, 68, 12, 0);
                 if (box < 3) frame.art(graphics, "logistics/ui/fuel_types/frame_" + box, bx + 78, boxTop + 10);
             }
             double ratio = box < 3 ? policy == null ? 0 : policy.equipmentRatios().getOrDefault(FUEL_BRANCHES[box], 0.0) : fuelRatio();
@@ -1028,7 +1028,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         for (int box = 0; box < 2; box++) {
             double bx = 20 + 150 * box;
             if (graphics != null) {
-                frame.tile(graphics, "commander/commands/mini_tooltip/frame_0", bx, factoryTop + 3, 130, 70, 12, 32);
+                frame.tile(graphics, "commander/commands/mini_tooltip/frame_0", bx, factoryTop + 3, 130, 70, 12, 0);
                 tradeText(graphics, frame, Tooltips.officerText(IndustryLogisticsTooltips.text(labels[box])), bx + 15, factoryTop + 20, 74, TEXT, -1);
                 frame.art(graphics, factoryIcons[box], bx + 89, factoryTop + 17);
             }
@@ -1210,7 +1210,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             if (graphics != null) {
                 at.art(graphics, "logistics/info/variant_entry", ex, ey);
                 tradeText(graphics, at, Component.literal(model.name()), ex + 22, ey + 18.5, 154, GOLD, -1);
-                String stock = IndustryLogisticsTooltips.format("LOGISTICS_IN_STOCK_HIGH_VALUE", Map.of("AMOUNT", model.stockpile()));
+                String stock = IndustryLogisticsTooltips.format(IndustryLogisticsTooltips.stockKey("LOGISTICS_IN_STOCK", model.stockpile()), Map.of("AMOUNT", model.stockpile()));
                 tradeText(graphics, at, Tooltips.officerText(stock), ex + 198, ey + 18.5, 54, TEXT, 0);
                 tradeText(graphics, at, Tooltips.officerText(IndustryLogisticsTooltips.format("LOGISTICS_WEEKLY_SPEED_VALUE", Map.of("AMOUNT", weekly))), ex + 262, ey + 18.5, 54, TEXT, 0);
             }
@@ -1627,8 +1627,11 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             int labelX = 7 + (int)(110 * scale), labelY = y + 1 + (int)(12 * scale), labelWidth = (int)(159 * scale), labelHeight = (int)(26 * scale);
             art("recruitment/title", labelX, labelY, labelWidth, labelHeight);
             centeredCompactText(names[i], labelX + 2, Math.round(UiText.centeredY(font, names[i], labelY, labelHeight * 11 / 13f, UiText.scale(font))), labelWidth - 4, TEXT);
-            art("recruitment/meter", 7 + (int)(280 * scale), y + (int)(10 * scale), (int)(108 * scale), (int)(33 * scale));
-            art("recruitment/equipment", 7 + (int)(285 * scale), y + (int)(15 * scale), (int)(23 * scale), (int)(23 * scale));
+            var row = new UiMenuStyle.Frame(7, y, (float)scale);
+            if (graphics != null) {
+                row.art(graphics, "recruitment/meter", 280, 10);
+                row.art(graphics, "recruitment/equipment", 285, 15);
+            }
             var policy = view.recruitmentPolicy();
             String category = icons[i];
             for (int dot = 0; dot < 3; dot++) {
@@ -1638,9 +1641,8 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                         () -> send(ALLOCATION_PRIORITY, category, "", priority));
             }
             Double ratio = policy == null ? null : i == 0 ? policy.reinforcementRatio() : policy.equipmentRatios().get(category);
-            int meterX = 6 + (int)(310 * scale), meterY = y + (int)(19 * scale), meterW = (int)(72 * scale), meterH = Math.max(2, (int)(12 * scale));
-            bar(meterX, meterY, meterW, meterH, ratio == null ? (category.equals("upgrade") ? 1 : 0) : ratio, 0xFF7EAF69);
-            if (ratio == null && !category.equals("upgrade")) cellText("—", meterX, meterY, meterW, meterH, MUTED, false);
+            bar(row, "progress_fill", "progress_bg", 308, 19, 72, ratio == null ? (category.equals("upgrade") ? 1 : 0) : ratio);
+            if (ratio == null && !category.equals("upgrade")) cellText("—", row.ix(308), row.iy(19), row.len(72), row.len(12), MUTED, false);
             if (i == 0 && ratio != null) {
                 String needs = policy.reinforcementNeeds().entrySet().stream().map(e -> equipmentLabel(e.getKey()) + " · 부족 " + e.getValue()).collect(java.util.stream.Collectors.joining("\n"));
                 tip(UiCommandLabels.text("REINFORCEMENT_DESC", "") + "\n\n" + (needs.isEmpty() ? UiCommandLabels.text("REINFORCEMENT_EMPTY", "") : needs), 7, y, (int)(400 * scale), rowHeight);
@@ -1667,7 +1669,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                     int priority = dot;
                     textureButton(t.name() + " · " + priorityName(dot) + " 우선순위", "", priorityTexture(dot, first.priority() == dot), groupX + (int)((420 + 20 * dot) * gs), y + (int)(17 * gs), (int)(20 * gs), (int)(21 * gs), true, () -> send(GROUP_PRIORITY, first.id(), "", priority));
                 }
-                art("recruitment/location", groupX + (int)(91 * gs), y + (int)(46 * gs), (int)(223 * gs), (int)(31 * gs));
+                art(first.location().isEmpty() ? "recruitment/location" : "recruitment/location_set", groupX + (int)(91 * gs), y + (int)(46 * gs), (int)(223 * gs), (int)(31 * gs));
                 art("recruitment/location_frame", groupX + (int)(94 * gs), y + (int)(48 * gs), (int)(27 * gs), (int)(27 * gs));
                 centeredCompactText(locationName(first.location()), groupX + (int)(119 * gs), y + (int)(61 * gs) - 3, (int)(188 * gs), first.location().isEmpty() ? BAD : TEXT);
                 if (graphics == null) deploymentLocations.add(new IndustryDeploymentLocation(groupX + (int)(91 * gs), y + (int)(46 * gs), (int)(223 * gs), (int)(31 * gs), first.id(), locationName(first.location())));
@@ -1677,8 +1679,10 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 textureButton(t.name() + " 모든 라인 생산 취소", "", "recruitment/cancel", groupX + (int)(450 * gs), y + (int)(47 * gs), (int)(27 * gs), (int)(27 * gs), true, () -> send(CANCEL_GROUP, first.id(), "", 0));
                 int summaryY = y + headerHeight;
                 art("recruitment/summary", 7, summaryY, pane - 14, lineHeight);
-                art("recruitment/equipment_state", 8 + (int)(212 * gs), summaryY + 1 + (int)(3 * gs), (int)(27 * gs), (int)(27 * gs));
-                bar(7 + (int)(238 * gs), summaryY + (int)(10 * gs), (int)(65 * gs), Math.max(3, (int)(11 * gs)), rows.stream().mapToDouble(r -> fillRatio(t.equipment(), r.equipment())).average().orElse(0), 0xFF7EAF69);
+                var summary = new UiMenuStyle.Frame(7, summaryY, (float)gs);
+                boolean halted = rows.stream().anyMatch(r -> trainingStalled(t, r));
+                if (graphics != null) summary.art(graphics, equipmentState(halted), 215, 7);
+                bar(summary, trainingFill(halted), "entry_progress_bg", 237, 9, 68, rows.stream().mapToDouble(r -> fillRatio(t.equipment(), r.equipment())).average().orElse(0));
                 cellText(rows.size() + "개 사단", 7 + (int)(315 * gs), summaryY, (int)(150 * gs), (int)(33 * gs), TEXT, false);
                 textureButton(collapsedRecruitment.contains(entry.getKey()) ? "클릭하여 펼치기" : "클릭하여 접기", "", collapsedRecruitment.contains(entry.getKey()) ? "recruitment/expand" : "recruitment/collapse", 7 + (int)(481 * gs), summaryY + (int)(4 * gs), (int)(26 * gs), (int)(26 * gs), true,
                         () -> { if (!collapsedRecruitment.add(entry.getKey())) collapsedRecruitment.remove(entry.getKey()); rebuildWidgets(); });
@@ -1691,12 +1695,16 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 int lineX = 7 + (int)Math.round(2 * gs);
                 art("recruitment/line", lineX, y, (int)Math.round(514 * gs), lineHeight);
                 if (graphics != null) UiText.leftSingleLine(graphics, font, Component.literal(t.name()+" "+number), lineX + (int)(9 * gs), y, (int)(190 * gs), lineHeight, TEXT);
-                double manpowerRatio = t.manpower() == 0 ? 1 : (double) r.manpower() / t.manpower();
+                double manpowerRatio = manpowerRatio(t, r);
                 double equipped = fillRatio(t.equipment(), r.equipment());
-                art("recruitment/equipment_state", lineX + 1 + (int)(211 * gs), y + 1 + (int)(7 * gs), (int)(27 * gs), (int)(27 * gs));
-                art("recruitment/training", lineX + (int)(307 * gs), y + (int)(7 * gs), (int)(27 * gs), (int)(27 * gs));
-                bar(lineX + (int)(237 * gs), y + (int)(14 * gs), (int)(64 * gs), Math.max(3, (int)(11 * gs)), equipped, 0xFF7EAF69);
-                bar(lineX + (int)(333 * gs), y + (int)(14 * gs), (int)(64 * gs), Math.max(3, (int)(11 * gs)), r.progress(), 0xFF7EAF69);
+                var line = new UiMenuStyle.Frame(lineX, y, (float)gs);
+                boolean stalled = trainingStalled(t, r);
+                if (graphics != null) {
+                    line.art(graphics, equipmentState(stalled), 214, 12);
+                    line.art(graphics, "commander/commands/unit_level/frame_" + (r.progress() >= 1 ? 1 : 0), 306, 6);
+                }
+                bar(line, trainingFill(stalled), "entry_progress_bg", 235, 13, 68, equipped);
+                bar(line, trainingFill(stalled), "entry_progress_bg", 329, 13, 68, r.progress());
                 tip(t.name()+" "+number+"\n훈련 " + percent(r.progress()) + " · 인력 " + percent(manpowerRatio) + " · 장비 " + percent(equipped) + "\n" + equipmentList(t.equipment(), r.equipment()), 8, y, (int)(397 * gs), lineHeight);
                 cellText(r.seriesLabel(), lineX + (int)(398 * gs) + 2, y + (int)(7 * gs) + 1, (int)(57 * gs), (int)(26 * gs), r.seriesLimit() == 0 ? GOLD : TEXT, false);
                 tip(UiCommandLabels.text("CONVEYOR_SERIES_CURRENT_AMOUNT_DESC", ""), lineX + (int)(398 * gs), y + (int)(7 * gs), (int)(57 * gs), (int)(26 * gs));
@@ -1753,7 +1761,9 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                         () -> { foreignSubject = ""; secondScroll = 0; send(FOREIGN_TEMPLATE, t.id(), "", 0); }, texts.getOrDefault("DEPLOYMENT_TEMPLATE_ITEM_COPY", ""));
                 textureButton(t.name() + " " + texts.getOrDefault("VIEW", ""), texts.getOrDefault("VIEW", ""), "recruitment/button", secondX + 5 + (int)(229 * cardScale), buttonY, buttonWidth, buttonHeight, true,
                         () -> loadDesigner(t.id()), texts.getOrDefault("DEPLOYMENT_TEMPLATE_ITEM_VIEW", ""));
-                textureButton(t.name() + " " + texts.getOrDefault("DO_NOT_CONTAINS_TEMPLATE", ""), "", "recruitment/delete_template", secondX + 5 + (int)(300 * cardScale), y + (int)(48 * cardScale), (int)(26 * cardScale), (int)(26 * cardScale), false,
+                var card = new UiMenuStyle.Frame(secondX + 5, y, (float)cardScale);
+                if (graphics != null) card.art(graphics, "recruitment/delete_template", 303, 48, false);
+                textureButton(t.name() + " " + texts.getOrDefault("DO_NOT_CONTAINS_TEMPLATE", ""), "", "none", card.ix(303), card.iy(48), card.len(31), card.len(26), false,
                         () -> {}, texts.getOrDefault("DO_NOT_CONTAINS_TEMPLATE", ""));
             }
         } else {
@@ -1771,12 +1781,13 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 if (marker != null) templateFlag(marker.country(), marker.tooltip(), secondX, y, cardScale);
                 if (retired.contains(t.id())) tip(UiCommandLabels.text("DECOMMISSIONED_TEMPLATE_WARNING_TOOLTIP", "§R해당 편제는 사용이 중지되었습니다!§!"), warningX, warningY, warningWidth, warningHeight);
                 art("production/design/division/deployment_priority_" + t.priority(), secondX + 5 + (int)(60 * cardScale), y + (int)(16 * cardScale), Math.max(1, (int)(16 * cardScale)), Math.max(1, (int)(52 * cardScale)));
-                centeredCompactText(t.name(), nameX, y + (int)(32 * cardScale) - 5, nameWidth, TEXT);
+                var card = new UiMenuStyle.Frame(secondX + 5, y, (float)cardScale);
+                centeredCompactText(t.name(), card.ix(107), y + (int)(32 * cardScale) - 5, card.len(198), TEXT);
                 int buttonY = y + (int)(49 * cardScale);
                 textureButton(t.name() + " 훈련", "훈련", "recruitment/button", secondX + 5 + (int)(158 * cardScale), buttonY, buttonWidth, buttonHeight, !retired.contains(t.id()), () -> send(RECRUIT, t.id(), "", 0), UiCommandLabels.text("DEPLOYMENT_TEMPLATE_ITEM_ADD", "§G클릭§!하여 배치 대기열에 추가"));
-                textureButton(t.name() + " 편제", "편제", "recruitment/button", secondX + 5 + (int)(229 * cardScale), buttonY, buttonWidth, buttonHeight, true, () -> loadDesigner(t.id()), UiCommandLabels.text("DEPLOYMENT_TEMPLATE_ITEM_EDIT", "§G클릭§!하여 사단 편제 편집"));
-                if (retired.contains(t.id())) textureButton(t.name() + " 편제 재취역", "", "recruitment/delete_template", secondX + 5 + (int)(300 * cardScale), y + (int)(48 * cardScale), (int)(26 * cardScale), (int)(26 * cardScale), true, () -> send(RETIRE_TEMPLATE, t.id(), "", 0), dev.hoi.protocol.ProtocolTooltip.delayed(UiCommandLabels.text("DECOMMISSION_TEMPLATE_TOGGLE_OFF", "재취역"), "\n\n", UiCommandLabels.text("DECOMMISSION_TEMPLATE_TOGGLE_OFF_DESC", "§G클릭§!하여 해당 사단 편제를 재취역시킵니다")));
-                else textureButton(t.name() + " 편제를 목록에서 삭제", "", "recruitment/delete_template", secondX + 5 + (int)(300 * cardScale), y + (int)(48 * cardScale), (int)(26 * cardScale), (int)(26 * cardScale), true, () -> send(RETIRE_TEMPLATE, t.id(), "", 1), dev.hoi.protocol.ProtocolTooltip.delayed(UiCommandLabels.text("DECOMMISSION_TEMPLATE_TOGGLE_ON", "퇴역"), "\n\n", UiCommandLabels.text("DECOMMISSION_TEMPLATE_TOGGLE_ON_DESC", "§G클릭§!하여 해당 사단 편제를 퇴역시킵니다")));
+                textureButton(t.name() + " 편집", "편집", "recruitment/button", secondX + 5 + (int)(229 * cardScale), buttonY, buttonWidth, buttonHeight, true, () -> loadDesigner(t.id()), UiCommandLabels.text("DEPLOYMENT_TEMPLATE_ITEM_EDIT", "§G클릭§!하여 사단 편제 편집"));
+                if (retired.contains(t.id())) textureButton(t.name() + " 편제 재취역", "", "production/picker/obsolete_on", card.ix(307), card.iy(22), card.len(20), card.len(21), true, () -> send(RETIRE_TEMPLATE, t.id(), "", 0), dev.hoi.protocol.ProtocolTooltip.delayed(UiCommandLabels.text("DECOMMISSION_TEMPLATE_TOGGLE_OFF", "재취역"), "\n\n", UiCommandLabels.text("DECOMMISSION_TEMPLATE_TOGGLE_OFF_DESC", "§G클릭§!하여 해당 사단 편제를 재취역시킵니다")));
+                else textureButton(t.name() + " 편제 퇴역", "", "production/picker/obsolete", card.ix(307), card.iy(22), card.len(20), card.len(21), true, () -> send(RETIRE_TEMPLATE, t.id(), "", 1), dev.hoi.protocol.ProtocolTooltip.delayed(UiCommandLabels.text("DECOMMISSION_TEMPLATE_TOGGLE_ON", "퇴역"), "\n\n", UiCommandLabels.text("DECOMMISSION_TEMPLATE_TOGGLE_ON_DESC", "§G클릭§!하여 해당 사단 편제를 퇴역시킵니다")));
                 if (!overWidget()) tip(t.name() + " · " + manpower(t.manpower()) + "명 · " + integer(t.days()) + "일\n" + equipmentList(t.equipment(), Map.of()), nameX, y, nameWidth, th - 14);
             }
         }
@@ -1841,8 +1852,6 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     private dev.hoi.client.ui.UiMenuButton textureButton(String name, String label, String background, int x, int y, int w, int h, boolean enabled, Runnable action) {
         if (graphics != null) return null;
         var control = new dev.hoi.client.ui.UiMenuButton(name, x, y, w, h, action).caption(label).background(background);
-        if (background.equals("recruitment/delete_template")) control.setTooltip(dev.hoi.client.ui.tooltip.Tooltips.create(Component.literal("편제를 목록에서 ").withStyle(net.minecraft.ChatFormatting.WHITE)
-                .append(Component.literal("삭제").withStyle(net.minecraft.ChatFormatting.DARK_RED)).append(Component.literal("합니다.").withStyle(net.minecraft.ChatFormatting.WHITE))));
         if (name.contains("우선순위") || name.contains("연속 훈련 횟수")) control.setTooltip(null);
         control.textScale(dev.hoi.client.ui.UiText.scale(font)); control.active = enabled && pending == 0; addRenderableWidget(control);
         return control;
@@ -2079,7 +2088,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 int iconWidth = icon.isEmpty() ? 0 : 10;
                 if (graphics != null) {
                     if (compact) graphics.fill(sx, sy, sx + colWidth - 1, sy + 10, row % 2 == 0 ? 0xFF858585 : 0xFF909090);
-                    if (!icon.isEmpty()) UiAssets.draw(graphics, icon, sx + 2, sy + 1, 9, 8);
+                    if (!icon.isEmpty()) UiAssets.drawAlignedContent(graphics, icon, icon, sx + 1.5f, sy - 0.5f, 10, 10);
                     UiText.marquee(graphics, font, label, sx + 2 + iconWidth, sy, contentWidth - valueWidth - iconWidth - 5, UiText.scale(font), 0xFF000000, false, -1);
                     UiText.text(graphics, font, Component.literal(amount).getVisualOrderText(), sx + contentWidth - valueWidth, sy, 0xFF000000, false);
                 }
@@ -2412,13 +2421,13 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             }
         } else {
             var filters=view.resources().stream().sorted(Comparator.comparingInt(r->switch(r.id().toLowerCase(Locale.ROOT)){case "oil" -> 0;case "rubber" -> 1;case "iron","steel" -> 2;case "aluminum" -> 3;case "tungsten" -> 4;case "chromium" -> 5;default -> 6;})).toList();
-            int cell=(w-12)/Math.max(1,filters.size());
+            if(graphics!=null)closeFrame.tile(graphics,"production/picker/resource_bg",16,48,462,35,8,0);
             for(int i=0;i<filters.size();i++) {
-                var resource=filters.get(i);int bx=x+6+i*cell;
-                art(resourceArt(resource.id()),bx,filtersY,12,16);
-                originalButton(resource.name()+" 사용 장비 표시","production/picker/check_"+(hiddenResources.contains(resource.id())?"off":"on"),bx+13,filtersY,Math.max(10,cell-14),16,()->{
+                var resource=filters.get(i);double left=18+462.0/Math.max(7,filters.size())*i;
+                if(graphics!=null)closeFrame.art(graphics,resourceArt(resource.id()),left,52);
+                originalButton(resource.name()+" 사용 장비 표시","production/picker/check_"+(hiddenResources.contains(resource.id())?"off":"on"),closeFrame.ix(left+28),closeFrame.y(51),closeFrame.len(34),closeFrame.len(30),true,()->{
                     if(!hiddenResources.add(resource.id()))hiddenResources.remove(resource.id());pickerScroll=0;rebuildWidgets();
-                });
+                },null);
             }
         }
         int listTop=y+Math.round(w*(naval?112f:85f)/495);
@@ -2427,7 +2436,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         var current=view.lines().stream().filter(l->l.id().equals(switchLine)).findFirst().orElse(null);
         int row=Math.max(34,Math.round((w-12)*80f/460));
         pickerScroll=Math.clamp(pickerScroll,0,Math.max(0,items.size()*row-(listBottom-start)));
-        if(graphics!=null)UiAssets.nineSlice(graphics,"production/picker/list",x+3,start-2,w-6,end-start+1,64,w/495.0);
+        if(graphics!=null)closeFrame.tile(graphics,"production/picker/list",0,naval?112:85,495,(int)Math.round((end-y)/closeScale)-(naval?112:85),64,192);
         for(int i=0;i<items.size();i++) {
             var equipment=items.get(i);int by=start+i*row-pickerScroll;
             if(by<start||by+row>listBottom)continue;
@@ -2484,7 +2493,8 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 if(lines.size()>(crowded?1:2))lines=List.of(type.getVisualOrderText());
                 for(int i=0;i<lines.size();i++)UiText.outlined(g,font,lines.get(i),labelX,UiText.pixelY(familyY)+i*UiText.MIN_HEIGHT,right-labelX,textScale,TEXT,false,align);
                 int costX=x+5,costY=y+h-13,iconSize=10;
-                UiAssets.draw(g,equipment.naval()?"production/picker/naval_cost":"keywords/stat_common_build_cost_ic",costX,costY,iconSize,iconSize);
+                String costIcon=equipment.naval()?"production/picker/naval_cost":"keywords/source/production_cost";
+                UiAssets.drawAlignedContent(g,costIcon,costIcon,costX+(iconSize-18*scale)/2,costY+(iconSize-18*scale)/2,18*scale,18*scale);
                 String cost=pickerCost(equipment.cost());
                 UiText.cell(g,font,cost,costX+iconSize+1,costY,Math.round(font.width(cost)*UiText.scale(font)),iconSize,GOLD,false);
                 int resourceWidth=resourceRight-resourceX,resourceIcon=Math.min(10,Math.max(6,(resourceWidth-4)/2));
@@ -2780,7 +2790,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 List.of("reliability","fuel_consumption","surface_detection","sub_detection","night_penalty","mines_planting","mines_sweeping"));
         String[] headings={"기본 능력치","전투 능력치","기타 정보"};
         for(int col=0;col<3;col++) {
-            int sx=543+col*175,column=size.applyAsInt(171);
+            int sx=543+col*175,column=size.applyAsInt(navy?171:171-2*col);
             tankStatText(headings[col],px.applyAsInt(sx+3),py.applyAsInt(48),column-3,size.applyAsInt(24),false,1.35f);
             for(int row=0;row<groups.get(col).size();row++) {
                 String key=groups.get(col).get(row);var stat=statsById.get(key);
@@ -2788,7 +2798,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 int rowTop=py.applyAsInt(73+row*20),rowHeight=py.applyAsInt(93+row*20)-rowTop,by=rowTop+1;
                 int valueWidth=size.applyAsInt(key.equals("maximum_speed")?82:57);
                 String icon=armor?tankStatIcon(key):"production/design/stats/"+key;
-                if(graphics!=null)UiAssets.drawAlignedContent(graphics,icon,icon,px.applyAsInt(sx+2),by+(rowHeight-size.applyAsInt(18))/2f,size.applyAsInt(19),size.applyAsInt(18));
+                if(graphics!=null)UiAssets.drawAlignedContent(graphics,icon,icon,px.applyAsInt(sx+1),by+(rowHeight-size.applyAsInt(20))/2f,size.applyAsInt(20),size.applyAsInt(20));
                 if(stat==null)stat=new IndustryTankDesigner.Stat(key,dev.hoi.client.ui.industry.IndustryEquipmentDesigns.statName(key),0,false);
                 String label=stat.name().replaceAll("£[^ ]+\\s*","").replace(":","").strip();
                 tankStatText(label,px.applyAsInt(sx+24),by,column-valueWidth-size.applyAsInt(25),rowHeight,false);
@@ -2866,10 +2876,10 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         if(graphics!=null) {
             String label="생산 비용:",cost=ProtocolNumberBounds.fixed(d.cost()+preview.getOrDefault("build_cost_ic",0.0),navy?0:2);
             float textScale=UiText.scale(font);
-            int labelWidth=Math.round(font.width(label)*textScale),costWidth=Math.round(font.width(cost)*textScale),iconSize=size.applyAsInt(17),gap=2;
+            int labelWidth=Math.round(font.width(label)*textScale),costWidth=Math.round(font.width(cost)*textScale),iconSize=size.applyAsInt(18),gap=2;
             int costLeft=px.applyAsInt(1060)-labelWidth-iconSize-costWidth-2*gap,textY=footerCenter-Math.round(font.lineHeight*textScale/2);
             UiText.text(graphics,font,label,costLeft,textY,TEXT);
-            UiAssets.draw(graphics,navy?"production/design/stats/naval_build_cost_ic":"keywords/stat_common_build_cost_ic",costLeft+labelWidth+gap,footerCenter-iconSize/2,iconSize,iconSize);
+            UiAssets.draw(graphics,navy?"production/design/stats/naval_build_cost_ic":"keywords/source/production_cost",costLeft+labelWidth+gap,footerCenter-iconSize/2,iconSize,iconSize);
             UiText.text(graphics,font,cost,costLeft+labelWidth+iconSize+2*gap,textY,TEXT);
             var costStat=statsById.get("build_cost_ic");
             if(costStat!=null)productionTip(dev.hoi.client.ui.industry.IndustryEquipmentDesigns.statTooltip(costStat),costLeft,footerY,px.applyAsInt(1060)-costLeft,footerHeight);
@@ -3679,6 +3689,13 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     private String equipmentList(Map<String,Long> need, Map<String,Long> current) {
         return need.entrySet().stream().map(e -> equipmentLabel(e.getKey()) + ": " + current.getOrDefault(e.getKey(), 0L) + " / " + e.getValue()).reduce((a, b) -> a + "\n" + b).orElse("필요 장비 없음");
     }
+    private static double manpowerRatio(IndustryView.Template template, Recruit recruit) { return template.manpower() == 0 ? 1 : (double)recruit.manpower() / template.manpower(); }
+    static boolean trainingStalled(IndustryView.Template template, Recruit recruit) {
+        double supplied = Math.min(manpowerRatio(template, recruit), fillRatio(template.equipment(), recruit.equipment()));
+        return supplied < 1 && recruit.progress() >= supplied - 1e-9;
+    }
+    private static String equipmentState(boolean stalled) { return "recruitment/equipment_state" + (stalled ? "_lacking" : ""); }
+    private static String trainingFill(boolean stalled) { return stalled ? "entry_progress_stalled" : "entry_progress_fill"; }
     static double fillRatio(Map<String,Long> need, Map<String,Long> current) {
         double required = 0;
         double supplied = 0;
@@ -3734,10 +3751,11 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         if (graphics != null && !background && !designerManufacturer && mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h)
             Tooltips.draw(graphics, font, value, mouseX, mouseY);
     }
-    private void bar(int x, int y, int w, int h, double value, int color) {
+    private void bar(UiMenuStyle.Frame frame, String fill, String background, double x, double y, int w, double value) {
         if (graphics == null) return;
-        graphics.fill(x, y, x + w, y + h, 0xFF0B100D);
-        graphics.fill(x, y, x + (int) (w * Math.clamp(value, 0, 1)), y + h, color);
+        graphics.pose().pushMatrix(); graphics.pose().translate(frame.x(x), frame.y(y)); graphics.pose().scale(frame.scale());
+        IndustryProductionRender.startEnd(graphics, "recruitment/ui/" + fill, "recruitment/ui/" + background, 0, 0, w, 12, value);
+        graphics.pose().popMatrix();
     }
     private UiMenuButton button(String accessible, String label, int x, int y, int w, int h, boolean enabled, Runnable action) {
         if (graphics != null) return null;

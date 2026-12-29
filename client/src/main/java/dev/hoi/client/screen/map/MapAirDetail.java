@@ -17,7 +17,7 @@ import net.minecraft.network.chat.Component;
 
 public final class MapAirDetail extends DialogScreen implements InputSidebarMovement.InputMovementScreen {
     private static final String CHOICE = "air/", ART = "commander/commands/";
-    private static final int WIDTH = 552, HEIGHT = 436, ORIGIN_X = 4, ORIGIN_Y = 5, DETAILS_X = 540, DETAILS_Y = -6, DETAILS_WIDTH = 513, DETAILS_HEIGHT = 495;
+    private static final int WIDTH = 552, HEIGHT = 436, ORIGIN_X = 4, ORIGIN_Y = 5, DETAILS_X = 540, DETAILS_Y = -6, DETAILS_WIDTH = 513, DETAILS_HEIGHT = 515;
     private static final int CHART_X = 54, CHART_Y = 25, CHART_WIDTH = 380, CHART_HEIGHT = 150, CHANNELS = 12, CHANNEL_ROW = 22, BLACK = 0xFF000000;
     private static final List<String> SPANS = List.of("DAY", "MONTH", "YEAR");
     private static final int[] SPAN_X = {128, 218, 308};

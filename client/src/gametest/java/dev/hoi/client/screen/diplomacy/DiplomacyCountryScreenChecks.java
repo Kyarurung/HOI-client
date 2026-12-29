@@ -1,10 +1,12 @@
 package dev.hoi.client.screen.diplomacy;
 
+import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.client.screen.ScreenMenu;
 import dev.hoi.client.screen.politics.PoliticsChoice;
 import dev.hoi.protocol.agency.*;
 import dev.hoi.protocol.country.*;
 import dev.hoi.protocol.dialog.*;
+import dev.hoi.protocol.hud.HudPayloads;
 import dev.hoi.protocol.menu.*;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.gui.components.Button;
@@ -45,6 +47,8 @@ public final class DiplomacyCountryScreenChecks {
             partyChartTooltips(context, directory);
             var menu = new MenuPayloads.OpenScreen(java.nio.file.Files.readString(
                     java.nio.file.Path.of(directory, "KNU.json"))).view();
+            var previous = context.computeOnClient(c -> ClientCampaignHud.visible() ? HudPayloads.State.of(ClientCampaignHud.country(), ClientCampaignHud.hud()) : HudPayloads.State.HIDDEN);
+            context.runOnClient(c -> ClientCampaignHud.accept(HudPayloads.State.of("KNU", menu.hud())));
             context.setScreen(() -> new ScreenMenu(menu));
             context.waitTicks(3);
             for (String key : List.of("supplies", "nuclear", "gdp", "debt")) {
@@ -73,6 +77,7 @@ public final class DiplomacyCountryScreenChecks {
                 context.waitTicks(3);
                 context.takeScreenshot("hoi-server-hud-" + key + "-gui2");
             }
+            context.runOnClient(c -> ClientCampaignHud.accept(previous));
         } catch (java.io.IOException e) { throw new AssertionError("Server HUD snapshot unavailable", e); }
         for (String tag : List.of("KOR", "PRC")) {
             try {

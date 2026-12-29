@@ -249,7 +249,13 @@ public final class OccupationScreen extends Screen implements InputSidebarMoveme
             if(row.hasResistance()){drawBar(g,row.resistance(),false,s(282),y+s(34),s(110),true);drawBar(g,row.compliance(),true,s(397),y+s(34),s(65),true);
             drawResistanceEffects(g,row,y);}
         }
-        if(row.hasResistance())text(g,row.details()==null||row.details().divisions()==null?"—":String.format(Locale.ROOT,"%.2f",row.details().divisions()),s(102),y+s(entry.country()?91:35),s(65),UiMenuStyle.TEXT,false);
+        if(row.hasResistance()){
+            text(g,row.details()==null||row.details().divisions()==null?"—":String.format(Locale.ROOT,"%.2f",row.details().divisions()),s(107),y+s(entry.country()?91:35),s(65),UiMenuStyle.TEXT,false);
+            float px=pane/550f;
+            g.pose().pushMatrix();g.pose().translate(s(18)+77*px,y+s(entry.country()?84:28));g.pose().scale(px);
+            UiAssets.verticalBar(g,"occupation/garrison_bar_bg","occupation/garrison_bar_fill",0,0,6,28,row.details()==null?0:row.details().coverage());
+            g.pose().popMatrix();
+        }
     }
     private void drawRebellion(GuiGraphicsExtractor g,Row row,int y){
         row.resistanceEffects().stream().filter(e->e.id().equals("resistance_90")).findFirst().ifPresent(effect->{

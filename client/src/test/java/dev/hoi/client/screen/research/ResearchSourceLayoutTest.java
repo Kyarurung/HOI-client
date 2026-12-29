@@ -47,7 +47,7 @@ class ResearchSourceLayoutTest {
         for (var category : List.of("INFANTRY", "SUPPORT", "ARMOR", "ARTILLERY", "NAVY", "NAVAL_SUPPORT", "AIR", "ENGINEERING", "INDUSTRY")) for (int viewport : List.of(407, 780, 1100, 1260)) {
             var layout = ResearchSourceLayout.fit(ResearchLayout.create(catalog, category, ""), viewport);
             assertTrue(ResearchSourceLayout.applies(layout));
-            assertEquals(catalog.stream().filter(t -> t.source().parentTechnology().isEmpty() && ResearchLayout.category(t).equals(category)).count(), layout.nodes().size());
+            assertEquals(catalog.stream().filter(t -> t.source().parentTechnology().isEmpty() && ResearchLayout.category(t).equals(category)).count() + (category.equals("SUPPORT") ? 1 : 0), layout.nodes().size());
             for (var a : layout.nodes()) {
                 assertNotNull(ResearchSourceLayout.position(a.tech()), a.tech().id());
                 assertSame(a, layout.at(a.x() + a.width() / 2.0, a.y() + a.height() / 2.0));
@@ -68,6 +68,42 @@ class ResearchSourceLayoutTest {
                 }
             }
         }
+    }
+    @Test void theInnerSupportBoxStaysInsideTheOuterOneLikeTheOriginal() throws Exception {
+        assertEquals(List.of(new ResearchSourceLayout.ResearchGroup(97, 250, 536, 172, ""), new ResearchSourceLayout.ResearchGroup(101, 362, 528, 56, "")),
+                ResearchSourceLayout.groups(ResearchLayout.create(catalog(), "SUPPORT", "")));
+        assertEquals(new ResearchSourceLayout.ResearchGroup(14, 281, 310, 80, ""), ResearchSourceLayout.groups(ResearchLayout.create(catalog(), "AIR", "")).getFirst());
+    }
+    @Test void theTruckCardStandsInTheInfantryAndTheSupportTreeLikeTheOriginal() throws Exception {
+        var support = ResearchLayout.create(catalog(), "SUPPORT", "");
+        var truck = node(support, "motorised_infantry"); var above = node(support, "tech_maintenance_company"); var below = node(support, "tech_field_hospital2");
+        assertEquals(above.x() + above.width() / 2 + below.x() + below.width() / 2, 2 * (truck.x() + truck.width() / 2));
+        assertEquals(above.y() + above.height() / 2 + below.y() + below.height() / 2, 2 * (truck.y() + truck.height() / 2));
+        assertTrue(ResearchSourceLayout.connections(support).stream().noneMatch(c -> c.child().equals(truck.tech()) || c.parent().equals(truck.tech())));
+        assertEquals(ResearchSourcePlacements.POSITIONS.get("motorised_infantry"), ResearchSourceLayout.position(node(ResearchLayout.create(catalog(), "INFANTRY", ""), "motorised_infantry").tech()));
+    }
+    @Test void aSmallCardUnderAShipIsJoinedByOneStraightLine() throws Exception {
+        for (int viewport : List.of(480, 1280)) {
+            var layout = ResearchSourceLayout.fit(ResearchLayout.create(catalog(), "NAVY", ""), viewport);
+            for (var pair : Map.of("sonar", "early_ship_hull_light", "basic_submarine_snorkel", "basic_ship_hull_submarine").entrySet()) {
+                var child = node(layout, pair.getKey()); var parent = node(layout, pair.getValue());
+                var line = ResearchSourceLayout.connections(layout).stream().filter(c -> c.child().equals(child.tech()) && c.parent().equals(parent.tech())).findFirst().orElseThrow().segments();
+                assertEquals(List.of(new ResearchSourceLayout.ResearchSegment(child.x() + child.width() / 2, parent.y() + parent.height(), child.x() + child.width() / 2, child.y())), line);
+            }
+        }
+    }
+    @Test void everyCardHasTheSizeOfItsOriginalPictureAtTheReferenceScale() throws Exception {
+        var catalog = catalog();
+        for (var category : List.of("INFANTRY", "SUPPORT", "ARMOR", "ARTILLERY", "NAVY", "NAVAL_SUPPORT", "AIR", "ENGINEERING", "INDUSTRY"))
+            for (var node : ResearchSourceLayout.fit(ResearchLayout.create(catalog, category, ""), 1280).nodes()) {
+                var art = ResearchCardArt.of(node.tech());
+                assertEquals(art.width / 2.0, node.width(), 2, node.tech().id());
+                assertEquals(art.height / 2.0, node.height(), 1, node.tech().id());
+            }
+        var naval = ResearchLayout.create(catalog, "NAVY", "");
+        assertSame(ResearchCardArt.NAVAL, ResearchCardArt.of(node(naval, "early_ship_hull_light").tech()));
+        assertSame(ResearchCardArt.SMALL, ResearchCardArt.of(node(ResearchLayout.create(catalog, "NAVAL_SUPPORT", ""), "mtg_landing_craft").tech()));
+        assertSame(ResearchCardArt.WIDE, ResearchCardArt.of(node(ResearchLayout.create(catalog, "INFANTRY", ""), "infantry_weapons1").tech()));
     }
     @Test void armorUsesSideConnectionsAndSeparateHullAndAmmunitionTimelines() throws Exception {
         var layout = ResearchLayout.create(catalog(), "ARMOR", "");

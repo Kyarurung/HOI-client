@@ -42,7 +42,7 @@ public final class ResearchSlotTooltipTest {
         var technologies = new ArrayList<>(base.technologies());
         var active = technologies.get(1);
         var source = new ResearchView.Source("tooltip_fixture", "infantry", 0, 0, false, List.of(), List.of(), List.of(), List.of(), "시험 설명 첫 줄\n-----\n시험 설명 둘째 줄", List.of(), java.util.Map.of());
-        technologies.set(1, new ResearchView.Tech(active.id(), active.category(), active.name(), active.year(), active.tier(), active.baseDays(), active.progress(), active.dailyRate(), active.prerequisites(), active.effects(), active.unlocks(), active.status(), source, active.tooltipOnlyEffects(), List.of(), List.of(new ResearchView.UnitCard("infantry", "보병", List.of(new ResearchView.StatLine("대인 공격", "+5.00%")), List.of()))));
+        technologies.set(1, new ResearchView.Tech(active.id(), active.category(), active.name(), active.year(), active.tier(), active.baseDays(), active.progress(), active.dailyRate(), active.prerequisites(), active.effects(), active.unlocks(), active.status(), source, active.tooltipOnlyEffects(), List.of(), List.of(new ResearchView.UnitCard("infantry", "보병", List.of(new ResearchView.StatLine("대인 공격", "+5.00%")), List.of(), List.of()))));
         var original = technologies.get(2);
         var completed = new ResearchView.Tech(original.id(), original.category(), original.name(),
                 original.year(), original.tier(), original.baseDays(), original.baseDays(), original.dailyRate(),

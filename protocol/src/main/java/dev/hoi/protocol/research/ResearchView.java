@@ -92,8 +92,8 @@ public record ResearchView(String session, long revision, String country, String
         public Upgrade(String scope, List<StatLine> lines, List<TerrainValue> terrain) { this(scope, lines, terrain, ""); }
         public Upgrade { Objects.requireNonNull(scope); scopeId = scopeId == null ? "" : scopeId; lines = List.copyOf(lines); terrain = terrain == null ? List.of() : List.copyOf(terrain); if (scope.length() > 160 || !scopeId.matches("[a-z0-9_]{0,64}") || lines.size() > 32 || terrain.size() > 16) throw new IllegalArgumentException("Invalid research upgrade"); }
     }
-    public record UnitCard(String id, String name, List<StatLine> stats, List<TerrainValue> terrain) {
-        public UnitCard { Objects.requireNonNull(id); Objects.requireNonNull(name); stats = List.copyOf(stats); terrain = List.copyOf(terrain); if (id.length() > 64 || name.length() > 160 || stats.size() > 16 || terrain.size() > 16) throw new IllegalArgumentException("Invalid research unit"); }
+    public record UnitCard(String id, String name, List<StatLine> stats, List<TerrainValue> terrain, List<StatLine> battalions) {
+        public UnitCard { Objects.requireNonNull(id); Objects.requireNonNull(name); stats = List.copyOf(stats); terrain = List.copyOf(terrain); battalions = battalions == null ? List.of() : List.copyOf(battalions); if (id.length() > 64 || name.length() > 160 || stats.size() > 16 || terrain.size() > 16 || battalions.size() > 16) throw new IllegalArgumentException("Invalid research unit"); }
     }
     public record Modifier(String name, String value, String tooltip) {
         public Modifier { Objects.requireNonNull(name); Objects.requireNonNull(value); Objects.requireNonNull(tooltip); if (name.length() > 240 || value.length() > 64 || tooltip.length() > 400) throw new IllegalArgumentException("Invalid research modifier"); }
@@ -138,10 +138,10 @@ public record ResearchView(String session, long revision, String country, String
     }
     public record Source(String id,String folder,int x,int y,boolean vertical,List<String> anyOf,List<String> excludes,
             List<String> conditions,List<String> unlockLabels,String description,List<String> deferredEffects,
-            java.util.Map<String,String> localizedNames,String parentTechnology) {
+            java.util.Map<String,String> localizedNames,String parentTechnology,String cardName) {
         public Source(String id,String folder,int x,int y,boolean vertical,List<String> anyOf,List<String> excludes,
                 List<String> conditions,List<String> unlockLabels,String description,List<String> deferredEffects,java.util.Map<String,String> localizedNames) {
-            this(id,folder,x,y,vertical,anyOf,excludes,conditions,unlockLabels,description,deferredEffects,localizedNames,"");
+            this(id,folder,x,y,vertical,anyOf,excludes,conditions,unlockLabels,description,deferredEffects,localizedNames,"","");
         }
         public Source(String id,String folder,int x,int y,boolean vertical,List<String> anyOf,List<String> excludes,
                 List<String> conditions,List<String> unlockLabels,String description,List<String> deferredEffects) {
@@ -150,6 +150,8 @@ public record ResearchView(String session, long revision, String country, String
         public Source {
             parentTechnology=parentTechnology==null?"":parentTechnology;
             if(parentTechnology.length()>256) throw new IllegalArgumentException("Invalid parent technology");
+            cardName=cardName==null?"":cardName;
+            if(cardName.length()>256) throw new IllegalArgumentException("Invalid research card name");
             localizedNames = localizedNames == null ? java.util.Map.of() : java.util.Map.copyOf(localizedNames);
             if (localizedNames.size() > 128 || localizedNames.entrySet().stream().anyMatch(e -> e.getKey().length() > 256 || e.getValue().length() > 256))
                 throw new IllegalArgumentException("Invalid localized research names");

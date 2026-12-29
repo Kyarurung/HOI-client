@@ -18,7 +18,7 @@ public record ResearchLayout(List<ResearchNode> nodes, List<Integer> years, int 
         public ResearchNode(Tech tech, int x, int y) { this(tech, x, y, 1); }
         public int width() {
             var position = ResearchSourceLayout.position(tech);
-            return (int)Math.round(scale * (position != null ? (position.hull() ? 64 : 28) : tech.source() == null ? CARD_WIDTH : 88));
+            return (int)Math.round(scale * (position != null ? ResearchSourceLayout.cardWidth(tech, position) : tech.source() == null ? CARD_WIDTH : 88));
         }
         public int height() {
             var position = ResearchSourceLayout.position(tech);
@@ -64,11 +64,7 @@ public record ResearchLayout(List<ResearchNode> nodes, List<Integer> years, int 
     public static String category(Tech tech) {
         return tech.source()!=null && tech.source().folder().equals("mtgnavalsupportfolder") ? "NAVAL_SUPPORT" : tech.category();
     }
-    public static List<String> parents(Tech tech) {
-        var ids=new LinkedHashSet<>(tech.prerequisites());
-        if(tech.source()!=null) ids.addAll(tech.source().anyOf());
-        return List.copyOf(ids);
-    }
+    public static List<String> parents(Tech tech) { return tech.source() == null ? tech.prerequisites() : tech.source().anyOf(); }
     ResearchLayout withVerticalPadding(int padding) {
         return new ResearchLayout(nodes.stream().map(node -> new ResearchNode(node.tech(), node.x(), node.y() + padding, node.scale())).toList(),
                 years, width, height + padding * 2);

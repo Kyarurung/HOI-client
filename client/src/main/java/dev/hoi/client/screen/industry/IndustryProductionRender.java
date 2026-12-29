@@ -1,5 +1,6 @@
 package dev.hoi.client.screen.industry;
 
+import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiText;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -9,14 +10,26 @@ import net.minecraft.resources.Identifier;
 public final class IndustryProductionRender {
     private IndustryProductionRender() {}
     public static void startEnd(GuiGraphicsExtractor g, String fill, String background, int x, int y, int w, int h, double value) {
-        if (background != null) g.blit(texture(background), x, y, x + w, y + h, 0, 1, 0, 1);
-        int filled = Math.round(w * (float)Math.clamp(value, 0, 1));
-        if (filled <= 0) return;
-        var texture = texture(fill);
-        float u = filled / (float)w;
-        g.blit(texture, x, y, x + filled, y + h, 0, u, 1f / 3, 2f / 3);
-        g.blit(texture, x, y, x + filled, y + h, 0, u, 0, 1f / 3);
-        g.blit(texture, x, y, x + filled, y + h, 1 - u, 1, 2f / 3, 1);
+        startEnd(g, fill, background, x, y, w, h, value, 0);
+    }
+    public static void startEnd(GuiGraphicsExtractor g, String fill, String background, int x, int y, int w, int h, double value, int end) {
+        int filled = Math.round(w * (float)Math.clamp(value, 0, 1)), bright = Math.min(filled, w - 1);
+        if (background != null) part(g, background, x, y, w, h, end, filled, w, 0, 0, 1);
+        part(g, fill, x, y, w, h, end, 0, filled, 0, 1f / 3, 2f / 3);
+        part(g, fill, x, y, w, h, end, 0, filled, 0, 0, 1f / 3);
+        part(g, fill, x, y, w, h, end, 0, bright, w - filled, 2f / 3, 1);
+        float corner = 1f / (3 * h);
+        part(g, fill, x, y + 1, w, h - 2, end, bright, filled, w - filled, 2f / 3 + corner, 1 - corner);
+    }
+    private static void part(GuiGraphicsExtractor g, String path, int x, int y, int w, int h, int end, int from, int to, int shift, float v0, float v1) {
+        float source = end == 0 ? w : UiAssets.imageSize(path)[0];
+        float[] xs = {0, end, w - end, w}, us = {0, end, source - end, source};
+        for (int i = 0; i < 3; i++) {
+            float left = Math.max(from + shift, xs[i]), right = Math.min(to + shift, xs[i + 1]);
+            if (left >= right) continue;
+            float scale = (us[i + 1] - us[i]) / (xs[i + 1] - xs[i]);
+            g.blit(texture(path), x + (int)left - shift, y, x + (int)right - shift, y + h, (us[i] + (left - xs[i]) * scale) / source, (us[i] + (right - xs[i]) * scale) / source, v0, v1);
+        }
     }
     private static Identifier texture(String path) {
         return Identifier.parse("hoi:textures/gui/" + path + ".png");

@@ -15,11 +15,6 @@ class IndustryLogisticsRowsTest {
         for (long value : new long[]{0, 1000, 9999, 10000, 99949, 999499, 999500, 999999, 1000000, Long.MAX_VALUE})
             org.junit.jupiter.api.Assertions.assertTrue(IndustryLogisticsRows.stockLabel(value).length() <= 4, Long.toString(value));
     }
-    @Test void productionUsesOneDecimalAndCompactUnits() {
-        double[] values = {0, 1, 1.24, 1.26, 999.9, 999.99, 1000, 1100, 10100, 999949, 999950, 1000000};
-        String[] labels = {"0", "1", "1.2", "1.3", "999.9", "1K", "1K", "1.1K", "10.1K", "999.9K", "1M", "1M"};
-        for (int i = 0; i < values.length; i++) assertEquals(labels[i], IndustryLogisticsRows.productionLabel(values[i]), Double.toString(values[i]));
-    }
     @Test void onlyAcquiredFamiliesAppearWithLatestResearchedImageAndCombinedAmounts() {
         var old = equipment("old", true, 20, "new", "rifles");
         var current = equipment("new", true, 0, "", "rifles");
@@ -62,6 +57,7 @@ class IndustryLogisticsRowsTest {
         var producing = IndustryLogisticsRows.create(List.of(old, modern), List.of(line), "all", List.of(ledger)).getFirst();
         assertEquals(2.5, producing.need());
         assertEquals("+7.5", IndustryLogisticsRows.signedAmount(producing.balance()));
+        assertEquals(0, IndustryLogisticsRows.create(List.of(old, modern), List.of(line), "all", List.of(new IndustryView.EquipmentLedger("old", 10 + 1e-9, 30, 100, List.of(-30L), List.of()))).getFirst().balance(), "Rounding noise is no difference");
         assertEquals(1, producing.coverage());
         assertEquals(IndustryLogisticsRows.SURPLUS_SHIFT * (2.5 - 10) / 12.5, producing.marker(), 1e-9);
         var consuming = IndustryLogisticsRows.create(List.of(old, modern), List.of(), "all", List.of(ledger)).getFirst();
@@ -79,16 +75,22 @@ class IndustryLogisticsRowsTest {
     @Test void numberFormatsFollowTheOriginalLogisticsColumns() {
         assertEquals("0.0", IndustryLogisticsRows.amount(0));
         assertEquals("9.3", IndustryLogisticsRows.amount(9.3));
-        assertEquals("12", IndustryLogisticsRows.amount(12.4));
+        assertEquals("9.3", IndustryLogisticsRows.amount(9.36));
+        assertEquals("12.4", IndustryLogisticsRows.amount(12.4));
+        assertEquals("99.9", IndustryLogisticsRows.amount(99.99));
+        assertEquals("100", IndustryLogisticsRows.amount(100));
+        assertEquals("999", IndustryLogisticsRows.amount(999.9));
         assertEquals("1.2K", IndustryLogisticsRows.amount(1234));
         assertEquals("+8.1", IndustryLogisticsRows.signedAmount(8.1));
         assertEquals("-0.2", IndustryLogisticsRows.signedAmount(-.2));
-        assertEquals("0.0", IndustryLogisticsRows.signedAmount(-.01));
+        assertEquals("-0.0", IndustryLogisticsRows.signedAmount(-.01));
+        assertEquals("+0.0", IndustryLogisticsRows.signedAmount(.01));
+        assertEquals("0.0", IndustryLogisticsRows.signedAmount(0));
+        assertEquals("-14.6", IndustryLogisticsRows.signedAmount(-14.68));
+        assertEquals("-850", IndustryLogisticsRows.signedAmount(-850));
         assertEquals("-1.9K", IndustryLogisticsRows.signedStock(-1900));
         assertEquals("+927", IndustryLogisticsRows.signedStock(927));
         assertEquals("0", IndustryLogisticsRows.signedStock(0));
-        assertEquals("537.2K", IndustryLogisticsRows.chartLabel(537200));
-        assertEquals("9.9K", IndustryLogisticsRows.chartLabel(9900));
     }
     @Test void acquisitionHistoryKeepsAnExhaustedFamilyVisibleButAnEmptyLineDoesNot() {
         var never = equipment("new", true, 0, "", "rifles");

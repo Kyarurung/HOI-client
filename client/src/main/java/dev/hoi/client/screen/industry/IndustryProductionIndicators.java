@@ -13,6 +13,10 @@ final class IndustryProductionIndicators {
         var rate=IndustryProductionRate.of(line.daily(),line.progress());
         return IndustryEquipmentDesigns.tooltip(rate.key()).replace("$AMOUNT$",rate.amount());
     }
+    static String fill(IndustryView.Line line) {
+        return "production/line/progress_fill"+(line.shortage()>=.8?"_red":line.shortage()>0?"_yellow":"");
+    }
+    static double filled(IndustryView.Line line) {return line.daily()>1?1:line.progress();}
     static String targetKey(int target) {
         return "PROD_LINE_LAND_DEST_"+switch(target) {case 1->"UPGRADING";case 2->"REINFORCEMENT";default->"RESERVES";};
     }

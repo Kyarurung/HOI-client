@@ -1,7 +1,10 @@
 package dev.hoi.client.screen.industry;
 
+import dev.hoi.protocol.ProtocolNumberBounds;
 import dev.hoi.protocol.industry.IndustryView;
 import dev.hoi.protocol.industry.IndustryView.Equipment;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.*;
 
 final class IndustryLogisticsRows {
@@ -13,7 +16,7 @@ final class IndustryLogisticsRows {
         long deployed() { return models.stream().mapToLong(Equipment::deployed).sum(); }
         long demand() { return models.stream().mapToLong(e -> e.demand() == null ? 0 : e.demand()).sum(); }
         double need() { return ledger == null ? 0 : ledger.need(); }
-        double balance() { return daily - need(); }
+        double balance() { return BigDecimal.valueOf(daily - need()).setScale(5, RoundingMode.HALF_EVEN).doubleValue(); }
         long inStock() { return stockpile() - demand(); }
         double coverage() { double need = need(); return need <= 0 ? daily > 0 ? 1 : 0 : Math.min(1, daily / need); }
         double marker() {
@@ -26,35 +29,14 @@ final class IndustryLogisticsRows {
         String name() { return representative.familyName() == null || representative.familyName().isBlank() ? representative.name() : representative.familyName(); }
     }
     static String amount(double value) {
-        if (Math.abs(value) >= 1000) return stockLabel(Math.round(value));
-        return Math.abs(value) < 10 ? fixed(value) : Long.toString(Math.round(value));
-    }
-    static String fixed(double value) {
-        String text = String.format(Locale.ROOT, "%.1f", value);
-        return text.equals("-0.0") ? "0.0" : text;
+        return value >= 1000 ? stockLabel(Math.round(value)) : ProtocolNumberBounds.truncated(value, value < 100 ? 1 : 0);
     }
     static String signedAmount(double value) {
-        String body = Math.abs(value) >= 1000 ? stockLabel(Math.round(Math.abs(value))) : fixed(Math.abs(value));
-        return body.equals("0.0") ? body : (value > 0 ? "+" : "-") + body;
+        String body = amount(Math.abs(value));
+        return value == 0 ? body : (value > 0 ? "+" : "-") + body;
     }
     static String signedStock(long value) {
         return value == 0 ? "0" : (value > 0 ? "+" : "-") + stockLabel(Math.abs(value));
-    }
-    static String productionLabel(double value) {
-        String[] units = {"", "K", "M", "B", "T", "P", "E"};
-        int unit = 0;
-        while (value >= 1000 && unit < units.length - 1) { value /= 1000; unit++; }
-        value = Math.round(value * 10) / 10.0;
-        if (value >= 1000 && unit < units.length - 1) { value /= 1000; unit++; }
-        String number = String.format(Locale.ROOT, "%.1f", value);
-        return (number.endsWith(".0") ? number.substring(0, number.length() - 2) : number) + units[unit];
-    }
-    static String chartLabel(double value) {
-        String[] units = {"K", "M", "B", "T"};
-        double scaled = value / 1000;
-        int unit = 0;
-        while (scaled >= 999.95 && unit < units.length - 1) { scaled /= 1000; unit++; }
-        return String.format(Locale.ROOT, "%.1f", scaled) + units[unit];
     }
     static String stockLabel(long value) {
         if (value < 1000) return Long.toString(value);

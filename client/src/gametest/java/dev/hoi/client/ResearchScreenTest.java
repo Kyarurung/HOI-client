@@ -1226,10 +1226,15 @@ public final class ResearchScreenTest implements FabricClientGameTest {
         var start=requests.getFirst();
         check(start.action()==ResearchPayloads.Action.START&&start.slot()==0&&start.session().equals(view.session())&&start.revision()==view.revision(),"Keep the selected occupied slot in the authenticated START request; the server chooses its free destination");
         check(!view.slots().getFirst().technology().isEmpty()&&view.slots().get(1).technology().isEmpty()&&view.technology(start.technology()).status()==ResearchView.Status.AVAILABLE,"The client leaves existing assignments unchanged and requests an available technology");
+        ResearchView issued;
+        try { issued = new com.google.gson.Gson().fromJson(Files.readString(Path.of(System.getenv("HOI_COMMANDER_PREVIEW"), "kor-research-design-team-before.json")), ResearchView.class); }
+        catch(java.io.IOException error) { throw new java.io.UncheckedIOException(error); }
+        context.setScreen(() -> new ResearchScreen(issued, request -> {}));
         for (String id : List.of("advanced_ship_hull_light", "artillery2", "concentrated_industry", "tech_engineers4")) {
             context.runOnClient(client -> {
                 var screen = (ResearchScreen)client.gui.screen(); screen.showDetail("hoi:tfr/technology/" + id);
-                var tech = view.technology("hoi:tfr/technology/" + id);
+                var tech = issued.technology("hoi:tfr/technology/" + id);
+                check(id.startsWith("advanced") || !tech.upgrades().isEmpty() || !tech.modifiers().isEmpty(), "The detail window is checked with the sections the server sends: " + id);
                 check(screen.children().stream().filter(w -> w instanceof Button).map(w -> ((Button)w).getMessage().getString())
                         .noneMatch(text -> text.startsWith("슬롯 ") && text.contains("▸")), "Detail slot cycling button is absent");
                 var text = screen.detailLines(tech).stream().map(Component::getString).collect(java.util.stream.Collectors.joining("\n"));
@@ -1412,7 +1417,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
         context.getInput().resizeWindow(2560,1440);
         context.runOnClient(client -> client.options.guiScale().set(2));
         context.getInput().setCursorPos(2400,1300);
-        for (double ratio : new double[]{1,.5,0}) {
+        for (Double ratio : new Double[]{1.0,.5,.0,null}) {
             var n=fixtureNational();
             var national=new CountryHud.NationalIndicators(n.politicalPower(),n.stability(),n.warSupport(),n.factories(),n.energyRatio(),n.fuel(),n.supplies(),n.supplyEfficiency(),n.convoys(),ratio,n.commandPower(),n.rulingPartySupport(),n.manpower(),n.fuelRatio());
             var hud=new CountryHud(150.0,119.0,209.0,1707.0,704.314,.36,false,0L,national);
@@ -1420,13 +1425,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             context.setScreen(() -> new ScreenMenu(new MenuView(menu.country(),menu.countryName(),menu.date(),menu.speed(),menu.pages(),hud)));
             context.waitTicks(3);
             try {
-                var image=javax.imageio.ImageIO.read(context.takeScreenshot("hoi-convoy-efficiency-"+(int)(ratio*100)+"-gui2").toFile());
-                var items=HudMenuBar.indicators(hud);
-                int left=HudMenuBar.statsLeft(1280)+items.stream().takeWhile(i->!i.icon().equals("convoys")).mapToInt(HudMenuBar.HudIndicator::width).sum()+15;
-                int width=items.stream().filter(i->i.icon().equals("convoys")).findFirst().orElseThrow().width()-18;
-                int filled=0;
-                for(int x=left*2;x<(left+width)*2;x++)if((image.getRGB(x,(HudMenuBar.STATS_TOP+10)*2+1)&0xFFFFFF)==0x6D9C61)filled++;
-                check(filled==(int)Math.round(width*ratio)*2,"Convoy gauge pixels follow transport efficiency without changing colour at "+ratio);
+                gauge(javax.imageio.ImageIO.read(context.takeScreenshot("hoi-convoy-efficiency-"+(ratio==null?"unknown":(int)(ratio*100))+"-gui2").toFile()),hud,"convoys",ratio);
             } catch(java.io.IOException failure) { throw new AssertionError(failure); }
         }
         band(context, menu.hud());
@@ -1450,9 +1449,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
                 var items=HudMenuBar.indicators(hud);
                 int left=HudMenuBar.statsLeft(1280)+items.stream().takeWhile(i->!i.icon().equals("fuel")).mapToInt(HudMenuBar.HudIndicator::width).sum()+15;
                 int width=items.stream().filter(i->i.icon().equals("fuel")).findFirst().orElseThrow().width()-18;
-                int filled=0;
-                for(int x=left*2;x<(left+width)*2;x++)if((image.getRGB(x,(HudMenuBar.STATS_TOP+10)*2+1)&0xFFFFFF)==0x6D9C61)filled++;
-                check(filled==(int)Math.round(width*ratio)*2,"Fuel gauge pixels follow authoritative stock capacity at "+ratio);
+                gauge(image,hud,"fuel",ratio);
                 int tint=ratio>.5?0x009F03:0xFF3232,colored=0;
                 for(int y=2;y<20;y++)for(int x=left*2;x<(left+width)*2;x++)if((image.getRGB(x,y)&0xFFFFFF)==tint)colored++;
                 check(colored>0,"Fuel day text uses the exact original TFR colour");
@@ -1461,6 +1458,27 @@ public final class ResearchScreenTest implements FabricClientGameTest {
         band(context, menu.hud());
         context.getInput().resizeWindow(1600,1000);
         context.waitTicks(3);
+    }
+    private static void gauge(java.awt.image.BufferedImage image,CountryHud hud,String icon,Double ratio) {
+        var items=HudMenuBar.indicators(hud);
+        int left=2*(HudMenuBar.statsLeft(1280)+items.stream().takeWhile(i->!i.icon().equals(icon)).mapToInt(HudMenuBar.HudIndicator::width).sum()+15);
+        int width=2*(items.stream().filter(i->i.icon().equals(icon)).findFirst().orElseThrow().width()-18),top=2*HudMenuBar.STATS_TOP+16,green=0,red=0;
+        for(int x=left;x<left+width;x++) {
+            var color=new java.awt.Color(image.getRGB(x,top+4));
+            if(color.getGreen()>color.getRed())green++;
+            if(color.getRed()>color.getGreen())red++;
+        }
+        if(ratio==null) {check(red==0,"The "+icon+" cell shows no empty gauge before the server sent its ratio");return;}
+        int filled=Math.round(width*(float)(double)ratio);
+        check(green==filled&&red==width-filled,"The "+icon+" gauge fills the original green row over the red one at "+ratio+": "+green+"+"+red+" of "+width);
+        if(filled==width) {
+            var end=new java.awt.Color(image.getRGB(left+width-1,top+4));
+            check(Math.abs(end.getRed()-0x5A)<=3&&Math.abs(end.getGreen()-0x80)<=3&&Math.abs(end.getBlue()-0x5A)<=3,"The filled end carries the original bright column: "+end);
+        }
+        for(int x:new int[]{left,left+width-1})for(int y:new int[]{top,top+7}) {
+            var corner=new java.awt.Color(image.getRGB(x,y));
+            check(Math.max(corner.getRed(),Math.max(corner.getGreen(),corner.getBlue()))<40,"The cell shows through the gauge corner at "+x+","+y+": "+corner);
+        }
     }
     private static void band(ClientGameTestContext context, CountryHud hud) {
         context.runOnClient(client -> ClientCampaignHud.accept(HudPayloads.State.of("KOR", hud)));

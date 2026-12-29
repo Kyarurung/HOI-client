@@ -484,7 +484,7 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
             var row = new UiMenuStyle.Frame(x, y, s);
             double end = Math.min(222, (right - x) / (double)s), left = end;
             for (var cost : definition.costs().reversed()) {
-                String icon = cost.icon().equals("command_power") ? "keywords/modifier_command_power_gain" : "politics/choice/political_power/frame_0";
+                String icon = cost.icon().equals("command_power") ? "hud/command_power" : "politics/choice/political_power/frame_0";
                 int[] size = UiAssets.imageSize(icon);
                 left = UiMenuStyle.number(g, font, row, cost.amount(), end, 14, 0xFF000000 | (cost.lacking() ? dev.hoi.client.ui.tooltip.Tooltips.BAD : dev.hoi.client.ui.tooltip.Tooltips.GOLD)) - 9 - size[0];
                 row.art(g, icon, left, (28 - size[1]) / 2.0);
