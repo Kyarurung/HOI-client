@@ -29,6 +29,7 @@ public final class DiplomacyVolunteersTest {
     public static void run(ClientGameTestContext context) {
         try { runWithFixtures(context); }
         catch (IOException failure) { throw new UncheckedIOException("Cannot load authoritative volunteer fixtures", failure); }
+        DiplomacyVolunteerRecallTest.run(context);
     }
     private static void runWithFixtures(ClientGameTestContext context) throws IOException {
         String directory = System.getenv("HOI_VOLUNTEER_PREVIEW");
@@ -51,6 +52,8 @@ public final class DiplomacyVolunteersTest {
                     check(screen.view().equals(view) && requests.isEmpty(), "Rendering changed authoritative volunteer state");
                     check(screen.canSubmit() == view.submitEnabled(), "Submit permission differs from source quote");
                     check(!screen.allowsMovement(), "Volunteer dialog leaked movement input");
+                    var lines = screen.description();
+                    check(DiplomacyConfirmation.lineTops(client.font, lines, 101)[lines.size()] <= 101, "The description must fit above the buttons without shrinking: " + lines.size());
                     for (var child : screen.children()) if (child instanceof AbstractWidget widget)
                         check(widget.getX() >= 0 && widget.getY() >= 0 && widget.getX() + widget.getWidth() <= screen.width
                                 && widget.getY() + widget.getHeight() <= screen.height, "Volunteer control escaped viewport");
@@ -62,6 +65,10 @@ public final class DiplomacyVolunteersTest {
             }
         }
         context.getInput().resizeWindow(2560, 1440);
+        context.runOnClient(client -> check("파병할 수 있는 부대가 없습니다.".equals(DiplomacyConfirmation.labels(client).get("NO_VALID_VOLUNTEERS")), "The original text of an empty list is missing"));
+        context.setScreen(() -> new DiplomacyVolunteers(null, empty(initial), request -> {}));
+        context.waitTicks(3);
+        context.takeScreenshot("hoi-diplomacy-volunteers-empty-gui2");
         requests(context, initial, selected, air);
         cancelRefresh(context, initial);
         context.runOnClient(client -> ClientCampaignHud.accept(HudPayloads.State.HIDDEN));
@@ -70,6 +77,11 @@ public final class DiplomacyVolunteersTest {
     private static DiplomacyVolunteerView read(String directory, String stage) throws IOException {
         return new DiplomacyVolunteerPayloads.Response(UUID.randomUUID().toString(), DiplomacyVolunteerPayloads.Status.OPEN,
                 Files.readString(Path.of(directory, stage + ".json")), "").view();
+    }
+    private static DiplomacyVolunteerView empty(DiplomacyVolunteerView view) {
+        return new DiplomacyVolunteerView(view.session(), view.revision(), view.viewer(), view.target(), view.title(), view.sourceDescription(),
+                view.transferText(), "", List.of(), List.of(), view.summaryText(), view.capText(), view.threatText(),
+                view.airEnabled(), view.airSelected(), view.airReason(), view.submitEnabled(), view.submitReason());
     }
     private static DiplomacyVolunteerView armies(DiplomacyVolunteerView view) {
         var rows = new ArrayList<>(view.armies());
@@ -137,7 +149,7 @@ public final class DiplomacyVolunteersTest {
             click(screen, button, MOUSE_BUTTON_RIGHT);
             screen.setFocused(null);
             screen.keyPressed(new KeyEvent(KEY_RETURN, 0, 0));
-            check(requests.isEmpty(), "Right click or a new Enter shortcut changed volunteer state");
+            check(requests.isEmpty(), "Right click or Enter without a selection changed volunteer state");
             click(screen, button, MOUSE_BUTTON_LEFT);
             screen.select(key); screen.toggleAir(); screen.submit(); screen.onClose();
             check(requests.size() == 1 && requests.getFirst().operation() == SELECT && requests.getFirst().key().equals(key)
@@ -164,7 +176,7 @@ public final class DiplomacyVolunteersTest {
             screen.select(key);
             screen.update(DiplomacyVolunteerPayloads.Response.of(requests.getLast().token(), UPDATED, issued(selectedSource, session, 5)));
             int beforeSubmit = requests.size();
-            screen.submit(); screen.submit();
+            screen.keyPressed(new KeyEvent(KEY_RETURN, 0, 0)); screen.submit();
             if (selectedSource.submitEnabled()) check(requests.size() == beforeSubmit + 1 && requests.getLast().operation() == SUBMIT
                     && requests.getLast().revision() == 5, "Submission did not retain its exact latest quote");
             else {

@@ -172,7 +172,8 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
         String id = action.id();
         if (id.startsWith("page_") || leaseAction(id) || id.equals("volunteers")) { actionScroll = 0; send(action, id); }
         else DialogCoordinator.setContent(id.equals("join") || id.equals("transfer")
-                ? new DiplomacyTargets(this, action, view.actions().entries().stream().filter(entry -> entry.id().startsWith(id + ":")).toList()) : new DiplomacyConfirmation(this, action));
+                ? new DiplomacyTargets(this, action, view.actions().entries().stream().filter(entry -> entry.id().startsWith(id + ":")).toList())
+                : id.equals("recall_volunteers") ? new DiplomacyVolunteerRecall(this, action) : new DiplomacyConfirmation(this, action));
     }
     void send(CountryView.Action action, String id) {
         if (sending != null || view == null || view.actions() == null || !actionAvailable.getAsBoolean()) return;

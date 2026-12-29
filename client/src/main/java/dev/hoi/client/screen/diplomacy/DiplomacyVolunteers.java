@@ -21,6 +21,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -30,10 +31,12 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import static com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT;
+import net.minecraft.util.FormattedCharSequence;
+import static com.mojang.blaze3d.platform.InputConstants.*;
 import static dev.hoi.protocol.diplomacy.DiplomacyVolunteerPayloads.Operation.*;
 
 public final class DiplomacyVolunteers extends Screen implements InputSidebarMovement.InputMovementScreen, HudVisibility.HudWindow {
@@ -133,6 +136,11 @@ public final class DiplomacyVolunteers extends Screen implements InputSidebarMov
             if (expired != OPEN) send(OPEN, "", false);
             else rebuildWidgets();
         }
+    }
+    @Override public boolean keyPressed(KeyEvent event) {
+        if (event.key() != KEY_RETURN && event.key() != KEY_NUMPADENTER) return super.keyPressed(event);
+        if (canSubmit()) { AudioUiSounds.play("ui.air.filter"); submit(); }
+        return true;
     }
     @Override public void onClose() {
         if (closed || pending != null) return;
@@ -264,15 +272,19 @@ public final class DiplomacyVolunteers extends Screen implements InputSidebarMov
     private void text(GuiGraphicsExtractor g, String text, float x, float y, float width, float height, int align) {
         UiText.marqueeCell(g, font, Tooltips.officerText(text.replace("§T", "§W")), x, y, width, height, 0xFFFFFFFF, true, align);
     }
-    private void paragraph(GuiGraphicsExtractor g, String text, int x, int y, int width, int height) {
-        float naturalScale = Math.min(1f, (float)(18 * scale / font.lineHeight));
-        var lines = Tooltips.sourceLines(font, text.replace("§T", "§W"), Math.max(1, (int)(width / naturalScale)));
+    private float textScale() { return Math.min(1f, (float)(18 * scale / font.lineHeight)); }
+    List<FormattedCharSequence> description() {
+        String text = view.summaryText() + (view.capText().isEmpty() ? "" : "\n" + view.capText()) + view.threatText() + view.sourceDescription();
+        return Tooltips.sourceLines(font, text.replace("§T", "§W"), Math.max(1, (int)(s(470) / textScale())) + 24);
+    }
+    private void paragraph(GuiGraphicsExtractor g, List<FormattedCharSequence> lines, int x, int y, int width, int height) {
         if (lines.isEmpty()) return;
-        float fitted = Math.min(naturalScale, height / (float)Math.max(1, lines.size() * (font.lineHeight + 1)));
+        var tops = DiplomacyConfirmation.lineTops(font, lines, height / textScale());
+        float fitted = Math.min(textScale(), height / tops[lines.size()]);
         g.pose().pushMatrix();
         g.pose().translate(x, y);
         g.pose().scale(fitted);
-        for (int index = 0; index < lines.size(); index++) g.text(font, lines.get(index), Math.round((width / fitted - font.width(lines.get(index))) / 2), index * (font.lineHeight + 1), 0xFFFFFFFF);
+        for (int index = 0; index < lines.size(); index++) g.text(font, lines.get(index), Math.round((width / fitted - font.width(lines.get(index))) / 2), Math.round(tops[index]), 0xFFFFFFFF);
         g.pose().popMatrix();
     }
     private void row(GuiGraphicsExtractor g, DiplomacyVolunteerView.ArmyRow row, int rowY) {
@@ -337,7 +349,7 @@ public final class DiplomacyVolunteers extends Screen implements InputSidebarMov
         if (!view.unassignedText().isEmpty()) {
             UiAssets.draw(g, "diplomacy/volunteers/row/frame_0", x(13), y(LIST_TOP - scroll), s(489), s(38));
             text(g, view.unassignedText(), x(26), y(LIST_TOP + 9 - scroll), s(470), s(19), -1);
-        }
+        } else if (view.armies().isEmpty()) text(g, label("NO_VALID_VOLUNTEERS"), x(28), y(LIST_TOP + 30), s(470), s(19), 0);
         for (int index = 0; index < view.armies().size(); index++) {
             var army = view.armies().get(index);
             int rowY = rowY(index);
@@ -346,8 +358,7 @@ public final class DiplomacyVolunteers extends Screen implements InputSidebarMov
             if (mx >= x(52) && mx < x(297) && my >= y(Math.max(rowY, LIST_TOP)) && my < y(Math.min(rowY + ROW_HEIGHT, LIST_BOTTOM))) hovered = army.commanderTooltip();
         }
         g.disableScissor();
-        String description = view.summaryText() + (view.capText().isEmpty() ? "" : "\n" + view.capText()) + view.threatText() + view.sourceDescription();
-        paragraph(g, description, x(28), y(342), s(470), s(202));
+        paragraph(g, description(), x(28), y(342), s(470), s(202));
         scrollbar(g);
         boolean over = overTooltip(mx, my);
         for (var child : children()) if (child instanceof net.minecraft.client.gui.components.Renderable widget) widget.extractRenderState(g, over ? -1 : mx, over ? -1 : my, delta);
