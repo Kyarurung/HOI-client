@@ -13,7 +13,6 @@ import dev.hoi.client.screen.research.ResearchTextChecks;
 import dev.hoi.client.screen.research.ResearchTreeLabels;
 import dev.hoi.client.screen.research.ResearchTreeLines;
 import dev.hoi.client.screen.research.ResearchSourceLayout;
-import dev.hoi.client.screen.agency.AgencyScreen;
 import dev.hoi.client.screen.dialog.DialogCompletionChecks;
 import dev.hoi.client.screen.industry.IndustryConstructionTest;
 import dev.hoi.client.screen.diplomacy.DiplomacyCountryScreenChecks;
@@ -25,7 +24,6 @@ import dev.hoi.client.screen.industry.IndustryRegimentChecks;
 import dev.hoi.client.ui.hud.HudMenuBar;
 import dev.hoi.client.ui.UiMenuButton;
 import dev.hoi.client.ui.UiPanelLayout;
-import dev.hoi.protocol.agency.*;
 import dev.hoi.protocol.country.*;
 import dev.hoi.protocol.hud.*;
 import dev.hoi.protocol.menu.*;
@@ -1319,53 +1317,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
     }
     private static void agency(ClientGameTestContext context) {
         dev.hoi.client.screen.agency.AgencyScreenCreationTest.run(context);
-        var items = new ArrayList<AgencyView.Item>();
-        items.add(new AgencyView.Item("recruit", "agents", "첩보원 고용", "1 / 2", "새로운 요원을 고용합니다.", "agency/recruit", "고용", true, -1, List.of()));
-        items.add(new AgencyView.Item("spy_master", "agents", "세력 첩보장", "", "", "agency/spy_master", "취임", false, -1, List.of()));
-        String[] upgradeNames = {"외국 정보", "국내 정보", "군사 정보", "계획 및 지휘", "수집", "처리 및 활용", "분석", "전파", "인적 정보", "신호 정보", "계측기호정보", "공개출처정보", "지형공간정보", "점조직 체계", "통신 보안", "지원 서비스", "강화된 심문 기술", "제거", "전자정보", "통신정보", "암호 분석 공격 모델", "암호화 체계 연산법 개선", "양자 암호학"};
-        int[] maxima = {4,4,4,1,1,1,1,1,1,1,2,2,3,3,3,3,3,2,1,3,4,4,3};
-        var commonUpgrades = AgencyScreen.UPGRADE_ORDER.stream().filter(id -> !id.equals("hidden_front")).toList();
-        for (int i = 0; i < commonUpgrades.size(); i++) {
-            String upgrade = commonUpgrades.get(i);
-            int level = i % 3 == 0 ? maxima[i] : i % 3 == 1 ? maxima[i] / 2 : 0;
-            items.add(new AgencyView.Item("upgrade:" + upgrade, "upgrades", upgradeNames[i], level + " / " + maxima[i], "민간공장 5개 · 30일", "agency/" + upgrade, "개선", i % 3 == 1, level / (double)maxima[i], List.of()));
-        }
-        dev.hoi.client.screen.agency.AgencyScreenChecks.run(context, items);
-        items.add(new AgencyView.Item("decrypt:PRK", "cryptology", "북한 암호", "해독 중", "해독 진행: 1200 / 12000", "agency/cryptology", "일시 정지", true, .1, List.of()));
-        items.add(new AgencyView.Item("operation:CAPTURE_CIPHER", "operations", "암호 탈취", "60일", "정보망 50과 대기 요원 2명이 필요합니다.\n민간공장 3개가 사용됩니다.", "agency/capture_cipher", "작전 준비", true, -1,
-                List.of(new AgencyView.Parameter("대상 국가", List.of(new AgencyView.Choice("PRK", "북한"), new AgencyView.Choice("JAP", "일본"))))));
-        items.add(new AgencyView.Item("hire:candidate/0", "agents", "검증 후보", "", "", "", "고용", true, -1, List.of()));
-        var candidate = new AgencyView.Candidate("hire:candidate/0", "검증 후보", "", 1, "신병", "모집할 요원을 선택", List.of());
-        var fixture = new AgencyView("agency-fixture", 1, "KOR", "국가정보원", "무선 감청 · 21일 남음", items, "검증용 기관 데이터", List.of(candidate));
-        var requests = new ArrayList<AgencyPayloads.Request>();
-        context.setScreen(() -> new AgencyScreen(null, fixture.session(), fixture, requests::add)); context.waitTicks(2);
-        context.takeScreenshot("hoi-agency-operatives");
-        context.runOnClient(client -> {
-            for (var label : List.of("모집된 요원", "적에게 포획된 요원", "적에게 사살당한 정보원")) {
-                var indicator = client.gui.screen().children().stream().filter(c -> c instanceof Button b && b.getMessage().getString().equals(label)).map(c -> (Button)c).findFirst().orElseThrow();
-                check(!indicator.active, "Operative indicators keep tooltips without accepting clicks");
-            }
-        });
-        click(context, "정보원 모집"); context.waitTicks(2); click(context, candidate.name());
-        context.runOnClient(client -> {
-            check(requests.size() == 1 && requests.getFirst().kind() == AgencyPayloads.Kind.CALL && requests.getFirst().item().equals(candidate.item()) && requests.getFirst().revision() == 1, "Agency uses issued candidate, session and revision");
-            check(client.gui.screen().children().stream().anyMatch(c -> c instanceof Button b && !b.active && b.getMessage().getString().equals("정보원 모집")), "Pending agency action disabled");
-            ((AgencyScreen)client.gui.screen()).update(new AgencyView(fixture.session(), 2, "KOR", fixture.name(), fixture.status(), items, "고용 완료"));
-        });
-        click(context, "정보공동체"); context.waitTicks(2); context.takeScreenshot("hoi-agency-upgrades"); gui2Screenshot(context, "hoi-agency-upgrades");
-        context.runOnClient(client -> check(client.gui.screen().children().stream().anyMatch(c -> c instanceof Button b && b.getMessage().getString().equals("암호학") && !b.active), "Upgrade overlay blocks background tabs"));
-        click(context, "개선 창 닫기"); click(context, "암호학"); context.waitTicks(2); context.takeScreenshot("hoi-agency-cryptology"); gui2Screenshot(context, "hoi-agency-cryptology");
-        context.getInput().resizeWindow(1280, 720); context.runOnClient(client -> client.options.guiScale().set(2));
-        context.waitTicks(2); context.takeScreenshot("hoi-agency-cryptology-1280-gui2");
-        context.getInput().resizeWindow(1600, 1000); context.waitTicks(2);
-        click(context, "작전"); click(context, "암호 탈취"); context.waitTicks(2); context.takeScreenshot("hoi-agency-operation");
-        click(context, "대상 국가: 북한"); context.waitTicks(1); click(context, "일본");
-        context.waitTicks(1); context.takeScreenshot("hoi-agency-operation-target-japan"); click(context, "준비하기");
-        context.runOnClient(client -> {
-            check(requests.getLast().arguments().equals(List.of("JAP")), "Choice picker sends selected target without country authority");
-            ((AgencyScreen)client.gui.screen()).update(new AgencyView(fixture.session(), 0, "", "", "", List.of(), "권한 만료"));
-            check(client.gui.screen() == null, "Revocation closes even a newer private snapshot");
-        });
+        dev.hoi.client.screen.agency.AgencyScreenChecks.run(context);
         context.setScreen(() -> null);
     }
     private static void movement(ClientGameTestContext context) {

@@ -22,14 +22,20 @@ public final class AgencyScreenSourceTest {
                 context.setScreen(() -> new AgencyScreen(null, view.session(), view, request -> {}));
                 context.waitTicks(2);
                 context.runOnClient(client -> {
-                    if (UiPanelLayout.width(MenuTab.INTELLIGENCE, client.gui.screen().width) != 270)
-                        throw new AssertionError("GUI2 agency sidebar must match the original 540 pixels");
+                    if (UiPanelLayout.width(MenuTab.INTELLIGENCE, client.gui.screen().width) != 275)
+                        throw new AssertionError("GUI2 agency sidebar must match the original 550 pixels");
+                    if (view.revision() == 3) {
+                        var partial = view.items().stream().filter(item -> item.id().equals("upgrade:DOMESTIC_INTELLIGENCE")).findFirst().orElseThrow();
+                        if (AgencyScreen.upgradeStages(partial) != 4 || AgencyScreen.upgradeLevel(partial) != 2 || !AgencyScreen.upgradeIndicator(partial).equals("agency/researched/11"))
+                            throw new AssertionError("Two of four agency levels must use the original two-stripe indicator");
+                    }
                     for (var item : view.items()) if (item.id().startsWith("upgrade:")) {
-                        var decorated = TooltipKeywordIcons.decorateLines(Tooltips.styled(net.minecraft.network.chat.Component.literal(item.detail()), false), false);
-                        long expected = item.detail().chars().filter(c -> c == '£').count();
+                        String detail = TooltipDelay.full(item.detail());
+                        var decorated = TooltipKeywordIcons.decorateLines(Tooltips.styled(net.minecraft.network.chat.Component.literal(detail), false), false);
+                        long expected = detail.chars().filter(c -> c == '£').count();
                         long actual = decorated.getString().chars().filter(c -> c >= 0xe000 && c <= 0xf8ff).count();
                         if (actual != expected) throw new AssertionError("Missing original tooltip icons: " + item.id() + " " + actual + "/" + expected);
-                        var lines = Tooltips.exactLines(client.font, item.detail(), 199);
+                        var lines = Tooltips.exactLines(client.font, detail, 199);
                         if (lines.stream().anyMatch(line -> client.font.width(line) > 175)) throw new AssertionError("Tooltip overflow: " + item.id());
                     }
                 });
@@ -68,7 +74,7 @@ public final class AgencyScreenSourceTest {
                         var item = view.items().stream().filter(v -> v.id().equals(id)).findFirst().orElseThrow();
                         if (item.detail().isBlank()) throw new AssertionError("Missing issued sidebar tooltip: " + id);
                         context.runOnClient(client -> {
-                            var lines = Tooltips.exactLines(client.font, item.detail(), 199);
+                            var lines = Tooltips.exactLines(client.font, TooltipDelay.full(item.detail()), 199);
                             if (lines.stream().anyMatch(line -> client.font.width(line) > 175)) throw new AssertionError("Sidebar tooltip overflow: " + id);
                         });
                         context.getInput().setCursorPos(xs[i] * 2, (HudMenuBar.height(1280) + ys[i]) * 2);
@@ -82,8 +88,9 @@ public final class AgencyScreenSourceTest {
                         var item = view.items().stream().filter(v -> v.id().equals(id)).findFirst().orElseThrow();
                         if (item.detail().isBlank() || item.detail().contains("$")) throw new AssertionError("Unresolved cryptology tooltip: " + id);
                         context.runOnClient(client -> {
-                            var decorated = TooltipKeywordIcons.decorateLines(Tooltips.styled(net.minecraft.network.chat.Component.literal(item.detail()), false), false);
-                            long expected = java.util.regex.Pattern.compile("£[A-Za-z0-9_]+£?").matcher(item.detail()).results().count();
+                            String detail = TooltipDelay.full(item.detail());
+                            var decorated = TooltipKeywordIcons.decorateLines(Tooltips.styled(net.minecraft.network.chat.Component.literal(detail), false), false);
+                            long expected = java.util.regex.Pattern.compile("£[A-Za-z0-9_]+£?").matcher(detail).results().count();
                             long actual = decorated.getString().chars().filter(c -> c >= 0xe000 && c <= 0xf8ff).count();
                             if (actual != expected) throw new AssertionError("Cryptology icon missing: " + id);
                         });

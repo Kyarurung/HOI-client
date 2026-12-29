@@ -58,6 +58,7 @@ public final class AgencyOperationTest {
                 context.takeScreenshot("hoi-operation-list-source-" + size[0] + "-gui2");
                 if (!before) startModes(context, view, size[0]);
                 for (var offer : view.offers()) {
+                    var issued = view.items().stream().filter(value -> value.id().equals(offer.item())).findFirst().orElseThrow().parameters();
                     context.setScreen(() -> new AgencyScreen(null, view.session(), view, sent::add));
                     context.runOnClient(client -> ((AgencyScreen)client.gui.screen()).showMapItem(offer.item()));
                     context.waitTicks(2);
@@ -67,6 +68,8 @@ public final class AgencyOperationTest {
                     context.runOnClient(client -> {
                         var screen = (AgencyOperation)client.gui.screen();
                         if (offer.required() > 0 && button(screen, "준비하기").active) throw new AssertionError("Unselected operatives must keep preparation disabled");
+                        if (issued.getFirst().choices().size() != 1 || screen.children().stream().anyMatch(child -> child instanceof Button button && button.getMessage().getString().startsWith(issued.getFirst().label())))
+                            throw new AssertionError("The server issues one target and the original window has no button for it");
                     });
                     if (offer.required() > 0 && offer.type().equals("operation_infiltrate_civilian")) {
                         context.runOnClient(client -> {
@@ -104,9 +107,10 @@ public final class AgencyOperationTest {
                                     + " pending=" + field(screen.backdrop(), "pendingTicks") + " bounds=" + action.getX() + "," + action.getY());
                             var request = sent.getLast();
                             if (sent.size() != requests + 1 || !request.item().equals(offer.item()) || request.revision() != view.revision()
-                                    || !request.session().equals(view.session()) || request.arguments().size() != view.items().stream().filter(value -> value.id().equals(offer.item())).findFirst().orElseThrow().parameters().size()
+                                    || !request.session().equals(view.session()) || request.arguments().size() != issued.size()
+                                    || !request.arguments().getFirst().equals(issued.getFirst().choices().getFirst().value())
                                     || request.arguments().subList(1, offer.required() + 1).stream().distinct().count() != offer.required())
-                                throw new AssertionError("Source id, revision and distinct operative arguments must be sent once");
+                                throw new AssertionError("Source id, revision, issued target and distinct operative arguments must be sent once");
                         } else {
                             click(screen, action, InputConstants.MOUSE_BUTTON_LEFT); click(screen, action, InputConstants.MOUSE_BUTTON_LEFT);
                             if (sent.size() != requests) throw new AssertionError("Locked offer sent an action");

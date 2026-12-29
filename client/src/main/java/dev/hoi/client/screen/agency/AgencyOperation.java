@@ -18,7 +18,7 @@ public final class AgencyOperation extends Screen implements HudVisibility.HudWi
     private AgencyView.Item item;
     private final Consumer<List<String>> submit;
     private final List<String> arguments = new ArrayList<>();
-    private int x, y, w, h, scroll, contentHeight, rewardScroll, rewardHeight, choosing = -1, choiceScroll;
+    private int x, y, w, h, scroll, contentHeight, rewardScroll, rewardHeight, choosing = -1;
     private boolean scrolling, rewardScrolling, dragging, submitted, positioned;
     AgencyOperation(AgencyScreen parent, AgencyView.Item item, Consumer<List<String>> submit) {
         super(Component.literal(item.title()));
@@ -139,49 +139,25 @@ public final class AgencyOperation extends Screen implements HudVisibility.HudWi
         x = Math.clamp(x, 0, Math.max(0, width - w));
         y = Math.clamp(y, HudMenuBar.height(width), Math.max(HudMenuBar.height(width), height - h));
         addRenderableWidget(UiMenuStyle.close(x + w - 19, y + 3, this::onClose));
-        for (int i = 0; i < item.parameters().size(); i++) {
-            if (i == startParameter()) continue;
+        for (int i = 1; i < operativeEnd(); i++) {
             int index = i;
             var parameter = item.parameters().get(i);
-            if (parameter.choices().size() == 1 && i == 0) continue;
             String selected = parameter.choices().stream().filter(choice -> choice.value().equals(arguments.get(index)))
                     .map(AgencyView.Choice::label).findFirst().orElse("");
-            var button = new UiPanelButton(parameter.label() + ": " + selected,
-                    x + 11 + Math.max(0, i - 1) * 30, y + 72, i == 0 ? 115 : 27, i == 0 ? 23 : 37, () -> {
-                choosing = choosing == index ? -1 : index; choiceScroll = 0; rebuildWidgets();
-                if (index > 0 && choosing == index) minecraft.gui.setScreen(new AgencyCandidates(parent, parent.snapshot(), id -> {
+            var button = new UiPanelButton(parameter.label() + ": " + selected, x + 11 + (i - 1) * 30, y + 72, 27, 37, () -> {
+                choosing = index; rebuildWidgets();
+                minecraft.gui.setScreen(new AgencyCandidates(parent, parent.snapshot(), id -> {
                     if (!candidateEnabled(index, id)) return;
                     arguments.set(index, id); closePicker(); minecraft.gui.setScreen(this);
                 }, this, index));
             }) {
                 @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
-                    if (index == 0) { super.extractContents(g, mx, my, delta); return; }
                     portrait(g, arguments.get(index), getX(), getY());
                 }
             };
             button.active = !submitted && !parameter.choices().isEmpty();
             button.setTooltip(Tooltips.create(Component.literal(parameter.label() + "\n" + selected)));
             addRenderableWidget(button);
-        }
-        if (choosing == 0) {
-            var choices = item.parameters().get(choosing).choices();
-            int visible = Math.max(1, (h - 65) / 42);
-            choiceScroll = Math.clamp(choiceScroll, 0, Math.max(0, choices.size() - visible));
-            for (int i = choiceScroll; i < Math.min(choices.size(), choiceScroll + visible); i++) {
-                var choice = choices.get(i);
-                var button = new UiPanelButton(choice.label(), right() + 2, y + 28 + (i - choiceScroll) * 42, area() - 10, 40, () -> {
-                    arguments.set(choosing, choice.value()); choosing = -1; rebuildWidgets();
-                }) {
-                    @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
-                        UiAssets.draw(g, "commander/ui/army", getX(), getY(), getWidth(), getHeight());
-                        if (choosing > 0) portrait(g, choice.value(), getX() + 2, getY() + 1);
-                        UiText.leftSingleLine(g, font, Component.literal(choice.label()), getX() + 33, getY() + 2, getWidth() - 36, 36, active ? UiMenuStyle.TEXT : UiMenuStyle.MUTED);
-                    }
-                };
-                button.active = !submitted && (choosing == 0 || java.util.stream.IntStream.range(1, operativeEnd())
-                        .noneMatch(index -> index != choosing && arguments.get(index).equals(choice.value())));
-                addRenderableWidget(button);
-            }
         }
         var operation = operation();
         if (operation != null) {
@@ -397,13 +373,10 @@ public final class AgencyOperation extends Screen implements HudVisibility.HudWi
             text(g, draftLabel("auto_repeat"), x + 289, y + h - 18, 90);
             UiAssets.draw(g, sprite("GFX_operation_refund_operation"), x + 251, y + h - 20, 14, 14);
         }
-        int origin = y + 27;
         scroll = Math.clamp(scroll, 0, bar().maximum());
-        int cy = origin - scroll;
+        int cy = y + 27 - scroll;
         g.enableScissor(right() - 3, y + 25, x + w - 13, y + h - 61);
-        if (choosing == 0) {
-            cy = origin;
-        } else if (operation != null && !operation.phases().isEmpty() || offer != null && !offer.phases().isEmpty()) {
+        if (operation != null && !operation.phases().isEmpty() || offer != null && !offer.phases().isEmpty()) {
             var phases = operation != null ? operation.phases() : offer.phases();
             int pitch = (area() - 6) / 3;
             for (int first = 0; first < phases.size(); first += 3) {
@@ -469,7 +442,6 @@ public final class AgencyOperation extends Screen implements HudVisibility.HudWi
     }
     @Override public boolean mouseReleased(MouseButtonEvent event) { scrolling = false; rewardScrolling = false; dragging = false; return super.mouseReleased(event); }
     @Override public boolean mouseScrolled(double mx, double my, double horizontal, double vertical) {
-        if (choosing >= 0) { choiceScroll -= (int)(vertical * 3); rebuildWidgets(); return true; }
         if (mx >= right() && mx < x + w && my >= y + h - 60 && my < y + h - 27) {
             rewardScroll = Math.clamp(rewardScroll - (int)(vertical * 8), 0, rewardBar().maximum()); return true;
         }
@@ -477,7 +449,7 @@ public final class AgencyOperation extends Screen implements HudVisibility.HudWi
             scroll = Math.clamp(scroll - (int)(vertical * 20), 0, bar().maximum());
         return true;
     }
-    @Override public void onClose() { if (choosing >= 0) { choosing = -1; rebuildWidgets(); return; } scrolling = false; rewardScrolling = false; dragging = false; minecraft.gui.setScreen(parent); }
+    @Override public void onClose() { scrolling = false; rewardScrolling = false; dragging = false; minecraft.gui.setScreen(parent); }
     @Override public boolean isPauseScreen() { return false; }
     @Override public boolean isInGameUi() { return true; }
 }

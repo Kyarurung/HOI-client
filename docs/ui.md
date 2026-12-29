@@ -571,7 +571,7 @@ IndustryScreenChecks는 8개 군수 헤더의 원문·색상·빈 줄 및 GUI2 �
 
 해군 생산 대기 화면만 재현하려면 `./gradlew runGameTest -PhoiTestSuite=naval-production`을 실행합니다. fixture의 국가 인력과 HUD 인력은 같은 99명으로 설정합니다.
 
-The agency sidebar uses a 270-unit GUI2 baseline. Its five groups and 23 upgrades use original source sprites, per-group upgrade sounds and server-generated rich tooltips. The sidebar indicator and detail button share each item's tooltip. Current and next level effects preserve explicit decimal precision, source icon tokens, colors and blank lines. The agency render suite accepts server-generated fixtures through HOI_AGENCY_PREVIEW; synthetic rendering is separate from operational multiplayer verification. The player's GUI scale is never changed by the screen.
+The agency sidebar uses the original 550-pixel window width (275 units at GUI2). Its five groups and 23 upgrades use original source sprites, per-group upgrade sounds and server-generated rich tooltips. The sidebar indicator and detail button share each item's tooltip. Current and next level effects preserve explicit decimal precision, source icon tokens, colors and blank lines. The agency render suite accepts server-generated fixtures through HOI_AGENCY_PREVIEW; synthetic rendering is separate from operational multiplayer verification. The player's GUI scale is never changed by the screen.
 
 Agency names render bold at 115% of the normal label size. The upgrade-window heading is bold at its existing size and centered position. The five branch headers remain left-aligned and are vertically centered in their 14-unit strips. Each civilian-factory icon stays above its cost and is horizontally centered in the same 13-unit column as the number. The cryptology header has separate cipher-strength and decryption-power hover targets with source icon tokens, paragraph spacing and per-field precision. Values come from the private server view and share the simulation calculation. The source fixture suite captures both tooltips and the complete upgrade window at GUI2; other GUI scales remain compatibility checks. Creation and upgrade factory costs use white when sufficient and red when insufficient.
 
@@ -2392,7 +2392,7 @@ TFR `interface/mapicons.gui`의 `operation_map_icon_entry` 및 기반 `interface
 
 `finishRunClientGameTest`는 이제 실행 폴더의 `logs/latest.log`에서 `Client gametests failed with an exception`과 `runOnClient called when no client is running`을 검사한다. 네이티브 종료 코드가 0이어도 `hoi-run.json`에 `failed`와 `logFailures`를 기록하고 Gradle을 실패시킨다. 과거 기록을 다시 쓰지는 않는다. `python scripts/verify_gametest_isolation.py`의 정상·이전 파일 잠금·자식 실패·각 예외의 종료 코드 0·복구 재실행 6개 회귀 검사가 통과했다. 이 프로브 검사는 실제 Minecraft 전체 검증을 대신하지 않는다.
 
-전체 검증의 기본 `agency` 경로도 대상국 단추 → 발급 후보 선택 → 준비하기 순서를 따른다. 대상국 단추만 눌러 후보 목록이 열린 동안에는 준비가 비활성이며, 후보를 실제 선택한 뒤 발급 국가 ID가 요청에 들어가는지 검사한다. 배지 수평 스크롤 재현은 `agency-map`의 선택 직후/9초 경과 캡처를 사용한다.
+전체 검증의 기본 `agency` 경로는 서버가 만든 `prc-agency-recruit-candidates.json`과 `prc-agency-upgrade-running.json`으로 왼쪽 패널, 개선 창, 개선 취소 물음과 권한 회수를 확인한다. 서버는 작전마다 대상 국가를 하나만 발급하므로, 원본에 없는 대상 국가 단추와 나라 목록은 두지 않는다. 요청에는 발급된 대상이 그대로 들어가며 이것은 `AgencyOperationTest`가 확인한다. 배지 수평 스크롤 재현은 `agency-map`의 선택 직후/9초 경과 캡처를 사용한다.
 
 ### 입력6 임무 배정과 작전 조작
 
