@@ -2421,13 +2421,13 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             }
         } else {
             var filters=view.resources().stream().sorted(Comparator.comparingInt(r->switch(r.id().toLowerCase(Locale.ROOT)){case "oil" -> 0;case "rubber" -> 1;case "iron","steel" -> 2;case "aluminum" -> 3;case "tungsten" -> 4;case "chromium" -> 5;default -> 6;})).toList();
-            int cell=(w-12)/Math.max(1,filters.size());
+            if(graphics!=null)closeFrame.tile(graphics,"production/picker/resource_bg",16,48,462,35,8,0);
             for(int i=0;i<filters.size();i++) {
-                var resource=filters.get(i);int bx=x+6+i*cell;
-                art(resourceArt(resource.id()),bx,filtersY,12,16);
-                originalButton(resource.name()+" 사용 장비 표시","production/picker/check_"+(hiddenResources.contains(resource.id())?"off":"on"),bx+13,filtersY,Math.max(10,cell-14),16,()->{
+                var resource=filters.get(i);double left=18+462.0/Math.max(7,filters.size())*i;
+                if(graphics!=null)closeFrame.art(graphics,resourceArt(resource.id()),left,52);
+                originalButton(resource.name()+" 사용 장비 표시","production/picker/check_"+(hiddenResources.contains(resource.id())?"off":"on"),closeFrame.ix(left+28),closeFrame.y(51),closeFrame.len(34),closeFrame.len(30),true,()->{
                     if(!hiddenResources.add(resource.id()))hiddenResources.remove(resource.id());pickerScroll=0;rebuildWidgets();
-                });
+                },null);
             }
         }
         int listTop=y+Math.round(w*(naval?112f:85f)/495);
@@ -2436,7 +2436,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         var current=view.lines().stream().filter(l->l.id().equals(switchLine)).findFirst().orElse(null);
         int row=Math.max(34,Math.round((w-12)*80f/460));
         pickerScroll=Math.clamp(pickerScroll,0,Math.max(0,items.size()*row-(listBottom-start)));
-        if(graphics!=null)UiAssets.nineSlice(graphics,"production/picker/list",x+3,start-2,w-6,end-start+1,64,w/495.0);
+        if(graphics!=null)closeFrame.tile(graphics,"production/picker/list",0,naval?112:85,495,(int)Math.round((end-y)/closeScale)-(naval?112:85),64,192);
         for(int i=0;i<items.size();i++) {
             var equipment=items.get(i);int by=start+i*row-pickerScroll;
             if(by<start||by+row>listBottom)continue;
