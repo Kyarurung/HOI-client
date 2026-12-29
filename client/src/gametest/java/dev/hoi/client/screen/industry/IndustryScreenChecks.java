@@ -199,7 +199,7 @@ public final class IndustryScreenChecks {
         context.getInput().setCursorPos(2400,1300);context.takeScreenshot("hoi-production-tank-blueprint-gui2");
         context.runOnClient(client->{
             var screen=(IndustryScreen)client.gui.screen();
-            var blueprint=production.equipment().stream().filter(e->e.id().startsWith("hoi:chassis/modern_tank_")&&e.unlocked()&&e.replacement().isEmpty()).findFirst().orElseThrow();
+            var blueprint=production.equipment().stream().filter(e->e.id().startsWith("hoi:chassis/modern_tank_")&&e.unlocked()&&!e.outdated()).findFirst().orElseThrow();
             var row=button(screen,"생산: "+blueprint.name());
             var designer=screen.children().stream().filter(w->w instanceof Button b&&b.getMessage().getString().equals("전차 설계사")&&b.getY()>=row.getY()&&b.getY()<row.getBottom()).map(w->(Button)w).findFirst().orElseThrow();
             check(row.active&&designer.active,"Issued chassis exposes its row and designer entry points");
@@ -636,16 +636,15 @@ public final class IndustryScreenChecks {
             return new double[]{(row.getX()+row.getWidth()+13)*client.getWindow().getGuiScale(),(row.getY()+8)*client.getWindow().getGuiScale()};
         });
         context.getInput().setCursorPos(point[0],point[1]);context.waitTicks(5);context.takeScreenshot("hoi-production-recommission-gui2");
-        var replacements=data.getAsJsonArray("equipment");
-        String first=replacements.get(0).getAsJsonObject().get("id").getAsString(),second=replacements.get(1).getAsJsonObject().get("id").getAsString();
-        replacements.forEach(row->row.getAsJsonObject().addProperty("replacement",row.getAsJsonObject().get("id").getAsString().equals(first)?second:first));
+        data.getAsJsonArray("equipment").forEach(row->row.getAsJsonObject().addProperty("obsolete",true));
         var obsoleteFixture=new IndustryPayloads.Response(data.toString()).view();
-        check(obsoleteFixture.equipment().stream().allMatch(IndustryView.Equipment::outdated),"Every branch fixture has an obsolete replacement");
+        check(obsoleteFixture.equipment().stream().allMatch(IndustryView.Equipment::outdated),"Every row of the fixture is retired");
         for(String category:List.of("보병 및 포병 장비 제작","기갑 차량 제작","항공기 제작","함선 건조")) {
             context.setScreen(()->new IndustryScreen(MenuTab.PRODUCTION,obsoleteFixture.session(),obsoleteFixture,requests::add));context.waitTicks(2);
             click(context,category);click(context,"구형 장비 표시");context.waitTicks(2);
             context.getInput().setCursorPos(2400,1300);context.waitTicks(2);
             context.takeScreenshot("hoi-production-obsolete-mask-"+category+"-gui2");
+            retire(context,fixture,category,false);retire(context,obsoleteFixture,category,true);
         }
         check(requests.stream().allMatch(r->r.action()==IndustryPayloads.Action.REFRESH||r.action()==IndustryPayloads.Action.CLOSE),"Tooltip and naval category checks send no gameplay mutations: "+requests);
         for(String file:List.of("tank-designer-fixture.json","branch-ready-ship_hull_light_1-fixture.json","branch-ready-small_plane_airframe_1-fixture.json")) {
@@ -661,6 +660,21 @@ public final class IndustryScreenChecks {
             check(requests.getLast().action()==IndustryPayloads.Action.TANK_OPEN,"Modular variant opens the issued designer");
         }
         context.getInput().resizeWindow(1600,1000);
+    }
+    private static void retire(ClientGameTestContext context,IndustryView view,String category,boolean outdated) {
+        var sent=new ArrayList<IndustryPayloads.Request>();
+        context.setScreen(()->new IndustryScreen(MenuTab.PRODUCTION,view.session(),view,sent::add));context.waitTicks(2);
+        click(context,category);if(outdated)click(context,"구형 장비 표시");context.waitTicks(2);
+        String prefix=outdated?"재취역: ":"퇴역: ";
+        var toggles=context.computeOnClient(client->client.gui.screen().children().stream().filter(w->w instanceof Button b&&b.getMessage().getString().startsWith(prefix)).map(w->(Button)w).toList());
+        var rows=context.computeOnClient(client->client.gui.screen().children().stream().filter(w->w instanceof Button b&&b.getMessage().getString().startsWith("생산: ")).toList());
+        check(!toggles.isEmpty()&&toggles.size()==rows.size(),"Every picker row carries its own toggle: "+category);
+        String name=toggles.getFirst().getMessage().getString().substring(prefix.length());
+        var equipment=view.equipment().stream().filter(e->e.unlocked()&&e.outdated()==outdated&&e.name().equals(name)).findFirst().orElseThrow();
+        context.getInput().setCursorPos((toggles.getFirst().getX()+5.5)*2,(toggles.getFirst().getY()+5.5)*2);context.waitTicks(2);
+        sent.clear();context.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);context.waitTicks(2);
+        check(sent.stream().filter(r->r.action()!=IndustryPayloads.Action.REFRESH).toList().equals(List.of(new IndustryPayloads.Request(IndustryPayloads.Action.OBSOLETE,view.session(),view.revision(),equipment.id(),"",outdated?0:1))),"One click asks to "+(outdated?"return":"retire")+" the row: "+sent);
+        context.runOnClient(client->check(client.gui.screen().children().stream().noneMatch(w->w instanceof Button b&&b.getMessage().getString().startsWith(prefix)&&b.active),"The toggle waits for the server"));
     }
     public static void run(ClientGameTestContext context, CountryHud hud) {
         IndustryForeignLogisticsTest.run(context);
@@ -1039,7 +1053,7 @@ public final class IndustryScreenChecks {
             fixture=new IndustryPayloads.Response(new String(Objects.requireNonNull(in).readAllBytes(),StandardCharsets.UTF_8)).view();
         } catch(java.io.IOException e) { throw new RuntimeException(e); }
         var v=copy(fixture,hud,fixture.revision(),null);
-        var old=v.equipment().stream().filter(IndustryView.Equipment::outdated).findFirst().orElseThrow();
+        var old=v.equipment().stream().filter(e->e.outdated()&&!e.replacement().isEmpty()).findFirst().orElseThrow();
         var next=v.equipment().stream().filter(e->e.id().equals(old.replacement())).findFirst().orElseThrow();
         var requests=new ArrayList<IndustryPayloads.Request>();
         var rows=IndustryLogisticsRows.create(v.equipment(),v.lines(),"all");

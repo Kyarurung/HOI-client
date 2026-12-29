@@ -64,7 +64,7 @@ public final class IndustryProductionCellsTest {
             if(CROWDED.containsKey(item.get("name").getAsString()))item.getAsJsonObject("designer").add("missions",JSON.toJsonTree(MISSIONS.subList(0,CROWDED.get(item.get("name").getAsString()))));
             if(!item.get("unlocked").getAsBoolean()||used.contains(id)||id.startsWith("hoi:chassis/"))continue;
             int turn=turns.merge(item.get("group").getAsString(),1,Integer::sum);
-            if(turn==1)item.addProperty("replacement",used.iterator().next());
+            if(turn==1)item.addProperty("obsolete",true);
             if(turn==2)item.addProperty("id","hoi:blueprint/"+item.get("group").getAsString());
         }
         return JSON.fromJson(json,IndustryView.class);

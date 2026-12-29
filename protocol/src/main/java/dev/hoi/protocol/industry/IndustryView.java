@@ -250,17 +250,20 @@ public record IndustryView(String session, long revision, String country, Countr
     public record Equipment(String id, String name, String texture, String group, boolean naval, boolean unlocked,
             double cost, int factoryLimit, Map<String,Double> resources, long stockpile, long reserved, long deployed, long deficit,
             String replacement, String family, String familyName, Long demand, Boolean acquired, String sourceEquipment, String designWarning, DesignInfo designer, List<IndustryTankDesigner.Stat> stats,
-            int manufacturerChoices, List<LineManufacturer> manufacturers, String manufacturerEmpty) {
+            int manufacturerChoices, List<LineManufacturer> manufacturers, String manufacturerEmpty, Boolean obsolete) {
         public Equipment(String id, String name, String texture, String group, boolean naval, boolean unlocked,
                 double cost, int factoryLimit, Map<String,Double> resources, long stockpile, long reserved, long deployed, long deficit,
                 String replacement, String family, String familyName, Long demand, Boolean acquired, String sourceEquipment, String designWarning, DesignInfo designer, List<IndustryTankDesigner.Stat> stats) {
-            this(id,name,texture,group,naval,unlocked,cost,factoryLimit,resources,stockpile,reserved,deployed,deficit,replacement,family,familyName,demand,acquired,sourceEquipment,designWarning,designer,stats,0,List.of(),"");
+            this(id,name,texture,group,naval,unlocked,cost,factoryLimit,resources,stockpile,reserved,deployed,deficit,replacement,family,familyName,demand,acquired,sourceEquipment,designWarning,designer,stats,0,List.of(),"",null);
         }
         public Equipment withManufacturerChoices(int value) {
-            return new Equipment(id,name,texture,group,naval,unlocked,cost,factoryLimit,resources,stockpile,reserved,deployed,deficit,replacement,family,familyName,demand,acquired,sourceEquipment,designWarning,designer,stats,value,manufacturers,manufacturerEmpty);
+            return new Equipment(id,name,texture,group,naval,unlocked,cost,factoryLimit,resources,stockpile,reserved,deployed,deficit,replacement,family,familyName,demand,acquired,sourceEquipment,designWarning,designer,stats,value,manufacturers,manufacturerEmpty,obsolete);
         }
         public Equipment withManufacturers(List<LineManufacturer> value,String empty) {
-            return new Equipment(id,name,texture,group,naval,unlocked,cost,factoryLimit,resources,stockpile,reserved,deployed,deficit,replacement,family,familyName,demand,acquired,sourceEquipment,designWarning,designer,stats,manufacturerChoices,value,empty);
+            return new Equipment(id,name,texture,group,naval,unlocked,cost,factoryLimit,resources,stockpile,reserved,deployed,deficit,replacement,family,familyName,demand,acquired,sourceEquipment,designWarning,designer,stats,manufacturerChoices,value,empty,obsolete);
+        }
+        public Equipment withObsolete(boolean value) {
+            return new Equipment(id,name,texture,group,naval,unlocked,cost,factoryLimit,resources,stockpile,reserved,deployed,deficit,replacement,family,familyName,demand,acquired,sourceEquipment,designWarning,designer,stats,manufacturerChoices,manufacturers,manufacturerEmpty,value);
         }
         public Equipment(String id, String name, String texture, String group, boolean naval, boolean unlocked,
                 double cost, int factoryLimit, Map<String,Double> resources, long stockpile, long reserved, long deployed, long deficit,
@@ -302,7 +305,7 @@ public record IndustryView(String session, long revision, String country, Countr
                 double cost, int factoryLimit, Map<String,Double> resources, long stockpile, long reserved, long deployed, long deficit) {
             this(id,name,texture,group,naval,unlocked,cost,factoryLimit,resources,stockpile,reserved,deployed,deficit,null,null);
         }
-        public boolean outdated() { return replacement != null && !replacement.isEmpty(); }
+        public boolean outdated() { return obsolete != null ? obsolete : replacement != null && !replacement.isEmpty(); }
         public Equipment {
             text(id,128); text(name,128); text(texture,160); text(group,32);
             if (replacement != null) { text(replacement,128); if (replacement.equals(id)) throw new IllegalArgumentException("Self replacement"); }

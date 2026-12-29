@@ -2442,7 +2442,6 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     private void pickerEquipment(Equipment equipment,int x,int y,int w,int h,boolean selected) {
         var design=dev.hoi.client.ui.industry.IndustryEquipmentDesigns.productionDesign(equipment);
         if(graphics!=null) {
-            productionTip(dev.hoi.client.ui.industry.IndustryEquipmentDesigns.productionObsoleteTooltip(equipment.outdated()),x+w-20,y+1,17,16);
             productionTip(dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("PRODUCTION_CREATE_VARIANT"),x+w-23,y+h-23,19,19);
             if(equipment.group().equals("air")&&equipment.designer()!=null)for(int i=0;i<equipment.designer().missions().size();i++) {
                 float scale=w/458f;
@@ -2503,7 +2502,6 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                     UiText.cell(g,font,integer(resource.getValue()),groupX+resourceIcon+2,ry,amountWidth,resourceRow,TEXT,true);
                 }
                 if(unfinished||blueprint)UiAssets.draw(g,"production/tank/empty_blueprint",x+imageWidth-13,costY+(iconSize-12)/2,14,12);
-                UiAssets.draw(g,"production/picker/obsolete",x+w-16,y+4,9,9);
                 UiAssets.draw(g,design.icon(),x+w-23,y+h-23,19,19);
             }
         };
@@ -2514,6 +2512,14 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         addRenderableWidget(button);
         if(tank)originalButton(design.title(),design.icon(),x+w-23,y+h-23,19,19,true,()->openTank(equipment))
                 .setTooltip(Tooltips.createExact(dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("PRODUCTION_CREATE_VARIANT")));
+        boolean outdated=equipment.outdated();
+        String retire=IndustryEquipmentDesigns.productionObsoleteTooltip(outdated);
+        float scale=w/458f,left=x+(equipment.naval()?418:421)*scale,top=y+(equipment.naval()?10:11)*scale;
+        var toggle=new UiMenuButton(dev.hoi.client.ui.tooltip.TooltipDelay.summary(retire)+": "+equipment.name(),(int)left,(int)top,(int)Math.ceil(left+20*scale)-(int)left,(int)Math.ceil(top+21*scale)-(int)top,
+                ()->send(OBSOLETE,equipment.id(),"",outdated?0:1)).caption("").background("production/picker/obsolete"+(outdated?"_on":"")).art(left,top,20*scale,21*scale);
+        toggle.active=pending==0;
+        toggle.setTooltip(Tooltips.createExact(retire));
+        addRenderableWidget(toggle);
     }
     private static String tankErrors(IndustryTankDesigner view) {
         var missing=view.slots().stream().filter(s->s.required()&&s.selected().isEmpty()).map(IndustryTankDesigner.Slot::name).toList();
