@@ -230,13 +230,7 @@ final class FocusDetail {
             y+=row.height(font);
         }
         g.disableScissor();
-        if(maximum>0) {
-            int x=area.x()+area.width();
-            UiAssets.nineSlice(g,"commander/commands/scroll_track/frame_0",x+1,area.y()+8,6,area.height()-16,4,.5);
-            UiAssets.draw(g,"commander/commands/scroll_up/frame_0",x,area.y(),8,8);
-            UiAssets.draw(g,"commander/commands/scroll_down/frame_0",x,area.y()+area.height()-8,8,8);
-            UiAssets.draw(g,"commander/commands/scroll_drager/frame_0",x,thumbTop(area,scroll,maximum),8,thumbHeight(area,maximum));
-        }
+        new dev.hoi.client.ui.UiScrollBar(area.x()+area.width(),area.y(),area.y()+area.height(),area.height(),area.height()+maximum).drawText(g,scroll);
     }
     private static void drawCentered(GuiGraphicsExtractor g,Font font,String text,Bounds area,float scale) {
         drawCentered(g,font,text,area,scale,false);

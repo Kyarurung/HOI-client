@@ -126,6 +126,17 @@ public final class DialogEventFrameTest {
                         check(screen.scrollOffset() == Math.min(maximum, body[3]), "PageDown advances by a complete viewport");
                         screen.keyPressed(new KeyEvent(InputConstants.KEY_PAGEUP, 0, 0));
                         check(screen.scrollOffset() == 0 && sent.isEmpty(), "Reading controls never choose an option");
+                        int bar = body[0] + body[2] + 4, bottom = body[1] + body[3];
+                        check(body[3] >= 24, "The text slider needs room for its arrows and its handle: " + body[3]);
+                        check(screen.mouseClicked(mouse(bar, bottom - 4), false) && screen.scrollOffset() == 12, "The lower arrow moves one line");
+                        screen.mouseDragged(mouse(bar, bottom - 9), 0, 0);
+                        check(screen.scrollOffset() == 12, "An arrow does not start dragging");
+                        check(screen.mouseClicked(mouse(bar, body[1] + 4), false) && screen.scrollOffset() == 0, "The upper arrow moves back");
+                        check(screen.mouseClicked(mouse(bar, bottom - 9), false) && screen.scrollOffset() == maximum, "The end of the track shows the last line");
+                        check(screen.mouseDragged(mouse(bar, body[1] - 40), 0, 0) && screen.scrollOffset() == 0, "Dragging past the top shows the first line");
+                        check(screen.mouseReleased(mouse(bar, body[1])), "The handle can be released outside the bar");
+                        screen.mouseDragged(mouse(bar, bottom), 0, 0);
+                        check(screen.scrollOffset() == 0 && sent.isEmpty(), "A released handle stays");
                     }
                     screen.mouseScrolled(body[0] + 1, body[1] + 1, 0, -100);
                     check(screen.scrollOffset() == maximum, "All source text remains reachable by wheel");
@@ -193,6 +204,7 @@ public final class DialogEventFrameTest {
                 .filter(b -> view.choices().stream().anyMatch(choice -> choice.label().equals(b.getMessage().getString()))).toList();
     }
     private static List<List<Integer>> boxes(List<Button> buttons) { return buttons.stream().map(b -> List.of(b.getX(), b.getY(), b.getWidth(), b.getHeight())).toList(); }
+    private static MouseButtonEvent mouse(double x, double y) { return new MouseButtonEvent(x, y, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0)); }
     private static MouseButtonEvent mouse(Button b, int button) { return new MouseButtonEvent(b.getX() + b.getWidth() / 2.0, b.getY() + b.getHeight() / 2.0, new MouseButtonInfo(button, 0)); }
     private static void check(boolean value, String message) { if (!value) throw new AssertionError(message); }
     private static void capture(ClientGameTestContext context, String name, int[] panel) {

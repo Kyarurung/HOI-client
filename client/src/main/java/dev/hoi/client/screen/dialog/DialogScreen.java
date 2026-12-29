@@ -2,6 +2,7 @@ package dev.hoi.client.screen.dialog;
 
 import dev.hoi.client.ui.UiMenuButton;
 import dev.hoi.client.ui.UiMenuStyle;
+import dev.hoi.client.ui.UiScrollBar;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.protocol.dialog.DialogView;
 import dev.hoi.client.screen.decision.DecisionText;
@@ -27,6 +28,7 @@ public class DialogScreen extends Screen implements HudVisibility.HudWindow {
     private double frameScale;
     private int bodyLeft, bodyWidth, bottomTop, middleHeight, newsShift;
     private int[] eventPicture = new int[4], eventHeading = new int[4];
+    private boolean draggingBody;
     private List<String> displayedEventChoices = List.of();
     public DialogScreen(DialogView view) { this(view, DialogCoordinator::choose); }
     public DialogScreen(DialogView view, java.util.function.BiConsumer<DialogView, String> send) { super(Component.literal(view.title())); this.view = view; this.send = send; }
@@ -270,13 +272,7 @@ public class DialogScreen extends Screen implements HudVisibility.HudWindow {
             y += row.rowHeight();
         }
         g.disableScissor();
-        if (total > bodyViewportHeight()) {
-            int available = bodyViewportHeight();
-            int thumb = Math.max(6, available * available / total);
-            int yThumb = bodyTop + (available - thumb) * scroll / (total - available);
-            g.fill(bodyLeft + bodyWidth + 2, bodyTop, bodyLeft + bodyWidth + 4, bodyBottom, 0x5062566a);
-            g.fill(bodyLeft + bodyWidth + 2, yThumb, bodyLeft + bodyWidth + 4, yThumb + thumb, 0xffa876b6);
-        }
+        bodyBar().drawText(g, scroll);
         for (var child : children()) if (child instanceof UiMenuButton button) button.extractRenderState(g, mx, my, delta);
         if (!wide) renderChoiceTooltip(g, mx, my);
     }
@@ -291,6 +287,24 @@ public class DialogScreen extends Screen implements HudVisibility.HudWindow {
             g.blit(id, left, middleTop + offset, left + pane, middleTop + offset + part, 0, 1, .2f, .2f + .6f * part / tile);
         }
         g.blit(id, left, middleTop + middleHeight - edge, left + pane, middleTop + middleHeight, 0, 1, .8f, 1);
+    }
+    UiScrollBar bodyBar() { return new UiScrollBar(bodyLeft + bodyWidth, bodyTop, bodyBottom, bodyViewportHeight(), total); }
+    void scrollTo(int value) { scroll = Math.round(value / 12f) * 12; }
+    @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean twice) {
+        var bar = bodyBar();
+        if (event.button() != com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT || !bar.contains(event.x(), event.y())) return super.mouseClicked(event, twice);
+        draggingBody = !bar.arrow(event.y());
+        scrollTo(draggingBody ? bar.offset(event.y()) : bar.step(event.y(), scrollOffset(), 12));
+        return true;
+    }
+    @Override public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dx, double dy) {
+        if (!draggingBody) return super.mouseDragged(event, dx, dy);
+        scrollTo(bodyBar().offset(event.y()));
+        return true;
+    }
+    @Override public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
+        boolean dragged = draggingBody; draggingBody = false;
+        return dragged || super.mouseReleased(event);
     }
     @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
         if (scrollChoiceTooltip(x, y, vertical)) return true;
