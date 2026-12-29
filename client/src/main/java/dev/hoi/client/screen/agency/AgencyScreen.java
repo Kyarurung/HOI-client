@@ -23,7 +23,6 @@ import dev.hoi.protocol.dialog.*;
 import dev.hoi.protocol.menu.*;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
@@ -39,14 +38,11 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
     private final Consumer<AgencyPayloads.Request> transport;
     private final String token;
     private AgencyView view;
-    private String group = "operations", selectedId;
-    private final List<String> arguments = new ArrayList<>();
+    private String group = "operations";
     private static final UiMenuStyle.Window WINDOW = UiMenuStyle.window(MenuTab.INTELLIGENCE);
     private UiMenuStyle.Frame frame;
-    private int pane, top, scroll, detailScroll, choosing = -1, choiceScroll, pendingTicks, refreshTicks, overlayStart, branch = -1;
+    private int pane, top, scroll, pendingTicks, refreshTicks, overlayStart, branch = -1;
     private boolean scrolling;
-    private String searchText = "";
-    private EditBox search;
     private AgencyPayloads.Kind pendingKind;
     private String queuedUpgrade, queuedMission, queuedGroup = "", queuedItem = "";
     private List<String> missionArguments = List.of();
@@ -126,9 +122,6 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         if (minecraft.gui.screen() instanceof AgencyCandidates candidates && candidates.parent() == this) candidates.update(next);
         pendingTicks = 0;
         pendingKind = null;
-        var item = selected();
-        if (item == null) { selectedId = null; choosing = -1; }
-        else normalizeArguments(item);
         String queued = queuedUpgrade;
         queuedUpgrade = null;
         if (queued != null && view.items().stream().anyMatch(i -> i.id().equals(queued) && i.enabled() && i.parameters().isEmpty())) {
@@ -141,15 +134,6 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         String opened = queuedItem;
         queuedItem = "";
         if (!opened.isEmpty() && minecraft.gui.screen() == this) showMapItem(opened);
-    }
-    private void normalizeArguments(Item item) {
-        while (arguments.size() > item.parameters().size()) arguments.removeLast();
-        for (int i = 0; i < item.parameters().size(); i++) {
-            var choices = item.parameters().get(i).choices();
-            if (arguments.size() <= i) arguments.add(choices.isEmpty() ? "" : choices.getFirst().value());
-            String value = arguments.get(i);
-            if (choices.stream().noneMatch(c -> c.value().equals(value))) arguments.set(i, choices.isEmpty() ? "" : choices.getFirst().value());
-        }
     }
     @Override protected void rebuildWidgets() {
         var focused = getFocused();
@@ -331,7 +315,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
                     }
                 }
             };
-            button.active = selectedId == null && !item.group().equals("cryptology"); addRenderableWidget(button);
+            button.active = !item.group().equals("cryptology"); addRenderableWidget(button);
             if (item.id().startsWith("dismiss_operation:")) {
                 var complete = new UiMenuButton(item.button(), bx + areaWidth - 69, by + widgetHeight - 25, 62, 18, () -> operationAction(item.id()))
                         .background(AgencyOperation.sprite("GFX_launch_operation_button_anim"));
@@ -361,25 +345,6 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
                 }
             }
         }
-        var item = selected();
-        if (item != null) {
-            int dx = detailX(), dw = detailWidth();
-            addRenderableWidget(new UiPanelButton("닫기", dx + dw - 52, 44, 44, 20, () -> { selectedId = null; choosing = -1; rebuildWidgets(); }));
-            if (choosing >= 0) { initChoices(item); return; }
-            int bottom = height - 70;
-            for (int i = 0; i < item.parameters().size(); i++) {
-                final int index = i; var parameter = item.parameters().get(i); String value = arguments.get(i);
-                String name = parameter.choices().stream().filter(c -> c.value().equals(value)).map(Choice::label).findFirst().orElse("선택 없음");
-                addRenderableWidget(new UiPanelButton(parameter.label() + ": " + name, dx + 10, bottom - (item.parameters().size() - i) * 25, dw - 20, 22,
-                        () -> { choosing = index; searchText = ""; choiceScroll = 0; rebuildWidgets(); }));
-            }
-            if (!item.button().isBlank()) {
-                var action = new UiPanelButton(pendingTicks > 0 ? "응답 대기…" : item.button(), dx + dw / 2 - 65, bottom, 130, 24,
-                        () -> send(AgencyPayloads.Kind.CALL, item.id(), List.copyOf(arguments)));
-                action.active = item.enabled() && pendingTicks == 0 && arguments.stream().noneMatch(String::isEmpty);
-                addRenderableWidget(action);
-            }
-        }
     }
     private void initUpgrades() {
         for (var child : children()) if (child instanceof net.minecraft.client.gui.components.AbstractWidget button) button.active = false;
@@ -399,31 +364,6 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         }
         addRenderableWidget(UiMenuStyle.close("개선 창 닫기", "menu/close", window.x(1048), window.y(6), window.size(32), window.size(33), () -> changeGroup("operations")));
     }
-    private void initChoices(Item item) {
-        int dx = detailX(), dw = detailWidth();
-        if (search == null) {
-            search = new EditBox(font, dx + 12, 84, dw - 92, 20, Component.literal("검색"));
-            search.setMaxLength(128);
-            search.setResponder(value -> { searchText = value; choiceScroll = 0; rebuildWidgets(); });
-        }
-        search.setPosition(dx + 12, 84); search.setWidth(dw - 92);
-        if (!search.getValue().equals(searchText)) search.setValue(searchText);
-        addRenderableWidget(search); setInitialFocus(search);
-        addRenderableWidget(new UiPanelButton("뒤로", dx + dw - 74, 84, 62, 20, () -> { choosing = -1; rebuildWidgets(); }));
-        var choices = matchingChoices(item);
-        int count = Math.max(1, (height - 163) / 25);
-        choiceScroll = Math.clamp(choiceScroll, 0, Math.max(0, choices.size() - count));
-        for (int i = choiceScroll; i < Math.min(choices.size(), choiceScroll + count); i++) {
-            var choice = choices.get(i);
-            addRenderableWidget(new UiPanelButton(choice.label(), dx + 12, 113 + (i - choiceScroll) * 25, dw - 24, 22,
-                    () -> { arguments.set(choosing, choice.value()); choosing = -1; rebuildWidgets(); }));
-        }
-    }
-    private List<Choice> matchingChoices(Item item) {
-        String query = searchText.toLowerCase(Locale.ROOT);
-        return item.parameters().get(choosing).choices().stream().filter(c -> (c.label() + " " + c.value()).toLowerCase(Locale.ROOT).contains(query)).toList();
-    }
-    private Item selected() { return view == null ? null : view.items().stream().filter(i -> i.id().equals(selectedId)).findFirst().orElse(null); }
     private List<Item> visibleItems() {
         if (group.equals("cryptology") && !view.ciphers().isEmpty()) return view.ciphers().stream().map(cipher ->
                 new Item("cipher:" + cipher.country(), "cryptology", cipher.name(), cipher.status(), cipher.statusTooltip(), "", "", false, cipher.progress(), List.of())).toList();
@@ -431,7 +371,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
                 && !i.id().startsWith("auto_commence:") && !i.id().startsWith("auto_repeat:") && !i.id().startsWith("commence_operation:")
                 && !(i.id().startsWith("cancel_operation:") && view.items().stream().anyMatch(o -> o.id().equals("dismiss_operation:" + i.id().substring("cancel_operation:".length()))))).sorted(group.equals("upgrades") ? Comparator.comparingInt(AgencyScreen::upgradeOrder) : Comparator.comparingInt(i -> 0)).toList();
     }
-    private void changeGroup(String next) { capitalMap.clear(); queuedUpgrade = null; group = next; selectedId = null; choosing = -1; scroll = 0; branch = -1; rebuildWidgets(); }
+    private void changeGroup(String next) { capitalMap.clear(); queuedUpgrade = null; group = next; scroll = 0; branch = -1; rebuildWidgets(); }
     private void selectItem(Item item) {
         if ((item.id().startsWith("upgrade:") || item.group().equals("cryptology")) && item.parameters().isEmpty()) {
             if (item.enabled()) {
@@ -442,9 +382,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         }
         if (item.id().startsWith("operation:") || view.operations().stream().anyMatch(operation -> operation.item().equals(item.id()))) {
             minecraft.gui.setScreen(new AgencyOperation(this, item, args -> send(AgencyPayloads.Kind.CALL, item.id(), args)));
-            return;
         }
-        selectedId = item.id(); arguments.clear(); normalizeArguments(item); detailScroll = 0; rebuildWidgets();
     }
     private float upgradeScale() { return Math.min(.5f, width / 1092f); }
     private int upgradeHeight() { return (int)Math.min(789, Math.min(height * .9f, height - top) / upgradeScale()); }
@@ -479,8 +417,6 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         int index = upgradeOrder(item);
         return index < 4 ? 0 : index < 9 ? 1 : index < 14 ? 2 : index < 19 ? 3 : 4;
     }
-    private int detailX() { return Math.min(pane + 12, width - 260); }
-    private int detailWidth() { return Math.min(540, width - detailX() - 12); }
     private void send(AgencyPayloads.Kind kind, String item, List<String> args) {
         if (pendingTicks > 0 && kind == AgencyPayloads.Kind.CALL) return;
         boolean passive = kind == AgencyPayloads.Kind.REFRESH;
@@ -491,10 +427,10 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
     @Override public void tick() {
         if (pendingTicks > 0 && --pendingTicks == 0) {
             send(view == null ? AgencyPayloads.Kind.OPEN : AgencyPayloads.Kind.REFRESH, "", List.of());
-        } else if (++refreshTicks % 60 == 0 && pendingTicks == 0 && choosing < 0 && selectedId == null) send(AgencyPayloads.Kind.REFRESH, "", List.of());
+        } else if (++refreshTicks % 60 == 0 && pendingTicks == 0) send(AgencyPayloads.Kind.REFRESH, "", List.of());
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
-        if (group.equals("cryptology") && selectedId == null && !cryptologyLocked()) capitalMap.draw(g, view, pane, top);
+        if (group.equals("cryptology") && !cryptologyLocked()) capitalMap.draw(g, view, pane, top);
         else capitalMap.clear();
         UiMenuStyle.window(g, WINDOW, frame, height);
         HudMenuBar.draw(g, width, dev.hoi.client.ClientCampaignHud.hud(), mx, my, 0);
@@ -543,28 +479,6 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
             g.nextStratum();
         }
         if (overlay) drawUpgrades(g);
-        var item = selected();
-        if (item != null) {
-            int dx = detailX(), dw = detailWidth();
-            g.fillGradient(dx, 38, dx + dw, height - 36, 0xFF343D46, 0xFF10151B); g.outline(dx, 38, dw, height - 74, 0xFF88919A);
-            UiText.marquee(g, font, Tooltips.officerText(item.title()), dx + 10, 51, dw - 73, UiText.scale(font), GOLD, true, -1);
-            if (choosing < 0) {
-                if (!UiAssets.draw(g, item.texture(), dx + 12, 77, 72, 58)) UiAssets.draw(g, "menu/intelligence", dx + 12, 77, 72, 58);
-                UiText.marquee(g, font, Tooltips.officerText(item.value()), dx + 97, 86, dw - 109, UiText.scale(font), TEXT, true, -1);
-                if (item.group().equals("operations") && dw >= 360) {
-                    String[] phases = {"phase_border", "phase_bribe", "phase_escape"};
-                    int artWidth = Math.min(70, (dw - 124) / 3);
-                    for (int i = 0; i < phases.length; i++) UiAssets.draw(g, "agency/" + phases[i], dx + 98 + i * (artWidth + 5), 104, artWidth, 37);
-                }
-                int bottom = height - 82 - item.parameters().size() * 25;
-                var lines = Tooltips.split(font,Component.literal(item.detail()), dw - 26);
-                detailScroll = Math.clamp(detailScroll, 0, Math.max(0, lines.size() * 13 - Math.max(0, bottom - 148)));
-                g.enableScissor(dx + 10, 146, dx + dw - 10, Math.max(146, bottom));
-                int y = 148 - detailScroll;
-                for (var line : lines) { UiText.text(g, font, line, dx + 13, y, TEXT); y += 13; }
-                g.disableScissor();
-            }
-        }
         if (overlay) {
             g.enableScissor(0, bar().top(), width, bar().bottom());
             for (int i = overlayStart; i < children().size(); i++) if (children().get(i) instanceof net.minecraft.client.gui.components.Renderable widget) {
@@ -583,7 +497,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
             rebuildWidgets();return true;
         }
         var hit = capitalMap.at(event.x(), event.y());
-        if (hit != null && group.equals("cryptology") && selectedId == null && !cryptologyLocked()) {
+        if (hit != null && group.equals("cryptology") && !cryptologyLocked()) {
             if (event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT && pendingTicks == 0) {
                 if (!hit.capital().item().isEmpty()) cipherAction(hit.capital().item());
                 else if (hit.item() != null) view.items().stream().filter(item -> item.id().equals(hit.item().id()) && item.enabled()).findFirst().ifPresent(item -> {
@@ -642,7 +556,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
     }
     private int windowHeight() { return (int)Math.ceil((height - frame.y()) / frame.scale()); }
     private int listBottom() { return Math.min(height, frame.iy(windowHeight() - 10)); }
-    private boolean scrollable() { return view != null && selectedId == null && (group.equals("cryptology") || group.equals("upgrades") && !unestablished()); }
+    private boolean scrollable() { return view != null && (group.equals("cryptology") || group.equals("upgrades") && !unestablished()); }
     private UiScrollBar bar() {
         if (!group.equals("upgrades")) return new UiScrollBar(frame.ix(512), frame.iy(505), listBottom(), Math.max(1, listBottom() - frame.iy(505)), frame.len(visibleItems().size() * 83));
         var window = upgradeFrame(); int from = window.iy(83), to = window.iy(upgradeHeight() - 9);
@@ -659,7 +573,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         return super.mouseReleased(event);
     }
     private void drawHover(GuiGraphicsExtractor g, int mx, int my) {
-        if (view == null || selectedId != null) return;
+        if (view == null) return;
         if (group.equals("upgrades")) {
             for (var child : children()) if (child instanceof AgencyUpgradeButton button && button.isMouseOver(mx, my)) {
                 Tooltips.drawExact(g, font, button.item().detail(), mx, my); return;
@@ -795,16 +709,10 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         for(int i=0;i<lines.size();i++) UiText.text(g, font,lines.get(i),centered?x+Math.round((width-font.width(lines.get(i))*UiText.scale(font))/2):x,y+i*(font.lineHeight+2),TEXT);
     }
     @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
-        if (choosing >= 0) choiceScroll -= (int)(vertical * 3);
-        else if (selectedId != null) { detailScroll -= (int)(vertical * 26); return true; }
-        else scroll -= (int)(vertical * 51);
+        scroll -= (int)(vertical * 51);
         rebuildWidgets(); return true;
     }
     @Override public boolean keyPressed(KeyEvent event) {
-        if (event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE && selectedId != null) {
-            if (choosing >= 0) choosing = -1; else selectedId = null;
-            rebuildWidgets(); return true;
-        }
         if (event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE && group.equals("upgrades")) { changeGroup("operations"); return true; }
         if (allowsMovement() && InputSidebarMovement.consumes(minecraft, event)) return true;
         return super.keyPressed(event);
@@ -820,10 +728,9 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
     @Override public void removed() { InputSidebarMovement.release(minecraft); }
     @Override public int unitHudLeft(){return pane;}
     @Override public boolean covers(double x,double y){
-        return selectedId!=null?x>=detailX()&&x<detailX()+detailWidth()&&y>=38&&y<height-36
-                :group.equals("upgrades")&&x>=upgradeFrame().x(0)&&x<upgradeFrame().x(1092)&&y>=upgradeFrame().y(0)&&y<upgradeFrame().y(upgradeHeight());
+        return group.equals("upgrades")&&x>=upgradeFrame().x(0)&&x<upgradeFrame().x(1092)&&y>=upgradeFrame().y(0)&&y<upgradeFrame().y(upgradeHeight());
     }
-    @Override public boolean allowsMovement() { return selectedId == null && !group.equals("upgrades"); }
+    @Override public boolean allowsMovement() { return !group.equals("upgrades"); }
     @Override public boolean isPauseScreen() { return false; }
     @Override public boolean isInGameUi() { return true; }
 }

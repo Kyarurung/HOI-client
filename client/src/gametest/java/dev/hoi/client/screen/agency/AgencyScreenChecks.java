@@ -100,23 +100,6 @@ public final class AgencyScreenChecks {
             });
         }
         window(context, items, partial);
-        var searchItems = new java.util.ArrayList<>(items);
-        searchItems.add(new Item("search_fixture", "operations", "대상 검색", "", "", "agency/cryptology", "선택", true, -1,
-                List.of(new dev.hoi.protocol.agency.AgencyView.Parameter("대상 국가", List.of(new dev.hoi.protocol.agency.AgencyView.Choice("KOR", "대한민국"), new dev.hoi.protocol.agency.AgencyView.Choice("JAP", "일본"))))));
-        var searchable = new dev.hoi.protocol.agency.AgencyView(view.session(), 1, view.country(), view.name(), "", searchItems, "");
-        context.setScreen(() -> new AgencyScreen(null, view.session(), searchable, requests::add));
-        context.runOnClient(client -> {
-            var screen = (AgencyScreen)client.gui.screen();
-            press(screen, "작전"); press(screen, "대상 검색"); press(screen, "대상 국가: 대한민국");
-            var input = (net.minecraft.client.gui.components.EditBox)screen.children().stream().filter(c -> c instanceof net.minecraft.client.gui.components.EditBox).findFirst().orElseThrow();
-            input.setValue("대한민국"); input.setCursorPosition(1); input.setHighlightPos(3);
-            screen.update(new dev.hoi.protocol.agency.AgencyView(view.session(), 2, view.country(), view.name(), "", searchItems, ""));
-            if (!screen.children().contains(input) || screen.getFocused() != input || !input.isFocused()
-                    || input.getCursorPosition() != 1 || !input.getHighlighted().equals("한민"))
-                throw new AssertionError("Agency search retains its editor, focus and selection across refresh");
-            input.insertText("국");
-            if (!input.getValue().equals("대국국") || screen.getFocused() != input) throw new AssertionError("Search filtering must not reset typing");
-        });
         context.runOnClient(client -> {
             for(String path:List.of("section","operatives","tab0","tab1","operation_row0","operation_row1","target","clipboard_top","operation_bottom"))
                 if(client.getResourceManager().getResource(Identifier.parse("hoi:textures/gui/agency/ui/"+path+".png")).isEmpty())
