@@ -25,10 +25,13 @@ public final class UiMenuStyle {
         }
         public boolean art(GuiGraphicsExtractor g, String path, double px, double py, boolean offered) {
             int[] size = UiAssets.imageSize(path);
+            return art(g, path, px, py, size[0], size[1], offered);
+        }
+        public boolean art(GuiGraphicsExtractor g, String path, double px, double py, int pw, int ph, boolean offered) {
             g.pose().pushMatrix();
             g.pose().translate(x(px), y(py));
             g.pose().scale(scale);
-            boolean drawn = offered ? UiAssets.draw(g, path, 0, 0, size[0], size[1]) : UiAssets.drawGrayscale(g, path, 0, 0, size[0], size[1]);
+            boolean drawn = offered ? UiAssets.draw(g, path, 0, 0, pw, ph) : UiAssets.drawGrayscale(g, path, 0, 0, pw, ph);
             g.pose().popMatrix();
             return drawn;
         }

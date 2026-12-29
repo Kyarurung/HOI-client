@@ -52,7 +52,7 @@ public final class PoliticsChoiceTest {
                             throw new AssertionError("Both parent tabs must use the native choice anchor: " + first.getX() + "," + first.getY());
                         if (view.image().startsWith("minister/") && buttons.size() > 2) {
                             var second = buttons.get(2);
-                            if (second.getX() != first.getX() + 115 || second.getY() != first.getY())
+                            if (second.getX() != first.getX() + first.getWidth() || second.getY() != first.getY())
                                 throw new AssertionError("Every minister must use two columns: " + name);
                         }
                         for (var tile : view.tiles()) {
@@ -106,7 +106,8 @@ public final class PoliticsChoiceTest {
                 context.setScreen(() -> new PoliticsChoice(poor, new ScreenMenu(menu, MenuTab.POLITICS, () -> {})));
                 context.getInput().setCursorPos(2400, 1300);
                 context.waitTicks(3);
-                context.takeScreenshot("hoi-prc-choice-" + name + "-politics-poor-gui2");
+                var shot = context.takeScreenshot("hoi-prc-choice-" + name + "-politics-poor-gui2");
+                if (!name.equals("law")) costs(poor, shot);
                 var point = context.computeOnClient(client -> {
                     var button = (Button)client.gui.screen().children().get(1);
                     return new int[]{button.getX() * 2 + 10, button.getY() * 2 + 10};
@@ -120,6 +121,25 @@ public final class PoliticsChoiceTest {
         } finally {
             context.setScreen(() -> null);
         }
+    }
+    private static void costs(dev.hoi.protocol.dialog.DialogView view, Path shot) throws java.io.IOException {
+        var image = javax.imageio.ImageIO.read(shot.toFile());
+        boolean staff = view.image().startsWith("advisor/");
+        int checked = 0;
+        for (int i = 0; i < view.tiles().size(); i++) {
+            var tile = view.tiles().get(i);
+            int x = 720 + 231 * (i % 2), y = 80 + (staff ? 114 + 74 * (i / 2) : 56 + 75 * (i / 2)), color = PoliticsChoice.costColor(tile) & 0xFFFFFF;
+            if (PoliticsChoice.current(tile) || PoliticsChoice.number(tile).isBlank() || y + 64 > 650) continue;
+            int right = 0, first = Integer.MAX_VALUE, last = 0;
+            for (int py = y + 40; py < y + 66; py++) for (int px = x + 196; px < x + 231; px++) {
+                if ((image.getRGB(px, py) & 0xFFFFFF) != color) continue;
+                right = Math.max(right, px + 1); first = Math.min(first, py); last = Math.max(last, py + 1);
+            }
+            if (Math.abs(right - x - PoliticsChoice.COST_RIGHT) > 1 || Math.abs((first + last) / 2.0 - y - 52) > 1)
+                throw new AssertionError("The cost of " + tile.name() + " must stay at the original place inside its cell: right " + (right - x) + ", rows " + (first - y) + ".." + (last - y));
+            checked++;
+        }
+        if (checked == 0) throw new AssertionError("No candidate cost was visible: " + view.image());
     }
     private static void verifyGrayscale(net.minecraft.client.Minecraft client, String path) {
         var source = net.minecraft.resources.Identifier.parse("hoi:textures/gui/" + path + ".png");

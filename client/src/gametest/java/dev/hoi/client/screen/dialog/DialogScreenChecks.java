@@ -117,7 +117,7 @@ public final class DialogScreenChecks {
                         .filter(b -> staff.stream().anyMatch(tile -> tile.name().equals(b.getMessage().getString()))).toList();
                 if(buttons.size()!=staff.size())throw new AssertionError("Every staff candidate needs one tile: "+buttons.size());
                 if(buttons.stream().map(Button::getX).distinct().count()!=2)throw new AssertionError("Staff candidates use the source two-column grid");
-                if(buttons.stream().anyMatch(b -> b.getWidth()!=115 || b.getHeight()!=37))throw new AssertionError("Staff candidate tiles keep the source 231x74 slot at GUI 2");
+                if(buttons.stream().anyMatch(b -> b.getWidth()!=115 && b.getWidth()!=116 || b.getHeight()!=37))throw new AssertionError("Staff candidate tiles keep the source 231x74 slot at GUI 2");
                 for(var tile:staff) {
                     var button=buttons.stream().filter(b -> b.getMessage().getString().equals(tile.name())).findFirst().orElseThrow();
                     boolean expected=tile.section().equals("hoi:test/current") || staffChoices.stream().anyMatch(choice -> choice.id().equals(tile.section()));

@@ -18,8 +18,11 @@ import net.minecraft.network.chat.Component;
 
 public final class PoliticsChoice extends DialogScreen {
     public static final String VACANT = "hoi:politics/vacant";
-    private static final String APPLIED = "적용 중";
-    private static final int ROW = 37, BLOCKED = 0xFFA0A0A0;
+    static final int COST_RIGHT = 221;
+    private static final String APPLIED = "적용 중", WINDOW = "politics/choice/window/frame_0", UNAVAILABLE = "keywords/agency_trigger_no";
+    private static final int COLUMN = 231, UNAVAILABLE_SPACE = 17, BLOCKED = 0xFFA0A0A0;
+    private record Rows(int top, int margin, int x, int y, int pitch, int tail) {}
+    private static final Rows SPIRITS = new Rows(112, 8, 7, 121, 74, 16), STAFF = new Rows(104, 15, 10, 114, 74, 0), IDEAS = new Rows(46, 16, 10, 56, 75, 0);
     private final Screen parent;
     private final java.util.function.Consumer<dev.hoi.protocol.dialog.DialogPayloads.Action> sender;
     private final java.util.Map<net.minecraft.client.gui.components.AbstractWidget, String> officerTooltips = new java.util.IdentityHashMap<>();
@@ -51,17 +54,14 @@ public final class PoliticsChoice extends DialogScreen {
     }
     public void dismiss() { minecraft.gui.setScreen(parent); }
     private boolean advisor() { return view().image().startsWith("advisor/"); }
-    private boolean officer() { return view().image().startsWith("officer/"); }
     private boolean minister() { return view().image().startsWith("minister/"); }
-    public boolean spirit() { return officer() && !view().image().equals("officer/political_power") && !view().image().equals("officer/command_power"); }
-    private boolean grid() { return advisor() || officer() || minister(); }
-    private boolean sourceTooltips() { return advisor() || officer() || minister(); }
-    private int headerHeight() { return advisor() ? 57 : 28; }
-    private int columns() { return grid() ? 2 : 1; }
-    private int cellWidth() { return grid() ? Math.min(115, (pane - 10) / 2) : Math.min(231, pane - 10); }
-    private int rowStep() { return grid() ? ROW : ROW + 1; }
-    private int tileX(int index) { return left + 5 + index % columns() * cellWidth(); }
-    private int tileY(int index) { return top + headerHeight() + index / columns() * rowStep() - scroll; }
+    public boolean spirit() { return view().image().startsWith("officer/"); }
+    private boolean law() { return !advisor() && !minister() && !spirit(); }
+    private Rows rows() { return spirit() ? SPIRITS : advisor() ? STAFF : IDEAS; }
+    private UiMenuStyle.Frame row(int index) {
+        int column = law() ? 0 : index % 2, line = law() ? index : index / 2;
+        return new UiMenuStyle.Frame(frame.x(rows().x() + COLUMN * column), frame.y(rows().y() + rows().pitch() * line) - scroll, frame.scale());
+    }
     private boolean selectable(String id) { return view().choices().stream().anyMatch(c -> c.id().equals(id)); }
     public static String cost(DialogView.Tile tile) { int cut = tile.value().indexOf('\n'); return cut < 0 ? tile.value() : tile.value().substring(0, cut); }
     public static java.util.List<String> traits(DialogView.Tile tile) {
@@ -72,29 +72,9 @@ public final class PoliticsChoice extends DialogScreen {
         if (lines.size() > 2) { String rest = String.join(" ", lines.subList(1, lines.size())); lines.subList(1, lines.size()).clear(); lines.add(rest); }
         return java.util.List.copyOf(lines);
     }
-    private String currencyIcon() {
-        return view().image().equals("officer/command_power") ? "hud/command_power" : "politics/choice/political_power/frame_0";
-    }
-    private void spirits() {
-        float unit = UiPanelLayout.width(MenuTab.OFFICER_CORPS, width) / 550f;
-        frame = new UiMenuStyle.Frame(Math.min(540 * unit, width - 500 * unit), HudMenuBar.windowTop(width) + 2 * unit, unit);
-        left = frame.ix(0); top = frame.iy(0); pane = frame.len(500); bottom = Math.min(frame.iy(658), height - 3);
-        addRenderableWidget(UiMenuStyle.close("menu/close", frame.x(458), frame.y(5), frame.size(32), frame.size(33), this::onClose));
-        var bar = bar();
-        scroll = Math.clamp(scroll, 0, bar.maximum());
-        for (int i = 0; i < view().tiles().size(); i++) {
-            var tile = view().tiles().get(i);
-            var row = new UiMenuStyle.Frame(frame.x(7 + PoliticsSpiritButton.WIDTH * (i % 2)), frame.y(121 + PoliticsSpiritButton.PITCH * (i / 2)) - scroll, unit);
-            var button = UiImageButton.clip(new PoliticsSpiritButton(tile, row, bar, "hud/" + view().image().substring(8) + "_experience", () -> submitPoliticsChoice(tile.section())), bar.top(), bar.bottom());
-            if (button.getHeight() == 0) continue;
-            button.active = !pending && selectable(tile.section());
-            officerTooltips.put(button, "§e" + tile.name() + "§r\n" + tile.detail());
-            addRenderableWidget(button);
-        }
-    }
     UiScrollBar bar() {
-        int from = frame.iy(112), to = bottom - frame.len(8);
-        return new UiScrollBar(frame.ix(474), from, to, to - from, frame.len(25 + PoliticsSpiritButton.PITCH * ((view().tiles().size() + 1) / 2)));
+        int from = frame.iy(rows().top()), to = bottom - frame.len(rows().margin()), lines = law() ? view().tiles().size() : (view().tiles().size() + 1) / 2;
+        return new UiScrollBar(frame.ix(474), from, to, to - from, frame.len(rows().y() - rows().top() + rows().pitch() * lines + rows().tail()));
     }
     private void drawSpirits(GuiGraphicsExtractor g) {
         String branch = view().image().substring(8), name = view().title();
@@ -109,27 +89,32 @@ public final class PoliticsChoice extends DialogScreen {
     @Override protected void init() {
         officerTooltips.clear();tooltipBounds=null;
         if (parent != null && (parent.width != width || parent.height != height)) parent.resize(width, height);
-        if (spirit()) { spirits(); return; }
-        left = width * 710 / 2560;
-        top = 40;
-        pane = Math.min(250, width - left - 6);
-        if (pane < 170) { pane = Math.min(250, width - 12); left = width - pane - 6; }
-        bottom = Math.min(height - 10, top + (advisor() ? 295 : 300));
-        addRenderableWidget(UiMenuStyle.close(left + pane - 25, top + (advisor() ? 6 : 5), this::onClose));
-        int start = top + headerHeight();
-        scroll = Math.clamp(scroll, 0, Math.max(0, ((view().tiles().size() + columns() - 1) / columns()) * rowStep() - (bottom - start)));
+        if (spirit()) {
+            float unit = UiPanelLayout.width(MenuTab.OFFICER_CORPS, width) / 550f;
+            frame = new UiMenuStyle.Frame(Math.min(540 * unit, width - 500 * unit), HudMenuBar.windowTop(width) + 2 * unit, unit);
+            bottom = Math.min(frame.iy(658), height - 3);
+        } else {
+            left = width * 710 / 2560;
+            pane = Math.min(250, width - left - 6);
+            if (pane < 170) { pane = Math.min(250, width - 12); left = width - pane - 6; }
+            frame = new UiMenuStyle.Frame(left, 40, pane / 500f);
+            bottom = Math.min(frame.iy(advisor() ? 590 : 600), height - 10);
+        }
+        left = frame.ix(0); top = frame.iy(0); pane = frame.len(500);
+        addRenderableWidget(UiMenuStyle.close("menu/close", frame.x(spirit() ? 458 : 450), frame.y(spirit() ? 5 : advisor() ? 12 : 10), frame.size(32), frame.size(33), this::onClose));
+        scroll = Math.clamp(scroll, 0, bar().maximum());
+        var bar = bar();
         for (int i = 0; i < view().tiles().size(); i++) {
-            var tile = view().tiles().get(i); int y = tileY(i);
-            if (y < start || y + ROW > bottom) continue;
-            boolean removal = current(tile) && advisor() && selectable(VACANT);
-            var button = new UiMenuButton(tile.name(), tileX(i), y, cellWidth(), ROW,
-                    () -> submitPoliticsChoice(removal ? VACANT : tile.section())).caption("");
-            button.background("none");
-            button.active = !pending && (removal || selectable(tile.section()));
-            if (sourceTooltips()) {
-                button.setTooltip(null);
-                officerTooltips.put(button, "§e" + tile.name() + "§r\n" + tile.detail());
-            } else button.setTooltip(tile.name().equals("공석") || tile.icon().equals("politics/vacant") ? null : choiceTooltip(tile.name(), tile.detail().replace("적용 중\n", "").stripTrailing()));
+            var tile = view().tiles().get(i); var row = row(i);
+            String choice = advisor() && current(tile) && selectable(VACANT) ? VACANT : tile.section();
+            Runnable action = () -> submitPoliticsChoice(choice);
+            var button = UiImageButton.clip(spirit() ? new PoliticsSpiritButton(tile, row, bar, "hud/" + view().image().substring(8) + "_experience", action)
+                    : law() ? new UiMenuButton(tile.name(), row.ix(0), row.iy(0), row.ix(462) - row.ix(0), row.iy(74) - row.iy(0), action).caption("").background("none")
+                    : new PoliticsPersonButton(tile, row, bar, minister(), action), bar.top(), bar.bottom());
+            if (button.getHeight() == 0) continue;
+            button.active = !pending && selectable(choice);
+            if (!law()) officerTooltips.put(button, "§e" + tile.name() + "§r\n" + tile.detail());
+            else button.setTooltip(tile.name().equals("공석") || tile.icon().equals("politics/vacant") ? null : choiceTooltip(tile.name(), tile.detail().replace("적용 중\n", "").stripTrailing()));
             addRenderableWidget(button);
         }
     }
@@ -139,61 +124,41 @@ public final class PoliticsChoice extends DialogScreen {
         return dev.hoi.client.ui.tooltip.TooltipDelay.delayed(detail) ? dev.hoi.client.ui.tooltip.Tooltips.delayed(Component.empty().append(title).append(("\n" + dev.hoi.client.ui.tooltip.TooltipDelay.summary(detail)).stripTrailing()), full) : dev.hoi.client.ui.tooltip.Tooltips.create(full);
     }
     private void drawWindow(GuiGraphicsExtractor g) {
-        UiAssets.nineSlice(g,"politics/choice/window/frame_0",left,top,pane,bottom-top,64,.5);
-        int listTop=top+(advisor()?49:21);
-        UiAssets.nineSlice(g,"politics/choice/window/frame_0",left,listTop,pane,bottom-listTop,64,.5);
-        UiAssets.nineSlice(g,"politics/choice/overlay/frame_0",left-1,listTop,pane,bottom-listTop,144,.5);
-        dev.hoi.client.ui.UiText.centeredSingleLine(g,font,Component.literal(view().title()).withStyle(s->s.withBold(true)),left+12,top+2,pane-24,10,0xFFFFFFFF);
-        if (!view().subtitle().isEmpty()) dev.hoi.client.ui.UiText.centeredSingleLine(g,font,
-                dev.hoi.client.ui.tooltip.Tooltips.officerText(view().subtitle()),left+24,top+14,pane-48,10,UiMenuStyle.TEXT);
-        if (advisor()) {
-            int frame = switch (view().image().substring(8)) { case "navy_chief" -> 1; case "air_chief" -> 2; case "high_command" -> 3; default -> 0; };
-            UiAssets.draw(g,"politics/choice/header/frame_"+frame,left+1,top+22,pane-3,30);
-        }
-        int start = top + headerHeight();
-        for (int i = 0; i < view().tiles().size(); i++) {
-            var tile = view().tiles().get(i); int y = tileY(i), x = tileX(i), cell = cellWidth();
-            if (y < start || y + ROW > bottom) continue;
-            UiAssets.draw(g, "politics/choice/" + (grid() ? "grid_entry" : "list_entry") + "/frame_" + (current(tile) ? 1 : 0), x, y, cell, ROW);
-        }
+        int height = Math.round((bottom - frame.y()) / frame.scale()), list = advisor() ? 98 : 42, shown = height - list - (advisor() ? 0 : 4);
+        frame.tile(g, WINDOW, 0, 0, 500, height, 64, UiMenuStyle.TILE);
+        frame.tile(g, WINDOW, 0, list, 500, shown, 64, UiMenuStyle.TILE);
+        frame.tile(g, "politics/choice/overlay/frame_0", -1, list, 500, shown, 144, 0);
+        UiMenuStyle.title(g, font, frame, view().title(), 50, advisor() ? 14 : 16, 400, 0, 0xFFFFFFFF);
+        UiMenuStyle.text(g, font, frame, Tooltips.officerText(view().subtitle()), 50, 37, 400, 0, 0xFFFFFFFF);
+        if (advisor()) frame.art(g, "politics/choice/header/frame_" + switch (view().image().substring(8)) { case "navy_chief" -> 1; case "air_chief" -> 2; case "high_command" -> 3; default -> 0; }, 1, 45);
+        if (view().tiles().isEmpty()) UiMenuStyle.text(g, font, frame, Tooltips.officerText(view().body()), 12, rows().y() + 33, 476, -1, UiMenuStyle.MUTED);
     }
-    private void drawTiles(GuiGraphicsExtractor g) {
-        int start = top + headerHeight();
+    private void drawLaws(GuiGraphicsExtractor g) {
+        var bar = bar();
+        g.enableScissor(left, bar.top(), bar.x(), bar.bottom());
         for (int i = 0; i < view().tiles().size(); i++) {
-            var tile = view().tiles().get(i); int y = tileY(i), x = tileX(i), cell = cellWidth();
-            if (y < start || y + ROW > bottom) continue;
+            var tile = view().tiles().get(i); var row = row(i);
             boolean current = current(tile);
-            if (grayscale(tile)) UiAssets.drawGrayscale(g, tile.icon(), x + 5, y + 2, 31, 34);
-            else UiAssets.draw(g, tile.icon(), x + 5, y + 2, 31, 34);
-            int costWidth = current ? 0 : costWidth(tile);
-            if (grid()) {
-                int textLeft = x + (minister() ? 34 : 38), textWidth = cell - (minister() ? 37 : 41);
-                long now = net.minecraft.util.Util.getMillis();
-                dev.hoi.client.ui.UiText.scrollingCell(g,font,Component.literal(tile.name()).withStyle(s->s.withBold(true)),textLeft,y+5,textWidth,10,0xFFFFFFFF,false,now);
-                var traits = traits(tile);
-                for (int line = 0; line < traits.size(); line++) {
-                    int traitWidth = line==0||current ? textWidth : Math.max(1,textWidth-costWidth-2);
-                    dev.hoi.client.ui.UiText.scrollingCell(g,font,dev.hoi.client.ui.tooltip.TooltipKeywordIcons.decorateLines(Tooltips.officerText(traits.get(line)),false),
-                            textLeft,y+14+line*9,traitWidth,9,UiMenuStyle.ACCENT,false,now);
-                }
-                if (!current) drawCost(g, tile, x + cell - 4 - costWidth, y + 25);
-            } else {
-                int nameWidth = current ? cell - 46 : Math.max(1, 135 - costWidth / 2 - 44);
-                dev.hoi.client.ui.UiText.left(g,font,Component.literal(tile.name()).withStyle(s->s.withBold(true)),x+42,y+3,nameWidth,31,0xFFFFFFFF);
-                if (!current) drawCost(g, tile, x + 135 - costWidth / 2, y + 14);
-            }
+            int costWidth = costWidth(tile);
+            g.pose().pushMatrix();
+            g.pose().translate(row.x(0), row.y(0));
+            g.pose().scale(2 * row.scale());
+            UiAssets.draw(g, "politics/choice/list_entry/frame_" + (current ? 1 : 0), 0, 0, 231, 37);
+            if (grayscale(tile)) UiAssets.drawGrayscale(g, tile.icon(), 5, 2, 31, 34);
+            else UiAssets.draw(g, tile.icon(), 5, 2, 31, 34);
+            dev.hoi.client.ui.UiText.left(g, font, Component.literal(tile.name()).withStyle(s -> s.withBold(true)), 42, 3, current ? 185 : Math.max(1, 91 - costWidth / 2), 31, 0xFFFFFFFF);
+            if (!current) drawCost(g, tile, 135 - costWidth / 2, 14);
+            g.pose().popMatrix();
         }
-        if (view().tiles().isEmpty()) {
-            if (sourceTooltips()) dev.hoi.client.ui.UiText.left(g,font,view().body(),left+6,start+12,pane-12,Math.max(10,bottom-start-12),UiMenuStyle.MUTED);
-            else dev.hoi.client.ui.UiText.marquee(g,font,Tooltips.officerText(view().body()),left+6,start+12,pane-12,dev.hoi.client.ui.UiText.scale(font),UiMenuStyle.MUTED,true,0);
-        }
+        g.disableScissor();
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
         HudVisibility.behind(g, this, mx, my, delta);
         if (spirit()) drawSpirits(g); else drawWindow(g);
+        if (law()) drawLaws(g);
         superWidgets(g, mx, my, delta);
-        if (spirit()) bar().draw(g, scroll); else drawTiles(g);
-        if (sourceTooltips()) {
+        bar().draw(g, scroll);
+        if (!law()) {
             String text = officerTooltips.entrySet().stream().filter(entry -> dev.hoi.client.ui.tooltip.Tooltips.contains(entry.getKey(),mx,my))
                     .map(java.util.Map.Entry::getValue).findFirst().orElse("");
             if (!text.equals(hoveredOfficer)) {hoveredOfficer=text;tooltipScroll=0;}
@@ -206,10 +171,17 @@ public final class PoliticsChoice extends DialogScreen {
     static String number(DialogView.Tile tile) { return cost(tile).replaceAll("§.", "").replace(" 정치력", ""); }
     static boolean blocked(DialogView.Tile tile) { return tile.overlay().equals("politics/choice/unavailable"); }
     static boolean grayscale(DialogView.Tile tile) { return blocked(tile) || tile.overlay().equals("politics/choice/locked"); }
+    static double price(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font, UiMenuStyle.Frame row, DialogView.Tile tile, String currency, double center, int gap) {
+        double x = UiMenuStyle.number(g, font, row, number(tile), COST_RIGHT, center, costColor(tile)) - gap - UiAssets.imageSize(currency)[0];
+        row.art(g, currency, x, center - UiAssets.visibleCenter(currency));
+        if (!blocked(tile)) return x;
+        row.art(g, UNAVAILABLE, x - UNAVAILABLE_SPACE, center - UiAssets.visibleCenter(UNAVAILABLE));
+        return x - UNAVAILABLE_SPACE;
+    }
     private int costWidth(DialogView.Tile tile) { return (blocked(tile) ? 10 : 0) + 12 + font.width(number(tile)); }
     private void drawCost(GuiGraphicsExtractor g, DialogView.Tile tile, int x, int y) {
-        if (blocked(tile)) { UiAssets.draw(g,"keywords/agency_trigger_no",x,y,8,9); x += 10; }
-        UiAssets.draw(g,currencyIcon(),x,y,10,10);
+        if (blocked(tile)) { UiAssets.draw(g,UNAVAILABLE,x,y,8,9); x += 10; }
+        UiAssets.draw(g,"politics/choice/political_power/frame_0",x,y,10,10);
         dev.hoi.client.ui.UiText.leftSingleLine(g,font,Component.literal(number(tile)),x+12,y,font.width(number(tile)),10,costColor(tile));
     }
     private void superWidgets(GuiGraphicsExtractor g, int mx, int my, float delta) {
@@ -222,9 +194,9 @@ public final class PoliticsChoice extends DialogScreen {
             dismiss();
             return parent.mouseClicked(event, twice);
         }
-        if (spirit() && event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT && bar().contains(event.x(), event.y())) {
+        if (event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT && bar().contains(event.x(), event.y())) {
             dragging = !bar().arrow(event.y());
-            scroll = dragging ? bar().offset(event.y()) : bar().step(event.y(), scroll, frame.len(PoliticsSpiritButton.PITCH));
+            scroll = dragging ? bar().offset(event.y()) : bar().step(event.y(), scroll, frame.len(rows().pitch()));
             rebuildWidgets(); return true;
         }
         return super.mouseClicked(event, twice);
@@ -243,7 +215,7 @@ public final class PoliticsChoice extends DialogScreen {
             tooltipScroll-=(int)(vertical*30);return true;
         }
         if (x < left || x > left + pane) return false;
-        scroll -= (int)(vertical * (spirit() ? frame.len(37) : rowStep())); rebuildWidgets(); return true;
+        scroll -= (int)(vertical * frame.len(37)); rebuildWidgets(); return true;
     }
     @Override public void choose(String choice) {submitPoliticsChoice(choice);}
     @Override public void onClose() {submitPoliticsChoice("");dismiss();}

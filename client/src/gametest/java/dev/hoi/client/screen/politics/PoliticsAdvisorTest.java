@@ -32,7 +32,7 @@ public final class PoliticsAdvisorTest {
                     var view=stage.equals("before")?before:after;var sent=new ArrayList<DialogPayloads.Action>();
                     var screen=game.computeOnClient(c->new PoliticsChoice(view,null,sent::add));game.setScreen(()->screen);game.waitTicks(3);
                     var first=javax.imageio.ImageIO.read(game.takeScreenshot("hoi-politics-advisor-"+stage+"-"+size[0]+"-gui2").toFile());
-                    boolean overflow=game.computeOnClient(c->view.tiles().stream().anyMatch(t->c.font.width(net.minecraft.network.chat.Component.literal(t.name()).withStyle(s->s.withBold(true)))>74||PoliticsChoice.traits(t).stream().anyMatch(line->c.font.width(dev.hoi.client.ui.tooltip.Tooltips.officerText(line))>74)));
+                    boolean overflow=game.computeOnClient(c->view.tiles().stream().anyMatch(t->c.font.width(t.name())>72||PoliticsChoice.traits(t).stream().anyMatch(line->c.font.width(dev.hoi.client.ui.tooltip.Tooltips.officerText(line))>72)));
                     if(overflow){
                         game.waitTicks(40);var later=javax.imageio.ImageIO.read(game.takeScreenshot("hoi-politics-advisor-"+stage+"-scrolled-"+size[0]+"-gui2").toFile());
                         int left=size[0]/2*710/2560*2,changed=0;for(int y=80;y<Math.min(first.getHeight(),670);y++)for(int x=left;x<Math.min(first.getWidth(),left+500);x++)if(first.getRGB(x,y)!=later.getRGB(x,y))changed++;
