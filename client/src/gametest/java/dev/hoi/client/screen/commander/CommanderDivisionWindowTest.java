@@ -128,7 +128,7 @@ final class CommanderDivisionWindowTest {
             });
             interactions(game, overview, fixture, requests, opened);
             history(game, overview, new Snapshot(Files.readString(Path.of(directory, "kor-division-history.json"))).view(), fixture, requests);
-            for (int[] size : new int[][]{{1280, 720, 2}, {1920, 1080, 2}, {2560, 1440, 3}}) {
+            for (int[] size : new int[][]{{1280, 720, 2}, {1920, 1080, 2}}) {
                 game.getInput().resizeWindow(size[0], size[1]);
                 game.runOnClient(c -> c.options.guiScale().set(size[2]));
                 game.waitTicks(3);

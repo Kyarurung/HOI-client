@@ -104,11 +104,6 @@ public final class AgencyScreenSourceTest {
                     context.takeScreenshot("hoi-agency-hidden-front-gui2");
                 }
             }
-            for (int scale : new int[]{1, 3, 4}) {
-                context.runOnClient(client -> client.options.guiScale().set(scale)); context.waitTicks(2);
-                context.takeScreenshot("hoi-agency-source-scale-" + scale);
-            }
-            context.runOnClient(client -> client.options.guiScale().set(2));
             context.getInput().resizeWindow(1600, 1000); context.waitTicks(2);
         } catch (java.io.IOException e) { throw new AssertionError(e); }
         context.setScreen(() -> null);

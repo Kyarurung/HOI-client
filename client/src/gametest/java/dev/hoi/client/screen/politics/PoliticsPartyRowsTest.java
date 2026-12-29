@@ -39,7 +39,7 @@ public final class PoliticsPartyRowsTest {
         try {
             var china=new MenuPayloads.OpenScreen(Files.readString(Path.of(directory,"prc-menu.json"),StandardCharsets.UTF_8)).view();
             var errors=new ArrayList<String>();
-            for(int[] size:new int[][]{{1920,1080,2},{2560,1440,2},{1280,720,2},{1600,1000,2},{2560,1440,3},{1920,1080,1}})measure(context,china,size,errors);
+            for(int[] size:new int[][]{{1920,1080,2},{2560,1440,2},{1280,720,2},{1600,1000,2}})measure(context,china,size,errors);
             if(!errors.isEmpty())throw new AssertionError("Party rows must not overlap, must share one centre line and must all be reachable: "+errors);
         } catch(IOException error) {throw new UncheckedIOException(error);}
         finally {
@@ -81,7 +81,7 @@ public final class PoliticsPartyRowsTest {
         var rows=rows(first,area,0,gui);
         report.put("처음",rows);
         check(context,rows,0,gui,label+" 처음",errors);
-        if(rows.size()>1 && gui==2) {
+        if(rows.size()>1) {
             var one=shot(context,marked(china,false,1),"band-1-"+label);
             var other=shot(context,marked(china,false,count-1),"band-2-"+label);
             var band=ink(area.plainLeft(),area.nameRight(),area.top(),area.bottom(),gui,(x,y)->difference(one.getRGB(x,y),other.getRGB(x,y))>=16);

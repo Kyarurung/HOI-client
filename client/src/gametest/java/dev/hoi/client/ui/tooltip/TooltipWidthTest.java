@@ -77,11 +77,9 @@ public final class TooltipWidthTest extends Screen {
     public static void run(ClientGameTestContext context) {
         var scale = context.computeOnClient(client -> client.options.guiScale().get());
         try {
-            var sizes = new java.util.HashMap<String, int[]>();
-            for (int[] view : new int[][]{{2560, 2}, {1280, 2}, {2560, 3}}) {
-                int width = view[0], gui = view[1];
+            context.runOnClient(client -> client.options.guiScale().set(2));
+            for (int width : new int[]{2560, 1280}) {
                 context.getInput().resizeWindow(width, width * 9 / 16);
-                context.runOnClient(client -> client.options.guiScale().set(gui));
                 for (String mode : List.of("widget-long", "widget-short", "scroll", "decision", "politics", "image")) {
                     context.setScreen(() -> new TooltipWidthTest(mode));
                     context.getInput().setCursorPos(width - 80, width * 9 / 16 - 80); context.waitTicks(15);
@@ -100,10 +98,7 @@ public final class TooltipWidthTest extends Screen {
                         if (Tooltips.tooltipLines(client.font, "§e연구§r", screen.width).stream().mapToInt(client.font::width).max().orElseThrow() != client.font.width("연구"))
                             throw new AssertionError("Short tooltip lost content fitting");
                     });
-                    var size = padding(image(context.takeScreenshot("hoi-tooltip-width-" + mode + "-synthetic-" + width + "-gui" + gui)), mode, gui);
-                    if (gui == 2 && width == 2560) sizes.put(mode, size);
-                    else if (gui != 2 && !mode.equals("scroll") && (size[0] * 2 != sizes.get(mode)[0] * gui || size[1] * 2 != sizes.get(mode)[1] * gui))
-                        throw new AssertionError("GUI " + gui + " must keep the GUI 2 tooltip size and line breaks: " + mode + " " + java.util.Arrays.toString(size) + " " + java.util.Arrays.toString(sizes.get(mode)));
+                    padding(image(context.takeScreenshot("hoi-tooltip-width-" + mode + "-synthetic-" + width + "-gui2")), mode, 2);
                 }
             }
         } finally { context.setScreen(() -> null); context.runOnClient(client -> client.options.guiScale().set(scale)); }

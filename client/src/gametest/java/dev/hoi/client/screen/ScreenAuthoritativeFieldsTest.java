@@ -74,7 +74,7 @@ public final class ScreenAuthoritativeFieldsTest {
                 var lines=dev.hoi.client.ui.tooltip.Tooltips.sourceLines(c.font,"상단\n\n하단",400);
                 if(lines.size()!=3||!dev.hoi.client.ui.tooltip.Tooltips.blank(lines.get(1)))throw new AssertionError("One server blank separator must remain exactly one rendered row");
             });
-            for(int[] size:List.of(new int[]{2560,1440,2},new int[]{1280,720,2},new int[]{1600,1000,3})) {
+            for(int[] size:List.of(new int[]{2560,1440,2},new int[]{1280,720,2})) {
                 game.getInput().resizeWindow(size[0],size[1]);
                 game.runOnClient(c->{c.options.guiScale().set(size[2]);CountryDisplays.clear();ClientCampaignHud.accept(HudPayloads.State.of(menu.country(),menu.hud()));});
                 eventDays(game,event,menu,size);

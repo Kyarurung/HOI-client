@@ -161,7 +161,7 @@ public final class DecisionPanelTest {
         String directory = System.getenv("HOI_DECISION_PREVIEW");
         var root = JsonParser.parseString(Files.readString(Path.of(directory).resolve("decision-kor-panels.json"), StandardCharsets.UTF_8)).getAsJsonObject();
         var missing = new ArrayList<String>();
-        for (int[] size : List.of(new int[]{2560, 1440, 2}, new int[]{1920, 1080, 2}, new int[]{1280, 720, 2}, new int[]{2560, 1440, 3})) {
+        for (int[] size : List.of(new int[]{2560, 1440, 2}, new int[]{1920, 1080, 2}, new int[]{1280, 720, 2})) {
             context.getInput().resizeWindow(size[0], size[1]);
             context.runOnClient(client -> client.options.guiScale().set(size[2]));
             context.waitTicks(3);

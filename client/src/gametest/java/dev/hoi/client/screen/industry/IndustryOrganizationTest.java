@@ -128,20 +128,20 @@ public final class IndustryOrganizationTest {
         var data=com.google.gson.JsonParser.parseString(new Gson().fromJson(json("kor-mio-menu"),MenuPayloads.OpenScreen.class).json()).getAsJsonObject();
         data.getAsJsonArray("manufacturers").get(0).getAsJsonObject().addProperty("points",2);
         var view=new MenuPayloads.OpenScreen(data.toString()).view();var menu=game.computeOnClient(c->new ScreenMenu(view,MenuTab.POLITICS,()->{}));game.setScreen(()->menu);
-        detailClose(game,menu,view,width);
+        politicsSlot(game,menu,view);
         game.runOnClient(c->{try{var field=ScreenMenu.class.getDeclaredField("manufacturerGroup");field.setAccessible(true);field.set(menu,"points");menu.init(menu.width,menu.height);}catch(ReflectiveOperationException e){throw new RuntimeException(e);}});
         var button=game.computeOnClient(c->named(menu,"세부 사항"));
         game.getInput().setCursorPos((button.getX()+20)*2,(button.getY()+8)*2);game.waitTicks(3);game.takeScreenshot("hoi-mio-details-tooltip-"+width+"-gui2");String first=tooltip(game,button);
         game.waitTicks(28);game.takeScreenshot("hoi-mio-details-tooltip-late-"+width+"-gui2");String second=tooltip(game,button);
         if(!first.equals("군수산업체세부사항열기.")||!second.startsWith(first)||view.manufacturers().stream().filter(m->m.points()>0).noneMatch(m->second.endsWith((m.entry().name()+"(은)는 사용할 수 있는 특성 점수 "+m.points()+"점을 보유 중입니다.").replace(" ",""))))throw new AssertionError("The details button must name the unspent trait points after one second: "+first+" / "+second);
     }
-    private static void detailClose(ClientGameTestContext game,ScreenMenu menu,MenuView view,int width){
+    private static void politicsSlot(ClientGameTestContext game,ScreenMenu menu,MenuView view){
         var entry=view.page(MenuTab.POLITICS).sections().stream().filter(s->s.icon().equals("government")).findFirst().orElseThrow().entries().getFirst();
-        game.runOnClient(c->click(menu,menu.children().stream().filter(w->w instanceof AbstractWidget b&&b.getMessage().getString().startsWith(entry.name()+" · ")).map(w->(AbstractWidget)w).findFirst().orElseThrow(),0));
-        var close=game.computeOnClient(c->menu.children().stream().filter(w->w instanceof AbstractWidget b&&b.getMessage().getString().equals("×")&&b.getX()>menu.panelWidth()&&b.getWidth()==19).map(w->(AbstractWidget)w).findFirst().orElseThrow(()->new AssertionError("The politics entry must open its detail window: "+entry.name())));
-        game.getInput().setCursorPos((close.getX()+9)*2,(close.getY()+9)*2);game.waitTicks(3);game.takeScreenshot("hoi-menu-detail-close-"+width+"-gui2");
-        if(!game.computeOnClient(c->close.isHovered()))throw new AssertionError("The close button of the detail window must react to the mouse at "+width);
-        game.runOnClient(c->{click(menu,close,0);if(menu.children().contains(close))throw new AssertionError("The close button must close the detail window at "+width);});
+        game.runOnClient(c->{
+            int before=menu.children().size();
+            click(menu,menu.children().stream().filter(w->w instanceof AbstractWidget b&&b.getMessage().getString().startsWith(entry.name()+" · ")).map(w->(AbstractWidget)w).findFirst().orElseThrow(),0);
+            if(c.gui.screen()!=menu||menu.children().size()!=before)throw new AssertionError("A politics slot asks the server for its choices and never opens a window of its own: "+entry.name());
+        });
     }
     private static String tooltip(ClientGameTestContext game,AbstractWidget button){
         return game.computeOnClient(c->{try{

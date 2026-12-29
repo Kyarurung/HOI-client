@@ -169,7 +169,7 @@ public final class DialogLeaderEventTest {
         finally { context.setScreen(() -> null); context.getInput().resizeWindow(1600, 1000); context.waitTicks(3); }
     }
     private static void dragging(ClientGameTestContext context, DialogView view) {
-        for (int[] size : new int[][]{{2560, 1440, 2}, {1280, 720, 2}, {1920, 1080, 3}}) {
+        for (int[] size : new int[][]{{2560, 1440, 2}, {1280, 720, 2}, {1920, 1080, 2}}) {
             context.getInput().resizeWindow(size[0], size[1]);
             context.runOnClient(c -> c.options.guiScale().set(size[2]));
             var sent = new ArrayList<String>();

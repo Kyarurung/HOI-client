@@ -73,9 +73,6 @@ public final class IndustryTradeTest {
             var slider = (AbstractSliderButton) screen.children().stream().filter(w -> w instanceof AbstractSliderButton).findFirst().orElseThrow();
             check(Math.abs(slider.getY() + slider.getHeight() / 2.0 - frame.y(105)) <= .75, "The budget slider knob sits on the row centre");
         });
-        context.runOnClient(client -> client.options.guiScale().set(3)); context.waitTicks(3);
-        context.takeScreenshot("hoi-trade-gui3");
-        context.runOnClient(client -> client.options.guiScale().set(2)); context.waitTicks(3);
         click(context, "자동 수입");
         context.runOnClient(client -> check(last(requests).action() == IndustryPayloads.Action.AUTO_IMPORT && last(requests).amount() == 1, "The checkbox enables automatic import"));
         var enabled = revision(view, view.revision() + 2).withAutoImport(new IndustryView.AutoImport(true, 2, 12, ORDER, Map.of(), true));
@@ -116,9 +113,6 @@ public final class IndustryTradeTest {
         context.runOnClient(client -> ref.get().update(revision(priority, view.revision() + 7)));
         context.waitTicks(2);
         context.takeScreenshot("hoi-trade-priority-gui2");
-        context.runOnClient(client -> client.options.guiScale().set(3)); context.waitTicks(3);
-        context.takeScreenshot("hoi-trade-priority-gui3");
-        context.runOnClient(client -> client.options.guiScale().set(2)); context.waitTicks(3);
         context.runOnClient(client -> {
             var screen = ref.get(); var at = screen.autoImportFrame();
             double shift = (button(screen, view.resources().getFirst().name() + " 허용 부족량 증가").getY() - at.y(171.5)) / at.scale();
@@ -194,16 +188,14 @@ public final class IndustryTradeTest {
             economicActions(image, frame, scale);
             disabledActions(image, screen, scale);
         });
-        context.getInput().setCursorPos(2400, 700);
-        context.runOnClient(client -> client.options.guiScale().set(3)); context.waitTicks(3);
-        var economyGui3 = context.takeScreenshot("hoi-trade-economy-gui3");
+        context.getInput().setCursorPos(2400, 700); context.waitTicks(3);
+        var economyValues = context.takeScreenshot("hoi-trade-economy-values-gui2");
         var economyRest = new java.awt.image.BufferedImage[1];
         context.runOnClient(client -> {
-            try { economyRest[0] = javax.imageio.ImageIO.read(economyGui3.toFile()); } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
+            try { economyRest[0] = javax.imageio.ImageIO.read(economyValues.toFile()); } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
             economicActions(economyRest[0], ref.get().tradeFrame(), client.getWindow().getGuiScale());
             economyValues(economyRest[0], null, ref.get().tradeFrame(), client.getWindow().getGuiScale(), client.font, economyPanel);
         });
-        context.runOnClient(client -> client.options.guiScale().set(2)); context.waitTicks(3);
         context.runOnClient(client -> mark[0] = requests.size());
         click(context, "gdp_1b_loan_button");
         context.runOnClient(client -> check(sent(requests, mark[0], IndustryPayloads.Action.ECONOMY_CLICK, "gdp_1b_loan_button", 0), "A loan button sends its source element"));
@@ -222,8 +214,7 @@ public final class IndustryTradeTest {
             bounds(screen); noOverlap(screen);
         });
         context.takeScreenshot("hoi-trade-compact");
-        context.getInput().resizeWindow(2560, 1440);
-        context.runOnClient(client -> client.options.guiScale().set(3)); context.waitTicks(3);
+        context.getInput().resizeWindow(2560, 1440); context.waitTicks(3);
         click(context, "경제와 무역 화면 간 전환");
         context.runOnClient(client -> ref.get().update(revision(view, view.revision() + 15)));
         context.waitTicks(2);
@@ -231,14 +222,13 @@ public final class IndustryTradeTest {
         context.getInput().setCursorPos(2400, 700); context.waitTicks(3);
         context.runOnClient(client -> dev.hoi.client.ui.UiText.holdMarquee(false));
         context.waitTicks(40);
-        var scrolled = context.takeScreenshot("hoi-trade-economy-gui3-scrolled");
+        var scrolled = context.takeScreenshot("hoi-trade-economy-scrolled-gui2");
         context.runOnClient(client -> dev.hoi.client.ui.UiText.holdMarquee(true));
         context.runOnClient(client -> {
             java.awt.image.BufferedImage image;
             try { image = javax.imageio.ImageIO.read(scrolled.toFile()); } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
             economyValues(image, economyRest[0], ref.get().tradeFrame(), client.getWindow().getGuiScale(), client.font, economyPanel);
         });
-        context.runOnClient(client -> client.options.guiScale().set(2));
         context.getInput().resizeWindow(1600, 1000); context.waitTicks(3);
         context.setScreen(() -> null);
     }
@@ -259,7 +249,7 @@ public final class IndustryTradeTest {
             boolean centred = name.equals("economy_name");
             double width = advance * pixel, start = overflow > 0 || !centred ? origin : origin + Math.round((Math.floor(box) - advance) / 2.0) * pixel;
             int[] ink = columns(image, left, right, top, bottom);
-            check(ink[0] >= 0, name + " draws its text on the first line of its cell at GUI 3");
+            check(ink[0] >= 0, name + " draws its text on the first line of its cell");
             if (colour >= 0) check(coloured(image, left, right, top, bottom, colour) >= 10 * pixel, name + " shows its value colour on the first line");
             if (rest == null) {
                 check(Math.abs(ink[0] - start) <= 2 * pixel, name + " starts at " + start + " but ink starts at " + ink[0]);

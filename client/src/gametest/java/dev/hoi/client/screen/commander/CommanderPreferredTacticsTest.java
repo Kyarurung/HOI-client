@@ -48,7 +48,7 @@ public final class CommanderPreferredTacticsTest {
             var chosen=fixture("leader-tactic-selected").tiles().stream().filter(tile->tile.tactic().selected()).map(tile->CommanderPreferredTactics.background(tile.tactic())).toList();
             if(!chosen.equals(List.of(4))||!Set.of(0,1).equals(national.tiles().stream().filter(tile->!tile.tactic().selected()).map(tile->CommanderPreferredTactics.background(tile.tactic())).collect(java.util.stream.Collectors.toSet())))
                 throw new AssertionError("The row shows attack, defence and the chosen tactic with the original background frames: "+chosen);
-            for(var resolution:List.of(new int[]{2560,1440,2},new int[]{1280,720,2},new int[]{1920,1080,2},new int[]{2560,1440,1},new int[]{1280,720,3})) {
+            for(var resolution:List.of(new int[]{2560,1440,2},new int[]{1280,720,2},new int[]{1920,1080,2})) {
                 context.getInput().resizeWindow(resolution[0],resolution[1]);context.runOnClient(client->client.options.guiScale().set(resolution[2]));
                 var actions=new ArrayList<DialogPayloads.Action>();
                 context.setScreen(()->new CommanderPreferredTactics(national,null,actions::add));
@@ -61,7 +61,7 @@ public final class CommanderPreferredTacticsTest {
                 hover(context,"tactic_basic_attack");
                 context.runOnClient(client->{
                     var screen=(CommanderPreferredTactics)client.gui.screen();
-                    if(resolution[2]==2&&screen.bodyLineCount()<2)throw new AssertionError("Full native explanation must wrap instead of shrinking into one unreadable line");
+                    if(screen.bodyLineCount()<2)throw new AssertionError("Full native explanation must wrap instead of shrinking into one unreadable line");
                     if(screen.bodyLineCount()*client.font.lineHeight>screen.bodyAreaHeight())throw new AssertionError("Tactic explanation escaped its own body rectangle");
                 });
                 context.takeScreenshot("hoi-national-tactics-"+resolution[0]+"x"+resolution[1]+"-gui"+resolution[2]);

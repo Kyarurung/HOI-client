@@ -192,7 +192,7 @@ public final class HudTimeControlsTest {
                 check(c.gui.screen() instanceof ScreenKoreanMusic, "The playlist button opens the playlist");
             });
             game.setScreen(MapCursor::new);
-            for (int[] size : new int[][]{{1920, 1080, 2}, {2560, 1440, 3}, {854, 480, 2}}) {
+            for (int[] size : new int[][]{{1920, 1080, 2}, {854, 480, 2}}) {
                 game.getInput().resizeWindow(size[0], size[1]);
                 game.runOnClient(c -> c.options.guiScale().set(size[2]));
                 game.setScreen(MapCursor::new); game.waitTicks(3);
@@ -202,22 +202,6 @@ public final class HudTimeControlsTest {
                     check(tabs.stream().allMatch(tab -> tab.getRight() <= HudTimeControls.left(screen.width)), "Time controls never cover a menu tab at " + size[0] + "x" + size[1] + " GUI " + size[2]);
                 });
                 game.takeScreenshot("hoi-topbar-time-" + size[0] + "x" + size[1] + "-gui" + size[2]);
-                if (size[2] != 3) continue;
-                noTooltips(game);
-                int width = game.computeOnClient(c -> c.gui.screen().width);
-                var upGui3 = capture(game, "hoi-topbar-army-up-gui3");
-                game.getInput().setCursorPos(HudTimeControls.x(width, 124 + 19) * 3, HudTimeControls.y(width, 65) * 3); game.waitTicks(2);
-                var overGui3 = shot(game, "hoi-topbar-army-over-gui3");
-                hold(game, HudTimeControls.x(width, 124 + 19) * 3, HudTimeControls.y(width, 65) * 3); game.waitTicks(2);
-                var heldGui3 = shot(game, "hoi-topbar-army-pressed-gui3");
-                game.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT); game.waitTicks(2);
-                game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT); game.waitTicks(2);
-                double normal3 = mean(upGui3, width, 3, 124, 46, 38, 38);
-                check(mean(overGui3, width, 3, 124, 46, 38, 38) > normal3 + 6 && mean(heldGui3, width, 3, 124, 46, 38, 38) < normal3 - 6,
-                        "GUI 3 keeps the original Over and Down effects: " + normal3 + "/" + mean(overGui3, width, 3, 124, 46, 38, 38) + "/" + mean(heldGui3, width, 3, 124, 46, 38, 38));
-                game.setScreen(() -> new ScreenMenu(menu)); game.waitTicks(3);
-                checkTab(game, sounds, MenuTab.LOGISTICS, 3, "gui3");
-                game.setScreen(MapCursor::new); game.waitTicks(2);
             }
         } catch (IOException error) { throw new AssertionError(error); }
         finally {

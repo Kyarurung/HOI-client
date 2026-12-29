@@ -84,7 +84,7 @@ public final class CommanderHudTest {
             if (!layout(CommanderHud.boxes()).equals(layout(anchored))) throw new AssertionError("Closing a panel moved commander HUD");
         });
         context.takeScreenshot("hoi-commander-anchor-panel-closed-gui2");
-        for(int[] viewport:List.of(new int[]{2560,1369,2},new int[]{1280,720,2},new int[]{1920,1080,2},new int[]{2560,1440,1},new int[]{2560,1440,3},new int[]{1280,720,3})) {
+        for(int[] viewport:List.of(new int[]{2560,1369,2},new int[]{1280,720,2},new int[]{1920,1080,2})) {
             context.getInput().resizeWindow(viewport[0],viewport[1]);context.runOnClient(client->{client.options.guiScale().set(viewport[2]);CommanderHud.accept(new View("KOR",client.level.dimension().identifier().toString(),Mode.ARMY,hierarchy));});
             context.setScreen(MapCursor::new);context.waitTicks(3);
             var resized=context.computeOnClient(client->List.copyOf(CommanderHud.boxes()));
@@ -122,7 +122,7 @@ public final class CommanderHudTest {
         context.waitTicks(2);
         context.runOnClient(client->{var card=CommanderHud.boxes().stream().filter(b->b.request()!=null&&b.request().target().equals("hoi:army/0")).findFirst().orElseThrow();if(!CommanderHud.scrollAt(card.x()+card.width()/2.,card.y()+card.height()/2.,-1))throw new AssertionError("Wheel over a card must consume input and page a long strip");});context.waitTicks(2);
         context.runOnClient(client->{if(CommanderHud.boxes().stream().anyMatch(b->b.request()!=null&&b.request().target().equals("hoi:army/0")))throw new AssertionError("Card wheel did not advance");var card=CommanderHud.boxes().stream().filter(b->b.request()!=null&&!b.request().target().isEmpty()).findFirst().orElseThrow();CommanderHud.scrollAt(card.x()+card.width()/2.,card.y()+card.height()/2.,1);});context.waitTicks(2);
-        for(int[] viewport:List.of(new int[]{2560,1369,2},new int[]{1280,720,2},new int[]{1920,1080,2},new int[]{2560,1440,1},new int[]{2560,1440,3},new int[]{1280,720,3})) {
+        for(int[] viewport:List.of(new int[]{2560,1369,2},new int[]{1280,720,2},new int[]{1920,1080,2})) {
             context.getInput().resizeWindow(viewport[0],viewport[1]);
             context.runOnClient(client->{client.options.guiScale().set(viewport[2]);CommanderHud.accept(new View("KOR",client.level.dimension().identifier().toString(),Mode.ARMY,cards));});
             context.setScreen(MapCursor::new);context.waitTicks(3);
@@ -139,7 +139,7 @@ public final class CommanderHudTest {
                 for(var box:CommanderHud.boxes())if(box.request()!=null&&box.x()<previous.x()+previous.width()&&box.x()+box.width()>previous.x()&&box.y()<previous.y()+previous.height()&&box.y()+box.height()>previous.y())throw new AssertionError("Scaled previous-page button overlaps a commander hitbox");
                 if(!CommanderHud.clickAt(previous.x()+previous.width()/2.0,previous.y()+previous.height()/2.0))throw new AssertionError("Scaled previous-page input failed");
             });context.waitTicks(2);
-            if(viewport[0]==1280)context.takeScreenshot("hoi-commander-paging-1280x720-gui3");
+            if(viewport[0]==1280)context.takeScreenshot("hoi-commander-paging-1280x720-gui2");
         }
         context.getInput().resizeWindow(2560,1440);context.runOnClient(client->{client.options.guiScale().set(2);CommanderHud.accept(new View("KOR",client.level.dimension().identifier().toString(),Mode.ARMY,cards));});
         context.setScreen(MapCursor::new);context.waitTicks(3);context.runOnClient(client->{

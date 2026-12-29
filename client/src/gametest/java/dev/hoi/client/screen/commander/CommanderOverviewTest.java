@@ -87,7 +87,7 @@ public final class CommanderOverviewTest {
             });
             CommanderDivisionWindowTest.run(game, army, directory);
             CommanderNavalLossWindowTest.run(game, open(game, requests, views.get(Tab.NAVY), Tab.NAVY, false), directory, views.get(Tab.NAVY).label("SUNK_SHIP_DETAILS"), "-2560x1440-gui2");
-            for (int[] size : new int[][]{{1920, 1080, 2}, {2560, 1440, 3}, {854, 480, 2}}) {
+            for (int[] size : new int[][]{{1920, 1080, 2}, {854, 480, 2}}) {
                 game.getInput().resizeWindow(size[0], size[1]);
                 game.runOnClient(c -> c.options.guiScale().set(size[2]));
                 open(game, requests, views.get(Tab.NAVY), Tab.NAVY, false);

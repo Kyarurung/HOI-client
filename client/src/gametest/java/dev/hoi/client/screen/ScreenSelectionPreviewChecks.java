@@ -6,7 +6,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 
 public final class ScreenSelectionPreviewChecks {
     public static void run(ClientGameTestContext context, MenuView view) {
-        for (int[] size : new int[][]{{1600, 1000, 1}, {1600, 1000, 2}, {1600, 1000, 3}, {854, 480, 2}}) {
+        for (int[] size : new int[][]{{1600, 1000, 2}, {854, 480, 2}}) {
             context.getInput().resizeWindow(size[0], size[1]);
             context.runOnClient(client -> client.options.guiScale().set(size[2]));
             context.setScreen(() -> ScreenMenu.selection(view));

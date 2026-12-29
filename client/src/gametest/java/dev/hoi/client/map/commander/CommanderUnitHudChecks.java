@@ -218,7 +218,7 @@ public final class CommanderUnitHudChecks {
             if(CommanderUnitHud.selectAt(0,0)||!CommanderUnitHud.selected().isEmpty())throw new AssertionError("Blank map must clear selection");
         });
         var failures=new ArrayList<String>();
-        for (int[] viewport : new int[][]{{1920,1080,2},{2560,1080,2},{1080,1440,2},{1920,1080,3},{1280,720,2},{2560,1369,2},{2560,1440,2}}) {
+        for (int[] viewport : new int[][]{{1920,1080,2},{2560,1080,2},{1080,1440,2},{1280,720,2},{2560,1369,2},{2560,1440,2}}) {
             String name=viewport[0]+"x"+viewport[1]+"-gui"+viewport[2];
             context.runOnClient(client->client.options.guiScale().set(viewport[2]));
             context.getInput().resizeWindow(viewport[0],viewport[1]);

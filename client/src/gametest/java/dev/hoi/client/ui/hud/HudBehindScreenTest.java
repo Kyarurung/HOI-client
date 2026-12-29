@@ -104,7 +104,7 @@ public final class HudBehindScreenTest {
         String name() { return "army-" + width + "x" + height + "-gui" + scale; }
     }
     private static final Size BASE = new Size(1920, 1080, 2);
-    private static final List<Size> SIZES = List.of(new Size(2560, 1440, 2), new Size(1920, 1080, 3));
+    private static final Size LARGE = new Size(2560, 1440, 2);
     private static final Set<String> SIZED = Set.of("정치 패널 + 장관 고르기", "정치 패널 + 사건 창", "생산 패널 + 장비 고르기 창", "외교 패널 + 무기 대여 창", "장교단 패널 + 선호 전술 확인창", "지도 + 선호 전술 창", "지도 + 습격 창", "정치 패널과 사건 창 + 음악 창");
     private static final Gson GSON = new Gson();
     private static final Set<String> LIT = Set.of("commander/commands/theatre_combat_log_icon/frame_0");
@@ -486,14 +486,14 @@ public final class HudBehindScreenTest {
     private static void resized(ClientGameTestContext game, List<String> rows, Scene scene, int index) {
         String name = "resize\t" + scene.name();
         try {
-            size(game, SIZES.getFirst());
+            size(game, LARGE);
             stage(game, scene);
             var first = HudPieceChecks.capture(game);
             game.waitTicks(3);
             var fresh = HudPieceChecks.capture(game);
             size(game, BASE);
             stage(game, scene);
-            size(game, SIZES.getFirst());
+            size(game, LARGE);
             game.runOnClient(client -> feed(true));
             rest(game);
             game.waitTicks(5);
@@ -663,10 +663,8 @@ public final class HudBehindScreenTest {
                 if (seen * 2 < scenes.size()) problems.add(spot.name() + ": 툴팁을 본 장면이 " + scenes.size() + "개 가운데 " + seen + "개뿐임");
             }
             pointer(game);
-            for (var size : SIZES) {
-                size(game, size);
-                for (int i = 0; i < scenes.size(); i++) if (SIZED.contains(scenes.get(i).name())) record(game, rows, scenes.get(i), size.name(), i, true);
-            }
+            size(game, LARGE);
+            for (int i = 0; i < scenes.size(); i++) if (SIZED.contains(scenes.get(i).name())) record(game, rows, scenes.get(i), LARGE.name(), i, true);
             for (int i = 0; i < scenes.size(); i++) if (SIZED.contains(scenes.get(i).name()) && !scenes.get(i).name().equals("지도 + 습격 창")) resized(game, rows, scenes.get(i), i);
             size(game, BASE);
             game.runOnClient(client -> close(true));

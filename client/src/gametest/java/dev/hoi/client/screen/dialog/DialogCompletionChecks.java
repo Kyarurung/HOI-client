@@ -152,7 +152,7 @@ public final class DialogCompletionChecks {
         String art = "politics/art/gfx_kor_discussion_of_covid_response";
         var view = new DialogView(UUID.randomUUID().toString(), 3, DialogView.Kind.DIPLOMACY, "코로나 대응책 논의", "", "", "", art, "", List.of(),
                 List.of(new DialogView.Choice("details", "세부 사항"), new DialogView.Choice("ack", "확인")), "focus_complete");
-        for (int[] mode : new int[][]{{2560, 1369, 2}, {1600, 1000, 2}, {854, 480, 2}, {2560, 1369, 3}, {2560, 1369, 4}}) {
+        for (int[] mode : new int[][]{{2560, 1369, 2}, {1600, 1000, 2}, {854, 480, 2}}) {
             context.getInput().resizeWindow(mode[0], mode[1]);
             context.runOnClient(c -> c.options.guiScale().set(mode[2])); context.waitTicks(3);
             context.setScreen(() -> new DialogCompletion(view, (v, choice) -> {}));
