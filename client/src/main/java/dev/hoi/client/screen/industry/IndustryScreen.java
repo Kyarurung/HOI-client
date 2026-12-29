@@ -2777,28 +2777,18 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 List.of("fuel_consumption","surface_visibility","surface_detection","sub_visibility","sub_detection","mines_planting","mines_sweeping","naval_weather_penalty_factor","hit_profile")):
                 List.of(List.of("maximum_speed","air_range","supply_consumption","weight","thrust"),
                 List.of("air_defence","air_attack","air_agility","air_superiority","naval_strike_attack","naval_strike_targetting","air_ground_attack","air_bombing"),
-                List.of("reliability","fuel_consumption","surface_detection","sub_detection","night_penalty","weather_penalty","mines_planting","mines_sweeping"));
+                List.of("reliability","fuel_consumption","surface_detection","sub_detection","night_penalty","mines_planting","mines_sweeping"));
         String[] headings={"기본 능력치","전투 능력치","기타 정보"};
         for(int col=0;col<3;col++) {
             int sx=543+col*175,column=size.applyAsInt(171);
             tankStatText(headings[col],px.applyAsInt(sx+3),py.applyAsInt(48),column-3,size.applyAsInt(24),false,1.35f);
             for(int row=0;row<groups.get(col).size();row++) {
                 String key=groups.get(col).get(row);var stat=statsById.get(key);
-                if(key.equals("carrier_size")) {
-                    if(!d.chassis().contains("carrier"))continue;
-                    if(stat==null)stat=new IndustryTankDesigner.Stat(key,dev.hoi.client.ui.industry.IndustryEquipmentDesigns.statName(key),0,false);
-                }
+                if(key.equals("carrier_size")&&!d.chassis().contains("carrier"))continue;
                 int rowTop=py.applyAsInt(73+row*20),rowHeight=py.applyAsInt(93+row*20)-rowTop,by=rowTop+1;
                 int valueWidth=size.applyAsInt(key.equals("maximum_speed")?82:57);
                 String icon=armor?tankStatIcon(key):"production/design/stats/"+key;
                 if(graphics!=null)UiAssets.drawAlignedContent(graphics,icon,icon,px.applyAsInt(sx+2),by+(rowHeight-size.applyAsInt(18))/2f,size.applyAsInt(19),size.applyAsInt(18));
-                if(stat==null&&!armor) {
-                    String label=dev.hoi.client.ui.industry.IndustryEquipmentDesigns.statName(key).replaceAll("£[^ ]+\\s*","").replace(":","").strip();
-                    tankStatText(label,px.applyAsInt(sx+24),by,column-valueWidth-size.applyAsInt(25),rowHeight,false);
-                    tankStatText("—",px.applyAsInt(sx)+column-valueWidth,by,valueWidth,rowHeight,true);
-                    tip(label+": 현재 설계 데이터에 없는 수치입니다.",px.applyAsInt(sx),by,column,rowHeight);
-                    continue;
-                }
                 if(stat==null)stat=new IndustryTankDesigner.Stat(key,dev.hoi.client.ui.industry.IndustryEquipmentDesigns.statName(key),0,false);
                 String label=stat.name().replaceAll("£[^ ]+\\s*","").replace(":","").strip();
                 tankStatText(label,px.applyAsInt(sx+24),by,column-valueWidth-size.applyAsInt(25),rowHeight,false);

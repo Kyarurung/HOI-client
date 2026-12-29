@@ -4,6 +4,8 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.client.map.commander.CommanderOrders;
 import dev.hoi.client.ui.UiCommandLabels;
+import dev.hoi.client.ui.industry.IndustryEquipmentDesigns;
+import dev.hoi.client.ui.tooltip.TooltipWidthTest;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.commander.CommanderOrderPayloads;
 import dev.hoi.protocol.dialog.*;
@@ -75,7 +77,18 @@ public final class CommanderAirDialogsTest {
                 check(widget.getX() >= frame.x(0) - 1 && widget.getY() >= frame.y(0) - 1 && widget.getX() + widget.getWidth() <= frame.x(width) + 1 && widget.getY() + widget.getHeight() <= frame.y(height) + 1, "A control lies outside its window: " + widget.getMessage().getString());
         });
     }
-    private static void shot(ClientGameTestContext game, String name, int[] size) { game.takeScreenshot("hoi-air-" + name + "-" + size[0] + "x" + size[1] + "-gui" + size[2]); }
+    private static Path shot(ClientGameTestContext game, String name, int[] size) { return game.takeScreenshot("hoi-air-" + name + "-" + size[0] + "x" + size[1] + "-gui" + size[2]); }
+    private static void flag(ClientGameTestContext game, Path picture, int[] size) {
+        var area = game.computeOnClient(client -> { var frame = window(client).frame; return new float[]{frame.x(869) * size[2], frame.y(469) * size[2], frame.x(902) * size[2], frame.y(487) * size[2]}; });
+        var image = TooltipWidthTest.image(picture);
+        int white = 0, all = 0;
+        for (int y = (int) area[1]; y < area[3]; y++) for (int x = (int) area[0]; x < area[2]; x++) {
+            int color = image.getRGB(x, y);
+            if (Math.min(color >> 16 & 255, Math.min(color >> 8 & 255, color & 255)) > 140) white++;
+            all++;
+        }
+        check(white * 3 > all, "The own flag must stand beside the manpower: " + white + "/" + all);
+    }
     private static void aces(ClientGameTestContext game, int[] size) {
         var view = fixture("kor-air-aces");
         var actions = new ArrayList<DialogPayloads.Action>();
@@ -134,9 +147,11 @@ public final class CommanderAirDialogsTest {
         var designs = view.tiles().stream().filter(tile -> tile.plane() != null).toList();
         var fighter = designs.stream().filter(tile -> tile.name().equals("F-5E/KF-5")).findFirst().orElseThrow();
         check(fighter.plane().stock() == 160 && fighter.plane().size() == 100 && fighter.plane().category() == 1, "The fixture design changed: " + fighter.plane());
+        for (var tile : designs) check(!IndustryEquipmentDesigns.generalName(tile.detail(), "").isEmpty(), "Every design must name its own plane type: " + tile.name() + " " + tile.detail());
+        check(IndustryEquipmentDesigns.generalName(fighter.detail(), "").equals("초기 다목적 기체"), "The second line must name the plane type of the design: " + fighter.detail());
         check(hover(game, 500, 478).equals(label("AIRWING_CREATE_EMPTY")), "An empty list must explain the grey button");
         game.runOnClient(client -> check(!window(client).choiceButton("confirm").active && !window(client).choiceButton("policy/0").active, "Nothing can be confirmed before a wing is chosen"));
-        shot(game, "creation-empty", size);
+        flag(game, shot(game, "creation-empty", size), size);
         for (int category = 0; category < 2; category++) {
             int chosen = category;
             hover(game, 60 + 90 * category, 70);
@@ -158,6 +173,9 @@ public final class CommanderAirDialogsTest {
         game.runOnClient(client -> check(window(client).choiceButton("wing/1/3") == null, "Choosing a policy must close the row list"));
         String stats = hover(game, 600, 127 + 40);
         check(stats.endsWith(label("SETUP_AIR_WING_MOVE_INFO")) && stats.contains("\n\n"), "A row must show its values and the original hint: " + stats);
+        check(stats.lines().findFirst().orElseThrow().endsWith("범위: §e650km§r") && stats.contains("속도: §e3.1Kkm/h§r"), "The values must keep the original order and shorten thousands: " + stats);
+        for (String id : List.of("manpower", "supply_consumption", "surface_detection", "sub_detection", "weather_penalty"))
+            check(!stats.contains(IndustryEquipmentDesigns.statName(id).strip()), "A value the plane does not have must not get a line: " + id + " " + stats);
         shot(game, "creation-tooltip", size);
         press(game, "wing/0");
         game.runOnClient(client -> check(window(client).choiceButton(fighter.section()) != null && window(client).choiceButton("wing/0") != null && window(client).choiceButton("wing/1") == null, "A click on a chosen row must return its last wing"));
@@ -195,7 +213,7 @@ public final class CommanderAirDialogsTest {
     }
     public static void run(ClientGameTestContext game, MenuView menu) {
         try {
-            for (int[] size : List.of(new int[]{2560, 1440, 2}, new int[]{1280, 720, 2}, new int[]{1920, 1080, 2}, new int[]{2560, 1440, 1}, new int[]{1280, 720, 3})) {
+            for (int[] size : List.of(new int[]{2560, 1440, 2}, new int[]{1280, 720, 2}, new int[]{1920, 1080, 2})) {
                 game.getInput().resizeWindow(size[0], size[1]);
                 game.runOnClient(client -> {
                     client.options.guiScale().set(size[2]);

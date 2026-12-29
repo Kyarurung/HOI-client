@@ -1,8 +1,12 @@
 package dev.hoi.client.screen.commander;
 
+import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.client.map.commander.CommanderAirOrganization;
 import dev.hoi.client.screen.industry.IndustryProductionTooltips;
 import dev.hoi.client.ui.*;
+import dev.hoi.client.ui.country.CountryFlags;
+import dev.hoi.client.ui.hud.HudMenuBar;
+import dev.hoi.client.ui.industry.IndustryEquipmentDesigns;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.dialog.*;
 import java.util.*;
@@ -15,8 +19,6 @@ public final class CommanderAirCreation extends CommanderAirDialog {
     private record Wing(String design, int count, int policy) {}
     private static final Sheet SHEET = new Sheet(1000, 515, -450, -390, 947, 10, List.of(new Pane(18, 127, 458, 315, 481, 80), new Pane(514, 127, 458, 315, 977, 80)));
     private static final List<String> MISSIONS = List.of("SUPERIORITY", "CLOSE_AIR_SUPPORT", "INTERCEPTION", "STRATEGIC_BOMBING", "NAVAL_STRIKE", "", "PARADROP", "", "PORT_STRIKE", "LOGISTICS_STRIKE", "AIR_SUPPLY", "", "MINELAYING", "MINESWEEPING", "RECON", "NAVAL_PATROL");
-    private static final List<String> STATS = List.of("supply_consumption", "surface_detection", "sub_detection", "mines_planting", "mines_sweeping", "weather_penalty", "air_range", "air_defence", "air_attack", "air_agility", "air_bombing", "air_superiority",
-            "naval_strike_attack", "naval_strike_targetting", "air_ground_attack", "maximum_speed", "reliability", "weight", "thrust", "fuel_consumption", "night_penalty");
     private static final int DEFAULT_POLICY = 1;
     private final List<Wing> wings = new ArrayList<>();
     private final Map<String, Integer> stock = new HashMap<>();
@@ -141,6 +143,7 @@ public final class CommanderAirCreation extends CommanderAirDialog {
         frame.art(g, ART + "generic_w_box/frame_0", 758, 465);
         frame.art(g, ART + "manpower_icon/frame_0", 762, 465);
         text(g, Long.toString(needed()), 795, 479, 60, 0);
+        CountryFlags.draw(g, HudMenuBar.flagTexture(ClientCampaignHud.country()), "small2", frame.x(865), frame.y(465), frame.size(41), frame.size(26));
         if (at(mx, my, 758, 465, 102, 27)) tip = "§H" + UiCommandLabels.text("SERVICE_MANPOWER_HEADER", "") + "§!\n" + UiCommandLabels.text("AIR_SERVICE_MANPOWER_DESC", "");
         String blocked = blocked(), art = "mio/ui/gfx_button_221x34/frame_0";
         frame.art(g, art, 390, 460, blocked.isEmpty());
@@ -161,12 +164,12 @@ public final class CommanderAirCreation extends CommanderAirDialog {
             cell++;
         }
         text(g, Integer.toString(count), x + 257 - pane, y + 59, 100, 1);
-        text(g, tile.value(), x + 9 - pane, y + 31.5, pane == 0 ? 150 : 250, -1);
+        text(g, IndustryEquipmentDesigns.generalName(tile.detail(), tile.value()), x + 9 - pane, y + 31.5, pane == 0 ? 150 : 250, -1);
         text(g, tile.name(), x + 12 - pane, y + 11.5, 250, -1);
         if (!over(pane, mx, my) || !at(mx, my, x, y, 458, 80)) return tip;
         if (plane.carrier() && at(mx, my, carrier, y + 51, 25, 22)) return UiCommandLabels.text("AIR_CARRIER_CAPABLE", "");
         var text = new StringBuilder();
-        IndustryProductionTooltips.appendStats(text, plane.stats().stream().filter(stat -> stat.value() != 0 && STATS.contains(stat.id())).sorted(Comparator.comparingInt(stat -> STATS.indexOf(stat.id()))).toList());
+        IndustryProductionTooltips.appendStats(text, plane.stats().stream().filter(stat -> !stat.id().equals("manpower")).toList());
         return text.append("\n\n").append(UiCommandLabels.text("SETUP_AIR_WING_MOVE_INFO", "").replace("100", Integer.toString(plane.size()))).toString().strip();
     }
     private void strip(GuiGraphicsExtractor g, int picture, double px, double py, boolean offered) {

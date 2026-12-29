@@ -42,7 +42,7 @@ public final class CommanderAirAces extends CommanderAirDialog {
             if (!ace.alive()) frame.art(g, ART + "ace_kia/frame_0", 27, y + 40);
             text(g, pilot.name(), 22, y + 15, 330, -1);
             var effects = ace.effects().split("\n");
-            for (int line = 0; line < effects.length; line++) text(g, effects[line], 80, y + 38.5 + Math.max(18, font.lineHeight / frame.scale()) * line, 170, -1);
+            for (int line = 0; line < effects.length; line++) text(g, effects[line], 80, y + 38.5 + 18 * line, 170, -1);
             int[] size = UiAssets.imageSize(pilot.icon());
             if (size[0] > 0) frame.art(g, pilot.icon(), 340 - size[0] / 2.0, y + 53 - size[1] / 2.0);
             text(g, pilot.value(), 246, y + 75.5, 210, 0);

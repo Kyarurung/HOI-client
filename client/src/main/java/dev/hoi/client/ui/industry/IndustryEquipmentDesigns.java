@@ -71,9 +71,11 @@ public final class IndustryEquipmentDesigns {
         return mission.has("name")?sourceText(mission.get("name").getAsString()):id;
     }
     public static String generalName(dev.hoi.protocol.industry.IndustryView.Equipment equipment) {
+        return generalName(equipment.sourceEquipment(),equipment.familyName()==null?equipment.name():equipment.familyName());
+    }
+    public static String generalName(String source,String fallback) {
         var names=object(details(),"equipmentNames");
-        if(equipment.sourceEquipment()!=null&&names.has(equipment.sourceEquipment()))return names.get(equipment.sourceEquipment()).getAsString();
-        return equipment.familyName()==null?equipment.name():equipment.familyName();
+        return source!=null&&names.has(source)?names.get(source).getAsString():fallback;
     }
     public static String equipmentDescription(String country,String source) {
         if(source==null)return "";
@@ -192,6 +194,7 @@ public final class IndustryEquipmentDesigns {
         var precision=java.util.regex.Pattern.compile("\\|[^$]*?([0-9])").matcher(format);
         int decimals=precision.find()?Integer.parseInt(precision.group(1)):1;
         String unit=stat.percent()?"%":stat.id().equals("maximum_speed")?"km/h":stat.id().equals("naval_speed")?"kn":java.util.Set.of("air_range","naval_range").contains(stat.id())?"km":"";
+        if(value>=1000&&format.contains("|*"))return dev.hoi.protocol.ProtocolNumberBounds.abbreviated((long)value,decimals,"G")+unit;
         return (signed(stat.id())&&value>0?"+":"")+number(value*(stat.percent()?100:1),decimals)+unit;
     }
     public static boolean signed(String id) {
