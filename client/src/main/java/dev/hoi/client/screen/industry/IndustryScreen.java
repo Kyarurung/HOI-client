@@ -732,7 +732,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         }
         if (graphics != null) {
             graphics.pose().pushMatrix();graphics.pose().translate(productionLeft(),y);graphics.pose().scale(scale);
-            IndustryProductionRender.startEnd(graphics,"production/line/progress_fill","production/line/progress_bg",157,34,118,21,line.progress());
+            IndustryProductionRender.startEnd(graphics,IndustryProductionIndicators.fill(line),"production/line/progress_bg",157,34,118,21,IndustryProductionIndicators.filled(line));
             graphics.pose().popMatrix();
             IndustryProductionRender.text(graphics,font,IndustryProductionIndicators.speed(line,equipment.naval()),productionLeft()+157*scale,y+34*scale,120*scale,21*scale,line.daily()>0?TEXT:BAD,0);
         }
@@ -795,7 +795,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 IndustryProductionRender.outlined(g,font,dev.hoi.client.ui.industry.IndustryEquipmentDesigns.generalName(equipment),x+2,labelY,w-4,bottom-labelY,TEXT,-1);
                 int lineY=y-Math.round(30*scale),barX=equipment.naval()?158:157,barY=progressTop(equipment);
                 g.pose().pushMatrix();g.pose().translate(productionLeft(),lineY);g.pose().scale(scale);
-                IndustryProductionRender.startEnd(g,"production/line/progress_fill","production/line/progress_bg",barX,barY,118,21,line.progress());
+                IndustryProductionRender.startEnd(g,IndustryProductionIndicators.fill(line),"production/line/progress_bg",barX,barY,118,21,IndustryProductionIndicators.filled(line));
                 g.pose().popMatrix();
                 if(line.refit()!=null)IndustryProductionRender.text(g,font,line.refit().name(),productionLeft()+324*scale,lineY+77*scale,133*scale,22*scale,TEXT,0);
                 IndustryProductionRender.text(g,font,waiting?dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("PRODUCTION_NAVAL_DEPLOYMENT_NOT_DEPLOYABLE"):IndustryProductionIndicators.speed(line,equipment.naval()),productionLeft()+160*scale,lineY+barY*scale,115*scale,21*scale,!waiting&&line.daily()>0?TEXT:BAD,1);
