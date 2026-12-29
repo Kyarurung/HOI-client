@@ -30,7 +30,7 @@ class ResearchLayoutTest {
             if(category.equals("ARMOR")) assertTrue(layout.yearGuides().containsKey(1980));
             if(category.equals("INFANTRY")) assertTrue(layout.width()<3000);
             for(var node:layout.nodes()) {
-                assertTrue(ids.add(node.tech().id()));assertSame(node,layout.at(node.x()+20,node.y()+20));
+                assertTrue(ids.add(node.tech().id())||category.equals("SUPPORT")&&node.tech().id().equals("hoi:tfr/technology/motorised_infantry"));assertSame(node,layout.at(node.x()+20,node.y()+20));
                 assertEquals(1,layout.nodes().stream().filter(n->n.contains(node.x()+20,node.y()+20)).count());
             }
         }

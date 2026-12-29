@@ -47,7 +47,7 @@ class ResearchSourceLayoutTest {
         for (var category : List.of("INFANTRY", "SUPPORT", "ARMOR", "ARTILLERY", "NAVY", "NAVAL_SUPPORT", "AIR", "ENGINEERING", "INDUSTRY")) for (int viewport : List.of(407, 780, 1100, 1260)) {
             var layout = ResearchSourceLayout.fit(ResearchLayout.create(catalog, category, ""), viewport);
             assertTrue(ResearchSourceLayout.applies(layout));
-            assertEquals(catalog.stream().filter(t -> t.source().parentTechnology().isEmpty() && ResearchLayout.category(t).equals(category)).count(), layout.nodes().size());
+            assertEquals(catalog.stream().filter(t -> t.source().parentTechnology().isEmpty() && ResearchLayout.category(t).equals(category)).count() + (category.equals("SUPPORT") ? 1 : 0), layout.nodes().size());
             for (var a : layout.nodes()) {
                 assertNotNull(ResearchSourceLayout.position(a.tech()), a.tech().id());
                 assertSame(a, layout.at(a.x() + a.width() / 2.0, a.y() + a.height() / 2.0));
@@ -68,6 +68,19 @@ class ResearchSourceLayoutTest {
                 }
             }
         }
+    }
+    @Test void theInnerSupportBoxStaysInsideTheOuterOneLikeTheOriginal() throws Exception {
+        assertEquals(List.of(new ResearchSourceLayout.ResearchGroup(97, 250, 536, 172, ""), new ResearchSourceLayout.ResearchGroup(101, 362, 528, 56, "")),
+                ResearchSourceLayout.groups(ResearchLayout.create(catalog(), "SUPPORT", "")));
+        assertEquals(new ResearchSourceLayout.ResearchGroup(14, 281, 310, 80, ""), ResearchSourceLayout.groups(ResearchLayout.create(catalog(), "AIR", "")).getFirst());
+    }
+    @Test void theTruckCardStandsInTheInfantryAndTheSupportTreeLikeTheOriginal() throws Exception {
+        var support = ResearchLayout.create(catalog(), "SUPPORT", "");
+        var truck = node(support, "motorised_infantry"); var above = node(support, "tech_maintenance_company"); var below = node(support, "tech_field_hospital2");
+        assertEquals(above.x() + above.width() / 2 + below.x() + below.width() / 2, 2 * (truck.x() + truck.width() / 2));
+        assertEquals(above.y() + above.height() / 2 + below.y() + below.height() / 2, 2 * (truck.y() + truck.height() / 2));
+        assertTrue(ResearchSourceLayout.connections(support).stream().noneMatch(c -> c.child().equals(truck.tech()) || c.parent().equals(truck.tech())));
+        assertEquals(ResearchSourcePlacements.POSITIONS.get("motorised_infantry"), ResearchSourceLayout.position(node(ResearchLayout.create(catalog(), "INFANTRY", ""), "motorised_infantry").tech()));
     }
     @Test void aSmallCardUnderAShipIsJoinedByOneStraightLine() throws Exception {
         for (int viewport : List.of(480, 1280)) {

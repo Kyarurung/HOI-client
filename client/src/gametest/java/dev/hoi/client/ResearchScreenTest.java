@@ -1222,10 +1222,15 @@ public final class ResearchScreenTest implements FabricClientGameTest {
         var start=requests.getFirst();
         check(start.action()==ResearchPayloads.Action.START&&start.slot()==0&&start.session().equals(view.session())&&start.revision()==view.revision(),"Keep the selected occupied slot in the authenticated START request; the server chooses its free destination");
         check(!view.slots().getFirst().technology().isEmpty()&&view.slots().get(1).technology().isEmpty()&&view.technology(start.technology()).status()==ResearchView.Status.AVAILABLE,"The client leaves existing assignments unchanged and requests an available technology");
+        ResearchView issued;
+        try { issued = new com.google.gson.Gson().fromJson(Files.readString(Path.of(System.getenv("HOI_COMMANDER_PREVIEW"), "kor-research-design-team-before.json")), ResearchView.class); }
+        catch(java.io.IOException error) { throw new java.io.UncheckedIOException(error); }
+        context.setScreen(() -> new ResearchScreen(issued, request -> {}));
         for (String id : List.of("advanced_ship_hull_light", "artillery2", "concentrated_industry", "tech_engineers4")) {
             context.runOnClient(client -> {
                 var screen = (ResearchScreen)client.gui.screen(); screen.showDetail("hoi:tfr/technology/" + id);
-                var tech = view.technology("hoi:tfr/technology/" + id);
+                var tech = issued.technology("hoi:tfr/technology/" + id);
+                check(id.startsWith("advanced") || !tech.upgrades().isEmpty() || !tech.modifiers().isEmpty(), "The detail window is checked with the sections the server sends: " + id);
                 check(screen.children().stream().filter(w -> w instanceof Button).map(w -> ((Button)w).getMessage().getString())
                         .noneMatch(text -> text.startsWith("슬롯 ") && text.contains("▸")), "Detail slot cycling button is absent");
                 var text = screen.detailLines(tech).stream().map(Component::getString).collect(java.util.stream.Collectors.joining("\n"));

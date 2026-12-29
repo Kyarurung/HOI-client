@@ -10,6 +10,8 @@ public final class ResearchSourceLayout {
     private static final List<Integer> ARMOR_YEARS = List.of(1980, 2018, 2020, 2022, 2024, 2028, 2032);
     private static final List<Integer> AMMUNITION_YEARS = List.of(1980, 2000, 2012, 2020, 2022, 2024, 2026);
     private static final List<Integer> INDUSTRY_YEARS = List.of(2020, 2021, 2023, 2025, 2027, 2029, 2031, 2033, 2035);
+    private static final String SUPPORT_TRUCK = "motorised_infantry";
+    private static final ResearchPosition SUPPORT_TRUCK_POSITION = new ResearchPosition(204, 240, true);
     record ResearchPosition(int centerX, int centerY, boolean hull) {}
     public record ResearchSourceLabel(String text, int x, int y) {}
     record ResearchSegment(int x1, int y1, int x2, int y2) {}
@@ -62,9 +64,10 @@ public final class ResearchSourceLayout {
     private static Map<String, ResearchPosition> positions(String category) {
         return switch (category) { case "ARMOR" -> ARMOR; case "INDUSTRY" -> INDUSTRY; default -> ResearchSourcePlacements.POSITIONS; };
     }
-    static ResearchPosition position(Tech tech) {
-        return tech.source() != null && tech.id().equals(PREFIX + tech.source().id())
-                ? positions(ResearchLayout.category(tech)).get(tech.source().id()) : null;
+    static ResearchPosition position(Tech tech) { return position(tech, ResearchLayout.category(tech)); }
+    private static ResearchPosition position(Tech tech, String category) {
+        if (tech.source() == null || !tech.id().equals(PREFIX + tech.source().id())) return null;
+        return category.equals("SUPPORT") && tech.source().id().equals(SUPPORT_TRUCK) ? SUPPORT_TRUCK_POSITION : positions(category).get(tech.source().id());
     }
     static int cardWidth(Tech tech, ResearchPosition position) { return !position.hull() ? 28 : tech.category().equals("NAVY") ? 82 : 64; }
     static boolean applies(ResearchLayout layout) {
@@ -75,21 +78,22 @@ public final class ResearchSourceLayout {
         return position != null && !position.hull();
     }
     static ResearchLayout create(List<Tech> technologies, String category, String filter) {
-        var available = technologies.stream().filter(t -> (t.source()==null || t.source().parentTechnology().isEmpty()) && ResearchLayout.category(t).equals(category)).toList();
-        if (available.stream().noneMatch(t -> position(t) != null)) return null;
+        var available = technologies.stream().filter(t -> (t.source()==null || t.source().parentTechnology().isEmpty())
+                && (ResearchLayout.category(t).equals(category) || category.equals("SUPPORT") && t.id().equals(PREFIX + SUPPORT_TRUCK))).toList();
+        if (available.stream().noneMatch(t -> position(t, category) != null)) return null;
         var nodes = new ArrayList<ResearchLayout.ResearchNode>();
         int width = category.equals("ARMOR") ? 856 : category.equals("INDUSTRY") ? 640 : 160;
         int height = category.equals("ARMOR") ? 346 : category.equals("INDUSTRY") ? 478 : 100;
         int headingSpace = headingSpace(category);
         for (var tech : available) {
-            var position = position(tech);
+            var position = position(tech, category);
             if (position == null) continue;
             int w = cardWidth(tech, position), h = position.hull() ? 32 : 28;
             nodes.add(new ResearchLayout.ResearchNode(tech, position.centerX() - w / 2, position.centerY() + headingSpace - h / 2));
             width = Math.max(width, position.centerX() + w / 2 + 64);
             height = Math.max(height, position.centerY() + headingSpace + h / 2 + 38);
         }
-        var extra = ResearchLayout.sourceLayout(available.stream().filter(t -> position(t) == null).toList());
+        var extra = ResearchLayout.sourceLayout(available.stream().filter(t -> position(t, category) == null).toList());
         for (var node : extra.nodes()) nodes.add(new ResearchLayout.ResearchNode(node.tech(), node.x(), height + node.y()));
         if (!extra.nodes().isEmpty()) { width = Math.max(width, extra.width()); height += extra.height(); }
         nodes.sort(Comparator.comparingInt(ResearchLayout.ResearchNode::y).thenComparingInt(ResearchLayout.ResearchNode::x).thenComparing(n -> n.tech().id()));
@@ -211,22 +215,22 @@ public final class ResearchSourceLayout {
     }
     static List<ResearchGroup> groups(ResearchLayout layout) {
         var result = new ArrayList<ResearchGroup>();
-        addGroup(result, layout, "이 기술 중 하나만 연구할 수 있습니다.", Set.of("energy_farms3", "nuclear_reactors3", "power_plants4"));
-        addGroup(result, layout, "", Set.of("modern_small_airframe", "modern_medium_airframe", "modern_large_airframe"));
-        addGroup(result, layout, "", Set.of("early_ship_hull_nuclear_submarine", "advanced_ship_hull_nuclear_submarine"));
-        addGroup(result, layout, "", Set.of("tech_field_hospital", "tech_field_hospital2", "tech_field_hospital3", "tech_field_hospital4", "tech_logistics_company", "tech_logistics_company2", "tech_logistics_company3", "tech_logistics_company4", "tech_signal_company", "tech_signal_company2", "tech_signal_company3", "tech_signal_company4"));
-        addGroup(result, layout, "", Set.of("tech_signal_company", "tech_signal_company2", "tech_signal_company3", "tech_signal_company4"));
+        addGroup(result, layout, "이 기술 중 하나만 연구할 수 있습니다.", 63, 55, 63, 55, Set.of("energy_farms3", "nuclear_reactors3", "power_plants4"));
+        addGroup(result, layout, "", 125, 108, 140, 92, Set.of("modern_small_airframe", "modern_medium_airframe", "modern_large_airframe"));
+        addGroup(result, layout, "", 122.5, 60, 122.5, 60, Set.of("early_ship_hull_nuclear_submarine", "advanced_ship_hull_nuclear_submarine"));
+        addGroup(result, layout, "", 127.5, 80, 92.5, 70, Set.of("tech_field_hospital", "tech_field_hospital2", "tech_field_hospital3", "tech_field_hospital4", "tech_logistics_company", "tech_logistics_company2", "tech_logistics_company3", "tech_logistics_company4", "tech_signal_company", "tech_signal_company2", "tech_signal_company3", "tech_signal_company4"));
+        addGroup(result, layout, "", 117.5, 80, 82.5, 60, Set.of("tech_signal_company", "tech_signal_company2", "tech_signal_company3", "tech_signal_company4"));
         return List.copyOf(result);
     }
-    private static void addGroup(List<ResearchGroup> groups, ResearchLayout layout, String caption, Set<String> ids) {
+    private static void addGroup(List<ResearchGroup> groups, ResearchLayout layout, String caption, double left, double top, double right, double bottom, Set<String> ids) {
         var nodes=layout.nodes().stream().filter(n->n.tech().source()!=null&&ids.contains(n.tech().source().id())).toList();
         if(nodes.isEmpty()) return;
-        int margin=(int)Math.round(8*scale(layout));
-        int x=nodes.stream().mapToInt(ResearchLayout.ResearchNode::x).min().orElseThrow()-margin;
-        int y=nodes.stream().mapToInt(ResearchLayout.ResearchNode::y).min().orElseThrow()-margin;
-        int right=nodes.stream().mapToInt(n->n.x()+n.width()).max().orElseThrow()+margin;
-        int bottom=nodes.stream().mapToInt(n->n.y()+n.height()).max().orElseThrow()+margin;
-        groups.add(new ResearchGroup(x,y,right-x,bottom-y,caption));
+        double unit=.4*scale(layout);
+        int x=(int)Math.round(nodes.stream().mapToDouble(n->n.x()+n.width()/2.).min().orElseThrow()-left*unit);
+        int y=(int)Math.round(nodes.stream().mapToDouble(n->n.y()+n.height()/2.).min().orElseThrow()-top*unit);
+        int endX=(int)Math.round(nodes.stream().mapToDouble(n->n.x()+n.width()/2.).max().orElseThrow()+right*unit);
+        int endY=(int)Math.round(nodes.stream().mapToDouble(n->n.y()+n.height()/2.).max().orElseThrow()+bottom*unit);
+        groups.add(new ResearchGroup(x,y,endX-x,endY-y,caption));
     }
     private static List<ResearchSourceLabel> referenceYears(String category, ResearchLayout layout) {
         int[] years, coordinates;

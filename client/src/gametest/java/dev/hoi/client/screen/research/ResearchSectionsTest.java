@@ -27,7 +27,9 @@ public final class ResearchSectionsTest {
                     int index=0;
                     for(var tech:techs){
                         game.runOnClient(c->{screen.showDetail(tech.id());if(tech.upgrades().isEmpty()&&tech.units().isEmpty())throw new AssertionError("Producer sections absent");});
-                        game.getInput().setCursorPos(size[0]-10,size[1]-10);game.waitTicks(3);game.takeScreenshot("hoi-research-sections-"+index+"-"+size[0]+"-gui2");
+                        game.getInput().setCursorPos(size[0]-10,size[1]-10);game.waitTicks(3);
+                        var shown=javax.imageio.ImageIO.read(game.takeScreenshot("hoi-research-sections-"+index+"-"+size[0]+"-gui2").toFile());
+                        if(size[0]==2560)unitCells(game,screen,view,tech,shown);
                         game.runOnClient(c->screen.mouseScrolled(screen.width/2.,screen.height/2.,0,-20));game.waitTicks(3);game.takeScreenshot("hoi-research-sections-bottom-"+index+"-"+size[0]+"-gui2");index++;
                     }
                     game.runOnClient(c->{screen.showDetail(techs.getFirst().id());var button=(net.minecraft.client.gui.components.AbstractWidget)screen.children().stream().filter(w->w instanceof net.minecraft.client.gui.components.AbstractWidget v&&v.getMessage().getString().equals("연구")).findFirst().orElseThrow();screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(button.getX()+button.getWidth()/2.,button.getY()+button.getHeight()/2.,new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0)),false);});
@@ -44,10 +46,61 @@ public final class ResearchSectionsTest {
                     ResearchCardArtTest.run(game,teams,size[0]);
                     ResearchCardArtTest.genericNames(game,shared,size[0]);
                     unknownCategory(game,teams,size[0]);
+                    truckInTheSupportTree(game,teams,size[0]);
                     iconTitleSlot(game,teams,size[0]);
                 }
             }finally{game.setScreen(()->null);game.runOnClient(c->c.options.guiScale().set(scale));}
         }catch(java.io.IOException e){throw new java.io.UncheckedIOException(e);}
+    }
+    private static void unitCells(ClientGameTestContext game,ResearchScreen screen,ResearchView view,ResearchView.Tech tech,java.awt.image.BufferedImage shown){
+        int left=2*(int)field(screen,"panelX"),top=2*(int)field(screen,"panelY"),body=top+2*(int)field(screen,"detailHeader");
+        String art=game.computeOnClient(c->dev.hoi.client.ui.UiAssets.technologyPath(view.country(),tech));
+        boolean small=game.computeOnClient(c->!art.isEmpty()&&dev.hoi.client.ui.UiAssets.imageSize(art)[0]<=110);
+        if(small&&!same(shown,picture(game,art),left+45,top+47,Integer.MAX_VALUE,null))throw new AssertionError("The technology picture keeps its natural size at the original place: "+tech.id());
+        if(tech.upgrades().isEmpty()&&tech.units().isEmpty())return;
+        boolean unlock=tech.upgrades().isEmpty();
+        var unit=unlock?picture(game,"research/detail/gfx_unit_"+tech.units().getFirst().id()+"_icon_medium/frame_0"):picture(game,ResearchScreen.upgradeArt(tech.upgrades().getFirst().scopeId()));
+        int x=left+(unlock?113:33),height=2*(int)field(screen,"panelH");
+        var rows=java.util.stream.IntStream.range(body,top+height-unit.getHeight()-20).filter(y->same(shown,unit,x,y,Integer.MAX_VALUE,null)).toArray();
+        if(rows.length!=1)throw new AssertionError("The unit picture is drawn once in its natural size "+tech.id()+": "+Arrays.toString(rows));
+        int cell=rows[0]-(unlock?12:15);
+        if(tech.id().endsWith("/tech_engineers2")&&cell!=top+254)throw new AssertionError("The first cell follows the original heading of 30 pixels: "+(cell-top));
+        var terrains=unlock?tech.units().getFirst().terrain():tech.upgrades().getFirst().terrain();
+        int first=unlock?cell+77+30*((tech.units().getFirst().stats().size()+1)/2)+30*tech.units().getFirst().battalions().size():cell+62+20*tech.upgrades().getFirst().lines().size();
+        var frame=picture(game,"production/design/controls/adjuster_frame");
+        for(int i=0;i<terrains.size();i++){
+            int tx=left+68+82*(i%5),ty=first+70*(i/5);
+            if(ty+67>top+height-20)break;
+            if(!same(shown,picture(game,"production/design/adjusters/"+terrains.get(i).id()),tx+18,ty+11,30,frame))throw new AssertionError("Terrain "+terrains.get(i).id()+" of "+tech.id()+" keeps its original place");
+        }
+        var lines=unlock?tech.units().getFirst().stats().subList(0,1):tech.upgrades().getFirst().lines();
+        for(int i=0;i<lines.size();i++){
+            int from=unlock?left+58:left+103,to=unlock?left+270:left+455,center=unlock?cell+86:cell+61+20*i,ink=-1;
+            for(int px=from;px<to+4;px++)for(int py=center-6;py<center+6;py++)if(bright(shown.getRGB(px,py)))ink=px;
+            if(Math.abs(ink-(unlock?left+266:left+451))>3)throw new AssertionError("The value ends at the original column in "+tech.id()+": "+(ink-left));
+        }
+        if(terrains.isEmpty()||first+67>top+height-20)return;
+        game.getInput().setCursorPos(left+68+40,first+30);game.waitTicks(2);
+        if(!((String)field(screen,"terrainTooltip")).startsWith(terrains.getFirst().name()))throw new AssertionError("The terrain cell names its terrain: "+field(screen,"terrainTooltip"));
+        game.getInput().setCursorPos(left+68+80,first+30);game.waitTicks(2);
+        if(!((String)field(screen,"terrainTooltip")).isEmpty())throw new AssertionError("No terrain between two cells: "+field(screen,"terrainTooltip"));
+        game.getInput().setCursorPos(shown.getWidth()-10,shown.getHeight()-10);game.waitTicks(2);
+    }
+    private static boolean bright(int rgb){return Math.max(rgb>>16&255,Math.max(rgb>>8&255,rgb&255))>130;}
+    private static boolean same(java.awt.image.BufferedImage shown,java.awt.image.BufferedImage art,int x,int y,int rows,java.awt.image.BufferedImage cover){
+        for(int py=0;py<Math.min(rows,art.getHeight());py++)for(int px=0;px<art.getWidth();px++){
+            int wanted=art.getRGB(px,py);
+            if(wanted>>>24!=255||cover!=null&&(px+11>=cover.getWidth()||cover.getRGB(px+11,py+6)>>>24!=0))continue;
+            int seen=shown.getRGB(x+px,y+py);
+            for(int shift=0;shift<24;shift+=8)if(Math.abs((wanted>>shift&255)-(seen>>shift&255))>3)return false;
+        }
+        return true;
+    }
+    private static java.awt.image.BufferedImage picture(ClientGameTestContext game,String path){
+        return game.computeOnClient(c->{
+            try(var in=c.getResourceManager().getResource(net.minecraft.resources.Identifier.parse("hoi:textures/gui/"+path+".png")).orElseThrow(()->new AssertionError("Missing picture "+path)).open()){return javax.imageio.ImageIO.read(in);}
+            catch(java.io.IOException error){throw new java.io.UncheckedIOException(error);}
+        });
     }
     private static void unknownCategory(ClientGameTestContext game,ResearchView view,int width){
         game.runOnClient(c->{
@@ -61,6 +114,21 @@ public final class ResearchSectionsTest {
             game.runOnClient(c->screen.showDetail(id));game.getInput().setCursorPos(width-10,10);game.waitTicks(3);
             game.takeScreenshot("hoi-research-unknown-"+scope+"-"+width+"-gui2");
         }
+    }
+    private static void truckInTheSupportTree(ClientGameTestContext game,ResearchView view,int width){
+        String truck="hoi:tfr/technology/motorised_infantry";
+        var screen=game.computeOnClient(c->new ResearchScreen(view,request->{}));game.setScreen(()->screen);
+        game.runOnClient(c->{screen.showDetail("hoi:tfr/technology/tech_support");screen.keyPressed(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE,0,0));});game.waitTicks(2);
+        game.runOnClient(c->{
+            var card=((ResearchLayout)field(screen,"layout")).nodes().stream().filter(n->n.tech().id().equals(truck)).findFirst().orElseThrow();
+            double x=card.x()+card.width()/2.-(double)field(screen,"scrollX"),y=(int)field(screen,"treeTop")+card.y()+card.height()/2.-(double)field(screen,"scrollY");
+            var event=new net.minecraft.client.input.MouseButtonEvent(x,y,new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0));
+            screen.mouseClicked(event,false);screen.mouseReleased(event);
+        });
+        game.waitTicks(2);
+        if(!field(screen,"category").equals("SUPPORT")||!truck.equals(field(screen,"detail")))throw new AssertionError("The truck card opens without leaving the support tree: "+field(screen,"category")+" "+field(screen,"detail"));
+        game.getInput().setCursorPos(width-10,10);game.waitTicks(2);
+        game.takeScreenshot("hoi-research-support-truck-"+width+"-gui2");
     }
     private static void iconTitleSlot(ClientGameTestContext game,ResearchView view,int width){
         String id="hoi:tfr/technology/tech_special_forces";
