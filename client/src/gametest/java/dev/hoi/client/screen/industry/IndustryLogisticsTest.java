@@ -130,10 +130,18 @@ public final class IndustryLogisticsTest {
             check(truck.coverage() == 0 && truck.marker() == IndustryLogisticsRows.BAR, "Without production the bar is grey and the marker sits at the right end");
             check(infantry.coverage() == 1 && infantry.marker() < 0 && infantry.marker() > -IndustryLogisticsRows.SURPLUS_SHIFT, "Stockpiling rows fill green and move the marker left of the bar start");
             check(IndustryLogisticsRows.signedStock(infantry.inStock()).equals("-2.3K") && IndustryLogisticsRows.amount(infantry.daily()).equals("1.2"), "A deficit row shows the outstanding shortfall");
-            String needs = IndustryLogisticsTooltips.row(truck, 4, next.lines());
-            check(needs.contains("평균 수요량") && needs.contains("사단 보충을 위해 하루 평균") && needs.contains("0.2"), "The needs tooltip follows the official reinforcement text: " + needs);
-            check(!IndustryLogisticsTooltips.row(truck, 6, next.lines()).contains("$"), "The in stock tooltip has no raw placeholders");
-            check(dev.hoi.client.ui.tooltip.TooltipDelay.delayed(IndustryLogisticsTooltips.row(truck, 6, next.lines())), "The production estimate follows after one second");
+            tip(truck, 0, next, "§e0.00%§f", IndustryLogisticsTooltips.text("LOGISTICS_AVERAGE_EFFICIENCY_DELAYED"));
+            tip(truck, 2, next, "하루 평균 §e0.0§f개의", "");
+            tip(truck, 3, next, "하루 평균 §e0.2§f씩", "§e-0.2§f만큼 부족");
+            tip(truck, 4, next, "평균 수요량은 §e0.2§f입니다.\n사단 보충을 위해 하루 평균 §e0.2§f", "");
+            tip(truck, 5, next, "§e-0.20§f입니다", "§e-0.2§f만큼 부족");
+            tip(truck, 6, next, "여유분이 §e1.14K§f개", "");
+            tip(infantry, 0, next, "§e10.00%§f", "매일 §e10.8§f개까지");
+            tip(infantry, 2, next, "§e1.2§f개의", "매일 §e10.8§f개까지");
+            tip(infantry, 2, next, "생산으로부터: §e1.2§f개\n§e생산 라인§f에서 매주 §e8.46§f개를 생산하고 있습니다:\n  - §eK1 기관단총§f: §e8.46§f개.", "추가로");
+            tip(infantry, 3, next, "§e0.5§f씩", "§e0.70§f만큼의 잉여");
+            tip(infantry, 5, next, "§e0.70§f입니다", "§e0.70§f만큼의 잉여");
+            tip(infantry, 6, next, "§e-2.29K§f개 부족", "§e1895§f일간");
             button(screen, IndustryLogisticsTooltips.plain("LOGISTICS_NEEDS_SORT_BY")).onPress(new KeyEvent(InputConstants.KEY_RETURN, 0, 0));
             check(screen.logisticsRows().getFirst().models().stream().anyMatch(m -> m.id().equals("hoi:infantry_gear")), "Sorting by needs puts the largest daily need first");
             button(screen, IndustryLogisticsTooltips.plain("LOGISTICS_NEEDS_SORT_BY")).onPress(new KeyEvent(InputConstants.KEY_RETURN, 0, 0));
@@ -176,6 +184,34 @@ public final class IndustryLogisticsTest {
             screen.keyPressed(new KeyEvent(InputConstants.KEY_ESCAPE, 0, 0));
             check(screen.logisticsInfo().isEmpty() && client.gui.screen() == screen, "Escape closes the information window first");
         });
+        var shortLine = json.getAsJsonArray("lines").get(0).getAsJsonObject(); var lacking = new com.google.gson.JsonArray(); lacking.add("IRON");
+        shortLine.addProperty("daily", 250.0); shortLine.add("missingResources", lacking);
+        ledgers.get(0).getAsJsonObject().addProperty("need", 250); ledgers.get(1).getAsJsonObject().addProperty("need", 1100);
+        json.addProperty("revision", view.revision() + 3);
+        var large = new IndustryPayloads.Response(json.toString()).view();
+        context.runOnClient(client -> ref.get().update(large));
+        context.getInput().setCursorPos(2400, 1300); context.waitTicks(3);
+        context.runOnClient(client -> check(ref.get().logisticsRows().stream().map(row -> IndustryLogisticsRows.amount(row.daily()) + "/" + IndustryLogisticsRows.amount(row.need())).toList().containsAll(List.of("0.0/250", "250/1.1K")), "Large daily numbers are shortened like the stock"));
+        context.takeScreenshot("hoi-logistics-large-numbers-gui2");
+        var balance = context.computeOnClient(client -> {
+            var screen = ref.get(); var rows = screen.logisticsRows(); double scale = client.getWindow().getGuiScale();
+            var truck = rows.stream().filter(row -> row.daily() == 0 && row.need() == 250).findFirst().orElseThrow();
+            var infantry = rows.stream().filter(row -> row.daily() == 250).findFirst().orElseThrow();
+            tip(truck, 3, large, "§e250§f씩", "§e-250§f만큼 부족");
+            tip(infantry, 5, large, "§e-850.00§f입니다", "§e-850§f만큼 부족");
+            tip(infantry, 5, large, "", "§e강철§f 수급 부족");
+            var frame = screen.tradeFrame();
+            return new double[]{frame.x(330) * scale, (screen.logisticsRowTop(rows.indexOf(infantry)) + frame.size(28)) * scale};
+        });
+        context.getInput().setCursorPos(balance[0], balance[1]); context.waitTicks(28);
+        context.takeScreenshot("hoi-logistics-balance-tooltip-gui2");
+    }
+    private static void tip(IndustryLogisticsRows.IndustryLogisticsRow row, int column, IndustryView view, String shown, String later) {
+        String text = IndustryLogisticsTooltips.row(row, column, view.lines(), id -> view.resources().stream().filter(r -> r.id().equals(id)).findFirst().orElseThrow().name());
+        String summary = dev.hoi.client.ui.tooltip.TooltipDelay.summary(text);
+        boolean delayed = dev.hoi.client.ui.tooltip.TooltipDelay.delayed(text);
+        check(!text.contains("$") && summary.contains(shown) && (later.isEmpty() ? !delayed : delayed && !summary.contains(later) && dev.hoi.client.ui.tooltip.TooltipDelay.full(text).contains(later)),
+                "Original logistics tooltip " + column + " of " + row.name() + ": " + text);
     }
     private static void centred(java.awt.image.BufferedImage image, double scale, float left, float right, float top, float bottom, float expected, String message) {
         int first = Integer.MAX_VALUE, last = -1;

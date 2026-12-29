@@ -966,8 +966,8 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 graphics.blit(net.minecraft.resources.Identifier.parse("hoi:textures/gui/logistics/status_bg.png"), at.ix(205), at.iy(ry + 19), at.ix(267), at.iy(ry + 33), 0, 1, 0, 1);
                 if (coverage > 0) graphics.blit(net.minecraft.resources.Identifier.parse("hoi:textures/gui/logistics/status_bar.png"), at.ix(205), at.iy(ry + 19), at.ix(205 + IndustryLogisticsRows.BAR * coverage), at.iy(ry + 33), 0, (float) coverage, 0, 1);
                 at.art(graphics, "logistics/ui/progress_marker", 205 + row.marker(), ry + 18);
-                tradeText(graphics, at, Component.literal(IndustryLogisticsRows.amount(row.daily())), 166, ry + 27.5, 36, GOLD, 0);
-                tradeText(graphics, at, Component.literal(IndustryLogisticsRows.amount(row.need())), 269, ry + 27.5, 36, GOLD, 0);
+                tradeText(graphics, at, Component.literal(IndustryLogisticsRows.amount(row.daily())), 172, ry + 27.5, 36, GOLD, 0);
+                tradeText(graphics, at, Component.literal(IndustryLogisticsRows.amount(row.need())), 266, ry + 27.5, 36, GOLD, 0);
                 String balance = IndustryLogisticsRows.signedAmount(row.balance());
                 tradeText(graphics, at, Component.literal(balance), 303, ry + 28, 50, balance.startsWith("+") ? GOOD : balance.startsWith("-") ? BAD : GOLD, 0);
                 long stock = row.inStock();
@@ -983,7 +983,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             }
             double[] columns = {21, 43, 164, 205, 257, 303, 360, 410};
             if (mouseY >= listTop && mouseY < listBottom) for (int column = 0; column < 7; column++)
-                productionTip(IndustryLogisticsTooltips.row(row, column, view.lines()), at.ix(columns[column]), at.iy(ry), at.ix(columns[column + 1]) - at.ix(columns[column]), at.len(57));
+                productionTip(IndustryLogisticsTooltips.row(row, column, view.lines(), this::resourceName), at.ix(columns[column]), at.iy(ry), at.ix(columns[column + 1]) - at.ix(columns[column]), at.len(57));
         }
         tradeClipTop = 0; tradeClipBottom = Integer.MAX_VALUE;
         if (graphics != null) { graphics.disableScissor(); if (listScrollbar.maximum() > 0) listScrollbar.draw(graphics, scroll); }
@@ -998,7 +998,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         for (int box = 0; box < 4; box++) {
             double bx = 20 + 127 * box;
             if (graphics != null) {
-                frame.tile(graphics, "commander/commands/mini_tooltip/frame_0", bx, boxTop + 3, 120, 68, 12, 32);
+                frame.tile(graphics, "commander/commands/mini_tooltip/frame_0", bx, boxTop + 3, 120, 68, 12, 0);
                 if (box < 3) frame.art(graphics, "logistics/ui/fuel_types/frame_" + box, bx + 78, boxTop + 10);
             }
             double ratio = box < 3 ? policy == null ? 0 : policy.equipmentRatios().getOrDefault(FUEL_BRANCHES[box], 0.0) : fuelRatio();
@@ -1028,7 +1028,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         for (int box = 0; box < 2; box++) {
             double bx = 20 + 150 * box;
             if (graphics != null) {
-                frame.tile(graphics, "commander/commands/mini_tooltip/frame_0", bx, factoryTop + 3, 130, 70, 12, 32);
+                frame.tile(graphics, "commander/commands/mini_tooltip/frame_0", bx, factoryTop + 3, 130, 70, 12, 0);
                 tradeText(graphics, frame, Tooltips.officerText(IndustryLogisticsTooltips.text(labels[box])), bx + 15, factoryTop + 20, 74, TEXT, -1);
                 frame.art(graphics, factoryIcons[box], bx + 89, factoryTop + 17);
             }
@@ -1210,7 +1210,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             if (graphics != null) {
                 at.art(graphics, "logistics/info/variant_entry", ex, ey);
                 tradeText(graphics, at, Component.literal(model.name()), ex + 22, ey + 18.5, 154, GOLD, -1);
-                String stock = IndustryLogisticsTooltips.format("LOGISTICS_IN_STOCK_HIGH_VALUE", Map.of("AMOUNT", model.stockpile()));
+                String stock = IndustryLogisticsTooltips.format(IndustryLogisticsTooltips.stockKey("LOGISTICS_IN_STOCK", model.stockpile()), Map.of("AMOUNT", model.stockpile()));
                 tradeText(graphics, at, Tooltips.officerText(stock), ex + 198, ey + 18.5, 54, TEXT, 0);
                 tradeText(graphics, at, Tooltips.officerText(IndustryLogisticsTooltips.format("LOGISTICS_WEEKLY_SPEED_VALUE", Map.of("AMOUNT", weekly))), ex + 262, ey + 18.5, 54, TEXT, 0);
             }
