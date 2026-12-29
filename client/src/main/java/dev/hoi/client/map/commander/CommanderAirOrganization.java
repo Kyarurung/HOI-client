@@ -27,10 +27,10 @@ public final class CommanderAirOrganization {
         tool(g, out, "GROUP_REMOVE", "uv_btn_unassign", "REMOVE_FROM_AIR_GROUP", "AIRWING_NEED_ONE_GROUPED_SELECTED", groups > 0, 567, () -> order("GROUP_REMOVE", wings));
         policy(g, out, wings);
     }
-    static void create(GuiGraphicsExtractor g, List<Hit> out, AirBase base, int x, int y) {
-        boolean open = base != null && CommanderAvailability.allow("AIR_TB/CREATE");
+    static void create(GuiGraphicsExtractor g, List<Hit> out, AirBase base, boolean volunteers, int x, int y) {
+        boolean open = base != null && !volunteers && CommanderAvailability.allow("AIR_TB/CREATE");
         String tip = text("ADD_NEW_AIRWING");
-        CommanderPanels.nativeButton(g, out, "air_base_create_new_btn", x, y, 31, 31, open ? tip : CommanderAvailability.explain(tip, text("AIRWING_NEW_BLOCKED")),
+        CommanderPanels.nativeButton(g, out, "air_base_create_new_btn", x, y, 31, 31, open ? tip : CommanderAvailability.explain(tip, text(volunteers ? "ADD_NEW_AIRWING_VOLUNTEER_BASE" : "AIRWING_NEW_BLOCKED")),
                 () -> {
                     if (!open) return;
                     creation = base.id();

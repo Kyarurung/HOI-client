@@ -115,5 +115,5 @@ public final class CommanderAirBasePanelsTest {
         try{int rgb=javax.imageio.ImageIO.read(shot.toFile()).getRGB(probe[0],probe[1]);if(Math.max(rgb>>16&255,Math.max(rgb>>8&255,rgb&255))>45)throw new AssertionError("The native black list panel must sit behind the air base and wing rows: "+Integer.toHexString(rgb));}catch(java.io.IOException error){throw new AssertionError(error);}
     }
     private static CommanderPanels.Hit mission(String key){String name=UiCommandLabels.text(key,"");return CommanderPanels.hits().stream().filter(h->h.tip().startsWith(name+"\n")).findFirst().orElseThrow();}
-    private static void click(CommanderPanels.Hit hit){var screen=net.minecraft.client.Minecraft.getInstance().gui.screen();var event=new MouseButtonEvent(hit.x()+hit.w()/2.,hit.y()+hit.h()/2.,new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT,0));if(!screen.mouseClicked(event,false))throw new AssertionError("Air panel click leaked to the map");screen.mouseReleased(event);}
+    static void click(CommanderPanels.Hit hit){var screen=net.minecraft.client.Minecraft.getInstance().gui.screen();var event=new MouseButtonEvent(hit.x()+hit.w()/2.,hit.y()+hit.h()/2.,new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT,0));if(!screen.mouseClicked(event,false))throw new AssertionError("Air panel click leaked to the map");screen.mouseReleased(event);}
 }

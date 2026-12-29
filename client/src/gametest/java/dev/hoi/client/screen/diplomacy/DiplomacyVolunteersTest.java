@@ -1,6 +1,7 @@
 package dev.hoi.client.screen.diplomacy;
 
 import dev.hoi.client.ClientCampaignHud;
+import dev.hoi.client.map.commander.CommanderAirVolunteersTest;
 import dev.hoi.protocol.diplomacy.DiplomacyVolunteerPayloads;
 import dev.hoi.protocol.diplomacy.DiplomacyVolunteerView;
 import dev.hoi.protocol.hud.HudPayloads;
@@ -30,6 +31,7 @@ public final class DiplomacyVolunteersTest {
         try { runWithFixtures(context); }
         catch (IOException failure) { throw new UncheckedIOException("Cannot load authoritative volunteer fixtures", failure); }
         DiplomacyVolunteerRecallTest.run(context);
+        CommanderAirVolunteersTest.run(context, DiplomacySourceViews.hud());
     }
     private static void runWithFixtures(ClientGameTestContext context) throws IOException {
         String directory = System.getenv("HOI_VOLUNTEER_PREVIEW");

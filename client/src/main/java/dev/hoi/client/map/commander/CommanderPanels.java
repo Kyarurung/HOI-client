@@ -671,9 +671,11 @@ public final class CommanderPanels {
         var row=new Hit(x,y,548,48,"§e"+member.name()+"§r\n"+member.detail(),()->selectWing(member),null,"ui.aircraft.select");
         var state=member.data();var data=state==null?null:state.air();var wing=data==null?null:data.wing();
         if(wing==null){UiAssets.drawContent(g,member.icon(),x+16,y+11,66,25);airLabel(g,member.name(),x+233,y+6,120,18);airLabel(g,member.status(),x+233,y+23,120,18);out.add(row);return;}
+        String volunteer=memberTooltip(member,"volunteer");int volunteerX=x+(wing.carrier()?37:61);if(!volunteer.isEmpty())out.add(new Hit(volunteerX,y+12,21,21,volunteer,()->CommanderAirWingHud.open(member.id()),null,"ui.click","volunteer_airwings_icon"));
         if(wing.carrier())out.add(new Hit(x+58,y+19,23,20,memberTooltip(member,"carrier"),()->CommanderAirWingHud.open(member.id()),null,"ui.click","airwing_carrier_icon"));
         nativeButton(g,out,"unitlist_unitinfo_button",x+11,y+7,76,31,memberTooltip(member,"picture"),()->CommanderAirWingHud.open(member.id()));if(!UiAssets.drawContent(g,wing.equipmentIcon(),x+16,y+11,66,25))UiAssets.drawContent(g,member.icon(),x+16,y+11,66,25);
         if(wing.carrier())UiAssets.drawExact(g,source("airwing_carrier_icon"),x+58,y+19,22.5f,19.8f);
+        if(!volunteer.isEmpty())UiAssets.draw(g,source("volunteer_airwings_icon"),volunteerX,y+12,21,21);
         verticalProgress(g,"navieslist_bar_str",x+6,y+8,6,28,member.strength()<0?null:member.strength());
         if(state.experienceLevel()!=null)UiAssets.draw(g,source("unit_level").replace("frame_0","frame_"+state.experienceLevel()),x+85,y+10,27,27);
         verticalProgress(g,"unit_xp_bar",x+110,y+8,6,28,state.experienceProgress());
@@ -957,8 +959,9 @@ public final class CommanderPanels {
     private static void airBaseHeader(GuiGraphicsExtractor g,List<Hit> out,Member wing,int x,int y) {
         UiAssets.draw(g,source("av_base_entry_bg"),x+3,y+3,548,48);var base=CommanderAirBases.state(wing);if(base!=null&&!base.controller().isEmpty())dev.hoi.client.ui.country.CountryFlags.draw(g,HudMenuBar.flagTexture(base.controller()),"small",x+13,y+19,20,17);
         UiAssets.draw(g,source("fuel_strip"),x+38,y+16,24,24);out.add(new Hit(x+38,y+16,24,24,CommanderAirBases.fuelTooltip(current.country()),()->{},null,""));airLabel(g,wing.group(),x+67,y+5,120,46);
-        String tip=CommanderAirBases.tooltip(wing);airLabel(g,CommanderAirBases.capacity(wing),x+208,y+5,140,46);out.add(new Hit(x+208,y,140,48,tip,()->{},null,""));
-        CommanderAirOrganization.create(g,out,base,x+489,y+12);
+        String tip=CommanderAirBases.tooltip(wing),volunteers=memberTooltip(wing,"volunteer_wings");airLabel(g,CommanderAirBases.capacity(wing),x+208,y+5,140,46);out.add(new Hit(x+208,y,140,48,tip,()->{},null,""));
+        if(!volunteers.isEmpty()){float box=Math.max(56,sourceWidth(g,Tooltips.officerText(volunteers))+8);UiAssets.drawExact(g,source("generic_box_smallest"),x+350,y+17,box,20.8f);sourceLabel(g,volunteers,x+350,y+17,box,21,UiMenuStyle.TEXT,0);out.add(new Hit(x+350,y+17,box,21,memberTooltip(wing,"volunteer_limit"),()->{},null,"","volunteer_wings"));}
+        CommanderAirOrganization.create(g,out,base,!memberTooltip(wing,"volunteer").isEmpty(),x+489,y+12);
         nativeButton(g,out,"edit_shortcuts_button",x+450,y+12,32,32,UiCommandLabels.text("QUICK_DEPLOY_SELECTION_WINDOW_OPEN_DESC","빠른 배치\n\n특정 유형의 §H비행단§!을 배치하기 위한 단축 버튼을 추가합니다.")+"\n\n빠른 배치 단축 버튼 설정은 아직 지원하지 않습니다.",()->{},true);
         nativeButton(g,out,"nv_btn_close",x+519,y+12,31,31,UiCommandLabels.text("DESELECT_UNIT","선택 해제"),()->{String id=CommanderAirBases.identity(wing);showWings(current.wings().stream().filter(CommanderPanels::wingSelected).filter(member->!CommanderAirBases.identity(member).equals(id)).map(Member::id).toList());},false,"air_base_close");
         out.add(new Hit(x,y,548,48,tip,()->{},null,""));
