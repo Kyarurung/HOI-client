@@ -403,6 +403,25 @@ public final class AgencyPresentationTest {
             return new int[]{Math.round(frame.x(px) * 2), Math.round(frame.y(py) * 2)};
         });
     }
+    private static void ideologyMargins(Path photo, int[] left, int[] right) {
+        try {
+            var image = javax.imageio.ImageIO.read(photo.toFile());
+            int first = left[0], last = right[0] - 1, white = Integer.MAX_VALUE, end = 0;
+            while (first < last && (image.getRGB(first, left[1]) & 0xFFFFFF) != 0x181810) first++;
+            while (last > first && (image.getRGB(last, left[1]) & 0xFFFFFF) != 0x101008) last--;
+            for (int y = left[1] - 14; y < left[1] + 14; y++) for (int x = first; x < last; x++)
+                if ((image.getRGB(x, y) & 0xFFFFFF) == 0xFFFFFF) { white = Math.min(white, x); end = Math.max(end, x); }
+            if (first - left[0] != 18 || right[0] - 1 - last != 18 || Math.abs(white + end + 1 - left[0] - right[0]) > 4)
+                throw new AssertionError("The ideology button must leave the same margin on both sides and centre its name: " + first + ".." + last + ", " + white + ".." + end);
+        } catch (java.io.IOException failure) { throw new java.io.UncheckedIOException(failure); }
+    }
+    private static void ideologyTooltip(Path photo, int[] cursor) {
+        try {
+            var image = javax.imageio.ImageIO.read(photo.toFile());
+            for (int y = cursor[1]; y < cursor[1] + 60; y++) for (int x = cursor[0]; x < cursor[0] + 40; x++) if ((image.getRGB(x, y) & 0xFFFFFF) == 0x7F4D9F) return;
+            throw new AssertionError("The right end of the wide ideology button must show its tooltip");
+        } catch (java.io.IOException failure) { throw new java.io.UncheckedIOException(failure); }
+    }
     private static void press(ClientGameTestContext context, int[] point) {
         context.getInput().setCursorPos(point[0], point[1]); context.waitTicks(2);
         context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT); context.waitTicks(2);
@@ -531,12 +550,16 @@ public final class AgencyPresentationTest {
                 AgencyHud.accept(revised(asked, source.revision() + 2, ""));
             });
             context.getInput().setCursorPos(width - 3, 3); context.waitTicks(3);
-            context.takeScreenshot("hoi-agency-mission-ideology-" + width + "-gui2");
-            var row = ideologyPoint(context, 154 + 61, 151 + 18);
+            var photo = context.takeScreenshot("hoi-agency-mission-ideology-" + width + "-gui2");
+            if (width == 2560) ideologyMargins(photo, ideologyPoint(context, 138, 151 + 18), ideologyPoint(context, 374, 151 + 18));
+            var row = ideologyPoint(context, 154 + 198, 151 + 18);
             context.getInput().setCursorPos(row[0], row[1]);
             context.waitFor(client -> dev.hoi.client.ui.tooltip.TooltipDelay.visible(boost.tooltip()).equals(dev.hoi.client.ui.tooltip.TooltipDelay.full(boost.tooltip())));
             context.waitTicks(2);
-            context.takeScreenshot("hoi-agency-ideology-tooltip-" + width + "-gui2");
+            ideologyTooltip(context.takeScreenshot("hoi-agency-ideology-tooltip-" + width + "-gui2"), row);
+            context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT); context.waitTicks(1);
+            context.runOnClient(client -> { if ((Boolean)ideology("moving")) throw new AssertionError("The right end of the wide ideology button must take the click"); });
+            context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT); context.waitTicks(1);
             var grab = ideologyPoint(context, 263, 10);
             context.getInput().setCursorPos(grab[0], grab[1]); context.waitTicks(1);
             context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT); context.waitTicks(1);
