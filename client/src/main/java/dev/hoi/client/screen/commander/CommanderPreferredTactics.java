@@ -91,7 +91,7 @@ public final class CommanderPreferredTactics extends DialogScreen {
             var row=rows.get(i);var tactic=row.tactic();var button=buttons.get(row.section());if(button==null)continue;
             double py=row(i);
             CommanderBattleTactics.entry(g,font,frame,py,background(tactic),row.icon(),tactic.unlocked()&&!row.value().startsWith("§c"),row.name(),tactic.phase(),tactic.effects(),!tactic.unlocked());
-            if(!row.value().isEmpty()&&!row.value().equals("적용 중"))cost(g,row.value(),py+45);
+            if(!row.value().isEmpty())cost(g,row.value(),py+45);
             if(Tooltips.contains(button,mx,my))tooltip=tactic.unlocked()?"§H"+row.name()+"§!\n"+row.detail():row.detail();
         }
         g.disableScissor();
