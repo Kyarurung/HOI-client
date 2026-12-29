@@ -37,12 +37,13 @@ public final class DiplomacyVolunteersTest {
         var initial = armies(read(directory, "unselected"));
         var selected = armies(read(directory, "selected"));
         var multipleSelected = armies(read(directory, "multiple-selected"));
-        var air = armies(read(directory, "air-disabled"));
+        var air = armies(read(directory, "air-selected"));
+        var granted = armies(read(directory, "air-granted"));
         for (int[] size : List.of(new int[]{2560, 1440}, new int[]{1280, 720})) {
             context.getInput().resizeWindow(size[0], size[1]);
             context.runOnClient(client -> client.options.guiScale().set(2));
             int stage = 0;
-            for (var view : List.of(initial, selected, multipleSelected, air)) {
+            for (var view : List.of(initial, selected, multipleSelected, air, granted)) {
                 var requests = new ArrayList<DiplomacyVolunteerPayloads.Request>();
                 context.runOnClient(client -> ClientCampaignHud.accept(HudPayloads.State.of(view.viewer(), DiplomacySourceViews.hud())));
                 context.setScreen(() -> new DiplomacyVolunteers(null, view, requests::add));
@@ -61,7 +62,7 @@ public final class DiplomacyVolunteersTest {
                             "hoi:textures/gui/diplomacy/volunteers/row/frame_0.png", "hoi:textures/gui/diplomacy/volunteers/row/frame_1.png"))
                         check(client.getResourceManager().getResource(Identifier.parse(path)).isPresent(), "Missing source asset: " + path);
                 });
-                context.takeScreenshot("hoi-diplomacy-volunteers-" + List.of("unselected", "selected", "multiple-selected", "air-disabled").get(stage++) + "-" + size[0] + "x" + size[1] + "-gui2");
+                context.takeScreenshot("hoi-diplomacy-volunteers-" + List.of("unselected", "selected", "multiple-selected", "air-selected", "air-granted").get(stage++) + "-" + size[0] + "x" + size[1] + "-gui2");
             }
         }
         context.getInput().resizeWindow(2560, 1440);
@@ -70,6 +71,7 @@ public final class DiplomacyVolunteersTest {
         context.waitTicks(3);
         context.takeScreenshot("hoi-diplomacy-volunteers-empty-gui2");
         requests(context, initial, selected, air);
+        airBox(context, initial, air, granted);
         cancelRefresh(context, initial);
         context.runOnClient(client -> ClientCampaignHud.accept(HudPayloads.State.HIDDEN));
         context.setScreen(() -> null);
@@ -168,11 +170,9 @@ public final class DiplomacyVolunteersTest {
             screen.update(DiplomacyVolunteerPayloads.Response.of(requests.getLast().token(), UPDATED, issued(original, session, 3)));
             check(screen.view().selectedArmyKeys().isEmpty(), "Server deselection was not applied");
             screen.toggleAir();
-            if (original.airEnabled()) {
-                check(requests.getLast().operation() == AIR, "Enabled air choice did not request a quote");
-                screen.update(DiplomacyVolunteerPayloads.Response.of(requests.getLast().token(), UPDATED, issued(airSource, session, 4)));
-                check(screen.view().airSelected() == airSource.airSelected(), "Air choice differs from server quote");
-            } else check(requests.size() == 2, "Disabled air volunteers reached transport");
+            check(requests.getLast().operation() == AIR && requests.getLast().selected(), "Enabled air choice did not request a quote");
+            screen.update(DiplomacyVolunteerPayloads.Response.of(requests.getLast().token(), UPDATED, issued(airSource, session, 4)));
+            check(screen.view().airSelected(), "Air choice differs from server quote");
             screen.select(key);
             screen.update(DiplomacyVolunteerPayloads.Response.of(requests.getLast().token(), UPDATED, issued(selectedSource, session, 5)));
             int beforeSubmit = requests.size();
@@ -242,6 +242,37 @@ public final class DiplomacyVolunteersTest {
             screen.submit(); screen.toggleAir(); screen.tick(); screen.update(issued(selectedSource, session, 30));
             check(requests.size() == count && client.gui.screen() == null, "Revoked campaign context retained private controls");
         });
+    }
+    private static void airBox(ClientGameTestContext context, DiplomacyVolunteerView off, DiplomacyVolunteerView on, DiplomacyVolunteerView granted) {
+        check(off.airEnabled() && !off.airSelected() && on.airEnabled() && on.airSelected() && on.selectedArmyKeys().isEmpty() && on.submitEnabled(), "Planes alone must be an offer");
+        check(!granted.airEnabled() && granted.airSelected() && !granted.submitEnabled(), "A given permission must lock the box");
+        var requests = new ArrayList<DiplomacyVolunteerPayloads.Request>();
+        for (var view : List.of(off, on, granted)) {
+            context.runOnClient(client -> ClientCampaignHud.accept(HudPayloads.State.of(view.viewer(), DiplomacySourceViews.hud())));
+            context.setScreen(() -> new DiplomacyVolunteers(null, view, requests::add));
+            context.waitTicks(2);
+            int[] box = context.computeOnClient(client -> {
+                var button = button((DiplomacyVolunteers)client.gui.screen(), DiplomacyConfirmation.labels(client).get("AIR_VOLUNTEERS"));
+                return new int[]{button.getX(), button.getY(), button.getWidth(), button.getHeight(), (int)client.getWindow().getGuiScale()};
+            });
+            context.getInput().setCursorPos((box[0] + box[2] * (view == granted ? 3 : .5)) * box[4], (box[1] + box[3] / 2.0) * box[4]);
+            context.waitTicks(4);
+            context.takeScreenshot("hoi-diplomacy-volunteers-air-tooltip-" + (view == off ? "off" : view == on ? "on" : "granted") + "-gui2");
+            context.getInput().setCursorPos(2500, 1380);
+            context.waitTicks(2);
+            requests.clear();
+            context.runOnClient(client -> {
+                var screen = (DiplomacyVolunteers)client.gui.screen();
+                var button = button(screen, DiplomacyConfirmation.labels(client).get("AIR_VOLUNTEERS"));
+                click(screen, button, MOUSE_BUTTON_RIGHT);
+                check(requests.isEmpty(), "Right click changed the air choice");
+                click(screen, button, MOUSE_BUTTON_LEFT);
+                check(requests.size() == (view == granted ? 0 : 1), "The air box must answer only while the permission can be asked for");
+                check(view == granted || requests.getFirst().operation() == AIR && requests.getFirst().selected() == (view == off), "The air box asked for the wrong state");
+                click(screen, button, MOUSE_BUTTON_LEFT);
+                check(requests.size() == (view == granted ? 0 : 1), "A pending air choice was sent twice");
+            });
+        }
     }
     private static Button button(DiplomacyVolunteers screen, String label) {
         return screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast)

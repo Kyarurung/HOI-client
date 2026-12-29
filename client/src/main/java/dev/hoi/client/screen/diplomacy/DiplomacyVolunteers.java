@@ -116,7 +116,7 @@ public final class DiplomacyVolunteers extends Screen implements InputSidebarMov
         if (!selected && !row.allowed()) return;
         send(SELECT, key, !selected);
     }
-    void toggleAir() { if (editable() && (view.airEnabled() || view.airSelected())) send(AIR, "", !view.airSelected()); }
+    void toggleAir() { if (editable() && view.airEnabled()) send(AIR, "", !view.airSelected()); }
     void submit() { if (canSubmit()) send(SUBMIT, "", false); }
     private void send(DiplomacyVolunteerPayloads.Operation operation, String key, boolean selected) {
         if (!editable()) return;
@@ -196,7 +196,7 @@ public final class DiplomacyVolunteers extends Screen implements InputSidebarMov
         }
         var air = button(label("AIR_VOLUNTEERS"), "diplomacy/dialog/checkbox/frame_" + (view.airSelected() ? 1 : 0),
                 x(333), y(88), s(34), s(30), "ui.checkbox", true, this::toggleAir);
-        air.active = editable() && (view.airEnabled() || view.airSelected());
+        air.active = editable() && view.airEnabled();
         if (!view.airReason().isEmpty()) tips.put(air, view.airReason());
         var back = button(label("BACK"), "diplomacy/dialog/footer_button/frame_0", x(70), y(552), s(123), s(36), "ui.close", false, this::onClose);
         back.active = editable();
@@ -344,7 +344,7 @@ public final class DiplomacyVolunteers extends Screen implements InputSidebarMov
         text(g, view.transferText(), x(110), y(91), s(100), s(24), -1);
         text(g, label("AIR_VOLUNTEERS"), x(370), y(91), s(150), s(24), -1);
         assets.tile(g, "diplomacy/dialog/panel_border", x(0), y(121), s(527), s(216), 64, 64, scale);
-        String hovered = "";
+        String hovered = mx >= x(370) && mx < x(520) && my >= y(91) && my < y(115) ? view.airReason() : "";
         g.enableScissor(x(13), y(LIST_TOP), x(503), y(LIST_BOTTOM));
         if (!view.unassignedText().isEmpty()) {
             UiAssets.draw(g, "diplomacy/volunteers/row/frame_0", x(13), y(LIST_TOP - scroll), s(489), s(38));
