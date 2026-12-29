@@ -52,7 +52,8 @@ public final class CommanderConfirmation extends DialogScreen implements dev.hoi
         buttons.clear();pane=Math.min(agency?250:240,width-16);lines=font.split(bodyText(),agency?pane-50:Math.min(215,pane-25));panelHeight=Math.min(height-16,agency?130:161);left=Math.clamp((width-pane)/2+offsetX,0,width-pane);top=Math.clamp((height-panelHeight)/2+offsetY,0,height-panelHeight);
         scroll=Math.clamp(scroll,0,Math.max(0,lines.size()*10-bodyHeight()));
         for(var choice:view().choices()){
-            boolean cancel=choice.id().equals("cancel");String label=cancel||view().image().equals("navy/refit-confirm")?choice.label():"OK";var button=new UiMenuButton(label,left+(cancel?45:130),agency?top+panelHeight-28:top+Math.min(125,panelHeight-36),74,17,()->choose(choice.id())).background("commander/commands/button_148x34/frame_0").textShadow(true).sound(cancel?"ui.close":"ui.click");
+            boolean cancel=choice.id().equals("cancel");String label=cancel||view().image().equals("navy/refit-confirm")?choice.label():"OK";var button=new UiMenuButton(label,left+(cancel?45:130),agency?top+panelHeight-29:top+Math.min(125,panelHeight-36),74,agency?19:18,()->choose(choice.id())).background("commander/commands/button_148x34/frame_0").textShadow(true).sound(cancel?"ui.close":"ui.click");
+            if(agency)button.art(button.getX(),button.getY()+.5f,74,18);
             button.caption("");button.setMessage(Tooltips.officerText(label,false));button.active=!pending;button.setTooltip(choice.tooltip().isBlank()?null:Tooltips.createOfficer(choice.tooltip()));buttons.put(choice.id(),button);addRenderableWidget(button);
         }
     }
@@ -73,17 +74,20 @@ public final class CommanderConfirmation extends DialogScreen implements dev.hoi
             if(lines.size()*10>61)scrollbar().draw(g,scroll);
             return;
         }
-        var texture=Identifier.parse("hoi:textures/gui/mio/ui/gfx_tiled_window_pol_goal/frame_0.png");int[] xs={left,left+90,left+pane-90,left+pane},ys={top,top+43,top+panelHeight-43,top+panelHeight};float[] us={0,180f/382,202f/382,1},vs={0,85f/382,297f/382,1};
-        for(int row=0;row<3;row++)for(int col=0;col<3;col++)g.blit(texture,xs[col],ys[row],xs[col+1],ys[row+1],us[col],us[col+1],vs[row],vs[row+1]);
-        g.pose().pushMatrix();g.pose().translate(left+pane/2f,top+15);g.pose().scale(1.25f);g.centeredText(font,dev.hoi.client.ui.tooltip.Tooltips.officerText(view().title(),true),0,0,0xFFFFFFFF);g.pose().popMatrix();
-        g.enableScissor(left+12,top+42,left+pane-12,top+panelHeight-44);
-        int y=top+45-scroll;
-        for(var line:lines){g.text(font,line,left+(pane-font.width(line))/2,y,UiMenuStyle.TEXT,false);y+=10;}g.disableScissor();
+        drawWindow(g,font,left,top,pane,panelHeight,view().title(),lines,scroll);
         if(division(view())||lines.size()*10>panelHeight-89){
             scrollbar().draw(g,scroll);
         }
         for(var child:children())if(child instanceof net.minecraft.client.gui.components.Renderable widget)widget.extractRenderState(g,mx,my,delta);
         for(var button:buttons.values()){var label=button.getMessage().copy();g.text(font,label,button.getX()+(button.getWidth()-font.width(label))/2,button.getY()+(button.getHeight()-font.lineHeight)/2,button.active?0xFFFFFFFF:UiMenuStyle.MUTED,true);}
+    }
+    public static void drawWindow(GuiGraphicsExtractor g,net.minecraft.client.gui.Font font,int left,int top,int pane,int panelHeight,String title,List<net.minecraft.util.FormattedCharSequence> lines,int scroll){
+        var texture=Identifier.parse("hoi:textures/gui/mio/ui/gfx_tiled_window_pol_goal/frame_0.png");int[] xs={left,left+90,left+pane-90,left+pane},ys={top,top+43,top+panelHeight-43,top+panelHeight};float[] us={0,180f/382,202f/382,1},vs={0,85f/382,297f/382,1};
+        for(int row=0;row<3;row++)for(int col=0;col<3;col++)g.blit(texture,xs[col],ys[row],xs[col+1],ys[row+1],us[col],us[col+1],vs[row],vs[row+1]);
+        g.pose().pushMatrix();g.pose().translate(left+pane/2f,top+15);g.pose().scale(1.25f);g.centeredText(font,Tooltips.officerText(title,true),0,0,0xFFFFFFFF);g.pose().popMatrix();
+        g.enableScissor(left+12,top+42,left+pane-12,top+panelHeight-44);
+        int y=top+45-scroll;
+        for(var line:lines){g.text(font,line,left+(pane-font.width(line))/2,y,UiMenuStyle.TEXT,false);y+=10;}g.disableScissor();
     }
     @Override protected void choose(String id){if(pending||view().choices().stream().noneMatch(c->c.id().equals(id)))return;pending=true;buttons.values().forEach(b->b.active=false);super.choose(id);}
     @Override public void onClose(){choose("cancel");}

@@ -2008,7 +2008,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         } else {
             if (graphics != null) UiAssets.nineSlice(graphics, "commander/commands/tiled_window_1b_border/frame_0", x, y + 20, 330, h - 73, 32, .5);
             if (graphics != null) UiText.centeredSingleLine(graphics, font, Tooltips.officerText(IndustryEquipmentDesigns.tooltip("REGIMENT_WINDOW_DESC"), true), x + 15, y + 25, 235, 13, TEXT);
-            var pickerBack = button("대대 목록 닫기", IndustryEquipmentDesigns.tooltip("REGIMENTS_SELECTION_CANCEL"), x + 253, y + 21, 62, 17, true, () -> {
+            var pickerBack = button("대대 목록 닫기", IndustryEquipmentDesigns.tooltip("REGIMENTS_SELECTION_CANCEL"), x + 253, y + 21, 62, 18, true, () -> {
                 if (!supportSlot && selectedSlot % 5 == 0 && !unitGroup.isEmpty()) unitGroup = "";
                 else selectedSlot = -1;
                 pickerScroll = 0; rebuildWidgets();

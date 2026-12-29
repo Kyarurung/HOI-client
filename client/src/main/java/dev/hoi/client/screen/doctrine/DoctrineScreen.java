@@ -234,7 +234,7 @@ public final class DoctrineScreen extends Screen implements InputSidebarMovement
         button("고급 세부 사항", x + 250, y + 260, 21, 21, () -> { advanced = !advanced; rebuildWidgets(); },
             preview == null ? view.uiText().getOrDefault(advanced ? "DOCTRINE_DETAILS_BUTTON_DISABLE" : "DOCTRINE_DETAILS_BUTTON_ENABLE", "")
                 : advanced ? preview.advancedDetail() : preview.detail(), pendingTicks == 0);
-        if (preview != null) button("잠금 해제", x + 109, y + 260, 62, 17,
+        if (preview != null) button("잠금 해제", x + 109, y + 260, 62, 19,
             () -> send(picking.equals("grand") ? DoctrinePayloads.Kind.SELECT_GRAND : DoctrinePayloads.Kind.SELECT_SUBDOCTRINE,
                 picking.equals("grand") ? "" : picking, preview.id()), preview.assignDetail(), pendingTicks == 0 && preview.enabled() && previewGrandId == null);
         popupScroll = Math.clamp(popupScroll, 0, popupBar().maximum());
@@ -452,7 +452,7 @@ public final class DoctrineScreen extends Screen implements InputSidebarMovement
         g.disableScissor();
         popupBar().draw(g, popupScroll);
         if (preview != null) {
-            UiAssets.draw(g, "commander/commands/button_123x34/frame_0", x + 109, y + 260, 62, 17);
+            UiAssets.drawExact(g, "commander/commands/button_123x34/frame_0", x + 109.5f, y + 260.5f, 61.5f, 18);
             drawUnlockLabel(g, preview, x + 111, y + 260);
         }
         UiAssets.draw(g, "doctrine/gfx_focus_filter_icon_bg", x + 250, y + 260, 21, 21);
@@ -464,8 +464,8 @@ public final class DoctrineScreen extends Screen implements InputSidebarMovement
         int icon = 10, gap = 2;
         float scale = UiText.scale(font);
         int textWidth = Math.min(58 - icon - gap, Math.round(font.width(caption) * scale)), left = x + (58 - icon - gap - textWidth) / 2;
-        UiAssets.draw(g, "hud/" + view.branch().toLowerCase(Locale.ROOT) + "_experience", left, y + (17 - icon) / 2, icon, icon);
-        UiText.marquee(g, font, caption, left + icon + gap, UiText.centeredY(font, caption.getVisualOrderText(), y, 17, scale), textWidth, scale, preview.enabled() ? TEXT : 0xFF91918E, true, -1);
+        UiAssets.draw(g, "hud/" + view.branch().toLowerCase(Locale.ROOT) + "_experience", left, y + (19 - icon) / 2, icon, icon);
+        UiText.marquee(g, font, caption, left + icon + gap, UiText.centeredY(font, caption.getVisualOrderText(), y, 19, scale), textWidth, scale, preview.enabled() ? TEXT : 0xFF91918E, true, -1);
     }
     private boolean canAfford(DoctrineView.Choice choice) {
         if (!target.isEmpty()) return true;

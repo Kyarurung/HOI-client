@@ -134,12 +134,12 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
             intelLedger = new AgencyIntelLedger(view.report(domain), view.target(), domain, pane, DiplomacyHeader.tabs(top) + 55, height - 33, ledgerOpenedAt, assets);
             intelLedger.addHoverRegions(this::addRenderableWidget);
         }
-        addRenderableWidget(new UiMenuButton("국가 목록 열기", DiplomacyHeader.scaled(50, pane), height - DiplomacyHeader.scaled(48, pane), DiplomacyHeader.scaled(221, pane), DiplomacyHeader.scaled(34, pane), () -> { choosing = true; list.reset(); sending = null; rebuildWidgets(); }).background("agency/operations/gfx_button_221x34/frame_0"));
+        addRenderableWidget(new UiMenuButton("국가 목록 열기", DiplomacyHeader.scaled(50, pane), height - DiplomacyHeader.scaled(48, pane), DiplomacyHeader.scaled(221, pane), DiplomacyHeader.scaled(36, pane), () -> { choosing = true; list.reset(); sending = null; rebuildWidgets(); }).background("agency/operations/gfx_button_221x34/frame_0"));
         total = entries().size() * relationPitch();
         scroll = Math.clamp(scroll, 0, Math.max(0, total - (height - 33 - bodyTop())));
         if (view.actions() != null && !ledger) {
             view.actions().entries().stream().filter(action -> action.id().equals("open_logistics")).findFirst().ifPresent(action -> {
-                var logistics = new UiMenuButton(action.name(), DiplomacyHeader.scaled(296, pane), height - DiplomacyHeader.scaled(48, pane), DiplomacyHeader.scaled(221, pane), DiplomacyHeader.scaled(34, pane),
+                var logistics = new UiMenuButton(action.name(), DiplomacyHeader.scaled(296, pane), height - DiplomacyHeader.scaled(48, pane), DiplomacyHeader.scaled(221, pane), DiplomacyHeader.scaled(36, pane),
                         () -> dev.hoi.client.network.NetworkScreens.openForeignLogistics(target)).background("agency/operations/gfx_button_221x34/frame_0").sound("ui.close");
                 logistics.active = action.enabled() && sending == null;
                 logistics.setTooltip(dev.hoi.client.ui.tooltip.Tooltips.createExact(action.detail()));

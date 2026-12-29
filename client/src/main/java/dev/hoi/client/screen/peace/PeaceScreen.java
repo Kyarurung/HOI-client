@@ -413,7 +413,7 @@ public final class PeaceScreen extends Screen {
         blocker(-3, 370, 340, high - 447);
         image(ART + "bottom", -5, high - 84);
         blocker(-5, high - 84, 341, 83);
-        button("commander/commands/button_148x34/frame_0", 90, high - 60, 148, 34, label("PEACE_RESET_DEMAND"), view.acting(),
+        button("commander/commands/button_148x34/frame_0", 90, high - 60, 148, 36, label("PEACE_RESET_DEMAND"), view.acting(),
                 label("PEACE_CONFERENCE_RESET"), () -> {
                     AudioUiSounds.play("ui.confirm");
                     SELECTION.clear();
@@ -772,7 +772,7 @@ public final class PeaceScreen extends Screen {
         hit(px, py, 527, 60, "", () -> moving = true, null);
         text(label(contest ? "PEACE_BIDDINGS_POPUP_CONTESTED_TITLE" : "PEACE_BIDDINGS_POPUP_SELECTED_TITLE"), px, py + 20, 527, 42, 0, WHITE);
         boolean all = !offers.isEmpty() && checked.size() == offers.size();
-        button("commander/commands/button_148x34/frame_0", px + 40, py + 84, 148, 34, label(all ? "PEACE_BIDDINGS_POPUP_UNSELECT_ALL" : "PEACE_BIDDINGS_POPUP_SELECT_ALL"), !offers.isEmpty(), "", () -> {
+        button("commander/commands/button_148x34/frame_0", px + 40, py + 84, 148, 36, label(all ? "PEACE_BIDDINGS_POPUP_UNSELECT_ALL" : "PEACE_BIDDINGS_POPUP_SELECT_ALL"), !offers.isEmpty(), "", () -> {
             AudioUiSounds.play("ui.confirm");
             if (all) checked.clear(); else checked.addAll(places);
         });

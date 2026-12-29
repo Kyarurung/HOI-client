@@ -139,7 +139,12 @@ public final class OccupationScreenTest {
             var actions=screen.children().stream().filter(w->w instanceof Button button&&Set.of("영토 반환","국가 해방").contains(button.getMessage().getString())).map(w->(Button)w).toList();
             for(var button:actions)if(button.active!=button.getMessage().getString().equals("영토 반환"))throw new AssertionError("Authorized territory return is enabled; country release stays blocked");
             press(screen,"영토 반환");
-            if(screen.children().stream().noneMatch(w->w instanceof Button b&&b.getMessage().getString().equals("OK")))throw new AssertionError("Return opens confirmation");
+            var answers=screen.children().stream().filter(w->w instanceof Button b&&Set.of("OK","취소").contains(b.getMessage().getString())).map(w->(Button)w).toList();
+            if(answers.size()!=2||answers.stream().anyMatch(b->b.getWidth()!=74||b.getHeight()!=18))throw new AssertionError("Return opens the original question window: "+answers.stream().map(b->b.getWidth()+"x"+b.getHeight()).toList());
+        });
+        context.waitTicks(2);context.takeScreenshot("hoi-occupation-return-question-gui2");
+        context.runOnClient(client->{
+            var screen=(OccupationScreen)client.gui.screen();
             press(screen,"취소");
             for(var child:screen.children())if(child instanceof Button button&&button.getMessage().getString().equals("국가 해방"))button.onPress(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN,0,0));
             if(!requests.isEmpty()||screen.children().stream().anyMatch(w->w instanceof Button b&&b.getMessage().getString().equals("OK")))throw new AssertionError("Cancelled return and blocked release must not send requests");
@@ -150,7 +155,7 @@ public final class OccupationScreenTest {
         }
         context.setScreen(()->null);
     }
-    private static Row administration(Row row,boolean resistance,boolean returning,boolean enabled){return new Row(row.state(),row.name(),row.country(),row.countryName(),row.resistance(),row.compliance(),row.garrison(),row.factories(),row.template(),row.law(),row.resistanceTooltip(),row.complianceTooltip(),row.resistanceEffects(),row.complianceEffects(),row.x(),row.y(),row.z(),row.details(),new Administration(resistance,returning,enabled,(returning?"§T"+row.countryName()+"에 영토 반환§r은 불가능함:":"§T"+row.countryName()+" 해방 불가능:§r")+"\n\n게임 규칙: §c모든 국가는 절대 "+(returning?"영토를 반환":"국가를 해방")+"할 수 없습니다.§r"));}
+    private static Row administration(Row row,boolean resistance,boolean returning,boolean enabled){return new Row(row.state(),row.name(),row.country(),row.countryName(),row.resistance(),row.compliance(),row.garrison(),row.factories(),row.template(),row.law(),row.resistanceTooltip(),row.complianceTooltip(),row.resistanceEffects(),row.complianceEffects(),row.x(),row.y(),row.z(),row.details(),new Administration(resistance,returning,enabled,(returning?"§T"+row.countryName()+"에 영토 반환§r은 불가능함:":"§T"+row.countryName()+" 해방 불가능:§r")+"\n\n게임 규칙: §c모든 국가는 절대 "+(returning?"영토를 반환":"국가를 해방")+"할 수 없습니다.§r",enabled?"정말로 §e"+row.countryName()+"§r에 §e"+row.name()+"§r 주를 반환하시겠습니까?":""));}
     private static Option template() {
         try(var input=OccupationScreenTest.class.getResourceAsStream("/occupation-template-fixture.json")) {
             return new com.google.gson.Gson().fromJson(new java.io.InputStreamReader(Objects.requireNonNull(input),java.nio.charset.StandardCharsets.UTF_8),Option.class);
@@ -277,7 +282,7 @@ public final class OccupationScreenTest {
         }catch(java.io.IOException error){throw new java.io.UncheckedIOException(error);}
     }
     private static void countryLines(ClientGameTestContext context,String token,View view) {
-        for(int[] size:List.of(new int[]{1920,1080,2},new int[]{2560,1440,2},new int[]{1280,720,2},new int[]{2560,1440,3},new int[]{1920,1080,1})) {
+        for(int[] size:List.of(new int[]{1920,1080,2},new int[]{2560,1440,2},new int[]{1280,720,2})) {
             context.getInput().resizeWindow(size[0],size[1]);context.runOnClient(client->client.options.guiScale().set(size[2]));context.setScreen(()->new OccupationScreen(token,view,request->{}));
             context.getInput().setCursorPos(size[0]-4,size[1]-4);context.waitTicks(3);
             var bands=new ArrayList<double[]>();

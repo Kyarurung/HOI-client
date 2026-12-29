@@ -87,7 +87,7 @@ public final class CommanderNavalLossWindow {
     private int menuMaximum() { return Math.max(0, (int)(choices().size() * CHOICE + 14 - menuBox().h())); }
     private UiScrollBar menuBar() { var box = menuBox(); return new UiScrollBar(frame.ix(box.x() + box.w() - 20), frame.iy(box.y() + 7), frame.iy(box.y() + box.h() - 7), Math.round(frame.size(box.h() - 14)), Math.round(frame.size(choices().size() * CHOICE))); }
     private static Box closeBox() { return new Box(WIDTH - 43, 10, 32, 33); }
-    private static Box backBox() { return new Box(335, 53, 123, 34); }
+    private static Box backBox() { return new Box(335, 53, 123, 36); }
     private static Box dropdown(boolean countries) { return new Box(countries ? 10 : 250, 93, 230, 30); }
     void draw(GuiGraphicsExtractor g, Font font, int mx, int my) {
         if (frame == null) return;
@@ -99,7 +99,7 @@ public final class CommanderNavalLossWindow {
         if (!shown()) return;
         frame.art(g, "commander/losses/lost/frame_0", 15, 58); text(g, font, Integer.toString(losses.lost()), 65, 60, 55, 22, -1);
         frame.art(g, "commander/losses/won/frame_0", 130, 61); text(g, font, Integer.toString(losses.sunk()), 180, 60, 55, 22, -1);
-        if (shipList()) { frame.art(g, "commander/commands/button_123x34/frame_0", backBox().x(), backBox().y(), 123, 34); text(g, font, label("BACK"), backBox().x(), backBox().y(), 123, 34, 0); }
+        if (shipList()) { frame.art(g, "commander/commands/button_123x34/frame_0", backBox().x(), backBox().y(), 123, 36); text(g, font, label("BACK"), backBox().x(), backBox().y(), 123, 36, 0); }
         else for (boolean countries : new boolean[]{true, false}) {
             var box = dropdown(countries); String id = countries ? country : faction;
             nine(g, "commander/commands/generic_background/frame_0", box.x(), box.y(), (int)box.w(), 30, 8);

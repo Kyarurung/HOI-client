@@ -347,7 +347,7 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
             original(g, "GFX_raids_launch_keys", w.keys(), x + 164, y + 261, .5);
             button(g, w.start().item(), "", w.start().tooltip(), "GFX_raids_launch_button_single", 0, x + 211, y + 267, 24, 24,
                 pending == 0 && w.start().enabled(), () -> call(w.start().item(), List.of()));
-            action(g, w.cancel(), "GFX_button_123x34", 0, x + 242, y + 269, 62, 17);
+            action(g, w.cancel(), "GFX_button_123x34", 0, x + 242, y + 269, 62, 19);
             if (g != null) UiText.scrollingCell(g, font, text.component(w.autoLabel()), x + 90, y + 270, 45, 15, UiMenuStyle.TEXT, true);
             button(g, w.toggleAuto().item(), "", w.toggleAuto().tooltip(), "GFX_generic_checkbox", w.autoEnabled() ? 1 : 0,
                 x + 140, y + 270, 17, 15, pending == 0 && w.toggleAuto().enabled(), () -> call(w.toggleAuto().item(), List.of()));

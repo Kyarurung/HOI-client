@@ -204,7 +204,7 @@ public final class ArmyHeadquarters extends Screen implements InputSidebarMoveme
     }
     private void pickerWidgets(){
         if(picker>=hq().slots().size()){picker=-1;rebuildWidgets();return;}var slot=hq().slots().get(picker);int px=pickerX(),py=pickerY();
-        button("뒤로",px+s(506),py+s(2),s(123),Math.max(13,s(34)),this::pickerBack).background("commander/commands/button_123x34/frame_0");
+        button("뒤로",px+s(506),py+s(2),s(123),Math.max(13,s(36)),this::pickerBack).background("commander/commands/button_123x34/frame_0");
         if(!slot.support()&&pickerGroup.isEmpty()){
             int index=0;
             var remove=slot.choices().stream().filter(c->c.id().isEmpty()).findFirst().orElse(null);

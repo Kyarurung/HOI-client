@@ -2,6 +2,7 @@ package dev.hoi.client.screen.occupation;
 
 import dev.hoi.client.HoiClient;
 import dev.hoi.client.input.InputSidebarMovement;
+import dev.hoi.client.screen.commander.CommanderConfirmation;
 import dev.hoi.client.ui.*;
 import dev.hoi.protocol.occupation.OccupationPayloads.*;
 import dev.hoi.protocol.menu.*;
@@ -128,25 +129,22 @@ public final class OccupationScreen extends Screen implements InputSidebarMoveme
     }
     private void buildReturn(){
         for(var child:children())if(child instanceof net.minecraft.client.gui.components.AbstractWidget widget)widget.active=false;
-        returnLines=font.split(TooltipKeywordIcons.decorateLines(Tooltips.officerText(returnTarget.administration().confirm()),false),183);
-        int x=(width-233)/2,y=(height-154)/2;
-        addRenderableWidget(new UiMenuButton(UiCommandLabels.text("CANCEL","취소"),x+43,y+124,70,13,()->{returnTarget=null;rebuildWidgets();}).background("commander/commands/button_148x34/frame_0").sound("ui.close"));
-        addRenderableWidget(new UiMenuButton("OK",x+128,y+124,70,13,this::confirmReturn).background("commander/commands/button_148x34/frame_0"));
+        returnLines=font.split(TooltipKeywordIcons.decorateLines(Tooltips.officerText(returnTarget.administration().confirm()),false),215);
+        int x=(width-240)/2,y=(height-161)/2;
+        addRenderableWidget(new UiMenuButton(UiCommandLabels.text("CANCEL","취소"),x+45,y+125,74,18,()->{returnTarget=null;rebuildWidgets();}).background("commander/commands/button_148x34/frame_0").sound("ui.close"));
+        addRenderableWidget(new UiMenuButton("OK",x+130,y+125,74,18,this::confirmReturn).background("commander/commands/button_148x34/frame_0"));
     }
     private void confirmReturn(){
         if(returnTarget==null||pending>0)return;
         var selected=returnTarget;returnTarget=null;send(Action.RETURN,selected.state(),selected.country());
     }
     private void drawReturn(GuiGraphicsExtractor g){
-        int x=(width-233)/2,y=(height-154)/2;
         g.nextStratum();
-        UiAssets.nineSlice(g,"mio/ui/gfx_tiled_window_pol_goal/frame_0",x,y,233,154,43,.5);
-        UiText.centered(g,font,Component.literal(UiCommandLabels.text("RETURN_TERRITORY_TITLE","영토 반환")).withStyle(net.minecraft.ChatFormatting.BOLD),x+8,y+9,217,22,UiMenuStyle.TEXT,false);
-        int available=71;returnScroll=Math.clamp(returnScroll,0,Math.max(0,returnLines.size()*10-available));
-        g.enableScissor(x+12,y+40,x+221,y+111);
-        for(int i=0;i<returnLines.size();i++)g.text(font,returnLines.get(i),x+(233-font.width(returnLines.get(i)))/2,y+40+i*10-returnScroll,UiMenuStyle.TEXT,false);
-        g.disableScissor();
+        returnScroll=Math.clamp(returnScroll,0,returnBar().maximum());
+        CommanderConfirmation.drawWindow(g,font,(width-240)/2,(height-161)/2,240,161,UiCommandLabels.text("RETURN_TERRITORY_TITLE","영토 반환"),returnLines,returnScroll);
+        returnBar().draw(g,returnScroll);
     }
+    private UiScrollBar returnBar(){int x=(width-240)/2,y=(height-161)/2;return new UiScrollBar(x+227,y+37,y+125,72,returnLines.size()*10);}
     private void buildPopup(){
         for(var control:controls)control.button().active=false;
         var frame=popup();var options=options();String current=selected(),standard=templates?view.defaultTemplate():view.defaultLaw();
@@ -355,10 +353,12 @@ public final class OccupationScreen extends Screen implements InputSidebarMoveme
     private void send(Action action,String state,String value){if(pending>0&&action!=Action.CLOSE)return;pending=100;transport.accept(new Request(action,token,view==null?0:view.revision(),state,value));rebuildWidgets();}
     @Override public void tick(){if(pending>0)--pending;else if(++refresh%60==0&&view!=null&&returnTarget==null)send(Action.REFRESH,"","");}
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent e,boolean twice){
+        if(returnTarget!=null&&e.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&returnBar().contains(e.x(),e.y())){dragging=!returnBar().arrow(e.y());returnScroll=dragging?returnBar().offset(e.y()):returnBar().step(e.y(),returnScroll,10);return true;}
         if(target==null||e.button()!=com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT||!optionBar().contains(e.x(),e.y()))return super.mouseClicked(e,twice);
         dragging=!optionBar().arrow(e.y());optionScroll=dragging?optionBar().offset(e.y()):optionBar().step(e.y(),optionScroll,popup().len(OccupationOptionButton.PITCH));rebuildWidgets();return true;
     }
     @Override public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent e,double dx,double dy){
+        if(dragging&&returnTarget!=null){returnScroll=returnBar().offset(e.y());return true;}
         if(!dragging||target==null)return super.mouseDragged(e,dx,dy);
         optionScroll=optionBar().offset(e.y());rebuildWidgets();return true;
     }

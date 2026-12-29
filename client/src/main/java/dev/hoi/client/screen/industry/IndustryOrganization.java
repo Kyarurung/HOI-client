@@ -90,7 +90,7 @@ public final class IndustryOrganization extends DialogScreen {
             for(int i=0;i<rows.size();i++){var t=rows.get(i);int y=top+48+i*48-scroll;if(y<top+48||y+44>top+panelHeight-22)continue;String id="attach/"+t.section().substring(7);button(id,t.name(),left+8,y,pane-16,44,!pending&&offered(id),()->confirm(id));buttons.get(id).setTooltip(Tooltips.createOfficer(t.detail()));}
             return;
         }
-        button("queue","특성 대기열"+(queued().isEmpty()?"":" ("+queued().size()+")"),left+18,top+85,111,17,true,()->{cacheDetail();queueOpen=true;rebuildWidgets();});((UiMenuButton)buttons.get("queue")).background(art("button_221x34"));
+        button("queue","특성 대기열"+(queued().isEmpty()?"":" ("+queued().size()+")"),left+20,top+85,111,18,true,()->{cacheDetail();queueOpen=true;rebuildWidgets();});((UiMenuButton)buttons.get("queue")).background(art("button_221x34"));
         button("policies","정책",left+10,top+panelHeight-44,136,35,!pending&&offered("policies"),()->send("policies"));
         ((UiMenuButton)buttons.get("policies")).background(art("mio_policy_slot_button"));
         if(tile("policy")!=null&&!tile("policy").name().isEmpty())((UiMenuButton)buttons.get("policies")).caption("");
