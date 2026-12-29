@@ -3,12 +3,11 @@ package dev.hoi.client.ui.country;
 import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.client.screen.ScreenMenu;
 import dev.hoi.client.screen.diplomacy.DiplomacyCountryScreen;
+import dev.hoi.client.screen.diplomacy.DiplomacySourceViews;
 import dev.hoi.protocol.country.CountryDisplay;
 import dev.hoi.protocol.hud.HudPayloads;
 import dev.hoi.protocol.menu.MenuTab;
 import dev.hoi.protocol.menu.MenuView;
-import dev.hoi.protocol.country.CountryView;
-import dev.hoi.protocol.agency.AgencyIntelDomain;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiStoryAssets;
 import dev.hoi.client.ui.hud.HudMenuBar;
@@ -39,8 +38,7 @@ public final class CountryDisplaysRenderTest {
             context.takeScreenshot("hoi-country-display-original-assets-synthetic-compact-gui2");
             flagHover(context, "cosmetic");
             context.getInput().resizeWindow(2560, 1440);
-            context.runOnClient(client -> client.gui.setScreen(new DiplomacyCountryScreen(new CountryView("KOR", menu.hud(), "KOR", menu.countryName(), true,
-                    List.of(), List.of(), List.of(), java.util.Arrays.stream(AgencyIntelDomain.values()).map(domain -> new CountryView.Report(domain, 0, List.of())).toList()))));
+            context.runOnClient(client -> client.gui.setScreen(new DiplomacyCountryScreen(DiplomacySourceViews.load("kor-diplomacy-KOR"))));
             context.waitTicks(3);
             context.takeScreenshot("hoi-country-display-name-cosmetic-synthetic-gui2");
             context.runOnClient(client -> {

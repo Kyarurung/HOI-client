@@ -4,8 +4,6 @@ import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.UiTextLines;
 import dev.hoi.client.ui.hud.HudMenuBar;
 import dev.hoi.protocol.ProtocolTooltip;
-import dev.hoi.protocol.agency.AgencyIntelDomain;
-import dev.hoi.protocol.country.CountryHud;
 import dev.hoi.protocol.country.CountryView;
 import java.util.*;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -18,7 +16,7 @@ public final class DiplomacyCountryListTest {
     private static final String JAPAN_OURS = ProtocolTooltip.delayed("§f[JAP.GetFlag]§e일본국§f에 대한 §e한국§f의 평판: §c-75§f§f", "\n--------------\n", "세력 배신자: §c-75§f");
     private DiplomacyCountryListTest() {}
     static CountryView fixture() {
-        var reports = Arrays.stream(AgencyIntelDomain.values()).map(d -> new CountryView.Report(d, 0, List.of())).toList();
+        var base = DiplomacySourceViews.load("kor-diplomacy-JAP");
         var filters = new ArrayList<CountryView.Filter>();
         String[][] continents = {{"europe", "유럽"}, {"north_america", "북아메리카"}, {"south_america", "남아메리카"}, {"australia", "오세아니아"}, {"africa", "아프리카"}, {"asia", "아시아"}, {"middle_east", "중동"}};
         for (var continent : continents) filters.add(new CountryView.Filter("continent:" + continent[0], "continent", continent[1]));
@@ -36,7 +34,8 @@ public final class DiplomacyCountryListTest {
                                 new CountryView.Mark("diplomacy/relations/military_access", "§e대한민국§f 측이 군사 통행권을 준 국가: §e일본국§f")))),
                 new CountryView.Choice("PRK", "조선민주주의인민공화국", new CountryView.Listing("§a클릭§f하여 [PRK.GetFlag]§e조선민주주의인민공화국§f 측과의 외교 열기", 0, -100, "", "", List.of("continent:asia", "ideology:totalitarian_socialist"),
                         List.of(new CountryView.Mark("diplomacy/relations/embargo", "§e대한민국§f 측이 금수 조치한 국가: §e조선민주주의인민공화국§f")))));
-        return new CountryView("KOR", CountryHud.UNKNOWN, "JAP", "일본국", false, rows, List.of(), List.of(), reports, null, List.of(), null, List.of(), "", new CountryView.CountryList(filters, texts));
+        return new CountryView(base.viewer(), base.hud(), base.target(), base.name(), base.shared(), rows, base.diplomacy(), base.focuses(), base.reports(), base.actions(), base.relations(), base.opinion(), base.art(), base.player(),
+                new CountryView.CountryList(filters, texts));
     }
     public static void run(ClientGameTestContext context) {
         var view = fixture();

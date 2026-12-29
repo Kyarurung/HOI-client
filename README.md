@@ -60,7 +60,7 @@ GameTest는 실행마다 `client/build/run/clientGameTest-runs/<실행 ID>/`를 
 1. 인접한 HOI에서 `test runGameTest`를 먼저 실행합니다.
 2. `C:\HOI\fabric\build`의 `*-fixtures` 폴더와 그 서버 실행 폴더(`C:\HOI\fabric\build\run\gameTest-runs\<실행 ID>`)의 `raid-highlight-source-fixtures`·`agency-highlight-source-fixtures`·`map-stripe-source-fixtures`를 한 폴더(`<fixtures>`)에 모읍니다. 레이드 검사와 지도 사선 검사(`map-stripes`)는 지휘관 입력 폴더 옆의 `raid-highlight-source-fixtures`와 `map-stripe-source-fixtures`를 읽습니다.
 3. 다음과 같이 지정합니다.
-   - `HOI_COMMANDER_PREVIEW`, `HOI_AGENCY_OPERATION_PREVIEW`, `HOI_DOCTRINE_MILESTONE_PREVIEW`: `<fixtures>\commander-source-fixtures`
+   - `HOI_COMMANDER_PREVIEW`, `HOI_AGENCY_OPERATION_PREVIEW`, `HOI_DOCTRINE_MILESTONE_PREVIEW`: `<fixtures>\commander-source-fixtures`. 외교 창 검사는 이 폴더의 `*-diplomacy-*.json`(서버가 보낸 실제 답)을 바탕으로 화면을 만들고, 파일이 없으면 실패합니다.
    - `HOI_MISSION_OVERLAY_FIXTURES`: `<fixtures>\mission-overlay-source-fixtures`
    - `HOI_OFFICER_PREVIEW`: `<서버 실행 폴더>\officer-source-fixtures`
    - `HOI_CAMPAIGN_PREVIEW`: `cmp82` 또는 `cmp80-6` 하위 폴더가 있는 캠페인 고정 입력 폴더(이 PC: `%LOCALAPPDATA%\claude-hoi\v24\client-fixtures\campaign-input`)

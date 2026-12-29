@@ -180,11 +180,9 @@ public final class DiplomacyActionsTest {
         context.getInput().resizeWindow(2560, 1440);
         var actions = new ArrayList<CountryView.Action>();
         actions.add(new CountryView.Action("transfer", "주 통제권 이양", "", true, List.of(), false, false, "", " 점령지 통제권을 이양하면 해당 지역의 관리 책임도 함께 넘어갑니다."));
-        for (int index = 0; index < 12; index++) actions.add(new CountryView.Action("transfer:state-" + index, "주 " + index, "", true));
-        var reports = Arrays.stream(AgencyIntelDomain.values()).map(d -> new CountryView.Report(d, 0, List.of())).toList();
-        var states = new CountryView("KOR", CountryHud.UNKNOWN, "PRK", "조선민주주의인민공화국", false,
-                List.of(new CountryView.Choice("PRK", "조선민주주의인민공화국")), List.of(), List.of(), reports,
-                new CountryView.Actions(UUID.randomUUID().toString(), 2, "", actions), List.of());
+        for (String state : List.of("평양", "평안남도", "평안북도", "자강도", "량강도", "함경북도", "함경남도", "강원도 북부", "황해북도", "황해남도", "개성", "경기도"))
+            actions.add(new CountryView.Action("transfer:" + UUID.nameUUIDFromBytes(state.getBytes(java.nio.charset.StandardCharsets.UTF_8)), state, "", true));
+        var states = DiplomacySourceViews.actions("kor-diplomacy-PRK", UUID.randomUUID().toString(), 2, actions);
         context.setScreen(() -> new DiplomacyCountryScreen(states, requests::add));
         context.waitTicks(3);
         context.runOnClient(c -> press(button((DiplomacyCountryScreen)c.gui.screen(), "주 통제권 이양")));
@@ -196,14 +194,14 @@ public final class DiplomacyActionsTest {
             double scale = Math.max(.1, Math.min(.5, Math.min((window.width - 12) / 527.0, (window.height - toolbar - 12) / 532.0)));
             int x = (window.width - (int)Math.round(527 * scale)) / 2 + (int)Math.round(244 * scale) + 4;
             int top = Math.max(toolbar + 4, (window.height - (int)Math.round(532 * scale)) / 2);
-            if (!names(window).contains("주 0") || names(window).contains("주 11")) throw new AssertionError("Twelve states must overflow the source list: " + names(window));
+            if (!names(window).contains("평양") || names(window).contains("경기도")) throw new AssertionError("Twelve states must overflow the source list: " + names(window));
             window.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(x, top + (int)Math.round(465 * scale) - 4, left), false);
             window.mouseReleased(new net.minecraft.client.input.MouseButtonEvent(x, top + (int)Math.round(465 * scale) - 4, left));
-            if (names(window).contains("주 0")) throw new AssertionError("The lower scroll arrow must move the state list by one row: " + names(window));
+            if (names(window).contains("평양")) throw new AssertionError("The lower scroll arrow must move the state list by one row: " + names(window));
             window.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(x, top + (int)Math.round(300 * scale), left), false);
             window.mouseDragged(new net.minecraft.client.input.MouseButtonEvent(x, top + (int)Math.round(460 * scale), left), 0, 80);
             window.mouseReleased(new net.minecraft.client.input.MouseButtonEvent(x, top + (int)Math.round(460 * scale), left));
-            if (!names(window).contains("주 11") || !window.selected().isEmpty() || !requests.isEmpty()) throw new AssertionError("Dragging the slider must reach the last state without selecting: " + names(window));
+            if (!names(window).contains("경기도") || !window.selected().isEmpty() || !requests.isEmpty()) throw new AssertionError("Dragging the slider must reach the last state without selecting: " + names(window));
         });
         context.waitTicks(3);
         context.takeScreenshot("hoi-diplomacy-state-control-scrollbar-end-gui2");
@@ -225,10 +223,7 @@ public final class DiplomacyActionsTest {
         actions.add(new CountryView.Action("transfer:state-1", "평안남도", "", true));
         actions.add(new CountryView.Action("transfer:state-2", "평안북도", "", true));
         actions.add(new CountryView.Action("transfer:state-3", "자강도", "", true));
-        var reports = Arrays.stream(AgencyIntelDomain.values()).map(d -> new CountryView.Report(d, 0, List.of())).toList();
-        var view = new CountryView("KOR", CountryHud.UNKNOWN, "PRK", "조선민주주의인민공화국", false,
-                List.of(new CountryView.Choice("PRK", "조선민주주의인민공화국")), List.of(), List.of(), reports,
-                new CountryView.Actions(session, 5, "", actions), List.of());
+        var view = DiplomacySourceViews.actions("kor-diplomacy-PRK", session, 5, actions);
         context.setScreen(() -> new DiplomacyCountryScreen(view, requests::add));
         context.waitTicks(3);
         context.takeScreenshot("hoi-diplomacy-target-rows-gui2");
@@ -310,21 +305,11 @@ public final class DiplomacyActionsTest {
             "시장 접근권 협상", "해상 봉쇄 실시");
     private static CountryView fixture(String session, long revision) {
         var actions = new ArrayList<CountryView.Action>();
-        var ids = List.of("declare", "justify", "guarantee", "access", "offer_access", "docking", "offer_docking", "air_access", "offer_air_access",
-                "improve", "attache", "pact", "license", "lend_lease", "request_lend_lease", "stop_embargo", "volunteers", "recall_volunteers",
-                "expeditionary", "return_expeditionary", "boost_party", "coup", "market_access", "naval_blockade");
         actions.add(new CountryView.Action("answer_lease:foreign_1", "무기대여 요청 응답", "", true));
-        for (int index = 0; index < ids.size(); index++) {
-            String id = ids.get(index);
-            String detail = id.equals("guarantee") ? "정치력 15\n\n§c같은 이념이 필요하며 중복 보장할 수 없습니다.§r"
-                    : id.equals("access") ? "상대 국가가 수락하면 우리 군대가 상대 영토에서 이동할 수 있습니다." : "";
-            actions.add(new CountryView.Action(id, LISTED.get(index), detail, id.equals("access") || id.equals("market_access")));
-        }
-        actions.add(new CountryView.Action("open_logistics", "군수 열기", "", true));
-        var reports = Arrays.stream(AgencyIntelDomain.values()).map(d -> new CountryView.Report(d, 0, List.of())).toList();
-        return new CountryView("KOR", CountryHud.UNKNOWN, "PRK", "조선민주주의인민공화국", false,
-                List.of(new CountryView.Choice("PRK", "조선민주주의인민공화국")), List.of(), List.of(), reports,
-                new CountryView.Actions(session, revision, "", actions), List.of());
+        for (var action : DiplomacySourceViews.load("kor-diplomacy-PRK").actions().entries())
+            actions.add(!action.id().equals("market_access") ? action : new CountryView.Action(action.id(), action.name(), action.detail().split("\n\n§c")[0], true, List.of(), true, false,
+                    actions.stream().filter(row -> row.id().equals("access")).findFirst().orElseThrow().prediction(), "시장 접근권이 있으면 서로의 시장에서 장비를 구매할 수 있게 됩니다."));
+        return DiplomacySourceViews.actions("kor-diplomacy-PRK", session, revision, actions);
     }
     private static void source(ClientGameTestContext context) {
         String directory=System.getenv("HOI_DIPLOMACY_ACTION_PREVIEW");

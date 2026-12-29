@@ -2,7 +2,6 @@ package dev.hoi.client.screen.diplomacy;
 
 import dev.hoi.client.ui.hud.HudMenuBar;
 import dev.hoi.client.ui.tooltip.TooltipProbe;
-import dev.hoi.protocol.agency.AgencyIntelDomain;
 import dev.hoi.protocol.country.*;
 import dev.hoi.protocol.menu.MenuView;
 import java.awt.geom.Rectangle2D;
@@ -40,9 +39,10 @@ final class DiplomacyTitleRowTest {
     }
     private static CountryView view(String shown) {
         int opinion = shown.equals(PLAYER) ? 0 : Integer.parseInt(shown);
-        var reports = Arrays.stream(AgencyIntelDomain.values()).map(d -> new CountryView.Report(d, 0, List.of())).toList();
-        return new CountryView("PRK", CountryHud.UNKNOWN, "KOR", "대한민국", false, List.of(new CountryView.Choice("KOR", "대한민국")),
-                STATS.stream().map(name -> new MenuView.Entry(name, "100%", "", 1)).toList(), List.of(), reports, null, List.of(), new CountryView.Opinion(opinion, opinion), List.of(), shown.equals(PLAYER) ? PLAYER : "");
+        var base = DiplomacySourceViews.load("prk-diplomacy-KOR");
+        var entries = base.diplomacy().stream().map(entry -> !STATS.contains(entry.name()) ? entry : new MenuView.Entry(entry.name(), "100%", entry.detail(), 1, entry.icon())).toList();
+        return new CountryView(base.viewer(), base.hud(), base.target(), base.name(), base.shared(), base.countries(), entries, base.focuses(), base.reports(), base.actions(), base.relations(),
+                new CountryView.Opinion(opinion, opinion), base.art(), shown.equals(PLAYER) ? PLAYER : "", base.list());
     }
     private static void check(Minecraft client, String shown, String where, List<String> failures) {
         var screen = (DiplomacyCountryScreen)client.gui.screen();

@@ -12,13 +12,13 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 public final class DiplomacyFocusNameTest {
     private DiplomacyFocusNameTest() {}
     public static void run(ClientGameTestContext context, FocusNamePlateTest test) {
-        var source = DiplomacyCountryListTest.fixture();
-        for (var focus : List.of(new MenuView.Entry("산업 시설 확대", "진행 중", "", .3), new MenuView.Entry("알려지지 않은 중점", "", "", -1))) {
+        var source = DiplomacySourceViews.load("kor-diplomacy-JAP");
+        for (var focus : List.of(new MenuView.Entry("레이와 2년", "진행 중", "", .3), new MenuView.Entry("알려지지 않은 중점", "", "", -1))) {
             String label = "hoi-focus-name-diplomacy-" + (focus.progress() < 0 ? "unknown" : "progress");
             var shots = new ArrayList<Path>();
             for (String name : List.of(focus.name(), "")) {
                 var view = new CountryView(source.viewer(), source.hud(), source.target(), source.name(), source.shared(), source.countries(), source.diplomacy(),
-                        List.of(new MenuView.Entry(name, focus.value(), "", focus.progress())), source.reports(), source.actions(), source.relations());
+                        List.of(new MenuView.Entry(name, focus.value(), "", focus.progress())), source.reports(), source.actions(), source.relations(), source.opinion(), source.art(), source.player(), source.list());
                 context.setScreen(() -> new DiplomacyCountryScreen(view));
                 context.getInput().setCursorPos(2550, 1430); context.waitTicks(3); shots.add(context.takeScreenshot(label + (name.isEmpty() ? "-blank" : "-named")));
             }

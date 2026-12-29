@@ -591,6 +591,8 @@ public final class DiplomacyCountryScreenChecks {
             });
         }
         System.out.println("Current diplomacy layout checked for " + allFlags.size() + " country flags");
+        var source = DiplomacySourceViews.load("kor-diplomacy-PRK");
+        context.setScreen(() -> new DiplomacyCountryScreen(DiplomacySourceViews.with(source, source.actions(), List.of()))); context.waitTicks(3);
         dev.hoi.client.ResearchScreenTest.gui2Screenshot(context, "hoi-country-empty-relations");
         var noFactionEntries = new ArrayList<>(diplomacy.stream().filter(e -> !e.name().equals("세력")).toList());
         noFactionEntries.add(new MenuView.Entry("세력", "세력 없음", "", -1, "politics/art/gfx_faction_member"));
@@ -672,7 +674,7 @@ public final class DiplomacyCountryScreenChecks {
             screen.update(new CountryPayloads.Response(screen.token(),""));
             if(client.gui.screen()!=null)throw new AssertionError("Revoked foreign UI must close");
         });
-        DiplomacyJustificationTest.run(context, fixture);
+        DiplomacyJustificationTest.run(context);
         context.getInput().resizeWindow(1600,1000);context.waitTicks(3);
     }
     private static void click(ClientGameTestContext context,String label) {
