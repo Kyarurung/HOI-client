@@ -19,12 +19,13 @@ public final class AgencyScreenSourceTest {
         try {
             for (int stage = 0; stage <= 4; stage++) {
                 var view = new AgencyPayloads.Response(Files.readString(Path.of(directory, "stage-" + stage + ".json"))).view();
+                boolean partlyImproved = stage == 2;
                 context.setScreen(() -> new AgencyScreen(null, view.session(), view, request -> {}));
                 context.waitTicks(2);
                 context.runOnClient(client -> {
                     if (UiPanelLayout.width(MenuTab.INTELLIGENCE, client.gui.screen().width) != 275)
                         throw new AssertionError("GUI2 agency sidebar must match the original 550 pixels");
-                    if (view.revision() == 3) {
+                    if (partlyImproved) {
                         var partial = view.items().stream().filter(item -> item.id().equals("upgrade:DOMESTIC_INTELLIGENCE")).findFirst().orElseThrow();
                         if (AgencyScreen.upgradeStages(partial) != 4 || AgencyScreen.upgradeLevel(partial) != 2 || !AgencyScreen.upgradeIndicator(partial).equals("agency/researched/11"))
                             throw new AssertionError("Two of four agency levels must use the original two-stripe indicator");

@@ -459,7 +459,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         if (view != null && group.equals("cryptology")) {
             view.items().stream().filter(i -> i.id().equals("cipher_level")).findFirst().ifPresent(i -> {
                 frame.art(g, "keywords/agency_crypto_defense", 33, 468);
-                UiText.marquee(g, font, Tooltips.officerText(view.ciphers().isEmpty() ? i.title() + " " + i.value() : i.title()), frame.x(60), frame.y(478) - font.lineHeight / 2f, frame.size(330), 1, TEXT, true, -1);
+                UiText.marquee(g, font, Tooltips.officerText(i.title()), frame.x(60), frame.y(478) - font.lineHeight / 2f, frame.size(330), 1, TEXT, true, -1);
             });
             view.items().stream().filter(i -> i.id().equals("decryption_power")).findFirst().ifPresent(i -> {
                 float valueWidth = Math.min(font.width(i.value()), frame.size(100));
