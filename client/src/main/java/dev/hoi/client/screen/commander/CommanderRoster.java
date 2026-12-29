@@ -92,7 +92,7 @@ public final class CommanderRoster extends DialogScreen implements dev.hoi.clien
         for(int i=0;i<rows.size();i++){
             var tile=rows.get(i);int y=listTop+i*ROW-scroll;if(y+ROW<=listTop||y>=end)continue;
             boolean choice=view().choices().stream().anyMatch(c->c.id().equals(tile.section()));
-            var button=new UiMenuButton(tile.name(),left+5,Math.max(listTop,y),pane-20,Math.min(y+ROW-2,end)-Math.max(listTop,y),()->submit(tile.section())).caption("");button.active=!pending&&choice;addRenderableWidget(button);if(choice)choiceButtons.put(tile.section(),button);
+            var button=new UiMenuButton(tile.name(),left+5,Math.max(listTop,y),pane-20,Math.min(y+ROW-2,end)-Math.max(listTop,y),()->submit(tile.section())).caption("");button.setTooltip(null);button.active=!pending&&choice;addRenderableWidget(button);if(choice)choiceButtons.put(tile.section(),button);
             String details=leaderChoice("traits/",tile);
             rowButton(details,"세부 사항",view().choices().stream().filter(c->c.id().equals(details)).map(DialogView.Choice::tooltip).findFirst().orElse("지휘관 세부 사항을 봅니다."),left+165.5f,y+28);
             if(!tile.leader().promotion().isEmpty())rowButton(leaderChoice("promote/",tile),"진급",tile.leader().promotion(),left+213.5f,y+28);
