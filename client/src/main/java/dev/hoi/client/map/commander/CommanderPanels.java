@@ -747,7 +747,7 @@ public final class CommanderPanels {
         var combats=data==null?List.<Combat>of():data.combats();
         for(int n=0;n<combats.size();n++){
             var combat=combats.get(n);int x=421+extra+46*n;UiAssets.draw(g,source("land_unit_combat_icon").replace("frame_0",combat.attacking()?"frame_0":"frame_1"),x,y,42,32);
-            progress(g,"land_unit_combat_progressbar",x+1,y+25,40,5,combat.progress(),-1,-1);out.add(new Hit(x,y,42,32,combat.tooltip(),()->CommanderBattleHud.show(dev.hoi.protocol.commander.CommanderBattlePayloads.Kind.LAND,combat.battle()),null,"ui.click","division_combat"));
+            progress(g,"land_unit_combat_progressbar",x+1,y+25,40,5,combat.progress());out.add(new Hit(x,y,42,32,combat.tooltip(),()->CommanderBattleHud.show(dev.hoi.protocol.commander.CommanderBattlePayloads.Kind.LAND,combat.battle()),null,"ui.click","division_combat"));
         }
         out.add(new Hit(7,y,390+extra,33,String.join("\n",UiCommandLabels.text("ARMY_LIST_CLICK_SELECT_DIVISION",""),UiCommandLabels.text("ARMY_LIST_RIGHT_CLICK_PAN",""),UiCommandLabels.text("ARMY_LIST_DOUBLE_CLICK_TEMPLATE",""),UiCommandLabels.text("ARMY_LIST_CTRL_CLICK_TOGGLE",""))+"\n\n§Y"+member.name()+"§!\n"+member.detail(),()->{},gesture));
     }
@@ -759,8 +759,9 @@ public final class CommanderPanels {
     static void verticalProgress(GuiGraphicsExtractor g,String asset,float x,float y,int w,int h,Double ratio){
         UiAssets.verticalBar(g,"commander/commands/"+asset+"/background/frame_0","commander/commands/"+asset+"/fill/frame_0",x,y,w,h,ratio==null?0:ratio);
     }
-    static void progress(GuiGraphicsExtractor g,String asset,int x,int y,int w,int h,Double ratio,int fillColor,int backgroundColor){
-        String base="commander/commands/"+asset;if(asset.equals("plan_unit_power"))g.fill(x,y,x+w,y+h,backgroundColor);else UiAssets.drawTinted(g,base+"/background/frame_0",x,y,w,h,backgroundColor);if(ratio==null)return;int fill=(int)Math.round(w*Math.clamp(ratio,0,1));if(fill<=0)return;g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,net.minecraft.resources.Identifier.parse("hoi:textures/gui/"+base+"/fill/frame_0.png"),x,y,0,0,fill,h,fill,h,w,h,fillColor);
+    static void progress(GuiGraphicsExtractor g,String asset,int x,int y,int w,int h,Double ratio){
+        if(ratio==null)return;
+        String base="commander/commands/"+asset;UiAssets.draw(g,base+"/background/frame_0",x,y,w,h);int fill=(int)Math.round(w*Math.clamp(ratio,0,1));if(fill<=0)return;g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,net.minecraft.resources.Identifier.parse("hoi:textures/gui/"+base+"/fill/frame_0.png"),x,y,0,0,fill,h,fill,h,w,h,-1);
     }
     private static void armyScrollbar(GuiGraphicsExtractor g,UiUnits u,List<Hit> out,int x,int y,int w,int h,int total,int visible,int inset){
         if(total<=visible||h<=u.size(18))return;
