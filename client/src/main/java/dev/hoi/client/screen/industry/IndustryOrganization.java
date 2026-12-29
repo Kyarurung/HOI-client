@@ -114,7 +114,7 @@ public final class IndustryOrganization extends DialogScreen {
     private int nodeX(DialogView.Tile t){return left+170+t.traitNode().column()*44;}
     private int nodeY(DialogView.Tile t){return top+56+t.traitNode().row()*56-scroll;}
     private void text(GuiGraphicsExtractor g,String value,int x,int y,int w,int h,int color){UiText.leftSingleLine(g,font,TooltipKeywordIcons.decorateLines(Tooltips.officerText(value),false),x,y,w,h,color);}
-    private void line(GuiGraphicsExtractor g,int x1,int y1,int x2,int y2,int color,boolean dotted){int steps=Math.max(Math.abs(x2-x1),Math.abs(y2-y1));for(int i=0;i<=steps;i++)if(!dotted||i%4<2){int x=x1+(x2-x1)*i/Math.max(1,steps),y=y1+(y2-y1)*i/Math.max(1,steps);g.fill(x,y,x+(dotted?2:1),y+(dotted?2:1),color);}}
+    private boolean over(DialogView.Tile t,int mx,int my){int x=nodeX(t),y=nodeY(t);return mx>=x&&mx<x+32&&my>=Math.max(top+48,y)&&my<Math.min(top+panelHeight-8,y+40);}
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta){
         HudVisibility.behind(g,this,mx,my,delta);
         String hovered="";int tipX=mx,tipY=my;boolean traitTooltip=false;
@@ -139,19 +139,20 @@ public final class IndustryOrganization extends DialogScreen {
             UiAssets.draw(g,art("mio_details_background"),left+160,top+28,pane-166,panelHeight-34);
                 UiAssets.tiledNineSlice(g,art("mio_header_transparent"),left+160,top+25,pane-166,22,16,.5);
                 for(var t:tiles("header/")){int x=left+186+(int)(Double.parseDouble(t.value())*44);UiText.centeredSingleLine(g,font,Tooltips.officerText(t.name(),true),x-80,top+30,160,12,UiMenuStyle.TEXT);}
-                for(var t:nodes.values()){int x=nodeX(t)+16,y1=nodeY(t);boolean hot=mx>=x-16&&mx<x+16&&my>=y1&&my<y1+40;for(String parentId:t.traitNode().parents()){var p=nodes.get(parentId);if(p==null)continue;int px=nodeX(p)+16,py=nodeY(p)+38,mid=py+10;int color=hot?0xFFFFDD55:0xFFA3A3D7;boolean dot=t.traitNode().needed()!=t.traitNode().parents().size();line(g,px,py,px,mid,color,dot);line(g,px,mid,x,mid,color,dot);line(g,x,mid,x,y1,color,dot);}}
-                var exclusivePairs=new HashSet<Set<String>>();
-                for(var t:nodes.values())for(String exclusive:t.traitNode().exclusive()){
-                    var other=nodes.get(exclusive);
-                    if(other==null||other==t||!exclusivePairs.add(Set.of(t.section(),other.section())))continue;
-                    var first=nodeX(t)<nodeX(other)?t:other;var second=first==t?other:t;
-                    int x=nodeX(first)+30,end=nodeX(second)+2,linkY=nodeY(first)+8;
-                    g.blit(net.minecraft.resources.Identifier.parse("hoi:textures/gui/"+art("focus_exclusive_line1")+".png"),x+8,linkY+6,end-8,linkY+14,0,1,0,1);
+                var lines=new HashMap<String,DialogView.TraitNode>();String target="";for(var entry:nodes.entrySet()){lines.put(entry.getKey(),entry.getValue().traitNode());if(over(entry.getValue(),mx,my))target=entry.getKey();}
+                g.pose().pushMatrix();g.pose().translate(left+163,top+47-scroll);g.pose().scale(.5f);UiTraitLines.MANUFACTURER.draw(g,lines,target);g.pose().popMatrix();
+                for(var entry:nodes.entrySet()){
+                    var first=entry.getValue();var node=first.traitNode();
+                    var second=nodes.entrySet().stream().filter(e->{var n=e.getValue().traitNode();return n.row()==node.row()&&n.column()>node.column()&&(node.exclusive().contains(e.getKey())||n.exclusive().contains(entry.getKey()));})
+                            .map(Map.Entry::getValue).min(Comparator.comparingInt(t->t.traitNode().column())).orElse(null);
+                    if(second==null)continue;
+                    int x=nodeX(first)+30,end=nodeX(second)+2,linkY=nodeY(first)+6;
+                    g.blit(net.minecraft.resources.Identifier.parse("hoi:textures/gui/"+art("focus_exclusive_line1")+".png"),x+8,linkY+5,end-8,linkY+11,0,1,0,1);
                     UiAssets.draw(g,"mio/ui/gfx_focus_link_exclusive/frame_1",x,linkY,16,16);
                     UiAssets.draw(g,"mio/ui/gfx_focus_link_exclusive/frame_2",end-16,linkY,16,16);
                     UiAssets.draw(g,art("focus_link_exclusive"),(x+end)/2-8,linkY,16,16);
                 }
-                for(var t:nodes.values()){int x=nodeX(t),y1=nodeY(t);int frame=t.traitNode().owned()?0:2;String sprite=t.traitNode().kind().equals("mio_special")?"country_spefific_org_trait_button":"industrial_org_trait_button";UiAssets.draw(g,"mio/ui/gfx_"+sprite+"/frame_"+frame,x,y1,32,40);UiAssets.draw(g,t.icon(),x+5,y1+4,22,24);var bonuses=t.traitNode().bonuses();int bonusWidth=Math.min(25,bonuses.size()*10);for(int i=0;i<bonuses.size();i++){String bonus=bonuses.get(i);int bonusX=CountryFlagStack.left(i,bonuses.size(),x+16-bonusWidth/2,bonusWidth,10);String image=switch(bonus){case "equipment"->"design_team_icon";case "production"->"industrial_manufacturer_icon";default->"organization_modifier_icon";};UiAssets.draw(g,art(image),bonusX,y1+27,10,12);}if(!t.value().isEmpty()){UiAssets.draw(g,"mio/ui/gfx_topbar_alert_bg/frame_3",x+24,y1+22,13,13);UiText.centered(g,font,t.value(),x+24,y1+22,13,13,UiMenuStyle.TEXT,false);}if(mx>=x&&mx<x+32&&my>=Math.max(top+48,y1)&&my<Math.min(top+panelHeight-8,y1+40)){hovered=t.detail();traitTooltip=true;}}
+                for(var t:nodes.values()){int x=nodeX(t),y1=nodeY(t);int frame=t.traitNode().owned()?0:2;String sprite=t.traitNode().kind().equals("mio_special")?"country_spefific_org_trait_button":"industrial_org_trait_button";UiAssets.draw(g,"mio/ui/gfx_"+sprite+"/frame_"+frame,x,y1,32,40);UiAssets.draw(g,t.icon(),x+5,y1+4,22,24);var bonuses=t.traitNode().bonuses();int bonusWidth=Math.min(25,bonuses.size()*10);for(int i=0;i<bonuses.size();i++){String bonus=bonuses.get(i);int bonusX=CountryFlagStack.left(i,bonuses.size(),x+16-bonusWidth/2,bonusWidth,10);String image=switch(bonus){case "equipment"->"design_team_icon";case "production"->"industrial_manufacturer_icon";default->"organization_modifier_icon";};UiAssets.draw(g,art(image),bonusX,y1+27,10,12);}if(!t.value().isEmpty()){UiAssets.draw(g,"mio/ui/gfx_topbar_alert_bg/frame_3",x+24,y1+22,13,13);UiText.centered(g,font,t.value(),x+24,y1+22,13,13,UiMenuStyle.TEXT,false);}if(over(t,mx,my)){hovered=t.detail();traitTooltip=true;}}
             g.disableScissor();
         }
         for(var entry:buttons.entrySet())if(!entry.getKey().startsWith("trait/")&&!entry.getKey().startsWith("attach/")&&!entry.getKey().startsWith("queue-row/"))((net.minecraft.client.gui.components.Renderable)entry.getValue()).extractRenderState(g,mx,my,delta);

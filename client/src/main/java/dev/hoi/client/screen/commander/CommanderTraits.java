@@ -92,10 +92,16 @@ public final class CommanderTraits extends DialogScreen implements dev.hoi.clien
     private void drawButton(GuiGraphicsExtractor g,AbstractWidget button,int mx,int my,float delta) {button.extractRenderState(g,mx,my,delta);label(g,button.getMessage().getString(),button.getX()+size(2),button.getY(),Math.max(1,button.getWidth()-size(4)),button.getHeight(),button.active?UiMenuStyle.TEXT:UiMenuStyle.MUTED,true);}
     private void text(GuiGraphicsExtractor g,String value,double px,double py,double w,double h,int color) {label(g,value,x(px),y(py),size(w),size(h),color,true);}
     private void ownedLabel(GuiGraphicsExtractor g,String value,int px,int py,int w,int h,int color,boolean centered) {if(py>=y(87.5)&&py+Math.max(h,font.lineHeight)<=y(331.5))label(g,value,px,py,w,h,color,centered);}
-    private void line(GuiGraphicsExtractor g,int ax,int ay,int bx,int by,int color,boolean dashed) {
-        int thick=Math.max(1,size(.5));if(ax==bx){g.fill(ax,Math.min(ay,by),ax+thick,Math.max(ay,by)+thick,color);return;}
-        int lo=Math.min(ax,bx),hi=Math.max(ax,bx);if(!dashed){g.fill(lo,ay,hi+thick,ay+thick,color);return;}
-        int dash=Math.max(2,size(3));for(int px=lo;px<hi;px+=dash*2)g.fill(px,ay,Math.min(hi,px+dash),ay+thick,color);
+    private boolean over(DialogView.TraitNode n,int mx,int my) {int px=nodeX(n),py=nodeY(n);return visible(n)&&mx>=px&&mx<px+size(83)&&my>=py&&my<py+size(19.5);}
+    private void lines(GuiGraphicsExtractor g,Map<String,DialogView.Tile> tiles,boolean terrain,int mx,int my) {
+        var nodes=new HashMap<String,DialogView.TraitNode>();String hovered="";int from=Integer.MAX_VALUE,to=0;
+        for(var entry:tiles.entrySet()) {
+            var n=entry.getValue().traitNode();if(n.row()<0||n.terrain()!=terrain)continue;nodes.put(entry.getKey(),n);
+            if(visible(n)){from=Math.min(from,nodeY(n));to=Math.max(to,nodeY(n)+size(19.5));}if(over(n,mx,my))hovered=entry.getKey();
+        }
+        if(to==0)return;
+        int px=x(terrain?469.5:147);g.enableScissor(px,from,x(terrain?661:452),to);g.pose().pushMatrix();g.pose().translate(px,y(55)-(terrain?terrainScroll:scroll));g.pose().scale(.5f*scale);
+        UiTraitLines.COMMANDER.draw(g,nodes,hovered);g.pose().popMatrix();g.disableScissor();
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta) {
         mouseX=mx;mouseY=my;clippedTooltip="";
@@ -162,10 +168,10 @@ public final class CommanderTraits extends DialogScreen implements dev.hoi.clien
         text(g,navy?"제독 특성":"장군 특성",navy?228.5:219,32,150,13,UiMenuStyle.TEXT);
         if(!navy)text(g,"원수 특성",325,32,150,13,UiMenuStyle.TEXT);text(g,"지형 특성",navy?515:487.5,32,150,13,UiMenuStyle.TEXT);
         var nodes=new HashMap<String,DialogView.Tile>();for(var tile:view().tiles())if(tile.traitNode()!=null)nodes.put(tile.section(),tile);
-        for(var tile:nodes.values()) {var n=tile.traitNode();if(!visible(n))continue;for(String parentId:n.parents()) {var parentTile=nodes.get(parentId);if(parentTile==null||!visible(parentTile.traitNode()))continue;var p=parentTile.traitNode();int ax=nodeX(p)+size(83),ay=nodeY(p)+size(7.5),bx=nodeX(n),by=nodeY(n)+size(7.5);if(ax>bx)continue;int middle=(ax+bx)/2,color=0xFFBDC2CA;line(g,ax,ay,middle,ay,color,n.parents().size()>1);line(g,middle,ay,middle,by,color,false);line(g,middle,by,bx,by,color,n.parents().size()>1);}}
+        lines(g,nodes,false,mx,my);lines(g,nodes,true,mx,my);
         var exclusions=new HashSet<String>();
         for(var tile:nodes.values()) {var n=tile.traitNode();if(!visible(n))continue;for(String other:n.exclusive()) {var paired=nodes.get(other);if(paired==null||!visible(paired.traitNode()))continue;var p=paired.traitNode();String pair=tile.section().compareTo(other)<0?tile.section()+"/"+other:other+"/"+tile.section();if(!exclusions.add(pair)||n.terrain()!=p.terrain()||n.column()!=p.column())continue;int markerX=nodeX(n)+size(40.5),markerY=(nodeY(n)+nodeY(p))/2+size(7.5);sourceArt(g,"commander/tree/exclusive",markerX,markerY,20,25,.3f);}}
-        for(var tile:view().tiles()) {var n=tile.traitNode();if(n==null||!visible(n))continue;int px=nodeX(n),py=nodeY(n);boolean hover=mx>=px&&mx<px+size(83)&&my>=py&&my<py+size(19.5);String state=n.owned()?"picked":hover||n.available()?"pickable":"disabled";
+        for(var tile:view().tiles()) {var n=tile.traitNode();if(n==null||!visible(n))continue;int px=nodeX(n),py=nodeY(n);boolean hover=over(n,mx,my);String state=n.owned()?"picked":hover||n.available()?"pickable":"disabled";
             sourceArt(g,"commander/tree/"+state,px,py,166,39,.5f);if(!tile.icon().isEmpty())sourceArt(g,tile.icon(),px+length(5),py+length(2),23,33,.5f);label(g,tile.name(),px+size(20),py+size(6),size(61.5),size(10),UiMenuStyle.TEXT,false);if(hover)hovered=tile.detail();
         }
         }

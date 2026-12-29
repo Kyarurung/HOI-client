@@ -26,6 +26,7 @@ public final class FocusScreen extends Screen {
     private final String target;
     private final Screen parent;
     private final FocusDetail detailPanel=new FocusDetail();
+    private final FocusLinks links=new FocusLinks();
     private FocusPayloads.View view;
     private FocusPayloads.Detail detail;
     private final Map<String,FocusPayloads.Detail> hoverDetails=new HashMap<>();
@@ -170,21 +171,7 @@ public final class FocusScreen extends Screen {
         g.enableScissor(4,top,width-4,height-5);
         if(view!=null) {
             FocusInlays.draw(g,view.inlays(),panX,panY,zoom);
-            for(int i=0;i<view.nodes().size();i++) {
-                var n=view.nodes().get(i);
-                for(var group:n.parents())for(int parent:group)link(g,view.nodes().get(parent),n);
-            }
-            var exclusivePairs=new HashSet<Set<Integer>>();
-            for(int i=0;i<view.nodes().size();i++)for(int other:view.nodes().get(i).exclusive()) {
-                if(other==i||!exclusivePairs.add(Set.of(i,other)))continue;
-                var a=view.nodes().get(i);var b=view.nodes().get(other);
-                int left=(int)(Math.min(x(a),x(b))+42*zoom),right=(int)(Math.max(x(a),x(b))-42*zoom),linkY=(int)(Math.min(y(a),y(b))+58.5*zoom),size=Math.max(1,Math.round(16*zoom));
-                if(right<=left||linkY+size<top||linkY>=height)continue;
-                g.blit(net.minecraft.resources.Identifier.parse("hoi:textures/gui/mio/ui/gfx_focus_exclusive_line1/frame_0.png"),left+size/2,linkY+Math.round(5*zoom),right-size/2,linkY+Math.round(11*zoom),0,1,0,1);
-                UiAssets.draw(g,"mio/ui/gfx_focus_link_exclusive/frame_1",left,linkY,size,size);
-                UiAssets.draw(g,"mio/ui/gfx_focus_link_exclusive/frame_2",right-size,linkY,size,size);
-                UiAssets.draw(g,"mio/ui/gfx_focus_link_exclusive/frame_0",(left+right-size)/2,linkY,size,size);
-            }
+            links.draw(g,view.nodes(),panX,panY,zoom,width,top,height);
             for(var n:view.nodes())drawNode(g,n);
             g.nextStratum();
             for(var n:view.nodes())drawLabel(g,n);
@@ -221,11 +208,6 @@ public final class FocusScreen extends Screen {
     }
     String hoverText(){return hoverText;}
     String refreshTarget(){return !completionTarget.isEmpty()?completionTarget:selected.isEmpty()?hoverTarget:selected;}
-    private void link(GuiGraphicsExtractor g,FocusPayloads.Node parent,FocusPayloads.Node child) {
-        int px=(int)x(parent),py=(int)(y(parent)+NODE_H*zoom-2*zoom),cx=(int)x(child),cy=(int)y(child),middle=(py+cy)/2;
-        int color=parent.status().equals("완료")?0xFF92A360:0xFF45616D;
-        g.fill(px,Math.min(py,middle),px+1,Math.max(py,middle)+1,color);g.fill(Math.min(px,cx),middle,Math.max(px,cx)+1,middle+1,color);g.fill(cx,Math.min(middle,cy),cx+1,Math.max(middle,cy)+1,color);
-    }
     private void drawNode(GuiGraphicsExtractor g,FocusPayloads.Node n) {
         float left=x(n)-NODE_W*zoom/2,upper=y(n);
         if(left>width || left+NODE_W*zoom<0 || upper>height || upper+NODE_H*zoom<top)return;
