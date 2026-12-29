@@ -26,6 +26,7 @@ public final class OccupationScreenTest {
         var longName=new ArrayList<>(rows);longName.add(row("s3","평양직할시","PRK","조선민주주의인민공화국",.31,.5));longName.add(row("s3","런던","ENG","그레이트브리튼 및 북아일랜드 연합왕국",.31,.5));
         countryLines(context,token,new View(token,1,"JAP",longName,templates,laws,"infantry","CIVILIAN_OVERSIGHT","",labels));
         coreCount(context,token,view);
+        garrisonStrength(context,token,view);
         comparison(context,token,view);
         picker(context,token,view);
         selection(context,token,view);
@@ -312,6 +313,29 @@ public final class OccupationScreenTest {
                 if(shown.size()!=2||!shown.getFirst().startsWith("이 국가에는 총")||!shown.getLast().startsWith("클릭하여 점령한 주로"))throw new AssertionError("The number of core states keeps its own tooltip in front of the zoom hint: "+shown);
             });
         }
+    }
+    private static void garrisonStrength(ClientGameTestContext context,String token,View view) {
+        var rows=view.rows().stream().map(row->{var d=row.details();return new Row(row.state(),row.name(),row.country(),row.countryName(),row.resistance(),row.compliance(),row.garrison(),row.factories(),row.template(),row.law(),row.resistanceTooltip(),row.complianceTooltip(),row.resistanceEffects(),row.complianceEffects(),row.x(),row.y(),row.z(),new Details(d.totalStates(),d.factoryShare(),d.resourceShare(),d.divisions(),.5,d.economy(),d.lawOverride()),row.administration());}).toList();
+        context.getInput().resizeWindow(2560,1440);context.runOnClient(client->client.options.guiScale().set(2));
+        context.setScreen(()->new OccupationScreen(token,new View(token,1,view.country(),rows,view.templates(),view.laws(),view.defaultTemplate(),view.defaultLaw(),"",view.labels()),request->{}));
+        context.runOnClient(client->press((OccupationScreen)client.gui.screen(),"▸ 대한민국"));
+        context.getInput().setCursorPos(1500,900);context.waitTicks(3);
+        var photo=context.takeScreenshot("hoi-occupation-garrison-strength-2560-gui2");
+        context.runOnClient(client->{
+            try {
+                var image=javax.imageio.ImageIO.read(photo.toFile());
+                var buttons=client.gui.screen().children().stream().filter(w->w instanceof Button b&&b.getMessage().getString().equals("주둔 사단 편제")).map(w->(Button)w).toList();
+                if(buttons.size()!=5)throw new AssertionError("The default, two countries and two opened states have a garrison template button: "+buttons.size());
+                for(var button:buttons.subList(1,5)) {
+                    int x=button.getX()*2+77,y=button.getY()*2;
+                    int filled=image.getRGB(x+3,y+25)&0xffffff,empty=image.getRGB(x+3,y+7)&0xffffff;
+                    if(!near(filled,0x783922)||!near(empty,0x6b2d2b))throw new AssertionError("The strength bar beside the template button fills its lower half: "+Integer.toHexString(filled)+" "+Integer.toHexString(empty));
+                }
+            } catch(java.io.IOException error) {throw new java.io.UncheckedIOException(error);}
+        });
+    }
+    private static boolean near(int a,int b) {
+        return Math.abs((a>>16&255)-(b>>16&255))<=4&&Math.abs((a>>8&255)-(b>>8&255))<=4&&Math.abs((a&255)-(b&255))<=4;
     }
     private static void press(OccupationScreen screen,String name) {
         ((Button)screen.children().stream().filter(w->w instanceof Button b&&b.active&&b.getMessage().getString().equals(name)).findFirst().orElseThrow()).onPress(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN,0,0));

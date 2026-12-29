@@ -328,6 +328,13 @@ public final class UiAssets {
         g.pose().popMatrix();
         return true;
     }
+    public static void verticalBar(GuiGraphicsExtractor g,String background,String fill,float x,float y,int w,int h,double ratio) {
+        int filled=(int)Math.round(h*Math.clamp(ratio,0,1));
+        g.pose().pushMatrix();g.pose().translate(x,y+h);g.pose().rotate(-(float)Math.PI/2);
+        g.blit(Identifier.parse("hoi:textures/gui/"+background+".png"),0,0,h,w,0,1,0,1);
+        if(filled>0)g.blit(Identifier.parse("hoi:textures/gui/"+fill+".png"),0,0,filled,w,0,filled/(float)h,0,1);
+        g.pose().popMatrix();
+    }
     private static int[] dimensions(Identifier id) {
         var resource = Minecraft.getInstance().getResourceManager().getResource(id);
         if (resource.isPresent()) try (var input = new DataInputStream(resource.get().open())) {
