@@ -69,6 +69,29 @@ class ResearchSourceLayoutTest {
             }
         }
     }
+    @Test void aSmallCardUnderAShipIsJoinedByOneStraightLine() throws Exception {
+        for (int viewport : List.of(480, 1280)) {
+            var layout = ResearchSourceLayout.fit(ResearchLayout.create(catalog(), "NAVY", ""), viewport);
+            for (var pair : Map.of("sonar", "early_ship_hull_light", "basic_submarine_snorkel", "basic_ship_hull_submarine").entrySet()) {
+                var child = node(layout, pair.getKey()); var parent = node(layout, pair.getValue());
+                var line = ResearchSourceLayout.connections(layout).stream().filter(c -> c.child().equals(child.tech()) && c.parent().equals(parent.tech())).findFirst().orElseThrow().segments();
+                assertEquals(List.of(new ResearchSourceLayout.ResearchSegment(child.x() + child.width() / 2, parent.y() + parent.height(), child.x() + child.width() / 2, child.y())), line);
+            }
+        }
+    }
+    @Test void everyCardHasTheSizeOfItsOriginalPictureAtTheReferenceScale() throws Exception {
+        var catalog = catalog();
+        for (var category : List.of("INFANTRY", "SUPPORT", "ARMOR", "ARTILLERY", "NAVY", "NAVAL_SUPPORT", "AIR", "ENGINEERING", "INDUSTRY"))
+            for (var node : ResearchSourceLayout.fit(ResearchLayout.create(catalog, category, ""), 1280).nodes()) {
+                var art = ResearchCardArt.of(node.tech());
+                assertEquals(art.width / 2.0, node.width(), 2, node.tech().id());
+                assertEquals(art.height / 2.0, node.height(), 1, node.tech().id());
+            }
+        var naval = ResearchLayout.create(catalog, "NAVY", "");
+        assertSame(ResearchCardArt.NAVAL, ResearchCardArt.of(node(naval, "early_ship_hull_light").tech()));
+        assertSame(ResearchCardArt.SMALL, ResearchCardArt.of(node(ResearchLayout.create(catalog, "NAVAL_SUPPORT", ""), "mtg_landing_craft").tech()));
+        assertSame(ResearchCardArt.WIDE, ResearchCardArt.of(node(ResearchLayout.create(catalog, "INFANTRY", ""), "infantry_weapons1").tech()));
+    }
     @Test void armorUsesSideConnectionsAndSeparateHullAndAmmunitionTimelines() throws Exception {
         var layout = ResearchLayout.create(catalog(), "ARMOR", "");
         var hull = node(layout, "gwtank_chassis");

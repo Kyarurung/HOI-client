@@ -66,6 +66,7 @@ public final class ResearchSourceLayout {
         return tech.source() != null && tech.id().equals(PREFIX + tech.source().id())
                 ? positions(ResearchLayout.category(tech)).get(tech.source().id()) : null;
     }
+    static int cardWidth(Tech tech, ResearchPosition position) { return !position.hull() ? 28 : tech.category().equals("NAVY") ? 82 : 64; }
     static boolean applies(ResearchLayout layout) {
         return layout.nodes().stream().anyMatch(n -> position(n.tech()) != null);
     }
@@ -83,7 +84,7 @@ public final class ResearchSourceLayout {
         for (var tech : available) {
             var position = position(tech);
             if (position == null) continue;
-            int w = position.hull() ? 64 : 28, h = position.hull() ? 32 : 28;
+            int w = cardWidth(tech, position), h = position.hull() ? 32 : 28;
             nodes.add(new ResearchLayout.ResearchNode(tech, position.centerX() - w / 2, position.centerY() + headingSpace - h / 2));
             width = Math.max(width, position.centerX() + w / 2 + 64);
             height = Math.max(height, position.centerY() + headingSpace + h / 2 + 38);
@@ -156,7 +157,9 @@ public final class ResearchSourceLayout {
             int px = parent.x() + parent.width() / 2, py = parent.y() + parent.height() / 2;
             int cx = child.x() + child.width() / 2, cy = child.y() + child.height() / 2;
             var segments = new ArrayList<ResearchSegment>();
-            if (!layout.vertical() && px != cx && py != cy) {
+            if (!layout.vertical() && py != cy && cx > parent.x() && cx < parent.x() + parent.width()) {
+                segment(segments, cx, cy > py ? parent.y() + parent.height() : parent.y(), cx, cy > py ? child.y() : child.y() + child.height());
+            } else if (!layout.vertical() && px != cx && py != cy) {
                 int start = cx > px ? parent.x() + parent.width() : parent.x();
                 int end = cx > px ? child.x() : child.x() + child.width();
                 int bus = (start + (cx > px ? firstChildLeft.getOrDefault(id, end) : end)) / 2;

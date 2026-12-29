@@ -285,9 +285,9 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
                 if(!tooltip.getString().isEmpty())tooltip.append("\n");
                 tooltip.append(line);
             }
-            addRenderableWidget(new UiPanelButton(child.name(),panelX+panelW-32,panelY+63,18,18,()->showDetail(child.id())) {
+            addRenderableWidget(new UiPanelButton(child.name(),panelX+panelW-33,panelY+65,20,14,()->showDetail(child.id())) {
                 @Override protected void extractContents(GuiGraphicsExtractor g,int mouseX,int mouseY,float delta) {
-                    drawSubTechnology(g,child,getX(),getY(),getWidth());
+                    ResearchCardArt.subTechnology(g,child,getX(),getY(),.5f);
                 }
             }).setTooltip(dev.hoi.client.ui.tooltip.Tooltips.create(tooltip));
         }
@@ -520,7 +520,7 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
                     int x2 = (int)(node.x() - scrollX), y2 = (int)(treeTop + node.y() + node.height() / 2 - scrollY), mid = Math.max(x1 + 10, (x1 + x2) / 2);
                     ResearchSourceLayout.segment(segments, x1, y1, mid, y1); ResearchSourceLayout.segment(segments, mid, y1, mid, y2); ResearchSourceLayout.segment(segments, mid, y2, x2, y2);
                 }
-                paths.add(new ResearchTreeLines.ResearchPath(lineStates.getOrDefault(node.tech().id(), ResearchTreeLines.LOCKED), segments));
+                paths.add(new ResearchTreeLines.ResearchPath(lineStates.getOrDefault(node.tech().id(), ResearchTreeLines.LOCKED), ResearchTreeLines.intoCards(segments, 4)));
             }
             ResearchTreeLines.draw(g, paths, layout.nodes().isEmpty() ? 1 : layout.nodes().getFirst().scale(), net.minecraft.util.Util.getMillis());
         }
@@ -533,22 +533,15 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
             var tech = n.tech(); boolean hover = !teamPicker && (detail == null || mx < panelX || mx >= panelX + panelW || my < panelY || my >= panelY + panelH)
                     && insideTree(mx, my) && n.contains(mx + scrollX, my - treeTop + scrollY);
             if (hover) hovered = n;
-            g.fill(x, y, x + cardW, y + cardH, hover ? 0xFF2B3C49 : 0xFF1B2933);
-            g.outline(x, y, cardW, cardH, focusedTech != null && focusedTech.equals(tech.id()) ? TEXT : color(tech.status()));
-            UiAssets.technology(g, view.country(), tech, x + 2, y + 2, cardW - 4, cardH - 4, color(tech.status()));
+            var card = ResearchCardArt.of(tech);
+            var frame = card.frame(n, x, y);
+            card.draw(g, font, frame, view.country(), tech);
             var child = subTechnology(tech);
-            if (child != null) {
-                int size=subTechnologySize(n);
-                drawSubTechnology(g,child,x+cardW-size,y,size);
-            }
-            if (tech.status() == ResearchView.Status.ACTIVE) {
-                g.fill(x + 2, y + cardH - 4, x + cardW - 2, y + cardH - 1, 0xFF0D151A);
-                g.fill(x + 2, y + cardH - 4, x + 2 + (int)((cardW - 4) * tech.fraction()), y + cardH - 1, color(tech.status()));
-            }
+            if (child != null) card.subTechnology(g, frame, child);
+            if (tech.id().equals(focusedTech) && minecraft.getLastInputType().isKeyboard()) g.outline(x, y, cardW, cardH, TEXT);
             if (!eligibleTeams(tech.id()).isEmpty()) {
-                int iconWidth = Math.max(1, (int)Math.round(10 * n.scale())), iconHeight = iconWidth;
-                UiAssets.draw(g, "mio/ui/gfx_design_team_icon/frame_0", x, y + cardH - iconHeight, iconWidth, iconHeight);
-                if (hover && mx < x + iconWidth && my >= y + cardH - iconHeight) hoveredTeams = availableTeamsTooltip(tech.id());
+                card.flask(g, frame);
+                if (hover && card.overFlask(frame, mx, my)) hoveredTeams = availableTeamsTooltip(tech.id());
             }
         }
         for (var label : referenceLabels) {
@@ -581,23 +574,14 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
     public Tech subTechnology(Tech parent) {
         return view.technologies().stream().filter(t -> t.source()!=null && t.source().parentTechnology().equals(parent.id())).findFirst().orElse(null);
     }
-    private int subTechnologySize(ResearchLayout.ResearchNode node) { return Math.max(12,(int)Math.round(12*node.scale())); }
-    private Tech subTechnologyAt(double mouseX,double mouseY) {
-        double x=mouseX+scrollX,y=mouseY-treeTop+scrollY;
-        for(var node:layout.nodes()) {
-            int size=subTechnologySize(node);
-            if(x>=node.x()+node.width()-size && x<node.x()+node.width() && y>=node.y() && y<node.y()+size) {
-                var child=subTechnology(node.tech());
-                if(child!=null)return child;
-            }
+    private Tech subTechnologyAt(double mouseX, double mouseY) {
+        for (var node : layout.nodes()) {
+            var card = ResearchCardArt.of(node.tech());
+            if (!card.overSubTechnology(card.frame(node, (int)(node.x() - scrollX), (int)(treeTop + node.y() - scrollY)), mouseX, mouseY)) continue;
+            var child = subTechnology(node.tech());
+            if (child != null) return child;
         }
         return null;
-    }
-    private void drawSubTechnology(GuiGraphicsExtractor g,Tech tech,int x,int y,int size) {
-        String state=switch(tech.status()) { case COMPLETED->"researched";case AVAILABLE,ACTIVE->"available";default->"unavailable"; };
-        UiAssets.draw(g,"research/subtechnology/"+state,x,y,size,size);
-        UiAssets.draw(g,"research/subtechnology/"+(tech.category().equals("NAVY")?"battlecruiser":"rocket"),x,y,size,size);
-        if(tech.status()==ResearchView.Status.ACTIVE)g.outline(x,y,size,size,color(tech.status()));
     }
     private void drawReferenceCaptions(GuiGraphicsExtractor g) {
         g.nextStratum();
@@ -652,7 +636,8 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
             g.outline(x,y,group.width(),group.height(),0xFF9F8153);
         }
         var paths = new ArrayList<ResearchTreeLines.ResearchPath>();
-        for (var connection : referenceConnections) paths.add(new ResearchTreeLines.ResearchPath(lineStates.getOrDefault(connection.child().id(), ResearchTreeLines.LOCKED), connection.segments().stream()
+        int depth = (int)Math.ceil(4 * ResearchSourceLayout.scale(layout));
+        for (var connection : referenceConnections) paths.add(new ResearchTreeLines.ResearchPath(lineStates.getOrDefault(connection.child().id(), ResearchTreeLines.LOCKED), ResearchTreeLines.intoCards(connection.segments(), depth).stream()
                 .map(s -> new ResearchSourceLayout.ResearchSegment((int)(s.x1() - scrollX), (int)(treeTop + s.y1() - scrollY), (int)(s.x2() - scrollX), (int)(treeTop + s.y2() - scrollY))).toList()));
         ResearchTreeLines.draw(g, paths, ResearchSourceLayout.scale(layout), net.minecraft.util.Util.getMillis());
         for (var choice : ResearchSourceLayout.choices(layout)) {
@@ -1021,7 +1006,4 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
     @Override public void removed() { InputSidebarMovement.release(minecraft); if (DialogCoordinator.suspending()) return; waitingTeamSlot = -1; waitingTeam = ""; waitingTechnology = ""; requests.accept(new ResearchPayloads.Request(ResearchPayloads.Action.CLOSE, view.session(), 0, -1, "")); }
     @Override public boolean isPauseScreen() { return false; }
     @Override public boolean isInGameUi() { return true; }
-    private static int color(ResearchView.Status status) {
-        return switch (status) { case LOCKED -> 0xFF77838C; case AVAILABLE -> GOLD; case ACTIVE, COMPLETED -> 0xFF8DBD81; };
-    }
 }

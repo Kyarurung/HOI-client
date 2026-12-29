@@ -13,6 +13,7 @@ public final class ResearchSectionsTest {
             var techs=List.of(gson.fromJson(Files.readString(Path.of(System.getenv("HOI_COMMANDER_PREVIEW"),"kor-research-sections.json")),ResearchView.Tech[].class));
             if(techs.get(0).remainingDays(0)!=210||techs.get(2).remainingDays(0)!=263)throw new AssertionError("Research days must use source floor values 210/263");
             var teams=gson.fromJson(Files.readString(Path.of(System.getenv("HOI_COMMANDER_PREVIEW"),"kor-research-design-team-before.json")),ResearchView.class);
+            var shared=gson.fromJson(Files.readString(Path.of(System.getenv("HOI_COMMANDER_PREVIEW"),"pak-research-cards.json")),ResearchView.class);
             ResearchView base;
             try(var in=ResearchSectionsTest.class.getResourceAsStream("/tfr-research-view.json")){base=new ResearchPayloads.Response(new String(in.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8)).view();}
             var view=new ResearchView(base.session(),base.revision(),base.country(),base.countryName(),base.day(),base.date(),base.speed(),List.of(new ResearchView.Slot(0,"",0)),techs,"",base.hud(),base.benefits(),teams.designTeams(),teams.designTeamText());
@@ -40,6 +41,8 @@ public final class ResearchSectionsTest {
                     navalTerrain(game,teams,size[0]);
                     modifierDigits(game,teams,size[0]);
                     lineEdges(game,teams,size[0]);
+                    ResearchCardArtTest.run(game,teams,size[0]);
+                    ResearchCardArtTest.genericNames(game,shared,size[0]);
                     unknownCategory(game,teams,size[0]);
                     iconTitleSlot(game,teams,size[0]);
                 }

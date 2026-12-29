@@ -15,6 +15,18 @@ class ResearchViewTest {
         json.remove("localizedNames");
         assertTrue(gson.fromJson(json, ResearchView.Source.class).localizedNames().isEmpty());
     }
+    @Test void cardNameIsOptionalAndBounded() {
+        var named = named("K2 돌격소총");
+        var gson = new com.google.gson.Gson();
+        assertEquals("K2 돌격소총", gson.fromJson(gson.toJson(named), ResearchView.Source.class).cardName());
+        var json = com.google.gson.JsonParser.parseString(gson.toJson(named)).getAsJsonObject();
+        json.remove("cardName");
+        assertEquals("", gson.fromJson(json, ResearchView.Source.class).cardName());
+        assertThrows(IllegalArgumentException.class, () -> named("x".repeat(257)));
+    }
+    private static ResearchView.Source named(String cardName) {
+        return new ResearchView.Source("infantry_weapons2", "infantry_folder", 0, 0, false, List.of(), List.of(), List.of(), List.of(), "", List.of(), java.util.Map.of(), "", cardName);
+    }
     @Test void privateSnapshotRoundTripsAndEstimatesAccountForBankedDays() {
         var tech = new ResearchView.Tech("hoi:tech", "INFANTRY", "보병 연구", 2020, 1, 100, 20, 2,
                 List.of("hoi:prerequisite"), List.of("연구 속도 +5%"), List.of("장비"), ResearchView.Status.ACTIVE);

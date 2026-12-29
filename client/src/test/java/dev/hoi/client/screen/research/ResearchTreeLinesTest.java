@@ -17,7 +17,7 @@ class ResearchTreeLinesTest {
         return new ResearchPath(state, segments);
     }
     private static ResearchView.Tech tech(String id, Status status, String... excludes) {
-        var source = new ResearchView.Source(id, "infantry_folder", 0, 0, false, List.of(), List.of(excludes), List.of(), List.of(), "", List.of(), Map.of(), "");
+        var source = new ResearchView.Source(id, "infantry_folder", 0, 0, false, List.of(), List.of(excludes), List.of(), List.of(), "", List.of(), Map.of(), "", "");
         return new ResearchView.Tech(id, "INFANTRY", id, 2000, 1, 100, 0, 1, List.of(), List.of(), List.of(), status, source);
     }
     @Test void bendsUseTheOriginalCornerPiecesInTheChildState() {
@@ -56,6 +56,12 @@ class ResearchTreeLinesTest {
         }
         assertEquals(List.of(0, 1, 2, 4, 5, 7, 8, 10, 11, 13, 14, 15), Arrays.stream(ResearchTreeLines.texels(12)).boxed().toList());
         assertEquals(10, Arrays.stream(ResearchTreeLines.texels(20)).filter(t -> t >= 4 && t <= 11).count(), "the 8 texel colour band keeps its half of a 20 px line");
+    }
+    @Test void lineEndsReachUnderTheTransparentMarginOfBothCards() {
+        assertEquals(List.of(new ResearchSegment(-7, 0, 37, 0)), ResearchTreeLines.intoCards(List.of(new ResearchSegment(0, 0, 30, 0)), 7));
+        assertEquals(List.of(new ResearchSegment(0, 27, 0, 10), new ResearchSegment(0, 10, 30, 10), new ResearchSegment(30, 10, 30, -7)),
+                ResearchTreeLines.intoCards(List.of(new ResearchSegment(0, 20, 0, 10), new ResearchSegment(0, 10, 30, 10), new ResearchSegment(30, 10, 30, 0)), 7));
+        assertEquals(List.of(), ResearchTreeLines.intoCards(List.of(), 7));
     }
     @Test void straightRunsAndLineEndsNeedNoCentrePiece() {
         assertTrue(ResearchTreeLines.joints(List.of(path(COMPLETED, 0, 0, 10, 0, 30, 0), path(LOCKED, 5, 5, 5, 5))).isEmpty());

@@ -216,7 +216,7 @@ final class ResearchSourcePlacements {
         p.put("motorised_infantry2", new ResearchSourceLayout.ResearchPosition(484, 346, true));
         p.put("motorised_infantry3", new ResearchSourceLayout.ResearchPosition(820, 346, true));
         p.put("mtg_at_sea_refueling", new ResearchSourceLayout.ResearchPosition(232, 488, false));
-        p.put("mtg_landing_craft", new ResearchSourceLayout.ResearchPosition(400, 488, true));
+        p.put("mtg_landing_craft", new ResearchSourceLayout.ResearchPosition(400, 488, false));
         p.put("mtg_tank_landing_craft", new ResearchSourceLayout.ResearchPosition(568, 488, false));
         p.put("mtg_transport", new ResearchSourceLayout.ResearchPosition(64, 488, false));
         p.put("night_vision", new ResearchSourceLayout.ResearchPosition(64, 164, false));

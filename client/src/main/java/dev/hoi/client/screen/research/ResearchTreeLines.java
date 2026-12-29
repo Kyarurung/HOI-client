@@ -27,6 +27,15 @@ public final class ResearchTreeLines {
         });
         return Map.copyOf(result);
     }
+    static List<ResearchSegment> intoCards(List<ResearchSegment> segments, int depth) {
+        if (segments.isEmpty()) return segments;
+        var result = new ArrayList<>(segments);
+        var first = result.getFirst();
+        result.set(0, new ResearchSegment(first.x1() - depth * Integer.signum(first.x2() - first.x1()), first.y1() - depth * Integer.signum(first.y2() - first.y1()), first.x2(), first.y2()));
+        var last = result.getLast();
+        result.set(result.size() - 1, new ResearchSegment(last.x1(), last.y1(), last.x2() + depth * Integer.signum(last.x2() - last.x1()), last.y2() + depth * Integer.signum(last.y2() - last.y1())));
+        return result;
+    }
     private static boolean straight(ResearchSegment s) {
         return s.y1() == s.y2() ? s.x1() != s.x2() : s.x1() == s.x2();
     }
