@@ -2790,7 +2790,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 List.of("reliability","fuel_consumption","surface_detection","sub_detection","night_penalty","mines_planting","mines_sweeping"));
         String[] headings={"기본 능력치","전투 능력치","기타 정보"};
         for(int col=0;col<3;col++) {
-            int sx=543+col*175,column=size.applyAsInt(171);
+            int sx=543+col*175,column=size.applyAsInt(navy?171:171-2*col);
             tankStatText(headings[col],px.applyAsInt(sx+3),py.applyAsInt(48),column-3,size.applyAsInt(24),false,1.35f);
             for(int row=0;row<groups.get(col).size();row++) {
                 String key=groups.get(col).get(row);var stat=statsById.get(key);
