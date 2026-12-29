@@ -70,12 +70,12 @@ public record IndustryView(String session, long revision, String country, Countr
         public Viewing {IndustryView.text(country,32);IndustryView.text(title,600);if(country.isEmpty())throw new IllegalArgumentException("Invalid viewed country");}
     }
     public IndustryView withEquipment(List<Equipment> value){return new IndustryView(session,revision,country,hud,economy,resources,modifiers,value,lines,partners,trades,templates,battalions,companies,locations,recruits,deployed,draft,message,navalRepairs,specialForces,recruitmentPolicy,tankDesigner,navalDeployment,headquarters,captivity,viewing,autoImport,economyPanel);}
-    public record NavalTarget(String id,String name,String port,int level,int ships) {
-        public NavalTarget {text(id,128);text(name,256);text(port,128);if(level<0||ships<0)throw new IllegalArgumentException("Invalid naval destination");}
+    public record NavalTarget(String id,String name,String port,int level,Integer insignia,Integer color) {
+        public NavalTarget {text(id,128);text(name,256);text(port,128);if(level<0||insignia!=null&&(insignia<0||insignia>80)||color!=null&&(color<0||color>0xffffff))throw new IllegalArgumentException("Invalid naval destination");}
         public boolean fleet(){return id.startsWith("fleet/");}
     }
     public record NavalDeployment(List<Choice> ports, Map<String,String> waiting,Map<String,String> destinations,List<NavalTarget> targets) {
-        public NavalDeployment(List<Choice> ports,Map<String,String> waiting,Map<String,String> destinations){this(ports,waiting,destinations,ports.stream().map(p->new NavalTarget(p.id(),p.name(),p.id(),0,0)).toList());}
+        public NavalDeployment(List<Choice> ports,Map<String,String> waiting,Map<String,String> destinations){this(ports,waiting,destinations,ports.stream().map(p->new NavalTarget(p.id(),p.name(),p.id(),0,null,null)).toList());}
         public NavalDeployment {
             ports=bounded(ports,2048);
             targets=targets==null?List.of():bounded(targets,4096);

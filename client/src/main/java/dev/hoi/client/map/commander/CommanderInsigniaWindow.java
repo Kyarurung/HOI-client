@@ -65,6 +65,8 @@ public final class CommanderInsigniaWindow {
     static int tint(Card card,int color){return tint(set(kind(card)),frame(card),color);}
     public static String armyShield(int icon){return set("army").sprite()+"/frame_"+icon;}
     public static int armyTint(int icon,int color){return tint(set("army"),icon,color);}
+    public static String fleetShield(int icon){return set("fleet").sprite()+"/frame_"+icon;}
+    public static int fleetTint(int icon,int color){return tint(set("fleet"),icon,color);}
     private static int tint(Insignia set,int icon,int color){return set.plain().contains(icon)?0xffffffff:0xff000000|color;}
     private static Integer authoritative(Card card) {
         var panel=card.panel();if(panel==null)return null;String kind=kind(card);

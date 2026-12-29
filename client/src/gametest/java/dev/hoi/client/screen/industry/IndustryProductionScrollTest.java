@@ -48,7 +48,7 @@ public final class IndustryProductionScrollTest {
                     for(int i=0;i<(overflow?28:1);i++)lines.add(gson.toJsonTree(new IndustryView.Line("scroll-line-"+i,ship,1,1,.5,1,.1,0)));
                     json.add("lines",lines);
                     var targets=new ArrayList<IndustryView.NavalTarget>();
-                    for(int i=0;i<(overflow?40:1);i++)targets.add(new IndustryView.NavalTarget("port-"+i,"항구 "+(i+1),"port-"+i,5,0));
+                    for(int i=0;i<(overflow?40:1);i++)targets.add(new IndustryView.NavalTarget("port-"+i,"항구 "+(i+1),"port-"+i,5,null,null));
                     json.add("navalDeployment",gson.toJsonTree(new IndustryView.NavalDeployment(List.of(),Map.of(),Map.of("scroll-line-0",""),targets)));
                     var repairs=gson.toJsonTree(industry.navalRepairs()).getAsJsonObject();
                     var ports=new JsonArray();

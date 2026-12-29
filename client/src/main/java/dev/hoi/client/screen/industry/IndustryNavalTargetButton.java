@@ -1,6 +1,7 @@
 package dev.hoi.client.screen.industry;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.hoi.client.map.commander.CommanderInsigniaWindow;
 import dev.hoi.client.ui.*;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.industry.IndustryView.NavalTarget;
@@ -29,13 +30,16 @@ final class IndustryNavalTargetButton extends UiPanelButton {
         double middle = UiAssets.visibleCenter(ENTRY);
         g.enableScissor(row.ix(0), from, row.ix(335), to);
         row.art(g, ENTRY, 0, 0);
-        if (target.fleet()) text(g, Component.literal(Integer.toString(target.ships())), 3, middle, 28);
+        if (target.fleet()) shield(g, target, row.x(2), row.y(2), row.scale());
         else {
             String icon = "production/deployment/" + (target.id().isEmpty() ? "theater" : "port");
             row.art(g, icon, 3, middle - UiAssets.visibleCenter(icon));
         }
         text(g, Tooltips.officerText(target.fleet() || target.id().isEmpty() ? target.name() : target.name() + " (§e" + target.level() + "§r)"), 39, middle, 280);
         g.disableScissor();
+    }
+    static void shield(GuiGraphicsExtractor g, NavalTarget fleet, float x, float y, float scale) {
+        if (fleet.insignia() != null && fleet.color() != null) UiAssets.drawExact(g, CommanderInsigniaWindow.fleetShield(fleet.insignia()), x, y, 33 * scale, 32 * scale, CommanderInsigniaWindow.fleetTint(fleet.insignia(), fleet.color()));
     }
     private void text(GuiGraphicsExtractor g, Component value, double x, double middle, double width) {
         UiMenuStyle.text(g, Minecraft.getInstance().font, row, value, x, middle, width, 0, UiMenuStyle.TEXT);

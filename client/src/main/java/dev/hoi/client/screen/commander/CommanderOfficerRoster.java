@@ -80,14 +80,15 @@ public final class CommanderOfficerRoster extends DialogScreen {
         for(int i=0;i<rows.size();i++){
             var tile=rows.get(i);var officer=tile.officer();int y=top+38+i*49-scroll;if(y>=bottom-25)break;if(y+49<=top+38)continue;
             UiAssets.draw(g,"commander/officers/gfx_leader_selection_entry_bg/frame_0",left+6,y,255,49);
-            String unitIcon=officer.unitIcon().equals("officer/ship_unknown")?"commander/officers/gfx_navalcombat_ship_icon_unknown/frame_0":dev.hoi.client.map.commander.CommanderPanels.armyUnitIcon(officer.unitIcon());
+            boolean ship=officer.unitIcon().equals("officer/ship_unknown");
+            String unitIcon=ship?"commander/officers/gfx_navalcombat_ship_icon_unknown/frame_0":dev.hoi.client.map.commander.CommanderPanels.armyUnitIcon(officer.unitIcon());
             UiAssets.drawContent(g,unitIcon,left+3,y+2,33,27);
             UiAssets.draw(g,"commander/commands/unit_level/frame_"+officer.unitLevel(),left+13,y+30,14,14);
             UiAssets.draw(g,tile.icon(),left+34,y+3,33,44);
             UiAssets.draw(g,"commander/officers/gfx_clip/frame_0",left+33,y,9,5);
             label(g,officer.title()+" "+tile.name(),left+70,y+4,122);
             label(g,officer.unit(),left+70,y+14,122);
-            if(officer.insignia()!=null)UiAssets.draw(g,dev.hoi.client.map.commander.CommanderInsigniaWindow.armyShield(officer.insignia()),left+203,y+8,14,14);
+            if(officer.insignia()!=null)UiAssets.draw(g,ship?dev.hoi.client.map.commander.CommanderInsigniaWindow.fleetShield(officer.insignia()):dev.hoi.client.map.commander.CommanderInsigniaWindow.armyShield(officer.insignia()),left+203,y+8,14,14);
             UiText.centered(g,font,String.format(Locale.ROOT,"%.0f",officer.experience()),left+222,y+7,33,14,UiMenuStyle.TEXT,false);
             if(mx>=left+6&&mx<left+261&&my>=y&&my<y+49)tooltip=tile.detail();
             if(officer.insignia()!=null&&mx>=left+203&&mx<left+217&&my>=y+8&&my<y+22)tooltip=officer.type();

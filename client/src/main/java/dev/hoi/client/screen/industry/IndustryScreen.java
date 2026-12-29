@@ -632,7 +632,8 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         }
         if(view.navalDeployment()!=null&&view.navalDeployment().destinations().containsKey(line.id())) {
             String destination=view.navalDeployment().destinations().get(line.id());
-            String caption=destination.isEmpty()?"자동":view.navalDeployment().targets().stream().filter(p->p.id().equals(destination)).map(IndustryView.NavalTarget::name).findFirst().orElse("배치할 수 없음");
+            var target=IndustryNavalDeployment.target(view.navalDeployment(),destination);
+            String caption=!destination.isEmpty()&&target!=null?target.name():IndustryEquipmentDesigns.tooltip(destination.isEmpty()?"PRODUCTION_NAVAL_DEPLOYMENT_AUTO_DEPLOYMENT":"PRODUCTION_NAVAL_DEPLOYMENT_NOT_DEPLOYABLE");
             int deployX=x.applyAsInt(230),deployWidth=Math.round(124*scale),deployHeight=Math.round(32*scale);
             if(graphics==null){
                 var deploy=new UiPanelButton("생산 배치 대상 · "+line.id(),deployX,y-1,deployWidth,deployHeight,
@@ -640,13 +641,18 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                     @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float delta) {
                         UiAssets.draw(g,"production/deployment/button",getX(),getY(),getWidth(),getHeight());
                         int icon=Math.round(31*scale);
-                        UiAssets.draw(g,"production/deployment/port",getX(),getY()+(getHeight()-icon)/2,icon,icon);
+                        if(target!=null&&target.fleet())IndustryNavalTargetButton.shield(g,target,getX()-(collapsed?1:2)*scale,getY()+scale,scale);
+                        else UiAssets.draw(g,"production/deployment/port",getX(),getY()+(getHeight()-icon)/2,icon,icon);
                         UiText.marquee(g,font,Tooltips.officerText(caption),getX()+icon,getY()+Math.round((getHeight()-font.lineHeight*UiText.scale(font))/2),getWidth()-icon-2,UiText.scale(font),TEXT,true,-1);
+                    }
+                    @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice) {
+                        if(event.button()!=com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT||!isMouseOver(event.x(),event.y()))return super.mouseClicked(event,twice);
+                        if(active&&target!=null&&!target.fleet()){playDownSound(minecraft.getSoundManager());send(NAVAL_LOCATE,target.id(),"",0);}
+                        return true;
                     }
                 };
                 deploy.active=pending==0;
-                deploy.setTooltip(Tooltips.createExact(destination.isEmpty()?dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("PRODUCTION_NAVAL_DEPLOYMENT_AUTO_DEPLOYMENT")
-                        :dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("PRODUCTION_NAVAL_DEPLOYMENT_BASE").replace("$STATE|H$","§e"+caption+"§f")));
+                deploy.setTooltip(Tooltips.createExact(IndustryNavalDeployment.lineTooltip(view.navalDeployment(),target)));
                 addRenderableWidget(deploy);
             }
         }
@@ -2330,7 +2336,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         var deployment = view.navalDeployment();
         if (deployment == null) return;
         var targets = new ArrayList<IndustryView.NavalTarget>();
-        targets.add(new IndustryView.NavalTarget("", IndustryEquipmentDesigns.tooltip("PRODUCTION_NAVAL_DEPLOYMENT_AUTO_DEPLOYMENT"), "", 0, 0));
+        targets.add(new IndustryView.NavalTarget("", IndustryEquipmentDesigns.tooltip("PRODUCTION_NAVAL_DEPLOYMENT_AUTO_DEPLOYMENT"), "", 0, null, null));
         targets.addAll(deployment.targets());
         int content = at.len(36 * targets.size());
         pickerScroll = Math.clamp(pickerScroll, 0, Math.max(0, content - (to - from)));
