@@ -23,16 +23,20 @@ public final class FocusDetailTest {
         } catch(java.io.IOException failure){throw new AssertionError(failure);}
         for(int[] size:List.of(new int[]{2560,1440},new int[]{1280,720})) {
             context.getInput().resizeWindow(size[0],size[1]);context.waitTicks(2);
-            context.setScreen(() -> new FocusScreen(source,request -> {}));
-            context.runOnClient(client -> {
-                var screen=(FocusScreen)client.gui.screen();
-                var left=source.nodes().stream().filter(node -> node.id().equals("KOR_mitigation_response_measures")).findFirst().orElseThrow();
-                var right=source.nodes().get(left.exclusive().getFirst());
-                var drag=new net.minecraft.client.input.MouseButtonEvent(5,200,new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_MIDDLE,0));
-                check(screen.mouseClicked(drag,false),"Original focus tree must accept panning for the exclusive-link comparison");
-                screen.mouseDragged(drag,screen.width/2.0-screen.panX()-(left.x()+right.x())*24*screen.zoomLevel(),120-screen.panY()-Math.min(left.y(),right.y())*84*screen.zoomLevel());screen.mouseReleased(drag);
-            });
-            context.getInput().setCursorPos(0,0);context.waitTicks(2);context.takeScreenshot("hoi-focus-exclusive-source-tree-"+size[0]+"-gui2");
+            for(boolean done:new boolean[]{false,true}) {
+                var tree=done?completed(source,"KOR_discussion_of_covid_response_measures","KOR_hardline_response_measures"):source;
+                context.setScreen(() -> new FocusScreen(tree,request -> {}));
+                context.runOnClient(client -> {
+                    var screen=(FocusScreen)client.gui.screen();
+                    var left=source.nodes().stream().filter(node -> node.id().equals("KOR_mitigation_response_measures")).findFirst().orElseThrow();
+                    var right=source.nodes().get(left.exclusive().getFirst());
+                    var drag=new net.minecraft.client.input.MouseButtonEvent(5,200,new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_MIDDLE,0));
+                    check(screen.mouseClicked(drag,false),"Original focus tree must accept panning for the exclusive-link comparison");
+                    screen.mouseDragged(drag,screen.width/2.0-screen.panX()-(left.x()+right.x())*24*screen.zoomLevel(),120-screen.panY()-Math.min(left.y(),right.y())*84*screen.zoomLevel());screen.mouseReleased(drag);
+                });
+                context.getInput().setCursorPos(0,0);context.waitTicks(2);
+                links(context.takeScreenshot("hoi-focus-exclusive-"+(done?"completed":"source")+"-tree-"+size[0]+"-gui2"),done);
+            }
             for(String id:List.of("KOR_discussion_of_covid_response_measures","KOR_mitigation_response_measures",
                     "KOR_a_new_decade_of_the_twentyonest_century","KOR_proud_k_quarantine",
                     "KOR_successful_vaccine_development","KOR_start_of_vaccine_research",
@@ -191,6 +195,25 @@ public final class FocusDetailTest {
             context.waitTicks(1);
             if(node.id().equals("RAJ_return_burma_to_india"))context.takeScreenshot("hoi-focus-india-detail-"+width+"-gui2");
         }
+    }
+    private static FocusPayloads.View completed(FocusPayloads.View source,String... ids) {
+        var json=new Gson().toJsonTree(source).getAsJsonObject();
+        for(var node:json.getAsJsonArray("nodes"))if(List.of(ids).contains(node.getAsJsonObject().get("id").getAsString()))node.getAsJsonObject().addProperty("status","완료");
+        return new Gson().fromJson(json,FocusPayloads.View.class);
+    }
+    private static void links(Path photo,boolean done) {
+        java.awt.image.BufferedImage image;
+        try {image=javax.imageio.ImageIO.read(photo.toFile());}catch(java.io.IOException failure){throw new java.io.UncheckedIOException(failure);}
+        int middle=image.getWidth()/2,link=count(image,middle-180,middle+180,232,240,done?0x428E4A:0x526880),mark=count(image,middle-90,middle+90,366,386,done?0x683739:0x52657B);
+        check(link>300 && mark>100,"Focus links must be blue, green under a completed focus, and red between closed focuses: "+link+" "+mark);
+    }
+    private static int count(java.awt.image.BufferedImage image,int left,int right,int top,int bottom,int color) {
+        int seen=0;
+        for(int y=top;y<bottom;y++)for(int x=left;x<right;x++) {
+            int a=image.getRGB(x,y);
+            if(Math.abs((a>>16&255)-(color>>16&255))<12 && Math.abs((a>>8&255)-(color>>8&255))<12 && Math.abs((a&255)-(color&255))<12)seen++;
+        }
+        return seen;
     }
     private static void check(boolean condition,String message){if(!condition)throw new AssertionError(message);}
     private static final class DetailScreen extends Screen {
