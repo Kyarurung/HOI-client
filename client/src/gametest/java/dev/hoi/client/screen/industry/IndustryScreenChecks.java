@@ -927,6 +927,11 @@ public final class IndustryScreenChecks {
             check(IndustryScreen.fillRatio(needs, Map.of()) == 0, "No issued equipment stays empty");
             check(IndustryScreen.fillRatio(needs, needs) == 1, "Fully issued equipment fills the gauge");
             check(IndustryScreen.fillRatio(Map.of(), Map.of()) == 1, "No required equipment is already satisfied");
+            var training = v.templates().getFirst(); var full = training.equipment(); long men = training.manpower();
+            check(IndustryScreen.trainingStalled(training, recruit(training, .25, men, Map.of())), "Training past the issued equipment stands still");
+            check(IndustryScreen.trainingStalled(training, recruit(training, .5, men / 2, full)), "Training that reached the drafted manpower stands still");
+            check(!IndustryScreen.trainingStalled(training, recruit(training, .25, men, full)), "A fully supplied line keeps training");
+            check(!IndustryScreen.trainingStalled(training, recruit(training, 1, men, full)), "A finished line is not short of anything");
         });
         var trainingRows = new ArrayList<IndustryView.Recruit>();
         for (int group = 0; group < 2; group++) {
@@ -967,7 +972,7 @@ public final class IndustryScreenChecks {
         context.getInput().resizeWindow(1600, 1000);
         context.setScreen(() -> new IndustryScreen(MenuTab.RECRUITMENT, v.session(), v, requests::add));
         context.waitTicks(2);
-        click(context, template + " 편제");
+        click(context, template + " 편집");
         context.runOnClient(client -> ((IndustryScreen)client.gui.screen()).update(copy(v, hud, v.revision() + 2, v.templates().getFirst())));
         context.waitTicks(2);
         context.runOnClient(client -> {
@@ -1373,7 +1378,7 @@ public final class IndustryScreenChecks {
         context.runOnClient(client -> {
             var screen = (IndustryScreen)client.gui.screen();
             screen.update(copied);
-            check(button(screen, copy.name() + " 훈련").active && button(screen, copy.name() + " 편제").active, "After copying, the own list returns with an editable colonial copy");
+            check(button(screen, copy.name() + " 훈련").active && button(screen, copy.name() + " 편집").active, "After copying, the own list returns with an editable colonial copy");
         });
         context.runOnClient(client -> {
             var screen = (IndustryScreen)client.gui.screen();
@@ -1396,9 +1401,9 @@ public final class IndustryScreenChecks {
         context.waitTicks(2);
         var mark = context.computeOnClient(client -> {
             var screen = (IndustryScreen)client.gui.screen();
-            var train = button(screen, retired.name() + " 훈련"); var retrain = button(screen, retired.name() + " 편제 재취역");
-            double scale = (retrain.getX() - train.getX()) / 142.0;
-            return new int[]{(int)Math.round(train.getX() - (158 - 14 - 8) * scale), (int)Math.round(retrain.getY() - (48 - 15 - 7) * scale), (int)(20 * scale)};
+            var train = button(screen, retired.name() + " 훈련"); var lamp = button(screen, retired.name() + " 편제 재취역");
+            double scale = (lamp.getX() - train.getX()) / 149.0;
+            return new int[]{(int)Math.round(train.getX() - (158 - 14 - 8) * scale), lamp.getY(), (int)(20 * scale)};
         });
         context.getInput().setCursorPos(mark[0] * 2, mark[1] * 2);
         context.waitTicks(3);
@@ -1412,8 +1417,11 @@ public final class IndustryScreenChecks {
         });
         context.getInput().setCursorPos(1900, 1070);
     }
+    private static IndustryView.Recruit recruit(IndustryView.Template template, double progress, long manpower, Map<String, Long> equipment) {
+        return new IndustryView.Recruit("stalled", template.id(), "", 1, progress, manpower, equipment, 0, 0);
+    }
     private static void templateRowTooltips(ClientGameTestContext context, String template, int width) {
-        for (String[] row : new String[][]{{" 훈련", "train", "클릭하여 배치 대기열에 추가"}, {" 편제", "edit", "클릭하여 사단 편제 편집"}, {" 편제를 목록에서 삭제", "retire", "퇴역"}}) {
+        for (String[] row : new String[][]{{" 훈련", "train", "클릭하여 배치 대기열에 추가"}, {" 편집", "edit", "클릭하여 사단 편제 편집"}, {" 편제 퇴역", "retire", "퇴역"}}) {
             var at = context.computeOnClient(client -> { var b = button((IndustryScreen)client.gui.screen(), template + row[0]); return new int[]{b.getX(), b.getY(), b.getWidth()}; });
             context.getInput().setCursorPos(at[0] * 2 + at[2], at[1] * 2); context.waitTicks(3);
             context.takeScreenshot("hoi-recruitment-template-" + row[1] + "-" + width + "-gui2");

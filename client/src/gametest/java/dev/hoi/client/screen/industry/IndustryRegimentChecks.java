@@ -38,7 +38,7 @@ public final class IndustryRegimentChecks {
                 context.getInput().resizeWindow(size[0],size[1]);context.waitTicks(2);
                 context.setScreen(()->new IndustryScreen(MenuTab.RECRUITMENT,v.session(),copy(v,template,null,1),requests::add));
                 context.runOnClient(client->{
-                    var s=(IndustryScreen)client.gui.screen();press(button(s,"열별 편제 편제"));
+                    var s=(IndustryScreen)client.gui.screen();press(button(s,"열별 편제 편집"));
                     s.update(copy(v,template,v.draft(),2));
                 });
                 context.waitTicks(3);context.takeScreenshot("hoi-"+fixture.replace(".json","")+"-"+size[0]);
@@ -97,7 +97,7 @@ public final class IndustryRegimentChecks {
         context.getInput().resizeWindow(854,480);context.waitTicks(2);
         context.setScreen(()->new IndustryScreen(MenuTab.RECRUITMENT,v.session(),copy(v,template,null,1),requests::add));
         context.runOnClient(client->{
-            var s=(IndustryScreen)client.gui.screen();press(button(s,"열별 편제 편제"));s.update(copy(v,template,draft,2));requests.clear();
+            var s=(IndustryScreen)client.gui.screen();press(button(s,"열별 편제 편집"));s.update(copy(v,template,draft,2));requests.clear();
         });
         context.waitTicks(3);
         context.runOnClient(client->{
@@ -128,7 +128,7 @@ public final class IndustryRegimentChecks {
         var requests=new ArrayList<IndustryPayloads.Request>();
         context.getInput().resizeWindow(1600,1000);context.waitTicks(2);
         context.setScreen(()->new IndustryScreen(MenuTab.RECRUITMENT,v.session(),copy(v,template,null,1),requests::add));
-        context.runOnClient(client->{var s=(IndustryScreen)client.gui.screen();press(button(s,"열별 편제 편제"));s.update(copy(v,template,draft,2));});
+        context.runOnClient(client->{var s=(IndustryScreen)client.gui.screen();press(button(s,"열별 편제 편집"));s.update(copy(v,template,draft,2));});
         context.waitTicks(3);
         record Click(int[] keys,String label,int column,String mode,int cell){}
         var clicks=List.of(new Click(new int[]{com.mojang.blaze3d.platform.InputConstants.KEY_LSHIFT},"대대 추가",0,"COPY_ABOVE",2),
