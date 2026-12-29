@@ -25,7 +25,7 @@ import net.minecraft.resources.Identifier;
 
 final class AgencyOperationRowsTest {
     private static final int TEXT = 0xE0E3DD, GOLD = 0xFFAA00, SHIFTED = 8;
-    private static final List<String> STAGES = List.of("RUNNING", "PREPARED", "COLLECTING", "COMPLETED", "COMPLETED", "", "");
+    private static final List<String> STAGES = List.of("COMPLETED", "COMPLETED", "RUNNING", "PREPARED", "COLLECTING", "", "");
     private record Row(AgencyView.Item item, String stage, int x, int y) {}
     private static void require(boolean condition, String message) { if (!condition) throw new AssertionError(message); }
     private static BufferedImage read(Path path) {
@@ -43,10 +43,10 @@ final class AgencyOperationRowsTest {
         try { source = new AgencyPayloads.Response(Files.readString(Path.of(directory, "kor-agency-operation-stages.json"))).view(); }
         catch (IOException failure) { throw new UncheckedIOException(failure); }
         var ids = new ArrayList<String>();
-        for (String stage : List.of("RUNNING", "PREPARED", "COLLECTING"))
-            ids.add(source.operations().stream().filter(value -> value.stage().equals(stage)).findFirst().orElseThrow().item());
         for (boolean risked : new boolean[]{false, true})
             ids.add(source.operations().stream().filter(value -> value.stage().equals("COMPLETED") && value.risked() == risked).findFirst().orElseThrow().item());
+        for (String stage : List.of("RUNNING", "PREPARED", "COLLECTING"))
+            ids.add(source.operations().stream().filter(value -> value.stage().equals(stage)).findFirst().orElseThrow().item());
         for (boolean enabled : new boolean[]{true, false})
             ids.add(source.offers().stream().filter(value -> value.enabled() == enabled).findFirst().orElseThrow().item());
         var json = new Gson().toJsonTree(source).getAsJsonObject();
@@ -75,7 +75,7 @@ final class AgencyOperationRowsTest {
                 buttons(context, row, moved, SHIFTED);
                 background(context, row, shown);
             }
-            if (width == 2560) { completed(context, rows, shown); countdown(context, view, rows.get(1), shown, sent, width); }
+            if (width == 2560) { completed(context, rows, shown); countdown(context, view, rows.get(3), shown, sent, width); }
             clicks(context, view, rows, sent);
         } finally { context.runOnClient(client -> UiGlow.hold(0)); }
     }
@@ -135,7 +135,7 @@ final class AgencyOperationRowsTest {
     }
     private static void completed(ClientGameTestContext context, List<Row> rows, BufferedImage photo) {
         var plain = picture(context, "agency/ui/operation_row0");
-        Row running = rows.get(0), done = rows.get(3), risked = rows.get(4);
+        Row running = rows.get(2), done = rows.get(0), risked = rows.get(1);
         for (var row : List.of(done, risked)) {
             int[] covered = new int[89];
             for (int y = 0; y < 89; y++) for (int x = 300; x < 394; x++)
