@@ -102,6 +102,14 @@ class UiTextOutlineTest {
             assertEquals(java.util.Collections.nCopies(8, 0xFFFFFFFF), edges(result, 'b'));
         }
     }
+    @Test void blackFontPictureLendsOnlyItsShapeToTheEdge() {
+        for (var font : UiNativeFont.values()) {
+            var parts = new ArrayList<TextRenderable>();
+            UiTextOutline.prepare(this.font, Component.literal("a").withStyle(style -> style.withFont(font.description)).getVisualOrderText(), 0, 0, 0xFF000000, false, false, 0, .5f)
+                    .visit(new Font.GlyphVisitor() { @Override public void acceptRenderable(TextRenderable part) { parts.add(part); } });
+            assertEquals(font == UiNativeFont.TYPEWRITER_16 ? 1 : 0, parts.stream().filter(part -> part.guiPipeline() == UiTextOutline.SHAPE).count(), font.toString());
+        }
+    }
     @Test void edgeIsOneScreenPixelAtEveryScaleAndAngle() {
         var line = Component.literal("a").getVisualOrderText();
         for (var pose : List.of(new Matrix4f(), new Matrix4f().translate(30, 12, 0).scale(.4f), new Matrix4f().scale(3), new Matrix4f().rotateZ(.7f).scale(1.5f))) {
