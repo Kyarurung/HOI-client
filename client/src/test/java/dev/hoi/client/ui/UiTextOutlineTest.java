@@ -83,7 +83,7 @@ class UiTextOutlineTest {
         UiTextOutline.edge(line, 0xFFFFFFFF).accept((index, style, point) -> { assertEquals(0, style.getShadowColor()); return true; });
     }
     @Test void pictureGlyphsHaveNoEdge() {
-        for (String picture : List.of("keywords", "decision_flags")) {
+        for (String picture : List.of("keywords", "decision_flags", "native_flags")) {
             var font = new FontDescription.Resource(Identifier.fromNamespaceAndPath("hoi", picture));
             var line = Component.literal("a").append(Component.literal("\uE000").withStyle(style -> style.withFont(font))).append("b").getVisualOrderText();
             var result = draw(line, 0xFFFFFFFF, new Matrix4f(), .5f);

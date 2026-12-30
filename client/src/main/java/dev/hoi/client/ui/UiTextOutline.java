@@ -8,6 +8,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.font.TextRenderable;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.network.chat.FontDescription;
 import net.minecraft.util.FormattedCharSequence;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
@@ -25,10 +26,11 @@ public final class UiTextOutline {
     public static Font.PreparedText prepare(Font font, FormattedCharSequence text, float x, float y, int color, boolean shadow, boolean empty, int background, float pixel) {
         return new Outlined(font.prepareText(edge(text, color), x, y, color, false, false, 0), font.prepareText(text, x, y, color, shadow, empty, background), pixel);
     }
+    private static boolean bare(FontDescription font) { return TooltipKeywordIcons.picture(font) || TooltipKeywordIcons.smallFlag(font) || UiNativeFont.edged(font); }
     record Outlined(Font.PreparedText edge, Font.PreparedText text, float pixel) implements Font.PreparedText {
         @Override public void visit(Font.GlyphVisitor visitor) {
             edge.visit(new Font.GlyphVisitor() {
-                @Override public void acceptGlyph(TextRenderable.Styled glyph) { if (!TooltipKeywordIcons.picture(glyph.style().getFont()) && !UiNativeFont.edged(glyph.style().getFont())) acceptRenderable(glyph); }
+                @Override public void acceptGlyph(TextRenderable.Styled glyph) { if (!bare(glyph.style().getFont())) acceptRenderable(glyph); }
                 @Override public void acceptRenderable(TextRenderable part) { visitor.acceptRenderable(new Edge(part, pixel)); }
             });
             text.visit(visitor);
