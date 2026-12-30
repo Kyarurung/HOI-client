@@ -53,7 +53,7 @@ class DiplomacyVolunteerViewTest {
         assertThrows(IllegalArgumentException.class, () -> army("", "", 0));
         assertThrows(IllegalArgumentException.class, () -> army(" ", "", 0));
         assertThrows(IllegalArgumentException.class, () -> army("x".repeat(65), "", 0));
-        assertThrows(IllegalArgumentException.class, () -> army("choice", "", 12));
+        assertThrows(IllegalArgumentException.class, () -> army("choice", "", DiplomacyVolunteerView.MAX_UNIT_COUNTS + 1));
         assertThrows(IllegalArgumentException.class, () -> new DiplomacyVolunteerView.UnitCount("", "x".repeat(129)));
         assertThrows(IllegalArgumentException.class, () -> new DiplomacyVolunteerView.ArmyRow("choice", "", "", "", "", "", "",
                 "x".repeat(4001), List.of(), false, ""));

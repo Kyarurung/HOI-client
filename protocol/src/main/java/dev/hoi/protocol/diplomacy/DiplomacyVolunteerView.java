@@ -10,7 +10,7 @@ public record DiplomacyVolunteerView(String session, long revision, String viewe
         List<String> selectedArmyKeys, String summaryText, String capText, String threatText,
         boolean airEnabled, boolean airSelected, String airReason, boolean submitEnabled, String submitReason) {
     public static final int MAX_ARMIES = 128;
-    public static final int MAX_UNIT_COUNTS = 11;
+    public static final int MAX_UNIT_COUNTS = 23;
     public DiplomacyVolunteerView {
         token(session);
         if (revision < 0) throw new IllegalArgumentException("Invalid volunteer revision");
