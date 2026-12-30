@@ -11,7 +11,9 @@ import java.util.*;
 final class DiplomacyHeader {
     private final List<MenuView.Entry> parties;
     private final List<MenuView.Entry> spirits;
+    private static final int SPIRIT_THUMB = 18, SPIRIT_TRAVEL = 15, SPIRIT_DOWN = 53;
     private int spiritScroll;
+    private boolean draggingSpirits;
     DiplomacyHeader(CountryView view, int pane) {
         parties = view.diplomacy().stream().filter(e -> e.icon().startsWith("politics/party/") || e.icon().startsWith("politics/ideology/")).toList();
         spirits = view.diplomacy().stream().filter(e -> e.detail().startsWith("국가 정신\n")).toList();
@@ -74,13 +76,37 @@ final class DiplomacyHeader {
         }
         g.disableScissor();
         if (maxSpiritScroll(pane) > 0) {
-            int trackX = start + gridWidth + 2, trackY = spiritY + spiritInset, trackH = spiritViewportHeight(pane);
-            int thumbH = Math.max(4, trackH * trackH / (maxSpiritScroll(pane) + trackH));
-            int thumbY = trackY + spiritScroll * (trackH - thumbH) / maxSpiritScroll(pane);
-            g.fill(trackX, trackY, trackX + 2, trackY + trackH, 0xFF32363A);
-            g.fill(trackX, thumbY, trackX + 2, thumbY + thumbH, 0xFFD5D5D0);
+            var bar = spiritBar(pane, top);
+            g.pose().pushMatrix(); g.pose().translate(bar.x(2), bar.y(0)); g.pose().scale(bar.scale());
+            UiAssets.nineSlice(g, "commander/commands/scroll_track_vertical_2/frame_0", 0, 0, 18, 68, 2, 1);
+            g.pose().popMatrix();
+            bar.art(g, "commander/commands/scroll_up_2/frame_0", 0, 0);
+            bar.art(g, "commander/commands/scroll_down_2/frame_0", 0, SPIRIT_DOWN);
+            bar.art(g, "commander/commands/scroll_drager_2/frame_0", 0, SPIRIT_THUMB + SPIRIT_TRAVEL * (double)spiritScroll / maxSpiritScroll(pane));
         }
     }
+    static UiMenuStyle.Frame spiritBar(int pane, int top) {
+        float scale = pane / 550f;
+        return new UiMenuStyle.Frame(spiritStart(pane) + spiritWidth(pane) + scale, spiritsTop(top, pane) + scaled(14, pane) - 4 * scale, scale);
+    }
+    boolean pressSpirits(double x, double y, int pane, int top) {
+        if (maxSpiritScroll(pane) == 0) return false;
+        var bar = spiritBar(pane, top);
+        double px = (x - bar.x()) / bar.scale(), py = (y - bar.y()) / bar.scale();
+        if (px < 0 || px >= 22 || py < 0 || py >= SPIRIT_DOWN + 18) return false;
+        draggingSpirits = py >= SPIRIT_THUMB && py < SPIRIT_DOWN;
+        if (draggingSpirits) dragSpirits(y, pane, top);
+        else spiritScroll = Math.clamp(spiritScroll + (py < SPIRIT_THUMB ? -1 : 1) * spiritRowHeight(pane), 0, maxSpiritScroll(pane));
+        return true;
+    }
+    boolean dragSpirits(double y, int pane, int top) {
+        if (!draggingSpirits) return false;
+        var bar = spiritBar(pane, top);
+        double part = Math.clamp(((y - bar.y()) / bar.scale() - SPIRIT_THUMB - 10) / SPIRIT_TRAVEL, 0, 1);
+        spiritScroll = (int)Math.round(part * maxSpiritScroll(pane) / spiritRowHeight(pane)) * spiritRowHeight(pane);
+        return true;
+    }
+    boolean releaseSpirits() { boolean dragged = draggingSpirits; draggingSpirits = false; return dragged; }
     private static MenuView.Entry focus(CountryView view) {
         return view.focuses().stream().filter(entry -> !entry.value().equals("완료")).findFirst().orElse(new MenuView.Entry("", "", ""));
     }
@@ -139,7 +165,7 @@ final class DiplomacyHeader {
     }
     boolean scrollSpirits(double x, double y, double amount, int pane, int top) {
         int sy = spiritsTop(top, pane);
-        if (x < spiritStart(pane) || x >= pane - 12 || y < sy || y >= sy + Math.max(32, scaled(92, pane))) return false;
+        if (x < spiritStart(pane) || x >= pane - 6 || y < sy || y >= sy + Math.max(32, scaled(92, pane))) return false;
         int steps = (int)Math.copySign(Math.ceil(Math.abs(amount)), amount);
         spiritScroll = Math.clamp(spiritScroll - steps * spiritRowHeight(pane), 0, maxSpiritScroll(pane));
         return true;
