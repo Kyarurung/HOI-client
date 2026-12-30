@@ -2737,3 +2737,7 @@ Decision images and target flags stay at the row's left edge; only the name text
 05와 16의 글자 크기는 사용자가 같은 날 그림을 보고 「지금 크기 그대로」로 정했다. 줄이거나 원본 글꼴을 들이지 않으며 다시 묻지 않는다.
 
 연구 중인 작은 카드의 테두리가 원본 사진에서 초록인 까닭은 원본 `GFX_technology_electronics_folder_currently_researching_item_bg`의 움직이는 그림이 노랑과 초록 사이를 오가기 때문이다. 우리도 같은 그림을 쓴다. 넓은 카드와 해군 카드의 원본 그림은 줄무늬 판이므로 초록 판으로 바꾸지 않는다.
+
+## 이벤트 창의 선택지 쪽 단추
+
+사용자 요청(2026-12-30): 「그리고 다음 선택지랑 이전 선택지는 처음엔 다음 두번쨴 이전 선택지를 둡니다.」 선택지가 여러 쪽이면 첫 쪽에는 「다음 선택지」만, 마지막 쪽에는 「이전 선택지」만 둔다. 하나일 때는 두 쪽 모두 선택지 칸의 좌우 가운데 같은 자리에 두고, 쪽이 셋 이상이면 가운데 쪽에만 둘 다 둔다. 답을 기다리는 동안에는 보이는 단추가 회색이다. 지도자 이벤트와 다른 이벤트 창이 `DialogScreen.pageButtons` 하나를 같이 쓰며, `event-frames` 묶음의 `DialogScreenChecks.choicePages`가 네 창에서 쪽이 하나·둘·셋 이상일 때를 검사한다.

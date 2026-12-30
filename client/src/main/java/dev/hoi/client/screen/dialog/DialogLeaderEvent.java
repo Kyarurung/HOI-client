@@ -77,14 +77,7 @@ final class DialogLeaderEvent extends DialogScreen {
             addRenderableWidget(button);
         }
         if (pages > 1) {
-            int y = bodyBottom + optionsHeight - 22;
-            int controlWidth = Math.min(80, (units(352) - 4) / 2);
-            var previous = new UiMenuButton("이전 선택지", left + units(115), y, controlWidth, 20, () -> { page--; rebuildWidgets(); });
-            previous.active = !pending && page > 0;
-            addRenderableWidget(previous);
-            var next = new UiMenuButton("다음 선택지", left + units(467) - controlWidth, y, controlWidth, 20, () -> { page++; rebuildWidgets(); });
-            next.active = !pending && page + 1 < pages;
-            addRenderableWidget(next);
+            pageButtons(left + units(115), bodyBottom + optionsHeight - 22, units(352), page, pages, !pending, next -> page = next);
         }
     }
     private void sprite(GuiGraphicsExtractor g, String path, double x, double y, double w, double h) {

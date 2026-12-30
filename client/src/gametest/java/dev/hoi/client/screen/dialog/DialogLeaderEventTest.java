@@ -141,12 +141,11 @@ public final class DialogLeaderEventTest {
                         if (button.getX() < 0 || button.getY() < 0 || button.getRight() > screen.width || button.getBottom() > screen.height) throw new AssertionError("Paged report choices must stay within the viewport");
                         if (button.getMessage().getString().startsWith("선택 ")) reached.add(button.getMessage().getString());
                     }
-                    var next = screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast).filter(b -> b.getMessage().getString().equals("다음 선택지")).findFirst().orElseThrow();
-                    var previous = screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast).filter(b -> b.getMessage().getString().equals("이전 선택지")).findFirst().orElseThrow();
-                    if (previous.getRight() > next.getX()) throw new AssertionError("Previous and next choice controls must not overlap");
-                    if (!next.active) break;
+                    var next = DialogScreenChecks.pageButton(screen, "다음 선택지");
+                    if (next == null) break;
                     next.onPress(new net.minecraft.client.input.KeyEvent(InputConstants.KEY_RETURN, 0, 0));
                 }
+                DialogScreenChecks.checkPages(screen);
                 if (reached.size() != 24) throw new AssertionError("Every bounded server choice must remain reachable");
                 int[] body = screen.eventBodyBounds();
                 screen.mouseScrolled(body[0] + 1, body[1] + 1, 0, -100);
