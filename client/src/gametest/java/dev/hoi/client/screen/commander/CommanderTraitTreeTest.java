@@ -42,6 +42,35 @@ public final class CommanderTraitTreeTest {
         }
         context.getInput().setCursorPos(resolution[0]-5,80);context.waitTicks(2);
     }
+    private static void states(ClientGameTestContext context,DialogView view) {
+        var owned=view.tiles().stream().filter(t->t.traitNode()!=null&&t.traitNode().owned()).map(DialogView.Tile::section).toList();
+        var states=new LinkedHashMap<String,java.util.function.Predicate<DialogView.TraitNode>>();
+        states.put("owned",n->n.owned()&&n.assignable());states.put("available",n->n.available());
+        states.put("exclusive",n->n.assignable()&&!n.owned()&&!Collections.disjoint(n.exclusive(),owned));
+        states.put("parents",n->n.assignable()&&!n.owned()&&!n.available()&&!n.parents().isEmpty()&&Collections.disjoint(n.parents(),owned)&&Collections.disjoint(n.exclusive(),owned));
+        states.forEach((state,matches)->{
+            var tile=view.tiles().stream().filter(t->t.traitNode()!=null&&matches.test(t.traitNode())&&context.computeOnClient(client->((CommanderTraits)client.gui.screen()).visible(t.traitNode()))).findFirst().orElseThrow(()->new AssertionError("No visible trait is "+state));
+            String reason=state.equals("exclusive")?"상호 배타적인 특성이 이미 사용 중입니다.":state.equals("parents")?"상위 특성":state.equals("available")?"£command_power":"";
+            if(!tile.detail().contains(reason)||reason.isEmpty()&&(tile.detail().contains("§c")||tile.detail().contains("£command_power")))throw new AssertionError("The trait must carry the original text for "+state+": "+tile.detail());
+            var node=tile.traitNode();var position=context.computeOnClient(client->{var screen=(CommanderTraits)client.gui.screen();return new int[]{screen.x((node.terrain()?502.5:180)+104*node.column()),screen.y(63+27.5*node.row())};});
+            context.getInput().setCursorPos(position[0]*2,position[1]*2);context.waitTicks(3);
+            context.runOnClient(client->{if(((CommanderTraits)client.gui.screen()).tooltipBounds()==null)throw new AssertionError("The tooltip must open for "+state);});
+            context.takeScreenshot("hoi-trait-state-"+state+"-"+tile.section()+"-gui2");
+        });
+    }
+    private static void unpaid(ClientGameTestContext context,DialogView tree,DialogView question) {
+        var sent=new ArrayList<String>();
+        context.setScreen(()->{var behind=new CommanderTraits(tree,null,action->{});var window=net.minecraft.client.Minecraft.getInstance().getWindow();behind.init(window.getGuiScaledWidth(),window.getGuiScaledHeight());var screen=new CommanderConfirmation(question,(shown,choice)->sent.add(choice));screen.backdrop(behind);return screen;});
+        context.getInput().setCursorPos(5,5);context.waitTicks(3);context.takeScreenshot("hoi-trait-confirm-unpaid-gui2");
+        context.runOnClient(client->{
+            var screen=(CommanderConfirmation)client.gui.screen();var button=screen.choiceButton("confirm");
+            if(button==null||button.active||!screen.choiceButton("cancel").active)throw new AssertionError("The original shows the confirm button switched off without the command power");
+            screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(button.getX()+5,button.getY()+5,new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0)),false);
+            screen.keyPressed(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN,0,0));
+            if(!sent.isEmpty())throw new AssertionError("A switched off confirm button must send nothing: "+sent);
+            screen.onClose();if(!sent.equals(List.of("cancel")))throw new AssertionError("Closing must cancel once: "+sent);
+        });
+    }
     private static void headerLines(ClientGameTestContext context,Path photo) {
         var area=context.computeOnClient(client->{var screen=(CommanderTraits)client.gui.screen();int gui=client.getWindow().getGuiScale();return new int[]{screen.x(62.5)*gui,screen.y(26)*gui,screen.x(137)*gui,screen.y(52)*gui};});
         UiTextLines.separated(photo,area[0],area[1],area[2],area[3],250,2);
@@ -64,6 +93,8 @@ public final class CommanderTraitTreeTest {
             context.runOnClient(client->{var screen=(CommanderTraits)client.gui.screen();int x=screen.width/2,y=screen.height/2;if(!screen.mouseScrolled(x,y,0,-20))throw new AssertionError("Overflowing regular tree must accept independent scroll");});context.waitTicks(3);context.takeScreenshot("hoi-commander-trait-regular-scroll-gui2");
             context.getInput().resizeWindow(854,480);context.setScreen(()->new CommanderTraits(tree,null,a->{}));context.waitTicks(3);headerLines(context,context.takeScreenshot("hoi-commander-trait-tree-small-window"));
             context.getInput().resizeWindow(2560,1440);
+            var owned=source(directory,"kor-marshal-trait-owned").issued(UUID.randomUUID().toString(),0);context.setScreen(()->new CommanderTraits(owned,null,a->{}));context.waitTicks(3);states(context,owned);
+            unpaid(context,tree,source(directory,"kor-marshal-trait-unpaid").issued(UUID.randomUUID().toString(),0));
             CommanderAdvisorTest.run(context,directory);
         } catch(java.io.IOException error){throw new AssertionError("Server trait tree fixtures unavailable",error);}
     }
