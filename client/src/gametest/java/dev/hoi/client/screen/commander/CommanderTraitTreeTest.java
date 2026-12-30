@@ -42,6 +42,23 @@ public final class CommanderTraitTreeTest {
         }
         context.getInput().setCursorPos(resolution[0]-5,80);context.waitTicks(2);
     }
+    private static void leftList(ClientGameTestContext context,String name,DialogView view) {
+        context.setScreen(()->new CommanderTraits(view,null,action->{}));context.waitTicks(3);
+        for(int row=0;row<30;row++) {
+            int step=row;var position=context.computeOnClient(client->{var screen=(CommanderTraits)client.gui.screen();return new int[]{screen.x(step%2==0?30:90),screen.y(90+step*8)};});
+            context.getInput().setCursorPos(position[0]*2,position[1]*2);context.waitTicks(1);
+            context.runOnClient(client->{if(((CommanderTraits)client.gui.screen()).tooltipBounds()!=null)throw new AssertionError("The original left list has no tooltip: "+name+" row "+step);});
+            if(row==1)context.takeScreenshot("hoi-trait-left-list-"+name+"-gui2");
+        }
+    }
+    private static void loneWolf(ClientGameTestContext context,DialogView tree,DialogView question) {
+        var sent=new ArrayList<DialogPayloads.Action>();context.setScreen(()->new CommanderTraits(tree,null,sent::add));context.waitTicks(3);
+        var position=context.computeOnClient(client->{var button=((CommanderTraits)client.gui.screen()).choiceButton("lone_wolf");if(button==null||!button.active)throw new AssertionError("Lone wolf must be on sale like any other trait");return new int[]{button.getX()+button.getWidth()/2,button.getY()+button.getHeight()/2};});
+        context.getInput().setCursorPos(position[0]*2,position[1]*2);context.waitTicks(3);context.takeScreenshot("hoi-trait-lone-wolf-gui2");context.waitTicks(32);context.takeScreenshot("hoi-trait-lone-wolf-late-gui2");
+        context.runOnClient(client->{((CommanderTraits)client.gui.screen()).mouseClicked(new net.minecraft.client.input.MouseButtonEvent(position[0],position[1],new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0)),false);if(sent.size()!=1||!sent.getFirst().choice().equals("lone_wolf"))throw new AssertionError("Lone wolf must send its issued choice: "+sent);});
+        context.setScreen(()->{var behind=new CommanderTraits(tree,null,action->{});var window=net.minecraft.client.Minecraft.getInstance().getWindow();behind.init(window.getGuiScaledWidth(),window.getGuiScaledHeight());var screen=new CommanderConfirmation(question,(shown,choice)->{});screen.backdrop(behind);return screen;});
+        context.getInput().setCursorPos(5,5);context.waitTicks(3);context.runOnClient(client->{if(!((CommanderConfirmation)client.gui.screen()).choiceButton("confirm").active)throw new AssertionError("The lone wolf purchase must be confirmable");});context.takeScreenshot("hoi-trait-lone-wolf-confirm-gui2");
+    }
     private static void states(ClientGameTestContext context,DialogView view) {
         var owned=view.tiles().stream().filter(t->t.traitNode()!=null&&t.traitNode().owned()).map(DialogView.Tile::section).toList();
         var states=new LinkedHashMap<String,java.util.function.Predicate<DialogView.TraitNode>>();
@@ -93,8 +110,9 @@ public final class CommanderTraitTreeTest {
             context.runOnClient(client->{var screen=(CommanderTraits)client.gui.screen();int x=screen.width/2,y=screen.height/2;if(!screen.mouseScrolled(x,y,0,-20))throw new AssertionError("Overflowing regular tree must accept independent scroll");});context.waitTicks(3);context.takeScreenshot("hoi-commander-trait-regular-scroll-gui2");
             context.getInput().resizeWindow(854,480);context.setScreen(()->new CommanderTraits(tree,null,a->{}));context.waitTicks(3);headerLines(context,context.takeScreenshot("hoi-commander-trait-tree-small-window"));
             context.getInput().resizeWindow(2560,1440);
-            var owned=source(directory,"kor-marshal-trait-owned").issued(UUID.randomUUID().toString(),0);context.setScreen(()->new CommanderTraits(owned,null,a->{}));context.waitTicks(3);states(context,owned);
+            var owned=source(directory,"kor-marshal-trait-owned").issued(UUID.randomUUID().toString(),0);leftList(context,"owned",owned);states(context,owned);
             unpaid(context,tree,source(directory,"kor-marshal-trait-unpaid").issued(UUID.randomUUID().toString(),0));
+            loneWolf(context,source(directory,"kor-lone-wolf-tree").issued(UUID.randomUUID().toString(),0),source(directory,"kor-lone-wolf-confirm").issued(UUID.randomUUID().toString(),0));leftList(context,"advisor-roles",source(directory,"kor-advisor-roles"));
             CommanderAdvisorTest.run(context,directory);
         } catch(java.io.IOException error){throw new AssertionError("Server trait tree fixtures unavailable",error);}
     }

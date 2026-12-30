@@ -42,7 +42,7 @@ public final class CommanderTraits extends DialogScreen implements dev.hoi.clien
     private void sourceArt(GuiGraphicsExtractor g,String asset,float px,float py,int w,int h,float nativeScale) {sourceArt(g,asset,px,py,w,h,nativeScale,0xFFFFFFFF);}
     private void sourceArt(GuiGraphicsExtractor g,String asset,float px,float py,int w,int h,float nativeScale,int tint) {g.pose().pushMatrix();g.pose().translate(px,py);g.pose().scale(nativeScale*scale);UiAssets.drawTinted(g,asset,0,0,w,h,tint);g.pose().popMatrix();}
     private boolean advisorRoles() {return view().image().equals("commander/advisor-roles");}
-    private List<DialogView.Tile> roleTiles() {return view().tiles().stream().filter(t->t.traitNode()!=null?t.traitNode().kind().equals("advisor_role"):t.leader()==null&&!t.section().equals("preferred-tactic-info")).toList();}
+    private List<DialogView.Tile> roleTiles() {return view().tiles().stream().filter(t->t.traitNode()!=null?t.traitNode().kind().equals("advisor_role"):t.leader()==null&&!t.section().equals("preferred-tactic-info")&&!t.section().startsWith("add-trait/")).toList();}
     private boolean chief(DialogView.Tile tile) {return tile.traitNode()!=null?tile.traitNode().column()==1:tile.section().startsWith("ARMY_CHIEF/")||tile.section().startsWith("NAVY_CHIEF/");}
     private int roleY(DialogView.Tile tile) {return y(55+26*(tile.traitNode()!=null?tile.traitNode().row():roleTiles().stream().takeWhile(t->t!=tile).filter(t->chief(t)==chief(tile)).count()))-(chief(tile)?terrainScroll:scroll);}
     private void submit(String id) {
@@ -94,7 +94,6 @@ public final class CommanderTraits extends DialogScreen implements dev.hoi.clien
     private void ownedLabel(GuiGraphicsExtractor g,String value,double px,double middle,double w,int color,boolean centered,UiNativeFont face) {
         float lx=left+length(px),ly=top+length(middle),lw=length(w);if(ly-3.5f<y(87.5)||ly+3.5f>y(331.5))return;
         var component=TooltipKeywordIcons.decorateLines(Tooltips.officerText(value),false);face.draw(g,font,component,lx,ly,lw,color,centered?0:-1);
-        if(font.width(face.text(component))>lw&&mouseX>=lx&&mouseX<lx+lw&&mouseY>=ly-4.5f&&mouseY<ly+4.5f)clippedTooltip=value;
     }
     private boolean over(DialogView.TraitNode n,int mx,int my) {int px=nodeX(n),py=nodeY(n);return visible(n)&&mx>=px&&mx<px+size(83)&&my>=py&&my<py+size(19.5);}
     private void lines(GuiGraphicsExtractor g,Map<String,DialogView.Tile> tiles,boolean terrain,int mx,int my) {
@@ -140,12 +139,11 @@ public final class CommanderTraits extends DialogScreen implements dev.hoi.clien
                     ownedLabel(g,trait.name(),25.5,ownedY+3,87.5,0xFF000000,false,UiNativeFont.HOI_20B);
                     double rowY=ownedY-2+textStep;
                     for(String effect:trait.traitNode().effects()) {ownedLabel(g,effect.replaceAll("§(?:#[0-9a-fA-F]{6}|.)",""),26,rowY+4,105,0xFF000000,false,UiNativeFont.TYPEWRITER_16);rowY+=textStep;}
-                    if(mx>=x(8)&&mx<x(135)&&my>=y(87.5)&&my<y(331.5)&&my>=y(ownedY)&&my<y(rowY))hovered=trait.detail();ownedY=Math.max(ownedY+20,rowY+8);
+                    ownedY=Math.max(ownedY+20,rowY+8);
                 }
             }
-            sourceArt(g,"commander/tree/new",left+length(8.5),UiText.pixelY(top+length(ownedY-1)),35,43,.45f);ownedLabel(g,"특성 선택",25.5,ownedY+7,87.5,0xFFB3A578,false,UiNativeFont.HOI_20B);
-            if(mx>=x(8)&&mx<x(135)&&my>=y(87.5)&&my>=y(ownedY)&&my<y(ownedY+20)&&my<y(331.5))hovered=view().body();
-            ownedY+=24;g.disableScissor();ownedMax=(int)Math.max(0,Math.ceil(ownedY+ownedScroll-331));
+            for(var free:view().tiles())if(free.section().startsWith("add-trait/")){sourceArt(g,free.icon(),left+length(8.5),UiText.pixelY(top+length(ownedY-1)),35,43,.45f);ownedLabel(g,free.name(),25.5,ownedY+7,87.5,0xFFB3A578,false,UiNativeFont.HOI_20B);ownedY+=21;}
+            g.disableScissor();ownedMax=(int)Math.max(0,Math.ceil(ownedY+ownedScroll-331));
             if(ownedMax>0){int h=y(331.5)-y(87.5),thumb=8;UiAssets.nineSlice(g,"commander/commands/scroll_track/frame_0",x(136),y(87.5),size(4),h,4,scale*.5);UiAssets.draw(g,"commander/commands/scroll_drager/frame_0",x(138)-thumb/2,y(87.5)+(h-thumb)*ownedScroll/ownedMax,thumb,thumb);}
         }
         var preferred=view().tiles().stream().filter(t->t.section().equals("preferred-tactic-info")).findFirst().orElse(null);
