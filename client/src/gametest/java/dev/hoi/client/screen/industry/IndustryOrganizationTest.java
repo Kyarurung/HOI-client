@@ -94,12 +94,23 @@ public final class IndustryOrganizationTest {
                         if (stage.equals("detail")) {
                             game.runOnClient(c -> screen.mouseScrolled(screen.width/2.,screen.height/2.,0,-100)); game.waitTicks(2);
                             game.takeScreenshot("hoi-"+fixture+"-tree-bottom-"+size[0]+"-gui2");
+                            game.runOnClient(c -> traitsStayClickable(screen,view,fixture));
                         }
                     }
                 }
             }
         } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
         finally { game.setScreen(() -> null); game.runOnClient(c -> c.options.guiScale().set(previous)); }
+    }
+    private static void traitsStayClickable(IndustryOrganization screen,DialogView view,String fixture){
+        int height=Math.min(360,screen.height-12),top=(screen.height-height)/2;
+        var traits=view.tiles().stream().filter(t->t.traitNode()!=null).toList();
+        int last=traits.stream().mapToInt(t->t.traitNode().row()).max().orElseThrow(),scroll=Math.max(0,last*56+96-(height-30));
+        for(var trait:traits){
+            int from=Math.max(top+38,top+56+trait.traitNode().row()*56-scroll),to=Math.min(top+height-5,top+96+trait.traitNode().row()*56-scroll);
+            var control=screen.control(trait.section());
+            if(to<=from?control!=null:control==null||control.getY()!=from||control.getBottom()!=to)throw new AssertionError("Every drawn part of a trait stays clickable: "+fixture+"/"+trait.section()+" "+from+".."+to);
+        }
     }
     private static java.awt.image.BufferedImage detailPixels(ClientGameTestContext game,com.google.gson.JsonObject json,Screen parent,String label,int width)throws java.io.IOException{
         var view=new Gson().fromJson(json,DialogView.class);
@@ -165,6 +176,31 @@ public final class IndustryOrganizationTest {
         if(gold<10||frame<20)throw new AssertionError("The can-unlock filter must draw GFX_icon_button_45x32 under GFX_refitting: "+gold+"/"+frame);
     }
     private static AbstractWidget named(Screen screen,String name){return screen.children().stream().filter(w->w instanceof AbstractWidget b&&b.getMessage().getString().equals(name)).map(w->(AbstractWidget)w).findFirst().orElseThrow(()->new AssertionError(name));}
+    private static void confirmation(ClientGameTestContext game,IndustryOrganization screen,String control,String shot,int width) {
+        game.runOnClient(c->click(screen,screen.control(control),0));
+        game.getInput().setCursorPos(width-5,80);game.waitTicks(3);game.takeScreenshot(shot);
+        game.runOnClient(c->{
+            var cancel=screen.control("cancel-confirm");var ok=screen.control("ok-confirm");
+            if(!List.of(cancel,ok).equals(screen.children()))throw new AssertionError("Only the original confirmation takes input while it is open: "+control);
+            int left=(screen.width-240)/2,top=(screen.height-161)/2;
+            if(cancel.getX()!=left+45||ok.getX()!=left+130||cancel.getY()!=top+125||ok.getY()!=top+125||!screen.covers(left,top)||!screen.covers(left+239,top+160))throw new AssertionError("The confirmation keeps the original 480x322 window");
+            click(screen,screen.control("close"),0);
+            if(screen.control("ok-confirm")==null)throw new AssertionError("The window behind the confirmation must not answer a click");
+            click(screen,cancel,0);
+        });
+    }
+    private static void policyRows(ClientGameTestContext game,IndustryOrganization screen,DialogView view,int[] size)throws java.io.IOException{
+        int left=game.computeOnClient(c->(screen.width-275)/2),height=game.computeOnClient(c->Math.min(250,screen.height-12)),top=game.computeOnClient(c->(screen.height-height)/2);
+        game.runOnClient(c->{
+            var rows=view.tiles().stream().filter(t->t.section().startsWith("policy/")).toList();
+            for(int i=0;i<rows.size();i++){
+                int from=top+55+i*50,to=Math.min(top+height-8,from+50);var row=screen.control("attach/"+rows.get(i).section().substring(7));
+                if(to<=from?row!=null:row==null||row.getX()!=left+5||row.getY()!=from||row.getWidth()!=260||row.getBottom()!=to)throw new AssertionError("Policy rows keep the original 520x100 cells and stay clickable to the edge of the list: "+i);
+            }
+        });
+        var pixels=javax.imageio.ImageIO.read(game.takeScreenshot("hoi-mio-policy-rows-"+size[0]+"-gui2").toFile());
+        for(int x=(left+100)*2;x<(left+200)*2;x++){int rgb=pixels.getRGB(x,(top+62)*2),r=rgb>>16&255,g=rgb>>8&255,b=rgb&255;if(Math.max(r,Math.max(g,b))-Math.min(r,Math.min(g,b))>2)throw new AssertionError("An unavailable policy row is drawn in grey like the original: "+Integer.toHexString(rgb));}
+    }
     private static void unavailableQueue(ClientGameTestContext game,DialogView source,Screen parent,int width) {
         var denied=new DialogView(source.token(),source.revision(),source.kind(),source.title(),source.subtitle(),source.body(),source.flag(),source.image(),source.sound(),source.tiles(),source.choices().stream().filter(c->!c.id().startsWith("queue/")&&!c.id().startsWith("up/")&&!c.id().startsWith("down/")).toList(),source.presentation());
         var actions=new ArrayList<String>();
@@ -224,7 +260,7 @@ public final class IndustryOrganizationTest {
                         game.runOnClient(c->{click(screen,blockedButton,InputConstants.MOD_SHIFT);click(screen,blockedButton,InputConstants.MOD_SHIFT);if(!sent.isEmpty())throw new AssertionError("Authoritative prerequisite-blocked trait must not send a queue request");});
                         game.getInput().setCursorPos((blockedButton.getX()+12)*2,(blockedButton.getY()+12)*2);game.waitTicks(3);game.takeScreenshot("hoi-mio-prerequisite-blocked-"+size[0]+"-gui2");
                     }
-                    if(view==policies){var first=game.computeOnClient(c->screen.control("attach/"+view.tiles().getFirst().section().substring(7)));game.getInput().setCursorPos((first.getX()+20)*2,(first.getY()+20)*2);game.waitTicks(3);game.takeScreenshot("hoi-mio-policy-tooltip-"+size[0]+"-gui2");game.runOnClient(c->{if(view.choices().stream().anyMatch(ch->ch.id().startsWith("attach/")))throw new AssertionError("Initial policy fixture should be unavailable");screen.mouseScrolled(screen.width/2.,screen.height/2.,0,-5);if(!sent.isEmpty())throw new AssertionError("Scrolling policy choices must not apply one");click(screen,screen.control("back"),0);if(!sent.equals(List.of(new DialogPayloads.Action(view.token(),7,"back"))))throw new AssertionError("Policy back authentication");});continue;}
+                    if(view==policies){var first=game.computeOnClient(c->screen.control("attach/"+view.tiles().getFirst().section().substring(7)));policyRows(game,screen,view,size);game.getInput().setCursorPos((first.getX()+20)*2,(first.getY()+20)*2);game.waitTicks(3);game.takeScreenshot("hoi-mio-policy-tooltip-"+size[0]+"-gui2");game.runOnClient(c->{if(view.choices().stream().anyMatch(ch->ch.id().startsWith("attach/")))throw new AssertionError("Initial policy fixture should be unavailable");screen.mouseScrolled(screen.width/2.,screen.height/2.,0,-5);if(!sent.isEmpty())throw new AssertionError("Scrolling policy choices must not apply one");click(screen,screen.control("back"),0);if(!sent.equals(List.of(new DialogPayloads.Action(view.token(),7,"back"))))throw new AssertionError("Policy back authentication");});continue;}
                     var target=view.tiles().stream().filter(t->t.section().startsWith("trait/")&&view.choices().stream().anyMatch(ch->ch.id().equals("queue/"+t.section().substring(6)))&&t.traitNode().row()==0).findFirst().orElseThrow();
                     var control=game.computeOnClient(c->screen.control(target.section()));game.getInput().setCursorPos((control.getX()+12)*2,(control.getY()+12)*2);game.waitTicks(3);game.takeScreenshot("hoi-mio-trait-tooltip-"+stage+"-"+size[0]+"-gui2");
                     game.runOnClient(c->{var right=event(control,0,InputConstants.MOUSE_BUTTON_RIGHT);screen.mouseClicked(right,false);if(!sent.isEmpty())throw new AssertionError("Right click must not mutate traits");click(screen,control,InputConstants.MOD_SHIFT);click(screen,control,InputConstants.MOD_SHIFT);if(!sent.equals(List.of(new DialogPayloads.Action(view.token(),7,"queue/"+target.section().substring(6)))))throw new AssertionError("Queue must send one authenticated request");screen.update(view);if(screen.control("policies").active)throw new AssertionError("Same revision must preserve pending lock");screen.update(view.issued(view.token(),8));click(screen,screen.control("queue"),0);});
@@ -235,10 +271,13 @@ public final class IndustryOrganizationTest {
                 unavailableQueue(game,unlocked,menu,size[0]);
                 var available=source("kor-mio-detail-lig-points");
                 var actions=new ArrayList<String>();var screen=game.computeOnClient(c->new IndustryOrganization(available,menu,(v,id)->actions.add(id)));game.setScreen(()->screen);
+                String ready=available.choices().stream().filter(ch->ch.id().startsWith("unlock/")).findFirst().orElseThrow().id().substring(7);
+                confirmation(game,screen,"trait/"+ready,"hoi-mio-unlock-confirm-"+size[0]+"-gui2",size[0]);
                 game.runOnClient(c->{click(screen,screen.control("trait/"+available.choices().stream().filter(ch->ch.id().startsWith("unlock/")).findFirst().orElseThrow().id().substring(7)),0);if(!actions.isEmpty()||screen.control("ok-confirm")==null)throw new AssertionError("Unlock must show confirmation first");click(screen,screen.control("cancel-confirm"),0);if(!actions.isEmpty())throw new AssertionError("Cancel must not unlock");click(screen,screen.control("trait/"+available.choices().stream().filter(ch->ch.id().startsWith("unlock/")).findFirst().orElseThrow().id().substring(7)),0);click(screen,screen.control("ok-confirm"),0);if(!actions.equals(List.of(available.choices().stream().filter(ch->ch.id().startsWith("unlock/")).findFirst().orElseThrow().id())))throw new AssertionError("Unlock confirm must send exactly one action");});
                 var policyAvailable=source("kor-mio-policies-lig-ready");
                 String attach=policyAvailable.choices().stream().filter(ch->ch.id().startsWith("attach/")).findFirst().orElseThrow().id();
                 var policyActions=new ArrayList<DialogPayloads.Action>();var policyScreen=game.computeOnClient(c->new IndustryOrganization(policyAvailable,menu,(v,id)->policyActions.add(new DialogPayloads.Action(v.token(),v.revision(),id))));game.setScreen(()->policyScreen);
+                confirmation(game,policyScreen,attach,"hoi-mio-policy-confirm-"+size[0]+"-gui2",size[0]);
                 game.runOnClient(c->{click(policyScreen,policyScreen.control(attach),0);if(!policyActions.isEmpty()||policyScreen.control("ok-confirm")==null)throw new AssertionError("Policy must show confirmation first");click(policyScreen,policyScreen.control("cancel-confirm"),0);if(!policyActions.isEmpty())throw new AssertionError("Cancel must not attach policy");click(policyScreen,policyScreen.control(attach),0);click(policyScreen,policyScreen.control("ok-confirm"),0);click(policyScreen,policyScreen.control(attach),0);if(!policyActions.equals(List.of(new DialogPayloads.Action(policyAvailable.token(),policyAvailable.revision(),attach))))throw new AssertionError("Policy confirm must send one authenticated action");policyScreen.update(policyAvailable);if(policyScreen.control(attach).active)throw new AssertionError("Duplicate response must not unlock policy actions");policyScreen.update(policyAvailable.issued(UUID.randomUUID().toString(),11));if(policyScreen.control(attach).active)throw new AssertionError("Another session must not unlock policy actions");});
                 var preview=game.computeOnClient(c->new IndustryOrganization(base,menu,(v,id)->{}));game.setScreen(()->preview);
                 game.runOnClient(c->preview.update(policyAvailable.issued(base.token(),20)));game.getInput().setCursorPos(size[0]-5,80);game.waitTicks(3);game.takeScreenshot("hoi-mio-policy-ready-overlay-"+size[0]+"-gui2");
