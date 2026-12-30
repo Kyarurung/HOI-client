@@ -213,19 +213,21 @@ public final class FocusScreen extends Screen {
         if(left>width || left+NODE_W*zoom<0 || upper>height || upper+NODE_H*zoom<top)return;
         g.pose().pushMatrix();g.pose().translate(left,upper);g.pose().scale(zoom);
         String state=n.status().equals("완료")?"completed":n.enabled()||n.status().equals("진행 중")||n.status().equals("선택 가능")?"available":"unavailable";
-        UiAssets.draw(g,"focus/"+state,0,54,NODE_W,25);
+        boolean match=searched(n);int tint=match?0xFFFFFFFF:0xFF4D4D4D;
+        if(n.status().equals("진행 중"))UiGlow.draw(g,"focus/running","agency/ui/glow",6.75f,0,70.5f,57.5f);
+        if(match && !query.isBlank())UiGlow.draw(g,"focus/highlight","focus/highlight",6.75f,0,70.5f,57.5f);
+        UiAssets.drawTinted(g,"focus/"+state,0,54,NODE_W,25,tint);
         String art=n.icon().matches("[A-Za-z0-9_]+")?"politics/art/"+n.icon().toLowerCase(Locale.ROOT):"";
-        boolean drawn=!art.isEmpty() && UiAssets.draw(g,art,2,0,NODE_W-4,60);
-        if(!drawn && !art.isEmpty() && !n.icon().startsWith("GFX_"))drawn=UiAssets.draw(g,"politics/art/gfx_"+n.icon().toLowerCase(Locale.ROOT),2,0,NODE_W-4,60);
-        if(!drawn)UiAssets.draw(g,"politics/empty/focus",2,0,NODE_W-4,60);
-        boolean match=query.isBlank() || n.name().toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT));
-        if(!match)g.fill(0,0,NODE_W,NODE_H,0xA0000000);
+        boolean drawn=!art.isEmpty() && UiAssets.drawTinted(g,art,2,0,NODE_W-4,60,tint);
+        if(!drawn && !art.isEmpty() && !n.icon().startsWith("GFX_"))drawn=UiAssets.drawTinted(g,"politics/art/gfx_"+n.icon().toLowerCase(Locale.ROOT),2,0,NODE_W-4,60,tint);
+        if(!drawn)UiAssets.drawTinted(g,"politics/empty/focus",2,0,NODE_W-4,60,tint);
         g.pose().popMatrix();
     }
+    private boolean searched(FocusPayloads.Node n) {return query.isBlank() || n.name().toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT));}
     private void drawLabel(GuiGraphicsExtractor g,FocusPayloads.Node n) {
         float left=x(n)-NODE_W*zoom/2,upper=y(n);
         if(left>width || left+NODE_W*zoom<0 || upper>height || upper+NODE_H*zoom<top)return;
-        boolean match=query.isBlank() || n.name().toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT));
+        boolean match=searched(n);
         double guiScale=minecraft.getWindow().getGuiScale();
         int pixel=(int)Math.max(1,Math.round(zoom*guiScale));
         float textScale=(float)(pixel/guiScale);
@@ -238,10 +240,6 @@ public final class FocusScreen extends Screen {
             float ty=(float)((baseline+i*pitch)/guiScale);
             g.pose().pushMatrix();g.pose().translate(tx,ty);g.pose().scale(textScale);
             g.text(font,lines.get(i),0,0,match?0xFFF0ECDD:0xFF70706A,false);g.pose().popMatrix();
-        }
-        if(match && !query.isBlank()) {
-            g.fill((int)left,(int)(upper+54*zoom),(int)(left+NODE_W*zoom),(int)(upper+54*zoom)+1,0xFFFFCC33);
-            g.fill((int)left,(int)(upper+79*zoom)-1,(int)(left+NODE_W*zoom),(int)(upper+79*zoom),0xFFFFCC33);
         }
     }
     private void drawHeaderArt(GuiGraphicsExtractor g) {
