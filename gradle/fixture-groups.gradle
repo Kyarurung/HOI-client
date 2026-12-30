@@ -80,7 +80,7 @@ ext.hoiRendererFixtureGroups = [
     diplomacyVolunteers: [
         environment: 'HOI_VOLUNTEER_PREVIEW', property: 'hoiVolunteerPreview',
         producers: ['dev.hoi.fabric.diplomacy.DiplomacyVolunteerSessionsTest', 'dev.hoi.fabric.diplomacy.DiplomacyVolunteerActionsTest', 'dev.hoi.fabric.commander.CommanderAirVolunteersTest'],
-        fixtures: ['unselected', 'selected', 'multiple-selected', 'unassigned-selected', 'air-selected', 'air-granted', 'country-none', 'country-waiting', 'country-recall', 'country-blocked',
+        fixtures: ['unselected', 'selected', 'multiple-selected', 'unassigned-selected', 'air-selected', 'air-granted', 'country-none', 'country-waiting', 'country-recall', 'country-blocked', 'country-recipient',
                    'message-request', 'message-accepted', 'message-declined', 'message-arrived', 'message-reinforced', 'message-returned', 'wings', 'wings-over'],
         suites: ['all', 'diplomacy', 'diplomacy-volunteers', 'authoritative-fields']
     ],
