@@ -185,10 +185,6 @@ public final class UiMenuStyle {
         g.fillGradient(x, y + h / 2, x + w, y + h, 0xFF2A2B31, 0xFF1A1B20);
         bevel(g, x, y, w, h, false);
     }
-    public static void recess(GuiGraphicsExtractor g, int x, int y, int w, int h) {
-        g.fillGradient(x, y, x + w, y + h, 0xFF0B0C0E, 0xFF191A1F);
-        bevel(g, x, y, w, h, true);
-    }
     public static void control(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean selected, boolean hover) {
         if (selected) {
             g.fillGradient(x, y, x + w, y + h, 0xFF41494A, 0xFF202728);
