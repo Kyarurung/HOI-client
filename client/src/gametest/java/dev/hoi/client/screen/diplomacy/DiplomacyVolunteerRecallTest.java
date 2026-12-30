@@ -57,8 +57,8 @@ final class DiplomacyVolunteerRecallTest {
         String name = action(view, "recall_volunteers").name();
         var requests = new ArrayList<CountryPayloads.Action>();
         open(context, view, requests);
-        context.getInput().setCursorPos(width - 5, 80);
         context.runOnClient(client -> click(client.gui.screen(), button(client.gui.screen(), name), MOUSE_BUTTON_LEFT));
+        context.getInput().setCursorPos(width - 5, 80);
         context.waitTicks(3);
         context.takeScreenshot("hoi-diplomacy-recall-" + state + "-" + width + "-gui2");
         context.runOnClient(client -> {
@@ -97,10 +97,15 @@ final class DiplomacyVolunteerRecallTest {
         });
     }
     private static void messages(ClientGameTestContext context, int width) {
+        var recipient = DiplomacySourceViews.load("country-recipient");
         for (String name : List.of("request", "accepted", "declined", "arrived", "reinforced", "returned")) {
             var view = DiplomacySourceViews.window("message-" + name);
             context.setScreen(MapCursor::new);
-            context.runOnClient(client -> DialogCoordinator.receive(DialogPayloads.Show.of(view, true)));
+            context.runOnClient(client -> {
+                ClientCampaignHud.accept(List.of("request", "reinforced").contains(name) ? HudPayloads.State.of(recipient.viewer(), recipient.hud()) : HudPayloads.State.of("KOR", DiplomacySourceViews.hud()));
+                DialogCoordinator.receive(DialogPayloads.Show.of(view, true));
+            });
+            context.getInput().setCursorPos(5, width * 9 / 32);
             context.waitTicks(3);
             context.takeScreenshot("hoi-diplomacy-volunteer-message-" + name + "-" + width + "-gui2");
             context.runOnClient(client -> DialogCoordinator.reset());

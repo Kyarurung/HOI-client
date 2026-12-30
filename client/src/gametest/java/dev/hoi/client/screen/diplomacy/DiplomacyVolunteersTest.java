@@ -50,6 +50,7 @@ public final class DiplomacyVolunteersTest {
                 var requests = new ArrayList<DiplomacyVolunteerPayloads.Request>();
                 context.runOnClient(client -> ClientCampaignHud.accept(HudPayloads.State.of(view.viewer(), DiplomacySourceViews.hud())));
                 context.setScreen(() -> new DiplomacyVolunteers(null, view, requests::add));
+                context.getInput().setCursorPos(5, size[1] / 2);
                 context.waitTicks(3);
                 context.runOnClient(client -> {
                     var screen = (DiplomacyVolunteers)client.gui.screen();
@@ -71,6 +72,7 @@ public final class DiplomacyVolunteersTest {
         context.getInput().resizeWindow(2560, 1440);
         context.runOnClient(client -> check("파병할 수 있는 부대가 없습니다.".equals(DiplomacyConfirmation.labels(client).get("NO_VALID_VOLUNTEERS")), "The original text of an empty list is missing"));
         context.setScreen(() -> new DiplomacyVolunteers(null, empty(initial), request -> {}));
+        context.getInput().setCursorPos(5, 720);
         context.waitTicks(3);
         context.takeScreenshot("hoi-diplomacy-volunteers-empty-gui2");
         requests(context, initial, selected, air);

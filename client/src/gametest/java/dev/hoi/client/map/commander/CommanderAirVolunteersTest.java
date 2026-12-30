@@ -98,7 +98,7 @@ public final class CommanderAirVolunteersTest {
             CommanderPanels.showWings(selected);
         });
         game.setScreen(MapCursor::new);
-        game.getInput().setCursorPos(size[0] - 30, 90);
+        game.getInput().setCursorPos(size[0] - 30, size[1] / 2);
         game.waitTicks(3);
         return requests;
     }
@@ -114,7 +114,7 @@ public final class CommanderAirVolunteersTest {
                     && bounds.y() + bounds.height() <= client.getWindow().getGuiScaledHeight(), "The volunteer tooltip escaped the viewport: " + bounds);
         });
         game.takeScreenshot("hoi-air-volunteers-tooltip-" + icon + "-" + name);
-        game.getInput().setCursorPos(client(game)[0] - 30, 90);
+        game.getInput().setCursorPos(client(game)[0] - 30, client(game)[1] / 2);
         game.waitTicks(1);
     }
     private static int[] client(ClientGameTestContext game) { return game.computeOnClient(client -> new int[]{client.getWindow().getWidth(), client.getWindow().getHeight()}); }
