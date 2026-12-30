@@ -1,5 +1,6 @@
 package dev.hoi.client.ui;
 
+import dev.hoi.client.ui.tooltip.TooltipKeywordIcons;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -18,6 +19,7 @@ public final class UiNativeFontTest {
             UiNativeFont.VCR_20, List.of(new Sample("외교 알림", 90), new Sample("A.1", 30)),
             UiNativeFont.HOI_20B, List.of(new Sample("직업장교", 56), new Sample("뒷배경", 42)),
             UiNativeFont.TYPEWRITER_16, List.of(new Sample("진급비용", 52), new Sample("공격", 26)));
+    private static final String LATIN = "ÁÅÇÉÓÕÖÚÜßàáâãäæçèéêëíîïñóôõöøúûüýÿąčěŁłńňřśŞşšũżžəә’–";
     private UiNativeFontTest() {}
     private static void require(boolean condition, String message) { if (!condition) throw new AssertionError(message); }
     private static double width(Font font, Component text) { return font.getSplitter().stringWidth(text); }
@@ -31,7 +33,9 @@ public final class UiNativeFontTest {
                 var one = face.text(Character.toString(code));
                 require(Math.abs(width(client.font, one) - width(client.font, face.text("가"))) < .01, face + " draws every syllable as wide as the first: " + Character.toString(code));
             }
-            String missing = "ə";
+            if (face == UiNativeFont.VCR_14 || face == UiNativeFont.VCR_20)
+                LATIN.codePoints().forEach(code -> require(face.covers(code), face + " takes a letter the Korean font lacks from the Latin one: " + Character.toString(code)));
+            String missing = "♥";
             require(!face.covers(missing.codePointAt(0)), face + " has no original glyph for " + missing);
             var runs = new ArrayList<String>();
             var mixed = face.text("가" + missing + "나");
@@ -42,5 +46,9 @@ public final class UiNativeFontTest {
             require(runs.equals(List.of(missing)), "A letter the original font lacks must use our font: " + runs);
             require(Math.abs(width(client.font, mixed) - width(client.font, face.text("가나")) - width(client.font, Component.literal(missing))) < .01, "Our letter must keep its own width inside the original text");
         }));
+        context.runOnClient(client -> {
+            var flags = TooltipKeywordIcons.smallFlags(TooltipKeywordIcons.decorateLines(Component.literal("@KOR@PRK"), false));
+            require(Math.abs(width(client.font, flags) - 12) < .01, "Two small flags must keep the original advance of 24 pixels: " + width(client.font, flags));
+        });
     }
 }

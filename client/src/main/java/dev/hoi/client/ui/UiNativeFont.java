@@ -18,6 +18,7 @@ import net.minecraft.resources.Identifier;
 public enum UiNativeFont {
     VCR_14("native_vcr02_14", true), VCR_18("native_vcr02_18", true), VCR_20("native_vcr02_20", true), HOI_20B("native_hoi_20b", false), TYPEWRITER_16("native_typewriter16_inverted", false);
     private record Metrics(int left, Map<Integer, String> adjust) {}
+    public static final int WHITE = 0xFFFFFFFF;
     private static final int STEP = 0xE140;
     private static final Map<UiNativeFont, Map<Integer, String>> GLYPHS = new HashMap<>();
     private static Map<String, Metrics> metrics;

@@ -82,8 +82,8 @@ public final class AgencyCandidates extends Screen implements HudVisibility.HudW
                     g.pose().pushMatrix();g.pose().translate(getX()+10,getY()+10);g.pose().scale(2);g.text(font,skill,0,0,UiMenuStyle.TEXT,false);g.pose().popMatrix();
                     UiAssets.draw(g,art(candidate.portrait()),getX()+28,getY()+2,33,44);
                     UiAssets.draw(g,"commander/officers/gfx_clip/frame_0",getX()+27,getY(),8,15);
-                    UiNativeFont.VCR_14.draw(g,font,Component.literal(candidate.rank()),getX()+64,getY()+7.625,50,0xFFFFFFFF,-1);
-                    UiNativeFont.VCR_14.draw(g,font,Component.literal(candidate.name()),getX()+64,getY()+17.875,105,0xFFFFFFFF,-1);
+                    UiNativeFont.VCR_14.draw(g,font,Component.literal(candidate.rank()),getX()+64,getY()+7.625,50,UiNativeFont.WHITE,-1);
+                    UiNativeFont.VCR_14.draw(g,font,Component.literal(candidate.name()),getX()+64,getY()+17.875,105,UiNativeFont.WHITE,-1);
                     if (operation != null) {
                         var operative = view.operatives().stream().filter(value -> value.id().equals(candidate.item())).findFirst().orElse(null);
                         int frame = operative == null ? -1 : dev.hoi.client.map.agency.AgencyHud.missionFrame(view, operative);
