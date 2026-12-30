@@ -10,12 +10,21 @@ import net.minecraft.resources.Identifier;
 public final class TooltipKeywordIcons {
     static final FontDescription FONT = new FontDescription.Resource(Identifier.fromNamespaceAndPath("hoi", "keywords"));
     static final FontDescription FLAGS = new FontDescription.Resource(Identifier.fromNamespaceAndPath("hoi", "decision_flags"));
+    private static final FontDescription SMALL_FLAGS = new FontDescription.Resource(Identifier.fromNamespaceAndPath("hoi", "native_flags"));
     private record TooltipIconBinding(String label, String glyph) {}
     private static List<TooltipIconBinding> bindings;
     private static Map<String,String> tokens=Map.of(),flags;
     private static final java.util.regex.Pattern TOKENS = java.util.regex.Pattern.compile("£([A-Za-z0-9_]+(?:\\|[0-9]+)?)(?:(?<=\\|[0-9]{1,4})\\.+)?£?|\\[([A-Z][A-Z0-9]{2})\\.GetFlag\\]|@([A-Z][A-Z0-9]{2})(?![A-Za-z0-9_])");
     private TooltipKeywordIcons() {}
     public static boolean picture(FontDescription font) { return FONT.equals(font) || FLAGS.equals(font); }
+    public static Component smallFlags(Component text) {
+        var result = Component.empty();
+        text.visit((style, part) -> {
+            result.append(Component.literal(part).withStyle(FLAGS.equals(style.getFont()) ? style.withFont(SMALL_FLAGS) : style));
+            return Optional.empty();
+        }, net.minecraft.network.chat.Style.EMPTY);
+        return result;
+    }
     public static void clear() { bindings = null; tokens=Map.of(); flags=null; }
     public static String plain(String text) { return TOKENS.matcher(text).replaceAll("").replaceAll("^\\s+", ""); }
     public static boolean tokens(String text) { return (text.contains("£")||text.contains("@")||text.contains(".GetFlag]"))&&TOKENS.matcher(text).find(); }

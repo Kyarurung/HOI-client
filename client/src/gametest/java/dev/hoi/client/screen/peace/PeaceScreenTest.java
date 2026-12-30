@@ -281,6 +281,10 @@ public final class PeaceScreenTest {
                 List.of(new DialogView.Choice("ack", "닫기")), "peace_popup");
         context.setScreen(() -> new DialogPeacePopup(notice, (opened, answer) -> {}));
         shot(context, "hoi-peace-notice");
+        var letters = new DialogView("", 0, notice.kind(), notice.title(), notice.subtitle(), notice.body().replace("대한민국", "BSL (AFL–CIO)").replace("조선민주주의인민공화국", "세케이푈드 연방공화국"), "", "", "",
+                notice.tiles(), notice.choices(), "peace_popup");
+        context.setScreen(() -> new DialogPeacePopup(letters, (opened, answer) -> {}));
+        shot(context, "hoi-peace-letters");
         context.runOnClient(client -> client.gui.setScreen(null));
         context.runOnClient(client -> {
             client.getSoundManager().removeListener(listener);

@@ -65,7 +65,7 @@ public final class UiMenuButton extends Button {
         } else {
             var captionText = Tooltips.officerText(displayed,bold);
             if (nativeFont != null) {
-                UiText.marquee(g, font, nativeFont.text(captionText).getVisualOrderText(), x + 3, UiText.middleY(y + h * nativeMiddle, 1), w - 6, 1, active ? UiMenuStyle.TEXT : UiMenuStyle.MUTED, false, 0);
+                UiText.marquee(g, font, nativeFont.text(captionText).getVisualOrderText(), x + 3, UiText.middleY(y + h * nativeMiddle, 1), w - 6, 1, active ? UiNativeFont.WHITE : UiMenuStyle.MUTED, false, 0);
                 return;
             }
             float scale = Math.max(UiText.scale(font), textScale + 1f / font.lineHeight);

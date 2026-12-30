@@ -3,7 +3,6 @@ package dev.hoi.client.screen.dialog;
 import dev.hoi.client.audio.AudioUiSounds;
 import dev.hoi.client.ui.UiDiplomacyAssets;
 import dev.hoi.client.ui.UiMenuButton;
-import dev.hoi.client.ui.UiMenuStyle;
 import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.country.CountryFlags;
@@ -80,12 +79,12 @@ public final class DialogPeacePopup extends DialogScreen {
     }
     private List<FormattedCharSequence> paragraph(String text, int boxWidth, int height) {
         if (text.isEmpty()) return List.of();
-        var lines = Tooltips.split(font, UiNativeFont.VCR_20.text(TooltipKeywordIcons.decorateLines(Tooltips.officerText(text), false)), Math.max(1, s(boxWidth)));
+        var lines = Tooltips.split(font, UiNativeFont.VCR_20.text(TooltipKeywordIcons.smallFlags(TooltipKeywordIcons.decorateLines(Tooltips.officerText(text), false))), Math.max(1, s(boxWidth)));
         return lines.subList(0, Math.min(lines.size(), s(height) / (UiText.MIN_HEIGHT + 1)));
     }
     private void draw(GuiGraphicsExtractor g, List<FormattedCharSequence> lines, int boxX, double middle, int boxWidth) {
         for (var line : lines) {
-            UiText.marquee(g, font, line, x(boxX), UiText.middleY(middle, 1), s(boxWidth), 1, UiMenuStyle.TEXT, false, 0);
+            UiText.marquee(g, font, line, x(boxX), UiText.middleY(middle, 1), s(boxWidth), 1, UiNativeFont.WHITE, false, 0);
             middle += UiText.MIN_HEIGHT + 1;
         }
     }
