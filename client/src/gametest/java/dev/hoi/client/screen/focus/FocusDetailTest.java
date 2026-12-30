@@ -32,7 +32,7 @@ public final class FocusDetailTest {
                     var right=source.nodes().get(left.exclusive().getFirst());
                     var drag=new net.minecraft.client.input.MouseButtonEvent(5,200,new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_MIDDLE,0));
                     check(screen.mouseClicked(drag,false),"Original focus tree must accept panning for the exclusive-link comparison");
-                    screen.mouseDragged(drag,screen.width/2.0-screen.panX()-(left.x()+right.x())*24*screen.zoomLevel(),120-screen.panY()-Math.min(left.y(),right.y())*84*screen.zoomLevel());screen.mouseReleased(drag);
+                    screen.mouseDragged(drag,screen.width/2.0-screen.panX()-(left.x()+right.x())*24*screen.zoomLevel(),120-screen.panY()-Math.min(left.y(),right.y())*72.5*screen.zoomLevel());screen.mouseReleased(drag);
                 });
                 context.getInput().setCursorPos(0,0);context.waitTicks(2);
                 links(context.takeScreenshot("hoi-focus-exclusive-"+(done?"completed":"source")+"-tree-"+size[0]+"-gui2"),done);
@@ -204,7 +204,7 @@ public final class FocusDetailTest {
     private static void links(Path photo,boolean done) {
         java.awt.image.BufferedImage image;
         try {image=javax.imageio.ImageIO.read(photo.toFile());}catch(java.io.IOException failure){throw new java.io.UncheckedIOException(failure);}
-        int middle=image.getWidth()/2,link=count(image,middle-180,middle+180,232,240,done?0x428E4A:0x526880),mark=count(image,middle-90,middle+90,366,386,done?0x683739:0x52657B);
+        int middle=image.getWidth()/2,link=count(image,middle-180,middle+180,257,265,done?0x428E4A:0x526880),mark=count(image,middle-90,middle+90,354,374,done?0x683739:0x52657B);
         check(link>300 && mark>100,"Focus links must be blue, green under a completed focus, and red between closed focuses: "+link+" "+mark);
     }
     private static int count(java.awt.image.BufferedImage image,int left,int right,int top,int bottom,int color) {

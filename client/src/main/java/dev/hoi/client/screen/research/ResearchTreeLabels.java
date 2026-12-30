@@ -9,8 +9,8 @@ import java.util.function.ToIntFunction;
 public final class ResearchTreeLabels {
     public record ResearchLabel(String text, int x, int y, int width, int height, boolean year) {}
     private record ResearchLabelBox(int x, int y, int width, int height) {
-        boolean overlaps(ResearchLabelBox other, int gap) {
-            return x < other.x + other.width + gap && x + width + gap > other.x
+        boolean overlaps(ResearchLabelBox other, int side, int gap) {
+            return x < other.x + other.width + side && x + width + side > other.x
                     && y < other.y + other.height + gap && y + height + gap > other.y;
         }
     }
@@ -19,8 +19,8 @@ public final class ResearchTreeLabels {
         var occupied = new ArrayList<ResearchLabelBox>();
         for (var node : layout.nodes()) occupied.add(new ResearchLabelBox(node.x(), node.y(), node.width(), node.height()));
         var result = new ArrayList<ResearchLabel>();
-        place(ResearchSourceLayout.yearLabels(layout), true, textWidth, lineHeight, occupied, result, 4);
-        place(centeredHeadings(layout), false, textWidth, lineHeight, occupied, result,
+        place(ResearchSourceLayout.yearLabels(layout), true, layout.vertical(), textWidth, lineHeight, occupied, result, 4);
+        place(centeredHeadings(layout), false, false, textWidth, lineHeight, occupied, result,
                 layout.nodes().isEmpty() || java.util.Set.of("ENGINEERING", "INDUSTRY").contains(layout.nodes().getFirst().tech().category()) ? 4 : 2);
         return List.copyOf(result);
     }
@@ -37,11 +37,11 @@ public final class ResearchTreeLabels {
                 .map(node -> new ResearchSourceLayout.ResearchSourceLabel(label.text(), node.x() + node.width() / 2, label.y()))
                 .orElse(label)).toList();
     }
-    private static void place(List<ResearchSourceLayout.ResearchSourceLabel> anchors, boolean year, ToIntFunction<String> textWidth,
+    private static void place(List<ResearchSourceLayout.ResearchSourceLabel> anchors, boolean year, boolean left, ToIntFunction<String> textWidth,
                               int lineHeight, List<ResearchLabelBox> occupied, List<ResearchLabel> result, int gap) {
         for (var anchor : anchors) {
             int width = textWidth.applyAsInt(anchor.text());
-            int x = Math.max(2, anchor.x() - (year ? 0 : width / 2));
+            int x = Math.max(2, left ? Math.min(anchor.x(), occupied.stream().mapToInt(ResearchLabelBox::x).filter(card -> card > anchor.x()).min().orElse(Integer.MAX_VALUE) - width - 2) : anchor.x() - width / 2);
             var candidates = new TreeSet<Integer>(Comparator.<Integer>comparingInt(y -> Math.abs(y - anchor.y()))
                     .thenComparingInt(Integer::intValue));
             candidates.add(Math.max(2, anchor.y()));
@@ -51,7 +51,7 @@ public final class ResearchTreeLabels {
                 candidates.add(box.y() + box.height() + gap);
             }
             int y = candidates.stream().filter(top -> year || top <= anchor.y()).filter(top -> occupied.stream()
-                    .noneMatch(box -> box.overlaps(new ResearchLabelBox(x, top, width, lineHeight), gap))).findFirst().orElseThrow();
+                    .noneMatch(box -> box.overlaps(new ResearchLabelBox(x, top, width, lineHeight), left ? 2 : gap, gap))).findFirst().orElseThrow();
             occupied.add(new ResearchLabelBox(x, y, width, lineHeight));
             result.add(new ResearchLabel(anchor.text(), x, y, width, lineHeight, year));
         }

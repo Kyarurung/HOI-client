@@ -7,7 +7,7 @@ import net.minecraft.resources.Identifier;
 
 final class FocusLinks {
     record Piece(Identifier texture, int x, int y, int width, int height, float u, float v) {}
-    private static final int COLUMN = 96, ROW = 168, SIZE = 16, ARROW = 32;
+    private static final int COLUMN = 96, ROW = 145, SIZE = 16, STEM = 13, ARROW = 32;
     private List<Node> nodes;
     private List<Piece> pieces;
     void draw(GuiGraphicsExtractor g, List<Node> current, float panX, float panY, float zoom, int width, int top, int bottom) {
@@ -37,8 +37,9 @@ final class FocusLinks {
         return List.copyOf(result);
     }
     private static void links(List<Piece> result, List<Node> nodes, Node parent, NavigableMap<Integer, Map<Integer, Boolean>> columns) {
-        int start = column(parent), top = row(parent) + 155, color = done(parent) ? 0 : 2;
+        int start = column(parent), top = row(parent) + 157, color = done(parent) ? 0 : 2;
         var before = columns.headMap(start, false).descendingMap(); var after = columns.tailMap(start, false);
+        result.add(link("up_down", color + dotted(columns), start, top - STEM, SIZE, STEM));
         result.add(link(shape(true, columns.containsKey(start), !before.isEmpty(), !after.isEmpty()), color + dotted(columns), start, top, SIZE, SIZE));
         for (var side : List.of(before, after)) {
             int from = start;
@@ -50,13 +51,13 @@ final class FocusLinks {
             }
         }
         columns.forEach((x, below) -> below.forEach((child, dotted) ->
-                result.add(link("up_down", color + (dotted ? 1 : 0), x, top + SIZE, SIZE, row(nodes.get(child)) + 60 - top - SIZE))));
+                result.add(link("up_down", color + (dotted ? 1 : 0), x, top + SIZE, SIZE, row(nodes.get(child)) + 76 - top - SIZE))));
     }
     private static void exclusive(List<Piece> result, Node node, List<Node> others) {
         var next = others.stream().filter(other -> other.y() == node.y() && other.x() > node.x()).min(Comparator.comparingDouble(Node::x)).orElse(null);
         if (next == null) return;
         boolean first = done(node), second = !first && done(next), closed = first || others.stream().anyMatch(FocusLinks::done);
-        int x = column(node) + 88, end = column(next) - 72, y = row(node) + 120;
+        int x = column(node) + 88, end = column(next) - 72, y = row(node) + 108;
         if (end - x > ARROW) result.add(piece(closed ? "focus/link/exclusive_done" : "focus/link/exclusive", x + ARROW / 2, y + 10, end - x - ARROW, 12, 1, 1));
         if (first || !closed) result.add(piece("focus/link/exclusive_mark/frame_1", x, y, ARROW, ARROW, 1, 1));
         if (second || !closed) result.add(piece("focus/link/exclusive_mark/frame_2", end - ARROW, y, ARROW, ARROW, 1, 1));

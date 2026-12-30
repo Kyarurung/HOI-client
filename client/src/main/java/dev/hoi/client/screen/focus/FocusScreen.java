@@ -19,7 +19,8 @@ import java.util.*;
 import java.util.function.Consumer;
 
 public final class FocusScreen extends Screen {
-    private static final int NODE_W=84,NODE_H=80,X_PITCH=48,Y_PITCH=84;
+    private static final int NODE_W=84,NODE_H=72,X_PITCH=48,SOURCE_GRID_X=25,SOURCE_NAME_W=167;
+    private static final float Y_PITCH=72.5f;
     private final String token=UUID.randomUUID().toString();
     private final Consumer<FocusPayloads.Request> sender;
     private final boolean fixture;
@@ -165,12 +166,13 @@ public final class FocusScreen extends Screen {
         UiAssets.tiledNineSlice(g,"doctrine/gfx_tiled_bg",0,top-5,width,height-top+5,64,.5);
         UiAssets.tiledNineSlice(g,"commander/commands/tiled_window_1b_border/frame_0",0,top-5,width,height-top+5,64,.5);
         g.nextStratum();
-        UiMenuStyle.title(g,font,UiMenuStyle.SCREEN,(view==null?"":view.name()+" ")+"중점 계통도",10,(HudMenuBar.height(width)+top-3)/2.0,Math.max(30,width-245),-1,UiMenuStyle.TEXT);
+        float unit=HudMenuBar.windowTop(width)/78f,titleX=42*unit;
+        UiText.marquee(g,font,Tooltips.officerText((view==null?"":view.name()+" ")+"중점 계통도",true).getVisualOrderText(),titleX,(HudMenuBar.height(width)+top-3)/2f-9,Math.max(30,width-356*unit-titleX),2,UiMenuStyle.TEXT,true,-1);
         drawHeaderArt(g);
         if(searchClear!=null)searchClear.visible=!query.isEmpty();
         g.enableScissor(4,top,width-4,height-5);
         if(view!=null) {
-            FocusInlays.draw(g,view.inlays(),panX,panY,zoom);
+            FocusInlays.draw(g,view.inlays(),panX+inlayShift(view.nodes())*zoom,panY+3*zoom,zoom);
             links.draw(g,view.nodes(),panX,panY,zoom,width,top,height);
             for(var n:view.nodes())drawNode(g,n);
             g.nextStratum();
@@ -209,37 +211,55 @@ public final class FocusScreen extends Screen {
     String hoverText(){return hoverText;}
     String refreshTarget(){return !completionTarget.isEmpty()?completionTarget:selected.isEmpty()?hoverTarget:selected;}
     private void drawNode(GuiGraphicsExtractor g,FocusPayloads.Node n) {
+        if(hidden(n))return;
         float left=x(n)-NODE_W*zoom/2,upper=y(n);
-        if(left>width || left+NODE_W*zoom<0 || upper>height || upper+NODE_H*zoom<top)return;
         g.pose().pushMatrix();g.pose().translate(left,upper);g.pose().scale(zoom);
         String state=n.status().equals("완료")?"completed":n.enabled()||n.status().equals("진행 중")||n.status().equals("선택 가능")?"available":"unavailable";
         boolean match=searched(n);int tint=match?0xFFFFFFFF:0xFF4D4D4D;
-        if(n.status().equals("진행 중"))UiGlow.draw(g,"focus/running","agency/ui/glow",6.75f,0,70.5f,57.5f);
-        if(match && !query.isBlank())UiGlow.draw(g,"focus/highlight","focus/highlight",6.75f,0,70.5f,57.5f);
-        UiAssets.drawTinted(g,"focus/"+state,0,54,NODE_W,25,tint);
+        if(n.status().equals("진행 중"))UiGlow.draw(g,"focus/running","agency/ui/glow",6.75f,8,70.5f,57.5f);
+        if(match && !query.isBlank())UiGlow.draw(g,"focus/highlight","focus/highlight",6.75f,8,70.5f,57.5f);
+        UiAssets.drawTinted(g,"focus/"+state,0,48,NODE_W,25,tint);
         String art=n.icon().matches("[A-Za-z0-9_]+")?"politics/art/"+n.icon().toLowerCase(Locale.ROOT):"";
-        boolean drawn=!art.isEmpty() && UiAssets.drawTinted(g,art,2,0,NODE_W-4,60,tint);
-        if(!drawn && !art.isEmpty() && !n.icon().startsWith("GFX_"))drawn=UiAssets.drawTinted(g,"politics/art/gfx_"+n.icon().toLowerCase(Locale.ROOT),2,0,NODE_W-4,60,tint);
-        if(!drawn)UiAssets.drawTinted(g,"politics/empty/focus",2,0,NODE_W-4,60,tint);
+        boolean drawn=!art.isEmpty() && picture(g,art,tint);
+        if(!drawn && !art.isEmpty() && !n.icon().startsWith("GFX_"))drawn=picture(g,"politics/art/gfx_"+n.icon().toLowerCase(Locale.ROOT),tint);
+        if(!drawn)picture(g,"politics/empty/focus",tint);
         g.pose().popMatrix();
     }
+    private static boolean picture(GuiGraphicsExtractor g,String art,int tint) {
+        int[] size=UiAssets.imageSize(art);
+        g.pose().pushMatrix();g.pose().translate(NODE_W/2f,38);g.pose().scale(.5f);
+        boolean drawn=UiAssets.drawTinted(g,art,-size[0]/2,-size[1]/2,size[0],size[1],tint);
+        g.pose().popMatrix();
+        return drawn;
+    }
+    private boolean hidden(FocusPayloads.Node n) {
+        float x=x(n),y=y(n);
+        return x-NODE_W*zoom>width || x+NODE_W*zoom<0 || y-NODE_H*zoom>height || y+NODE_H*zoom<top;
+    }
+    static float inlayShift(List<FocusPayloads.Node> nodes) {return nodes.isEmpty()?0:(float)(nodes.stream().mapToDouble(FocusPayloads.Node::x).min().orElseThrow()*X_PITCH)-NODE_W/2f-SOURCE_GRID_X;}
+    static int sourceWidth(String name) {return name.codePoints().map(point -> point<0x1100?7:14).sum();}
     private boolean searched(FocusPayloads.Node n) {return query.isBlank() || n.name().toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT));}
     private void drawLabel(GuiGraphicsExtractor g,FocusPayloads.Node n) {
-        float left=x(n)-NODE_W*zoom/2,upper=y(n);
-        if(left>width || left+NODE_W*zoom<0 || upper>height || upper+NODE_H*zoom<top)return;
+        if(hidden(n))return;
         boolean match=searched(n);
         double guiScale=minecraft.getWindow().getGuiScale();
         int pixel=(int)Math.max(1,Math.round(zoom*guiScale));
         float textScale=(float)(pixel/guiScale);
-        var lines=Tooltips.split(font,Tooltips.officerText(n.name()),Math.max(1,(int)((NODE_W-8)*zoom/textScale)));
-        int count=Math.min(2,lines.size());
+        var name=Tooltips.officerText(n.name());
+        var lines=new ArrayList<>(Tooltips.split(font,name,sourceWidth(name.getString())>SOURCE_NAME_W?Math.max(1,(int)(NODE_W*zoom/textScale)):Integer.MAX_VALUE));
+        if(lines.size()>2) {
+            var rest=new ArrayList<net.minecraft.util.FormattedCharSequence>();
+            for(var line:lines.subList(1,lines.size())) {if(!rest.isEmpty())rest.add(net.minecraft.util.FormattedCharSequence.forward(" ",net.minecraft.network.chat.Style.EMPTY));rest.add(line);}
+            lines=new ArrayList<>(List.of(lines.getFirst(),net.minecraft.util.FormattedCharSequence.composite(rest)));
+        }
+        int count=lines.size();
         int pitch=Math.clamp((int)(18*zoom*guiScale)-2-7*pixel,8*pixel,9*pixel);
-        int baseline=(int)Math.round((upper+68*zoom)*guiScale-(font.lineHeight*pixel+(count-1)*pitch)/2.0);
+        int baseline=(int)Math.round((y(n)+62*zoom)*guiScale-(font.lineHeight*pixel+(count-1)*pitch)/2.0);
         for(int i=0;i<count;i++) {
-            float tx=(float)(Math.round((x(n)-font.width(lines.get(i))*textScale/2)*guiScale)/guiScale);
+            float lineWidth=Math.min(font.width(lines.get(i))*textScale,NODE_W*zoom);
+            float tx=(float)(Math.round((x(n)-lineWidth/2)*guiScale)/guiScale);
             float ty=(float)((baseline+i*pitch)/guiScale);
-            g.pose().pushMatrix();g.pose().translate(tx,ty);g.pose().scale(textScale);
-            g.text(font,lines.get(i),0,0,match?0xFFF0ECDD:0xFF70706A,false);g.pose().popMatrix();
+            UiText.marquee(g,font,lines.get(i),tx,ty,lineWidth,textScale,match?0xFFF0ECDD:0xFF70706A,false,-1);
         }
     }
     private void drawHeaderArt(GuiGraphicsExtractor g) {

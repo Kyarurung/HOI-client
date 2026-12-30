@@ -65,7 +65,7 @@ public final class AgencyCandidates extends Screen implements HudVisibility.HudW
         }
         if (search == null) {
             search = new EditBox(font,left+101,top+22,133,12,Component.literal("검색"));
-            search.setBordered(false); search.setMaxLength(64); search.setHint(Component.literal("검색"));
+            search.setBordered(false); search.setMaxLength(64); search.setHint(Component.literal("검색").withStyle(net.minecraft.ChatFormatting.WHITE));
             search.setResponder(value->{query=value;scroll=0;rebuildWidgets();setFocused(search);});
         }
         search.setPosition(left+101,top+22); addRenderableWidget(search);
