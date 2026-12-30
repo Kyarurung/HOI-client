@@ -366,8 +366,9 @@ public final class IndustryScreenChecks {
             int minY=dev.hoi.client.ui.hud.HudMenuBar.height(screen.width)+client.font.lineHeight+8;
             int w=Math.min(Math.min(screen.width-24,Math.max(780,screen.width*5/8)),(screen.height-minY-12)*1092/553);
             int x=(screen.width-w)/2,y=Math.max(minY,(screen.height-w*553/1092)/2);
-            check(back.getX()==x+406*w/1092&&back.getY()==y+71*w/1092
-                    &&back.getWidth()==123*w/1092&&back.getHeight()==36*w/1092,"Back button retains the original sprite position and dimensions");
+            check(back.getX()==x+406*w/1092&&back.getWidth()==123*w/1092&&back.getHeight()==36*w/1092,"Back button retains the original sprite dimensions");
+            float plate=back.getY()+back.getHeight()*18.5f/36,slotCenter=y+61*w/1092+(45*w/1092)/2f;
+            check(Math.abs(plate-slotCenter)<=.5f,"The visible plate of the back button shares the centre line of the empty slot: "+plate+" / "+slotCenter);
         });
         context.getInput().setCursorPos(2400,1300);context.takeScreenshot("hoi-tank-empty-module-preview-gui2");
         int beforeHover=requests.size();
@@ -415,12 +416,62 @@ public final class IndustryScreenChecks {
                 check(requests.getLast().action()==IndustryPayloads.Action.TANK_MODULE&&requests.getLast().item().equals(extra),"Extra slot submits its own server-issued identity");
             }
         }
+        longModuleList(context,ready);
         for(int[] size:List.of(new int[]{1600,1000},new int[]{1280,720})) {
             context.getInput().resizeWindow(size[0],size[1]);
             context.setScreen(()->new IndustryScreen(MenuTab.PRODUCTION,ready.session(),ready,requests::add));context.waitTicks(2);
             context.runOnClient(client->checkBounds((IndustryScreen)client.gui.screen()));
         }
         context.getInput().resizeWindow(1600,1000);
+    }
+    private static List<String> moduleCards(IndustryScreen screen) {
+        return screen.children().stream().filter(w->w instanceof Button b&&b.getMessage().getString().startsWith("부품 ")).map(w->((Button)w).getMessage().getString()).toList();
+    }
+    private static void longModuleList(ClientGameTestContext context,IndustryView ready) {
+        var requests=new ArrayList<IndustryPayloads.Request>();
+        var design=ready.tankDesigner();
+        var armor=design.slots().stream().filter(slot->slot.id().equals("armor_type_slot")).findFirst().orElseThrow();
+        var parts=java.util.stream.IntStream.range(0,15).mapToObj(i->new IndustryTankDesigner.Part("module_%02d".formatted(i),"부품 "+(i+1),armor.choices().getFirst().texture(),0,List.of())).toList();
+        var slots=design.slots().stream().map(slot->slot==armor?new IndustryTankDesigner.Slot(slot.id(),slot.name(),slot.required(),"",parts):slot).toList();
+        var view=ready.withTankDesigner(new IndustryTankDesigner(design.chassis(),design.name(),design.texture(),slots,design.stats(),design.upgrades(),design.resources(),design.cost(),design.experience(),design.errors(),
+                design.missions(),design.adjustments(),design.family(),design.designTeam(),design.branch(),design.variant()));
+        context.setScreen(()->new IndustryScreen(MenuTab.PRODUCTION,view.session(),view,requests::add));context.waitTicks(2);
+        click(context,armor.name()+(armor.required()?" · 필수":""));context.waitTicks(2);
+        int sent=requests.size();
+        context.getInput().setCursorPos(2400,1300);context.waitTicks(2);
+        context.runOnClient(client->{
+            for(var entry:Map.of("module_slot",new int[]{76,47},"generic_box",new int[]{102,26}).entrySet())
+                check(Arrays.equals(dev.hoi.client.ui.UiAssets.imageSize("production/design/controls/"+entry.getKey()),entry.getValue()),"The designer cells use the original picture: "+entry.getKey());
+            var screen=(IndustryScreen)client.gui.screen();checkBounds(screen);
+            check(moduleCards(screen).size()==10&&moduleCards(screen).getFirst().equals("부품 1"),"Five rows of modules are visible at once: "+moduleCards(screen));
+        });
+        context.takeScreenshot("hoi-tank-modules-scrolled-gui2");
+        context.runOnClient(client->{
+            var screen=(IndustryScreen)client.gui.screen();
+            int minY=dev.hoi.client.ui.hud.HudMenuBar.height(screen.width)+client.font.lineHeight+8;
+            int w=Math.min(Math.min(screen.width-24,Math.max(780,screen.width*5/8)),(screen.height-minY-12)*1092/553);
+            int y=Math.max(minY,(screen.height-w*553/1092)/2);
+            var second=button(screen,"부품 2");
+            double x=second.getRight()+6,top=second.getY(),bottom=y+496*w/1092-6*w/1092;
+            check(second.getRight()+11<(screen.width-w)/2+540*w/1092,"The module scroll bar stays inside the window of the module list");
+            java.util.function.DoubleFunction<net.minecraft.client.input.MouseButtonEvent> at=value->new net.minecraft.client.input.MouseButtonEvent(x,value,new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0));
+            screen.mouseClicked(at.apply(bottom-4),false);screen.mouseReleased(at.apply(bottom-4));
+            check(moduleCards(screen).getFirst().equals("부품 3"),"The lower arrow moves the modules by one row: "+moduleCards(screen));
+            screen.mouseScrolled(second.getX(),second.getY(),0,-1);
+            check(moduleCards(screen).getFirst().equals("부품 5"),"The wheel moves the modules by one row: "+moduleCards(screen));
+            screen.mouseClicked(at.apply(top+4),false);screen.mouseReleased(at.apply(top+4));
+            check(moduleCards(screen).getFirst().equals("부품 3"),"The upper arrow moves the modules back by one row: "+moduleCards(screen));
+            screen.mouseClicked(at.apply(top+12),false);
+            check(moduleCards(screen).getFirst().equals("부품 1"),"The top of the track shows the first modules: "+moduleCards(screen));
+            screen.mouseDragged(at.apply(bottom-10),0,bottom-top-22);
+            check(moduleCards(screen).getFirst().equals("부품 7")&&moduleCards(screen).getLast().equals("부품 15"),"Dragging to the bottom shows the last modules: "+moduleCards(screen));
+            screen.mouseReleased(at.apply(bottom-10));
+            screen.mouseDragged(at.apply(top+12),0,top-bottom+22);
+            check(moduleCards(screen).getFirst().equals("부품 7"),"The list stays where the bar was released: "+moduleCards(screen));
+            checkBounds(screen);
+        });
+        context.waitTicks(1);
+        check(requests.stream().skip(sent).noneMatch(request->request.action()==IndustryPayloads.Action.TANK_MODULE),"Scrolling the modules never installs one");
     }
     public static void designers(ClientGameTestContext context) {
         IndustryProductionPresentationTest.run(context);

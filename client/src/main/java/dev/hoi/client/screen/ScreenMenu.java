@@ -45,7 +45,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
     private int[] captivityCounts;
     public void captivityCounts(int missing,int held){captivityCounts=new int[]{missing,held};}
     private void openCaptivity(boolean ours){var screen=new CommanderCaptivity(this,ours);DialogCoordinator.setContent(screen);screen.open();}
-    @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice){if(politicsWindows()&&balanceWindow.windowClicked(event))return true;if(overArt(event.x(),event.y()))return true;if(balanceOpen&&selected==MenuTab.POLITICS&&view.balance()!=null&&balanceWindow.contains(balanceFrame(),event.x(),event.y())){if(super.mouseClicked(event,twice))return true;if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)balanceWindow.click(event.x(),event.y());return true;}if(manufacturerGroup!=null&&event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&manufacturerScrollbar().contains(event.x(),event.y())){if(manufacturerScrollbar().arrow(event.y())){manufacturerScroll=manufacturerScrollbar().step(event.y(),manufacturerScroll,IndustryOrganizationList.ENTRY_HEIGHT);rebuildWidgets();}else{manufacturerDragging=true;dragManufacturer(event.y());}return true;}if(!selectionPreview&&selected==MenuTab.OFFICER_CORPS&&capturedButton!=null&&capturedButton.active&&capturedButton.isMouseOver(event.x(),event.y())&&event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT){AudioUiSounds.play("ui.click");openCaptivity(false);return true;}if(!selectionPreview&&(selected==MenuTab.POLITICS||selected==MenuTab.OFFICER_CORPS)&&listScrollbar().contains(event.x(),event.y())){if(event.button()!=com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)return true;var bar=listScrollbar();if(bar.arrow(event.y()))scroll=bar.step(event.y(),scroll,40);else{listDragging=true;scroll=bar.offset(event.y());}rebuildWidgets();return true;}if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&overPartyScrollbar(event.x(),event.y())){var bar=partyScrollbar(politicsLayout());partyDragging=!bar.arrow(event.y());partyScroll=partyDragging?bar.offset(event.y()):bar.step(event.y(),partyScroll,1);return true;}return super.mouseClicked(event,twice);}
+    @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice){if(politicsWindows()&&balanceWindow.windowClicked(event))return true;if(overArt(event.x(),event.y()))return true;if(balanceOpen&&selected==MenuTab.POLITICS&&view.balance()!=null&&balanceWindow.contains(balanceFrame(),event.x(),event.y())){if(super.mouseClicked(event,twice))return true;if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)balanceWindow.click(event.x(),event.y());return true;}if(manufacturerGroup!=null&&event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&manufacturerScrollbar().contains(event.x(),event.y())){if(manufacturerScrollbar().arrow(event.y())){manufacturerScroll=manufacturerScrollbar().step(event.y(),manufacturerScroll,IndustryOrganizationList.ENTRY_HEIGHT);rebuildWidgets();}else{manufacturerDragging=true;dragManufacturer(event.y());}return true;}if(!selectionPreview&&selected==MenuTab.OFFICER_CORPS&&capturedButton!=null&&capturedButton.active&&capturedButton.isMouseOver(event.x(),event.y())&&event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT){AudioUiSounds.play("ui.click");openCaptivity(false);return true;}if(!selectionPreview&&(selected==MenuTab.POLITICS||selected==MenuTab.OFFICER_CORPS)&&listScrollbar().contains(event.x(),event.y())){if(event.button()!=com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)return true;var bar=listScrollbar();if(bar.arrow(event.y()))scroll=bar.step(event.y(),scroll,40);else{listDragging=true;scroll=bar.offset(event.y());}rebuildWidgets();return true;}if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&overPartyScrollbar(event.x(),event.y())){var bar=partyScrollbar(politicsLayout());partyDragging=!bar.arrow(event.y());partyScroll=partyDragging?bar.offset(event.y()):bar.step(event.y(),partyScroll,1);return true;}if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&pressSpirits(event.x(),event.y()))return true;return super.mouseClicked(event,twice);}
     private MenuView view;
     private boolean selectionPreview;
     private final Runnable researchOpen;
@@ -58,7 +58,9 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
     private boolean manufacturerDragging;
     private boolean manufacturerByName,manufacturerDescending,manufacturerSorted;
     private final Map<net.minecraft.client.gui.components.AbstractWidget,String> manufacturerTooltips=new LinkedHashMap<>();
+    private static final double SPIRIT_TRAVEL = 428 - 2 * 21 - 22;
     private int spiritScroll, tooltipScroll, partyScroll;
+    private boolean spiritDragging;
     private boolean balanceOpen;
     private final dev.hoi.client.screen.decision.DecisionBalanceWindow balanceWindow = new dev.hoi.client.screen.decision.DecisionBalanceWindow();
     public dev.hoi.client.screen.decision.DecisionBalanceWindow balanceWindow() { return balanceWindow; }
@@ -465,10 +467,19 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         g.pose().popMatrix();
         politicsArt(g, layout, "commander/commands/scroll_left_2/frame_0", 284, 232, 18, 21);
         politicsArt(g, layout, "commander/commands/scroll_right_2/frame_0", 690, 232, 18, 21);
-        double travel = 428 - 2 * 21 - 22;
-        double thumb = 302 + travel * spiritScroll / Math.max(1, maximumSpiritScroll());
-        politicsArt(g, layout, "commander/commands/scroll_drager_2/frame_0", thumb, 231, 22, 20);
+        politicsArt(g, layout, "commander/commands/scroll_drager_2/frame_0", 302 + SPIRIT_TRAVEL * spiritScroll / Math.max(1, maximumSpiritScroll()), 231, 22, 20);
     }
+    private boolean pressSpirits(double x, double y) {
+        if (selected != MenuTab.POLITICS || manufacturerGroup != null || maximumSpiritScroll() == 0) return false;
+        double px = spiritBar(x), py = (y - politicsLayout().y(0)) / politicsLayout().scale();
+        if (px < 281 || px >= 709 || py < 231 || py >= 253) return false;
+        spiritDragging = px >= 302 && px < 690;
+        if (spiritDragging) dragSpirits(x);
+        else spiritScroll = Math.clamp(spiritScroll + (px < 302 ? -1 : 1) * spiritPitch(), 0, maximumSpiritScroll());
+        return true;
+    }
+    private double spiritBar(double x) { return ((selectionPreview ? x - selectionLeft() : x) - politicsLayout().x(0)) / politicsLayout().scale(); }
+    private void dragSpirits(double x) { spiritScroll = (int)Math.round(Math.clamp((spiritBar(x) - 313) / SPIRIT_TRAVEL, 0, 1) * maximumSpiritScroll()); }
     private static PoliticsLayout.PoliticsBox square(PoliticsLayout.PoliticsBox box) {
         int size = Math.min(box.width(), box.height());
         return new PoliticsLayout.PoliticsBox(box.x() + (box.width() - size) / 2, box.y() + (box.height() - size) / 2, size, size);
@@ -703,8 +714,8 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
     }
     private UiScrollBar manufacturerScrollbar(){int start=top+IndustryOrganizationList.LIST_TOP,end=Math.min(height-8,top+IndustryOrganizationList.HEIGHT)-10,visible=end-start;return new UiScrollBar(manufacturerX()+manufacturerWidth()-11,start,end,visible,visible+manufacturerMaximum);}
     private void dragManufacturer(double y){manufacturerScroll=manufacturerScrollbar().offset(y);rebuildWidgets();}
-    @Override public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event,double dx,double dy){if(balanceWindow.windowDragged(event,dx,dy))return true;if(manufacturerDragging){dragManufacturer(event.y());return true;}if(partyDragging){partyScroll=partyScrollbar(politicsLayout()).offset(event.y());return true;}if(listDragging){scroll=listScrollbar().offset(event.y());rebuildWidgets();return true;}return super.mouseDragged(event,dx,dy);}
-    @Override public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event){if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&balanceWindow.windowReleased())return true;if(manufacturerDragging){manufacturerDragging=false;return true;}if(partyDragging){partyDragging=false;return true;}if(listDragging){listDragging=false;return true;}return super.mouseReleased(event);}
+    @Override public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event,double dx,double dy){if(balanceWindow.windowDragged(event,dx,dy))return true;if(manufacturerDragging){dragManufacturer(event.y());return true;}if(partyDragging){partyScroll=partyScrollbar(politicsLayout()).offset(event.y());return true;}if(spiritDragging){dragSpirits(event.x());return true;}if(listDragging){scroll=listScrollbar().offset(event.y());rebuildWidgets();return true;}return super.mouseDragged(event,dx,dy);}
+    @Override public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event){if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&balanceWindow.windowReleased())return true;if(manufacturerDragging){manufacturerDragging=false;return true;}if(partyDragging){partyDragging=false;return true;}if(spiritDragging){spiritDragging=false;return true;}if(listDragging){listDragging=false;return true;}return super.mouseReleased(event);}
     private boolean listDragging, partyDragging;
     private void layoutManufacturers(boolean widgets, GuiGraphicsExtractor g) {
         if(widgets)manufacturerTooltips.clear();

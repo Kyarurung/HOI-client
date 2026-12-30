@@ -394,6 +394,15 @@ public final class DiplomacyCountryScreenChecks {
             if(first==null||last==null||first.equals(last))throw new AssertionError("Horizontal scroll must expose later spirits");
             screen.mouseScrolled(x,y,0,100);
             if(!first.equals(screen.politicsHover(x,y)))throw new AssertionError("Vertical wheel must restore strip");
+            var layout=screen.politicsLayout();
+            screen.mouseClicked(left(layout.x(699),layout.y(242)),false);
+            if(first.equals(screen.politicsHover(x,y)))throw new AssertionError("The right arrow must expose the next spirit");
+            screen.mouseClicked(left(layout.x(293),layout.y(242)),false);
+            if(!first.equals(screen.politicsHover(x,y)))throw new AssertionError("The left arrow must restore the strip");
+            screen.mouseClicked(left(layout.x(689),layout.y(242)),false);
+            if(first.equals(screen.politicsHover(x,y)))throw new AssertionError("The end of the track must show the last spirits");
+            screen.mouseDragged(left(layout.x(290),layout.y(242)),0,0);screen.mouseReleased(left(layout.x(290),layout.y(242)));
+            if(!first.equals(screen.politicsHover(x,y)))throw new AssertionError("Dragging the handle back must restore the strip");
         });
         context.setScreen(() -> new ScreenMenu(source));
         context.waitTicks(2);
@@ -610,6 +619,16 @@ public final class DiplomacyCountryScreenChecks {
                 throw new AssertionError("Vertical scroll must reach the final spirit row");
             header.scrollSpirits(x, y, 20, pane, top);
             if (!header.spiritAt(x, y, pane, top).equals(first)) throw new AssertionError("Spirit scroll must clamp at the first row");
+            var bar = DiplomacyHeader.spiritBar(pane, top);
+            if (!header.pressSpirits(bar.x(9), bar.y(60), pane, top) || !header.spiritAt(x, y, pane, top).name().equals("보유 국민정신 6"))
+                throw new AssertionError("The lower arrow must advance one spirit row");
+            if (header.releaseSpirits() || !header.pressSpirits(bar.x(9), bar.y(9), pane, top) || !header.spiritAt(x, y, pane, top).equals(first))
+                throw new AssertionError("The upper arrow must return to the first row");
+            if (!header.pressSpirits(bar.x(9), bar.y(52), pane, top) || !header.spiritAt(pane - 19, bottom, pane, top).name().equals("보유 국민정신 23"))
+                throw new AssertionError("The end of the track must show the last row");
+            if (!header.dragSpirits(bar.y(0), pane, top) || !header.spiritAt(x, y, pane, top).equals(first) || !header.releaseSpirits() || header.dragSpirits(bar.y(60), pane, top))
+                throw new AssertionError("The handle must follow the mouse until it is released");
+            if (!c.gui.screen().mouseClicked(left(bar.x(9), bar.y(60)), false)) throw new AssertionError("Diplomacy must route spirit slider clicks");
             if (!c.gui.screen().mouseScrolled(x, y, 0, -20)) throw new AssertionError("Diplomacy must route vertical spirit scrolling");
         });
         context.waitTicks(3);
@@ -657,5 +676,8 @@ public final class DiplomacyCountryScreenChecks {
     }
     private static void click(ClientGameTestContext context,String label) {
         context.runOnClient(client -> ((Button)client.gui.screen().children().stream().filter(c -> c instanceof Button b && b.getMessage().getString().equals(label)).findFirst().orElseThrow()).onPress(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN,0,0)));
+    }
+    private static net.minecraft.client.input.MouseButtonEvent left(double x, double y) {
+        return new net.minecraft.client.input.MouseButtonEvent(x, y, new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0));
     }
 }

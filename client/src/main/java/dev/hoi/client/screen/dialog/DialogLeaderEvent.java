@@ -2,6 +2,7 @@ package dev.hoi.client.screen.dialog;
 
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiMenuButton;
+import dev.hoi.client.ui.UiScrollBar;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.protocol.dialog.DialogView;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -22,6 +23,8 @@ final class DialogLeaderEvent extends DialogScreen {
     @Override public int panelHeight() { return panelHeight; }
     @Override int bodyViewportHeight() { return bodyBottom - bodyTop; }
     @Override public int scrollOffset() { return scroll; }
+    @Override UiScrollBar bodyBar() { return new UiScrollBar(left + units(548), bodyTop, bodyBottom, bodyViewportHeight(), total); }
+    @Override void scrollTo(int value) { scroll = value; }
     private int units(double value) { return (int)Math.round(value * scale); }
     int[] bounds(double x, double y, double w, double h) { return new int[]{left + units(x), top + units(y), units(w), units(h)}; }
     @Override int[] eventHeadingBounds() { return new int[]{left + units(14), top + units(70), units(551), titleHeight}; }
@@ -116,6 +119,7 @@ final class DialogLeaderEvent extends DialogScreen {
             y += 12;
         }
         g.disableScissor();
+        bodyBar().drawText(g, scroll);
         for (var child : children()) if (child instanceof UiMenuButton button) button.extractRenderState(g, mx, my, delta);
         renderChoiceTooltip(g, mx, my);
     }
