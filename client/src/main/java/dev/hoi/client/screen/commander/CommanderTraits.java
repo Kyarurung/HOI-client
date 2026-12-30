@@ -42,7 +42,7 @@ public final class CommanderTraits extends DialogScreen implements dev.hoi.clien
     private void sourceArt(GuiGraphicsExtractor g,String asset,float px,float py,int w,int h,float nativeScale) {sourceArt(g,asset,px,py,w,h,nativeScale,0xFFFFFFFF);}
     private void sourceArt(GuiGraphicsExtractor g,String asset,float px,float py,int w,int h,float nativeScale,int tint) {g.pose().pushMatrix();g.pose().translate(px,py);g.pose().scale(nativeScale*scale);UiAssets.drawTinted(g,asset,0,0,w,h,tint);g.pose().popMatrix();}
     private boolean advisorRoles() {return view().image().equals("commander/advisor-roles");}
-    private List<DialogView.Tile> roleTiles() {return view().tiles().stream().filter(t->t.traitNode()!=null?t.traitNode().kind().equals("advisor_role"):t.leader()==null&&!t.section().equals("preferred-tactic-info")&&!t.section().startsWith("add-trait/")).toList();}
+    private List<DialogView.Tile> roleTiles() {return view().tiles().stream().filter(t->t.traitNode()!=null?t.traitNode().kind().equals("advisor_role"):t.leader()==null&&!t.section().equals("preferred-tactic-info")&&!t.section().startsWith("add-")).toList();}
     private boolean chief(DialogView.Tile tile) {return tile.traitNode()!=null?tile.traitNode().column()==1:tile.section().startsWith("ARMY_CHIEF/")||tile.section().startsWith("NAVY_CHIEF/");}
     private int roleY(DialogView.Tile tile) {return y(55+26*(tile.traitNode()!=null?tile.traitNode().row():roleTiles().stream().takeWhile(t->t!=tile).filter(t->chief(t)==chief(tile)).count()))-(chief(tile)?terrainScroll:scroll);}
     private void submit(String id) {
@@ -125,13 +125,14 @@ public final class CommanderTraits extends DialogScreen implements dev.hoi.clien
             sourceArt(g,"commander/commands/leader_exp_bg/frame_0",x(42),y(74),171,11,.5f);
             UiAssets.draw(g,"commander/commands/leader_exp_fg_mid/background/frame_0",x(42),y(74),size(86),size(5));
             if(hero.gauge()!=null&&hero.gauge().fraction()>0){g.enableScissor(x(42),y(74),x(42)+Math.round(size(86)*(float)hero.gauge().fraction()),y(79));UiAssets.draw(g,"commander/commands/leader_exp_fg_mid/fill/frame_0",x(42),y(74),size(86),size(5));g.disableScissor();}
-            hovered=mx>=x(42)&&mx<x(128)&&my>=y(74)&&my<y(79)?hero.gauge()==null?"경험치: 미확인":hero.gauge().tooltip():"";
+            hovered=mx>=x(42)&&mx<x(128)&&my>=y(74)&&my<y(79)||mx>=x(40)&&mx<x(61)&&my>=y(36.5)&&my<y(66.5)?hero.gauge()==null?"경험치: 미확인":hero.gauge().tooltip():"";
             for(int i=0;i<leader.abilityTooltips().size();i++)if(mx>=x(66+i*12.5)&&mx<x(78.5+i*12.5)&&my>=y(56)&&my<y(74))hovered=leader.abilityTooltips().get(i);
             double ownedY=Math.max(90.5,86.25+4/scale)-ownedScroll;g.enableScissor(x(8),y(87.5),x(140),y(331.5));
             double textStep=8/scale;
             for(String category:List.of("advisor","background","trait")) {
-                var owned=view().tiles().stream().filter(t->{var n=t.traitNode();if(n==null||!n.owned()||n.kind().equals("advisor_role"))return false;return category.equals("advisor")?n.kind().equals("advisor"):!n.kind().equals("advisor")&&Set.of("personality_trait","status_trait").contains(n.kind())==category.equals("background");}).toList();
-                if(owned.isEmpty())continue;
+                var owned=view().tiles().stream().filter(t->{var n=t.traitNode();if(n==null||!n.owned()||n.kind().equals("advisor_role"))return false;return category.equals("advisor")?n.kind().equals("advisor"):!n.kind().equals("advisor")&&n.kind().equals("personality_trait")==category.equals("background");}).toList();
+                var free=view().tiles().stream().filter(t->t.section().startsWith(switch(category){case "advisor"->"add-advisor-role";case "trait"->"add-trait/";default->"none/";})).toList();
+                if(owned.isEmpty()&&free.isEmpty()&&!category.equals("trait"))continue;
                 sourceArt(g,"commander/tree/separator",left,UiText.pixelY(top+length(ownedY)),272,5,.5f);ownedLabel(g,switch(category){case "advisor"->"장교단";case "background"->"뒷배경";default->"특성";},0,ownedY+1.25,136,0xFF000000,true,UiNativeFont.HOI_20B);ownedY+=Math.max(category.equals("background")?12.5:10,textStep-2);
                 for(var trait:owned) {
                     if(category.equals("advisor"))UiAssets.drawLeaderControl(g,trait.icon(),x(6),y(ownedY-2),size(18),size(20),true);
@@ -141,8 +142,8 @@ public final class CommanderTraits extends DialogScreen implements dev.hoi.clien
                     for(String effect:trait.traitNode().effects()) {ownedLabel(g,effect.replaceAll("§(?:#[0-9a-fA-F]{6}|.)",""),26,rowY+4,105,0xFF000000,false,UiNativeFont.TYPEWRITER_16);rowY+=textStep;}
                     ownedY=Math.max(ownedY+20,rowY+8);
                 }
+                for(var row:free){int tint=(row.section().equals("add-trait/0")?0xFF:0x80)<<24;sourceArt(g,row.icon(),left+length(8.5),UiText.pixelY(top+length(ownedY-1)),35,43,.45f,tint|0xFFFFFF);ownedLabel(g,row.name(),25.5,ownedY+7,87.5,tint|0xA69470,false,UiNativeFont.HOI_20B);ownedY+=21;}
             }
-            for(var free:view().tiles())if(free.section().startsWith("add-trait/")){sourceArt(g,free.icon(),left+length(8.5),UiText.pixelY(top+length(ownedY-1)),35,43,.45f);ownedLabel(g,free.name(),25.5,ownedY+7,87.5,0xFFB3A578,false,UiNativeFont.HOI_20B);ownedY+=21;}
             g.disableScissor();ownedMax=(int)Math.max(0,Math.ceil(ownedY+ownedScroll-331));
             if(ownedMax>0){int h=y(331.5)-y(87.5),thumb=8;UiAssets.nineSlice(g,"commander/commands/scroll_track/frame_0",x(136),y(87.5),size(4),h,4,scale*.5);UiAssets.draw(g,"commander/commands/scroll_drager/frame_0",x(138)-thumb/2,y(87.5)+(h-thumb)*ownedScroll/ownedMax,thumb,thumb);}
         }
