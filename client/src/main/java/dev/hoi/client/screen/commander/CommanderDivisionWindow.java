@@ -268,7 +268,7 @@ public final class CommanderDivisionWindow {
         UiMenuStyle.title(g, font, frame, label("HISTORY_ENTRY_LABEL"), HEADERS[0][0], 87, HEADERS[0][1], 0, UiMenuStyle.TEXT, true);
         for (int i = 1; i < 3; i++) { var box = headerBox(i); text(g, font, i == 1 ? history.casualties() : history.experience(), box.x(), box.y() + 1, box.w(), box.h(), 0, UiMenuStyle.TEXT); }
         frame.art(g, "commander/commands/deployment_binding/frame_0", 9, 103, 533, 35);
-        text(g, font, label("INSTANCED_MEDALS"), 27, 114, 100, 20, -1, UiMenuStyle.TEXT);
+        text(g, font, label("INSTANCED_MEDALS"), 27, 109.5, 100, 20, -1, UiMenuStyle.TEXT);
         for (int i = 0; i < history.honors().size(); i++) {
             var honor = history.honors().get(i); var box = honorBox(i);
             frame.art(g, honor.icon(), box.x(), box.y(), box.w(), box.h());
