@@ -70,12 +70,21 @@ class TooltipsTest {
     @Test void anInnerColourEndReturnsToTheOuterColourLikeTheSource() {
         assertEquals("\n§R다음 지역에서 £GFX_naval_dominance_texticon£§Y해상 지배§R 부족:§!\n", TooltipText.outerColors("\n§R다음 지역에서 £GFX_naval_dominance_texticon£§Y해상 지배§! 부족:§!\n"));
         assertEquals("§G가 §#3659D9나§G 다§!", TooltipText.outerColors("§G가 §#3659D9나§! 다§!"));
-        for (String text : java.util.List.of("§Ra §Yb§! c", "§Y안정도§!가 오릅니다.§! §G다음§! 문장", "§H세계 긴장도\n§! 현재 값: §e12.0%§!", "§L가 §Y나§! 다§!", "색 없음")) assertEquals(text, TooltipText.outerColors(text), text);
+        for (String text : java.util.List.of("§Ra §Yb§! c", "§Y안정도§!가 오릅니다.§! §G다음§! 문장", "§H세계 긴장도\n§! 현재 값: §e12.0%§!", "색 없음")) assertEquals(text, TooltipText.outerColors(text), text);
+        assertEquals("§L가 §Y나§L 다§!", TooltipText.outerColors("§L가 §Y나§! 다§!"));
         var colours = new java.util.LinkedHashMap<String, net.minecraft.network.chat.TextColor>();
         Tooltips.officerText("§R다음 §Y해상 지배§! 부족:§! 끝").visit((style, part) -> { colours.put(part.strip(), style.getColor()); return java.util.Optional.empty(); }, Style.EMPTY);
         assertEquals(colours.get("다음"), colours.get("부족:"));
         assertNotEquals(colours.get("다음"), colours.get("해상 지배"));
         assertNotEquals(colours.get("다음"), colours.get("끝"));
+    }
+    @Test void sourceGreysKeepTheirValuesInEveryTooltipPath() {
+        for (var text : java.util.List.of(Tooltips.officerText("§g회색§! §L설명 §Y강조§! 이어짐§! 끝"), Tooltips.styled(net.minecraft.network.chat.Component.literal("§g회색§r §L설명 §e강조§L 이어짐§r 끝"), false))) {
+            var colours = new java.util.LinkedHashMap<String, String>();
+            text.visit((style, part) -> { if (!part.isBlank()) colours.put(part.strip(), (style.getColor() == null ? "" : style.getColor().serialize()) + style.isBold()); return java.util.Optional.empty(); }, Style.EMPTY);
+            assertEquals(java.util.Map.of("회색", "#B0B0B0false", "설명", "#A2B9CFfalse", "강조", "#FFBD00false", "이어짐", "#A2B9CFfalse", "끝", "false"), colours);
+        }
+        assertEquals(java.util.List.of("§#A2B9CF첫 줄", "§#A2B9CF둘째 줄§r"), TooltipText.colorLines("§L첫 줄\n둘째 줄§r"));
     }
     @Test void numbersInitialsAndEllipsesDoNotEndASentence() {
         for (String text : java.util.List.of("1. 마음을 진정시키는 의식", "2020. 1. 14. 발표", "Ⅰ. 계획의 성격과 기본목표", "Mk. II 전차", "No. 5 공장", "리암 J. 콜린스", "워싱턴 D.C. 정부", "어쨌든... 우리는 모두 미국인이다", "잠깐… 다시", "안정도: +0.30%", "'프랑스의 NATO 탈퇴!' 사건 발생", "(최대 5회.) 그리고", "문장 끝.", "문장 끝. ", "첫 줄.\n둘째 줄.", "첫 줄. \n둘째 줄.", ". 앞이 빈 마침표")) assertEquals(text, Tooltips.sentences(text), text);
