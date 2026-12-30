@@ -90,10 +90,10 @@ public final class CommanderLandBattleWindow extends CommanderBattleWindow {
     }
     private void air(GuiGraphicsExtractor g, Font font, Air air, boolean attacker) {
         frame.art(g, ART + "plane/frame_" + (attacker ? 1 : 0), attacker ? 80 : 454, 40);
-        outlined(g, font, air.count(), attacker ? 130 : 387, 48, 60, attacker ? -1 : 1);
+        text(g, font, air.count(), attacker ? 130 : 387, 48, 60, attacker ? -1 : 1);
         var lines = air.text().split("\n");
         int step = Math.min(line(), 18);
-        for (int i = 0; i < lines.length; i++) outlined(g, font, lines[i], attacker ? 83 : 302, 64 + step * i, 180, attacker ? -1 : 1);
+        for (int i = 0; i < lines.length; i++) text(g, font, lines[i], attacker ? 83 : 302, 64 + step * i, 180, attacker ? -1 : 1);
         hit(attacker ? 80 : 302, 38, 185, 69, air.tooltip());
     }
     private double rowHeight() { return Math.max(ROW, Math.ceil(24 / frame.scale())); }

@@ -60,7 +60,6 @@ public final class ResearchSlotButton extends Button {
         g.pose().popMatrix();
         g.nextStratum();
         var title = dev.hoi.client.ui.tooltip.Tooltips.officerText(technology == null ? "연구할 기술을 선택하세요." : technology.name()).getVisualOrderText();
-        net.minecraft.util.FormattedCharSequence edge = sink -> title.accept((index, style, point) -> sink.accept(index, style.withColor(0), point));
         float titleScale = 1f;
         int titleWidth = Math.round(400 * scale / titleScale);
         boolean overflow = font.width(title) > titleWidth;
@@ -68,18 +67,7 @@ public final class ResearchSlotButton extends Button {
         g.pose().pushMatrix();
         g.pose().translate(sourceX(57), sourceY(12));
         g.pose().scale(titleScale);
-        if (overflow) g.enableScissor(0, -1, titleWidth, font.lineHeight + 1);
-        float outline = 1f / Minecraft.getInstance().getWindow().getGuiScale();
-        for (int y = -1; y <= 1; y++) {
-            for (int x = -1; x <= 1; x++) {
-                if (x == 0 && y == 0) continue;
-                g.pose().pushMatrix();
-                g.pose().translate(x * outline, y * outline);
-                g.text(font, edge, -offset, 0, 0xFF000000, false);
-                g.pose().popMatrix();
-            }
-        }
-        g.nextStratum();
+        if (overflow) g.enableScissor(-1, -1, titleWidth + 1, font.lineHeight + 1);
         g.text(font, title, -offset, 0, 0xFFE0E6E8, false);
         if (overflow) g.disableScissor();
         g.pose().popMatrix();

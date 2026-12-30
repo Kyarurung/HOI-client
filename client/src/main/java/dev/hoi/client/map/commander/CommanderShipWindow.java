@@ -75,7 +75,7 @@ public final class CommanderShipWindow {
             frame.art(g, "commander/commands/unit_stats_view_tabs/frame_" + (tab == i ? 0 : 1), box.x(), box.y(), box.w(), box.h());
             text(g, font, label(TABS[i]), box.x(), box.y() + 2, box.w(), box.h() - 4, 0, UiMenuStyle.TEXT);
         }
-        UiMenuStyle.title(g, font, frame, label("SHIP_UNIT_STATS"), 35, 17.5, 330, -1, UiMenuStyle.TEXT, true);
+        UiMenuStyle.title(g, font, frame, label("SHIP_UNIT_STATS"), 35, 17.5, 330, -1, UiMenuStyle.TEXT);
         frame.art(g, "commander/commands/nv_btn_delete/frame_0", 560, 3, 31, 31);
         frame.art(g, "commander/commands/nv_btn_close/frame_0", 822, 3, 31, 31);
         if (view == null || !view.error().isEmpty()) return;
@@ -100,7 +100,7 @@ public final class CommanderShipWindow {
     }
     private void stats(GuiGraphicsExtractor g, Font font) {
         for (int c = 0; c < COLUMN_X.length; c++) {
-            UiMenuStyle.title(g, font, frame, label(TITLES[c]), TITLE_X[c], 86.5, 160, -1, UiMenuStyle.TEXT, true);
+            UiMenuStyle.title(g, font, frame, label(TITLES[c]), TITLE_X[c], 86.5, 160, -1, UiMenuStyle.TEXT);
             var stats = stats(c);
             for (int r = 0; r < Math.min(ROWS.length, stats.size()); r++) {
                 var stat = stats.get(r);
@@ -154,7 +154,7 @@ public final class CommanderShipWindow {
         if (value == null || value.isEmpty()) return;
         var line = net.minecraft.locale.Language.getInstance().getVisualOrder(Tooltips.officerText(value));
         float scale = UiText.scale(font);
-        UiText.outlined(g, font, line, frame.x(x), UiText.centeredY(font, line, frame.y(y), frame.size(h), scale), frame.size(w), scale, color, false, align);
+        UiText.marquee(g, font, line, frame.x(x), UiText.centeredY(font, line, frame.y(y), frame.size(h), scale), frame.size(w), scale, color, false, align);
     }
     String tooltip(double mx, double my) {
         if (frame == null || view == null || !view.error().isEmpty()) return "";

@@ -287,7 +287,7 @@ public final class SceneArrowMesh {
         for(var glyph:glyphs){
             float x=-glyph.width()/2-.5f,y=-font.lineHeight*scale/2;boolean level=Math.abs(glyph.angle())<.01f;
             g.pose().pushMatrix();g.pose().translate(level?Math.round((glyph.x()+x)*pixel)/pixel-x:glyph.x(),level?Math.round((glyph.y()+y)*pixel)/pixel-y:glyph.y());if(!level)g.pose().rotate(glyph.angle());
-            UiText.outlined(g,font,glyph.text(),x,y,glyph.width()+1,scale,0xffffffff,false,0);
+            UiText.marquee(g,font,glyph.text(),x,y,glyph.width()+1,scale,0xffffffff,false,0);
             g.pose().popMatrix();
         }
     }

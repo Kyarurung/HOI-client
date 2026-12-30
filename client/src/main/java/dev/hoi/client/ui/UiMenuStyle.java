@@ -95,22 +95,14 @@ public final class UiMenuStyle {
         title(g, font, frame, text, window.titleX() + 2, window.headerY() + HEADER_CENTER, window.titleWidth() - 2, -1, TEXT);
     }
     public static void title(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font, Frame frame, String text, int x, double center, int width, int align, int color) {
-        title(g, font, frame, text, x, center, width, align, color, false);
-    }
-    public static void title(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font, Frame frame, String text, int x, double center, int width, int align, int color, boolean outline) {
         float scale = (font.lineHeight + 2f) / font.lineHeight;
         var line = net.minecraft.locale.Language.getInstance().getVisualOrder(Tooltips.officerText(text, true));
-        if (outline) UiText.outlined(g, font, line, frame.x(x), frame.y(center) - 4.5f * scale, frame.size(width), scale, color, true, align);
-        else UiText.marquee(g, font, line, frame.x(x), frame.y(center) - 4.5f * scale, frame.size(width), scale, color, true, align);
+        UiText.marquee(g, font, line, frame.x(x), frame.y(center) - 4.5f * scale, frame.size(width), scale, color, true, align);
     }
     public static void text(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font, Frame frame, net.minecraft.network.chat.Component text, double x, double center, double width, int align, int color) {
-        text(g, font, frame, text, x, center, width, align, color, false);
-    }
-    public static void text(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font, Frame frame, net.minecraft.network.chat.Component text, double x, double center, double width, int align, int color, boolean outline) {
         var line = net.minecraft.locale.Language.getInstance().getVisualOrder(text);
         float scale = UiText.scale(font), top = UiText.centeredY(font, line, frame.y(center) - font.lineHeight / 2f, font.lineHeight, scale);
-        if (outline) UiText.outlined(g, font, line, frame.x(x), top, frame.size(width), scale, color, false, align);
-        else UiText.marquee(g, font, line, frame.x(x), top, frame.size(width), scale, color, false, align);
+        UiText.marquee(g, font, line, frame.x(x), top, frame.size(width), scale, color, false, align);
     }
     public static double number(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font, Frame frame, String value, double right, double center, int color) {
         var text = net.minecraft.network.chat.Component.literal(value);

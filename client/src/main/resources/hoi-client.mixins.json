@@ -13,6 +13,7 @@
     "gui.GuiTooltip",
     "gui.GuiWidgetTooltip",
     "gui.GuiFontBaseline",
+    "gui.GuiTextOutline",
     "gui.GuiMenuBackground",
     "gui.GuiRenderStateAccess",
     "gui.GuiLevelChange",

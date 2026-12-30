@@ -401,7 +401,7 @@ public final class CommanderPanels {
     }
     private static void leftLabel(GuiGraphicsExtractor g,String text,int x,int y,int w,int h,int color,float scale){alignedLabel(g,text,x,y,w,h,color,scale,-1);}
     private static void alignedLabel(GuiGraphicsExtractor g,String text,int x,int y,int w,int h,int color,float scale,int align){var font=Minecraft.getInstance().font;var value=TooltipKeywordIcons.decorateLines(Tooltips.officerText(text),false);UiText.marquee(g,font,value,x,y+(h-font.lineHeight*scale)/2,w,scale,color,true,align);}
-    private static void wrappedLabel(GuiGraphicsExtractor g,String text,int x,int y,int w,int h,boolean outlined){var font=Minecraft.getInstance().font;float scale=UiText.scale(font),lineHeight=font.lineHeight*scale;var lines=Tooltips.split(font,Tooltips.officerText(text),Math.max(1,(int)(w/scale)));float top=y+(h-lines.size()*lineHeight)/2;for(var line:lines){if(outlined)UiText.outlined(g,font,line,x,top,w,scale,UiMenuStyle.TEXT,false,0);else UiText.marquee(g,font,line,x,top,w,scale,UiMenuStyle.TEXT,true,0);top+=lineHeight;}}
+    private static void wrappedLabel(GuiGraphicsExtractor g,String text,int x,int y,int w,int h){var font=Minecraft.getInstance().font;float scale=UiText.scale(font),lineHeight=font.lineHeight*scale;var lines=Tooltips.split(font,Tooltips.officerText(text),Math.max(1,(int)(w/scale)));float top=y+(h-lines.size()*lineHeight)/2;for(var line:lines){UiText.marquee(g,font,line,x,top,w,scale,UiMenuStyle.TEXT,true,0);top+=lineHeight;}}
     private static void background(GuiGraphicsExtractor g,String id,int x,int y,int w,int h){if(!UiAssets.draw(g,source(id),x,y,w,h))UiMenuStyle.control(g,x,y,w,h,false,false);}
     private static void button(GuiGraphicsExtractor g,List<Hit> out,String text,String icon,int x,int y,int w,int h,String tip,Runnable action){UiAssets.nineSlice(g,source("nv_btn_select"),x,y,w,h,4,CommanderLayout.units(g.guiWidth(),g.guiHeight()).scale()*.5);if(icon.isEmpty())label(g,text,x,y,w,h,UiMenuStyle.TEXT);else UiAssets.draw(g,source(icon),x,y,w,h);out.add(new Hit(x,y,w,h,tip,action,null,icon.equals("nv_btn_close")?"ui.close":"ui.click",icon));}
     private static void nativeButton(GuiGraphicsExtractor g,List<Hit> out,String icon,int x,int y,int w,int h,String tip,Runnable action){nativeButton(g,out,icon,x,y,w,h,tip,action,false);}
@@ -504,7 +504,7 @@ public final class CommanderPanels {
             for(int n=0;n<count;n++){var trait=leader.traitDetails().get(n);int tx=dev.hoi.client.ui.country.CountryFlagStack.left(n,count,302,traitsWidth,21);UiAssets.drawTinted(g,trait.icon(),tx,y+42,23,33,Boolean.FALSE.equals(trait.active())?0xffbf5050:0xffffffff);out.add(new Hit(tx,y+42,n+1<count?dev.hoi.client.ui.country.CountryFlagStack.visibleWidth(n,count,302,traitsWidth,21):23,33,trait.tooltip(),()->CommanderHud.open(new Open(Mode.COMMANDER_TRAITS,"army/"+panel.commander())),null,"ui.click","army_trait"));}
         }else{
             sourceLabel(g,commanderName(card),75,y+38,121,35,0xffe15b5b,-1);float unit=sourceUnit(g);
-            sourceScaled(g,0,y+24,()->wrappedLabel(g,UiCommandLabels.text("CLICK_TO_ASSIGN",""),0,0,Math.round(66*unit),Math.round(80*unit),true));
+            sourceScaled(g,0,y+24,()->wrappedLabel(g,UiCommandLabels.text("CLICK_TO_ASSIGN",""),0,0,Math.round(66*unit),Math.round(80*unit)));
         }
         verticalProgress(g,"army_badge_bar_org",66,y+73,6,28,panel==null?null:panel.organization());
         verticalProgress(g,"army_badge_bar_str",73,y+73,6,28,panel==null?null:panel.strength());
@@ -605,7 +605,7 @@ public final class CommanderPanels {
         armyColumns(g,top+38,extra,army?9:8);
         for(int n=0;n<shown;n++)armyMember(g,out,rows.get(scroll+n),top+60+33*n,extra);
         armyScrollbar(g,SOURCE,out,399+extra,top+60,18,33*count,rows.size(),count,3);
-        if(footer>0){int y=top+62+33*shown;UiAssets.nineSlice(g,source("unitlist_unassigned_bg"),5,y,396+extra,footer+4,4,1);sourceScaled(g,18,y+4,()->wrappedLabel(g,description,0,0,textWidth,Math.round((footer-5)*unit),false));}
+        if(footer>0){int y=top+62+33*shown;UiAssets.nineSlice(g,source("unitlist_unassigned_bg"),5,y,396+extra,footer+4,4,1);sourceScaled(g,18,y+4,()->wrappedLabel(g,description,0,0,textWidth,Math.round((footer-5)*unit)));}
         out.add(new Hit(0,top,420+extra,height,"",()->{},null,""));
     }
     private static void armySelection(GuiGraphicsExtractor g,List<Hit> out,int bottom){
@@ -639,7 +639,7 @@ public final class CommanderPanels {
             for(int n=0;n<count;n++){var trait=leader.traitDetails().get(n);int left=dev.hoi.client.ui.country.CountryFlagStack.left(n,count,302,111,21);UiAssets.drawTinted(g,trait.icon(),left,54,23,33,Boolean.FALSE.equals(trait.active())?0xffbf5050:0xffffffff);out.add(new Hit(left,54,n+1<count?dev.hoi.client.ui.country.CountryFlagStack.visibleWidth(n,count,302,111,21):23,33,trait.tooltip(),()->CommanderHud.open(new Open(Mode.COMMANDER_TRAITS,"navy/"+panel.commander())),null,"ui.click","navy_trait"));}
             for(var control:panel.controls())if(Set.of("LEADER_TRAITS","LEADER_ADVISOR").contains(control.id())){boolean traits=control.id().equals("LEADER_TRAITS");int left=traits?8:38,width=!traits?28:control.icon().contains("available_trait")?22:24,height=traits?25:28;UiAssets.drawLeaderControl(g,control.icon(),left,110,width,height,control.enabled());out.add(0,new Hit(left,110,width,height,traits?UiCommandLabels.text("OPEN_LEADER_DETAILS",""):control.tooltip(),()->{if(control.enabled())CommanderHud.open(control.request());},null,"ui.click",traits?"navy_leader_details":"navy_leader_advisor"));}
         }else{
-            sourceLabel(g,commanderName(card),81,49,140,35,0xffe15b5b,-1);float unit=sourceUnit(g);sourceScaled(g,8,47,()->wrappedLabel(g,assign,0,0,Math.round(60*unit),Math.round(83*unit),true));
+            sourceLabel(g,commanderName(card),81,49,140,35,0xffe15b5b,-1);float unit=sourceUnit(g);sourceScaled(g,8,47,()->wrappedLabel(g,assign,0,0,Math.round(60*unit),Math.round(83*unit)));
         }
         var fleet=panel.fleet();var composition=orderedHulls(fleetComposition(card));
         hulls(g,out,composition.stream().map(entry->{String icon=entry.getKey(),tip=hullTooltip(icon,entry.getValue());return fleet==null?new Hull(icon,entry.getValue(),-1,null,null,null,tip):new Hull(icon,entry.getValue(),-1,fleet.hullStrength().get(icon),fleet.hullOrganization().get(icon),fleet.hullAir().get(icon),fleet.hullTooltips().getOrDefault(icon,tip));}).toList(),75,95,443,40,()->{},"");

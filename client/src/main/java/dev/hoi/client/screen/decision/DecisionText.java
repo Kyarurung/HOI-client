@@ -97,21 +97,18 @@ public final class DecisionText {
         return Tooltips.sourceSpacing(sourceComponent(text,false));
     }
     public void draw(GuiGraphicsExtractor graphics,Font font,FormattedCharSequence line,int x,int y,int color,boolean shadow) {
-        draw(graphics,font,line,x,y,color,shadow,false);
-    }
-    void draw(GuiGraphicsExtractor graphics,Font font,FormattedCharSequence line,int x,int y,int color,boolean shadow,boolean outline) {
-        boolean plain=line.accept((index,style,codepoint)->outline?FontDescription.DEFAULT.equals(style.getFont()):!FLAG_FONT.equals(style.getFont())||!flagCountries.containsKey(codepoint));
-        if(plain){letters(graphics,font,line,x,y,color,shadow,outline);return;}
+        boolean plain=line.accept((index,style,codepoint)->!FLAG_FONT.equals(style.getFont())||!flagCountries.containsKey(codepoint));
+        if(plain){graphics.text(font,line,x,y,color,shadow);return;}
         var parts=new ArrayList<FormattedCharSequence>();
         int[] left={x};
         line.accept((index,style,codepoint)->{
             var glyph=FormattedCharSequence.codepoint(codepoint,style);
             String country=FLAG_FONT.equals(style.getFont())?flagCountries.get(codepoint):null;
-            if(country==null&&(!outline||FontDescription.DEFAULT.equals(style.getFont())))parts.add(glyph);
+            if(country==null)parts.add(glyph);
             else {
                 if(!parts.isEmpty()) {
                     var text=FormattedCharSequence.composite(List.copyOf(parts));
-                    letters(graphics,font,text,left[0],y,color,shadow,outline);left[0]+=font.width(text);parts.clear();
+                    graphics.text(font,text,left[0],y,color,shadow);left[0]+=font.width(text);parts.clear();
                 }
                 String flag=country==null?"":dev.hoi.client.ui.country.CountryDisplays.flag(country);
                 if(country==null||flag.equals("country/"+country.toLowerCase(Locale.ROOT)+"/flag"))graphics.text(font,glyph,left[0],y,0xFFFFFFFF,false);
@@ -120,21 +117,14 @@ public final class DecisionText {
             }
             return true;
         });
-        if(!parts.isEmpty())letters(graphics,font,FormattedCharSequence.composite(parts),left[0],y,color,shadow,outline);
-    }
-    private static void letters(GuiGraphicsExtractor graphics,Font font,FormattedCharSequence text,int x,int y,int color,boolean shadow,boolean outline) {
-        if(outline)UiText.outlined(graphics,font,text,x,y,font.width(text),1,color,shadow,-1);
-        else graphics.text(font,text,x,y,color,shadow);
+        if(!parts.isEmpty())graphics.text(font,FormattedCharSequence.composite(parts),left[0],y,color,shadow);
     }
     void line(GuiGraphicsExtractor graphics,Font font,UiMenuStyle.Frame at,FormattedCharSequence line,int x,double center,int color) {
-        line(graphics,font,at,line,x,center,color,false);
-    }
-    void line(GuiGraphicsExtractor graphics,Font font,UiMenuStyle.Frame at,FormattedCharSequence line,int x,double center,int color,boolean outline) {
         graphics.pose().pushMatrix();graphics.pose().translate(0,at.y(center-font.lineHeight/2.0/at.scale()));
-        draw(graphics,font,line,x,0,color,false,outline);
+        draw(graphics,font,line,x,0,color,false);
         graphics.pose().popMatrix();
     }
-    void scrollingCell(GuiGraphicsExtractor graphics,Font font,UiMenuStyle.Frame at,Component value,double x,double center,double width,int color,boolean centered,long elapsedMillis,boolean outline) {
+    void scrollingCell(GuiGraphicsExtractor graphics,Font font,UiMenuStyle.Frame at,Component value,double x,double center,double width,int color,boolean centered,long elapsedMillis) {
         if(width<=0)return;
         value=TooltipKeywordIcons.decorateLines(value,false);
         var sequence=value.getVisualOrderText();
@@ -143,9 +133,8 @@ public final class DecisionText {
         int cell=at.ix(x),room=Math.max(1,at.ix(x+width)-cell),middle=at.iy(center);
         int textWidth=Math.max(font.width(value),bounds==null?0:bounds.right())-inset,overflow=Math.max(0,textWidth-room);
         int left=overflow>0?cell-UiText.scrollingOffset(overflow,elapsedMillis):centered?cell+(room-textWidth)/2:cell;
-        int edge=outline?1:0;
-        graphics.enableScissor(cell-edge,middle-font.lineHeight,cell+room+edge,middle+font.lineHeight);
-        line(graphics,font,at,sequence,left-inset,center,color,outline);
+        graphics.enableScissor(cell-1,middle-font.lineHeight,cell+room+1,middle+font.lineHeight);
+        line(graphics,font,at,sequence,left-inset,center,color);
         graphics.disableScissor();
     }
     private Component sourceComponent(String text,boolean preserveImages) {

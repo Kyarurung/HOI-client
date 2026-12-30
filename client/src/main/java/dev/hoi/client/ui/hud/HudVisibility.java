@@ -87,6 +87,7 @@ public final class HudVisibility {
         var screen = Minecraft.getInstance().gui.screen();
         return drawing || (screen == null ? ClientCampaignHud.visible() : own(screen));
     }
+    public static boolean outlined() { return drawing; }
     public static void draw(Runnable content) {
         boolean outer = drawing;
         drawing = true;

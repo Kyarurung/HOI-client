@@ -6,7 +6,6 @@ import dev.hoi.client.ui.*;
 import dev.hoi.client.ui.industry.IndustryEquipmentDesigns;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.commander.CommanderAirWingPayloads.*;
-import dev.hoi.protocol.commander.CommanderHudPayloads;
 import dev.hoi.protocol.industry.IndustryTankDesigner;
 import java.util.*;
 import net.minecraft.client.gui.Font;
@@ -54,7 +53,7 @@ public final class CommanderAirWingWindow {
         if(frame==null)return;
         g.nextStratum();
         frame.art(g,"commander/commands/air_unit_stats_bg/frame_0",0,0,WIDTH,HEIGHT);
-        UiMenuStyle.title(g,font,frame,label("AIR_WING_STATS"),35,17.5,300,-1,UiMenuStyle.TEXT,true);
+        UiMenuStyle.title(g,font,frame,label("AIR_WING_STATS"),35,17.5,300,-1,UiMenuStyle.TEXT);
         frame.art(g,"commander/commands/nv_btn_delete/frame_0",561,3,31,31);
         frame.art(g,"commander/commands/nv_btn_close/frame_0",821,3,31,31);
         if(view==null||!view.error().isEmpty())return;
@@ -64,7 +63,7 @@ public final class CommanderAirWingWindow {
         frame.art(g,"commander/commands/equipment_icon/frame_0",638,5.5);
         text(g,font,view.ratio(),690,7,60,20,-1,UiMenuStyle.TEXT);
         for(int c=0;c<COLUMN_X.length;c++) {
-            UiMenuStyle.title(g,font,frame,label(TITLES[c]),TITLE_X[c],TITLE_Y,160,-1,UiMenuStyle.TEXT,true);
+            UiMenuStyle.title(g,font,frame,label(TITLES[c]),TITLE_X[c],TITLE_Y,160,-1,UiMenuStyle.TEXT);
             var stats=stats(c);
             for(int r=0;r<Math.min(ROWS.length,stats.size());r++) {
                 var stat=stats.get(r);double x=COLUMN_X[c],y=ROWS[r]-10;
@@ -97,7 +96,7 @@ public final class CommanderAirWingWindow {
     private void text(GuiGraphicsExtractor g,Font font,String value,double x,double y,double w,double h,int align,int color) {
         if(value==null||value.isEmpty())return;
         var line=net.minecraft.locale.Language.getInstance().getVisualOrder(Tooltips.officerText(value));float scale=UiText.scale(font);
-        UiText.outlined(g,font,line,frame.x(x),UiText.centeredY(font,line,frame.y(y),frame.size(h),scale),frame.size(w),scale,color,false,align);
+        UiText.marquee(g,font,line,frame.x(x),UiText.centeredY(font,line,frame.y(y),frame.size(h),scale),frame.size(w),scale,color,false,align);
     }
     String tooltip(double mx,double my) {
         if(frame==null||view==null||!view.error().isEmpty())return "";
