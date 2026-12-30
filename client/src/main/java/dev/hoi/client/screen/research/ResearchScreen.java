@@ -449,7 +449,7 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
         UiAssets.tiledNineSlice(g, "research/source/gfx_tiled_window_3b_border/frame_0", 0, menuBottom() + 24, width, height - menuBottom() - 24, 64, .5);
         g.nextStratum();
         drawTree(g, mouseX, mouseY);
-        terrainMouseX = mouseX; terrainMouseY = mouseY; terrainTooltip = "";
+        cellMouseX = mouseX; cellMouseY = mouseY; cellTooltip = "";
         if (detail != null) {
             boolean covered = overDetailWindows(mouseX, mouseY);
             for (var button : baseButtons) button.extractRenderState(g, covered ? -1 : mouseX, covered ? -1 : mouseY, delta);
@@ -678,7 +678,7 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
         g.enableScissor(panelX + 10, panelY + detailHeader + 2, panelX + panelW - 10, panelY + panelH - 10);
         detailBody(g, tech, panelY + detailHeader + 2 - detailScroll);
         g.disableScissor();
-        if (!terrainTooltip.isEmpty()) Tooltips.drawSourceScrollable(g, font, terrainTooltip, terrainMouseX, terrainMouseY, width, height, 0);
+        if (!cellTooltip.isEmpty()) Tooltips.drawSourceScrollable(g, font, cellTooltip, cellMouseX, cellMouseY, width, height, 0);
         detailBar = new dev.hoi.client.ui.UiScrollBar(panelX + 256, panelY + detailHeader + 2, panelY + panelH - 10, contentHeight, total);
         detailBar.draw(g, detailScroll);
     }
@@ -690,6 +690,21 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
         var intro = detailLines(tech);
         if (tech.source() != null && !tech.source().description().isBlank()) intro = intro.subList(2, intro.size());
         y = detailText(g, intro, panelX + 14, y, 236, TEXT);
+        var cards = ResearchDetails.cards(tech, view.country());
+        if (g != null) {
+            String hovered = detailCells(g, y).cards(cards);
+            if (!hovered.isEmpty()) cellTooltip = hovered;
+        }
+        y += (ResearchDetailCells.cardsHeight(cards) + 1) / 2;
+        var otherUnlocks = tech.units().isEmpty() && cards.isEmpty() ? unlockNames(tech) : List.<String>of();
+        if (!otherUnlocks.isEmpty() || !tech.units().isEmpty()) {
+            y = sectionHeading(g, UiCommandLabels.text("RESEARCH_UNLOCKS_HEADER", "잠금 해제"), y, tech.units().isEmpty() ? 22 : 15);
+            for (var unit : tech.units()) {
+                if (g != null) terrainTooltip(detailCells(g, y).unlock(unit));
+                y += (ResearchDetailCells.unlockHeight(unit.stats().size(), unit.battalions().size(), unit.terrain().size()) + 1) / 2;
+            }
+            y = detailText(g, otherUnlocks.stream().map(this::unlockName).toList(), panelX + 14, y + 4, 236, TEXT);
+        }
         if (!tech.modifiers().isEmpty()) {
             y = sectionHeading(g, UiCommandLabels.text("RESEARCH_MODIFIERS_HEADER", "전체 효과"), y, 22);
             for (var modifier : tech.modifiers()) {
@@ -703,27 +718,12 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
                 y += Math.max(10, lines.size() * 10);
             }
         }
-        var cards = ResearchDetails.cards(tech, view.country());
-        if (!cards.isEmpty()) {
-            for (var card : cards) if (!card.kind().equals("부대")) y = detailCard(g, card, y + 4);
-        }
-        var units = cards.stream().filter(card -> card.kind().equals("부대") && tech.units().stream().noneMatch(unit -> unit.name().equals(card.name()))).toList();
-        var otherUnlocks = tech.units().isEmpty() && cards.isEmpty() ? unlockNames(tech) : List.<String>of();
         if (!tech.upgrades().isEmpty()) {
             y = sectionHeading(g, UiCommandLabels.text("RESEARCH_UPGRADES_HEADER", "업그레이드"), y, 15);
             for (var group : upgradeGroups(tech.upgrades())) {
-                if (g != null) terrainTooltip(unitCells(g, y).upgrade(group));
-                y += (ResearchUnitCells.upgradeHeight(ResearchUnitCells.category(group) ? 0 : group.size(), group.getFirst().lines().size(), group.getFirst().terrain().size()) + 1) / 2;
+                if (g != null) terrainTooltip(detailCells(g, y).upgrade(group));
+                y += (ResearchDetailCells.upgradeHeight(ResearchDetailCells.category(group) ? 0 : group.size(), group.getFirst().lines().size(), group.getFirst().terrain().size()) + 1) / 2;
             }
-        }
-        if (!units.isEmpty() || !otherUnlocks.isEmpty() || !tech.units().isEmpty()) {
-            y = sectionHeading(g, UiCommandLabels.text("RESEARCH_UNLOCKS_HEADER", "잠금 해제"), y, tech.units().isEmpty() ? 22 : 15);
-            for (var card : units) y = detailCard(g, card, y + 4);
-            for (var unit : tech.units()) {
-                if (g != null) terrainTooltip(unitCells(g, y).unlock(unit));
-                y += (ResearchUnitCells.unlockHeight(unit.stats().size(), unit.battalions().size(), unit.terrain().size()) + 1) / 2;
-            }
-            y = detailText(g, otherUnlocks.stream().map(this::unlockName).toList(), panelX + 14, y + 4, 236, TEXT);
         }
         if (tech.source() != null && !tech.source().deferredEffects().isEmpty()) {
             y = detailText(g, List.of(Component.empty()), panelX + 14, y, 236, MUTED);
@@ -749,18 +749,18 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
         String art = "research/detail/gfx_unit_" + scopeId + (category ? "" : "_icon_medium") + "/frame_0";
         return category && UiAssets.imageSize(art)[0] <= 0 ? "research/detail/gfx_unit_category_unknown/frame_0" : art;
     }
-    private int terrainMouseX, terrainMouseY;
-    private String terrainTooltip = "";
-    private ResearchUnitCells unitCells(GuiGraphicsExtractor g, int y) {
-        boolean inside = terrainMouseY >= panelY + detailHeader + 2 && terrainMouseY < panelY + panelH - 10;
-        return new ResearchUnitCells(g, font, new UiMenuStyle.Frame(panelX, y, .5f), terrainMouseX, inside ? terrainMouseY : -1);
+    private int cellMouseX, cellMouseY;
+    private String cellTooltip = "";
+    private ResearchDetailCells detailCells(GuiGraphicsExtractor g, int y) {
+        boolean inside = cellMouseY >= panelY + detailHeader + 2 && cellMouseY < panelY + panelH - 10;
+        return new ResearchDetailCells(g, font, new UiMenuStyle.Frame(panelX, y, .5f), cellMouseX, inside ? cellMouseY : -1);
     }
     private void terrainTooltip(ResearchView.TerrainValue terrain) {
         if (terrain == null) return;
         var tooltip = new StringBuilder(terrain.name());
         Double[] values = {terrain.movement(), terrain.attack(), terrain.defence()}; String[] names = {"이동", "공격", "방어"};
         for (int j = 0; j < 3; j++) if (values[j] != null) tooltip.append("\n").append(names[j]).append(": ").append(values[j] < 0 ? "§R" : "§G").append(String.format(Locale.ROOT, "%+.1f%%", values[j] * 100)).append("§!");
-        terrainTooltip = tooltip.toString();
+        cellTooltip = tooltip.toString();
     }
     private int detailText(GuiGraphicsExtractor g, List<? extends Component> lines, int x, int y, int w, int color) {
         for (var line : dev.hoi.client.ui.tooltip.TooltipText.collapseBlankLines(lines,row->dev.hoi.client.ui.tooltip.TooltipText.blank(row.getString()))) {
@@ -769,31 +769,6 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
             for (var text : wrapped) { if (g != null) g.text(font, text, x, y, color); y += 10; }
         }
         return y;
-    }
-    private int detailCard(GuiGraphicsExtractor g, ResearchDetails.ResearchCard card, int y) {
-        int x=panelX+14,w=236;
-        boolean image=!card.texture().isEmpty();
-        if(g!=null){
-            if(image)UiAssets.drawContent(g,card.texture(),x+5,y+4,64,38);
-            detailText(g,List.of(ResearchText.gold(card.name())),x+(image?76:7),y+7,w-(image?83:14),TEXT);
-        }
-        y+=image?45:24;
-        for(String effect:card.effects()){
-            if(ResearchText.zeroEffect(effect))continue;
-            var formatted=ResearchText.effect(effect);String value=formatted.getString();int split=value.lastIndexOf(':');
-            if(split<0){y=detailText(g,List.of(formatted),x+7,y,w-14,TEXT);continue;}
-            var label=TooltipKeywordIcons.decorateLines(ResearchText.white(effect.substring(0,effect.lastIndexOf(':')+1)),true);
-            var lines=font.split(label,w-95);String number=value.substring(split+1).strip();
-            int row=Math.max(10,lines.size()*10);
-            if(g!=null){
-                for(int i=0;i<lines.size();i++)g.text(font,lines.get(i),x+19,y+i*10,TEXT,false);
-                g.fill(panelX+133,y,panelX+134,y+row,0xFF583639);
-                g.fill(panelX+244,y,panelX+245,y+row,0xFF583639);
-                g.text(font,number,panelX+222-font.width(number),y,GOLD,false);
-            }
-            y+=row;
-        }
-        return y+8;
     }
     public List<Component> detailLines(Tech tech) {
         var result = new ArrayList<Component>();

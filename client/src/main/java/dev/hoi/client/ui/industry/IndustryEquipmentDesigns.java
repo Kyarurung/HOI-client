@@ -12,6 +12,8 @@ import net.minecraft.resources.Identifier;
 import java.util.List;
 
 public final class IndustryEquipmentDesigns {
+    private static final List<String> MISSION_FRAMES=List.of("air_superiority","cas","interception","strategic_bomber","naval_bomber","drop_nuke","paradrop","naval_kamikaze",
+            "port_strike","attack_logistics","air_supply","training","naval_mines_planting","naval_mines_sweeping","recon","naval_patrol","barrage","sam");
     private static JsonObject details;
     private static final java.util.Map<IndustryTankDesigner.Stat,String> STAT_TOOLTIPS = new java.util.HashMap<>();
     private static final java.util.Map<String,List<IndustryTankDesigner.Stat>> MODULE_STATS = new java.util.HashMap<>();
@@ -86,14 +88,18 @@ public final class IndustryEquipmentDesigns {
     public static String productionMissionTooltip(String id) {
         return "§e"+missionName(id);
     }
-    public static String productionMissionIcon(String id) {
-        int frame=switch(id) {
-            case "air_superiority"->0;case "cas"->1;case "interception"->2;case "strategic_bomber"->3;
-            case "naval_bomber"->4;case "air_supply"->7;case "port_strike"->8;
-            case "naval_mines_planting"->9;case "naval_mines_sweeping"->10;case "recon"->12;
-            case "attack_logistics"->13;case "naval_patrol"->14;case "kamikaze"->15;default->-1;
-        };
+    public static String missionIcon(String id) {
+        int frame=MISSION_FRAMES.indexOf(id);
         return frame<0?"":"air_detail/mission_"+frame;
+    }
+    public static String moduleMissionTooltip(String module,String mission) {
+        var rules=object(object(details(),"modules"),module);var effects=new java.util.ArrayList<String>();
+        if(rules.has("missionStats"))for(var value:rules.getAsJsonArray("missionStats")) {
+            var rule=value.getAsJsonObject();
+            if(rule.getAsJsonArray("missions").asList().stream().anyMatch(id->id.getAsString().equals(mission)))effects.add(missionEffects(rule));
+        }
+        effects.addFirst(productionMissionTooltip(mission)+"§f");
+        return String.join("\n",effects);
     }
     private static String missionEffects(JsonObject rule) {
         var lines=new java.util.ArrayList<String>();

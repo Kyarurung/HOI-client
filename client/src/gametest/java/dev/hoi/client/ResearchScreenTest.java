@@ -1238,7 +1238,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
                 check(text.contains("상호 배타적임") == !tech.source().excludes().isEmpty(), "Only mutually exclusive choices receive the choice explanation");
                 if (id.equals("advanced_ship_hull_light")) {
                     var cards = ResearchDetails.cards(tech);
-                    check(cards.size() == 2 && cards.get(1).effects().contains("속도: +35%"), "Source hull and engine cards retain their separate stats");
+                    check(cards.size() == 2 && cards.get(1).stats().getFirst().equals(List.of("£naval_speed_modifier_texticon  속도:", "§G+35.0%§!")), "Source hull and engine cards retain their separate stats");
                     for (var card : cards) check(client.getResourceManager().getResource(net.minecraft.resources.Identifier.parse("hoi:textures/gui/" + card.texture() + ".png")).isPresent(), "Source detail image exists");
                 }
             });

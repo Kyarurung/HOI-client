@@ -40,6 +40,7 @@ public final class ResearchSectionsTest {
                     game.takeScreenshot("hoi-research-floor-hover-"+size[0]+"-gui2");
                     if(requests.stream().anyMatch(r->r.action()==ResearchPayloads.Action.START||r.action()==ResearchPayloads.Action.CANCEL))throw new AssertionError("Inspecting sections mutated research");
                     referenceShell(game,teams,size[0]);
+                    equipmentCards(game,teams,size[0]);
                     navalTerrain(game,teams,size[0]);
                     modifierDigits(game,teams,size[0]);
                     lineEdges(game,teams,size[0]);
@@ -81,10 +82,51 @@ public final class ResearchSectionsTest {
         }
         if(terrains.isEmpty()||first+67>top+height-20)return;
         game.getInput().setCursorPos(left+68+40,first+30);game.waitTicks(2);
-        if(!((String)field(screen,"terrainTooltip")).startsWith(terrains.getFirst().name()))throw new AssertionError("The terrain cell names its terrain: "+field(screen,"terrainTooltip"));
+        if(!((String)field(screen,"cellTooltip")).startsWith(terrains.getFirst().name()))throw new AssertionError("The terrain cell names its terrain: "+field(screen,"cellTooltip"));
         game.getInput().setCursorPos(left+68+80,first+30);game.waitTicks(2);
-        if(!((String)field(screen,"terrainTooltip")).isEmpty())throw new AssertionError("No terrain between two cells: "+field(screen,"terrainTooltip"));
+        if(!((String)field(screen,"cellTooltip")).isEmpty())throw new AssertionError("No terrain between two cells: "+field(screen,"cellTooltip"));
         game.getInput().setCursorPos(shown.getWidth()-10,shown.getHeight()-10);game.waitTicks(2);
+    }
+    private static void equipmentCards(ClientGameTestContext game,ResearchView view,int width)throws java.io.IOException{
+        for(var id:List.of("basic_light_tank_chassis","improved_small_airframe","airdrop_mines_bba","advanced_ship_hull_light")){
+            var tech=view.technology("hoi:tfr/technology/"+id);
+            var screen=game.computeOnClient(c->new ResearchScreen(view,request->{}));game.setScreen(()->screen);
+            game.runOnClient(c->screen.showDetail(tech.id()));game.getInput().setCursorPos(width-10,20);game.waitTicks(3);
+            var shown=javax.imageio.ImageIO.read(game.takeScreenshot("hoi-research-cards-"+id+"-"+width+"-gui2").toFile());
+            var cards=game.computeOnClient(c->ResearchDetails.cards(tech,view.country()));
+            if(cards.isEmpty())throw new AssertionError("The detail window has equipment cards: "+id);
+            int left=2*(int)field(screen,"panelX"),body=2*((int)field(screen,"panelY")+(int)field(screen,"detailHeader")+2),bottom=2*((int)field(screen,"panelY")+(int)field(screen,"panelH")-10);
+            int top=body,module=0;
+            for(int i=0;i<cards.size();i++){
+                var card=cards.get(i);var art=picture(game,card.texture());
+                int x=left+(int)Math.floor(273.5-art.getWidth()/2.),y=top+(int)Math.floor(34.5-art.getHeight()/2.);
+                if(card.carrier())art.createGraphics().drawImage(picture(game,"commander/commands/airwing_carrier_icon/frame_0"),left+190-x,top-y,null);
+                if(y+art.getHeight()<=bottom&&card.missions().size()<4&&!same(shown,art,x,y,Integer.MAX_VALUE,null))throw new AssertionError("The picture of "+card.id()+" keeps its natural size in the centre of its card");
+                for(int row=0;row<card.stats().size();row++){
+                    int cell=left+58+224*(row%2),center=top+110+30*(row/2),ink=-1;
+                    if(center+8>bottom)break;
+                    for(int px=cell+100;px<cell+216;px++)for(int py=center-6;py<center+6;py++)if(bright(shown.getRGB(px,py)))ink=px;
+                    if(Math.abs(ink-(cell+208))>3)throw new AssertionError("The value of "+card.stats().get(row)+" ends at the original column: "+(ink-cell));
+                }
+                if(!card.kind().equals("장비")&&module==0&&y+art.getHeight()<=bottom){
+                    module=1;hover(game,screen,left+273,top+34,"§H"+card.name()+"§!\n"+card.note()+dev.hoi.protocol.ProtocolTooltip.DELAYED+"\n\n"+card.description());
+                    game.waitTicks(28);game.takeScreenshot("hoi-research-cards-"+id+"-module-tooltip-"+width+"-gui2");
+                    if(!card.missions().isEmpty()){hover(game,screen,left+60,top+70,"§e");if(((String)field(screen,"cellTooltip")).contains("\n\n"))throw new AssertionError("The mission picture shows its name and values without a description: "+field(screen,"cellTooltip"));game.takeScreenshot("hoi-research-cards-"+id+"-mission-tooltip-"+width+"-gui2");}
+                }
+                boolean last=i+1==cards.size()||!cards.get(i+1).kind().equals(card.kind());
+                top+=135+15*card.stats().size()+(last?50:0);
+            }
+            var first=cards.getFirst();
+            if(!first.kind().equals("장비"))continue;
+            hover(game,screen,left+273,body+34,"§H"+first.name()+"§!");
+            if(!first.resources().isEmpty())hover(game,screen,left+60,body+16,ResearchDetails.resourceTooltip());
+            hover(game,screen,left+100,body+110,first.stats().getFirst().get(2));
+            hover(game,screen,left+274,body+110,"");
+        }
+    }
+    private static void hover(ClientGameTestContext game,ResearchScreen screen,int x,int y,String expected){
+        game.getInput().setCursorPos(x,y);game.waitTicks(2);var shown=(String)field(screen,"cellTooltip");
+        if(expected.isEmpty()?!shown.isEmpty():!shown.startsWith(expected))throw new AssertionError("Expected the tooltip "+expected+" but saw "+shown);
     }
     private static boolean bright(int rgb){return Math.max(rgb>>16&255,Math.max(rgb>>8&255,rgb&255))>130;}
     private static boolean same(java.awt.image.BufferedImage shown,java.awt.image.BufferedImage art,int x,int y,int rows,java.awt.image.BufferedImage cover){

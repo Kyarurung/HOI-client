@@ -2479,7 +2479,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                     UiAssets.draw(g,dev.hoi.client.ui.industry.IndustryEquipmentDesigns.productionRoleIcon(equipment),roleRight-roleWidth,y+Math.round(5*scale),roleWidth,Math.round(14*scale));
                     if(equipment.designer()!=null)for(int i=0;i<equipment.designer().missions().size();i++) {
                         String mission=equipment.designer().missions().get(i);
-                        UiAssets.draw(g,dev.hoi.client.ui.industry.IndustryEquipmentDesigns.productionMissionIcon(mission),x+Math.round((197+i%6*25)*scale),y+Math.round((60-i/6*20)*scale),Math.round(25*scale),Math.round(20*scale));
+                        UiAssets.draw(g,dev.hoi.client.ui.industry.IndustryEquipmentDesigns.missionIcon(mission),x+Math.round((197+i%6*25)*scale),y+Math.round((60-i/6*20)*scale),Math.round(25*scale),Math.round(20*scale));
                     }
                 }
                 String landRole=IndustryProductionIndicators.landRole(equipment);

@@ -1,80 +1,59 @@
 package dev.hoi.client.screen.research;
 
+import com.google.gson.Gson;
 import dev.hoi.client.ui.UiAssets;
-import com.google.gson.JsonParser;
 import dev.hoi.protocol.research.ResearchView.Tech;
+import java.util.List;
+import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
-import java.util.*;
 
 public final class ResearchDetails {
-    public record ResearchCard(String name, String kind, String texture, boolean representative, List<String> effects, String id) {
-        public ResearchCard { effects = List.copyOf(effects); }
+    public record ResearchCard(String id, String name, String title, String kind, String texture, boolean representative, boolean carrier, String note, String description,
+            List<List<String>> resources, List<String> missions, List<List<String>> stats) {
+        public ResearchCard {
+            if (name.length() > 256 || kind.length() > 32 || texture.length() > 256 || !texture.matches("[a-z0-9_/.-]*") || texture.contains("..") || missions.size() > 32
+                    || resources.size() > 16 || resources.stream().anyMatch(row -> row.size() != 2 || !row.getFirst().matches("[a-z_]{1,32}"))
+                    || stats.size() > 64 || stats.stream().anyMatch(row -> row.size() < 2)) throw new IllegalArgumentException("Invalid research card");
+            resources = List.copyOf(resources); missions = List.copyOf(missions); stats = List.copyOf(stats);
+        }
+        boolean equipment() { return kind.equals("장비"); }
     }
-    private static Map<String, List<ResearchCard>> cached;
-    private static Map<String, ResearchCard> equipment;
+    private record Catalog(int version, String resources, Map<String, List<ResearchCard>> technologies) {
+        private Catalog {
+            if (version != 2 || resources.length() > 512 || technologies.size() > 512 || technologies.values().stream().anyMatch(cards -> cards.size() > 64))
+                throw new IllegalArgumentException("Unsupported research details");
+        }
+    }
+    private static Catalog cached;
     private ResearchDetails() {}
-    public static void clear() { cached = null; equipment = null; }
-    public static Optional<ResearchCard> equipment(String id) {
-        if(id==null)return Optional.empty();
-        ensureLoaded();
-        return Optional.ofNullable(equipment.get(id));
-    }
+    public static void clear() { cached = null; }
+    static String resourceTooltip() { return catalog().resources(); }
     public static List<ResearchCard> cards(Tech tech) {
-        if (tech.source() == null) return List.of();
-        ensureLoaded();
-        return cached.getOrDefault(tech.source().id(), List.of());
+        return tech.source() == null ? List.of() : catalog().technologies().getOrDefault(tech.source().id(), List.of());
     }
     public static List<ResearchCard> cards(Tech tech, String country) {
         String art = UiAssets.technologyPath(country, tech);
         return cards(tech).stream().map(card -> {
-            boolean useArt = !art.isEmpty() && card.kind().equals("장비") && (card.texture().isEmpty() || card.representative() || !tech.source().parentTechnology().isEmpty() && art.startsWith("technology/country/"));
-            String name = tech.source().localizedNames().getOrDefault(card.name(), card.name());
-            return new ResearchCard(name, card.kind(), useArt ? art : card.texture(), useArt || card.representative(), card.effects(),card.id());
+            if (!card.equipment()) return card;
+            boolean useArt = !art.isEmpty() && (card.texture().isEmpty() || card.representative() || !tech.source().parentTechnology().isEmpty() && art.startsWith("technology/country/"));
+            return new ResearchCard(card.id(), tech.source().localizedNames().getOrDefault(card.name(), card.title()), card.title(), card.kind(), useArt ? art : card.texture(),
+                    useArt || card.representative(), card.carrier(), card.note(), card.description(), card.resources(), card.missions(), card.stats());
         }).toList();
     }
-    private static void ensureLoaded() {
-        if (cached != null) return;
-        var loaded = load();
-        var indexed = new HashMap<String, ResearchCard>();
-        for (var cards : loaded.values()) for (var card : cards)
-            if (card.kind().equals("장비")) indexed.putIfAbsent(card.id(), card);
-        equipment = Map.copyOf(indexed);
-        cached = loaded;
+    private static Catalog catalog() {
+        if (cached == null) cached = load();
+        return cached;
     }
-    private static Map<String, List<ResearchCard>> load() {
-        var asset = Minecraft.getInstance().getResourceManager().getResource(
-                Identifier.fromNamespaceAndPath("hoi", "ui/research_details.json"));
-        if (asset.isEmpty()) return Map.of();
-        try (var input = asset.get().open()) {
+    private static Catalog load() {
+        var asset = Minecraft.getInstance().getResourceManager().getResource(Identifier.fromNamespaceAndPath("hoi", "ui/research_details.json"));
+        if (asset.isPresent()) try (var input = asset.get().open()) {
             byte[] bytes = input.readNBytes(4_000_001);
-            if (bytes.length > 4_000_000) return Map.of();
-            var root = JsonParser.parseString(new String(bytes, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
-            if (root.get("version").getAsInt() != 1) return Map.of();
-            var technologies = root.getAsJsonObject("technologies");
-            if (technologies.size() > 512) return Map.of();
-            var result = new HashMap<String, List<ResearchCard>>();
-            for (var entry : technologies.entrySet()) {
-                var values = entry.getValue().getAsJsonArray();
-                if (values.size() > 64) return Map.of();
-                var cards = new ArrayList<ResearchCard>();
-                for (var value : values) {
-                    var card = value.getAsJsonObject();
-                    String name = card.get("name").getAsString(), kind = card.get("kind").getAsString();
-                    String texture = card.get("texture").getAsString();
-                    if (name.length() > 256 || kind.length() > 32 || texture.length() > 256
-                            || !texture.matches("[a-z0-9_/.-]*") || texture.contains("..")) return Map.of();
-                    var effects = new ArrayList<String>();
-                    for (var effect : card.getAsJsonArray("effects")) {
-                        String text = effect.getAsString();
-                        if (text.length() > 256 || effects.size() >= 64) return Map.of();
-                        effects.add(text);
-                    }
-                    cards.add(new ResearchCard(name, kind, texture, card.get("representative").getAsBoolean(), effects,card.has("id")?card.get("id").getAsString():""));
-                }
-                result.put(entry.getKey(), List.copyOf(cards));
-            }
-            return Map.copyOf(result);
-        } catch (Exception invalidPack) { return Map.of(); }
+            if (bytes.length > 4_000_000) throw new IllegalArgumentException("Research details file limit");
+            return new Gson().fromJson(new String(bytes, java.nio.charset.StandardCharsets.UTF_8), Catalog.class);
+        } catch (java.io.IOException | RuntimeException error) {
+            org.slf4j.LoggerFactory.getLogger(ResearchDetails.class).warn("연구 상세 자료를 불러오지 못했습니다", error);
+        }
+        return new Catalog(2, "", Map.of());
     }
 }
