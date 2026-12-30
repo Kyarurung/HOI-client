@@ -83,7 +83,7 @@ public final class AgencyCandidates extends Screen implements HudVisibility.HudW
                     UiAssets.draw(g,art(candidate.portrait()),getX()+28,getY()+2,33,44);
                     UiAssets.draw(g,"commander/officers/gfx_clip/frame_0",getX()+27,getY(),8,15);
                     UiText.leftSingleLine(g,font,Component.literal(candidate.rank()),getX()+64,getY()+6,50,9,0xFF171717);
-                    UiText.leftSingleLine(g,font,Component.literal(candidate.name()),getX()+64,getY()+13,105,9,0xFF171717);
+                    UiText.leftSingleLine(g,font,Component.literal(candidate.name()),getX()+64,getY()+14,105,9,0xFF171717);
                     if (operation != null) {
                         var operative = view.operatives().stream().filter(value -> value.id().equals(candidate.item())).findFirst().orElse(null);
                         int frame = operative == null ? -1 : dev.hoi.client.map.agency.AgencyHud.missionFrame(view, operative);
