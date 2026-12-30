@@ -196,6 +196,10 @@ public final class DialogEventFrameTest {
             check(tooltip != null && tooltip.width() == 150 && tooltip.height() >= 64, "The Korean ending picture must fill the width of its tooltip: " + tooltip);
         });
         context.takeScreenshot("hoi-event-ending-tooltip-2560-gui2");
+        for (var shot : Map.of("national-max", 7, "national-four", 4, "news-four", 4).entrySet()) {
+            var paged = DialogScreenChecks.limited(examples.stream().filter(e -> e.name().equals(shot.getKey())).findFirst().orElseThrow().view(), shot.getValue());
+            DialogScreenChecks.capturePages(context, () -> new DialogScreen(paged, (v, choice) -> {}), "hoi-event-pages-" + shot.getKey() + "-2560-gui2", shot.getValue() == 7 ? 3 : 2);
+        }
         context.setScreen(() -> null);
         context.getInput().resizeWindow(1600, 1000);
         context.waitTicks(3);

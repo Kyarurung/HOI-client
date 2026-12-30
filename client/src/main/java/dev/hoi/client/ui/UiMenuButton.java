@@ -18,6 +18,10 @@ public final class UiMenuButton extends Button {
     private boolean textShadow = true;
     private boolean wrapLabel;
     private boolean bold;
+    private UiNativeFont nativeFont;
+    private float nativeMiddle;
+    public UiMenuButton nativeFont(UiNativeFont value) { return nativeFont(value, .5f); }
+    public UiMenuButton nativeFont(UiNativeFont value, float middle) { nativeFont = value; nativeMiddle = middle; return this; }
     public UiMenuButton bold() { bold = true; return this; }
     public UiMenuButton wrapLabel() { wrapLabel = true; return this; }
     public static int labelHeight(Font font, String label, int width, float scale) { return labelHeight(font, label, width, scale, false); }
@@ -60,6 +64,10 @@ public final class UiMenuButton extends Button {
                 g.centeredText(font, "◇", x + w / 2, y + (h - 8) / 2, UiMenuStyle.ACCENT);
         } else {
             var captionText = Tooltips.officerText(displayed,bold);
+            if (nativeFont != null) {
+                UiText.marquee(g, font, nativeFont.text(captionText).getVisualOrderText(), x + 3, UiText.middleY(y + h * nativeMiddle, 1), w - 6, 1, active ? UiMenuStyle.TEXT : UiMenuStyle.MUTED, false, 0);
+                return;
+            }
             float scale = Math.max(UiText.scale(font), textScale + 1f / font.lineHeight);
             if (wrapLabel && font.width(captionText) * scale > w - 6) {
                 var lines = Tooltips.split(font,captionText, Math.max(1, (int)((w - 6) / scale)));

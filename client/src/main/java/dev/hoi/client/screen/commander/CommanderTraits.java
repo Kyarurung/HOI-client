@@ -91,7 +91,11 @@ public final class CommanderTraits extends DialogScreen implements dev.hoi.clien
     }
     private void drawButton(GuiGraphicsExtractor g,AbstractWidget button,int mx,int my,float delta) {button.extractRenderState(g,mx,my,delta);label(g,button.getMessage().getString(),button.getX()+size(2),button.getY(),Math.max(1,button.getWidth()-size(4)),button.getHeight(),button.active?UiMenuStyle.TEXT:UiMenuStyle.MUTED,true);}
     private void text(GuiGraphicsExtractor g,String value,double px,double py,double w,double h,int color) {label(g,value,x(px),y(py),size(w),size(h),color,true);}
-    private void ownedLabel(GuiGraphicsExtractor g,String value,int px,int py,int w,int h,int color,boolean centered) {if(py>=y(87.5)&&py+Math.max(h,font.lineHeight)<=y(331.5))label(g,value,px,py,w,h,color,centered);}
+    private void ownedLabel(GuiGraphicsExtractor g,String value,double px,double middle,double w,int color,boolean centered,UiNativeFont face) {
+        float lx=left+length(px),ly=top+length(middle),lw=length(w);if(ly-3.5f<y(87.5)||ly+3.5f>y(331.5))return;
+        var component=TooltipKeywordIcons.decorateLines(Tooltips.officerText(value),false);face.draw(g,font,component,lx,ly,lw,color,centered?0:-1);
+        if(font.width(face.text(component))>lw&&mouseX>=lx&&mouseX<lx+lw&&mouseY>=ly-4.5f&&mouseY<ly+4.5f)clippedTooltip=value;
+    }
     private boolean over(DialogView.TraitNode n,int mx,int my) {int px=nodeX(n),py=nodeY(n);return visible(n)&&mx>=px&&mx<px+size(83)&&my>=py&&my<py+size(19.5);}
     private void lines(GuiGraphicsExtractor g,Map<String,DialogView.Tile> tiles,boolean terrain,int mx,int my) {
         var nodes=new HashMap<String,DialogView.TraitNode>();String hovered="";int from=Integer.MAX_VALUE,to=0;
@@ -124,24 +128,24 @@ public final class CommanderTraits extends DialogScreen implements dev.hoi.clien
             if(hero.gauge()!=null&&hero.gauge().fraction()>0){g.enableScissor(x(42),y(74),x(42)+Math.round(size(86)*(float)hero.gauge().fraction()),y(79));UiAssets.draw(g,"commander/commands/leader_exp_fg_mid/fill/frame_0",x(42),y(74),size(86),size(5));g.disableScissor();}
             hovered=mx>=x(42)&&mx<x(128)&&my>=y(74)&&my<y(79)?hero.gauge()==null?"경험치: 미확인":hero.gauge().tooltip():"";
             for(int i=0;i<leader.abilityTooltips().size();i++)if(mx>=x(66+i*12.5)&&mx<x(78.5+i*12.5)&&my>=y(56)&&my<y(74))hovered=leader.abilityTooltips().get(i);
-            int ownedY=88-ownedScroll;g.enableScissor(x(8),y(87.5),x(140),y(331.5));
-            int textStep=Math.max(10,(int)Math.ceil((font.lineHeight+1)/scale));
+            double ownedY=Math.max(90.5,86.25+4/scale)-ownedScroll;g.enableScissor(x(8),y(87.5),x(140),y(331.5));
+            double textStep=8/scale;
             for(String category:List.of("advisor","background","trait")) {
                 var owned=view().tiles().stream().filter(t->{var n=t.traitNode();if(n==null||!n.owned()||n.kind().equals("advisor_role"))return false;return category.equals("advisor")?n.kind().equals("advisor"):!n.kind().equals("advisor")&&Set.of("personality_trait","status_trait").contains(n.kind())==category.equals("background");}).toList();
                 if(owned.isEmpty())continue;
-                UiAssets.draw(g,"commander/tree/separator",x(4),y(ownedY+5),size(136),size(2.5));ownedLabel(g,"§l"+switch(category){case "advisor"->"장교단";case "background"->"뒷배경";default->"특성";},x(8),y(ownedY),size(127),size(textStep),0xFF000000,true);ownedY+=textStep+4;
+                sourceArt(g,"commander/tree/separator",left,UiText.pixelY(top+length(ownedY)),272,5,.5f);ownedLabel(g,switch(category){case "advisor"->"장교단";case "background"->"뒷배경";default->"특성";},0,ownedY+1.25,136,0xFF000000,true,UiNativeFont.HOI_20B);ownedY+=Math.max(category.equals("background")?12.5:10,textStep-2);
                 for(var trait:owned) {
-                    if(category.equals("advisor"))UiAssets.drawLeaderControl(g,trait.icon(),x(9),y(ownedY),size(18),size(20),true);
-                    else if(!trait.icon().isEmpty())sourceArt(g,trait.icon(),x(10),y(ownedY),23,33,.5f);
-                    ownedLabel(g,"§l"+trait.name(),x(28),y(ownedY),size(104),size(textStep),0xFF000000,false);
-                    int rowY=ownedY+textStep;
-                    for(String effect:trait.traitNode().effects()) {var content=TooltipKeywordIcons.decorateLines(Tooltips.officerText(effect.replaceAll("§(?:#[0-9a-fA-F]{6}|.)","")),false);if(y(rowY)>=y(87.5)&&y(rowY)+font.lineHeight<=y(331.5))UiText.marquee(g,font,content,x(28),y(rowY),size(104),1,0xFF000000,false,-1);rowY+=textStep;}
-                    if(mx>=x(8)&&mx<x(135)&&my>=y(87.5)&&my<y(331.5)&&my>=y(ownedY)&&my<y(rowY))hovered=trait.detail();ownedY=Math.max(ownedY+20,rowY+6);
+                    if(category.equals("advisor"))UiAssets.drawLeaderControl(g,trait.icon(),x(6),y(ownedY-2),size(18),size(20),true);
+                    else if(!trait.icon().isEmpty())sourceArt(g,trait.icon(),left+length(11.5),UiText.pixelY(top+length(ownedY+2)),23,33,.45f);
+                    ownedLabel(g,trait.name(),25.5,ownedY+3,87.5,0xFF000000,false,UiNativeFont.HOI_20B);
+                    double rowY=ownedY-2+textStep;
+                    for(String effect:trait.traitNode().effects()) {ownedLabel(g,effect.replaceAll("§(?:#[0-9a-fA-F]{6}|.)",""),26,rowY+4,105,0xFF000000,false,UiNativeFont.TYPEWRITER_16);rowY+=textStep;}
+                    if(mx>=x(8)&&mx<x(135)&&my>=y(87.5)&&my<y(331.5)&&my>=y(ownedY)&&my<y(rowY))hovered=trait.detail();ownedY=Math.max(ownedY+20,rowY+8);
                 }
             }
-            sourceArt(g,"commander/tree/new",x(10),y(ownedY),33,40,.45f);ownedLabel(g,"특성 선택",x(28),y(ownedY+2),size(104),size(12),0xFFB3A578,false);
+            sourceArt(g,"commander/tree/new",left+length(8.5),UiText.pixelY(top+length(ownedY-1)),35,43,.45f);ownedLabel(g,"특성 선택",25.5,ownedY+7,87.5,0xFFB3A578,false,UiNativeFont.HOI_20B);
             if(mx>=x(8)&&mx<x(135)&&my>=y(87.5)&&my>=y(ownedY)&&my<y(ownedY+20)&&my<y(331.5))hovered=view().body();
-            ownedY+=24;g.disableScissor();ownedMax=Math.max(0,ownedY+ownedScroll-331);
+            ownedY+=24;g.disableScissor();ownedMax=(int)Math.max(0,Math.ceil(ownedY+ownedScroll-331));
             if(ownedMax>0){int h=y(331.5)-y(87.5),thumb=8;UiAssets.nineSlice(g,"commander/commands/scroll_track/frame_0",x(136),y(87.5),size(4),h,4,scale*.5);UiAssets.draw(g,"commander/commands/scroll_drager/frame_0",x(138)-thumb/2,y(87.5)+(h-thumb)*ownedScroll/ownedMax,thumb,thumb);}
         }
         var preferred=view().tiles().stream().filter(t->t.section().equals("preferred-tactic-info")).findFirst().orElse(null);

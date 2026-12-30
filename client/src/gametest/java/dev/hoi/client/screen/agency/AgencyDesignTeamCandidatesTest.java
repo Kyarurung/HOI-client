@@ -21,6 +21,13 @@ public final class AgencyDesignTeamCandidatesTest {
         try { return Files.readString(Path.of(Objects.requireNonNull(System.getenv("HOI_DESIGN_TEAM_PREVIEW")),name+".json")); }
         catch(java.io.IOException failure) { throw new java.io.UncheckedIOException(failure); }
     }
+    private static void foreignNames(ClientGameTestContext context,AgencyView source,int width) {
+        var names=List.of("Jürgen Weiß","Łukasz Żółć","José Muñoz","Əli Şahin");var json=new com.google.gson.Gson().toJsonTree(source).getAsJsonObject();
+        for(int i=0;i<Math.min(names.size(),source.candidates().size());i++)json.getAsJsonArray("candidates").get(i).getAsJsonObject().addProperty("name",names.get(i));
+        var view=new AgencyPayloads.Response(json.toString()).view();
+        context.setScreen(()->new AgencyCandidates(new AgencyScreen(null,view.session(),view,request->{}),view,id->{throw new AssertionError("Looking at names cannot hire");}));
+        context.getInput().setCursorPos(3,3);context.waitTicks(3);context.takeScreenshot("hoi-agency-candidate-letters-"+width+"-gui2");
+    }
     public static void run(ClientGameTestContext context) {
         for(int[] size:List.of(new int[]{2560,1440},new int[]{1280,720})) {
             context.getInput().resizeWindow(size[0],size[1]);
@@ -66,6 +73,7 @@ public final class AgencyDesignTeamCandidatesTest {
                 }
             }
             var view=new AgencyPayloads.Response(fixture("prc-agency-recruit-candidates")).view();
+            foreignNames(context,view,size[0]);
             var requests=new ArrayList<AgencyPayloads.Request>();
             context.setScreen(()->new AgencyScreen(null,view.session(),view,requests::add));
             context.getInput().setCursorPos(size[0]-2,size[1]-2);context.waitTicks(2);

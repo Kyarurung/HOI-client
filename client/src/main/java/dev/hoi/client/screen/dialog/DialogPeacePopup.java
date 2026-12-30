@@ -4,17 +4,20 @@ import dev.hoi.client.audio.AudioUiSounds;
 import dev.hoi.client.ui.UiDiplomacyAssets;
 import dev.hoi.client.ui.UiMenuButton;
 import dev.hoi.client.ui.UiMenuStyle;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.country.CountryFlags;
 import dev.hoi.client.ui.hud.HudMenuBar;
 import dev.hoi.client.ui.tooltip.TooltipKeywordIcons;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.dialog.DialogView;
+import java.util.List;
 import java.util.function.BiConsumer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.util.FormattedCharSequence;
 import static com.mojang.blaze3d.platform.InputConstants.*;
 
 public final class DialogPeacePopup extends DialogScreen {
@@ -45,7 +48,7 @@ public final class DialogPeacePopup extends DialogScreen {
         offsetX = left - originX;
         offsetY = top - originY;
         var choice = view().choices().getFirst();
-        var button = new UiMenuButton(choice.label(), x(213), y(240), s(140), s(29), () -> choose(choice.id())).background("commander/commands/sort_button_140x29/frame_0").sound("ui.confirm");
+        var button = new UiMenuButton(choice.label(), x(213), y(240), s(140), s(29), () -> choose(choice.id())).background("commander/commands/sort_button_140x29/frame_0").sound("ui.confirm").nativeFont(UiNativeFont.VCR_18);
         button.active = !pending;
         addRenderableWidget(button);
     }
@@ -63,17 +66,28 @@ public final class DialogPeacePopup extends DialogScreen {
             int flagX = tile.section().equals("flag_1") ? 20 : 440;
             CountryFlags.draw(g, tile.icon(), "medium", (float)(left + (flagX + 8) * scale), (float)(top + 24.5 * scale), (float)(82 * scale), (float)(52 * scale));
         }
-        paragraph(g, view().title(), 100, 25, 340, 80);
-        paragraph(g, view().body(), 50, 93, 460, 100);
-        paragraph(g, view().subtitle(), 50, 189, 460, 116);
+        int pitch = UiText.MIN_HEIGHT + 1;
+        var title = paragraph(view().title(), 340, 80);
+        var body = paragraph(view().body(), 460, 100);
+        var ending = paragraph(view().subtitle(), 460, 116);
+        draw(g, title, 100, top + 48 * scale - (title.size() - 1) * pitch / 2.0, 340);
+        double gap = 96 * scale, span = ending.isEmpty() ? (body.size() - 1) * pitch : gap + (ending.size() - 1) * pitch;
+        double first = top + (77 + 240.5) / 2 * scale - span / 2;
+        draw(g, body, 50, first, 460);
+        draw(g, ending, 50, first + gap, 460);
         g.nextStratum();
         for (var child : children()) if (child instanceof Renderable widget) widget.extractRenderState(g, mx, my, delta);
     }
-    private void paragraph(GuiGraphicsExtractor g, String text, int boxX, int y, int boxWidth, int height) {
-        int width = s(boxWidth), pitch = UiText.MIN_HEIGHT + 1;
-        var lines = Tooltips.split(font, TooltipKeywordIcons.decorateLines(Tooltips.officerText(text), false), Math.max(1, (int)(width / UiText.scale(font))));
-        for (int i = 0; i < lines.size() && (i + 1) * pitch <= s(height); i++)
-            UiText.text(g, font, lines.get(i), x(boxX) + Math.round((width - font.width(lines.get(i)) * UiText.scale(font)) / 2), y(y) + i * pitch, UiMenuStyle.TEXT);
+    private List<FormattedCharSequence> paragraph(String text, int boxWidth, int height) {
+        if (text.isEmpty()) return List.of();
+        var lines = Tooltips.split(font, UiNativeFont.VCR_20.text(TooltipKeywordIcons.decorateLines(Tooltips.officerText(text), false)), Math.max(1, s(boxWidth)));
+        return lines.subList(0, Math.min(lines.size(), s(height) / (UiText.MIN_HEIGHT + 1)));
+    }
+    private void draw(GuiGraphicsExtractor g, List<FormattedCharSequence> lines, int boxX, double middle, int boxWidth) {
+        for (var line : lines) {
+            UiText.marquee(g, font, line, x(boxX), UiText.middleY(middle, 1), s(boxWidth), 1, UiMenuStyle.TEXT, false, 0);
+            middle += UiText.MIN_HEIGHT + 1;
+        }
     }
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean twice) {
         if (event.button() != MOUSE_BUTTON_LEFT) return true;

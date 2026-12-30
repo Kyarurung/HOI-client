@@ -8,6 +8,7 @@ import dev.hoi.protocol.dialog.DialogView;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 import java.util.function.BiConsumer;
+import java.util.function.IntUnaryOperator;
 
 final class DialogLeaderEvent extends DialogScreen {
     private final BiConsumer<DialogView, String> send;
@@ -39,7 +40,7 @@ final class DialogLeaderEvent extends DialogScreen {
     @Override protected void choose(String choice) {
         if (pending || !choice.isEmpty() && view().choices().stream().noneMatch(c -> c.id().equals(choice))) return;
         pending = true;
-        children().stream().filter(UiMenuButton.class::isInstance).map(UiMenuButton.class::cast).filter(b -> !b.getMessage().getString().equals("최소화")).forEach(b -> b.active = false);
+        lockChoices();
         send.accept(view(), choice);
     }
     @Override protected void init() {
@@ -54,11 +55,12 @@ final class DialogLeaderEvent extends DialogScreen {
         boolean wrapped = buttonHeight > units(48);
         int slotHeight = wrapped ? buttonHeight + 2 : units(47);
         int available = Math.max(1, height - 16 - units(121 + 68) - shift);
-        capacity = Math.clamp((available - units(197.2 + 10) - 24) / Math.max(1, slotHeight), 1, 24);
+        capacity = pageCapacity((available - units(197.2 + 10)) / Math.max(1, slotHeight), view().choices().size(), 24);
         int pages = Math.max(1, (view().choices().size() + capacity - 1) / capacity);
         page = Math.clamp(page, 0, pages - 1);
         int shown = Math.min(capacity, Math.max(0, view().choices().size() - page * capacity));
-        optionsHeight = (wrapped ? units(10) + shown * slotHeight : units(10 + shown * 47)) + (pages > 1 ? 24 : 0);
+        int rows = shown + (pages > 1 ? 1 : 0);
+        optionsHeight = wrapped ? units(10) + rows * slotHeight : units(10 + rows * 47);
         middleHeight = Math.min(Math.max(units(235), total), Math.max(1, available - optionsHeight));
         panelHeight = units(121 + 68) + shift + middleHeight + optionsHeight;
         left = Math.clamp(width / 2 - units(282) + offsetX, 8, Math.max(8, width - pane - 8));
@@ -68,17 +70,14 @@ final class DialogLeaderEvent extends DialogScreen {
         bodyBottom = bodyTop + middleHeight;
         scroll = Math.clamp(scroll, 0, Math.max(0, total - bodyViewportHeight()));
         minimizeButton(left + units(10), top + units(45), units(33));
+        IntUnaryOperator choiceTop = i -> bodyBottom + (wrapped ? units(10) + i * slotHeight : units(10 + i * 47));
         for (int i = 0; i < shown; i++) {
             var choice = view().choices().get(page * capacity + i);
-            var button = new UiMenuButton(choice.label(), left + units(115), bodyBottom + (wrapped ? units(10) + i * slotHeight : units(10 + i * 47)), units(352), buttonHeight, () -> choose(choice.id())).background("events/leader/choice").textShadow(false).wrapLabel().bold();
-            button.textScale(textScale());
+            var button = choiceButton(choice.label(), left + units(115), choiceTop.applyAsInt(i), units(352), buttonHeight, false, () -> choose(choice.id()));
             button.active = !pending;
             choiceTooltip(button, choice);
-            addRenderableWidget(button);
         }
-        if (pages > 1) {
-            pageButtons(left + units(115), bodyBottom + optionsHeight - 22, units(352), page, pages, !pending, next -> page = next);
-        }
+        if (pages > 1) pageButton(left + units(115), choiceTop.applyAsInt(shown), units(352), buttonHeight, false, page, pages, !pending, next -> page = next);
     }
     private void sprite(GuiGraphicsExtractor g, String path, double x, double y, double w, double h) {
         UiAssets.draw(g, "events/leader/" + path, left + units(x), top + units(y), units(w), units(h));
