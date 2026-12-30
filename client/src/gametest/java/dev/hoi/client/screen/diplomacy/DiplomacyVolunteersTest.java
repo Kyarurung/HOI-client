@@ -37,11 +37,11 @@ public final class DiplomacyVolunteersTest {
         String directory = System.getenv("HOI_VOLUNTEER_PREVIEW");
         if (directory == null || directory.isBlank()) throw new AssertionError("Authoritative volunteer fixtures are required");
         var initial = armies(read(directory, "unselected"));
-        var selected = armies(read(directory, "selected"));
-        var multipleSelected = armies(read(directory, "multiple-selected"));
-        var air = armies(read(directory, "air-selected"));
-        var granted = armies(read(directory, "air-granted"));
-        var loose = armies(read(directory, "unassigned-selected"));
+        var selected = read(directory, "selected");
+        var multipleSelected = read(directory, "multiple-selected");
+        var air = read(directory, "air-selected");
+        var granted = read(directory, "air-granted");
+        var loose = read(directory, "unassigned-selected");
         for (int[] size : List.of(new int[]{2560, 1440}, new int[]{1280, 720})) {
             context.getInput().resizeWindow(size[0], size[1]);
             context.runOnClient(client -> client.options.guiScale().set(2));
