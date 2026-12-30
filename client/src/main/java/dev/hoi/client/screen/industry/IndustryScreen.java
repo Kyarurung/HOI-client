@@ -2803,7 +2803,8 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 String icon=armor?tankStatIcon(key):"production/design/stats/"+key;
                 if(graphics!=null)UiAssets.drawAlignedContent(graphics,icon,icon,px.applyAsInt(sx+1),by+(rowHeight-size.applyAsInt(20))/2f,size.applyAsInt(20),size.applyAsInt(20));
                 if(stat==null)stat=new IndustryTankDesigner.Stat(key,dev.hoi.client.ui.industry.IndustryEquipmentDesigns.statName(key),0,false);
-                String label=stat.name().replaceAll("£[^ ]+\\s*","").replace(":","").strip();
+                String label=stat.name().replaceAll("£[^ ]+\\s*","").strip();
+                if(key.equals("manpower")||key.equals("naval_range"))label=label.replace(":","");
                 tankStatText(label,px.applyAsInt(sx+24),by,column-valueWidth-size.applyAsInt(25),rowHeight,false);
                 double change=preview.getOrDefault(key,0.0);
                 double indicatorChange = preview.containsKey(key) ? change : stat.change();
@@ -2849,6 +2850,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         if(reset!=null)reset.background("production/design/division/reset").textShadow(false).sound("ui.designer."+(navy?"ship":"tank")+".reset");
         if(reset!=null)reset.setTooltip(Tooltips.createExact(dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("EQUIPMENT_DESIGNER_RESET_DESC")));
         productionTip(dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("CURRENT_EXPERIENCE"),px.applyAsInt(286),footerY,size.applyAsInt(90),footerHeight);
+        if(graphics!=null)UiAssets.drawExact(graphics,"commander/commands/generic_box_smallest/frame_0",px.applyAsInt(296),footerCenter-size.applyAsInt(26)/2,size.applyAsInt(70),size.applyAsInt(26));
         if(graphics!=null)UiText.iconText(graphics,font,"hud/"+branch+"_experience",experience==null?"—":integer(experience),px.applyAsInt(286),footerY,size.applyAsInt(90),footerHeight,size.applyAsInt(20),TEXT);
         if(graphics==null) {
             int bx=px.applyAsInt(400),bw=size.applyAsInt(123),bh=size.applyAsInt(36),by=footerCenter-bh/2;
