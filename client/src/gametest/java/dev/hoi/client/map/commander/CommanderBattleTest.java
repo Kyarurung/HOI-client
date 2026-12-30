@@ -5,6 +5,7 @@ import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.client.HoiClient;
 import dev.hoi.client.screen.map.MapCursor;
 import dev.hoi.client.ui.UiGlowTest;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.hud.HudMenuBar;
 import dev.hoi.client.ui.hud.HudVisibility;
 import dev.hoi.protocol.commander.CommanderBattlePayloads.*;
@@ -69,6 +70,23 @@ public final class CommanderBattleTest {
         return new Marker(id, kind, camera.position().x + forward.x() * 30 - left.x() * side + above.x() * up, camera.position().y + forward.y() * 30 - left.y() * side + above.y() * up - 3.1, camera.position().z + forward.z() * 30 - left.z() * side + above.z() * up, headingX, headingZ, value, tone, urban, frame, tooltip);
     }
     private static Marker shelled(Marker m) { return new Marker(m.id(), m.kind(), m.x(), m.y(), m.z(), m.headingX(), m.headingZ(), m.value(), m.tone(), m.urban(), m.frame(), m.tooltip(), true); }
+    private static void numbers(ClientGameTestContext game, Path image) {
+        check("0123456789".chars().allMatch(UiNativeFont.VCR_14::covers), "The original font has every digit of a battle marker");
+        var frames = game.computeOnClient(client -> { double gui = client.getWindow().getGuiScale(); return CommanderBattleMarkers.placed().stream().filter(p -> Set.of("93", "32").contains(p.marker().value())).map(p -> new double[]{p.x() * gui, p.y() * gui, p.s() * gui}).toList(); });
+        check(frames.size() == 2, "The circle and the pentagon both show their number: " + frames.size());
+        try {
+            var shot = javax.imageio.ImageIO.read(image.toFile());
+            for (var f : frames) {
+                double left = 99, top = 99, right = 0, bottom = 0;
+                for (int y = (int)Math.round(f[1] + 13 * f[2]); y < f[1] + 30 * f[2]; y++) for (int x = (int)Math.round(f[0] + 7 * f[2]); x < f[0] + 28 * f[2]; x++) {
+                    int p = shot.getRGB(x, y), high = Math.max(p >> 16 & 255, Math.max(p >> 8 & 255, p & 255)), low = Math.min(p >> 16 & 255, Math.min(p >> 8 & 255, p & 255));
+                    if (low < 150 || high - low > 20) continue;
+                    left = Math.min(left, (x - f[0]) / f[2]); top = Math.min(top, (y - f[1]) / f[2]); right = Math.max(right, (x + 1 - f[0]) / f[2]); bottom = Math.max(bottom, (y + 1 - f[1]) / f[2]);
+                }
+                check(Math.abs(top - 18) <= 1 && Math.abs(bottom - 27) <= 1 && Math.abs(left - 11) <= 1 && Math.abs(right - 24) <= 1, "The battle number keeps the original place (11,18)-(24,27): (" + left + "," + top + ")-(" + right + "," + bottom + ")");
+            }
+        } catch (IOException error) { throw new UncheckedIOException(error); }
+    }
     private static void markers(ClientGameTestContext game, String land, String naval, String result, String suffix) {
         var shown = new Markers[2];
         var escort = new com.google.gson.Gson().fromJson(read("kor-naval-escort.json"), Marker.class);
@@ -103,6 +121,7 @@ public final class CommanderBattleTest {
         game.runOnClient(client -> CommanderBattleMarkers.accept(shown[0]));
         game.waitTicks(3);
         var image = game.takeScreenshot("hoi-battle-markers" + suffix);
+        numbers(game, image);
         var bands = game.computeOnClient(client -> { double gui = client.getWindow().getGuiScale(); return CommanderBattleMarkers.placed().stream().filter(p -> p.marker().kind().mission()).flatMap(p -> { boolean air = p.marker().kind() == Kind.AIR_MISSION; double x = p.x() * gui, y = p.y() * gui, s = p.s() * gui; var count = new int[]{(int)Math.round(x + (air ? 10 : 8) * s), (int)Math.round(x + 38 * s), (int)Math.round(y + 39 * s), (int)Math.round(y + 44 * s), p.marker().value().startsWith("§R") ? 0 : 1}; return p.marker().mission() != null && p.marker().mission().efficiency() >= 0 ? java.util.stream.Stream.of(count, new int[]{(int)Math.round(x + 8 * s), (int)Math.round(x + 38 * s), (int)Math.round(y + 51 * s), (int)Math.round(y + 56 * s), 1}) : java.util.stream.Stream.of(count); }).toList(); });
         try { var shot = javax.imageio.ImageIO.read(image.toFile()); for (var b : bands) { int inside = 0, outside = 0; for (int y = b[2]; y < b[3]; y++) for (int x = b[0] - 1; x <= b[1]; x++) { int p = shot.getRGB(x, y); if (Math.min(p >> 16 & 255, Math.min(p >> 8 & 255, p & 255)) < 235) continue; if (x < b[0] || x == b[1]) outside++; else inside++; } check(outside == 0 && (b[4] == 0 || inside > 4), "Mission numbers stay inside their own pill: " + java.util.Arrays.toString(b) + " inside " + inside + " outside " + outside); } } catch (IOException error) { throw new UncheckedIOException(error); }
         var escortPoint = game.computeOnClient(client -> {
