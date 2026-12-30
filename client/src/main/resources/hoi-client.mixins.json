@@ -23,6 +23,7 @@
     "audio.AudioSoundResume",
     "audio.AudioLevelSounds",
     "atlas.AtlasCountryNameGlyphs",
+    "atlas.AtlasCountryNameRoom",
     "atlas.AtlasCountryNameDistance",
     "atlas.AtlasCountryNameChunk",
     "atlas.AtlasProjection",

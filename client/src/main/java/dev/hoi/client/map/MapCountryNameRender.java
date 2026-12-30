@@ -13,10 +13,11 @@ import org.joml.Matrix4f;
 import java.util.Optional;
 
 public final class MapCountryNameRender {
+    public static final int EDGE_ROOM = 16;
     private static final RenderPipeline PIPELINE = RenderPipeline.builder(RenderPipelines.TEXT_SNIPPET)
             .withLocation(Identifier.parse("hoi:pipeline/country_name"))
             .withVertexShader(Identifier.parse("hoi:core/country_name")).withFragmentShader(Identifier.parse("hoi:core/country_name"))
-            .withShaderDefine("IS_SEE_THROUGH").withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withShaderDefine("EDGE_ROOM", EDGE_ROOM).withShaderDefine("IS_SEE_THROUGH").withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .withDepthStencilState(Optional.empty()).build();
     public static void register() { RenderPipelines.register(PIPELINE); }
     public static GlyphRenderTypes smooth(GlyphRenderTypes types, Identifier page) {
@@ -25,5 +26,6 @@ public final class MapCountryNameRender {
                 .setTextureTransform(new TextureTransform("hoi_night", () -> new Matrix4f().scaling(MapNight.name()))).createRenderSetup());
         return new GlyphRenderTypes(types.normal(), smooth, types.polygonOffset(), types.guiPipeline());
     }
+    public static boolean outlined(GlyphRenderTypes types) { return types.seeThrough().pipeline() == PIPELINE; }
     private MapCountryNameRender() {}
 }
