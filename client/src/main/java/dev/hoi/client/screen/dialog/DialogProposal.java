@@ -21,7 +21,7 @@ import net.minecraft.util.FormattedCharSequence;
 import static com.mojang.blaze3d.platform.InputConstants.*;
 
 public final class DialogProposal extends DialogScreen {
-    private static final int TEXT_LEFT = 132, TEXT_TOP = 90, TEXT_WIDTH = 325, TEXT_HEIGHT = 160, BAR = 12;
+    private static final int TEXT_LEFT = 150, TEXT_TOP = 90, TEXT_WIDTH = 289, TEXT_HEIGHT = 160, BAR = 12;
     private final UiDiplomacyAssets assets = new UiDiplomacyAssets();
     private int left, top, scroll, maximum, offsetX, offsetY;
     private double scale, dragX, dragY;

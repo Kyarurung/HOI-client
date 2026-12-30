@@ -1207,7 +1207,7 @@ PRC 선택창 집중 검증은 `./gradlew.bat test runGameTest remapJar -PhoiTes
 2. 소환 창(`DiplomacyVolunteerRecall`, 원본 `recall_volunteers`, 527×315): 화면 가운데에서 306px 위에서 시작하고 끌어서 옮깁니다. 설명은 (28,85)에서 폭 470px, 시계 그림은 (210,250), 걸리는 날은 그 오른쪽입니다. 취소 자리의 글은 「뒤로가기」(`BACK`)이고 돌아갈 때는 아무것도 보내지 않습니다.
 3. 두 창의 설명은 Minecraft 기본 글자의 원래 크기로 씁니다. 줄이 많아 넘칠 때는 글자를 줄이기 전에 빈 줄의 높이부터 4 GUI까지 줄입니다(`DiplomacyConfirmation.lineTops`).
 4. 소환 중인 사단 줄: 전투 그림 오른쪽에 원본 `recall_volunteers_indicator`의 시계(`GFX_decision_timer_icon_strip`, 네 칸 가운데 0번, 철수가 막히면 2번)를 반 크기로 그리고, 툴팁은 서버의 `TIME_UNTIL_RECALL`이나 `VOLUNTEER_RECALL_BLOCKED`입니다. 원본 자리 (415,-5)는 HOI의 넓은 사단 줄에서 전투 그림과 겹쳐 오른쪽으로 옮겼습니다.
-5. 파병 요청은 다른 외교 제안과 같은 `DialogProposal` 창으로, 수락·거절·도착·증원·귀환 소식은 무기대여 소식과 같은 `DialogLeaseNotification` 창(원본 `message_popup_window`)으로 뜹니다.
+5. 파병 요청은 다른 외교 제안과 같은 `DialogProposal` 창(글은 양쪽 초상 틀 사이인 (150,90)에서 폭 289)으로, 수락·거절·도착·증원·귀환 소식은 무기대여 소식과 같은 `DialogLeaseNotification` 창(원본 `message_popup_window`)으로 뜹니다.
 
 `DiplomacyLeaseTest`, `DiplomacyVolunteersTest`, `DiplomacyVolunteerRecallTest`는 `diplomacy` 시험 묶음에 들어 있고, 의용군만 볼 때는 `-PhoiTestSuite=diplomacy-volunteers`를 씁니다. 입력은 서버 시험 세 개가 만듭니다: `DiplomacyVolunteerSessionsTest`(파병 창 `unselected`, `selected`, `multiple-selected`, `unassigned-selected`, `air-selected`, `air-granted`), `DiplomacyVolunteerActionsTest`(외교 목록 `country-none`, `country-waiting`, `country-recall`, `country-blocked`, 받는 나라가 보는 `country-recipient`와 알림 `message-*` 여섯), `CommanderAirVolunteersTest`(비행단 목록 `wings`, `wings-over`). 사단 줄의 표시는 `CommanderDivisionStateTest`(`-PhoiTestSuite=army-groups`)가 봅니다. `gradle/fixture-groups.gradle`에 등록한 생산자를 실행하고 현재 소스·입력 해시를 확인하므로 수동으로 과거 JSON을 놓는 것으로 정식 검증을 대신할 수 없습니다.
 
