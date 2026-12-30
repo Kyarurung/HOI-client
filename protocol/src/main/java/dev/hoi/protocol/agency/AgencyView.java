@@ -50,7 +50,7 @@ public record AgencyView(String session, long revision, String country, String n
         networks = networks == null ? List.of() : List.copyOf(networks); offers = offers == null ? List.of() : List.copyOf(offers);
         confirms = confirms == null ? List.of() : List.copyOf(confirms); ciphers = ciphers == null ? List.of() : List.copyOf(ciphers);
         if (ciphers.size() > 256 || ciphers.stream().map(Cipher::country).distinct().count() != ciphers.size()) throw new IllegalArgumentException("Invalid agency ciphers");
-        if (items.size() > 512 || items.stream().map(Item::id).distinct().count() != items.size() || candidates.size() > 8
+        if (items.size() > 512 || items.stream().map(Item::id).distinct().count() != items.size() || candidates.size() > Candidate.MAX
                 || capitals.size() > 512 || capitals.stream().map(Capital::country).distinct().count() != capitals.size()
                 || !items.stream().map(Item::id).toList().containsAll(candidates.stream().map(Candidate::item).toList())
                 || operatives.size() > 64 || operatives.stream().map(Operative::id).distinct().count() != operatives.size()
@@ -254,6 +254,7 @@ public record AgencyView(String session, long revision, String country, String n
         }
     }
     public record Candidate(String item, String name, String portrait, int level, String rank, String title, List<Trait> traits, List<Nationality> nationalities) {
+        public static final int MAX = 64;
         public Candidate {
             nationalities = Nationality.bounded(nationalities);
             text(item, 128); text(name, 128); text(portrait, 160); text(rank, 64); text(title, 128); traits = List.copyOf(traits);
