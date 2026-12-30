@@ -2,6 +2,7 @@ package dev.hoi.client.map.commander;
 
 import dev.hoi.client.input.InputSidebarMovement;
 import dev.hoi.client.map.commander.CommanderUnitHud.CommanderHudBox;
+import dev.hoi.client.ui.UiTextOutlineDigitsTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.Minecraft;
@@ -60,7 +61,8 @@ final class CommanderUnitHudNumbersTest {
         if(!whole)failures.add("\""+value+"\" is not drawn with whole "+size+" pixel font dots: "+(x1-x0)+"x"+(y1-y0));
         for(int y=edge(top,dots);y<edge(bottom,dots);y++)for(int x=edge(left,dots);x<clear;x++) {
             int rgb=image.getRGB(box.x()*pixels+x,box.y()*pixels+y);
-            if(outlined(shape,size,x-x0,y-y0)?high(rgb)>4:!white(rgb)&&high(rgb)-low(rgb)<=4)wrong++;
+            double strength=outline(shape,size,x-x0,y-y0);
+            if(strength==1?high(rgb)>4:strength>0?white(rgb)||high(rgb)<=4:!white(rgb)&&high(rgb)-low(rgb)<=4)wrong++;
         }
         if(wrong>0)failures.add("\""+value+"\" has "+wrong+" pixels that break its one pixel black edge");
         int above=y0-edge(top,dots),below=edge(bottom,dots)-y1,before=x0-edge(left,dots),after=edge(right,dots)-x1;
@@ -112,12 +114,16 @@ final class CommanderUnitHudNumbersTest {
         for(int y=0;y<7;y++)for(int x=0;x<columns.size()-1;x++)shape[y][x]=columns.get(x)[y];
         return shape;
     }
-    static boolean outlined(boolean[][] shape,int size,int x,int y) {
-        if(lit(shape,size,x,y))return false;
-        for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++)if(lit(shape,size,x+dx,y+dy))return true;
-        return false;
+    static double outline(boolean[][] shape,int size,int x,int y) {
+        if(lit(shape,size,x,y))return 0;
+        double open=1;
+        for(int first=0;first<shape[0].length;first+=6) {
+            int from=first*size,to=from+5*size;
+            open*=1-UiTextOutlineDigitsTest.edge((column,row)->column>=from&&column<to&&lit(shape,size,column,row),x,y);
+        }
+        return 1-open;
     }
-    private static boolean lit(boolean[][] shape,int size,int x,int y){return x>=0&&y>=0&&x<shape[0].length*size&&y<shape.length*size&&shape[y/size][x/size];}
+    static boolean lit(boolean[][] shape,int size,int x,int y){return x>=0&&y>=0&&x<shape[0].length*size&&y<shape.length*size&&shape[y/size][x/size];}
     static int edge(int dot,double dots){return (int)Math.ceil(dot*dots-.5);}
     static int high(int rgb){return Math.max(rgb>>16&255,Math.max(rgb>>8&255,rgb&255));}
     private static int low(int rgb){return Math.min(rgb>>16&255,Math.min(rgb>>8&255,rgb&255));}

@@ -3,6 +3,7 @@ package dev.hoi.client.ui;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.util.List;
+import java.util.function.BiPredicate;
 import javax.imageio.ImageIO;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -16,6 +17,22 @@ public final class UiTextOutlineDigitsTest {
     private UiTextOutlineDigitsTest() {}
     private static void require(boolean condition, String message) { if (!condition) throw new AssertionError(message); }
     private static int row(int scale, boolean bold) { return 10 + (scale * 2 + (bold ? 1 : 0)) * LINE; }
+    private static int reach(BiPredicate<Integer, Integer> ink, int x, int y, int dx, int dy) {
+        for (int step = 1; step <= 4; step++) if (ink.test(x + dx * step, y + dy * step)) return step;
+        return 9;
+    }
+    public static double edge(BiPredicate<Integer, Integer> ink, int x, int y) {
+        if (ink.test(x, y)) return 0;
+        boolean straight = false, diagonal = false, narrow = false, wide = false;
+        for (int[] axis : new int[][]{{1, 0}, {0, 1}, {1, 1}, {1, -1}}) {
+            int front = reach(ink, x, y, axis[0], axis[1]), back = reach(ink, x, y, -axis[0], -axis[1]);
+            boolean square = axis[0] * axis[1] == 0;
+            if (Math.min(front, back) == 1) { if (square) straight = true; else diagonal = true; }
+            narrow |= square && front + back <= 3;
+            wide |= front + back <= 5;
+        }
+        return straight && !narrow || diagonal && !wide ? 1 : straight ? .35 : 0;
+    }
     private static boolean[][] pixels(BufferedImage image, int scale, boolean bold, int digit, int color) {
         int size = Math.round(12 * SCALES.get(scale)) * 2, left = 40 + digit * 44 - 4, top = row(scale, bold) * 2 - 4;
         var result = new boolean[size + 8][size + 8];
