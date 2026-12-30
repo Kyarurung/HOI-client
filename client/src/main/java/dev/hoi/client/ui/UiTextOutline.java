@@ -13,10 +13,10 @@ import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 
 public final class UiTextOutline {
-    private static final int DARK = 0x60;
+    private static final int BLACK = 0x30;
     private UiTextOutline() {}
     public static int color(int text) {
-        return Math.max(text >> 16 & 255, Math.max(text >> 8 & 255, text & 255)) < DARK ? 0xFFFFFF : 0;
+        return Math.max(text >> 16 & 255, Math.max(text >> 8 & 255, text & 255)) < BLACK ? 0xFFFFFF : 0;
     }
     static FormattedCharSequence edge(FormattedCharSequence text, int color) {
         return sink -> text.accept((index, style, point) ->

@@ -67,8 +67,8 @@ class UiTextOutlineTest {
         return colors.subList(0, colors.size() - 1);
     }
     @Test void onlyBlackTextTakesTheWhiteEdge() {
-        for (int black : new int[]{0xFF000000, 0xFF13170E, 0xFF171717, 0xFF202020, 0xFF5F5F5F}) assertEquals(0xFFFFFF, UiTextOutline.color(black), Integer.toHexString(black));
-        for (int other : new int[]{0xFF600000, 0xFF70706A, 0xFF808080, 0xFFFFFFFF, 0xFF952523, 0xFF009F03, 0xFF94BA8A, 0xFFCB9292, 0xFFFFBD00, 0xFF0000FF}) assertEquals(0, UiTextOutline.color(other), Integer.toHexString(other));
+        for (int black : new int[]{0xFF000000, 0xFF13170E, 0xFF171717, 0xFF202020, 0xFF2F2F2F}) assertEquals(0xFFFFFF, UiTextOutline.color(black), Integer.toHexString(black));
+        for (int other : new int[]{0xFF300000, 0xFF414141, 0xFF4D2C6E, 0xFF584D51, 0xFF70706A, 0xFF808080, 0xFFFFFFFF, 0xFF952523, 0xFF009F03, 0xFF94BA8A, 0xFFCB9292, 0xFFFFBD00, 0xFF0000FF}) assertEquals(0, UiTextOutline.color(other), Integer.toHexString(other));
     }
     @Test void eachGlyphOfOneLineTakesItsOwnEdge() {
         var line = Component.literal("a").append(Component.literal("b").withStyle(style -> style.withColor(0xFF3232))).getVisualOrderText();
