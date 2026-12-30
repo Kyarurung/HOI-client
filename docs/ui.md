@@ -492,7 +492,7 @@ HQ 설계 하단에는 원본 `GFX_button_221x34` 저장 단추만 둔다(x487/y
 - 설명 글은 원본 색 부호를 따릅니다. TFR `interface/core.gfx`의 `§L`은 162 185 207(`A2B9CF`), `§g`는 176 176 176(`B0B0B0`)이며 외곽선 때문에 흰색으로 바꾸지 않습니다. 연료·병참 툴팁의 설명은 이전 결정대로 흰색입니다.
 - 글자 사이의 그림 글리프(`TooltipKeywordIcons.picture`), 지도 바닥의 큰 나라 이름, Minecraft 기본 화면·채팅·탭 목록·이름표에는 두르지 않습니다.
 
-그리는 곳은 `GuiTextRenderState`가 글자를 준비하는 한 곳(`GuiTextOutline`)과 `UiTextOutline`입니다. 우리 화면을 그리는 동안(`HudVisibility.draw`)에만 동작하므로 창마다 외곽선을 따로 그리지 않습니다. 외곽선은 글자 영역(`bounds`)을 넓히지 않습니다. 글자를 자르는 영역은 좌우로 1GUI 넓혀 외곽선이 잘리지 않게 합니다. 규칙은 `UiTextOutlineTest`가 검사합니다.
+그리는 곳은 `GuiTextRenderState`가 글자를 준비하는 한 곳(`GuiTextOutline`)과 `UiTextOutline`입니다. 우리 화면을 그리는 동안(`HudVisibility.draw`)에만 동작하므로 창마다 외곽선을 따로 그리지 않습니다. 외곽선은 글자 영역(`bounds`)을 넓히지 않습니다. 칸보다 길어 흐르는 글자는 멈춰 있는 처음에는 왼쪽, 끝에는 오른쪽만 1GUI 넓게 잘라 외곽선이 잘리지 않게 하고, 흐르는 동안에는 칸 그대로 잘라 글자가 옆 칸으로 나가지 않게 합니다(`DecisionMarqueeTest`). 규칙은 `UiTextOutlineTest`가 검사합니다.
 
 ## 반응형 GUI 단위
 

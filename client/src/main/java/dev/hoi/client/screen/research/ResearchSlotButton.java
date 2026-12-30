@@ -63,11 +63,11 @@ public final class ResearchSlotButton extends Button {
         float titleScale = 1f;
         int titleWidth = Math.round(400 * scale / titleScale);
         boolean overflow = font.width(title) > titleWidth;
-        int offset = dev.hoi.client.ui.UiText.scrollingOffset(Math.max(0, font.width(title) - titleWidth), dev.hoi.client.ui.UiText.marqueeMillis());
+        int hidden = Math.max(0, font.width(title) - titleWidth), offset = dev.hoi.client.ui.UiText.scrollingOffset(hidden, dev.hoi.client.ui.UiText.marqueeMillis());
         g.pose().pushMatrix();
         g.pose().translate(sourceX(57), sourceY(12));
         g.pose().scale(titleScale);
-        if (overflow) g.enableScissor(-1, -1, titleWidth + 1, font.lineHeight + 1);
+        if (overflow) g.enableScissor(offset == 0 ? -1 : 0, -1, titleWidth + (offset == hidden ? 1 : 0), font.lineHeight + 1);
         g.text(font, title, -offset, 0, 0xFFE0E6E8, false);
         if (overflow) g.disableScissor();
         g.pose().popMatrix();

@@ -132,8 +132,8 @@ public final class DecisionText {
         int inset=bounds==null?0:Math.min(0,bounds.left());
         int cell=at.ix(x),room=Math.max(1,at.ix(x+width)-cell),middle=at.iy(center);
         int textWidth=Math.max(font.width(value),bounds==null?0:bounds.right())-inset,overflow=Math.max(0,textWidth-room);
-        int left=overflow>0?cell-UiText.scrollingOffset(overflow,elapsedMillis):centered?cell+(room-textWidth)/2:cell;
-        graphics.enableScissor(cell-1,middle-font.lineHeight,cell+room+1,middle+font.lineHeight);
+        int offset=UiText.scrollingOffset(overflow,elapsedMillis),left=overflow>0?cell-offset:centered?cell+(room-textWidth)/2:cell;
+        graphics.enableScissor(cell-(offset==0?1:0),middle-font.lineHeight,cell+room+(offset==overflow?1:0),middle+font.lineHeight);
         line(graphics,font,at,sequence,left-inset,center,color);
         graphics.disableScissor();
     }

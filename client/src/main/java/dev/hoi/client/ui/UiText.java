@@ -26,9 +26,10 @@ public final class UiText {
     public static void marquee(GuiGraphicsExtractor g, Font font, FormattedCharSequence text, float x, float y, float width, float scale, int color, boolean shadow, int align) {
         float textWidth = font.width(text) * scale;
         boolean overflow = textWidth > width + .01f;
-        float left = overflow ? x - scrollingOffset((int)Math.ceil((textWidth - width) / scale), marqueeMillis()) * scale
+        int hidden = overflow ? (int)Math.ceil((textWidth - width) / scale) : 0, offset = scrollingOffset(hidden, marqueeMillis());
+        float left = overflow ? x - offset * scale
                 : align < 0 ? x : align > 0 ? x + width - textWidth : x + (width - textWidth) / 2;
-        if (overflow) g.enableScissor(Math.round(x) - 1, (int)Math.floor(y - scale), Math.round(x + width) + 1, (int)Math.ceil(y + (font.lineHeight + 1) * scale));
+        if (overflow) g.enableScissor(Math.round(x) - (offset == 0 ? 1 : 0), (int)Math.floor(y - scale), Math.round(x + width) + (offset == hidden ? 1 : 0), (int)Math.ceil(y + (font.lineHeight + 1) * scale));
         g.pose().pushMatrix();
         g.pose().translate(left, y);
         g.pose().scale(scale);
@@ -147,7 +148,7 @@ public final class UiText {
         int offset = scrollingOffset(overflow,elapsedMillis);
         int left = overflow > 0 ? x - offset : centered ? x + (width - textWidth) / 2 : x;
         var styled = text.copy().withStyle(style -> style.withColor(color).withShadowColor(0));
-        g.enableScissor(x - 1, y, x + width + 1, y + height);
+        g.enableScissor(x - (offset == 0 ? 1 : 0), y, x + width + (offset == overflow ? 1 : 0), y + height);
         g.text(font, styled, left - inset, Math.round(centeredY(font, styled.getVisualOrderText(), y, height, 1)), color, false);
         g.disableScissor();
     }
