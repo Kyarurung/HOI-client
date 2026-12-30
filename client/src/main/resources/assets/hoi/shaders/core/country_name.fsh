@@ -37,6 +37,7 @@ void main() {
     float edge = body;
     for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++)
         if (x != 0 || y != 0) edge = max(edge, cover(texCoord0 + across * float(x) + down * float(y), across, down, low, high, min(taps, 8)));
+    edge = min(1.0, edge * 2.0 - body);
     if (edge == 0.0) discard;
     vec4 color = vertexColor * ColorModulator;
     fragColor = vec4(color.rgb * TextureMat[0][0] * (body / edge), color.a * edge);
