@@ -88,8 +88,8 @@ public final class CommanderCaptivity extends Screen implements InputSidebarMove
     @Override public boolean mouseScrolled(double mx,double my,double horizontal,double vertical){if(overTooltip(mx,my)){tooltipScroll=Math.clamp(tooltipScroll-(int)Math.round(vertical*3*(font.lineHeight+1)),0,tooltip.maxScroll());return true;}if(mx>=left&&mx<left+pane&&my>=top+55&&my<bottom-5&&state()!=null&&!pending&&vertical!=0){clearTooltip();int maximum=Math.max(0,state().rows().size()*49-(bottom-top-60));if(vertical<0&&scroll>=maximum||vertical>0&&scroll<=0)page(state().page()+(vertical<0?1:-1));else{scroll=Math.clamp(scroll-(int)Math.round(vertical*49),0,maximum);refreshWidgets();}}return true;}
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta){
         HudVisibility.behind(g,this,mx,my,delta);
-        UiAssets.draw(g,"commander/ui/panel",left,top,pane,bottom-top);UiText.leftSingleLine(g,font,Tooltips.officerText("포획된 지휘관",true),left+10,top+5,pane-39,14,UiMenuStyle.TEXT);
-        g.fill(left+2,top+54,left+pane-2,bottom-5,0xFF101012);String hovered="";
+        UiAssets.draw(g,"commander/ui/panel",left,top,pane,(int)Math.round(pane*607.0/550));UiText.leftSingleLine(g,font,Tooltips.officerText("포획된 지휘관",true),left+10,top+5,pane-39,14,UiMenuStyle.TEXT);
+        new UiMenuStyle.Frame(left,top,pane/550f).tile(g,"intel/source/gfx_tiled_window2_1b_border/frame_0",0,103,550,Math.round((bottom-top)*550f/pane)-103,64,UiMenuStyle.TILE);String hovered="";
         if(state()!=null){
             g.enableScissor(left+3,top+55,left+pane-12,bottom-5);
             for(int i=0;i<state().rows().size();i++){
@@ -102,10 +102,8 @@ public final class CommanderCaptivity extends Screen implements InputSidebarMove
                 for(int j=0;j<leader.traitDetails().size();j++){var trait=leader.traitDetails().get(j);int x=CountryFlagStack.left(j,leader.traitDetails().size(),left+69,78,12),visible=CountryFlagStack.visibleWidth(j,leader.traitDetails().size(),left+69,78,12);UiAssets.draw(g,trait.icon(),x,y+30,12,16);if(mx>=x&&mx<x+visible&&my>=y+30&&my<y+46)hovered=trait.tooltip();}
                 CountryFlags.draw(g,"country/"+row.originalCountry().toLowerCase(Locale.ROOT)+"/flag","small2",left+10f,y+31f,20.5f,13f);UiAssets.draw(g,"map_detail/flag_frame",left+7,y+28,26,19);CountryFlags.fill(g,"country/"+row.captor().toLowerCase(Locale.ROOT)+"/flag",left+55.5f,y+35.5f,13,8.5f);
             }
-            if(state().rows().isEmpty())UiText.centered(g,font,query.isEmpty()?"해당 지휘관이 없습니다.":"검색 결과가 없습니다.",left+8,top+64,pane-16,24,UiMenuStyle.MUTED);
             g.disableScissor();scrollbar().draw(g,state().page());
-        }else if(pending)UiText.centered(g,font,"불러오는 중…",left+8,top+64,pane-16,24,UiMenuStyle.MUTED);
-        if(pending){g.fill(left+4,bottom-43,left+pane-4,bottom-23,0xEE151515);UiText.centered(g,font,"불러오는 중…",left+7,bottom-42,pane-14,18,UiMenuStyle.MUTED);}
+        }
         for(var child:children())if(child instanceof net.minecraft.client.gui.components.Renderable widget)widget.extractRenderState(g,mx,my,delta);
         if(my<top+55||my>=bottom-5)hovered="";
         if(overTooltip(mx,my))hovered=tooltipText;

@@ -205,11 +205,6 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
         scrollX = ResearchLayout.clampScroll(scrollX, layout.width(), width);
         scrollY = ResearchLayout.clampScroll(scrollY, layout.height(), treeBottom - treeTop);
     }
-    private Button button(String label, int x, int y, int w, int h, Runnable action) {
-        return addRenderableWidget(label.equals("×")
-                ? new dev.hoi.client.ui.UiMenuButton(label, x, y, w, h, action)
-                : new UiPanelButton(label, x, y, w, h, action));
-    }
     private Button researchButton(String label, int x, int y, int w, int h, Runnable action) {
         return addRenderableWidget(new UiPanelButton(label,x,y,w,h,action) {
             @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float delta) {

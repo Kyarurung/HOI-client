@@ -106,7 +106,6 @@ public final class MapDetail extends DialogScreen implements InputSidebarMovemen
         g.pose().popMatrix();
         if(!tile.icon().isEmpty())art(g,tile.icon(),x+(standing?12:10),y+(standing?7:2),45,45);
         if(!tile.overlay().isEmpty())art(g,tile.overlay(),x+(standing?12:10),y+(standing?7:2),45,45);
-        if(tile.icon().isEmpty()&&!standing)g.fill(x(x+2),y(y+2),x(x+w-2),y(y+h-2),0x99000000);
         if(standing){
             art(g,"map_detail/level_bg",x+(w-50)/2,y+50,50,28);
             g.pose().pushMatrix();
@@ -114,7 +113,6 @@ public final class MapDetail extends DialogScreen implements InputSidebarMovemen
             label(g,level(tile.value()),x+(w-50)/2,y+50,50,28,UiMenuStyle.TEXT,14,true);
             g.pose().popMatrix();
         }
-        if(tile.icon().isEmpty()&&!standing)label(g,tile.value(),x,y,w,h,UiMenuStyle.TEXT);
         hovers.add(new MapHover(tile,x(x),y(y),n(w),n(h)));
         if(tile.gauge()!=null) {
             int gaugeWidth=Math.max(1,(int)Math.round(5*cellScale)),gaugeHeight=Math.max(1,(int)Math.round(38*cellScale));

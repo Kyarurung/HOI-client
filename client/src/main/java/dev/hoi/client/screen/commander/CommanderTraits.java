@@ -107,7 +107,6 @@ public final class CommanderTraits extends DialogScreen implements dev.hoi.clien
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta) {
         mouseX=mx;mouseY=my;clippedTooltip="";
         HudVisibility.behind(g,this,mx,my,delta);
-        g.fill(x(3),y(3),x(668),y(388),0xFF191B20);
         sourceArt(g,"commander/tree/tree_bg",left,top,1343,783,.5f);
         g.pose().pushMatrix();float titleScale=Math.max(1,12*scale/font.lineHeight);g.pose().translate(x(17.5),y(13.5)-4.5f*titleScale);g.pose().scale(titleScale);g.text(font,net.minecraft.network.chat.Component.literal("지휘관 세부 사항"),0,0,0xFFFFFFFF,false);g.pose().popMatrix();
         UiAssets.draw(g,"officer/hq/captured_tab/frame_0",x(advisorRoles()?387:259),y(6.5),size(120),size(19.5));

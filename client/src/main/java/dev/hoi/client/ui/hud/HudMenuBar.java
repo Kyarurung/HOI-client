@@ -362,7 +362,6 @@ public final class HudMenuBar {
         return new int[]{left, top, Math.round((x + w) * s / 2) - left, Math.round((y + h) * s / 2) - top};
     }
     public static void drawFlag(GuiGraphicsExtractor g, String country, int x, int y, int w, int h) {
-        UiMenuStyle.metal(g, x, y, w, h);
         flag(g, country, x, y, w, h, UiDiplomacyAssets.State.UP);
     }
     private static void flag(GuiGraphicsExtractor g, String country, int x, int y, int w, int h, UiDiplomacyAssets.State state) {
