@@ -14,7 +14,9 @@ class CommanderRowTest {
         var legacy=gson.toJsonTree(new DialogView.Tile("hoi:legacy","구 저장","1","",""));legacy.getAsJsonObject().remove("leader");
         assertNull(gson.fromJson(legacy,DialogView.Tile.class).leader());
         assertThrows(IllegalArgumentException.class,()->new DialogView.Leader("제독",1,List.of(1,1,1),10,false,List.of()));
-        assertThrows(IllegalArgumentException.class,()->new DialogView.Leader("제독",1,List.of(1,1,1,11),10,false,List.of()));
+        assertEquals(List.of(1,11,1,110),new DialogView.Leader("제독",1,List.of(1,11,1,110),10,false,List.of()).abilities());
+        assertThrows(IllegalArgumentException.class,()->new DialogView.Leader("제독",1,List.of(1,1,1,111),10,false,List.of()));
+        assertThrows(IllegalArgumentException.class,()->new DialogView.Leader("제독",1,List.of(0,1,1,1),10,false,List.of()));
         assertThrows(IllegalArgumentException.class,()->new DialogView.Leader("제독",1,List.of(1,1,1,1),-1,false,List.of()));
     }
 }
