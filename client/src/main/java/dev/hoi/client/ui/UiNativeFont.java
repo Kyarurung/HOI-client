@@ -16,13 +16,18 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
 
 public enum UiNativeFont {
-    VCR_14("native_vcr02_14"), VCR_18("native_vcr02_18"), VCR_20("native_vcr02_20"), HOI_20B("native_hoi_20b"), TYPEWRITER_16("native_typewriter16_inverted");
+    VCR_14("native_vcr02_14", true), VCR_18("native_vcr02_18", true), VCR_20("native_vcr02_20", true), HOI_20B("native_hoi_20b", false), TYPEWRITER_16("native_typewriter16_inverted", false);
     private record Metrics(int left, Map<Integer, String> adjust) {}
     private static final int STEP = 0xE140;
     private static final Map<UiNativeFont, Map<Integer, String>> GLYPHS = new HashMap<>();
     private static Map<String, Metrics> metrics;
     public final FontDescription description;
-    UiNativeFont(String name) { description = new FontDescription.Resource(Identifier.fromNamespaceAndPath("hoi", name)); }
+    public final boolean edged;
+    UiNativeFont(String name, boolean edged) { description = new FontDescription.Resource(Identifier.fromNamespaceAndPath("hoi", name)); this.edged = edged; }
+    public static boolean edged(FontDescription font) {
+        for (var value : values()) if (value.edged && value.description.equals(font)) return true;
+        return false;
+    }
     public static void clear() { metrics = null; GLYPHS.clear(); }
     private static Map<String, Metrics> metrics() {
         if (metrics != null) return metrics;

@@ -28,7 +28,7 @@ public final class UiTextOutline {
     record Outlined(Font.PreparedText edge, Font.PreparedText text, float pixel) implements Font.PreparedText {
         @Override public void visit(Font.GlyphVisitor visitor) {
             edge.visit(new Font.GlyphVisitor() {
-                @Override public void acceptGlyph(TextRenderable.Styled glyph) { if (!TooltipKeywordIcons.picture(glyph.style().getFont())) acceptRenderable(glyph); }
+                @Override public void acceptGlyph(TextRenderable.Styled glyph) { if (!TooltipKeywordIcons.picture(glyph.style().getFont()) && !UiNativeFont.edged(glyph.style().getFont())) acceptRenderable(glyph); }
                 @Override public void acceptRenderable(TextRenderable part) { visitor.acceptRenderable(new Edge(part, pixel)); }
             });
             text.visit(visitor);

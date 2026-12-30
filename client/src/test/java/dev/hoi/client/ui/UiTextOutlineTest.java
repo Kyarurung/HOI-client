@@ -92,6 +92,16 @@ class UiTextOutlineTest {
             assertEquals(9, result.stream().filter(value -> value.point() == 'b').count());
         }
     }
+    @Test void nativeFontsWithTheirOwnEdgeTakeNoSecondEdge() {
+        assertEquals(List.of("native_vcr02_14", "native_vcr02_18", "native_vcr02_20"), java.util.Arrays.stream(UiNativeFont.values()).filter(font -> UiNativeFont.edged(font.description))
+                .map(font -> ((FontDescription.Resource)font.description).id().getPath()).toList());
+        for (var font : UiNativeFont.values()) {
+            var line = Component.literal("a").withStyle(style -> style.withFont(font.description)).append(Component.literal("b").withStyle(style -> style.withFont(FontDescription.DEFAULT))).getVisualOrderText();
+            var result = draw(line, 0xFF000000, new Matrix4f(), .5f);
+            assertEquals(font.edged ? List.of() : java.util.Collections.nCopies(8, 0xFFFFFFFF), edges(result, 'a'));
+            assertEquals(java.util.Collections.nCopies(8, 0xFFFFFFFF), edges(result, 'b'));
+        }
+    }
     @Test void edgeIsOneScreenPixelAtEveryScaleAndAngle() {
         var line = Component.literal("a").getVisualOrderText();
         for (var pose : List.of(new Matrix4f(), new Matrix4f().translate(30, 12, 0).scale(.4f), new Matrix4f().scale(3), new Matrix4f().rotateZ(.7f).scale(1.5f))) {
