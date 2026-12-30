@@ -239,7 +239,6 @@ public final class CommanderUnitHud {
         };
     }
     private static void bar(GuiGraphicsExtractor g,String name,int x,int y,double ratio) {
-        g.fill(x,y,x+17,y+3,0xFF172319);
         g.pose().pushMatrix();g.pose().translate(x,y+3);g.pose().rotate(-(float)Math.PI/2);
         g.blit(Identifier.parse("hoi:textures/gui/unit_hud/"+name+".png"),0,0,3,(int)Math.round(17*ratio),0,1,0,(float)ratio);
         g.pose().popMatrix();
