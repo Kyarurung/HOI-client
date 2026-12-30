@@ -49,12 +49,19 @@ public final class CommanderMissionNumbersTest {
         int x0=Integer.MAX_VALUE,y0=Integer.MAX_VALUE,x1=-1,y1=-1;
         for(int row=0;row<drawn.length;row++)for(int column=0;column<drawn[row].length;column++) {
             int dotX=left+1+column,dotY=top+1+row;
-            if(!(drawn[row][column]=differs(image.getRGB(x+dotX,y+dotY),art.getRGB(dotX,dotY))))continue;
+            int shown=image.getRGB(x+dotX,y+dotY);
+            if(!(drawn[row][column]=CommanderUnitHudNumbersTest.high(shown)>4&&differs(shown,art.getRGB(dotX,dotY))))continue;
             x0=Math.min(x0,column);y0=Math.min(y0,row);x1=Math.max(x1,column+1);y1=Math.max(y1,row+1);
         }
         boolean whole=x1-x0==shape[0].length&&y1-y0==shape.length;
         for(int row=0;whole&&row<shape.length;row++)for(int column=0;column<shape[row].length;column++)whole&=drawn[y0+row][x0+column]==shape[row][column];
-        if(!whole)failures.add("\""+value+"\" is not drawn with whole pixel font dots and without a shadow: "+(x1-x0)+"x"+(y1-y0)+" instead of "+shape[0].length+"x"+shape.length);
+        if(!whole)failures.add("\""+value+"\" is not drawn with whole pixel font dots: "+(x1-x0)+"x"+(y1-y0)+" instead of "+shape[0].length+"x"+shape.length);
+        int wrong=0;
+        for(int row=0;row<drawn.length;row++)for(int column=0;column<drawn[row].length;column++) {
+            int shown=image.getRGB(x+left+1+column,y+top+1+row);
+            if(CommanderUnitHudNumbersTest.outlined(shape,1,column-x0,row-y0)?CommanderUnitHudNumbersTest.high(shown)>4:!drawn[row][column]&&differs(shown,art.getRGB(left+1+column,top+1+row)))wrong++;
+        }
+        if(wrong>0)failures.add("\""+value+"\" has "+wrong+" pixels that break its one pixel black edge");
         int below=drawn.length-y1,after=drawn[0].length-x1;
         if(Math.abs(y0-below)>1||Math.abs(x0-after)>1)failures.add("\""+value+"\" is not centred: above "+y0+", below "+below+", left "+x0+", right "+after);
         return failures;

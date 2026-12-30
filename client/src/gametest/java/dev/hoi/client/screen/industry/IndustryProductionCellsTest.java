@@ -108,7 +108,7 @@ public final class IndustryProductionCellsTest {
         int[] ink=ink(image,left*gui,top,right*gui,top+(crowded?40:60)*unit);
         if(ink.length==0) {failures.add(label+": no name and no type");return;}
         cell(Arrays.stream(ink).filter(y->y<ink[0]+8*gui).toArray(),gui,top+3*unit,top+20*unit,label+": name",failures);
-        if(edged(image,left*gui,ink[0],right*gui,ink[0]+8*gui,gui))failures.add(label+": the name has a black edge");
+        if(!edged(image,left*gui,ink[0],right*gui,ink[0]+8*gui,gui))failures.add(label+": the name has no black edge");
         int[] type=Arrays.stream(ink).filter(y->y>=ink[0]+8*gui).toArray();
         var general=view.equipment().stream().filter(e->e.unlocked()&&e.group().equals(group)&&e.name().equals(name)).map(IndustryEquipmentDesigns::generalName).distinct().toList();
         if(type.length==0) {if(!general.contains(name))failures.add(label+": general name is missing");return;}
