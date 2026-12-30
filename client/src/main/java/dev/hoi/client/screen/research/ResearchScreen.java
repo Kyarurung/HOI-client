@@ -192,7 +192,7 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
     private void relayout() {
         lineStates = ResearchTreeLines.states(view.technologies());
         layout = ResearchPresentation.apply(ResearchLayout.create(view.technologies(), category, ""), minecraft.getResourceManager(), width);
-        referenceLabels = ResearchSourceLayout.applies(layout) ? ResearchTreeLabels.create(layout, font::width, font.lineHeight) : List.of();
+        referenceLabels = ResearchSourceLayout.applies(layout) ? ResearchTreeLabels.create(layout, text -> font.width(treeLabel(text)), font.lineHeight) : List.of();
         treePadding = layout.sourceTree() ? 0 : font.lineHeight + 3;
         layout = layout.withVerticalPadding(treePadding);
         nodesById.clear(); layout.nodes().forEach(n -> nodesById.put(n.tech().id(), n));
@@ -200,6 +200,9 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
                 label.y() + treePadding, label.width(), label.height(), label.year())).toList();
         referenceConnections = ResearchSourceLayout.applies(layout) ? ResearchSourceLayout.connections(layout) : List.of();
         clampScroll();
+    }
+    private static Component treeLabel(String text) {
+        return Component.literal(text).withStyle(style -> style.withBold(text.chars().allMatch(Character::isDigit)));
     }
     private void clampScroll() {
         scrollX = ResearchLayout.clampScroll(scrollX, layout.width(), width);
@@ -498,7 +501,7 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
         if(layout.sourceTree() && !reference) for(var guide:layout.yearGuides().entrySet()) {
             int gx=layout.vertical()?14:(int)(guide.getValue()-scrollX);
             int gy=layout.vertical()?(int)(treeTop+guide.getValue()-scrollY):treeTop+treePadding+2;
-            if(gy>=treeTop&&gy<treeBottom) g.text(font,guide.getKey()+"년",gx,gy,GOLD);
+            if(gy>=treeTop&&gy<treeBottom) g.text(font,treeLabel(String.valueOf(guide.getKey())),gx,gy,0xFFFFFFFF);
         }
         var byId = nodesById;
         if (reference) drawReferenceConnections(g);
@@ -542,7 +545,7 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
         }
         for (var label : referenceLabels) {
             int x = (int)(label.x() - scrollX), y = (int)(treeTop + label.y() - scrollY);
-            g.text(font, label.text(), x, y, label.year() ? TEXT : MUTED);
+            g.text(font, treeLabel(label.text()), x, y, label.year() ? 0xFFFFFFFF : MUTED);
         }
         if (reference) drawReferenceCaptions(g);
         if (layout.nodes().isEmpty()) g.text(font, "이 분야에 표시할 기술이 없습니다.", 28, treeTop + 28, MUTED);

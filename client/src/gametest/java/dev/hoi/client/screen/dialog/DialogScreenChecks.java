@@ -16,6 +16,46 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 public final class DialogScreenChecks {
+    static Button pageButton(DialogScreen screen, String name) {
+        return screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast).filter(b -> b.getMessage().getString().equals(name)).findFirst().orElse(null);
+    }
+    private static void turn(Button button) { button.onPress(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, 0, 0)); }
+    static int checkPages(DialogScreen screen) {
+        for (Button previous; (previous = pageButton(screen, "이전 선택지")) != null; ) turn(previous);
+        int pages = 1;
+        for (Button next; (next = pageButton(screen, "다음 선택지")) != null; pages++) turn(next);
+        var alone = new HashSet<Integer>();
+        for (int page = pages - 1; page >= 0; page--) {
+            var previous = pageButton(screen, "이전 선택지"); var next = pageButton(screen, "다음 선택지");
+            if ((previous != null) != (page > 0) || (next != null) != (page + 1 < pages)) throw new AssertionError("Page " + page + " of " + pages + " shows only the directions it can turn to");
+            if (previous != null && next != null) {
+                if (previous.getRight() > next.getX()) throw new AssertionError("Previous and next choice controls must not overlap");
+            } else if (previous != null || next != null) alone.add((previous == null ? next : previous).getX());
+            if (previous != null && !previous.active || next != null && !next.active) throw new AssertionError("A visible page control can be pressed");
+            if (page > 0) turn(previous);
+        }
+        if (alone.size() > 1) throw new AssertionError("The only page control keeps one place: " + alone);
+        return pages;
+    }
+    static void choicePages(ClientGameTestContext context) {
+        context.getInput().resizeWindow(1280, 720); context.waitTicks(3);
+        context.runOnClient(client -> {
+            for (int window = 0; window < 4; window++) {
+                boolean leader = window == 3;
+                var kind = List.of(DialogView.Kind.EVENT, DialogView.Kind.GLOBAL_EVENT, DialogView.Kind.SUPER_EVENT, DialogView.Kind.EVENT).get(window);
+                var seen = new java.util.TreeSet<Integer>();
+                for (int count = 1; count <= 24; count++) {
+                    var view = new DialogView(UUID.randomUUID().toString(), 7, kind, "쪽", "", "본문", "", "", "", List.of(),
+                            java.util.stream.IntStream.range(0, count).mapToObj(i -> new DialogView.Choice("c" + i, "선택 " + i)).toList());
+                    var screen = leader ? new DialogLeaderEvent(view, (v, choice) -> {}) : new DialogScreen(view);
+                    client.gui.setScreen(screen);
+                    seen.add(checkPages(screen));
+                }
+                if (!seen.containsAll(List.of(1, 2, 3))) throw new AssertionError(kind + (leader ? " leader" : "") + " must cover one, two and three pages: " + seen);
+            }
+            client.gui.setScreen(null);
+        });
+    }
     public static void disconnectThread(ClientGameTestContext context) {
         var hud = context.computeOnClient(c -> dev.hoi.client.ClientCampaignHud.visible() ? HudPayloads.State.of(dev.hoi.client.ClientCampaignHud.country(), dev.hoi.client.ClientCampaignHud.hud()) : HudPayloads.State.HIDDEN);
         var removedOnClient = new java.util.concurrent.atomic.AtomicReference<Boolean>();
@@ -215,8 +255,8 @@ public final class DialogScreenChecks {
                                 if (b.getY() < 0 || b.getBottom() > screen.height) throw new AssertionError("Paged choice outside viewport");
                                 reached.add(b.getMessage().getString());
                             }
-                            var next = (Button)screen.children().stream().filter(w -> w instanceof Button b && b.getMessage().getString().equals("다음 선택지")).findFirst().orElseThrow();
-                            if (!next.active) break;
+                            var next = pageButton(screen, "다음 선택지");
+                            if (next == null) break;
                             next.onPress(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, 0, 0));
                         }
                         if (reached.size() != 11) throw new AssertionError("Every server choice must remain accessible in a compact viewport");

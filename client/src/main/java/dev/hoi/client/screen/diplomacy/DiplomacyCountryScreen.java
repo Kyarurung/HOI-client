@@ -38,7 +38,6 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
     private boolean ledger, choosing;
     private CountryView.Action sending;
     private String openingAction = "";
-    private Map<String, String> labels;
     private int pane, top, scroll, actionScroll, total, ticks, hudScroll;
     private boolean draggingActions;
     private int leaderTooltipScroll, spiritTooltipScroll;
@@ -288,9 +287,7 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
                 assets.tile(g, "commander/commands/tiled_window_1b_thin_border/frame_0", 5, bodyTop() - 4, pane / 2 - 8, Math.max(6, height - 27 - bodyTop()), 64, 64, pane / 550.0);
                 int actionsX = Math.round(actionsLeft());
                 assets.tile(g, "commander/commands/tiled_window_1b_thin_border/frame_0", actionsX, actionsTop(), (int)(531 * s) - actionsX, Math.max(6, height - 27 - bodyTop()), 64, 64, pane / 550.0);
-                if (labels == null) labels = DiplomacyConfirmation.labels(minecraft);
                 UiAssets.drawExact(g, "diplomacy/header_short", actionsLeft() + 8 * s, actionsTop() + 6 * s, 233 * s, 112 * s);
-                dev.hoi.client.ui.UiText.scrollingCell(g, font, Component.literal(labels.getOrDefault("DIPLOMACY_ACTIONS_HEADER", "DIPLOMACY_ACTIONS_HEADER")), Math.round(actionsLeft() + 12 * s), Math.round(actionsTop() + 6 * s), Math.round(240 * s), Math.round(19 * s), 0xFFFFFFFF, false);
                 if (actionsVisible()) actionBar().draw(g, actionScroll);
             }
             if (intelLedger != null) intelLedger.draw(g, font);

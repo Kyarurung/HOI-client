@@ -30,6 +30,7 @@ public final class DialogEventFrameTest {
         var input = Objects.requireNonNull(DialogEventFrameTest.class.getResourceAsStream("/event-frame-fixtures.json"));
         var examples = new Gson().fromJson(new InputStreamReader(input, StandardCharsets.UTF_8), Fixtures.class).cases();
         var measurements = new LinkedHashMap<String, Object>();
+        DialogScreenChecks.choicePages(context);
         for (int[] size : new int[][]{{2560, 1440}, {1280, 720}}) {
             context.getInput().resizeWindow(size[0], size[1]);
             context.runOnClient(c -> c.options.guiScale().set(2));
@@ -103,7 +104,7 @@ public final class DialogEventFrameTest {
                         reached.addAll(screen.displayedEventChoices());
                         var next = screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast)
                                 .filter(b -> b.getMessage().getString().equals("다음 선택지")).findFirst();
-                        if (next.isEmpty() || !next.get().active) break;
+                        if (next.isEmpty()) break;
                         var b = next.get();
                         screen.mouseClicked(mouse(b, InputConstants.MOUSE_BUTTON_RIGHT), false);
                         check(choiceButtons(screen, view).equals(buttons), "Right click does not turn a page");

@@ -78,7 +78,7 @@ public record ResearchLayout(List<ResearchNode> nodes, List<Integer> years, int 
         var guides=new TreeMap<Integer,Integer>();
         if (ResearchSourceLayout.applies(this)) {
             for (var label : ResearchSourceLayout.yearLabels(this)) if (label.x() == (int)Math.round(4 * ResearchSourceLayout.scale(this)))
-                guides.put(Integer.parseInt(label.text().replace("년", "")), label.y());
+                guides.put(Integer.parseInt(label.text()), label.y());
             return guides;
         }
         boolean vertical = vertical();

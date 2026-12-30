@@ -44,6 +44,17 @@ public class DialogScreen extends Screen implements HudVisibility.HudWindow {
         button.active = button.active && !pending;
         choiceTooltips.put(button, choice);
     }
+    void pageButtons(int x, int y, int width, int page, int pages, boolean enabled, java.util.function.IntConsumer turn) {
+        int buttonWidth = Math.min(80, (width - 4) / 2), middle = x + (width - buttonWidth) / 2;
+        boolean previous = page > 0, next = page + 1 < pages;
+        if (previous) pageButton("이전 선택지", next ? x : middle, y, buttonWidth, enabled, () -> turn.accept(page - 1));
+        if (next) pageButton("다음 선택지", previous ? x + width - buttonWidth : middle, y, buttonWidth, enabled, () -> turn.accept(page + 1));
+    }
+    private void pageButton(String name, int x, int y, int width, boolean enabled, Runnable turn) {
+        var button = new UiMenuButton(name, x, y, width, 20, () -> { turn.run(); rebuildWidgets(); });
+        button.active = enabled;
+        addRenderableWidget(button);
+    }
     void minimizeButton(int x, int y, int size) {
         if (!minimizable()) return;
         var button = new UiMenuButton("최소화", "events/leader/minimize", false, x, y, size, size, this::onClose).background("none");
@@ -235,14 +246,7 @@ public class DialogScreen extends Screen implements HudVisibility.HudWindow {
             addRenderableWidget(button);
         }
         if (pages > 1) {
-            int x = left + units(wide ? 350 : news ? 180 : 115), y = top + optionTop + shown * slotHeight;
-            int controlWidth = Math.min(80, (choiceWidth - 4) / 2);
-            var previous = new UiMenuButton("이전 선택지", x, y, controlWidth, 20, () -> { choicePage--; rebuildWidgets(); });
-            previous.active = choicePage > 0;
-            addRenderableWidget(previous);
-            var next = new UiMenuButton("다음 선택지", x + choiceWidth - controlWidth, y, controlWidth, 20, () -> { choicePage++; rebuildWidgets(); });
-            next.active = choicePage + 1 < pages;
-            addRenderableWidget(next);
+            pageButtons(left + units(wide ? 350 : news ? 180 : 115), top + optionTop + shown * slotHeight, choiceWidth, choicePage, pages, !pending, next -> choicePage = next);
         }
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {

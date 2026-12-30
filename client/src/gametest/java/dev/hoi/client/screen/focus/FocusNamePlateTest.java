@@ -41,6 +41,7 @@ public final class FocusNamePlateTest {
         try(var input=FocusNamePlateTest.class.getResourceAsStream("/hoi/focus/KOR.json")) {
             check(input!=null,"Missing source focus tree");json=JsonParser.parseString(new String(input.readAllBytes(),StandardCharsets.UTF_8)).getAsJsonObject();
         } catch(IOException failure) {throw new UncheckedIOException(failure);}
+        for(var node:json.getAsJsonArray("nodes"))if(node.getAsJsonObject().get("id").getAsString().equals(NAMES.getLast()))node.getAsJsonObject().addProperty("name","인민해방군 해군 경계태세 발령");
         var named=new Gson().fromJson(json,FocusPayloads.View.class);
         for(var node:json.getAsJsonArray("nodes"))node.getAsJsonObject().addProperty("name","");
         var blank=new Gson().fromJson(json,FocusPayloads.View.class);
@@ -63,15 +64,15 @@ public final class FocusNamePlateTest {
                     var drag=new MouseButtonEvent(5,200,new MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_MIDDLE,0));
                     var centre=node(view,NAMES.getFirst());
                     check(screen.mouseClicked(drag,false),"The tree must accept panning");
-                    screen.mouseDragged(drag,640-screen.panX()-centre.x()*48*screen.zoomLevel(),330-screen.panY()-centre.y()*84*screen.zoomLevel());screen.mouseReleased(drag);
+                    screen.mouseDragged(drag,640-screen.panX()-centre.x()*48*screen.zoomLevel(),330-screen.panY()-centre.y()*72.5*screen.zoomLevel());screen.mouseReleased(drag);
                     pan[0]=screen.panX();pan[1]=screen.panY();pan[2]=screen.zoomLevel();
                 });
                 context.getInput().setCursorPos(0,0);context.waitTicks(2);
                 shots.add(context.takeScreenshot(label+(view==named?"-named":"-blank")));
             }
             for(String id:NAMES) {
-                var node=node(named,id);double x=pan[0]+node.x()*48*pan[2],upper=pan[1]+node.y()*84*pan[2];
-                measure(context,label+" "+node.name(),shots.get(0),shots.get(1),(x-42*pan[2])*2,(x+42*pan[2])*2,(upper+54*pan[2])*2,25*pan[2]*2,"focus/unavailable",Math.max(1,(int)Math.round(pan[2]*2)));
+                var node=node(named,id);double x=pan[0]+node.x()*48*pan[2],upper=pan[1]+node.y()*72.5*pan[2];
+                measure(context,label+" "+node.name(),shots.get(0),shots.get(1),(x-42*pan[2])*2,(x+42*pan[2])*2,(upper+48*pan[2])*2,25*pan[2]*2,"focus/unavailable",Math.max(1,(int)Math.round(pan[2]*2)));
             }
         }
     }

@@ -1959,7 +1959,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 String value = stat == null ? "—" : statValue(stat);
                 int chipWidth = new int[]{49, 42, 42, 57}[i];
                 if (graphics != null) UiAssets.tiledNineSlice(graphics, "commander/commands/generic_background/frame_0", bx, y + 96, chipWidth, 14, 8, .5);
-                iconText(IndustryEquipmentDesigns.divisionSummaryTexture(id), value, bx + 2, y + 97, chipWidth - 4, 12, 10, GOLD);
+                iconText(IndustryEquipmentDesigns.divisionSummaryTexture(id), value.replace("km/h", "§fkm/h"), bx + 2, y + 97, chipWidth - 4, 12, 10, GOLD);
                 productionTip(stat == null ? id : stat.name() + ": " + value + (id.equals("HARDNESS") ? ProtocolTooltip.DELAYED : "") + "\n\n" + IndustryEquipmentDesigns.divisionStatField(id, "description"), bx, y + 96, chipWidth, 14);
             }
             var combatWidth = t.stats().stream().filter(stat -> "COMBAT_WIDTH".equals(stat.id())).findFirst().orElse(null);

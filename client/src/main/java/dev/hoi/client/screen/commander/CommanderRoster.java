@@ -76,7 +76,7 @@ public final class CommanderRoster extends DialogScreen implements dev.hoi.clien
         header(name,name,"up_down_button_83x29",47.5f,1);header(capacity,capacity,"up_down_button_83x29",220,6);
         boolean navy=view().image().equals("navy/admirals")||view().tiles().stream().anyMatch(t->t.leader()!=null&&t.leader().role().equals("제독"));
         for(int i=0;i<4;i++)header(List.of("공격","방어",navy?"기동":"계획",navy?"협동":"군수").get(i)+" 정렬","",List.of("attack","defense",navy?"maneuvering":"planning",navy?"coordination":"supply").get(i)+"_trait",161.5f+i*13,2+i);
-        search=new EditBox(font,left+100,top+22,58,11,Component.literal("검색"));search.setMaxLength(128);search.setBordered(false);search.setHint(Component.literal("검색"));search.setValue(query);
+        search=new EditBox(font,left+100,top+22,58,11,Component.literal("검색"));search.setMaxLength(128);search.setBordered(false);search.setHint(Component.literal("검색").withStyle(net.minecraft.ChatFormatting.WHITE));search.setValue(query);
         search.setResponder(v->{query=v;scroll=0;rebuildWidgets();setFocused(search);});addRenderableWidget(search);
         Comparator<DialogView.Tile> order=switch(sort){case 1->Comparator.comparing(DialogView.Tile::name);case 7->Comparator.<DialogView.Tile>comparingInt(t->t.leader().advisorState()).thenComparingInt(t->t.leader().skill());case 6->Comparator.comparingInt(t->t.leader().capacity());case 2,3,4,5->Comparator.comparingInt(t->t.leader().abilities().get(sort-2));default->Comparator.comparingInt(t->t.leader().skill());};
         if(descending)order=order.reversed();String lower=query.toLowerCase(Locale.ROOT);

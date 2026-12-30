@@ -37,17 +37,19 @@ public record DialogView(String token,long revision,Kind kind,String title,Strin
         }
         public Leader withTooltips(String skillTooltip,String capacityTooltip,String assignTooltip) {return new Leader(role,skill,abilities,capacity,assigned,traits,abilityTooltips,traitDetails,promotion,advisor,advisorIcon,skillTooltip,capacityTooltip,assignTooltip,advisorState);}
     }
-    public record TraitNode(int row,int column,boolean terrain,List<String> parents,List<String> exclusive,boolean owned,boolean assignable,boolean available,String kind,int needed,List<String> bonuses) {
+    public record TraitNode(int row,int column,boolean terrain,List<String> parents,List<String> exclusive,boolean owned,boolean assignable,boolean available,String kind,int needed,List<String> bonuses,List<String> effects) {
         public static final List<String> BONUSES=List.of("research","equipment","production","organization");
+        public TraitNode(int row,int column,boolean terrain,List<String> parents,List<String> exclusive,boolean owned,boolean assignable,boolean available,String kind,int needed,List<String> bonuses) {this(row,column,terrain,parents,exclusive,owned,assignable,available,kind,needed,bonuses,List.of());}
         public TraitNode(int row,int column,boolean terrain,List<String> parents,List<String> exclusive,boolean owned,boolean assignable,boolean available,String kind,int needed) {this(row,column,terrain,parents,exclusive,owned,assignable,available,kind,needed,List.of());}
         public TraitNode(int row,int column,boolean terrain,List<String> parents,List<String> exclusive,boolean owned,boolean assignable,boolean available,String kind) {this(row,column,terrain,parents,exclusive,owned,assignable,available,kind,0);}
         public TraitNode(int row,int column,boolean terrain,List<String> parents,List<String> exclusive,boolean owned,boolean assignable,boolean available) {this(row,column,terrain,parents,exclusive,owned,assignable,available,"");}
         public TraitNode {
             kind=kind==null?"":kind;text(kind,64);if(!kind.isEmpty()&&!kind.matches("[a-z0-9_]+"))throw new IllegalArgumentException("Invalid commander trait kind");
-            parents=List.copyOf(parents);exclusive=List.copyOf(exclusive);bonuses=bonuses==null?List.of():List.copyOf(bonuses);
+            parents=List.copyOf(parents);exclusive=List.copyOf(exclusive);bonuses=bonuses==null?List.of():List.copyOf(bonuses);effects=effects==null?List.of():List.copyOf(effects);
             if(!BONUSES.containsAll(bonuses)||new java.util.HashSet<>(bonuses).size()!=bonuses.size())throw new IllegalArgumentException("Invalid commander trait bonuses");
             if(row<-32||row>100||column<-32||column>32||parents.size()>32||exclusive.size()>32||needed<0||needed>parents.size())throw new IllegalArgumentException("Invalid commander trait node");
             for(String id:parents)text(id,80);for(String id:exclusive)text(id,80);
+            if(effects.size()>64)throw new IllegalArgumentException("Invalid commander trait effects");for(String line:effects)text(line,500);
             if(available&&(owned||!assignable))throw new IllegalArgumentException("Invalid commander trait action");
         }
     }
