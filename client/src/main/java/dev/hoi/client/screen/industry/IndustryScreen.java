@@ -1958,7 +1958,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 String value = stat == null ? "—" : statValue(stat);
                 int chipWidth = new int[]{49, 42, 42, 57}[i];
                 if (graphics != null) UiAssets.tiledNineSlice(graphics, "commander/commands/generic_background/frame_0", bx, y + 96, chipWidth, 14, 8, .5);
-                iconText(IndustryEquipmentDesigns.divisionStatField(id, "texture"), value, bx + 2, y + 97, chipWidth - 4, 12, 10, GOLD);
+                iconText(IndustryEquipmentDesigns.divisionSummaryTexture(id), value, bx + 2, y + 97, chipWidth - 4, 12, 10, GOLD);
                 productionTip(stat == null ? id : stat.name() + ": " + value + (id.equals("HARDNESS") ? ProtocolTooltip.DELAYED : "") + "\n\n" + IndustryEquipmentDesigns.divisionStatField(id, "description"), bx, y + 96, chipWidth, 14);
             }
             var combatWidth = t.stats().stream().filter(stat -> "COMBAT_WIDTH".equals(stat.id())).findFirst().orElse(null);
@@ -2851,7 +2851,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         if(reset!=null)reset.setTooltip(Tooltips.createExact(dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("EQUIPMENT_DESIGNER_RESET_DESC")));
         productionTip(dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("CURRENT_EXPERIENCE"),px.applyAsInt(286),footerY,size.applyAsInt(90),footerHeight);
         if(graphics!=null)UiAssets.drawExact(graphics,"commander/commands/generic_box_smallest/frame_0",px.applyAsInt(296),footerCenter-size.applyAsInt(26)/2,size.applyAsInt(70),size.applyAsInt(26));
-        if(graphics!=null)UiText.iconText(graphics,font,"hud/"+branch+"_experience",experience==null?"—":integer(experience),px.applyAsInt(286),footerY,size.applyAsInt(90),footerHeight,size.applyAsInt(20),TEXT);
+        if(graphics!=null)UiText.iconText(graphics,font,"hud/"+branch+"_experience",experience==null?"—":integer(experience),px.applyAsInt(286),footerY,size.applyAsInt(90),footerHeight,size.applyAsInt(20),w/1092f,TEXT);
         if(graphics==null) {
             int bx=px.applyAsInt(400),bw=size.applyAsInt(123),bh=size.applyAsInt(36),by=footerCenter-bh/2;
             String label=d.errors().isEmpty()?"설계 저장 · "+(armor?"육군":navy?"해군":"공군")+" 경험치 "+d.experience():tankErrors(d);
@@ -3737,7 +3737,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         if (graphics != null) UiText.cell(graphics, font, value, x, y, width, height, color, right);
     }
     private void iconText(String icon, String value, int x, int y, int width, int height, int size, int color) {
-        if (graphics != null) UiText.iconText(graphics, font, icon, value, x, y, width, height, size, color);
+        if (graphics != null) UiText.iconText(graphics, font, icon, value, x, y, width, height, size, .5f, color);
     }
     private void heading(String value, int x, int y, int max, int color) { if (graphics != null) UiMenuStyle.heading(graphics, font, value, x, y, max, color); }
     private void leftText(String value, int x, int y, int max, int color) {

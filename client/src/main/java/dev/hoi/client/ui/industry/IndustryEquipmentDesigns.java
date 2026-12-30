@@ -159,6 +159,7 @@ public final class IndustryEquipmentDesigns {
         var stat = object(object(details(), "divisionStats"), id == null ? "" : id);
         return stat.has(field) ? sourceText(stat.get(field).getAsString()) : "";
     }
+    public static String divisionSummaryTexture(String id) { return id.equals("ORGANIZATION") ? "stats/organization" : divisionStatField(id, "texture"); }
     public static String divisionStatValue(dev.hoi.protocol.industry.IndustryView.Stat stat) {
         String format = divisionStatField(stat.id(), "format");
         var precision = java.util.regex.Pattern.compile("\\|[^$]*?([0-9])").matcher(format);

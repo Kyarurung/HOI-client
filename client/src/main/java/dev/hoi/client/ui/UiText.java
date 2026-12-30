@@ -54,12 +54,14 @@ public final class UiText {
         var text = net.minecraft.locale.Language.getInstance().getVisualOrder(Tooltips.officerText(value));
         marquee(g, font, text, x, centeredY(font, text, y, height, scale), width, scale, color, shadow, right ? 1 : 0);
     }
-    public static void iconText(GuiGraphicsExtractor g, Font font, String icon, String value, int x, int y, int width, int height, int iconSize, int color) {
+    public static void iconText(GuiGraphicsExtractor g, Font font, String icon, String value, int x, int y, int width, int height, int iconSize, float iconScale, int color) {
         float scale = scale(font);
         int size = Math.min(iconSize, Math.min(height, Math.max(1, width - 4)));
         int textWidth = Math.min(Math.round(font.width(Tooltips.officerText(value)) * scale), Math.max(1, width - size - 3));
         int left = x + (width - size - 3 - textWidth) / 2;
-        UiAssets.draw(g, icon, left, y + (height - size) / 2, size, size);
+        int[] art = UiAssets.imageSize(icon);
+        float artWidth = art[0] * iconScale, artHeight = art[1] * iconScale;
+        UiAssets.drawAlignedContent(g, icon, icon, left + (size - artWidth) / 2f, y + (height - artHeight) / 2f, artWidth, artHeight);
         cell(g, font, value, left + size + 3, y, textWidth, height, color, false);
     }
     private static boolean oneLine(int count, Component text) { return count == 1 && text.getString().indexOf('\n') < 0; }

@@ -406,9 +406,9 @@ public final class AgencyOperationTest {
         context.takeScreenshot("hoi-agency-returned-candidates-" + (enabled ? "ready-" : "disabled-render-") + width + "-gui2");
         context.runOnClient(client -> {
             var screen = (AgencyCandidates)client.gui.screen();
-            var candidate = view.candidates().getFirst();
+            var candidate = view.candidates().stream().sorted(java.util.Comparator.comparingInt(AgencyView.Candidate::level).reversed()).findFirst().orElseThrow();
             var rows = screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast).filter(value -> value.getHeight() == 49).toList();
-            if (!rows.getFirst().getMessage().getString().equals(candidate.name())) throw new AssertionError("Recruitment must preserve authoritative returned candidate order");
+            if (!rows.getFirst().getMessage().getString().equals(candidate.name())) throw new AssertionError("Recruitment must list the most skilled candidate first and keep the returned order of equal skills");
             int count = sent.size();
             click(screen, rows.getFirst(), InputConstants.MOUSE_BUTTON_RIGHT);
             if (sent.size() != count) throw new AssertionError("Right click must not hire returned candidate");

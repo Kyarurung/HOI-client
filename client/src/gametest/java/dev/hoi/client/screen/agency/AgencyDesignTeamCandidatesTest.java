@@ -74,7 +74,7 @@ public final class AgencyDesignTeamCandidatesTest {
             context.runOnClient(client->{
                 var screen=(AgencyCandidates)client.gui.screen();
                 check(DialogCoordinator.contentScreen()==screen.parent(),"Private snapshots route to agency parent");
-                dev.hoi.client.ui.UiSortHeaders.check(screen,"기술",0);
+                dev.hoi.client.ui.UiSortHeaders.check(screen,"기술",1);
                 dev.hoi.client.ui.UiSortHeaders.press(screen,"이름",1);
                 dev.hoi.client.ui.UiSortHeaders.press(screen,"이름",2);
                 dev.hoi.client.ui.UiSortHeaders.press(screen,"기술",1);

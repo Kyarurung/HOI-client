@@ -18,7 +18,7 @@ public final class AgencyCandidates extends Screen implements HudVisibility.HudW
     private final int parameter;
     private AgencyView view;
     private String query = "";
-    private boolean byName, reverse, pending, sorted;
+    private boolean byName, reverse, pending;
     private EditBox search;
     private int left, top, scroll, offsetX, offsetY;
     private boolean moving, scrolling;
@@ -50,7 +50,7 @@ public final class AgencyCandidates extends Screen implements HudVisibility.HudW
         Comparator<AgencyView.Candidate> order = byName ? Comparator.comparing(AgencyView.Candidate::name) : Comparator.comparingInt(AgencyView.Candidate::level).reversed();
         if (reverse) order = order.reversed();
         var rows = candidates().stream().filter(c -> c.name().toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT)));
-        return (sorted ? rows.sorted(order) : rows).toList();
+        return rows.sorted(order).toList();
     }
     @Override protected void init() {
         parent.resize(width,height);
@@ -59,8 +59,8 @@ public final class AgencyCandidates extends Screen implements HudVisibility.HudW
         addRenderableWidget(new UiMenuButton("모집 창 닫기",left+256,top+2,16,17,this::onClose).caption("").background("menu/close").sound("ui.close"));
         for (boolean name : new boolean[]{false,true}) {
             String label = name ? "이름" : "기술";
-            addRenderableWidget(UiImageButton.sort(label,label,"commander/officers/gfx_sort_up_down_button_83x29",left+(name?47.5f:6.5f),top+18.5f,sorted&&byName==name,!reverse,()->{
-                reverse=sorted&&byName==name&&!reverse;byName=name;sorted=true;rebuildWidgets();
+            addRenderableWidget(UiImageButton.sort(label,label,"commander/officers/gfx_sort_up_down_button_83x29",left+(name?47.5f:6.5f),top+18.5f,byName==name,!reverse,()->{
+                reverse=byName==name&&!reverse;byName=name;rebuildWidgets();
             }));
         }
         if (search == null) {

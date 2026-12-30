@@ -148,10 +148,13 @@ public final class ArmyHeadquarters extends Screen implements InputSidebarMoveme
             String id=ids[i];var stat=hq().details()==null?null:hq().details().stats().stream().filter(value->id.equals(value.id())).findFirst().orElse(null);
             String value=stat==null?"—":statValue(stat,false);int bx=x(positions[i]),by=y(192),w=s(widths[i]);
             if(g==null){var region=new UiHoverRegion("HQ 요약 · "+id,bx,by,w,s(24));region.setTooltip(Tooltips.createOfficer((stat==null?id:stat.name())+": "+value+(id.equals("HARDNESS")?ProtocolTooltip.DELAYED:"")+"\n\n"+IndustryEquipmentDesigns.divisionStatField(id,"description")));addRenderableWidget(region);}
-            else{UiAssets.tiledNineSlice(g,"commander/commands/generic_background/frame_0",bx,by,w,s(24),8,.5);UiText.iconText(g,font,IndustryEquipmentDesigns.divisionStatField(id,"texture"),value,bx+1,by,w-2,s(24),s(20),Tooltips.GOLD|0xFF000000);}
+            else{UiAssets.tiledNineSlice(g,"commander/commands/generic_background/frame_0",bx,by,w,s(24),8,.5);UiText.iconText(g,font,IndustryEquipmentDesigns.divisionSummaryTexture(id),value,bx+1,by,w-2,s(24),s(20),(float)scale,Tooltips.GOLD|0xFF000000);}
         }
-        if(g==null){var region=new UiHoverRegion("육군 경험치",x(297),y(628),s(70),s(24));region.setTooltip(Tooltips.createOfficer(IndustryEquipmentDesigns.tooltip("CURRENT_EXPERIENCE")));addRenderableWidget(region);}
-        else UiText.iconText(g,font,"hud/army_experience",view.hud().armyExperience()==null?"—":ProtocolNumberBounds.fixed(view.hud().armyExperience(),0),x(297),y(628),s(70),s(24),s(20),UiMenuStyle.TEXT);
+        if(g==null){var region=new UiHoverRegion("육군 경험치",x(300),y(624),s(70),s(29));region.setTooltip(Tooltips.createOfficer(IndustryEquipmentDesigns.tooltip("CURRENT_EXPERIENCE")));addRenderableWidget(region);}
+        else{
+            UiAssets.tiledNineSlice(g,"commander/commands/generic_background/frame_0",x(300),y(624),s(70),s(29),8,.5);
+            UiText.iconText(g,font,"hud/army_experience",view.hud().armyExperience()==null?"—":ProtocolNumberBounds.fixed(view.hud().armyExperience(),0),x(297),y(624),s(70),s(29),s(20),(float)scale,UiMenuStyle.TEXT);
+        }
     }
     private void statsWidgets(){
         if(hq().details()==null)return;int[] rows={0,0,0};
@@ -170,8 +173,8 @@ public final class ArmyHeadquarters extends Screen implements InputSidebarMoveme
         }else{
             UiAssets.tiledNineSlice(g,"commander/commands/generic_background/frame_0",x(380),y(623),s(90),s(29),8,.5);
             UiAssets.tiledNineSlice(g,"commander/commands/generic_background/frame_0",x(480),y(623),s(60),s(29),8,.5);
-            UiText.iconText(g,font,"commander/commands/leader_en_route/frame_0",days,x(380),y(623),s(90),s(29),s(24),UiMenuStyle.TEXT);
-            UiText.iconText(g,font,"hud/command_power",power,x(480),y(623),s(60),s(29),s(24),UiMenuStyle.TEXT);
+            UiText.iconText(g,font,"commander/commands/leader_en_route/frame_0",days,x(380),y(623),s(90),s(29),s(24),(float)scale,UiMenuStyle.TEXT);
+            UiText.iconText(g,font,"hud/command_power",power,x(480),y(623),s(60),s(29),s(24),(float)scale,UiMenuStyle.TEXT);
             for(int i=0;i<template.resources().size();i++)UiAssets.draw(g,"production/resources/"+template.resources().get(i).toLowerCase(Locale.ROOT),x(548+i*26),y(628),s(24),s(24));
             var line=TooltipKeywordIcons.decorateLines(Tooltips.styled(Component.literal(cost),false),false);
             UiText.text(g,font,line,x(1170)-Math.round(font.width(line)*UiText.scale(font)),y(630),UiMenuStyle.TEXT);

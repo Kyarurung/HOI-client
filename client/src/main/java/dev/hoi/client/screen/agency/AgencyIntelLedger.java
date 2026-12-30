@@ -74,6 +74,7 @@ public final class AgencyIntelLedger {
                 field("손상된 " + factories[i] + " 비율", source("building_status_overlay", 2), 150, y, 60, 20);
             }
             field("무역에 사용 중인 민간공장", "", 415, 190, 88, 0);
+            image("construction/ui/traded_factories", 380, 183, 41, 43);
             String[] production = {"군사 장비 생산에 사용 중인 군수공장", "기갑 장비에 생산에 사용 중인 군수공장", "비행기 생산에 사용 중인 군수공장", "주력함 생산에 사용 중인 조선소", "보조함 생산에 사용 중인 조선소", "다른 함선 생산에 사용 중인 조선소"};
             String[] productionIcons = {"eq", "armor", "air", "capital", "navy", "other"};
             for (int i = 0; i < production.length; i++) field(production[i], source("intel_ledger_" + productionIcons[i] + "_icon", 0), 225 + i % 3 * 95, 250 + i / 3 * 60, 88, 25);

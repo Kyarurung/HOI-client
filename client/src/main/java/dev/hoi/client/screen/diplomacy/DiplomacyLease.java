@@ -600,6 +600,7 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
         equipmentIcon(g, choice.icon(), choice.category(), choice.producer(), choice.carrier(), left, top, centerY, false);
     }
     private void equipmentIcon(GuiGraphicsExtractor g, String icon, Category category, String producer, Boolean carrier, int left, int top, int centerY, boolean incoming) {
+        if (icon.isEmpty()) icon = "commander/commands/technology_medium/frame_0";
         int[] size = UiAssets.imageSize(icon);
         double factor = incoming ? 1 : category == Category.NAVAL ? .6 : .8;
         g.pose().pushMatrix();
