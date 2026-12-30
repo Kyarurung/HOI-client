@@ -15,6 +15,6 @@ class CommanderTraitTest {
         assertTrue(new DialogView.Leader("장군",3,List.of(2,3,4,1),24,false,List.of("직업장교")).traitDetails().isEmpty());
         assertThrows(IllegalArgumentException.class,()->new DialogView.LeaderTrait("../foreign","이름","설명"));
         assertThrows(IllegalArgumentException.class,()->new DialogView.LeaderTrait("","이름","x".repeat(3001)));
-        assertThrows(IllegalArgumentException.class,()->new DialogView.Leader("장군",3,List.of(2,3,4,1),24,false,List.of(),List.of(),Collections.nCopies(129,trait)));
+        assertThrows(IllegalArgumentException.class,()->new DialogView.Leader("장군",3,List.of(2,3,4,1),24,false,List.of(),List.of(),Collections.nCopies(1025,trait)));
     }
 }
