@@ -27,11 +27,11 @@ public record DialogView(String token,long revision,Kind kind,String title,Strin
         public Leader(String role,int skill,List<Integer> abilities,int capacity,boolean assigned,List<String> traits) {this(role,skill,abilities,capacity,assigned,traits,List.of());}
         public Leader {
             text(role,32);abilities=List.copyOf(abilities);traits=List.copyOf(traits);
-            if(skill<1||skill>10||abilities.size()!=4||abilities.stream().anyMatch(v->v==null||v<1||v>10)||capacity<0||capacity>10000||traits.size()>128)throw new IllegalArgumentException("Invalid commander row");
+            if(skill<1||skill>10||abilities.size()!=4||abilities.stream().anyMatch(v->v==null||v<1||v>10)||capacity<0||capacity>10000||traits.size()>1024)throw new IllegalArgumentException("Invalid commander row");
             traits.forEach(v->text(v,160));abilityTooltips=abilityTooltips==null?List.of():List.copyOf(abilityTooltips);
             if(!abilityTooltips.isEmpty()&&abilityTooltips.size()!=4)throw new IllegalArgumentException("Invalid commander ability tooltips");
             abilityTooltips.forEach(v->text(v,500));traitDetails=traitDetails==null?List.of():List.copyOf(traitDetails);
-            if(traitDetails.size()>128)throw new IllegalArgumentException("Invalid commander trait details");
+            if(traitDetails.size()>1024)throw new IllegalArgumentException("Invalid commander trait details");
             promotion=promotion==null?"":promotion;text(promotion,600);advisor=advisor==null?"":advisor;text(advisor,600);advisorIcon=advisorIcon==null?"":advisorIcon;asset(advisorIcon);
             skillTooltip=skillTooltip==null?"":skillTooltip;text(skillTooltip,1200);capacityTooltip=capacityTooltip==null?"":capacityTooltip;text(capacityTooltip,600);assignTooltip=assignTooltip==null?"":assignTooltip;text(assignTooltip,600);if(advisorState<0||advisorState>2)throw new IllegalArgumentException("Invalid commander advisor state");
         }
@@ -83,7 +83,7 @@ public record DialogView(String token,long revision,Kind kind,String title,Strin
         public Tile(String section,String name,String value,String icon,String detail,Gauge gauge,String overlay) {this(section,name,value,icon,detail,gauge,overlay,null);}
         public Tile(String section,String name,String value,String icon,String detail) {this(section,name,value,icon,detail,null,"",null);}
         public Tile(String section,String name,String value,String icon,String detail,Gauge gauge) {this(section,name,value,icon,detail,gauge,"",null);}
-        public Tile {overlay=overlay==null?"":overlay;text(section,80);text(name,160);text(value,160);asset(icon);asset(overlay);text(detail,3000);}
+        public Tile {overlay=overlay==null?"":overlay;text(section,80);text(name,160);text(value,160);asset(icon);asset(overlay);text(detail,30000);}
     }
     public record Gauge(double fraction,String tooltip) {
         public Gauge {
@@ -102,7 +102,7 @@ public record DialogView(String token,long revision,Kind kind,String title,Strin
         if(revision<0)throw new IllegalArgumentException("Invalid dialog revision");
         Objects.requireNonNull(kind);text(title,240);text(subtitle,600);text(body,24000);asset(flag);asset(image);asset(sound);
         tiles=List.copyOf(tiles);choices=List.copyOf(choices);
-        if(tiles.size()>160||choices.size()>(kind==Kind.COMMANDER?480:kind==Kind.POLITICS?160:24))throw new IllegalArgumentException("Dialog limit exceeded");
+        if(tiles.size()>(kind==Kind.COMMANDER?1024:160)||choices.size()>(kind==Kind.COMMANDER?480:kind==Kind.POLITICS?160:24))throw new IllegalArgumentException("Dialog limit exceeded");
         if(choices.stream().map(Choice::id).distinct().count()!=choices.size())throw new IllegalArgumentException("Duplicate dialog choice");
         if(remainingDays!=null&&(remainingDays<0||remainingDays>36500))throw new IllegalArgumentException("Invalid dialog remaining days");
     }
