@@ -57,7 +57,8 @@ public final class CommanderAbilityCellsTest {
                         failures.addAll(game.computeOnClient(client->check(photo,back,at,ids,scene)));
                         if(first>0)continue;
                         game.runOnClient(client->CommanderAvailability.queryObserver=query->{});game.waitTicks(2);
-                        checkCover(photo,read(game.takeScreenshot("hoi-ability-cells-unavailable-"+scene)),back,at,scene,failures);
+                        var unavailable=read(game.takeScreenshot("hoi-ability-cells-unavailable-"+scene));
+                        game.runOnClient(client->checkGrey(photo,unavailable,back,at,ids,scene,failures));
                         game.runOnClient(client->CommanderAvailability.queryObserver=null);
                     }
                 }
@@ -111,7 +112,7 @@ public final class CommanderAbilityCellsTest {
         return at;
     }
     private static List<String> check(BufferedImage photo,BufferedImage back,int[] at,List<String> ids,String scene) {
-        var failures=new ArrayList<String>();var drawn=drawn(photo,back,at,ids);
+        var failures=new ArrayList<String>();var drawn=drawn(photo,back,at,ids,color->color);
         for(int n=0;n<ids.size();n++) {
             var cell=CELLS.get(n);int left=cell.x2(),right=cell.x1()-1,top=cell.y2(),bottom=cell.y1()-1;
             for(int y=cell.y1();y<cell.y2();y++)for(int x=cell.x1();x<cell.x2();x++) {
@@ -135,13 +136,13 @@ public final class CommanderAbilityCellsTest {
         }
         return failures;
     }
-    private static BufferedImage drawn(BufferedImage photo,BufferedImage back,int[] at,List<String> ids) {
+    private static BufferedImage drawn(BufferedImage photo,BufferedImage back,int[] at,List<String> ids,java.util.function.IntUnaryOperator shade) {
         var result=new BufferedImage(WIDTH,HEIGHT,BufferedImage.TYPE_INT_ARGB);
         for(int y=0;y<HEIGHT;y++)for(int x=0;x<WIDTH;x++)result.setRGB(x,y,back.getRGB(x,y));
         for(int n=0;n<ids.size();n++) {
             var art=art(picture(ids.get(n)));int[] corner=corner(photo,back,at,CELLS.get(n),art);if(corner==null)continue;
             for(int v=0;v<art.getHeight();v++)for(int u=0;u<art.getWidth();u++) {
-                int x=corner[0]+u,y=corner[1]+v;if(x>=0&&y>=0&&x<WIDTH&&y<HEIGHT)result.setRGB(x,y,over(art.getRGB(u,v),result.getRGB(x,y)));
+                int x=corner[0]+u,y=corner[1]+v;if(x>=0&&y>=0&&x<WIDTH&&y<HEIGHT)result.setRGB(x,y,over(shade.applyAsInt(art.getRGB(u,v)),result.getRGB(x,y)));
             }
         }
         return result;
@@ -161,12 +162,15 @@ public final class CommanderAbilityCellsTest {
         for(int y=cell.y1();y<cell.y2();y++)for(int x=cell.x1();x<cell.x2();x++)if(difference(photo.getRGB(at[0]+x,at[1]+y),drawn.getRGB(x,y))>4)return false;
         return true;
     }
-    private static void checkCover(BufferedImage normal,BufferedImage covered,BufferedImage back,int[] at,String scene,List<String> failures) {
+    private static void checkGrey(BufferedImage normal,BufferedImage unavailable,BufferedImage back,int[] at,List<String> ids,String scene,List<String> failures) {
+        var drawn=drawn(normal,back,at,ids,CommanderAbilityCellsTest::grey);
         for(int y=0;y<HEIGHT;y++)for(int x=0;x<WIDTH;x++) {
-            if(back.getRGB(x,y)>>>24!=255)continue;
-            int dotX=x,dotY=y,before=normal.getRGB(at[0]+x,at[1]+y);boolean inside=CELLS.stream().anyMatch(cell->cell.contains(dotX,dotY,0));
-            if(difference(covered.getRGB(at[0]+x,at[1]+y),inside?over(0x55000000,before):before)<=2)continue;
-            failures.add(scene+" unavailable cover differs from the cells at dot "+x+","+y);return;
+            if(back.getRGB(x,y)>>>24!=255||difference(unavailable.getRGB(at[0]+x,at[1]+y),drawn.getRGB(x,y))<=4)continue;
+            failures.add(scene+" an unavailable ability must be its own picture in grey at dot "+x+","+y);return;
         }
+    }
+    private static int grey(int color) {
+        int grey=Math.round((color>>16&255)*.212671f+(color>>8&255)*.715160f+(color&255)*.072169f);
+        return color&0xFF000000|grey<<16|grey<<8|grey;
     }
 }

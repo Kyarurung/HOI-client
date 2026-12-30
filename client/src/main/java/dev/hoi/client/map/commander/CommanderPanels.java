@@ -217,7 +217,7 @@ public final class CommanderPanels {
             String id=ids.get(n),key="ABILITY_"+id.toUpperCase(Locale.ROOT),icon=switch(id){case "PRC_force_attack"->"ability_chi_force_attack";case "super_force_attack"->"onmap_unit_counter_active_ability";default->"ability_"+id;};var size=UiAssets.imageSize(source(icon));if(size[0]<=0||size[1]<=0){icon="ability_icon_default";size=UiAssets.imageSize(source(icon));}int width=size[0],height=size[1];
             var details=selectedAbilityDetails(id);String original=details.stream().map(AbilityDetail::tooltip).filter(t->!t.isEmpty()).findFirst().orElseGet(()->CommanderAvailability.tooltip(abilityAction(id),dev.hoi.protocol.ProtocolTooltip.delayed(UiCommandLabels.text(key,id),"\n\n",UiCommandLabels.text(key+"_DESC",""))));
             String reason=CommanderAvailability.reason(abilityAction(id));if(!reason.isEmpty()&&!original.contains(reason))original=CommanderAvailability.explain(original,reason);
-            boolean grayscale=details.stream().anyMatch(CommanderPanels::abilityGrayscale);
+            boolean grayscale=!reason.isEmpty()||details.stream().anyMatch(CommanderPanels::abilityGrayscale);
             int[] piece=UiAssets.fitted(99,45,n<2?left:left+span-end,top,end,u.size(22.5));int slot=n<2?28+n*36:n*36-71;
             int x1=Math.round((piece[0]+piece[2]*slot/99f)*gui),x2=Math.round((piece[0]+piece[2]*(slot+34)/99f)*gui),y1=Math.round((piece[1]+piece[3]*8/45f)*gui),y2=Math.round((piece[1]+piece[3]*41/45f)*gui);
             int[] lit=UiAssets.litBounds(source(icon));int dotW=Math.max(1,Math.round(u.length(width/2.0)*gui)),dotH=Math.max(1,Math.round(u.length(height/2.0)*gui));
@@ -226,7 +226,6 @@ public final class CommanderPanels {
             g.pose().pushMatrix();g.pose().translate(px,py);g.pose().scale(dotW/(float)width,dotH/(float)height);
             if(grayscale)UiAssets.drawGrayscale(g,source(icon),0,0,width,height);else UiAssets.draw(g,source(icon),0,0,width,height);
             g.pose().popMatrix();
-            if(!reason.isEmpty())g.fill(x1,y1,x2,y2,0x55000000);
             g.pose().popMatrix();
             int hitW=(int)Math.ceil((x2-x1)/gui),hitY=(int)Math.floor(y1/gui);float hitX=n<2?x2/gui-hitW:x1/gui;int hitLeft=(int)Math.floor(hitX);
             out.add(new Hit(hitLeft,hitY,hitW,(int)Math.ceil(y2/gui)-hitY,original,()->armyAbility(id),null,grayscale?"":"ui.click",icon,0,hitX-hitLeft));
@@ -864,7 +863,7 @@ public final class CommanderPanels {
         String branchReason=navy?"":CommanderAvailability.branchReason("ARMY/");
         if(!branchReason.isEmpty()||cards.isEmpty()&&selectedDivisions().isEmpty()){
             String reason=branchReason.isEmpty()?"군을 선택하세요.":branchReason;
-            for(int i=0;i<out.size();i++){var hit=out.get(i);if(navy)g.fill((int)hit.x(),(int)hit.y(),(int)(hit.x()+hit.w()),(int)(hit.y()+hit.h()),0x44000000);out.set(i,new Hit(hit.x(),hit.y(),hit.w(),hit.h(),branchReason.isEmpty()?hit.tip()+"\n\n군을 선택하세요.":hit.tip().contains(reason)?hit.tip():CommanderAvailability.explain(hit.tip(),reason),()->{},null,"",hit.icon(),hit.pixelShift(),hit.horizontalShift()));}
+            for(int i=0;i<out.size();i++){var hit=out.get(i);out.set(i,new Hit(hit.x(),hit.y(),hit.w(),hit.h(),branchReason.isEmpty()?hit.tip()+"\n\n군을 선택하세요.":hit.tip().contains(reason)?hit.tip():CommanderAvailability.explain(hit.tip(),reason),()->{},null,"",hit.icon(),hit.pixelShift(),hit.horizontalShift()));}
         }
     }
     private static void areaDefense(GuiGraphicsExtractor g,UiUnits u,List<Hit> out,int x,int y,int w,int popupBottom){
