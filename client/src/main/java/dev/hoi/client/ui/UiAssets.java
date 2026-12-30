@@ -273,22 +273,24 @@ public final class UiAssets {
         var id=Identifier.tryParse("hoi:textures/gui/"+path+".png");
         if(id==null)return;
         int[] size=DIMENSIONS.computeIfAbsent(id,UiAssets::dimensions);
-        for(var tile:tiles(w,h,size[0],size[1],border,scale,declaredWidth,declaredHeight))
+        for(var tile:tiles(w,h,size[0],size[1],border,border,scale,declaredWidth,declaredHeight))
             g.blit(id,x+tile.x0(),y+tile.y0(),x+tile.x1(),y+tile.y1(),tile.u0(),tile.u1(),tile.v0(),tile.v1());
     }
-    static List<UiDiplomacyAssets.Tile> tiles(int w,int h,int sourceWidth,int sourceHeight,int border,double scale,int declaredWidth,int declaredHeight) {
-        if(w<=0 || h<=0 || sourceWidth<=0 || sourceHeight<=0 || scale<=0)return List.of();
+    static List<UiDiplomacyAssets.Tile> tiles(int w,int h,int sourceWidth,int sourceHeight,int borderX,int borderY,double scale,int declaredWidth,int declaredHeight) {
+        if(w<=0 || h<=0 || sourceWidth<=0 || sourceHeight<=0 || borderX<0 || borderY<0 || !Double.isFinite(scale) || scale<=0)return List.of();
         int declaredW=Math.max(declaredWidth,sourceWidth),declaredH=Math.max(declaredHeight,sourceHeight);
-        int borderX=Math.min(border,(declaredW-1)/2),borderY=Math.min(border,(declaredH-1)/2);
-        boolean fits=borderX==border && borderY==border;
-        int halfX=(fits?Math.min(w,h):w)/2,halfY=(fits?Math.min(w,h):h)/2;
-        int edgeX=Math.min(halfX,Math.max(Math.min(1,borderX),(int)Math.round(borderX*scale))),edgeY=Math.min(halfY,Math.max(Math.min(1,borderY),(int)Math.round(borderY*scale)));
+        borderX=Math.min(borderX,(declaredW-1)/2);
+        borderY=Math.min(borderY,(declaredH-1)/2);
+        int cornerX=Math.max(Math.min(1,borderX),(int)Math.round(borderX*scale)),cornerY=Math.max(Math.min(1,borderY),(int)Math.round(borderY*scale));
+        int edgeX=Math.min(w/2,cornerX),edgeY=Math.min(h/2,cornerY);
+        if(edgeX<cornerX)borderX=(int)Math.round(edgeX/scale);
+        if(edgeY<cornerY)borderY=(int)Math.round(edgeY/scale);
         int[] xs={0,edgeX,w-edgeX,w},ys={0,edgeY,h-edgeY,h};
         int[] us={0,borderX,declaredW-borderX,declaredW},vs={0,borderY,declaredH-borderY,declaredH};
         var tiles=new ArrayList<UiDiplomacyAssets.Tile>();
         for(int row=0;row<3;row++)for(int col=0;col<3;col++) {
-            int tileWidth=col==1?Math.max(1,(int)Math.round((us[2]-us[1])*scale)):xs[col+1]-xs[col];
-            int tileHeight=row==1?Math.max(1,(int)Math.round((vs[2]-vs[1])*scale)):ys[row+1]-ys[row];
+            int tileWidth=col==1 && us[2]-us[1]>2?Math.max(1,(int)Math.round((us[2]-us[1])*scale)):xs[col+1]-xs[col];
+            int tileHeight=row==1 && vs[2]-vs[1]>2?Math.max(1,(int)Math.round((vs[2]-vs[1])*scale)):ys[row+1]-ys[row];
             if(tileWidth<=0 || tileHeight<=0)continue;
             for(int ty=ys[row];ty<ys[row+1];ty+=tileHeight)for(int tx=xs[col];tx<xs[col+1];tx+=tileWidth) {
                 int tw=Math.min(tileWidth,xs[col+1]-tx),th=Math.min(tileHeight,ys[row+1]-ty);

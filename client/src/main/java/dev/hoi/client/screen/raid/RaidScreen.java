@@ -164,7 +164,8 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
     }
     private void button(GuiGraphicsExtractor g, String id, String label, String tooltip, String sprite, int frame, int x, int y, int w, int h, boolean enabled, Runnable action) {
         if (g != null) {
-            if (sprite.equals("GFX_tiled_window_small")) UiAssets.nineSlice(g, asset(sprite, frame), x, y, w, h, 32, .5);
+            int border = switch (sprite) { case "GFX_tiled_window_small" -> 32; case "GFX_mini_tooltip" -> 12; case "GFX_generic_background" -> 8; default -> 0; };
+            if (border > 0) UiAssets.tiledNineSlice(g, asset(sprite, frame), x, y, w, h, border, .5);
             else if (sprite.equals("GFX_theatre_dropdown_middle")) UiAssets.nineSlice(g, asset(sprite, frame), x, y, w, h, 4, .5);
             else if (enabled) UiAssets.draw(g, asset(sprite, frame), x, y, w, h);
             else UiAssets.drawGrayscale(g, asset(sprite, frame), x, y, w, h);
@@ -246,8 +247,8 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
     private void setup(GuiGraphicsExtractor g) {
         var setup = view.setup(); int x = 3, y = setupY();
         if (g != null) {
-            UiAssets.nineSlice(g, asset("GFX_tiled_bg", 0), x, y, 120, 225, 64, .5);
-            UiAssets.nineSlice(g, asset("GFX_tiled_plain_bg", 0), x + 7, y + 67, 105, 150, 4, .5);
+            UiAssets.tiledNineSlice(g, asset("GFX_tiled_bg", 0), x, y, 120, 225, 64, .5);
+            UiAssets.tiledNineSlice(g, asset("GFX_tiled_plain_bg", 0), x + 7, y + 67, 105, 150, 64, .5, UiMenuStyle.TILE);
         }
         label(g, setup.title(), x + 20, y + 12, 80, 25, UiMenuStyle.TEXT);
         action(g, setup.close(), "GFX_closebutton_small", 0, x + 103, y + 3, 12, 12);
@@ -358,7 +359,7 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
             original(g, "GFX_expand_button", 0, x + 68, y + 273, .5);
             if (autoExpanded) {
                 int dropdownY = Math.min(y + 282, height - 84);
-                if (g != null) UiAssets.nineSlice(g, asset("GFX_tiled_window_1b_thin_border", 0), x + 10, dropdownY, 115, 84, 4, .5);
+                if (g != null) UiAssets.tiledNineSlice(g, asset("GFX_tiled_window_1b_thin_border", 0), x + 10, dropdownY, 115, 84, 64, .5, UiMenuStyle.TILE);
                 for (int i = 0; i < w.autoOptions().size(); i++) {
                     var option = w.autoOptions().get(i);
                     button(g, "auto:" + option.value(), "", option.tooltip(), "GFX_mini_tooltip", 0, x + 14, dropdownY + 4 + i * 15, 98, 15,

@@ -143,11 +143,11 @@ public final class CommanderTraits extends DialogScreen implements dev.hoi.clien
             sourceArt(g,"commander/tree/new",x(10),y(ownedY),33,40,.45f);ownedLabel(g,"특성 선택",x(28),y(ownedY+2),size(104),size(12),0xFFB3A578,false);
             if(mx>=x(8)&&mx<x(135)&&my>=y(87.5)&&my>=y(ownedY)&&my<y(ownedY+20)&&my<y(331.5))hovered=view().body();
             ownedY+=24;g.disableScissor();ownedMax=Math.max(0,ownedY+ownedScroll-331);
-            if(ownedMax>0){int h=y(331.5)-y(87.5),thumb=8;UiAssets.nineSlice(g,"commander/commands/scroll_track/frame_0",x(136),y(87.5),size(4),h,3,scale*.5);UiAssets.draw(g,"commander/commands/scroll_drager/frame_0",x(138)-thumb/2,y(87.5)+(h-thumb)*ownedScroll/ownedMax,thumb,thumb);}
+            if(ownedMax>0){int h=y(331.5)-y(87.5),thumb=8;UiAssets.nineSlice(g,"commander/commands/scroll_track/frame_0",x(136),y(87.5),size(4),h,4,scale*.5);UiAssets.draw(g,"commander/commands/scroll_drager/frame_0",x(138)-thumb/2,y(87.5)+(h-thumb)*ownedScroll/ownedMax,thumb,thumb);}
         }
         var preferred=view().tiles().stream().filter(t->t.section().equals("preferred-tactic-info")).findFirst().orElse(null);
         if(preferred!=null) {
-            UiAssets.nineSlice(g,"commander/commands/tiled_plain_bg/frame_0",x(5),y(337.5),size(135),size(46.5),4,.5*scale);
+            UiAssets.tiledNineSlice(g,"commander/commands/tiled_plain_bg/frame_0",x(5),y(337.5),size(135),size(46.5),64,.5*scale,UiMenuStyle.TILE);
             text(g,preferred.name(),10,341,125,12,0xFFFFFFFF);
             var button=choices.get("preferred-tactic");if(button!=null&&Tooltips.contains(button,mx,my))hovered=preferred.detail();
         }

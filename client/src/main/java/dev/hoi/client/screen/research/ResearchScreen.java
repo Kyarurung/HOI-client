@@ -651,9 +651,8 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
     private void drawDetail(GuiGraphicsExtractor g) {
         g.nextStratum();
         var frame = new UiMenuStyle.Frame(panelX, panelY, .5f);
-        g.fill(panelX + 3, panelY + 3, panelX + panelW - 3, panelY + panelH - 3, 0xFF000000);
-        UiAssets.nineSlice(g, "research/source/gfx_tiled_window_thin_border2/frame_0", panelX, panelY, panelW, panelH, 5, .5);
-        UiAssets.nineSlice(g, "research/source/gfx_tiled_paper_bg/frame_0", panelX + 10, panelY + detailHeader, panelW - 20, panelH - detailHeader - 10, 6, .5);
+        UiAssets.tiledNineSlice(g, "research/source/gfx_tiled_window_thin_border2/frame_0", panelX, panelY, panelW, panelH, 64, .5, UiMenuStyle.TILE);
+        UiAssets.tiledNineSlice(g, "research/source/gfx_tiled_paper_bg/frame_0", panelX + 10, panelY + detailHeader, panelW - 20, panelH - detailHeader - 10, 64, .5);
         frame.art(g, "research/source/gfx_tech_info_top_win/frame_0", 1, 1);
         var tech = view.technology(detail);
         UiText.centeredSingleLine(g, font, Tooltips.officerText(tech.name(), true), panelX + 20, panelY + 6, 226, 14, TEXT);

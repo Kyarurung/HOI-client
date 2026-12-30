@@ -1,6 +1,7 @@
 package dev.hoi.client.screen.focus;
 
 import com.google.gson.GsonBuilder;
+import dev.hoi.client.ui.UiAssets;
 import dev.hoi.protocol.focus.FocusPayloads;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
@@ -34,7 +35,6 @@ public final class FocusScreenPixelsTest {
             "progress_frame","2854e53eb821a4a75d199e7f81ac80a20a61f6af280a8e8f38cbc327c29203de",
             "paper","790639624396a8ee64b12ec4767580170ed2da9bb9b4ffe4451ce59703ed2447");
     private static final Method PROGRESS=method("progress",GuiGraphicsExtractor.class,FocusPayloads.Detail.class,boolean.class);
-    private static final Method PAPER=method("paper",GuiGraphicsExtractor.class,FocusDetail.Bounds.class);
     private record State(String name,int elapsed,int duration) {}
     private record Region(int x,int y,int width,int height) {}
     private record Difference(long comparedPixels,long exactMismatchPixels,long overOneLevelPixels,int maximumChannelDelta,String firstMismatch) {}
@@ -79,19 +79,17 @@ public final class FocusScreenPixelsTest {
             Path screenshot=context.takeScreenshot(TestScreenshotOptions.of(name).disableCounterPrefix());
             destination=screenshot.getParent();
             var actual=read(screenshot);
-            var stretched=paper(assets.get("paper"),region.width(),region.height(),background,false);
-            var repeated=paper(assets.get("paper"),region.width(),region.height(),background,true);
+            var repeated=paper(assets.get("paper"),region.width(),region.height(),background);
             var center=compare(actual,region,repeated,1);
             var corners=compare(actual,region,repeated,2);
+            var edges=compare(actual,region,repeated,3);
             var result=new LinkedHashMap<String,Object>();
             result.put("kind","paper");result.put("capture",screenshot.toString());result.put("region",region);
-            result.put("backgroundArgb",Integer.toHexString(background));result.put("center",center);result.put("corners",corners);
-            result.put("edgeStretchCandidate",compare(actual,region,stretched,3));
-            result.put("edgeRepeatCandidate",compare(actual,region,repeated,3));
-            result.put("edgeVerdict","DEFERRED: tilingCenter=yes establishes center tiling; original engine edge UV behavior is unconfirmed.");
-            result.put("centerAndCornersPassed",center.exactMismatchPixels()==0 && corners.exactMismatchPixels()==0);
+            result.put("backgroundArgb",Integer.toHexString(background));result.put("center",center);result.put("corners",corners);result.put("edges",edges);
+            boolean passed=center.exactMismatchPixels()==0 && corners.exactMismatchPixels()==0 && edges.exactMismatchPixels()==0;
+            result.put("passed",passed);
             results.add(result);
-            if(center.exactMismatchPixels()!=0 || corners.exactMismatchPixels()!=0)failures.add(name+": center/corner mismatch");
+            if(!passed)failures.add(name+": "+center.firstMismatch()+" "+corners.firstMismatch()+" "+edges.firstMismatch());
         }
         var report=new LinkedHashMap<String,Object>();
         report.put("evidence","Actual Fabric mainRenderTarget GPU screenshot compared to independent CPU source equations. CPU oracle PNG files are expected values, not GPU evidence.");
@@ -103,7 +101,7 @@ public final class FocusScreenPixelsTest {
         report.put("composition","lerp(middle,start,start.a), lerp(result,stop,stop.a), output alpha=middle.a, then SRC_ALPHA/INV_SRC_ALPHA; frame follows. CPU attachment channels round to nearest 8-bit integer.");
         report.put("threshold","RGB delta=0 for passing. One-level differences are counted separately for quantization diagnosis and never accepted automatically.");
         report.put("alphaEvidence","Screenshot RGB does not expose source alpha. Independent black/white background composites test transparency behavior; direct GPU attachment alpha is not claimed.");
-        report.put("paperReference","TFR interface/countrytechtreeview.gfx:47-53; 192x192, border64, tilingCenter=yes. Center and corners are checked; edge repeat/stretch remains deferred.");
+        report.put("paperReference","TFR interface/countrytechtreeview.gfx:47-53; 192x192, border64, tilingCenter=yes. Center, corners and edges are checked.");
         report.put("referencePhotos","Existing seven source screenshots retain their prior visual scope; this fixture makes no new source layout claim.");
         report.put("cases",results);report.put("failures",failures);
         writeReport(destination.resolve("hoi-focus-pixels-"+pixelWidth+"-gui2.json"),report);
@@ -163,20 +161,15 @@ public final class FocusScreenPixelsTest {
         }
         return result;
     }
-    private static BufferedImage paper(BufferedImage source,int width,int height,int background,boolean repeatEdges) {
+    private static BufferedImage paper(BufferedImage source,int width,int height,int background) {
         var result=new BufferedImage(width,height,BufferedImage.TYPE_INT_ARGB);
-        for(int y=0;y<height;y++)for(int x=0;x<width;x++) {
-            boolean centerX=x>=64 && x<width-64,centerY=y>=64 && y<height-64;
-            int sx=paperCoordinate(x,width,centerY || repeatEdges);
-            int sy=paperCoordinate(y,height,centerX || repeatEdges);
-            result.setRGB(x,y,over(source.getRGB(sx,sy),background));
-        }
+        for(int y=0;y<height;y++)for(int x=0;x<width;x++)result.setRGB(x,y,over(source.getRGB(paperCoordinate(x,width),paperCoordinate(y,height)),background));
         return result;
     }
-    private static int paperCoordinate(int position,int size,boolean repeat) {
+    private static int paperCoordinate(int position,int size) {
         if(position<64)return position;
         if(position>=size-64)return 192-size+position;
-        return repeat?64+(position-64)%64:64+Math.min(63,(int)Math.floor((position-64+.5d)*64/(size-128)));
+        return 64+(position-64)%64;
     }
     private static int pointWrap(float uv,int size) {
         float wrapped=uv-(float)Math.floor(uv);
@@ -255,7 +248,7 @@ public final class FocusScreenPixelsTest {
         }
         @Override public void extractRenderState(GuiGraphicsExtractor graphics,int mouseX,int mouseY,float delta) {
             graphics.fill(0,0,width,height,background);
-            if(paper)invoke(PAPER,null,graphics,paperBounds);
+            if(paper)UiAssets.tiledNineSlice(graphics,"focus/detail/paper",paperBounds.x(),paperBounds.y(),paperBounds.width(),paperBounds.height(),64,.5);
             else {
                 var detail=new FocusPayloads.Detail("pixel_fixture","","",state.duration(),state.elapsed(),0,0,0,"test-fixture/pixels",1,List.of(),List.of(),true,"",true);
                 invoke(PROGRESS,panel,graphics,detail,false);

@@ -34,10 +34,10 @@ public final class ArmyDivisionTemplates extends DialogScreen {
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta){
         HudVisibility.behind(g,this,mx,my,delta);
-        UiAssets.nineSlice(g,"commander/commands/tiled_window_1b_thin_border/frame_0",left,top,pane,rowsVisible*25+8,4,.5);
+        UiAssets.tiledNineSlice(g,"commander/commands/tiled_window_1b_thin_border/frame_0",left,top,pane,rowsVisible*25+8,64,.5,UiMenuStyle.TILE);
         for(var tile:view().tiles()){
             var b=buttons.get(tile.section());if(b==null)continue;
-            UiAssets.nineSlice(g,"commander/commands/mini_tooltip/frame_0",b.getX(),b.getY(),b.getWidth(),25,6,.5);
+            UiAssets.nineSlice(g,"commander/commands/mini_tooltip/frame_0",b.getX(),b.getY(),b.getWidth(),25,12,.5);
             UiAssets.drawContent(g,dev.hoi.client.map.commander.CommanderPanels.armyUnitIcon(tile.icon()),b.getX()+1,b.getY()+6,33,13);
             var lines=font.split(Tooltips.officerText(tile.name()),b.getWidth()-35);int shown=Math.min(2,lines.size());for(int i=0;i<shown;i++){var line=lines.get(i);if(i==1&&lines.size()>2){var first=new StringBuilder();lines.getFirst().accept((index,style,code)->{first.appendCodePoint(code);return true;});String full=Tooltips.officerText(tile.name()).getString();line=net.minecraft.network.chat.Component.literal(full.substring(Math.min(full.length(),first.length())).strip()).getVisualOrderText();}UiText.marquee(g,font,line,b.getX()+35,b.getY()+(25-shown*10)/2+i*10,b.getWidth()-35,1,b.active?UiMenuStyle.TEXT:0xFFACAAAD,false,-1);}
         }

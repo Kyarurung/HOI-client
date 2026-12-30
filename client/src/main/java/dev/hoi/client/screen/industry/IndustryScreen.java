@@ -1878,7 +1878,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         overlay(x, y, w, h);
         boolean compact = w < 600;
         if (compact) {
-            if (graphics != null) UiAssets.nineSlice(graphics, "officer/hq/list_background", x, y, w, h, 32, 0.5);
+            if (graphics != null) UiAssets.tiledNineSlice(graphics, "officer/hq/list_background", x, y, w, h, 64, .5, UiMenuStyle.TILE);
         } else art("officer/hq/designer", x, y, w, h);
         if (graphics != null) {
             var title = Component.literal(IndustryEquipmentDesigns.tooltip("DIVISION_DIVISION")).withStyle(style -> style.withBold(true));
@@ -1900,8 +1900,8 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             }
             art("production/design/division/nametag", x + 67, y + 58, 12, 12);
             if (graphics != null) {
-                UiAssets.nineSlice(graphics, "commander/commands/generic_background/frame_0", x + 82, y + 29, 110, 15, 4, 0.5);
-                UiAssets.nineSlice(graphics, "commander/commands/generic_background/frame_0", x + 82, y + 57, 110, 15, 4, 0.5);
+                UiAssets.tiledNineSlice(graphics, "commander/commands/generic_background/frame_0", x + 82, y + 29, 110, 15, 8, .5);
+                UiAssets.tiledNineSlice(graphics, "commander/commands/generic_background/frame_0", x + 82, y + 57, 110, 15, 8, .5);
             }
             if (graphics != null) {
                 graphics.pose().pushMatrix(); graphics.pose().translate(x + 52.5f, y + 28); graphics.pose().scale(0.5f);
@@ -1957,7 +1957,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 var stat = t.stats().stream().filter(v -> id.equals(v.id())).findFirst().orElse(null);
                 String value = stat == null ? "—" : statValue(stat);
                 int chipWidth = new int[]{49, 42, 42, 57}[i];
-                if (graphics != null) UiAssets.nineSlice(graphics, "commander/commands/generic_background/frame_0", bx, y + 96, chipWidth, 14, 4, 0.5);
+                if (graphics != null) UiAssets.tiledNineSlice(graphics, "commander/commands/generic_background/frame_0", bx, y + 96, chipWidth, 14, 8, .5);
                 iconText(IndustryEquipmentDesigns.divisionStatField(id, "texture"), value, bx + 2, y + 97, chipWidth - 4, 12, 10, GOLD);
                 productionTip(stat == null ? id : stat.name() + ": " + value + (id.equals("HARDNESS") ? ProtocolTooltip.DELAYED : "") + "\n\n" + IndustryEquipmentDesigns.divisionStatField(id, "description"), bx, y + 96, chipWidth, 14);
             }
@@ -2018,7 +2018,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 }
             }
         } else {
-            if (graphics != null) UiAssets.nineSlice(graphics, "commander/commands/tiled_window_1b_border/frame_0", x, y + 20, 330, h - 73, 32, .5);
+            if (graphics != null) UiAssets.tiledNineSlice(graphics, "commander/commands/tiled_window_1b_border/frame_0", x, y + 20, 330, h - 73, 64, .5, UiMenuStyle.TILE);
             if (graphics != null) UiText.centeredSingleLine(graphics, font, Tooltips.officerText(IndustryEquipmentDesigns.tooltip("REGIMENT_WINDOW_DESC"), true), x + 15, y + 25, 235, 13, TEXT);
             var pickerBack = button("대대 목록 닫기", IndustryEquipmentDesigns.tooltip("REGIMENTS_SELECTION_CANCEL"), x + 253, y + 21, 62, 18, true, () -> {
                 if (!supportSlot && selectedSlot % 5 == 0 && !unitGroup.isEmpty()) unitGroup = "";
@@ -2146,7 +2146,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         divisionTextButton("복제", IndustryEquipmentDesigns.tooltip("DESIGNER_DUPLICATE"), "duplicate", IndustryEquipmentDesigns.tooltip("DESIGNER_DUPLICATE_DESC"), x + 75, y + h - 50, 62, 18, design != null && !design.baseline().isEmpty(), () -> {
             openingDesigner = true; send(DUPLICATE_TEMPLATE, "", "", 0);
         });
-        if (graphics != null) UiAssets.nineSlice(graphics, "commander/commands/generic_background/frame_0", x + 150, y + h - 48, 35, 15, 4, 0.5);
+        if (graphics != null) UiAssets.tiledNineSlice(graphics, "commander/commands/generic_background/frame_0", x + 150, y + h - 48, 35, 15, 8, .5);
         iconText("hud/army_experience", view.hud().armyExperience() == null ? "—" : integer(view.hud().armyExperience()), x + 151, y + h - 47, 33, 13, 10, TEXT);
         productionTip(IndustryEquipmentDesigns.tooltip("CURRENT_EXPERIENCE"), x + 150, y + h - 48, 35, 15);
         if (graphics == null) {
@@ -2190,8 +2190,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         divisionPickerScroll = Math.clamp(divisionPickerScroll, 0, Math.max(0, count - rows));
         if (graphics != null) {
             graphics.nextStratum();
-            graphics.fill(px, py, px + 115, py + rows * rowHeight + 5, 0xFF101012);
-            UiAssets.tiledNineSlice(graphics, "officer/hq/list_background", px, py, 115, rows * rowHeight + 5, 64, 0.5);
+            UiAssets.tiledNineSlice(graphics, "officer/hq/list_background", px, py, 115, rows * rowHeight + 5, 64, .5, UiMenuStyle.TILE);
         }
         var scrollbar = new UiScrollBar(px + 106, py + 2, py + rows * rowHeight + 2, rows, count);
         divisionPickerBar = scrollbar;
@@ -2210,7 +2209,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             }) {
                 @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
                     g.nextStratum();
-                    UiAssets.nineSlice(g, "commander/commands/mini_tooltip/frame_0", getX(), getY(), getWidth(), getHeight(), 4, 0.5);
+                    UiAssets.nineSlice(g, "commander/commands/mini_tooltip/frame_0", getX(), getY(), getWidth(), getHeight(), 12, .5);
                     int inset = icon.isEmpty() ? 3 : 28;
                     if (!icon.isEmpty()) UiAssets.draw(g, icon, getX() + 2, getY() + 2, 27, 20);
                     UiText.left(g, font, label, getX() + inset, getY(), getWidth() - inset - 2, getHeight(), TEXT);
@@ -3830,7 +3829,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         if (graphics != null) return;
         var button = new UiPanelButton(name, x, y, w, 33, action) {
             @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
-                UiAssets.nineSlice(g, "commander/commands/mini_tooltip/frame_0", x, y, w, 33, 8, .5);
+                UiAssets.nineSlice(g, "commander/commands/mini_tooltip/frame_0", x, y, w, 33, 12, .5);
                 if (!texture.isEmpty()) UiAssets.drawAlignedContent(g, texture, texture, x + 4.5f, y + 8.5f, 38, 21);
                 int tw = Math.max(1, w - 43), center = x + 43 + tw / 2;
                 UiText.leftSingleLine(g, font, Component.literal(name), x + 43, y + 2, tw, 11, active ? TEXT : MUTED);

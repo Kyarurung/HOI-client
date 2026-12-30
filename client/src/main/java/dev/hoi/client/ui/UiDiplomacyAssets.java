@@ -3,7 +3,6 @@ package dev.hoi.client.ui;
 import com.mojang.blaze3d.platform.NativeImage;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -200,32 +199,7 @@ public final class UiDiplomacyAssets implements AutoCloseable {
         return true;
     }
     static List<Tile> tiles(int width, int height, int sourceWidth, int sourceHeight, int borderX, int borderY, double scale) {
-        if (width <= 0 || height <= 0 || sourceWidth <= 0 || sourceHeight <= 0 || borderX < 0 || borderY < 0 || !Double.isFinite(scale) || scale <= 0) return List.of();
-        borderX = Math.min(borderX, (sourceWidth - 1) / 2);
-        borderY = Math.min(borderY, (sourceHeight - 1) / 2);
-        int edgeX = Math.min(width / 2, Math.max(0, (int)Math.round(borderX * scale)));
-        int edgeY = Math.min(height / 2, Math.max(0, (int)Math.round(borderY * scale)));
-        int[] xs = {0, edgeX, width - edgeX, width}, ys = {0, edgeY, height - edgeY, height};
-        int[] us = {0, borderX, sourceWidth - borderX, sourceWidth}, vs = {0, borderY, sourceHeight - borderY, sourceHeight};
-        List<Tile> result = new ArrayList<>();
-        for (int row = 0; row < 3; row++) {
-            for (int column = 0; column < 3; column++) {
-                int cellWidth = xs[column + 1] - xs[column], cellHeight = ys[row + 1] - ys[row];
-                if (cellWidth <= 0 || cellHeight <= 0) continue;
-                int stepX = column == 1 ? Math.max(1, (int)Math.round((us[2] - us[1]) * scale)) : cellWidth;
-                int stepY = row == 1 ? Math.max(1, (int)Math.round((vs[2] - vs[1]) * scale)) : cellHeight;
-                for (int top = ys[row]; top < ys[row + 1]; top += stepY) {
-                    for (int left = xs[column]; left < xs[column + 1]; left += stepX) {
-                        int right = Math.min(left + stepX, xs[column + 1]), bottom = Math.min(top + stepY, ys[row + 1]);
-                        float u0 = (float)us[column] / sourceWidth, v0 = (float)vs[row] / sourceHeight;
-                        float u1 = (us[column] + (us[column + 1] - us[column]) * ((float)(right - left) / stepX)) / sourceWidth;
-                        float v1 = (vs[row] + (vs[row + 1] - vs[row]) * ((float)(bottom - top) / stepY)) / sourceHeight;
-                        result.add(new Tile(left, top, right, bottom, u0, u1, v0, v1));
-                    }
-                }
-            }
-        }
-        return result;
+        return UiAssets.tiles(width, height, sourceWidth, sourceHeight, borderX, borderY, scale, 0, 0);
     }
     private BufferedImage source(String path) {
         if (sources.containsKey(path)) return sources.get(path);

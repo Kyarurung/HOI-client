@@ -130,11 +130,11 @@ final class FocusDetail {
         buttonAssets.beginFrame();
         var b=bounds;
         g.enableScissor(b.x(),b.y(),b.x()+b.width(),b.y()+b.height());
-        UiAssets.nineSlice(g,"commander/commands/tiled_window_thin_border2/frame_0",b.x(),b.y(),b.width(),b.height(),64,.5);
+        UiAssets.tiledNineSlice(g,"commander/commands/tiled_window_thin_border2/frame_0",b.x(),b.y(),b.width(),b.height(),64,.5,192);
         g.pose().pushMatrix();g.pose().translate(b.x()+.5f,b.y()+.5f);g.pose().scale(.5f);
         UiAssets.draw(g,"focus/detail/top",0,0,b.width()*2-2,220);g.pose().popMatrix();
         int paperTop=description.y()-15;
-        paper(g,new Bounds(b.x()+10,paperTop,b.width()-20,b.y()+b.height()-paperTop-6));
+        UiAssets.tiledNineSlice(g,"focus/detail/paper",b.x()+10,paperTop,b.width()-20,b.y()+b.height()-paperTop-6,64,.5);
         drawCentered(g,font,detail==null?node.name():detail.name(),new Bounds(b.x()+15,b.y()+6,b.width()-50,15),TEXT_SCALE,true);
         String art=node.icon().matches("[A-Za-z0-9_]+")?"politics/art/"+node.icon().toLowerCase(Locale.ROOT):"";
         boolean drawn=!art.isEmpty() && UiAssets.draw(g,art,b.x()+10,b.y()+30,85,75);
@@ -165,17 +165,6 @@ final class FocusDetail {
         drawCentered(g,font,"효과",new Bounds(b.x()+42,labelY,b.width()-79,18),TEXT_SCALE,true);
         drawRows(g,font,rewardRows,rewards,rewardScroll,rewardMaximum,false);
         g.disableScissor();
-    }
-    private static void paper(GuiGraphicsExtractor g,Bounds area) {
-        var id=Identifier.fromNamespaceAndPath("hoi","textures/gui/focus/detail/paper.png");
-        if(Minecraft.getInstance().getResourceManager().getResource(id).isEmpty())return;
-        int width=area.width()*2,height=area.height()*2,border=Math.min(64,Math.min(width,height)/2);
-        int[] xs={0,border,width-border,width},ys={0,border,height-border,height};
-        float[] uv={0,1f/3,2f/3,1};
-        g.pose().pushMatrix();g.pose().translate(area.x(),area.y());g.pose().scale(.5f);
-        for(int row=0;row<3;row++)for(int col=0;col<3;col++)if(row!=1 || col!=1)g.blit(id,xs[col],ys[row],xs[col+1],ys[row+1],uv[col],uv[col+1],uv[row],uv[row+1]);
-        for(int y=border;y<height-border;y+=64)for(int x=border;x<width-border;x+=64){int w=Math.min(64,width-border-x),h=Math.min(64,height-border-y);g.blit(id,x,y,x+w,y+h,1f/3,(64+w)/192f,1f/3,(64+h)/192f);}
-        g.pose().popMatrix();
     }
     private void progress(GuiGraphicsExtractor g,FocusPayloads.Detail detail,boolean completed) {
         var atlas=Identifier.fromNamespaceAndPath("hoi","textures/gui/focus/detail/progress_atlas.png");

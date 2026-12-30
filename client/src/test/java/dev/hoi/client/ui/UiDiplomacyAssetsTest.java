@@ -88,20 +88,39 @@ class UiDiplomacyAssetsTest {
             for (int[] place : new int[][]{{frame[0], frame[1]}, {1306, 48}, {300, 250}}) {
                 assertCoveredOnce(place[0], place[1], tiles(place[0], place[1], frame[0], frame[1], frame[2], frame[3], 1));
                 assertCoveredOnce(place[0], place[1], tiles(place[0], place[1], frame[0], frame[1], frame[2], frame[3], .5));
-                assertCoveredOnce(place[0], place[1], UiAssets.tiles(place[0], place[1], frame[0], frame[1], Math.max(frame[2], frame[3]), 1, frame[0], frame[1]));
-                assertCoveredOnce(place[0], place[1], UiAssets.tiles(place[0], place[1], frame[0], frame[1], Math.max(frame[2], frame[3]), .5, frame[0], frame[1]));
+                assertCoveredOnce(place[0], place[1], UiAssets.tiles(place[0], place[1], frame[0], frame[1], frame[2], frame[3], 1, frame[0], frame[1]));
+                assertCoveredOnce(place[0], place[1], UiAssets.tiles(place[0], place[1], frame[0], frame[1], frame[2], frame[3], .5, frame[0], frame[1]));
             }
         }
     }
+    @Test void windowsLowerThanTwoBordersCutTheCornersInsteadOfShrinkingThem() {
+        for (double scale : new double[]{1, .5}) {
+            int width = (int)(586 * scale), height = (int)(76 * scale), corner = (int)(64 * scale), half = height / 2;
+            var tiles = UiAssets.tiles(width, height, 190, 190, 64, 64, scale, 192, 192);
+            var top = tiles.stream().filter(tile -> tile.x0() == 0 && tile.y0() == 0).findFirst().orElseThrow();
+            assertEquals(corner, top.x1());
+            assertEquals(half, top.y1());
+            assertEquals(64f / 190, top.u1(), .0001f);
+            assertEquals(38f / 190, top.v1(), .0001f);
+            var bottom = tiles.stream().filter(tile -> tile.x0() == 0 && tile.y0() == half).findFirst().orElseThrow();
+            assertEquals(154f / 190, bottom.v0(), .0001f);
+            assertEquals(1f, bottom.v1(), .0001f);
+        }
+    }
     @Test void peaceBarKeepsTheRowsOfItsPictureAndPaddedSourcesRepeatAtTheirPaddedSize() {
-        var bar = UiAssets.tiles(2631, 96, 363, 96, 52, 1, 364, 96);
+        var bar = UiAssets.tiles(2631, 96, 363, 96, 52, 52, 1, 364, 96);
         assertFalse(bar.isEmpty());
         for (Tile tile : bar) {
             assertEquals(tile.y0(), tile.v0() * 96, .001f);
             assertEquals(tile.y1(), tile.v1() * 96, .001f);
         }
         assertEquals(java.util.List.of(52, 312, 572), bar.stream().filter(tile -> tile.y0() == 0 && tile.x0() > 0).map(Tile::x0).limit(3).toList());
-        assertEquals(java.util.List.of(64, 128, 192), UiAssets.tiles(340, 290, 190, 190, 64, 1, 192, 192).stream().filter(tile -> tile.y0() == 0 && tile.x0() > 0).map(Tile::x0).limit(3).toList());
+        assertEquals(java.util.List.of(64, 128, 192), UiAssets.tiles(340, 290, 190, 190, 64, 64, 1, 192, 192).stream().filter(tile -> tile.y0() == 0 && tile.x0() > 0).map(Tile::x0).limit(3).toList());
+    }
+    @Test void twoPixelMiddlesAreOnePieceInsteadOfThousands() {
+        var tiles = UiAssets.tiles(135, 33, 26, 26, 12, 12, .5, 0, 0);
+        assertEquals(9, tiles.size());
+        assertCoveredOnce(135, 33, tiles);
     }
     private static void assertCoveredOnce(int width, int height, java.util.List<Tile> tiles) {
         var coverage = new byte[width * height];
