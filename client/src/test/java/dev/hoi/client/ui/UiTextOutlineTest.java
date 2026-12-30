@@ -111,14 +111,15 @@ class UiTextOutlineTest {
             }
         }
     }
-    @Test void nativeFontsWithTheirOwnEdgeTakeNoSecondEdge() {
-        assertEquals(List.of("native_vcr02_14", "native_vcr02_18", "native_vcr02_20"), java.util.Arrays.stream(UiNativeFont.values()).filter(font -> UiNativeFont.edged(font.description))
-                .map(font -> ((FontDescription.Resource)font.description).id().getPath()).toList());
+    @Test void originalFontsTakeNoAddedEdge() {
         for (var font : UiNativeFont.values()) {
             var line = Component.literal("a").withStyle(style -> style.withFont(font.description)).append(Component.literal("b").withStyle(style -> style.withFont(FontDescription.DEFAULT))).getVisualOrderText();
-            var result = draw(line, 0xFF000000, new Matrix4f(), .5f);
-            assertEquals(font.edged ? List.of() : List.of(0xFFFFFFFF), edges(result, 'a'));
-            assertEquals(List.of(0xFFFFFFFF), edges(result, 'b'));
+            for (int color : new int[]{0xFF000000, 0xFFFFFFFF}) {
+                var result = draw(line, color, new Matrix4f(), .5f);
+                assertEquals(List.of(), edges(result, 'a'), font.toString());
+                assertEquals(1, bodies(result, 'a'), font.toString());
+                assertEquals(1, edges(result, 'b').size(), font.toString());
+            }
         }
     }
     @Test void everyLetterAndItsEdgeShareOneDraw() {

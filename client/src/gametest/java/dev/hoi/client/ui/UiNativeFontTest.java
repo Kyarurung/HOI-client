@@ -45,7 +45,7 @@ public final class UiNativeFontTest {
                 if (level > 0xE0) white++;
                 if (level < 0x40) black++;
             }
-            require(black > 100 && (face.edged ? white == 0 : white > 200), face + " black letters: white edge pixels " + white + ", black pixels " + black);
+            require(black > 100 && white == 0, face + " black letters: white edge pixels " + white + ", black pixels " + black);
         }
         context.runOnClient(client -> client.gui.setScreen(null));
     }

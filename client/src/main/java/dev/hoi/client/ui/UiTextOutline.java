@@ -48,7 +48,7 @@ public final class UiTextOutline {
     public static Font.PreparedText prepare(Font font, FormattedCharSequence text, float x, float y, int color, boolean shadow, boolean empty, int background, float pixel) {
         return new Outlined(font.prepareText(edge(text, color), x, y, color, false, false, 0), font.prepareText(text, x, y, color, shadow, empty, background), pixel);
     }
-    private static boolean bare(FontDescription font) { return TooltipKeywordIcons.picture(font) || TooltipKeywordIcons.smallFlag(font) || UiNativeFont.edged(font); }
+    private static boolean bare(FontDescription font) { return TooltipKeywordIcons.picture(font) || TooltipKeywordIcons.smallFlag(font) || UiNativeFont.original(font); }
     record Outlined(Font.PreparedText edge, Font.PreparedText text, float pixel) implements Font.PreparedText {
         @Override public void visit(Font.GlyphVisitor visitor) {
             edge.visit(new Font.GlyphVisitor() {
