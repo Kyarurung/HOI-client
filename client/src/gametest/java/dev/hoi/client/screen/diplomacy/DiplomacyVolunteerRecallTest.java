@@ -58,7 +58,7 @@ final class DiplomacyVolunteerRecallTest {
         var requests = new ArrayList<CountryPayloads.Action>();
         open(context, view, requests);
         context.runOnClient(client -> click(client.gui.screen(), button(client.gui.screen(), name), MOUSE_BUTTON_LEFT));
-        context.getInput().setCursorPos(width - 5, 80);
+        context.getInput().setCursorPos(width - 5, width * 9 / 32);
         context.waitTicks(3);
         context.takeScreenshot("hoi-diplomacy-recall-" + state + "-" + width + "-gui2");
         context.runOnClient(client -> {
