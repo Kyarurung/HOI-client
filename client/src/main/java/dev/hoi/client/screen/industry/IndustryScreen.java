@@ -3078,7 +3078,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         var caption=Component.literal(value);
         if(!right)caption.withStyle(net.minecraft.ChatFormatting.BOLD);
         float scale=Math.min(Math.min(1.1f,Math.max(.8f,this.width/1100f))*multiplier,(float)Math.max(1,height-2)/font.lineHeight);
-        UiText.marquee(graphics,font,caption,x,right?UiText.centeredY(font,"0",y,height,scale):y+(height-font.lineHeight*scale)/2,width,scale,0xFF13170E,false,right?1:-1);
+        UiText.marquee(graphics,font,caption,x,right?UiText.centeredY(font,"0",y,height,scale):y+(height-font.lineHeight*scale)/2,width,scale,right?GOLD:TEXT,false,right?1:-1);
     }
     private void tankSlotButton(IndustryTankDesigner.Slot slot,int x,int y,int w,int h) {
         String texture=slot.choices().stream().filter(p->p.id().equals(slot.selected())).map(IndustryTankDesigner.Part::texture).findFirst().orElse("production/designer/add");
