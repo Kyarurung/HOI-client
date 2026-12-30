@@ -51,10 +51,11 @@ public final class CommanderConfirmation extends DialogScreen implements dev.hoi
         if(agency&&((AgencyScreen)parent).dismissalBackdrop()!=parent)((AgencyScreen)parent).dismissalBackdrop().init(width,height);
         buttons.clear();pane=Math.min(agency?250:240,width-16);lines=font.split(bodyText(),agency?pane-50:Math.min(215,pane-25));panelHeight=Math.min(height-16,agency?130:161);left=Math.clamp((width-pane)/2+offsetX,0,width-pane);top=Math.clamp((height-panelHeight)/2+offsetY,0,height-panelHeight);
         scroll=Math.clamp(scroll,0,Math.max(0,lines.size()*10-bodyHeight()));
-        for(var choice:view().choices()){
+        var choices=new ArrayList<>(view().choices());if(view().image().equals("commander/trait-confirm")&&choices.stream().noneMatch(c->c.id().equals("confirm")))choices.add(new DialogView.Choice("confirm","OK",""));
+        for(var choice:choices){
             boolean cancel=choice.id().equals("cancel");String label=cancel||view().image().equals("navy/refit-confirm")?choice.label():"OK";var button=new UiMenuButton(label,left+(cancel?45:130),agency?top+panelHeight-29:top+Math.min(125,panelHeight-36),74,agency?19:18,()->choose(choice.id())).background("commander/commands/button_148x34/frame_0").textShadow(true).sound(cancel?"ui.close":"ui.click");
             if(agency)button.art(button.getX(),button.getY()+.5f,74,18);
-            button.caption("");button.setMessage(Tooltips.officerText(label,false));button.active=!pending;button.setTooltip(choice.tooltip().isBlank()?null:Tooltips.createOfficer(choice.tooltip()));buttons.put(choice.id(),button);addRenderableWidget(button);
+            button.caption("");button.setMessage(Tooltips.officerText(label,false));button.active=!pending&&view().choices().contains(choice);button.setTooltip(choice.tooltip().isBlank()?null:Tooltips.createOfficer(choice.tooltip()));buttons.put(choice.id(),button);addRenderableWidget(button);
         }
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta){
