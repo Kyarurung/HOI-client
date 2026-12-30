@@ -29,7 +29,6 @@ public enum UiNativeFont {
         for (var value : values()) if (value.edged && value.description.equals(font)) return true;
         return false;
     }
-    public static boolean black(FontDescription font) { return TYPEWRITER_16.description.equals(font); }
     public static void clear() { metrics = null; GLYPHS.clear(); }
     private static Map<String, Metrics> metrics() {
         if (metrics != null) return metrics;

@@ -1,0 +1,77 @@
+package dev.hoi.client.ui;
+
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.util.List;
+import javax.imageio.ImageIO;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+public final class UiTextOutlineDigitsTest {
+    private static final int PAPER = 0xFFDECA9C, GOLD = 0xFFFFBD00, LINE = 24;
+    private static final List<Float> SCALES = List.of(1f, .75f, .5f, 1.5f);
+    private static final String DIGITS = "0123456789";
+    private UiTextOutlineDigitsTest() {}
+    private static void require(boolean condition, String message) { if (!condition) throw new AssertionError(message); }
+    private static int row(int scale, boolean bold) { return 10 + (scale * 2 + (bold ? 1 : 0)) * LINE; }
+    private static boolean[][] pixels(BufferedImage image, int scale, boolean bold, int digit, int color) {
+        int size = Math.round(12 * SCALES.get(scale)) * 2, left = 40 + digit * 44 - 4, top = row(scale, bold) * 2 - 4;
+        var result = new boolean[size + 8][size + 8];
+        for (int y = 0; y < result.length; y++) for (int x = 0; x < result.length; x++) result[y][x] = (image.getRGB(left + x, top + y) & 0xFFFFFF) == (color & 0xFFFFFF);
+        return result;
+    }
+    private static int left(boolean[] row) { for (int x = 0; x < row.length; x++) if (row[x]) return x; return row.length; }
+    private static double open(boolean[][] ink, boolean[][] edge) {
+        int first = ink.length, last = 0, from = ink.length, to = 0, free = 0, all = 0;
+        for (int y = 0; y < ink.length; y++) for (int x = 0; x < ink.length; x++) if (ink[y][x]) { first = Math.min(first, y); last = y; from = Math.min(from, x); to = Math.max(to, x); }
+        for (int y = first; y <= last; y++) for (int x = from; x <= to; x++) if (!ink[y][x]) { all++; if (!edge[y][x]) free++; }
+        return free / (double) all;
+    }
+    public static void run(ClientGameTestContext context) {
+        context.setScreen(() -> new Screen(Component.literal("숫자 외곽선 검사")) {
+            @Override public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float tick) {
+                g.fill(0, 0, width, height, PAPER);
+                for (int i = 0; i < SCALES.size(); i++) for (int bold = 0; bold < 2; bold++) {
+                    boolean thick = bold == 1;
+                    for (int digit = 0; digit < 10; digit++) {
+                        g.pose().pushMatrix();
+                        g.pose().translate(20 + digit * 22, row(i, thick)).scale(SCALES.get(i));
+                        g.text(font, Component.literal(DIGITS.substring(digit, digit + 1)).withStyle(style -> style.withBold(thick)), 0, 0, GOLD, false);
+                        g.pose().popMatrix();
+                    }
+                    g.pose().pushMatrix();
+                    g.pose().translate(245, row(i, thick)).scale(SCALES.get(i));
+                    g.text(font, Component.literal("26.7kn 초기화 작전 중").withStyle(style -> style.withBold(thick)), 0, 0, 0xFFE3E1D8, false);
+                    g.pose().popMatrix();
+                }
+            }
+        });
+        context.waitFor(client -> client.gui.overlay() == null, 2400);
+        context.waitTicks(20);
+        BufferedImage image;
+        try { image = ImageIO.read(context.takeScreenshot("hoi-text-outline-digits-gui2").toFile()); } catch (IOException error) { throw new AssertionError(error); }
+        for (int i = 0; i < SCALES.size(); i++) for (int bold = 0; bold < 2; bold++) {
+            var name = "scale " + SCALES.get(i) + (bold == 1 ? " bold" : "");
+            var ink = new boolean[10][][];
+            var edge = new boolean[10][][];
+            for (int digit = 0; digit < 10; digit++) {
+                ink[digit] = pixels(image, i, bold == 1, digit, GOLD);
+                edge[digit] = pixels(image, i, bold == 1, digit, 0);
+                var paper = pixels(image, i, bold == 1, digit, PAPER);
+                for (int y = 1; y < paper.length - 1; y++) {
+                    int x = left(ink[digit][y]);
+                    require(x == 0 || x == paper.length || !paper[y][x - 1], name + ": digit " + digit + " has no edge on its left side at " + x + "," + y);
+                }
+            }
+            require(open(ink[2], edge[2]) >= .3, name + ": the gaps of 2 must stay open, open share " + open(ink[2], edge[2]));
+            for (int other : new int[]{3, 5, 6, 8, 9, 0}) {
+                int differ = 0;
+                for (int y = 0; y < edge[2].length; y++) for (int x = 0; x < edge[2].length; x++) if (edge[2][y][x] != edge[other][y][x]) differ++;
+                require(differ >= 5, name + ": 2 and " + other + " have the same edge, differing pixels " + differ);
+            }
+        }
+        context.runOnClient(client -> client.gui.setScreen(null));
+    }
+}
