@@ -37,6 +37,7 @@ public final class IndustryDivisionDesignerTest {
                     var view = new Gson().fromJson(Files.readString(Path.of(System.getenv("HOI_COMMANDER_PREVIEW"), fixture + ".json")), IndustryView.class);
                     if (fixture.equals("prc-division-designer")) priorityIcons(game, view, size[0]);
                     if (fixture.equals("kor-division-designer-motorized")) paradropIcons(game, view, size[0]);
+                    if (fixture.equals("kor-division-designer")) equipmentScroll(game, view, size[0]);
                     headerControls(game, view, fixture, size[0]);
                     var sent = new ArrayList<IndustryPayloads.Request>();
                     var screen = game.computeOnClient(c -> new IndustryScreen(MenuTab.RECRUITMENT, view.session(), view, sent::add));
@@ -117,6 +118,7 @@ public final class IndustryDivisionDesignerTest {
             for (String fixture : List.of("kor-division-designer", "kor-division-designer-new", "prc-division-designer", "kor-division-designer-motorized")) {
                 var view = new Gson().fromJson(Files.readString(Path.of(System.getenv("HOI_COMMANDER_PREVIEW"), fixture + ".json")), IndustryView.class);
                 headerControls(game, view, fixture, 854);
+                if (fixture.equals("kor-division-designer")) equipmentScroll(game, view, 854);
                 compactContent(game, view, fixture, fullSlots.get(fixture));
             }
         } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
@@ -256,6 +258,47 @@ public final class IndustryDivisionDesignerTest {
             }
             if (allowed ? green < 3 || green <= red : red < 3 || red <= green) throw new AssertionError("Paradrop must render " + (allowed ? "green check (frame 1)" : "red cross (frame 0)") + ": red=" + red + ", green=" + green);
         }
+    }
+    private static void equipmentScroll(ClientGameTestContext game, IndustryView view, int width) {
+        var gson = new Gson(); var json = gson.toJsonTree(view).getAsJsonObject();
+        var needs = json.getAsJsonObject("draft").getAsJsonObject("equipment");
+        view.equipment().stream().limit(14).forEach(item -> needs.addProperty(item.id(), 1000));
+        var sample = gson.fromJson(json, IndustryView.class);
+        var screen = game.computeOnClient(c -> new IndustryScreen(MenuTab.RECRUITMENT, sample.session(), sample, request -> {}));
+        game.setScreen(() -> screen);
+        game.runOnClient(c -> { field(screen, "designer", true); field(screen, "draftName", sample.draft().name()); screen.init(screen.width, screen.height); });
+        game.getInput().setCursorPos(width - 3, 3); game.waitTicks(3);
+        if (width == 854) for (int step = 0; step < 30; step++) game.runOnClient(c -> {
+            var bar = read(screen, "divisionStatBars", dev.hoi.client.ui.UiScrollBar[].class)[2];
+            if (bar == null || bar.bottom() - bar.top() < 70) screen.mouseScrolled(150, 160, 0, -1);
+        });
+        game.waitTicks(3);
+        game.takeScreenshot("hoi-division-equipment-scroll-" + width + "-gui2");
+        game.runOnClient(c -> {
+            var bar = read(screen, "divisionStatBars", dev.hoi.client.ui.UiScrollBar[].class)[2];
+            var offsets = read(screen, "divisionStatScroll", int[].class);
+            if (bar == null || bar.maximum() < 2) throw new AssertionError("More than twelve equipment rows need a scroll bar");
+            if (bar.x() + 9 > (screen.width + Math.min(600, screen.width)) / 2) throw new AssertionError("The equipment bar must stay inside the designer window");
+            var down = new MouseButtonEvent(bar.x() + 3, bar.bottom() - 3, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
+            screen.mouseClicked(down, false); screen.mouseReleased(down);
+            if (offsets[2] != 1) throw new AssertionError("The lower arrow moves the equipment list by one row: " + offsets[2]);
+            var grab = new MouseButtonEvent(bar.x() + 3, bar.top() + 12, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
+            var bottom = new MouseButtonEvent(bar.x() + 3, bar.bottom() - 9, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
+            screen.mouseClicked(grab, false); screen.mouseDragged(bottom, 0, bottom.y() - grab.y()); screen.mouseReleased(bottom);
+            if (offsets[2] != bar.maximum()) throw new AssertionError("Dragging must reach the last equipment row: " + offsets[2] + " / " + bar.maximum());
+            screen.mouseDragged(grab, 0, grab.y() - bottom.y());
+            if (offsets[2] != bar.maximum()) throw new AssertionError("A released bar must not follow the mouse");
+        });
+        game.waitTicks(2); game.takeScreenshot("hoi-division-equipment-scroll-end-" + width + "-gui2");
+        game.runOnClient(c -> {
+            var bar = read(screen, "divisionStatBars", dev.hoi.client.ui.UiScrollBar[].class)[2];
+            screen.mouseScrolled(bar.x() - 20, bar.top() + 12, 0, 100);
+            if (read(screen, "divisionStatScroll", int[].class)[2] != 0) throw new AssertionError("The wheel must return to the first equipment row");
+        });
+    }
+    private static <T> T read(Object screen, String name, Class<T> type) {
+        try { var f = screen.getClass().getDeclaredField(name); f.setAccessible(true); return type.cast(f.get(screen)); }
+        catch (ReflectiveOperationException e) { throw new RuntimeException(e); }
     }
     private static void headerControls(ClientGameTestContext game, IndustryView view, String fixture, int width) {
         var draft = view.draft();

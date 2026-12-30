@@ -76,6 +76,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     private boolean productionDragging, productionPickerDragging;
     private final int[] divisionStatScroll = new int[3];
     private final UiScrollBar[] divisionStatBars = new UiScrollBar[3];
+    private int divisionStatDragging = -1;
     private static final Map<String, Map<String, Integer>> factoryScales = new HashMap<>();
     public static void clearPreferences() { factoryScales.clear(); }
     private Map<String, Integer> factoryScales() { return factoryScales.computeIfAbsent(view.country(), key -> new HashMap<>()); }
@@ -2063,40 +2064,45 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             }
         }
         int statsX = x + (compact ? 19 : 334), statsWidth = 260, colWidth = 87;
-        int statsY = compact ? y + 300 - designerScroll : y;
+        int statsY = compact ? y + 300 - (selectedSlot < 0 ? designerScroll : 0) : y;
+        int statsTop = compact ? y + 113 : y, statsBottom = compact ? y + h - 53 : y + h;
+        if (compact && graphics != null && statsY + 22 < statsBottom && statsY + 157 > statsTop) {
+            graphics.enableScissor(statsX, Math.max(statsTop, statsY + 22), statsX + statsWidth, Math.min(statsBottom, statsY + 157));
+            UiAssets.draw(graphics, "officer/hq/designer", statsX - 334, statsY, 600, 360);
+            graphics.disableScissor();
+        }
         String[] groups = {"BASE", "COMBAT", "EQUIPMENT_COST"}, titles = {"DESIGNER_BASE_STATS_LABEL", "DESIGNER_COMBAT_STATS_LABEL", "DESIGNER_EQUIPMENT_STATS_LABEL"};
         for (int col = 0; col < 3; col++) {
             int sx = statsX + col * colWidth;
-            if (graphics != null && (!compact || statsY + 22 >= y + 113 && statsY + 34 <= y + h - 53)) {
-                if (compact) graphics.fill(sx, statsY + 22, sx + colWidth - 1, statsY + 34, 0xFF999999);
+            if (graphics != null && statsY + 22 >= statsTop && statsY + 34 <= statsBottom) {
                 UiText.centeredSingleLine(graphics, font, Tooltips.officerText(IndustryEquipmentDesigns.tooltip(titles[col]), true), sx + 3, statsY + 22, colWidth - 5, 12, 0xFF202020);
             }
             String groupId = groups[col];
             var stats = t.stats().stream().filter(v -> v.group().equals(groupId) && !"HARDNESS".equals(v.id())).toList();
             var needs = col == 2 ? t.equipment().entrySet().stream().sorted(Map.Entry.comparingByKey()).toList() : List.<Map.Entry<String,Long>>of();
             int count = stats.size() + needs.size();
-            var bar = new UiScrollBar(sx + colWidth - 9, statsY + 34, statsY + 156, compact ? count : 12, count);
-            divisionStatBars[col] = compact ? null : bar;
+            var bar = new UiScrollBar(sx + (col == 2 ? 82 : 77), Math.max(statsTop, statsY + 34), Math.min(statsBottom, statsY + 156), 12, count);
+            divisionStatBars[col] = bar.bottom() - bar.top() < 24 ? null : bar;
             divisionStatScroll[col] = Math.clamp(divisionStatScroll[col], 0, bar.maximum());
-            for (int row = divisionStatScroll[col]; row < Math.min(count, divisionStatScroll[col] + (compact ? count : 12)); row++) {
+            for (int row = divisionStatScroll[col]; row < Math.min(count, divisionStatScroll[col] + 12); row++) {
                 String label, amount, icon = "", detail = "";
                 if (row < stats.size()) {
                     var stat = stats.get(row); label = stat.name() + ":"; amount = statValue(stat);
                     icon = IndustryEquipmentDesigns.divisionStatField(stat.id(), "texture");
                     detail = IndustryEquipmentDesigns.divisionStatField(stat.id(), "description");
                 } else { var need = needs.get(row - stats.size()); label = familyName(equipment(need.getKey())); amount = integer(need.getValue()); }
-                int sy = statsY + 37 + (row - divisionStatScroll[col]) * 10, contentWidth = 84;
-                if (compact && (sy < y + 113 || sy + 10 > y + h - 53)) continue;
+                int sy = statsY + 37 + (row - divisionStatScroll[col]) * 10, contentWidth = bar.maximum() > 0 ? bar.x() - sx - 2 : 84;
+                if (sy < statsTop || sy + 10 > statsBottom) continue;
                 int valueWidth = Math.min(contentWidth, Math.round(font.width(amount) * UiText.scale(font)));
                 int iconWidth = icon.isEmpty() ? 0 : 10;
                 if (graphics != null) {
-                    if (compact) graphics.fill(sx, sy, sx + colWidth - 1, sy + 10, row % 2 == 0 ? 0xFF858585 : 0xFF909090);
                     if (!icon.isEmpty()) UiAssets.drawAlignedContent(graphics, icon, icon, sx + 1.5f, sy - 0.5f, 10, 10);
                     UiText.marquee(graphics, font, label, sx + 2 + iconWidth, sy, contentWidth - valueWidth - iconWidth - 5, UiText.scale(font), 0xFF000000, false, -1);
                     UiText.text(graphics, font, Component.literal(amount).getVisualOrderText(), sx + contentWidth - valueWidth, sy, 0xFF000000, false);
                 }
                 productionTip(label + " " + amount + (detail.isEmpty() ? "" : "\n\n" + detail), sx, sy, contentWidth, 10);
             }
+            if (graphics != null && divisionStatBars[col] != null) bar.draw(graphics, divisionStatScroll[col]);
         }
         if (graphics != null) {
             if (compact) graphics.enableScissor(statsX, y + 113, statsX + statsWidth, y + h - 53);
@@ -3465,9 +3471,9 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         else if (!behind && designer && selectedSlot >= 0) pickerScroll -= (int) vertical;
         else if (!behind && designer) {
             boolean overStats = false;
-            for (int i = 0; i < divisionStatBars.length; i++) {
+            for (int i = divisionStatBars.length - 1; i >= 0 && !overStats; i--) {
                 var bar = divisionStatBars[i];
-                if (bar != null && x >= bar.x() - 78 && x < bar.x() + 9 && y >= bar.top() && y < bar.bottom()) {
+                if (bar != null && bar.maximum() > 0 && x >= bar.x() - 82 && x < bar.x() + 9 && y >= bar.top() && y < bar.bottom()) {
                     divisionStatScroll[i] = Math.clamp(divisionStatScroll[i] - (int) vertical, 0, bar.maximum());
                     overStats = true;
                 }
@@ -3524,6 +3530,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         if (listDragging && listScrollbar != null) { scroll = listScrollbar.offset(event.y()); rebuildWidgets(); return true; }
         if (foreignDragging && foreignScrollbar != null) { foreignTemplatesScroll = foreignScrollbar.offset(event.y()); rebuildWidgets(); return true; }
         if(moduleDragging&&moduleScrollbar!=null){tankScroll=moduleScrollbar.offset(event.y());rebuildWidgets();return true;}
+        if(divisionStatDragging>=0&&divisionStatBars[divisionStatDragging]!=null){divisionStatScroll[divisionStatDragging]=divisionStatBars[divisionStatDragging].offset(event.y());rebuildWidgets();return true;}
         if(divisionPickerDragging&&divisionPickerBar!=null){divisionPickerScroll=divisionPickerBar.offset(event.y());rebuildWidgets();return true;}if(productionDragging&&productionScrollbar!=null){scroll=productionScrollbar.offset(event.y());rebuildWidgets();return true;}if(productionPickerDragging&&productionPickerScrollbar!=null){pickerScroll=productionPickerScrollbar.offset(event.y());rebuildWidgets();return true;}if(manufacturerDragging){manufacturerScroll=manufacturerScrollbar.offset(event.y());rebuildWidgets();return true;}return super.mouseDragged(event,dx,dy);
     }
     @Override public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event){
@@ -3549,6 +3556,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         if (listDragging) { listDragging = false; return true; }
         if (foreignDragging) { foreignDragging = false; return true; }
         if(moduleDragging){moduleDragging=false;return true;}
+        if(divisionStatDragging>=0){divisionStatDragging=-1;return true;}
         if(divisionPickerDragging){divisionPickerDragging=false;return true;}if(productionDragging||productionPickerDragging){productionDragging=false;productionPickerDragging=false;return true;}if(manufacturerDragging){manufacturerDragging=false;return true;}return super.mouseReleased(event);
     }
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean twice) {
@@ -3629,6 +3637,13 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             if(moduleScrollbar!=null&&moduleScrollbar.contains(event.x(),event.y())) {
                 if(moduleScrollbar.arrow(event.y()))tankScroll=moduleScrollbar.step(event.y(),tankScroll,1);
                 else {moduleDragging=true;tankScroll=moduleScrollbar.offset(event.y());}
+                rebuildWidgets();return true;
+            }
+            if(designer&&divisionPicker.isEmpty())for(int i=0;i<divisionStatBars.length;i++) {
+                var bar=divisionStatBars[i];
+                if(bar==null||!bar.contains(event.x(),event.y()))continue;
+                if(bar.arrow(event.y()))divisionStatScroll[i]=bar.step(event.y(),divisionStatScroll[i],1);
+                else {divisionStatDragging=i;divisionStatScroll[i]=bar.offset(event.y());}
                 rebuildWidgets();return true;
             }
         }
