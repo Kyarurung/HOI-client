@@ -705,7 +705,7 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
                         : Tooltips.contains(this, mx, my) ? UiDiplomacyAssets.State.OVER : UiDiplomacyAssets.State.UP;
                 assets.button(g, controlKey, texture, getX(), getY(), getWidth(), getHeight(), effect, state);
             }
-            if (!icon) text(g, getMessage().getString(), getX() + 2, getY(), getWidth() - 4, getHeight(), active && (!modeButton || selected) ? UiMenuStyle.TEXT : UiMenuStyle.MUTED);
+            if (!icon) text(g, getMessage().getString(), getX() + 2, getY(), getWidth() - 4, getHeight(), modeButton && !selected ? UiMenuStyle.MUTED : UiMenuStyle.BUTTON);
         }
     }
 }

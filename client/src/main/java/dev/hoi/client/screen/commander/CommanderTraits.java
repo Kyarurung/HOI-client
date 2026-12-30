@@ -89,7 +89,7 @@ public final class CommanderTraits extends DialogScreen implements dev.hoi.clien
         UiText.marquee(g,font,component,px,py+Math.max(0,(h-font.lineHeight)/2),w,1,color,false,centered?0:-1);
         if(clipped&&mouseX>=px&&mouseX<px+w&&mouseY>=py&&mouseY<py+Math.max(h,font.lineHeight))clippedTooltip=value;
     }
-    private void drawButton(GuiGraphicsExtractor g,AbstractWidget button,int mx,int my,float delta) {button.extractRenderState(g,mx,my,delta);label(g,button.getMessage().getString(),button.getX()+size(2),button.getY(),Math.max(1,button.getWidth()-size(4)),button.getHeight(),button.active?UiMenuStyle.TEXT:UiMenuStyle.MUTED,true);}
+    private void drawButton(GuiGraphicsExtractor g,AbstractWidget button,int mx,int my,float delta) {button.extractRenderState(g,mx,my,delta);label(g,button.getMessage().getString(),button.getX()+size(2),button.getY(),Math.max(1,button.getWidth()-size(4)),button.getHeight(),button.active?UiMenuStyle.BUTTON:UiMenuStyle.MUTED,true);}
     private void text(GuiGraphicsExtractor g,String value,double px,double py,double w,double h,int color) {label(g,value,x(px),y(py),size(w),size(h),color,true);}
     private void ownedLabel(GuiGraphicsExtractor g,String value,double px,double middle,double w,int color,boolean centered,UiNativeFont face) {
         float lx=left+length(px),ly=top+length(middle),lw=length(w);if(ly-3.5f<y(87.5)||ly+3.5f>y(331.5))return;

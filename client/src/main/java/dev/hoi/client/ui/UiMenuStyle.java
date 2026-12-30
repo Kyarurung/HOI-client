@@ -4,7 +4,7 @@ import dev.hoi.client.ui.tooltip.Tooltips;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 public final class UiMenuStyle {
-    public static final int TEXT = 0xFFE3E1D8, ACCENT = 0xFFB8BDB6, MUTED = 0xFF9B9D97;
+    public static final int TEXT = 0xFFE3E1D8, BUTTON = 0xFFFFFFFF, ACCENT = 0xFFB8BDB6, MUTED = 0xFF9B9D97;
     public record Window(String tile, int width, int originX, int headerX, int headerY, int titleX, int titleWidth, int closeX, int closeY, boolean clip) {
         public Window(String tile, int width, int headerX, int titleX) { this(tile, width, 0, headerX, 0, titleX, 0, 0, 0, true); }
     }
@@ -54,8 +54,8 @@ public final class UiMenuStyle {
     public static final Window DIPLOMACY = new Window(TILED_BG, 550, 0, -248, 6, 14, 0, 0, 0, true), OCCUPATION = new Window(TILED_BG, 550, -249, 45),
             TEMPLATES = new Window("commander/commands/tiled_window_1b_thin_border/frame_0", 550, NO_HEADER, 45);
     private UiMenuStyle() {}
-    public static double savePlate(GuiGraphicsExtractor g, int x, int y, int width, int height) {
-        UiAssets.draw(g, "production/design/division/save", x, y, width, height);
+    public static double savePlate(GuiGraphicsExtractor g, int x, int y, int width, int height, boolean active) {
+        UiAssets.button(g, "production/design/division/save", x, y, width, height, active);
         return y + height * 16.5 / 36;
     }
     public static Window window(dev.hoi.protocol.menu.MenuTab tab) {

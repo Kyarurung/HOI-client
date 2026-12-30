@@ -2160,7 +2160,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             var save = new UiPanelButton("편제 저장", bx, by, 111, 18,
                     () -> send(SAVE_TEMPLATE, draftName, "", 0)) {
                 @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
-                    double middle = UiMenuStyle.savePlate(g, bx, by, 111, 18);
+                    double middle = UiMenuStyle.savePlate(g, bx, by, 111, 18, active);
                     var label = Component.literal(integer(t.experienceCost())).withStyle(style -> style.withColor(Tooltips.GOLD))
                             .append(Component.literal(" 저장").withStyle(style -> style.withColor(0xFFFFFF)));
                     int labelWidth = Math.round(font.width(label) * UiText.scale(font));
@@ -2179,8 +2179,8 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         if (graphics != null) return;
         var control = new UiPanelButton(name, x, y, w, h, action) {
             @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
-                UiAssets.draw(g, "production/design/division/" + texture, x, y, w, h);
-                UiText.cell(g, font, label, x, y, w, h, active ? TEXT : MUTED, false);
+                UiAssets.button(g, "production/design/division/" + texture, x, y, w, h, active);
+                UiText.cell(g, font, label, x, y, w, h, UiMenuStyle.BUTTON, false);
             }
         };
         control.active = enabled && pending == 0;
@@ -2864,7 +2864,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             var save=new UiPanelButton(label,bx,by,bw,bh,()->send(TANK_SAVE,tankName,"",0)) {
                 @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float delta) {
                     String art="production/design/division/duplicate";
-                    UiAssets.draw(g,art,bx,by,bw,bh);
+                    UiAssets.button(g,art,bx,by,bw,bh,active);
                     tankExperienceCaption(g,"저장",d.experience(),bx+bw/2,UiText.middleY(UiAssets.visibleCenter(art,by,bh),UiText.scale(font)));
                 }
             };
@@ -3066,7 +3066,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         String prefix=label+" ";float scale=UiText.scale(font);
         int left=centerX-Math.round((font.width(prefix)+font.width(cost))*scale/2);
         g.pose().pushMatrix();g.pose().translate(0,y);
-        UiText.text(g,font,prefix,left,0,TEXT);
+        UiText.text(g,font,prefix,left,0,UiMenuStyle.BUTTON);
         UiText.text(g,font,cost,left+Math.round(font.width(prefix)*scale),0,TEXT);
         g.pose().popMatrix();
     }
@@ -3113,8 +3113,8 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             tankScroll=0;rebuildWidgets();
         }) {
             @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float delta) {
-                UiAssets.draw(g,"production/design/controls/module_back",x,y,w,h);
-                UiText.centeredSingleLine(g,font,Component.literal("뒤로"),x,y,w,h,active?TEXT:UiMenuStyle.MUTED);
+                UiAssets.button(g,"production/design/controls/module_back",x,y,w,h,active);
+                UiText.centeredSingleLine(g,font,Component.literal("뒤로"),x,y,w,h,UiMenuStyle.BUTTON);
             }
         };
         button.sound("ui.close");button.active=pending==0;addRenderableWidget(button);

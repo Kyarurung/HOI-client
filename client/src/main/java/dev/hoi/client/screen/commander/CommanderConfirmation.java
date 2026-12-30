@@ -71,7 +71,7 @@ public final class CommanderConfirmation extends DialogScreen implements dev.hoi
             for(var line:lines){g.text(font,line,left+(pane-font.width(line))/2,bodyY,UiMenuStyle.TEXT,false);bodyY+=10;}
             g.disableScissor();
             for(var child:children())if(child instanceof net.minecraft.client.gui.components.Renderable widget)widget.extractRenderState(g,mx,my,delta);
-            for(var button:buttons.values())UiText.centered(g,font,button.getMessage(),button.getX(),button.getY(),button.getWidth(),button.getHeight(),button.active?UiMenuStyle.TEXT:UiMenuStyle.MUTED,false);
+            for(var button:buttons.values())UiText.centered(g,font,button.getMessage(),button.getX(),button.getY(),button.getWidth(),button.getHeight(),button.active?UiMenuStyle.BUTTON:UiMenuStyle.MUTED,false);
             if(lines.size()*10>61)scrollbar().draw(g,scroll);
             return;
         }

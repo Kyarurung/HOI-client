@@ -198,6 +198,9 @@ public final class UiAssets {
         g.blit(id, fit[0], fit[1], fit[0] + fit[2], fit[1] + fit[3], (float)bounds[2] / bounds[0], (float)bounds[4] / bounds[0], (float)bounds[3] / bounds[1], (float)bounds[5] / bounds[1]);
         return true;
     }
+    public static boolean button(GuiGraphicsExtractor g, String path, int x, int y, int w, int h, boolean active) {
+        return active ? draw(g, path, x, y, w, h) : drawGrayscale(g, path, x, y, w, h);
+    }
     public static void drawCropped(GuiGraphicsExtractor g,String path,int x,int y,int w,int h,float scale) {
         int[] size=imageSize(path);
         if(size[0]<=0 || size[1]<=0 || scale<=0)return;
@@ -252,11 +255,13 @@ public final class UiAssets {
         } catch (IOException ignored) { }
         return new int[0];
     }
-    public static void nineSlice(GuiGraphicsExtractor g, String path, int x, int y, int w, int h, int border, double scale) {
+    public static void nineSlice(GuiGraphicsExtractor g, String path, int x, int y, int w, int h, int border, double scale) { nineSlice(g, path, x, y, w, h, border, scale, true); }
+    public static void nineSlice(GuiGraphicsExtractor g, String path, int x, int y, int w, int h, int border, double scale, boolean active) {
         var id = Identifier.tryParse("hoi:textures/gui/" + path + ".png");
         if (id == null || w <= 0 || h <= 0) return;
         int[] size = DIMENSIONS.computeIfAbsent(id, UiAssets::dimensions);
-        if (size[0] <= 2 * border || size[1] <= 2 * border) {draw(g, path, x, y, w, h); return;}
+        if (size[0] <= 2 * border || size[1] <= 2 * border) {button(g, path, x, y, w, h, active); return;}
+        if (!active && (id = grayscale(path)) == null) return;
         int edge = Math.min(Math.min(w, h) / 2, Math.max(1, (int)Math.round(border * scale)));
         int[] xs = {x, x + edge, x + w - edge, x + w}, ys = {y, y + edge, y + h - edge, y + h};
         float[] us = {0, (float)border / size[0], 1 - (float)border / size[0], 1}, vs = {0, (float)border / size[1], 1 - (float)border / size[1], 1};
