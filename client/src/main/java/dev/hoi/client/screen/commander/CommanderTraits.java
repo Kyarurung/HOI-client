@@ -139,7 +139,7 @@ public final class CommanderTraits extends DialogScreen implements dev.hoi.clien
                     for(String effect:trait.traitNode().effects()) {var content=TooltipKeywordIcons.decorateLines(Tooltips.officerText(effect.replaceAll("§(?:#[0-9a-fA-F]{6}|.)","")),false);if(y(rowY)>=y(87.5)&&y(rowY)+font.lineHeight<=y(331.5))UiText.marquee(g,font,content,x(28),y(rowY),size(104),1,0xFF000000,false,-1);rowY+=textStep;}
                     ownedY=Math.max(ownedY+20,rowY+6);
                 }
-                for(var row:free){int fade=row.section().equals("add-trait/0")?0xFF:0x80;g.pose().pushMatrix();g.pose().translate(x(10),y(ownedY));g.pose().scale(.45f*scale);UiAssets.drawTinted(g,row.icon(),0,0,33,40,fade<<24|0xFFFFFF);g.pose().popMatrix();ownedLabel(g,row.name(),x(28),y(ownedY+2),size(104),size(12),fade<<24|0xA69470,false);ownedY+=21;}
+                for(var row:free){int fade=row.section().equals("add-trait/0")?0xFF:0x80;g.pose().pushMatrix();g.pose().translate(x(10),y(ownedY));g.pose().scale(.45f*scale);UiAssets.drawTinted(g,row.icon(),0,0,33,40,fade<<24|0xFFFFFF);g.pose().popMatrix();ownedLabel(g,"§l"+row.name(),x(28),y(ownedY+2),size(104),size(12),fade<<24|0xA69470,false);ownedY+=21;}
             }
             g.disableScissor();ownedMax=Math.max(0,ownedY+ownedScroll-331);
             if(ownedMax>0){int h=y(331.5)-y(87.5),thumb=8;UiAssets.nineSlice(g,"commander/commands/scroll_track/frame_0",x(136),y(87.5),size(4),h,3,scale*.5);UiAssets.draw(g,"commander/commands/scroll_drager/frame_0",x(138)-thumb/2,y(87.5)+(h-thumb)*ownedScroll/ownedMax,thumb,thumb);}
