@@ -36,10 +36,12 @@ public record CountryView(String viewer, CountryHud hud, String target, String n
     public record Item(String value, String detail) {
         public Item { text(value, 128); text(detail, 2000); }
     }
-    public record Question(Item tension, String modifiers, List<Item> goals, List<Item> countries) {
+    public record Question(Item tension, String modifiers, List<Item> goals, List<Item> countries, String duration) {
+        public Question(Item tension, String modifiers, List<Item> goals, List<Item> countries) { this(tension, modifiers, goals, countries, ""); }
         public Question {
             text(modifiers, 2000); goals = bounded(goals, 64); countries = bounded(countries, 128);
             countries.forEach(country -> tag(country.value()));
+            duration = duration == null ? "" : duration; text(duration, 64);
         }
     }
     public record Action(String id, String name, String detail, boolean enabled, List<Cost> costs, boolean declined, boolean human, String prediction, String confirmation, Question question) {

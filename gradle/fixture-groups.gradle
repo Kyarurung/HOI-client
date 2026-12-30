@@ -79,9 +79,10 @@ ext.hoiRendererFixtureGroups = [
     ],
     diplomacyVolunteers: [
         environment: 'HOI_VOLUNTEER_PREVIEW', property: 'hoiVolunteerPreview',
-        producers: ['dev.hoi.fabric.diplomacy.DiplomacyVolunteerSessionsTest'],
-        fixtures: ['unselected', 'selected', 'multiple-selected', 'air-disabled'],
-        suites: ['all', 'diplomacy', 'authoritative-fields']
+        producers: ['dev.hoi.fabric.diplomacy.DiplomacyVolunteerSessionsTest', 'dev.hoi.fabric.diplomacy.DiplomacyVolunteerActionsTest', 'dev.hoi.fabric.commander.CommanderAirVolunteersTest'],
+        fixtures: ['unselected', 'selected', 'multiple-selected', 'unassigned-selected', 'air-selected', 'air-granted', 'country-none', 'country-waiting', 'country-recall', 'country-blocked', 'country-recipient',
+                   'message-request', 'message-accepted', 'message-declined', 'message-arrived', 'message-reinforced', 'message-returned', 'wings', 'wings-over'],
+        suites: ['all', 'diplomacy', 'diplomacy-volunteers', 'authoritative-fields']
     ],
     captivity: [
         environment: 'HOI_CAPTIVITY_PREVIEW', property: 'hoiCaptivityPreview',
@@ -154,7 +155,7 @@ ext.hoiRendererFixtureGroups = [
             'kor-command-panel-air-attached', 'kor-command-panel-air-detached', 'kor-command-panel-army-air-attached',
             'kor-air-creation', 'kor-air-aces', 'kor-command-panel-air-diagnostics', 'kor-command-panel-army-immobile', 'kor-command-panel-air-rockets',
             'kor-command-panel-air-following-following', 'kor-command-panel-air-following-blocked',
-            'kor-command-panel-air-following-multiple_bases', 'kor-selected-skill-rejections'
+            'kor-command-panel-air-following-multiple_bases', 'kor-selected-skill-rejections', 'kor-selected-menu'
         ],
         suites: ['missions', 'movement-controls', 'direct-movement', 'army-layout', 'navy-layout', 'air-scales']
     ],

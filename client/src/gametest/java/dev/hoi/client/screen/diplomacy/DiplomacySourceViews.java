@@ -17,7 +17,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 public final class DiplomacySourceViews {
-    private static final List<String> INPUTS = List.of("HOI_DIPLOMACY_ACTION_PREVIEW", "HOI_LEASE_REQUEST_FIELDS", "HOI_AGENCY_OPERATION_PREVIEW", "HOI_COMMANDER_PREVIEW");
+    private static final List<String> INPUTS = List.of("HOI_DIPLOMACY_ACTION_PREVIEW", "HOI_LEASE_REQUEST_FIELDS", "HOI_AGENCY_OPERATION_PREVIEW", "HOI_COMMANDER_PREVIEW", "HOI_VOLUNTEER_PREVIEW");
     private DiplomacySourceViews() {}
     private static String read(String name) {
         var file = INPUTS.stream().map(System::getenv).filter(Objects::nonNull).map(folder -> Path.of(folder, name + ".json")).filter(Files::isRegularFile).findFirst()

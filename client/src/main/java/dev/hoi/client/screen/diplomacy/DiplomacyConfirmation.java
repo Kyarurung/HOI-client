@@ -20,6 +20,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Renderable;
@@ -28,6 +29,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.FormattedCharSequence;
 import static com.mojang.blaze3d.platform.InputConstants.*;
 
 class DiplomacyConfirmation extends Screen implements InputSidebarMovement.InputMovementScreen, HudVisibility.HudWindow {
@@ -37,8 +39,9 @@ class DiplomacyConfirmation extends Screen implements InputSidebarMovement.Input
     final UiDiplomacyAssets assets = new UiDiplomacyAssets();
     private final Layout layout;
     private Map<String, String> labels = Map.of();
-    private int left, top;
-    private boolean dragging;
+    private int left, top, offsetX, offsetY;
+    private double dragX, dragY;
+    private boolean dragging, moving;
     int scroll;
     double scale;
     UiMenuStyle.Frame frame;
@@ -72,6 +75,7 @@ class DiplomacyConfirmation extends Screen implements InputSidebarMovement.Input
     static boolean answered(CountryView.Action action) { return action.declined() || action.human() || !action.prediction().isEmpty(); }
     static int answer(CountryView.Action action) { return action.human() ? 2 : action.declined() ? 0 : 1; }
     String selected() { return action.id(); }
+    String cancelLabel() { return "DIPLOMACY_CANCEL"; }
     boolean canSend() { return true; }
     void send() {
         if (!canSend()) return;
@@ -87,11 +91,15 @@ class DiplomacyConfirmation extends Screen implements InputSidebarMovement.Input
         labels = labels(minecraft);
         int toolbar = HudMenuBar.height(width);
         scale = Math.max(.1, Math.min(.5, Math.min((width - 12) / 527.0, (height - toolbar - 12) / (double)layout.height())));
-        left = (width - s(527)) / 2;
-        top = Math.max(toolbar + 4, Math.min(height / 2 - s(layout.above()), height - s(layout.height()) - 4));
+        int centerX = (width - s(527)) / 2, bottom = Math.max(toolbar + 4, height - s(layout.height()) - 4);
+        int centerY = Math.clamp(height / 2 - s(layout.above()), toolbar + 4, bottom);
+        left = Math.clamp(centerX + offsetX, 4, Math.max(4, width - s(527) - 4));
+        top = Math.clamp(centerY + offsetY, toolbar + 4, bottom);
+        offsetX = left - centerX;
+        offsetY = top - centerY;
         frame = new UiMenuStyle.Frame(left, top, (float)scale);
         if (parent != null) parent.init(width, height);
-        button(label("DIPLOMACY_CANCEL"), "diplomacy/dialog/footer_button/frame_0", x(70), y(layout.height() - layout.footer()), s(123), s(36), "ui.close", this::onClose);
+        button(label(cancelLabel()), "diplomacy/dialog/footer_button/frame_0", x(70), y(layout.height() - layout.footer()), s(123), s(36), "ui.close", this::onClose);
         button(label("DIPLOMACY_SEND"), "diplomacy/dialog/footer_button/frame_0", x(350), y(layout.height() - layout.footer()), s(123), s(36), "ui.air.filter", this::send).active = canSend();
         for (int row = 0; row < goals().size(); row++)
             button(goals().get(row).value(), "commander/log/filter/frame_" + (row == 0 ? 1 : 0), x(goalX()), y(goalY(row)), s(202), s(29), "ui.click", () -> {});
@@ -126,16 +134,28 @@ class DiplomacyConfirmation extends Screen implements InputSidebarMovement.Input
         if (bar().contains(event.x(), event.y())) {
             dragging = !bar().arrow(event.y());
             scroll(dragging ? bar().offset(event.y()) / scale : scroll + (event.y() < bar().top() + 8 ? -pitch() : pitch()));
+        } else if (over(event.x(), event.y(), 8, 8, 511, 59)) {
+            moving = true;
+            dragX = event.x();
+            dragY = event.y();
         } else super.mouseClicked(event, twice);
         return true;
     }
     @Override public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-        if (!dragging || event.button() != MOUSE_BUTTON_LEFT) return super.mouseDragged(event, dx, dy);
-        scroll(bar().offset(event.y()) / scale);
+        if (!dragging && !moving || event.button() != MOUSE_BUTTON_LEFT) return super.mouseDragged(event, dx, dy);
+        if (dragging) scroll(bar().offset(event.y()) / scale);
+        else {
+            offsetX += (int)Math.round(event.x() - dragX);
+            offsetY += (int)Math.round(event.y() - dragY);
+            dragX = event.x();
+            dragY = event.y();
+            rebuildWidgets();
+        }
         return true;
     }
     @Override public boolean mouseReleased(MouseButtonEvent event) {
         dragging = false;
+        moving = false;
         return super.mouseReleased(event);
     }
     @Override public boolean mouseScrolled(double mx, double my, double horizontal, double vertical) {
@@ -149,6 +169,13 @@ class DiplomacyConfirmation extends Screen implements InputSidebarMovement.Input
     @Override public void removed() { assets.close(); InputSidebarMovement.release(minecraft); }
     @Override public boolean isPauseScreen() { return false; }
     @Override public boolean isInGameUi() { return true; }
+    static float[] lineTops(Font font, List<FormattedCharSequence> lines, double height) {
+        long blanks = lines.stream().filter(line -> font.width(line) == 0).count();
+        double blank = blanks == 0 ? 0 : Math.floor(Math.clamp((height - (lines.size() - blanks) * font.lineHeight) / blanks, 4, font.lineHeight));
+        var tops = new float[lines.size() + 1];
+        for (int index = 0; index < lines.size(); index++) tops[index + 1] = tops[index] + (font.width(lines.get(index)) == 0 ? (float)blank : font.lineHeight);
+        return tops;
+    }
     void paragraph(GuiGraphicsExtractor g, double x, double center, double width, int align, boolean downward) {
         var lines = Tooltips.sourceLines(font, action.confirmation().replace("§T", "§W"), frame.len(width) + 24);
         float first = frame.y(center) - font.lineHeight / 2f - (downward ? 0 : (lines.size() - 1) * 5);

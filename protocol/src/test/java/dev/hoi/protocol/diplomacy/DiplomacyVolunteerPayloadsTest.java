@@ -53,7 +53,7 @@ class DiplomacyVolunteerPayloadsTest {
         } finally { buffer.release(); }
     }
     @Test void authoritativeResponsesAndRevocationsPreserveWireState() {
-        var view = new DiplomacyVolunteerView(SESSION, 9, "KOR", "PRK", "의용군 파병", "원문\n\n§H설명§!\n", "7일", "",
+        var view = new DiplomacyVolunteerView(SESSION, 9, "KOR", "PRK", "의용군 파병", "원문\n\n§H설명§!\n", "7일",
                 List.of(), List.of(), "선택 필요", "", "", false, false, "", false, "군을 선택하십시오.");
         for (var status : DiplomacyVolunteerPayloads.Status.values()) {
             boolean open = status == DiplomacyVolunteerPayloads.Status.OPEN || status == DiplomacyVolunteerPayloads.Status.UPDATED;
@@ -80,7 +80,7 @@ class DiplomacyVolunteerPayloadsTest {
         for (var json : List.of("null", "[]", "[", "\"invalid\"", "{}")) {
             assertThrows(IllegalArgumentException.class, () -> new DiplomacyVolunteerPayloads.Response(TOKEN, open, json, "").view());
         }
-        var valid = new DiplomacyVolunteerView(SESSION, 1, "KOR", "PRK", "", "", "", "", List.of(), List.of(),
+        var valid = new DiplomacyVolunteerView(SESSION, 1, "KOR", "PRK", "", "", "", List.of(), List.of(),
                 "", "", "", false, false, "", false, "");
         var json = new Gson().toJsonTree(valid).getAsJsonObject();
         json.add("selectedArmyKeys", new Gson().toJsonTree(List.of("not-issued")));

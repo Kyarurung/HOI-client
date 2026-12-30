@@ -53,14 +53,14 @@ class DiplomacyVolunteerViewTest {
         assertThrows(IllegalArgumentException.class, () -> army("", "", 0));
         assertThrows(IllegalArgumentException.class, () -> army(" ", "", 0));
         assertThrows(IllegalArgumentException.class, () -> army("x".repeat(65), "", 0));
-        assertThrows(IllegalArgumentException.class, () -> army("choice", "", 12));
+        assertThrows(IllegalArgumentException.class, () -> army("choice", "", DiplomacyVolunteerView.MAX_UNIT_COUNTS + 1));
         assertThrows(IllegalArgumentException.class, () -> new DiplomacyVolunteerView.UnitCount("", "x".repeat(129)));
         assertThrows(IllegalArgumentException.class, () -> new DiplomacyVolunteerView.ArmyRow("choice", "", "", "", "", "", "",
                 "x".repeat(4001), List.of(), false, ""));
         assertThrows(IllegalArgumentException.class, () -> new DiplomacyVolunteerView(SESSION, -1, "KOR", "PRK", "",
-                "", "", "", List.of(), List.of(), "", "", "", false, false, "", false, ""));
+                "", "", List.of(), List.of(), "", "", "", false, false, "", false, ""));
         assertThrows(IllegalArgumentException.class, () -> new DiplomacyVolunteerView(SESSION, 0, "bad country", "PRK", "",
-                "", "", "", List.of(), List.of(), "", "", "", false, false, "", false, ""));
+                "", "", List.of(), List.of(), "", "", "", false, false, "", false, ""));
     }
     private static DiplomacyVolunteerView.ArmyRow army(String key, String icon, int unitCount) {
         return new DiplomacyVolunteerView.ArmyRow(key, "제1군", icon, "4", "원문 지휘관", "", "", DETAIL,
@@ -69,7 +69,7 @@ class DiplomacyVolunteerViewTest {
     }
     private static DiplomacyVolunteerView view(List<DiplomacyVolunteerView.ArmyRow> armies, List<String> selected) {
         return new DiplomacyVolunteerView(SESSION, 7, "KOR", "PRK", "의용군 파병", DETAIL, "§H7§!일",
-                "2개 사단이 군에 배정되지 않음", armies, selected, "§H4§!개 사단을 보냅니다.", "원문 한도\n\n조건", "",
+                armies, selected, "§H4§!개 사단을 보냅니다.", "원문 한도\n\n조건", "",
                 false, false, "서버가 발급한 사용 불가 사유", true, "");
     }
 }
