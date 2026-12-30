@@ -21,40 +21,116 @@ public final class DialogScreenChecks {
     }
     private static void turn(Button button) { button.onPress(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, 0, 0)); }
     static int checkPages(DialogScreen screen) {
-        for (Button previous; (previous = pageButton(screen, "이전 선택지")) != null; ) turn(previous);
+        for (Button next; (next = pageButton(screen, "다음 선택지")) != null; ) turn(next);
+        if (pageButton(screen, "처음 선택지") != null) turn(pageButton(screen, "처음 선택지"));
+        var start = shownChoices(screen);
         int pages = 1;
-        for (Button next; (next = pageButton(screen, "다음 선택지")) != null; pages++) turn(next);
-        var alone = new HashSet<Integer>();
-        for (int page = pages - 1; page >= 0; page--) {
-            var previous = pageButton(screen, "이전 선택지"); var next = pageButton(screen, "다음 선택지");
-            if ((previous != null) != (page > 0) || (next != null) != (page + 1 < pages)) throw new AssertionError("Page " + page + " of " + pages + " shows only the directions it can turn to");
-            if (previous != null && next != null) {
-                if (previous.getRight() > next.getX()) throw new AssertionError("Previous and next choice controls must not overlap");
-            } else if (previous != null || next != null) alone.add((previous == null ? next : previous).getX());
-            if (previous != null && !previous.active || next != null && !next.active) throw new AssertionError("A visible page control can be pressed");
-            if (page > 0) turn(previous);
+        for (Button next; (next = pageButton(screen, "다음 선택지")) != null; pages++) {
+            if (pageButton(screen, "처음 선택지") != null) throw new AssertionError("Page " + pages + " shows one page control");
+            checkPageButton(screen, next);
+            turn(next);
+            if (shownChoices(screen).equals(start)) throw new AssertionError("The next page shows other choices: " + start);
         }
-        if (alone.size() > 1) throw new AssertionError("The only page control keeps one place: " + alone);
+        var first = pageButton(screen, "처음 선택지");
+        if ((first != null) != (pages > 1)) throw new AssertionError("Only the last of several pages returns to the first choices: " + pages);
+        if (first != null) {
+            checkPageButton(screen, first);
+            turn(first);
+            if (!shownChoices(screen).equals(start)) throw new AssertionError("The first choices return unchanged: " + shownChoices(screen) + " instead of " + start);
+        }
         return pages;
     }
-    static void choicePages(ClientGameTestContext context) {
-        context.getInput().resizeWindow(1280, 720); context.waitTicks(3);
-        context.runOnClient(client -> {
-            for (int window = 0; window < 4; window++) {
-                boolean leader = window == 3;
-                var kind = List.of(DialogView.Kind.EVENT, DialogView.Kind.GLOBAL_EVENT, DialogView.Kind.SUPER_EVENT, DialogView.Kind.EVENT).get(window);
-                var seen = new java.util.TreeSet<Integer>();
-                for (int count = 1; count <= 24; count++) {
-                    var view = new DialogView(UUID.randomUUID().toString(), 7, kind, "쪽", "", "본문", "", "", "", List.of(),
-                            java.util.stream.IntStream.range(0, count).mapToObj(i -> new DialogView.Choice("c" + i, "선택 " + i)).toList());
-                    var screen = leader ? new DialogLeaderEvent(view, (v, choice) -> {}) : new DialogScreen(view);
-                    client.gui.setScreen(screen);
-                    seen.add(checkPages(screen));
-                }
-                if (!seen.containsAll(List.of(1, 2, 3))) throw new AssertionError(kind + (leader ? " leader" : "") + " must cover one, two and three pages: " + seen);
+    private static List<Button> choiceButtons(DialogScreen screen) {
+        return screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast)
+                .filter(b -> screen.view().choices().stream().anyMatch(choice -> choice.label().equals(b.getMessage().getString()))).toList();
+    }
+    private static List<List<Object>> shownChoices(DialogScreen screen) {
+        return choiceButtons(screen).stream().map(b -> List.<Object>of(b.getMessage().getString(), b.getX(), b.getY(), b.getWidth(), b.getHeight())).toList();
+    }
+    private static Map<String, Object> look(Button button) {
+        try {
+            var look = new HashMap<String, Object>();
+            for (String name : List.of("background", "sound", "textScale", "textShadow", "wrapLabel", "bold", "icon", "selected")) {
+                var field = dev.hoi.client.ui.UiMenuButton.class.getDeclaredField(name);
+                field.setAccessible(true);
+                look.put(name, field.get(button));
             }
-            client.gui.setScreen(null);
-        });
+            return look;
+        } catch (ReflectiveOperationException error) { throw new AssertionError(error); }
+    }
+    private static void checkPageButton(DialogScreen screen, Button control) {
+        var choices = choiceButtons(screen);
+        var last = choices.getLast();
+        if (!control.active) throw new AssertionError("A visible page control can be pressed");
+        if (control.getX() != last.getX() || control.getWidth() != last.getWidth() || control.getHeight() != last.getHeight() || !look(control).equals(look(last)))
+            throw new AssertionError("The page control looks like the choices above it: " + look(control) + " " + look(last));
+        if (control.getY() < last.getBottom() - 1 || choices.size() > 1 && Math.abs(control.getY() - last.getY() - (last.getY() - choices.get(choices.size() - 2).getY())) > 1)
+            throw new AssertionError("The page control follows the choices with their row spacing: " + control.getY() + " " + shownChoices(screen));
+        var kind = screen.view().kind();
+        int bottom = kind == DialogView.Kind.GLOBAL_EVENT ? screen.panelTop() + (int)Math.round(800 * screen.frameScale()) : screen.panelTop() + screen.panelHeight();
+        if (kind == DialogView.Kind.EVENT && !(screen instanceof DialogLeaderEvent) && screen.eventPictureBounds()[3] > 0) bottom = Math.min(bottom, screen.eventPictureBounds()[1]);
+        int[] body = screen.eventBodyBounds();
+        if (control.getBottom() > bottom || choices.getFirst().getY() < body[1] + body[3]) throw new AssertionError(kind + " rows stay between the text and the picture or frame: " + control.getBottom() + " > " + bottom);
+    }
+    static void choicePages(ClientGameTestContext context) {
+        var picture = new Gson().fromJson(new InputStreamReader(Objects.requireNonNull(DialogScreenChecks.class.getResourceAsStream("/event-frame-fixtures.json")), StandardCharsets.UTF_8), com.google.gson.JsonObject.class)
+                .getAsJsonArray("cases").asList().stream().map(c -> new Gson().fromJson(c.getAsJsonObject().get("view"), DialogView.class))
+                .filter(v -> v.kind() == DialogView.Kind.EVENT && !v.image().isEmpty()).findFirst().orElseThrow().image();
+        for (int[] size : new int[][]{{1280, 720}, {2560, 1440}}) {
+            context.getInput().resizeWindow(size[0], size[1]); context.waitTicks(3);
+            context.runOnClient(client -> {
+                client.options.guiScale().set(2);
+                for (int window = 0; window < 4; window++) {
+                    boolean leader = window == 3;
+                    var kind = List.of(DialogView.Kind.EVENT, DialogView.Kind.GLOBAL_EVENT, DialogView.Kind.SUPER_EVENT, DialogView.Kind.EVENT).get(window);
+                    var seen = new java.util.TreeSet<Integer>();
+                    for (int count = 1; count <= 24; count++) {
+                        var view = new DialogView(UUID.randomUUID().toString(), 7, kind, "쪽", "", "본문", "", kind == DialogView.Kind.EVENT && !leader ? picture : "", "", List.of(),
+                                java.util.stream.IntStream.range(0, count).mapToObj(i -> new DialogView.Choice("c" + i, "선택 " + i)).toList());
+                        var sent = new ArrayList<String>();
+                        java.util.function.Supplier<DialogScreen> open = () -> {
+                            var screen = leader ? new DialogLeaderEvent(view, (v, choice) -> sent.add(choice)) : new DialogScreen(view, (v, choice) -> sent.add(choice));
+                            client.gui.setScreen(screen);
+                            return screen;
+                        };
+                        int pages = checkPages(open.get());
+                        seen.add(pages);
+                        var reached = new ArrayList<String>();
+                        for (int page = 0; page < pages; page++) {
+                            var screen = open.get();
+                            for (int turned = 0; turned < page; turned++) turn(pageButton(screen, "다음 선택지"));
+                            var buttons = choiceButtons(screen);
+                            buttons.forEach(b -> reached.add(b.getMessage().getString()));
+                            var chosen = buttons.get(page % buttons.size());
+                            sent.clear();
+                            turn(chosen);
+                            if (!sent.equals(List.of("c" + chosen.getMessage().getString().substring(3)))) throw new AssertionError(kind + " page " + page + " sends the pressed choice: " + chosen.getMessage().getString() + " " + sent);
+                            if (kind != DialogView.Kind.SUPER_EVENT && screen.children().stream().anyMatch(b -> b instanceof Button button && button.active && !button.getMessage().getString().equals("최소화")))
+                                throw new AssertionError(kind + " waits for the answer with every choice and page control disabled");
+                        }
+                        if (!reached.equals(view.choices().stream().map(DialogView.Choice::label).toList())) throw new AssertionError(kind + " pages show every choice once in order: " + reached);
+                    }
+                    if (!seen.containsAll(leader && size[0] == 2560 ? List.of(1, 2) : List.of(1, 2, 3))) throw new AssertionError(kind + (leader ? " leader" : "") + " must cover one, two and three pages: " + seen);
+                }
+                client.gui.setScreen(null);
+            });
+        }
+    }
+    static void capturePages(ClientGameTestContext context, java.util.function.Supplier<DialogScreen> screen, String name, int pages) {
+        context.setScreen(screen::get);
+        for (int page = 1; page <= pages; page++) {
+            context.getInput().setCursorPos(10, 10); context.waitTicks(4);
+            context.takeScreenshot(name + "-" + page + "of" + pages);
+            context.runOnClient(c -> {
+                var current = (DialogScreen)c.gui.screen();
+                turn(Objects.requireNonNullElseGet(pageButton(current, "다음 선택지"), () -> pageButton(current, "처음 선택지")));
+                current.setFocused(null);
+            });
+        }
+        if (context.computeOnClient(c -> checkPages((DialogScreen)c.gui.screen())) != pages) throw new AssertionError(name + " has " + pages + " pages");
+    }
+    static DialogView limited(DialogView view, int choices) {
+        return new DialogView(UUID.randomUUID().toString(), 7, view.kind(), view.title(), view.subtitle(), view.body(), view.flag(), view.image(), view.sound(), view.tiles(), view.choices().subList(0, choices), view.presentation());
     }
     public static void disconnectThread(ClientGameTestContext context) {
         var hud = context.computeOnClient(c -> dev.hoi.client.ClientCampaignHud.visible() ? HudPayloads.State.of(dev.hoi.client.ClientCampaignHud.country(), dev.hoi.client.ClientCampaignHud.hud()) : HudPayloads.State.HIDDEN);

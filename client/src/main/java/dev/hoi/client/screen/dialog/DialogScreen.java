@@ -44,16 +44,22 @@ public class DialogScreen extends Screen implements HudVisibility.HudWindow {
         button.active = button.active && !pending;
         choiceTooltips.put(button, choice);
     }
-    void pageButtons(int x, int y, int width, int page, int pages, boolean enabled, java.util.function.IntConsumer turn) {
-        int buttonWidth = Math.min(80, (width - 4) / 2), middle = x + (width - buttonWidth) / 2;
-        boolean previous = page > 0, next = page + 1 < pages;
-        if (previous) pageButton("이전 선택지", next ? x : middle, y, buttonWidth, enabled, () -> turn.accept(page - 1));
-        if (next) pageButton("다음 선택지", previous ? x + width - buttonWidth : middle, y, buttonWidth, enabled, () -> turn.accept(page + 1));
+    UiMenuButton choiceButton(String label, int x, int y, int width, int height, boolean wide, Runnable press) {
+        var button = new UiMenuButton(label, x, y, width, height, press).background(wide ? "events/frame/spacebar" : "events/leader/choice").textShadow(false).wrapLabel().bold();
+        button.textScale(textScale());
+        button.sound(wide ? "ui.confirm" : "ui.click");
+        return addRenderableWidget(button);
     }
-    private void pageButton(String name, int x, int y, int width, boolean enabled, Runnable turn) {
-        var button = new UiMenuButton(name, x, y, width, 20, () -> { turn.run(); rebuildWidgets(); });
-        button.active = enabled;
-        addRenderableWidget(button);
+    void pageButton(int x, int y, int width, int height, boolean wide, int page, int pages, boolean enabled, java.util.function.IntConsumer turn) {
+        boolean last = page + 1 == pages;
+        choiceButton(last ? "처음 선택지" : "다음 선택지", x, y, width, height, wide, () -> { turn.accept(last ? 0 : page + 1); rebuildWidgets(); }).active = enabled;
+    }
+    static int pageCapacity(int rows, int choices, int most) {
+        int alone = Math.clamp(rows, 1, most);
+        return choices <= alone ? alone : Math.clamp(rows - 1, 1, most);
+    }
+    void lockChoices() {
+        for (var child : children()) if (child instanceof UiMenuButton button && !button.getMessage().getString().equals("최소화")) button.active = false;
     }
     void minimizeButton(int x, int y, int size) {
         if (!minimizable()) return;
@@ -180,13 +186,12 @@ public class DialogScreen extends Screen implements HudVisibility.HudWindow {
         int choiceHeight = Math.max(units(wide ? 35 : 48), view.choices().stream()
                 .mapToInt(c -> UiMenuButton.labelHeight(font, c.label(), choiceWidth, textScale(), true)).max().orElse(0));
         int slotHeight = Math.max(units(news ? 47 : 45), choiceHeight + (choiceHeight > units(48) ? 2 : 0));
-        int capacity = wide ? 1 : 3;
-        if (!wide && !news) capacity = Math.clamp((height - 16 - units(123 + 250 + 70) - 48) / Math.max(1, slotHeight), 1, 3);
+        int capacity = wide ? 1 : news ? 3 : pageCapacity((height - 16 - units(123 + 250 + 70) - 24) / Math.max(1, slotHeight), view.choices().size(), 3);
         int pages = Math.max(1, (view.choices().size() + capacity - 1) / capacity);
         choicePage = Math.clamp(choicePage, 0, pages - 1);
         int shown = Math.min(capacity, Math.max(0, view.choices().size() - choicePage * capacity));
         displayedEventChoices = view.choices().stream().skip((long)choicePage * capacity).limit(shown).map(DialogView.Choice::id).toList();
-        int optionsHeight = shown * slotHeight + (pages > 1 ? 24 : 0);
+        int rows = shown + (pages > 1 ? 1 : 0), optionsHeight = rows * slotHeight;
         int[] original = UiAssets.eventImageSize(view.image());
         double imageScale = original[0] > 0 && original[1] > 0 ? Math.min(1,
                 Math.min((wide ? 1001.0 : news ? 400.0 : 526.0) / original[0], (wide ? 609.0 : news ? 150.0 : 300.0) / original[1])) : 0;
@@ -202,8 +207,8 @@ public class DialogScreen extends Screen implements HudVisibility.HudWindow {
         if (wide) {
             panelHeight = units(639);
             bodyTop = units(435);
-            bodyBottom = bodyTop + Math.max(12, units(100) / 12 * 12);
-            optionTop = units(585);
+            optionTop = units(585) - (rows - 1) * slotHeight;
+            bodyBottom = bodyTop + Math.max(12, Math.min(units(100), optionTop - bodyTop) / 12 * 12);
             imageTop = units(30);
         } else if (news) {
             panelHeight = units(935);
@@ -235,19 +240,14 @@ public class DialogScreen extends Screen implements HudVisibility.HudWindow {
         eventPicture = new int[]{left + units(wide ? 0 : news ? 150 : 49), top + imageTop, imageWidth, imageHeight};
         scroll = Math.clamp(scroll, 0, Math.max(0, total - bodyViewportHeight()));
         minimizeButton(left + units(news ? 45 : 35), top + units(news ? 20 : 45), units(33));
+        int choiceLeft = left + units(wide ? 350 : news ? 180 : 115);
         for (int i = 0; i < shown; i++) {
             var choice = view.choices().get(choicePage * capacity + i);
-            var button = new UiMenuButton(choice.label(), left + units(wide ? 350 : news ? 180 : 115), top + optionTop + i * slotHeight,
-                    choiceWidth, choiceHeight, () -> choose(choice.id())).background(wide ? "events/frame/spacebar" : "events/leader/choice").textShadow(false).wrapLabel().bold();
-            button.textScale(textScale());
-            button.sound(wide ? "ui.confirm" : "ui.click");
+            var button = choiceButton(choice.label(), choiceLeft, top + optionTop + i * slotHeight, choiceWidth, choiceHeight, wide, () -> choose(choice.id()));
             if (wide) button.setTooltip(null);
             else choiceTooltip(button, choice);
-            addRenderableWidget(button);
         }
-        if (pages > 1) {
-            pageButtons(left + units(wide ? 350 : news ? 180 : 115), top + optionTop + shown * slotHeight, choiceWidth, choicePage, pages, !pending, next -> choicePage = next);
-        }
+        if (pages > 1) pageButton(choiceLeft, top + optionTop + shown * slotHeight, choiceWidth, choiceHeight, wide, choicePage, pages, !pending, next -> choicePage = next);
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
         HudVisibility.behind(g, this, mx, my, delta);
@@ -320,7 +320,7 @@ public class DialogScreen extends Screen implements HudVisibility.HudWindow {
         if (minimizable()) {
             if (pending || view.choices().stream().noneMatch(c -> c.id().equals(choice))) return;
             pending = true;
-            choiceTooltips.keySet().forEach(button -> button.active = false);
+            lockChoices();
         }
         send.accept(view, choice);
     }

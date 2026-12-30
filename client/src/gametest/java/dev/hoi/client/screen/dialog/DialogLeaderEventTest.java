@@ -162,6 +162,10 @@ public final class DialogLeaderEventTest {
             });
             context.waitTicks(4);
             context.takeScreenshot("hoi-leader-event-synthetic-paged-long-report-gui2");
+            var paged = new DialogView(view.token(), 21, view.kind(), view.title(), view.subtitle(), view.body(), view.flag(), view.image(), view.sound(), view.tiles(),
+                    java.util.stream.IntStream.rangeClosed(1, 12).mapToObj(i -> new DialogView.Choice("issued-" + i, "선택 " + i)).toList(), view.presentation());
+            context.getInput().resizeWindow(1280, 720);
+            DialogScreenChecks.capturePages(context, () -> new DialogLeaderEvent(paged, (v, choice) -> {}), "hoi-leader-event-pages-1280-gui2", 2);
             Path output = Path.of("leader-event-measurements.json");
             Files.writeString(output, new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(measurements), StandardCharsets.UTF_8);
         } catch (java.io.IOException error) { throw new java.io.UncheckedIOException(error); }
