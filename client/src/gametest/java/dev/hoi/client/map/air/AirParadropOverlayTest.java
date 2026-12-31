@@ -22,7 +22,7 @@ public final class AirParadropOverlayTest {
         serverCommand.accept("fill -10 63 0 10 63 25 minecraft:stone");
         serverCommand.accept("gamemode spectator @a");serverCommand.accept("tp @a 0 72 0 0 35");
         game.waitTicks(10);
-        String label="타이중 - 3개 공수사단 - 9 군 - 수송기 50기",brief="3개 사단",detail="§R공수 작전 준비 완료까지 앞으로 §R3§!/§Y7§!일.";
+        String label="타이중 - 3개 공수사단 - 9 군 - 수송기 50기",brief="3개 사단",detail="§R공수 작전 준비 완료까지 앞으로 §R3§!/§Y7§!일";
         for(int[] size:List.of(new int[]{2560,1440},new int[]{1280,720})){
             game.getInput().resizeWindow(size[0],size[1]);var token=UUID.randomUUID().toString();var queries=new ArrayList<CommanderHudPayloads.SeaHover>();
             game.runOnClient(client->{

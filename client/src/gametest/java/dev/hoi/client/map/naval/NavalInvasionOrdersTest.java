@@ -22,7 +22,7 @@ import net.minecraft.client.input.MouseButtonInfo;
 
 public final class NavalInvasionOrdersTest {
     private static String army;
-    private static final String READY="§c상륙 작전 준비 완료까지 앞으로 §c2§r/§e21§r 일.",EXECUTE="§a클릭§r하여 §e전체 작전§r의 실행을 §e활성화§r하십시오.\n§aShift + 클릭§r 후 §e원하는 명령을 클릭§r하여 실행을 전환하십시오.",VALUE="§a계획 예상값: 70%§r",LABEL="후쿠오카 - 2개 사단 - 1 군",BRIEF="2개 사단";
+    private static final String READY="§c상륙 작전 준비 완료까지 앞으로 §c2§r/§e21§r 일",EXECUTE="§a클릭§r하여 §e전체 작전§r의 실행을 §e활성화§r하십시오.\n§aShift + 클릭§r 후 §e원하는 명령을 클릭§r하여 실행을 전환하십시오.",VALUE="§a계획 예상값: 70%§r",LABEL="후쿠오카 - 2개 사단 - 1 군",BRIEF="2개 사단";
     private static final String DETAIL=READY+"\n\n"+EXECUTE+dev.hoi.protocol.ProtocolTooltip.DELAYED+"\n\n"+VALUE;
     private NavalInvasionOrdersTest() {}
     private static CommanderNavalInvasion.Plan plan(String id,String phase,boolean ready,double x,CommanderNavalInvasion.Point... landings){
