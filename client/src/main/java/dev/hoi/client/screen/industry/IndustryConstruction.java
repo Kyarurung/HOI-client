@@ -147,7 +147,7 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
         if(frame.x(230)>=0) {
             var order=sourceButton(UiCommandLabels.text("REPAIR_ORDER_OPEN","우선순위"),frame,230,11,94,31,0,()->{repairWindow=!repairWindow;repairScroll=0;rebuildWidgets();},(g,b)->{
                 art(g,frame,"diplomacy/dialog/clear_button/frame_0",230,11,94,31,0,tint(b));
-                label(g,UiCommandLabels.text("REPAIR_ORDER_OPEN","우선순위"),frame.x(230),frame.y(26.5),frame.size(94),UiMenuStyle.TEXT,0);
+                label(g,UiCommandLabels.text("REPAIR_ORDER_OPEN","우선순위"),frame.x(230),frame.y(26.5),frame.size(94),UiMenuStyle.BUTTON,0);
             });
             order.setTooltip(Tooltips.createExact(source("REPAIR_ORDER_EXPAND_TOOLTIP","§G클릭§!하여 §Y수리 우선순위 대기열§!을 엽니다.\n목록에 표시된 유형의 손상된 건물은 목록 순서에 따라 다른 모든 건물보다 먼저 수리됩니다.")));
         }
@@ -270,13 +270,13 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
         }
         var reset=sourceButton(UiCommandLabels.text("REPAIR_ORDER_RESET_QUEUE","대기열 초기화"),at,21,596,123,34,0,()->send(IndustryConstructionPayloads.Action.REPAIR_ORDER_RESET,"",0,null),(g,b)->{
             art(g,at,"production/design/division/reset",21,596,123,34,0,tint(b));
-            label(g,UiCommandLabels.text("REPAIR_ORDER_RESET_QUEUE","대기열 초기화"),at.x(21),at.y(613),at.size(123),UiMenuStyle.TEXT,0);
+            label(g,UiCommandLabels.text("REPAIR_ORDER_RESET_QUEUE","대기열 초기화"),at.x(21),at.y(613),at.size(123),UiMenuStyle.BUTTON,0);
         });
         reset.active=pending==0;reset.setTooltip(Tooltips.createExact(source("REPAIR_ORDER_RESET_QUEUE_TOOLTIP","수리 우선순위 대기열의 모든 항목을 제거합니다. 이미 진행 중인 수리는 현재 위치를 유지합니다.")));
         var clear=sourceButton(UiCommandLabels.text("REPAIR_ORDER_CLEAR_PLACEMENT","수동 배치 해제"),at,151,596,123,36,0,()->send(IndustryConstructionPayloads.Action.REPAIR_PLACEMENT_CLEAR,"",0,null),(g,b)->{
             if(b.active)art(g,at,"completion/button",151,596,123,36,0,0xFFFFFFFF);
             else UiAssets.drawGrayscale(g,"completion/button",Math.round(at.x(151)),Math.round(at.y(596)),Math.round(at.size(123)),Math.round(at.size(36)));
-            label(g,UiCommandLabels.text("REPAIR_ORDER_CLEAR_PLACEMENT","수동 배치 해제"),at.x(151),at.y(614),at.size(123),UiMenuStyle.TEXT,0);
+            label(g,UiCommandLabels.text("REPAIR_ORDER_CLEAR_PLACEMENT","수동 배치 해제"),at.x(151),at.y(614),at.size(123),UiMenuStyle.BUTTON,0);
         });
         clear.active=pending==0&&view.repairs().stream().anyMatch(Repair::pinned);clear.setTooltip(Tooltips.createExact(source("REPAIR_ORDER_CLEAR_PLACEMENT_TOOLTIP","모든 수동 배치를 해제하고 해당 수리 항목을 자동으로 지정된 위치로 되돌립니다.")));
     }

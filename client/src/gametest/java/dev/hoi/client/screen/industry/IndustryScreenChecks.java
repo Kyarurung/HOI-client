@@ -51,7 +51,7 @@ public final class IndustryScreenChecks {
                 checkBounds((IndustryScreen)client.gui.screen());
                 for(var slot:fixture.tankDesigner().slots())if(!slot.selected().isEmpty())check(slot.choices().stream().anyMatch(part->part.id().equals(slot.selected())),"Installed initial modules remain visible in their choices");
             });
-            context.getInput().setCursorPos(2400,1300);context.takeScreenshot("hoi-initial-"+group+"-designer-gui2");
+            context.getInput().setCursorPos(2400,1300);statColors(context,"hoi-initial-"+group+"-designer-gui2");
         }
         for(String id:List.of("ship_hull_light_1","ship_hull_cruiser_2","ship_hull_carrier_2","ship_hull_carrier_conversion_ca","ship_hull_submarine_3","ship_hull_heavy_2","ship_hull_super_heavy_1","small_plane_airframe_3","large_plane_airframe_1","medium_plane_airframe_1","cv_small_plane_airframe_3")) {
             var fixture=tankFixture("branch-"+id+"-fixture.json");
@@ -147,6 +147,27 @@ public final class IndustryScreenChecks {
         }
         context.getInput().resizeWindow(1600,1000);
     }
+    private static void statColors(ClientGameTestContext context,String shot) {
+        int[] bounds=context.computeOnClient(client->{var screen=(IndustryScreen)client.gui.screen();int w=Math.min(screen.width-24,Math.max(780,screen.width*5/8));return new int[]{(screen.width-w)/2,(screen.height-w*553/1092)/2,w};});
+        java.awt.image.BufferedImage image;
+        try{image=javax.imageio.ImageIO.read(context.takeScreenshot(shot).toFile());}catch(java.io.IOException failure){throw new AssertionError(failure);}
+        int text=dev.hoi.client.ui.UiMenuStyle.TEXT,gold=0xFF000000|dev.hoi.client.ui.tooltip.Tooltips.GOLD;
+        for(int col=0;col<3;col++) {
+            int left=543+col*175,right=left+169;
+            int[][] areas={{left+3,48,right,72},{left+24,73,right-82,133},{left+117,73,right,133}};
+            for(int part=0;part<areas.length;part++) {
+                int names=0,values=0,black=0;
+                for(int y=2*(bounds[1]+areas[part][1]*bounds[2]/1092);y<2*(bounds[1]+areas[part][3]*bounds[2]/1092);y++)for(int x=2*(bounds[0]+areas[part][0]*bounds[2]/1092);x<2*(bounds[0]+areas[part][2]*bounds[2]/1092);x++) {
+                    int pixel=image.getRGB(x,y);
+                    if(pixel==text)names++;
+                    if(pixel==gold)values++;
+                    if(pixel==0xFF000000)black++;
+                }
+                String seen=shot+" column "+col+" area "+part+": white "+names+", yellow "+values+", black "+black;
+                check((part==2?values:names)>40&&(part==2?names:values)==0&&black>40,"Designer stats use white names and yellow numbers with a black edge: "+seen);
+            }
+        }
+    }
     private static void tankStatTooltips(ClientGameTestContext context,IndustryView view) {
         context.runOnClient(client->{
             for(var stat:view.tankDesigner().stats()) {
@@ -215,7 +236,7 @@ public final class IndustryScreenChecks {
         context.getInput().setCursorPos(2400,1300);context.takeScreenshot("hoi-tank-designer-unfinished-gui2");
         context.setScreen(()->new IndustryScreen(MenuTab.PRODUCTION,ready.session(),ready,requests::add));context.waitTicks(3);
         context.runOnClient(client->checkBounds((IndustryScreen)client.gui.screen()));
-        context.takeScreenshot("hoi-tank-designer-ready-gui2");
+        statColors(context,"hoi-tank-designer-ready-gui2");
         tankStatTooltips(context,ready);
         context.runOnClient(client->{
             var screen=(IndustryScreen)client.gui.screen();

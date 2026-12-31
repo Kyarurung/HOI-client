@@ -54,7 +54,7 @@ public final class DialogCompletion extends DialogScreen {
         symbol(g, research && UiAssets.imageSize(view.image())[0] == 0 ? "menu/research" : view.image(), 250);
         if (research) view.tiles().stream().filter(tile -> tile.section().equals("design_team") && !tile.icon().isEmpty()).findFirst().ifPresent(team -> symbol(g, team.icon(), 400));
         g.nextStratum();
-        UiText.outlined(g, font, Tooltips.officerText(view.title()).getVisualOrderText(), frame.x(70), frame.y(focus ? 172 : 177) - font.lineHeight / 2f, frame.size(360), 1, 0xFFFFBD00, false, 0);
+        UiText.marquee(g, font, Tooltips.officerText(view.title()).getVisualOrderText(), frame.x(70), frame.y(focus ? 172 : 177) - font.lineHeight / 2f, frame.size(360), 1, 0xFFFFBD00, false, 0);
         frame.art(g, "completion/bottom", 3, 189);
         for (var child : children()) if (child instanceof net.minecraft.client.gui.components.Renderable widget)
             widget.extractRenderState(g, mx, my, delta);

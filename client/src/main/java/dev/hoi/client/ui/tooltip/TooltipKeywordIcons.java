@@ -17,6 +17,7 @@ public final class TooltipKeywordIcons {
     private static final java.util.regex.Pattern TOKENS = java.util.regex.Pattern.compile("£([A-Za-z0-9_]+(?:\\|[0-9]+)?)(?:(?<=\\|[0-9]{1,4})\\.+)?£?|\\[([A-Z][A-Z0-9]{2})\\.GetFlag\\]|@([A-Z][A-Z0-9]{2})(?![A-Za-z0-9_])");
     private TooltipKeywordIcons() {}
     public static boolean picture(FontDescription font) { return FONT.equals(font) || FLAGS.equals(font); }
+    public static boolean smallFlag(FontDescription font) { return SMALL_FLAGS.equals(font); }
     public static Component smallFlags(Component text) {
         var result = Component.empty();
         text.visit((style, part) -> {

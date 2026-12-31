@@ -252,10 +252,10 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
                         var cipher = view.ciphers().stream().filter(value -> value.country().equals(country)).findFirst().orElse(null);
                         if (cipher != null) {
                             String[] lines = cipher.activateText().split("\n", -1);
-                            for (int line = 0; line < lines.length; line++) UiText.centered(g, font, lines[line], bx + Math.round(328 * scale), by + Math.round((26 + line * 16) * scale), Math.round(135 * scale), Math.round(16 * scale), TEXT);
+                            for (int line = 0; line < lines.length; line++) UiText.centered(g, font, lines[line], bx + Math.round(328 * scale), by + Math.round((26 + line * 16) * scale), Math.round(135 * scale), Math.round(16 * scale), UiMenuStyle.BUTTON);
                         }
                         var reveal = view.items().stream().filter(v -> v.id().equals("reveal:" + country)).findFirst().orElse(null);
-                        if (cipher == null && reveal != null) UiText.centered(g, font, reveal.button() + "\n" + reveal.value(), bx + Math.round(328 * scale), by + Math.round(17 * scale), Math.round(135 * scale), Math.round(48 * scale), TEXT);
+                        if (cipher == null && reveal != null) UiText.centered(g, font, reveal.button() + "\n" + reveal.value(), bx + Math.round(328 * scale), by + Math.round(17 * scale), Math.round(135 * scale), Math.round(48 * scale), UiMenuStyle.BUTTON);
                         g.disableScissor();return;
                     }
                 }

@@ -141,7 +141,7 @@ final class CommanderCompositionWindow extends CommanderForceWindow {
     }
     private void button(GuiGraphicsExtractor g, Font font, String label, int x) {
         art(g, "button_148x34", x, buttons());
-        UiMenuStyle.text(g, font, frame, Tooltips.officerText(label), x + 4, buttons() + 18, 140, 0, UiMenuStyle.TEXT);
+        UiMenuStyle.text(g, font, frame, Tooltips.officerText(label), x + 4, buttons() + 18, 140, 0, UiMenuStyle.BUTTON);
     }
     private int buttons() { return TOP + 2 + ROW * (targets.size() + 1); }
     private boolean overList(double x, double y) { return choosing && at(x, y, listX(), listY(), LIST_WIDTH, LIST_HEIGHT); }

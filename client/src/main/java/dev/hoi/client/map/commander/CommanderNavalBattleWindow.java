@@ -60,7 +60,7 @@ public final class CommanderNavalBattleWindow extends CommanderBattleWindow {
         for (int i = 0; i < fleet.skills().size(); i++) {
             double x = (wide ? attacker ? LEFT_WIDE : RIGHT_WIDE : attacker ? LEFT_SKILL : RIGHT_SKILL)[i];
             frame.art(g, "commander/commands/trait_" + SKILLS[i] + "/frame_0", x, 57);
-            outlined(g, font, fleet.skills().get(i), x - 2, 90, 30, 0);
+            text(g, font, fleet.skills().get(i), x - 2, 90, 30, 0);
             hit(x, 57, 27, 42, fleet.statTooltips().getOrDefault("skill_" + i, ""));
         }
         traits(g, fleet.traits(), attacker ? 225 : 830, 130, 24, 32, 6, !attacker);
@@ -116,7 +116,7 @@ public final class CommanderNavalBattleWindow extends CommanderBattleWindow {
         String count = Integer.toString(ships.count());
         double flag = attacker ? x - (sunk ? 5 : 8.5) : x + size[0] - 4, digits = width(font, count) + 1;
         smallFlag(g, ships.flag(), flag, y + 5, 10, 7);
-        outlined(g, font, count, attacker ? x + size[0] + 1 : x - 2 - digits, y + 9, digits, attacker ? -1 : 1);
+        text(g, font, count, attacker ? x + size[0] + 1 : x - 2 - digits, y + 9, digits, attacker ? -1 : 1);
         hit(x - (attacker ? 9 : digits + 2), y, size[0] + digits + 14, 20, ships.tooltip());
     }
     private void bar(GuiGraphicsExtractor g, String name, double x, double y, double ratio) {

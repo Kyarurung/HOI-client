@@ -1,6 +1,7 @@
 package dev.hoi.client.ui;
 
 import dev.hoi.client.audio.AudioUiSounds;
+import dev.hoi.client.screen.decision.DecisionText;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -18,11 +19,15 @@ public final class UiMenuButton extends Button {
     private boolean textShadow = true;
     private boolean wrapLabel;
     private boolean bold;
+    private boolean sourceColors;
+    private boolean captionedByScreen;
     private UiNativeFont nativeFont;
     private float nativeMiddle;
     public UiMenuButton nativeFont(UiNativeFont value) { return nativeFont(value, .5f); }
     public UiMenuButton nativeFont(UiNativeFont value, float middle) { nativeFont = value; nativeMiddle = middle; return this; }
     public UiMenuButton bold() { bold = true; return this; }
+    public UiMenuButton captionedByScreen() { captionedByScreen = true; return caption(""); }
+    public UiMenuButton sourceColors() { sourceColors = true; return this; }
     public UiMenuButton wrapLabel() { wrapLabel = true; return this; }
     public static int labelHeight(Font font, String label, int width, float scale) { return labelHeight(font, label, width, scale, false); }
     public static int labelHeight(Font font, String label, int width, float scale, boolean bold) {
@@ -46,26 +51,31 @@ public final class UiMenuButton extends Button {
         this.icon = icon; this.selected = selected;
         setTooltip(dev.hoi.client.ui.tooltip.Tooltips.create(Component.literal(isClose(label) ? "닫기" : label)));
     }
-    @Override protected net.minecraft.network.chat.MutableComponent createNarrationMessage() { return wrapDefaultNarrationMessage(Component.literal(dev.hoi.client.ui.tooltip.TooltipKeywordIcons.plain(getMessage().getString()))); }
+    @Override protected net.minecraft.network.chat.MutableComponent createNarrationMessage() { return wrapDefaultNarrationMessage(Component.literal(dev.hoi.client.ui.tooltip.TooltipKeywordIcons.plain(dev.hoi.client.ui.tooltip.TooltipText.uncolored(getMessage().getString())))); }
     @Override public void playDownSound(net.minecraft.client.sounds.SoundManager manager) { AudioUiSounds.play(isClose(caption == null ? getMessage().getString() : caption) ? "ui.close" : sound); }
     @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
         int x = getX(), y = getY(), w = getWidth(), h = getHeight();
         if (background == null && icon == null && isClose(caption == null ? getMessage().getString() : caption)) { UiAssets.draw(g, "menu/close", x, y, w, h); return; }
-        if (art != null && background != null) UiAssets.drawExact(g, background, art[0], art[1], art[2], art[3]);
-        else if (wrapLabel && ("events/leader/choice".equals(background) || "events/frame/spacebar".equals(background)) && h > UiAssets.imageHeight(background, w)) UiAssets.nineSlice(g, background, x, y, w, h, 4, w / ("events/frame/spacebar".equals(background) ? 300.0 : 352.0));
-        else if (background != null && background.startsWith("agency/ui/tab")) UiAssets.nineSlice(g, background, x, y, w, h, 20, .5);
-        else if (!"none".equals(background) && (background == null || !(background.equals("agency/ui/category") ? UiAssets.drawContent(g, background, x, y, w, h) : UiAssets.draw(g, background, x, y, w, h)))) UiMenuStyle.control(g, x, y, w, h, selected, false);
         String displayed = caption == null ? getMessage().getString() : caption;
-        if (icon == null && UiMenuStyle.symbol(g, displayed, x, y, w, h, active ? UiMenuStyle.TEXT : UiMenuStyle.MUTED)) return;
+        boolean gray = !active && icon == null && (captionedByScreen || !displayed.isEmpty()) && background != null && !background.equals("none");
+        if (art != null && background != null) UiAssets.drawExact(g, background, art[0], art[1], art[2], art[3], !gray);
+        else if (wrapLabel && ("events/leader/choice".equals(background) || "events/frame/spacebar".equals(background)) && h > UiAssets.imageHeight(background, w)) UiAssets.nineSlice(g, background, x, y, w, h, 4, w / ("events/frame/spacebar".equals(background) ? 300.0 : 352.0), !gray);
+        else if (background != null && background.startsWith("agency/ui/tab")) UiAssets.nineSlice(g, background, x, y, w, h, 20, .5, !gray);
+        else if (!"none".equals(background) && (background == null || !UiAssets.button(g, background, x, y, w, h, !gray))) {
+            gray = false;
+            UiMenuStyle.control(g, x, y, w, h, selected, false);
+        }
+        int color = active || gray ? UiMenuStyle.BUTTON : UiMenuStyle.MUTED;
+        if (icon == null && UiMenuStyle.symbol(g, displayed, x, y, w, h, color)) return;
         var font = Minecraft.getInstance().font;
         if (icon != null) {
             if (icon.equals("events/leader/minimize")) { UiAssets.draw(g, icon, x, y, w, h); return; }
             if (!UiAssets.draw(g, icon, x + 5, y + 3, w - 10, h - 7))
                 g.centeredText(font, "◇", x + w / 2, y + (h - 8) / 2, UiMenuStyle.ACCENT);
         } else {
-            var captionText = Tooltips.officerText(displayed,bold);
+            var captionText = Tooltips.officerText(sourceColors ? DecisionText.exactColors(displayed) : displayed,bold);
             if (nativeFont != null) {
-                UiText.marquee(g, font, nativeFont.text(captionText).getVisualOrderText(), x + 3, UiText.middleY(y + h * nativeMiddle, 1), w - 6, 1, active ? UiNativeFont.WHITE : UiMenuStyle.MUTED, false, 0);
+                UiText.marquee(g, font, nativeFont.text(captionText).getVisualOrderText(), x + 3, UiText.middleY(y + h * nativeMiddle, 1), w - 6, 1, color, false, 0);
                 return;
             }
             float scale = Math.max(UiText.scale(font), textScale + 1f / font.lineHeight);
@@ -73,13 +83,13 @@ public final class UiMenuButton extends Button {
                 var lines = Tooltips.split(font,captionText, Math.max(1, (int)((w - 6) / scale)));
                 float height = (lines.size() * (font.lineHeight + 1) - 1) * scale;
                 g.pose().pushMatrix(); g.pose().translate(x + w / 2f, y + (h - height) / 2); g.pose().scale(scale);
-                for (int i = 0; i < lines.size(); i++) g.text(font, lines.get(i), -font.width(lines.get(i)) / 2, i * (font.lineHeight + 1), active ? UiMenuStyle.TEXT : UiMenuStyle.MUTED, textShadow);
+                for (int i = 0; i < lines.size(); i++) g.text(font, lines.get(i), -font.width(lines.get(i)) / 2, i * (font.lineHeight + 1), color, textShadow);
                 g.pose().popMatrix(); return;
             }
             if (font.width(captionText) * scale > w - 6 && h >= 24) {
-                UiText.centered(g, font, captionText, x + 3, y + 1, w - 6, h - 2, active ? UiMenuStyle.TEXT : UiMenuStyle.MUTED, textShadow); return;
+                UiText.centered(g, font, captionText, x + 3, y + 1, w - 6, h - 2, color, textShadow); return;
             }
-            UiText.marquee(g, font, net.minecraft.locale.Language.getInstance().getVisualOrder(captionText), x + 3, y + (h - font.lineHeight * scale) / 2f, w - 6, scale, active ? UiMenuStyle.TEXT : UiMenuStyle.MUTED, textShadow, 0);
+            UiText.marquee(g, font, net.minecraft.locale.Language.getInstance().getVisualOrder(captionText), x + 3, y + (h - font.lineHeight * scale) / 2f, w - 6, scale, color, textShadow, 0);
         }
     }
 }

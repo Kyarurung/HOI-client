@@ -26,9 +26,11 @@ public final class TooltipLayer {
         if(graphics==null)return;
         flushing=true;
         try {
-            for(var draw:queued)draw.run();
-            if(vanilla!=null)vanilla.run();
-            dev.hoi.client.ui.hud.HudTooltip.extractDeferred(graphics);
+            dev.hoi.client.ui.hud.HudVisibility.draw(()->{
+                for(var draw:queued)draw.run();
+                if(vanilla!=null)vanilla.run();
+                dev.hoi.client.ui.hud.HudTooltip.extractDeferred(graphics);
+            });
         } finally {queued.clear();vanilla=null;graphics=null;flushing=false;}
     }
 }
