@@ -2662,6 +2662,12 @@ GUI2 2560×1440 합성 장면에서 잰 글자와 테두리 안쪽 사이(왼쪽
 - 외교·정치: 관계 행 툴팁은 서버가 보낸 원본 `<관계>_desc`이다. 세력 아이콘은 TFR `TFR_GLOBAL_ASSOCIATION_RANDOM_TT`이다. 권력 균형 막대는 `BOP_TOOLTIP`이다. 구간별 `BOP_RANGE_DESC`는 보정·규칙 자료가 없어 표시하지 않는다. 상대국 안정도·전쟁 지지도 칸은 서버가 보낸 `HEADER`·`STABILITY_EFFECT_HEADER`·`WAR_SUPPORT_EFFECT_HEADER`와 요소 줄을 그대로 그리고, 글이 비면 툴팁을 띄우지 않는다. 정치 후보를 고를 수 없는 까닭은 원본 `available` 조건 줄이다.
 - 재발 방지: 클라이언트 `ClientMiddleDotsTest`와 HOI `FabricMiddleDotsTest`가 소스 글자열과 모드 설명의 가운뎃점을 목록 파일과 양방향으로 견준다. 화면에 나오지 않는 글(내레이션·로그·지도 보고)만 「보이지 않음」으로 적는다. 화면 확인은 `original-texts` 시험 묶음이다.
 
+## 사용자가 정한 원본과의 차이: 이름표 끝의 마침표
+
+원본 한국어 번역은 「모든 건물의 건설 속도 변동치.」(`MODIFIER_PRODUCTION_SPEED_BUILDINGS_FACTOR_DESC`)처럼 문장이 아닌 글에도 마침표를 붙인다. 사용자 결정(2026-12-31, 「건설 속도 변동치. 처럼 뒤에 다른 툴팁에서 .이 붙은건 없앱니다.」)에 따라 이름·수정자 설명·효과 줄 끝의 점은 뺀다. 「…다.」로 끝나는 문장, 「…함.」 같은 줄인 서술, 클릭 안내, 소수점, 말줄임표, 사건·중점 본문은 그대로 둔다.
+
+점은 HOI `scripts/tfr_sources.py`의 `label_period_text`에서만 뺀다. 서버 자료와 팩 라벨이 모두 이 함수를 거친다. 클라이언트는 그리면서 점을 자르지 않으며, `UiCommandLabels.text`의 대체 글도 점이 빠진 글로 적는다.
+
 ## 국가 화면 패널 배경
 
 메뉴 10개 탭(정치~장교단)의 창은 `UiMenuStyle.frame`이 원본 좌표계를 GUI로 옮긴다. 배율 s=패널 폭÷원본 창 폭(2560×1440 GUI2에서 모든 탭 0.5, 원본 1px=물리 1px), 창 원점은 원본 `show_position` x×s(정치 −5, 건설 −9, 나머지 −6px)와 `HudMenuBar.windowTop`=39×HUD 배율 GUI(원본 y=78px)이다. 반 GUI 좌표는 `Frame.art`·`Frame.tile`이 pose 이동으로 그대로 그리고 클릭 영역만 반올림한다. 창은 원본처럼 화면 아래 끝까지 차며 아래 테두리가 보인다(왼쪽 바깥 실선은 원점 −6px로 자연히 화면 밖).
