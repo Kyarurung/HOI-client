@@ -1411,7 +1411,7 @@ public final class IndustryScreenChecks {
         context.runOnClient(client->check(button((IndustryScreen)client.gui.screen(),"수리 항구: 진해").getY()>collapsed,"Repeated individual toggles preserve the global expand action"));
     }
     private static void colonialTemplates(ClientGameTestContext context, IndustryView v, List<IndustryPayloads.Request> requests) {
-        var subjectTemplate = new IndustryView.SubjectTemplate("hoi:division/prk/subject-test", "Batalyon Dobrovolchev", "production/units/infantry", 0);
+        var subjectTemplate = new IndustryView.SubjectTemplate("hoi:division/prk/subject-test", "Elle Syong Bobyeong Sadan", "production/units/infantry", 0);
         var subject = new IndustryView.Subject("PRK", "북한", "autonomy_puppet", .9, new IndustryView.SpecialForces(0, 13), "이 편제는 종속국인 §H북한§!의 것입니다.", List.of(subjectTemplate));
         var texts = Map.of("COPY", "복사", "VIEW", "보기", "DEPLOYMENT_TEMPLATE_ITEM_COPY", "§G클릭§!하여 배치 가능 편제 복사", "DEPLOYMENT_TEMPLATE_ITEM_VIEW", "§G클릭§!하여 사단 편제 보기",
                 "DO_NOT_CONTAINS_TEMPLATE", "§R이 편제는 삭제할 수 없습니다. 국가가 이 편제를 포함하고 있지 않습니다.§!", "COLONIAL_FORCES_GENERAL_DESCRIPTION", "종속국과 망명 정부의 편제를 보려면 §G클릭§!하세요", "COLONIAL_FORCES_NO_SUBJECTS", "§R징병할 수 있는 종속국 또는 망명 정부의 편제가 없음§!");
@@ -1433,14 +1433,14 @@ public final class IndustryScreenChecks {
             screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(item.getX() + item.getWidth() / 2.0, item.getY() + item.getHeight() / 2.0,
                     new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0)), false);
             check(screen.children().stream().noneMatch(w -> w instanceof Button b && b.getMessage().getString().equals("북한")), "Choosing a subject closes the dropdown");
-            var delete = button(screen, "Batalyon Dobrovolchev " + texts.get("DO_NOT_CONTAINS_TEMPLATE"));
+            var delete = button(screen, "Elle Syong Bobyeong Sadan " + texts.get("DO_NOT_CONTAINS_TEMPLATE"));
             check(!delete.active, "Subject templates cannot be deleted");
-            check(button(screen, "Batalyon Dobrovolchev 보기").active, "Subject templates can be viewed");
+            check(button(screen, "Elle Syong Bobyeong Sadan 보기").active, "Subject templates can be viewed");
             checkBounds(screen);
         });
         context.waitTicks(2);
         ResearchScreenTest.gui2Screenshot(context, "hoi-recruitment-subject-templates");
-        click(context, "Batalyon Dobrovolchev 복사");
+        click(context, "Elle Syong Bobyeong Sadan 복사");
         context.runOnClient(client -> {
             var last = requests.getLast();
             check(last.action() == IndustryPayloads.Action.FOREIGN_TEMPLATE && last.item().equals(subjectTemplate.id()) && last.amount() == 0, "Copy requests the issued subject template");
