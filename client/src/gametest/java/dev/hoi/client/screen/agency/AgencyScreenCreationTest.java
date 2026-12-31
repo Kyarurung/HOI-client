@@ -73,6 +73,7 @@ public final class AgencyScreenCreationTest {
                     item("counter_intelligence", "summary", "0.05", "", false, -1), item("cryptology_unlocked", "summary", "false", "", false, -1)));
             var open = check(context, "hoi-agency-established", new Expected(true, false, false, false, false));
             covered(covered, open, origin(context));
+            centered(open, origin(context));
             context.runOnClient(client -> {
                 require(button(client.gui.screen(), CREATE) == null && button(client.gui.screen(), CANCEL) == null && button(client.gui.screen(), "정보원 모집") != null, "An established agency drops the creation cells");
                 branches(client.gui.screen(), true);
@@ -122,6 +123,23 @@ public final class AgencyScreenCreationTest {
         System.out.println("AGENCY_COVERED text=" + text + " lit=" + lit + " difference=" + (double)total / count);
         require(lit > 250 && text > 115 && text < 135, "The category names keep the original brightness: " + text + "/" + lit);
         require(total < count, "The category buttons without an agency are the open ones under the original layer: " + (double)total / count);
+    }
+    private static void centered(BufferedImage image, int[] origin) {
+        var labels = List.of("정보공동체", "정보 순환", "정보 수집", "휴민트", "신호 정보", "분야");
+        int first = 0;
+        for (int i = 0; i < labels.size(); i++) {
+            int column = i == 5 ? 2 : i, from = i == 5 ? 29 : 3, to = i == 2 ? 29 : 55, left = 98, right = 0, top = 56, bottom = 0;
+            for (int y = from; y < to; y++) for (int x = 1; x < 98; x++) {
+                if ((image.getRGB(origin[0] + 21 + 102 * column + x, origin[1] + 195 + y) & 255) < 200) continue;
+                left = Math.min(left, x); right = Math.max(right, x + 1); top = Math.min(top, y); bottom = Math.max(bottom, y + 1);
+            }
+            if (i == 2) first = top;
+            if (i == 5) top = first;
+            String measured = labels.get(i) + " left=" + (left - 1) + " right=" + (98 - right) + " top=" + (top - 1) + " bottom=" + (56 - bottom);
+            System.out.println("AGENCY_CENTERED " + measured);
+            require(right > left && Math.abs(left - 1 - (98 - right)) <= 1, "The category name is not in the middle of its button: " + measured);
+            require(i == 2 || Math.abs(top - 1 - (56 - bottom)) <= 2, "The category name is not halfway up its button: " + measured);
+        }
     }
     private static BufferedImage measure(ClientGameTestContext context, String name, Expected expected) throws java.io.IOException {
         context.waitTicks(3);

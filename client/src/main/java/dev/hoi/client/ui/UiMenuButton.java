@@ -21,12 +21,14 @@ public final class UiMenuButton extends Button {
     private boolean bold;
     private boolean sourceColors;
     private boolean captionedByScreen;
+    private boolean centeredOnArt;
     private UiNativeFont nativeFont;
     private float nativeMiddle;
     public UiMenuButton nativeFont(UiNativeFont value) { return nativeFont(value, .5f); }
     public UiMenuButton nativeFont(UiNativeFont value, float middle) { nativeFont = value; nativeMiddle = middle; return this; }
     public UiMenuButton bold() { bold = true; return this; }
     public UiMenuButton captionedByScreen() { captionedByScreen = true; return caption(""); }
+    public UiMenuButton centeredOnArt() { centeredOnArt = true; return this; }
     public UiMenuButton sourceColors() { sourceColors = true; return this; }
     public UiMenuButton wrapLabel() { wrapLabel = true; return this; }
     public static int labelHeight(Font font, String label, int width, float scale) { return labelHeight(font, label, width, scale, false); }
@@ -74,6 +76,15 @@ public final class UiMenuButton extends Button {
             if (nativeFont != null) {
                 UiText.marquee(g, font, nativeFont.text(captionText).getVisualOrderText(), x + 3, UiText.middleY(y + h * nativeMiddle, 1), w - 6, 1, color, false, 0);
                 return;
+            }
+            if (centeredOnArt) {
+                var lines = Tooltips.split(font, captionText, Math.max(1, w - 6));
+                int pitch = UiText.MIN_HEIGHT + 1;
+                if (lines.size() * pitch <= h && lines.stream().allMatch(line -> font.width(line) <= w - 6)) {
+                    double middle = UiAssets.visibleCenter(background, art[1], art[3]) - (lines.size() - 1) * pitch / 2.0;
+                    for (int i = 0; i < lines.size(); i++) UiText.centeredInk(g, font, lines.get(i), art[0] + art[2] / 2, UiText.middleY(middle + i * pitch, 1), color, textShadow);
+                    return;
+                }
             }
             float scale = Math.max(UiText.scale(font), textScale + 1f / font.lineHeight);
             if (wrapLabel && font.width(captionText) * scale > w - 6) {
