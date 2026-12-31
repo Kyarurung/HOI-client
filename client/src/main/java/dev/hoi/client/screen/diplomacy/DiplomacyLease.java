@@ -309,9 +309,9 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
         int toolbar = HudMenuBar.height(width);
         scale = Math.max(.1, Math.min(.5, Math.min((width - 12) / 915.0, (height - toolbar - 12) / 612.0)));
         left = (width - s(answering() ? 584 : 527)) / 2;
-        if (catalogOpen) left = Math.max(4, Math.min(left, width - s(910) - 4));
+        if (catalogOpen) left = Math.max(4, Math.min(left, width - s(902) - 4));
         top = Math.max(toolbar + 4, (height - s(answering() ? 480 : 612)) / 2);
-        catalogLeft = x(535);
+        catalogLeft = x(527);
         if (parent != null) parent.init(width, height);
         if (answering()) {
             int index = 0;
@@ -430,8 +430,8 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
         catalogScroll = Math.clamp(catalogScroll, 0, Math.max(0, choices.size() * 75 - 470));
         for (int index = 0; index < choices.size(); index++) {
             var choice = choices.get(index);
-            int row = 64 + index * 75 - catalogScroll;
-            if (row < 64 || row + 72 > 548) continue;
+            int row = 78 + index * 75 - catalogScroll;
+            if (row < 73 || row + 72 > 548) continue;
             var button = button(choice.name(), "", catalogLeft + s(12), y(row), s(336), s(71), true, () -> add(choice.key()));
             button.controlKey = "catalog:" + choice.key();
             button.active = editing() && choice.available() && draft.size() < 32
@@ -452,8 +452,8 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
         return tooltip != null && tooltip.contains(x, y);
     }
     private int maximumScroll(boolean catalog) { return Math.max(0, (catalog ? catalog().size() * 75 - 470 : answering() ? 6 + view.equipment().size() * 73 - 350 : (view.active().size() + draft.size()) * 70 - 292)); }
-    private int scrollLeft(boolean catalog) { return catalog ? catalogLeft + s(355) : x(answering() ? 566 : 507); }
-    private int scrollTop(boolean catalog) { return y(catalog ? 64 : answering() ? 77 : 190); }
+    private int scrollLeft(boolean catalog) { return catalog ? catalogLeft + s(352) : x(answering() ? 566 : 507); }
+    private int scrollTop(boolean catalog) { return y(catalog ? 73 : answering() ? 77 : 190); }
     private int scrollBottom(boolean catalog) { return y(catalog ? 548 : answering() ? 427 : 487); }
     private void setScroll(boolean catalog, int value) {
         if (catalog) catalogScroll = Math.clamp(value, 0, maximumScroll(true));
@@ -499,7 +499,7 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
     @Override public boolean mouseScrolled(double mx, double my, double horizontal, double vertical) {
         if (overTooltip(mx, my)) {
             tooltipScroll = Math.clamp(tooltipScroll - (int)Math.round(vertical * 3 * (font.lineHeight + 1)), 0, tooltip.maxScroll());
-        } else if (catalogOpen && mx >= catalogLeft && mx < catalogLeft + s(375) && my >= y(64) && my < y(548)) {
+        } else if (catalogOpen && mx >= catalogLeft && mx < catalogLeft + s(375) && my >= y(73) && my < y(548)) {
             catalogScroll = Math.max(0, catalogScroll - (int)Math.round(vertical * 75));
             rebuildWidgets();
         } else if (mx >= left && mx < x(answering() ? 584 : 527) && my >= y(answering() ? 77 : 190) && my < y(answering() ? 427 : 487)) {
@@ -643,7 +643,6 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
         int rowLeft = x(17), rowTop = y(row);
         UiAssets.draw(g, requesting() ? "diplomacy/lease/request_row" : "diplomacy/lease/selected_row", rowLeft, rowTop, s(486), s(71));
         equipmentIcon(g, choice, rowLeft, rowTop, 48);
-        if (!requesting()) UiAssets.drawExact(g, "commander/commands/accept_decline_icon/frame_0", rowLeft + (float)(148 * scale), rowTop + (float)(24 * scale), (float)(24 * scale), (float)(21 * scale));
         sourceText(g, choice.name(), rowLeft + s(90) - s(160) / 2, rowTop + s(4), s(160), s(32), 0, false);
         if (requesting()) return;
         UiAssets.draw(g, "diplomacy/lease/value60", rowLeft + s(215), rowTop + s(36), s(60), s(27));
@@ -664,8 +663,8 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
         if (choices.isEmpty()) UiText.centered(g, font, label("DIPLOMACY_LEND_LEASE_NO_EQUIPMENT_CATEGORY"), catalogLeft + s(15), y(69), s(345), s(50), UiMenuStyle.TEXT);
         for (int index = 0; index < choices.size(); index++) {
             var choice = choices.get(index);
-            int row = 64 + index * 75 - catalogScroll;
-            if (row < 64 || row + 72 > 548) continue;
+            int row = 78 + index * 75 - catalogScroll;
+            if (row < 73 || row + 72 > 548) continue;
             int rowLeft = catalogLeft + s(12), rowTop = y(row);
             UiAssets.draw(g, "diplomacy/lease/catalog_row/frame_0", rowLeft, rowTop, s(336), s(71));
             equipmentIcon(g, choice.icon(), choice.category(), choice.producer(), choice.carrier(), rowLeft, rowTop, 48, requesting());

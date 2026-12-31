@@ -53,7 +53,8 @@ public final class CommanderPreferredTactics extends DialogScreen {
     }
     @Override protected void init() {
         var units=new UiUnits(width,height,Math.min(1f,Math.max(.1f,(height-HudMenuBar.height(width)-6)/306.5f)));
-        int left=UiPanelLayout.width(MenuTab.OFFICER_CORPS,width),top=HudMenuBar.height(width);
+        boolean leader=view().kind()==DialogView.Kind.COMMANDER;
+        int left=leader?Math.max(units.size(3),width/2-units.size(364)):UiPanelLayout.width(MenuTab.OFFICER_CORPS,width),top=leader?Math.max(HudMenuBar.height(width),height/2-units.size(209)):HudMenuBar.height(width);
         if(left+units.size(196)>width-units.size(3))left=Math.max(units.size(3),width-units.size(199));
         if(top+units.size(306.5)>height-units.size(3))top=Math.max(units.size(3),height-units.size(309.5));
         frame=new UiMenuStyle.Frame(left,top,units.scale()*.5f);

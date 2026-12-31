@@ -7,7 +7,7 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
 public enum UiTraitLines {
-    COMMANDER(208, 55, 185, 15, true), MANUFACTURER(88, 112, 42, 102, false);
+    COMMANDER(210, 55, 185, 15, true), MANUFACTURER(88, 112, 42, 102, false);
     record Piece(String picture, int x, int y, int width, int height, int color) {}
     private static final int SIZE = 8, LEFT = 0, RIGHT = 1, UP = 2, DOWN = 3, DRAWN = 1, SOLID = 2, HOVERED = 4, OWNED = 8;
     private final int width, height, jointX, jointY;

@@ -17,14 +17,14 @@ class UiTraitLinesTest {
         return UiTraitLines.MANUFACTURER.pieces(nodes, hovered).stream().map(UiTraitLines.Piece::color).toList();
     }
     @Test void commanderLinesFollowTheParentRowBeforeTurning() {
-        assertEquals(List.of("horizontal 84,15 101x8", "horizontal 193,15 101x8", "mid/frame_3 185,15 8x8",
-                "horizontal 292,15 101x8", "horizontal 401,15 101x8", "vertical 393,23 8x24", "mid/frame_11 393,15 8x8",
-                "horizontal 401,70 101x8", "vertical 393,46 8x24", "mid/frame_6 393,70 8x8"),
+        assertEquals(List.of("horizontal 83,15 102x8", "horizontal 193,15 102x8", "mid/frame_3 185,15 8x8",
+                "horizontal 293,15 102x8", "horizontal 403,15 102x8", "vertical 395,23 8x24", "mid/frame_11 395,15 8x8",
+                "horizontal 403,70 102x8", "vertical 395,46 8x24", "mid/frame_6 395,70 8x8"),
                 drawn(UiTraitLines.COMMANDER, Map.of("organizer", node(0, 0, false, 0), "wizard", node(0, 2, false, 0, "organizer"), "planner", node(1, 2, false, 0, "organizer"))));
     }
     @Test void oneOfSeveralParentsIsDottedUntilASolidLineSharesTheCell() {
-        assertEquals(List.of("dotted 84,15 101x8", "dotted 193,15 101x8", "dotted 185,23 8x24", "mid/frame_0 185,15 8x8",
-                "horizontal 84,70 101x8", "horizontal 193,70 101x8", "dotted 185,46 8x24", "mid/frame_7 185,70 8x8"),
+        assertEquals(List.of("dotted 83,15 102x8", "dotted 193,15 102x8", "dotted 185,23 8x24", "mid/frame_0 185,15 8x8",
+                "horizontal 83,70 102x8", "horizontal 193,70 102x8", "dotted 185,46 8x24", "mid/frame_7 185,70 8x8"),
                 drawn(UiTraitLines.COMMANDER, Map.of("armor", node(0, 0, false, 0), "cavalry", node(1, 0, false, 0), "combined", node(0, 1, false, 0, "armor", "cavalry"), "leader", node(1, 1, false, 0, "cavalry"))));
         assertEquals(List.of("horizontal", "horizontal", "vertical", "mid/frame_11", "horizontal", "vertical", "mid/frame_5"),
                 UiTraitLines.COMMANDER.pieces(Map.of("a", node(0, 0, false, 0), "b", node(1, 0, false, 0), "both", node(0, 1, false, 2, "a", "b")), "").stream().map(UiTraitLines.Piece::picture).toList());

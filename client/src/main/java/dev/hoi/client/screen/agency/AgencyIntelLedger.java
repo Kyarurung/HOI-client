@@ -31,6 +31,7 @@ public final class AgencyIntelLedger {
     private final UiDiplomacyAssets assets;
     private final List<AbstractWidget> widgets = new ArrayList<>();
     private final Map<AbstractWidget, String> tips = new LinkedHashMap<>();
+    private final int left;
     private String selectedSection;
     private final Map<String, Integer> offsets = new HashMap<>();
     private CountryView.Section dragging;
@@ -39,10 +40,11 @@ public final class AgencyIntelLedger {
     private record Cell(MenuView.Entry entry, int x, int y, int width, int height, boolean left, Box hover) {}
     private record Box(int x, int y, int width, int height) {}
     private record Art(String icon, int x, int y, int width, int height, boolean disabled) {}
-    public AgencyIntelLedger(CountryView.Report report, String target, AgencyIntelDomain domain, int pane, int top, int bottom, long openedAt, UiDiplomacyAssets assets) {
+    public AgencyIntelLedger(CountryView.Report report, String target, AgencyIntelDomain domain, int left, int pane, int top, int bottom, long openedAt, UiDiplomacyAssets assets) {
         this.report = report;
         this.target = target;
         this.domain = domain;
+        this.left = left;
         this.scale = pane / 550f;
         this.top = top;
         this.viewportTop = top;
@@ -126,7 +128,7 @@ public final class AgencyIntelLedger {
         add(name, x + iconWidth + 2, y, width - iconWidth - 5, 27, false, new Box(x, y, width, 27));
     }
     public void addHoverRegions(Consumer<AbstractWidget> consumer) {
-        Consumer<AbstractWidget> add = widget -> { widgets.add(widget); widget.visible = widget.getY() >= viewportTop && widget.getBottom() <= viewportBottom; consumer.accept(widget); };
+        Consumer<AbstractWidget> add = widget -> { widgets.add(widget); widget.setX(widget.getX() + left); widget.visible = widget.getY() >= viewportTop && widget.getBottom() <= viewportBottom; consumer.accept(widget); };
         if (domain == AgencyIntelDomain.ARMY) {
             for (int i = 0; i < 2; i++) {
                 String id = i == 0 ? "templates" : "stockpiles";
@@ -182,6 +184,7 @@ public final class AgencyIntelLedger {
     public String detailAt(double x, double y) {
         if (y < viewportTop || y >= viewportBottom) return "";
         for (var tip : tips.entrySet()) if (Tooltips.contains(tip.getKey(), x, y)) return tip.getValue();
+        x -= left;
         for (var section : report.sections()) {
             if (section.id().equals("ideas") && x >= at(20) && x < at(20 + ideaWidth()) && y >= ideaY() && y < ideaY() + at(59 + (ideaRows() - 1) * 50)) {
                 int column = (int)(x - at(25) + offsets.getOrDefault("ideas", 0)) / Math.max(1, at(60));
@@ -224,6 +227,7 @@ public final class AgencyIntelLedger {
         return description.isBlank() || row.detail().contains(ProtocolTooltip.DELAYED) ? row.detail() : ProtocolTooltip.delayed(row.detail(), "\n\n", description);
     }
     public String doctrineFolder(double x, double y) {
+        x -= left;
         if (y < viewportTop || y >= viewportBottom || x < at(415) || x >= at(506) || y < ideaY() + at(25) || y >= ideaY() + at(86)) return "";
         for (var section : report.sections()) if (section.id().equals("doctrine") && section.state().equals("shown") && !section.rows().isEmpty())
             return switch (domain) { case NAVY -> "naval"; case AIR -> "air"; case ARMY -> "land"; default -> ""; };
@@ -262,6 +266,7 @@ public final class AgencyIntelLedger {
         return new UiScrollBar(at(520) - 9, y, y + height, height, at(16) + section.rows().stream().mapToInt(row -> rowHeight(section, row)).sum());
     }
     public boolean scroll(double x, double y, double amount) {
+        x -= left;
         for (var section : report.sections()) if (section.id().equals("ideas") && x >= at(20) && x < at(20 + ideaWidth()) && y >= Math.max(viewportTop, ideaY()) && y < Math.min(viewportBottom, ideaBottom()) && ideaBar(section).maximum() > 0) {
             offsets.put("ideas", Math.clamp(offsets.getOrDefault("ideas", 0) - (int)(amount * at(60)), 0, ideaBar(section).maximum()));
             return true;
@@ -278,6 +283,7 @@ public final class AgencyIntelLedger {
         return false;
     }
     public boolean click(double x, double y) {
+        x -= left;
         if (y < viewportTop || y >= viewportBottom) return false;
         for (var section : report.sections()) if (section.id().equals("ideas") && ideaBar(section).contains(ideaBottom() - y, x - at(20))) {
             var bar = ideaBar(section);
@@ -312,7 +318,7 @@ public final class AgencyIntelLedger {
     public boolean drag(double x, double y) {
         if (draggingBody) { scrollBody(bodyBar().offset(y)); return true; }
         if (dragging == null) return false;
-        if (dragging.id().equals("ideas")) { offsets.put("ideas", ideaBar(dragging).offset(x - at(20))); return true; }
+        if (dragging.id().equals("ideas")) { offsets.put("ideas", ideaBar(dragging).offset(x - left - at(20))); return true; }
         offsets.put(dragging.id(), bar(dragging).offset(y)); return true;
     }
     public boolean release() { boolean active = dragging != null || draggingBody; dragging = null; draggingBody = false; return active; }
@@ -435,6 +441,8 @@ public final class AgencyIntelLedger {
         }
     }
     public void draw(GuiGraphicsExtractor g, Font font) {
+        g.pose().pushMatrix();
+        g.pose().translate(left, 0);
         g.enableScissor(0, viewportTop, at(550), viewportBottom);
         assets.tile(g, source("tiled_window2_1b_border", 0), 0, top, at(550), bottom - top, 64, 64, scale);
         if (domain == AgencyIntelDomain.CIVILIAN) {
@@ -471,5 +479,6 @@ public final class AgencyIntelLedger {
         }
         g.disableScissor();
         bodyBar().draw(g, viewportTop - top);
+        g.pose().popMatrix();
     }
 }

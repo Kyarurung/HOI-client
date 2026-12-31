@@ -18,13 +18,15 @@ final class DiplomacyHeader {
         parties = view.diplomacy().stream().filter(e -> e.icon().startsWith("politics/party/") || e.icon().startsWith("politics/ideology/")).toList();
         spirits = view.diplomacy().stream().filter(e -> e.detail().startsWith("국가 정신\n")).toList();
     }
+    static final int LEFT = -3;
     static int scaled(int value, int pane) { return Math.round(value * pane / 550f); }
     static float flagTop(int rowY, int pane) { return rowY + scaled(3, pane) + (scaled(44, pane) - scaled(32, pane)) / 2f; }
-    static int tabs(int top) { return top + 60; }
-    static int politicsTop(int top) { return tabs(top) + 24; }
+    static int tabs(int top) { return top + 58; }
+    static int politicsTop(int top) { return tabs(top) + 20; }
     static int leaderHeight(int pane) { return Math.max(80, scaled(175, pane)); }
+    static int politicsHeight(int pane) { return leaderHeight(pane) - scaled(8, pane); }
     static int spiritsTop(int top, int pane) { return politicsTop(top) + leaderHeight(pane) - scaled(14, pane); }
-    static int body(int top, int pane) { return spiritsTop(top, pane) + Math.max(32, scaled(80, pane)); }
+    static int body(int top, int pane) { return spiritsTop(top, pane) + Math.max(38, scaled(92, pane)); }
     record TitleRow(float box, float stability, float icon, float warSupport, float ours, float theirs, float oursTop, float theirsTop, float viewerFlag, float targetFlag) {}
     static TitleRow titleRow(float s, float digits, float[] opinions, float[] stats) {
         float warSupport = 441 * s - Math.max(28 * s, stats[1]), icon = warSupport - 38 * s, stability = icon - s - Math.max(28 * s, stats[0]), box = stability - 16 * s;
@@ -36,8 +38,8 @@ final class DiplomacyHeader {
         return view.diplomacy().stream().filter(e -> e.name().equals(name)).findFirst().orElse(new MenuView.Entry(name, "정보 없음", ""));
     }
     static int[] chartCell(int pane, int top) {
-        int right = scaled(147, pane), width = pane - right - scaled(12, pane), edge = Math.max(1, scaled(5, pane));
-        return new int[]{right + edge, politicsTop(top) + edge, Math.round((width - 2 * edge) * 99f / 389), Math.round((leaderHeight(pane) - 2 * edge) * 85f / 157)};
+        int right = scaled(132, pane), width = scaled(399, pane), edge = Math.max(1, scaled(5, pane));
+        return new int[]{right + edge, politicsTop(top) + edge, Math.round((width - 2 * edge) * 99f / 389), Math.round((politicsHeight(pane) - 2 * edge) * 85f / 157)};
     }
     static float[] chartBox(int pane, int top) {
         var cell = chartCell(pane, top);
@@ -45,25 +47,25 @@ final class DiplomacyHeader {
         return new float[]{cell[0] + (cell[2] - size) / 2f, cell[1] + (cell[3] - size) / 2f, size};
     }
     void draw(GuiGraphicsExtractor g, Font font, CountryView view, int pane, int top, UiDiplomacyAssets assets) {
-        int y = politicsTop(top), leaderX = scaled(13, pane), leaderW = scaled(134, pane), leaderH = leaderHeight(pane);
+        int y = politicsTop(top), leaderX = scaled(7, pane), leaderW = scaled(134, pane), leaderH = leaderHeight(pane);
         var leader = entry(view, "지도자");
         UiAssets.draw(g, leader.icon().isEmpty() ? "politics/empty/leader" : leader.icon(), leaderX + 3, y + 3, leaderW - 6, leaderH - 6);
         UiAssets.nineSlice(g, "diplomacy/leader_frame", leaderX, y, leaderW, leaderH, 5, pane / 550.0);
-        int right = scaled(147, pane), rightW = pane - right - scaled(12, pane);
-        UiAssets.nineSlice(g, "diplomacy/politics", right, y, rightW, leaderH, 5, pane / 550.0);
+        int right = scaled(132, pane), politicsH = politicsHeight(pane);
+        UiAssets.nineSlice(g, "diplomacy/politics", right, y, scaled(399, pane), politicsH, 5, pane / 550.0);
         int edge = Math.max(1, scaled(5, pane));
-        int chartCellH = edge + Math.round((leaderH - edge * 2) * 85f / 157);
+        int chartCellH = edge + Math.round((politicsH - edge * 2) * 85f / 157);
         var chart = chartBox(pane, top);
         assets.politicalChart(g, parties, chart[0], chart[1], (int)chart[2]);
-        int textX = scaled(263, pane), textW = pane - textX - scaled(20, pane);
+        int textX = scaled(257, pane), textW = pane - textX - scaled(26, pane);
         int textY = y + (chartCellH - 36) / 2 + 1;
         UiText.marquee(g, font, dev.hoi.client.ui.tooltip.Tooltips.officerText(entry(view, "집권 정당").value()), textX, textY + 1, textW, UiText.scale(font), UiMenuStyle.TEXT, true, -1);
         UiText.marquee(g, font, dev.hoi.client.ui.tooltip.Tooltips.officerText(entry(view, "이념").value()), textX, textY + 13, textW, UiText.scale(font), UiMenuStyle.TEXT, true, -1);
         UiText.marquee(g, font, dev.hoi.client.ui.tooltip.Tooltips.officerText(entry(view, "다음 선거").value()), textX, textY + 25, textW, UiText.scale(font), UiMenuStyle.TEXT, true, -1);
         drawFocus(g, font, focus(view), pane, top);
         int spiritY = spiritsTop(top, pane), spiritH = Math.max(32, scaled(92, pane)), spiritInset = scaled(14, pane);
-        UiAssets.nineSlice(g, "diplomacy/spirits", scaled(15, pane), spiritY, pane - scaled(30, pane), spiritH, 5, pane / 550.0);
-        UiText.text(g, font, "국민정신", scaled(20, pane), spiritY + spiritInset, UiMenuStyle.TEXT);
+        UiAssets.nineSlice(g, "diplomacy/spirits", scaled(9, pane), spiritY, pane - scaled(30, pane), spiritH, 5, pane / 550.0);
+        UiText.text(g, font, "국민정신", scaled(14, pane), spiritY + spiritInset, UiMenuStyle.TEXT);
         int start = spiritStart(pane), rowHeight = spiritRowHeight(pane), gridWidth = spiritWidth(pane);
         spiritScroll = Math.clamp(spiritScroll, 0, maxSpiritScroll(pane));
         g.enableScissor(start, spiritY + spiritInset, start + gridWidth, spiritY + spiritInset + spiritViewportHeight(pane));
@@ -111,8 +113,8 @@ final class DiplomacyHeader {
         return view.focuses().stream().filter(entry -> !entry.value().equals("완료")).findFirst().orElse(new MenuView.Entry("", "", ""));
     }
     static int[] focusBox(int pane, int top) {
-        int height = Math.max(28, scaled(64, pane)), left = scaled(147, pane) + scaled(100, pane);
-        return new int[]{left, politicsTop(top) + leaderHeight(pane) - height - 3, pane - left - 12, height};
+        int height = Math.max(28, scaled(64, pane)), left = scaled(241, pane);
+        return new int[]{left, politicsTop(top) + politicsHeight(pane) - height - scaled(8, pane), scaled(285, pane), height};
     }
     private static void drawFocus(GuiGraphicsExtractor g, Font font, MenuView.Entry focus, int pane, int top) {
         var box = focusBox(pane, top);
@@ -143,16 +145,16 @@ final class DiplomacyHeader {
     }
     MenuView.Entry focusAt(CountryView view, double x, double mouseY, int pane, int top) {
         var box = focusBox(pane, top);
-        if (x < scaled(147, pane) || x >= box[0] + box[2] || mouseY < box[1] || mouseY >= box[1] + box[3]) return null;
+        if (x < scaled(132, pane) || x >= box[0] + box[2] || mouseY < box[1] || mouseY >= box[1] + box[3]) return null;
         var focus = focus(view);
         return focus.detail().isEmpty() || focus.value().equals("진행 중") && focusButton(x, mouseY, pane, top) ? null : focus;
     }
     boolean leaderAt(double x, double y, int pane, int top) {
-        int left = scaled(13, pane), upper = politicsTop(top);
+        int left = scaled(7, pane), upper = politicsTop(top);
         return x >= left && x < left + scaled(134, pane) && y >= upper && y < upper + leaderHeight(pane);
     }
-    private static int spiritStart(int pane) { return scaled(140, pane); }
-    private static int spiritWidth(int pane) { return pane - 18 - spiritStart(pane); }
+    private static int spiritStart(int pane) { return scaled(134, pane); }
+    private static int spiritWidth(int pane) { return pane - 21 - spiritStart(pane); }
     private static int spiritRowHeight(int pane) { return Math.max(24, scaled(68, pane)); }
     private static int spiritViewportHeight(int pane) { return Math.max(24, scaled(68, pane)); }
     private int maxSpiritScroll(int pane) { return Math.max(0, (spirits.size() + 5) / 6 * spiritRowHeight(pane) - spiritViewportHeight(pane)); }

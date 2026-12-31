@@ -84,6 +84,8 @@ final class DiplomacyCountryList {
         return new UiScrollBar(Math.round(x(545)) - 10, listTop() + 2, listBottom() - 2, visible, Math.round(x(5) + rows(view).size() * rowPitch()));
     }
     void draw(GuiGraphicsExtractor g, Font font, CountryView view, int mx, int my) {
+        g.pose().pushMatrix();
+        g.pose().translate(DiplomacyHeader.LEFT, 0);
         assets.tile(g, "occupation/header_frame", Math.round(x(3)), filterTop(), Math.round(x(545)), filterBottom() - filterTop(), 64, 64, s);
         var filterBar = filterBar(view);
         filterScroll = Math.clamp(filterScroll, 0, filterBar.maximum());
@@ -122,6 +124,7 @@ final class DiplomacyCountryList {
         }
         g.disableScissor();
         listBar.draw(g, listScroll);
+        g.pose().popMatrix();
         String tooltip = tooltip(view, mx, my);
         if (!tooltip.isEmpty()) Tooltips.drawExact(g, font, tooltip, mx, my);
     }
@@ -182,6 +185,7 @@ final class DiplomacyCountryList {
     }
     String tooltip(CountryView view, double mx, double my) {
         if (view.list() == null) return "";
+        mx -= DiplomacyHeader.LEFT;
         var sortKey = sortAt(mx, my);
         if (sortKey != null) return view.list().texts().getOrDefault(switch (sortKey) {
             case NAME -> "DIPLOMACY_SORT_ALPHABETICAL";
@@ -204,6 +208,7 @@ final class DiplomacyCountryList {
         return listing.open();
     }
     String click(CountryView view, double mx, double my) {
+        mx -= DiplomacyHeader.LEFT;
         var filterBar = filterBar(view);
         if (filterBar.contains(mx, my)) {
             filterScroll = filterBar.arrow(my) ? filterBar.step(my, filterScroll, Math.round(x(35))) : filterBar.offset(my);
@@ -246,7 +251,7 @@ final class DiplomacyCountryList {
         return dragging;
     }
     boolean scroll(CountryView view, double mx, double my, double amount) {
-        if (mx < 0 || mx >= pane) return false;
+        if (mx < DiplomacyHeader.LEFT || mx >= DiplomacyHeader.LEFT + pane) return false;
         if (my >= filterTop() && my < filterBottom()) {
             filterScroll = Math.clamp(filterScroll - Math.round(amount * x(35)), 0, filterBar(view).maximum());
             return true;

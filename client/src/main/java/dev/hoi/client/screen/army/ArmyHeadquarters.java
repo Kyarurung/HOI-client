@@ -68,13 +68,12 @@ public final class ArmyHeadquarters extends Screen implements InputSidebarMoveme
     @Override protected void init(){
         scrollingTips.clear();slotButtons.clear();listButtons.clear();clearTooltip();
         if(parent!=null&&(parent.width!=width||parent.height!=height))parent.resize(width,height);
-        top=HudMenuBar.height(width)+2;bottom=Math.min(height-4,top+Math.max(100,Math.round(height*.7f)));listWidth=Math.min(188,Math.max(100,width-8));listLeft=Math.min(Math.max(4,width-listWidth-4),parent==null?4:UiPanelLayout.width(MenuTab.OFFICER_CORPS,width)+3);
+        top=HudMenuBar.height(width)+1;bottom=Math.min(height-4,top+Math.max(100,Math.round(height*.7f)));listWidth=Math.min(188,Math.max(100,width-8));listLeft=Math.min(Math.max(4,width-listWidth-4),parent==null?4:UiPanelLayout.width(MenuTab.OFFICER_CORPS,width)-6);
         scale=Math.min(.5,Math.min((width-12)/1200.0,(height-top-8)/720.0));designerWidth=s(1200);designerHeight=s(720);left=(width-designerWidth)/2;designerTop=Math.max(top,(height-designerHeight)/2);name=null;
         listWidgets();
         if(templatePicker&&draft()!=null){templateWidgets();return;}
-        if(picker>=0&&draft()!=null){pickerWidgets();statsWidgets();adjustmentWidgets();return;}
+        if(picker>=0&&draft()!=null){pickerWidgets();statsWidgets();adjustmentWidgets();footerWidgets();return;}
         if(draft()==null)return;
-        designerButton("HQ 설계 닫기",1156,6,32,33,()->requestClose(false)).background("menu/close").caption("").sound("ui.close");
         name=new EditBox(font,x(195),nameY(),s(160),Math.max(10,s(20)),Component.literal("HQ 편제 이름"));name.setBordered(false);name.setMaxLength(80);name.setValue(draftName);name.setResponder(value->draftName=value);name.active=!pending;addRenderableWidget(name);
         for(int index=0;index<hq().slots().size();index++){
             var slot=hq().slots().get(index);int selected=index;int sx=slot.support()?50+82*slot.index():slot.index()==0?156:50+106*(slot.index()-1);int sy=slot.support()?541:slot.index()==0?311:415;
@@ -98,6 +97,10 @@ public final class ArmyHeadquarters extends Screen implements InputSidebarMoveme
         summary(null);
         costs(null);
         adjustmentWidgets();
+        footerWidgets();
+    }
+    private void footerWidgets(){
+        designerButton("HQ 설계 닫기",1156,6,32,33,()->requestClose(false)).background("menu/close").caption("").sound("ui.close");
         var reset=designerButton("초기화",20,620,123,34,()->{draftName=draft().name();send(HQ_RESET,"","",0);}).background("production/design/division/reset").textShadow(false);scrollingTip(reset,IndustryEquipmentDesigns.tooltip("DESIGNER_RESET_DESC"));
         var copy=designerButton("복제",150,620,123,36,()->send(HQ_COPY,draft().id(),"",0)).background("production/design/division/duplicate").textShadow(false);scrollingTip(copy,IndustryEquipmentDesigns.tooltip("DESIGNER_DUPLICATE_DESC"));copy.active&=hq().templates().stream().anyMatch(t->t.id().equals(draft().id()));
         var save=new UiPanelButton("저장",x(487),y(667),s(221),s(36),()->send(HQ_SAVE,draftName,"",0)){
