@@ -1,6 +1,7 @@
 package dev.hoi.client.ui;
 
 import dev.hoi.client.audio.AudioUiSounds;
+import dev.hoi.client.screen.decision.DecisionText;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -18,11 +19,13 @@ public final class UiMenuButton extends Button {
     private boolean textShadow = true;
     private boolean wrapLabel;
     private boolean bold;
+    private boolean sourceColors;
     private UiNativeFont nativeFont;
     private float nativeMiddle;
     public UiMenuButton nativeFont(UiNativeFont value) { return nativeFont(value, .5f); }
     public UiMenuButton nativeFont(UiNativeFont value, float middle) { nativeFont = value; nativeMiddle = middle; return this; }
     public UiMenuButton bold() { bold = true; return this; }
+    public UiMenuButton sourceColors() { sourceColors = true; return this; }
     public UiMenuButton wrapLabel() { wrapLabel = true; return this; }
     public static int labelHeight(Font font, String label, int width, float scale) { return labelHeight(font, label, width, scale, false); }
     public static int labelHeight(Font font, String label, int width, float scale, boolean bold) {
@@ -46,7 +49,7 @@ public final class UiMenuButton extends Button {
         this.icon = icon; this.selected = selected;
         setTooltip(dev.hoi.client.ui.tooltip.Tooltips.create(Component.literal(isClose(label) ? "닫기" : label)));
     }
-    @Override protected net.minecraft.network.chat.MutableComponent createNarrationMessage() { return wrapDefaultNarrationMessage(Component.literal(dev.hoi.client.ui.tooltip.TooltipKeywordIcons.plain(getMessage().getString()))); }
+    @Override protected net.minecraft.network.chat.MutableComponent createNarrationMessage() { return wrapDefaultNarrationMessage(Component.literal(dev.hoi.client.ui.tooltip.TooltipKeywordIcons.plain(dev.hoi.client.ui.tooltip.TooltipText.uncolored(getMessage().getString())))); }
     @Override public void playDownSound(net.minecraft.client.sounds.SoundManager manager) { AudioUiSounds.play(isClose(caption == null ? getMessage().getString() : caption) ? "ui.close" : sound); }
     @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
         int x = getX(), y = getY(), w = getWidth(), h = getHeight();
@@ -68,7 +71,7 @@ public final class UiMenuButton extends Button {
             if (!UiAssets.draw(g, icon, x + 5, y + 3, w - 10, h - 7))
                 g.centeredText(font, "◇", x + w / 2, y + (h - 8) / 2, UiMenuStyle.ACCENT);
         } else {
-            var captionText = Tooltips.officerText(displayed,bold);
+            var captionText = Tooltips.officerText(sourceColors ? DecisionText.exactColors(displayed) : displayed,bold);
             if (nativeFont != null) {
                 UiText.marquee(g, font, nativeFont.text(captionText).getVisualOrderText(), x + 3, UiText.middleY(y + h * nativeMiddle, 1), w - 6, 1, color, false, 0);
                 return;

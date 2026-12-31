@@ -202,6 +202,16 @@ public final class DecisionText {
         }
         return List.copyOf(runs);
     }
+    public static String exactColors(String text) {
+        var result=new StringBuilder(text.length());
+        for(int index=0;index<text.length();) {
+            int length=codeLength(text,index);
+            if(length==2&&text.charAt(index+1)!='!')result.append("§#").append(String.format(Locale.ROOT,"%06X",SOURCE_COLORS.get(text.charAt(index+1))));
+            else result.append(text,index,index+Math.max(1,length));
+            index+=Math.max(1,length);
+        }
+        return result.toString();
+    }
     private static boolean separator(String line) {
         var plain=new StringBuilder();
         for(int index=0;index<line.length();) {

@@ -31,7 +31,7 @@ public class DialogScreen extends Screen implements HudVisibility.HudWindow {
     private boolean draggingBody;
     private List<String> displayedEventChoices = List.of();
     public DialogScreen(DialogView view) { this(view, DialogCoordinator::choose); }
-    public DialogScreen(DialogView view, java.util.function.BiConsumer<DialogView, String> send) { super(Component.literal(view.title())); this.view = view; this.send = send; }
+    public DialogScreen(DialogView view, java.util.function.BiConsumer<DialogView, String> send) { super(Component.literal(dev.hoi.client.ui.tooltip.TooltipText.uncolored(view.title()))); this.view = view; this.send = send; }
     public DialogView view() { return view; }
     boolean minimizable() { return !view.choices().isEmpty() && (view.kind() == DialogView.Kind.EVENT || view.kind() == DialogView.Kind.GLOBAL_EVENT); }
     public dev.hoi.client.ui.tooltip.Tooltips.ScrolledTooltip tooltipBounds() { return tooltipBounds; }
@@ -45,7 +45,7 @@ public class DialogScreen extends Screen implements HudVisibility.HudWindow {
         choiceTooltips.put(button, choice);
     }
     UiMenuButton choiceButton(String label, int x, int y, int width, int height, boolean wide, Runnable press) {
-        var button = new UiMenuButton(label, x, y, width, height, press).background(wide ? "events/frame/spacebar" : "events/leader/choice").textShadow(false).wrapLabel().bold();
+        var button = new UiMenuButton(label, x, y, width, height, press).background(wide ? "events/frame/spacebar" : "events/leader/choice").textShadow(false).wrapLabel().bold().sourceColors();
         button.textScale(textScale());
         button.sound(wide ? "ui.confirm" : "ui.click");
         return addRenderableWidget(button);

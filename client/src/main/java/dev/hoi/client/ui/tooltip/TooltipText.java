@@ -44,6 +44,7 @@ public final class TooltipText {
         }
         return java.util.List.copyOf(lines);
     }
+    public static String uncolored(String text) { return CODES.matcher(text).replaceAll(""); }
     public static String greys(String text) { return text.replace("§g","§#B0B0B0").replace("§L","§#A2B9CF"); }
     public static String outerColors(String text) {
         var codes=CODES.matcher(text).results().toList();
