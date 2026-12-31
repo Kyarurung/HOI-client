@@ -72,9 +72,9 @@ public final class MapModeHudTest {
         var categories=new ArrayList<RaidView.Category>();
         String[][] rows={{"air_raids","공습","§H공습 폭격§!\n특정 목표를 대상으로 비행단 하나가 공습을 수행합니다."},{"paratrooper_raids","공수부대 습격","§H공수부대 습격§!\n특수부대를 적군 후방에 강하시켜 위험도가 높은 사보타주 임무 등 소규모 습격을 수행합니다."},{"land_infiltration_raids","지상 습격","§H육지 습격§! \n적진 내에서 육상 부대가 수행하는 소규모 공격으로, 은밀 행동과 기만책을 이용해 빠르게 공격하고 도망치는 전술을 구사합니다."}};
         for(var row:rows)categories.add(new RaidView.Category(row[0],row[1],"",row[2],"§G클릭§!하여 현재 지도 모드에서 §H"+row[1]+"§! 표시","§G클릭§!하여 현재 지도 모드에서 §H"+row[1]+"§! 숨기기",RaidView.Action.NONE));
-        var targets=List.of(new RaidView.Target("air-target","air_raid","air_raids","GFX_raid_target_icon_generic","KOR",1,.5,56,"공습 표적","KOR",true,"공습 표적","select:air","quick:air"),
-                new RaidView.Target("para-target","paratrooper_raid","paratrooper_raids","GFX_raid_target_icon_generic","KOR",2,8.5,56,"공수 표적","KOR",true,"공수 표적","select:para","quick:para"));
-        var setup=creating?new RaidView.Setup("air-target","air_raid","공습","부대","출발지","","",List.of(),List.of(),"","",new RaidView.Action("setup_close","","",true)):null;
+        var targets=List.of(new RaidView.Target("air-target","air_raid","air_raids","GFX_raid_target_icon_generic","KOR",1,.5,56,"£resources_strip|1  §H방콕§! §H유전§!","KOR",true,"§G클릭§!하여 [SIA.GetFlag] £resources_strip|1  §H방콕§! §H유전§! 습격\n\n£trigger_yes£ §H유전 폭격§!\n주요 유전과 인근 정유소를 무력화하기 위한 공습으로, 적군의 연료 생산에 장기간 걸쳐 심각한 지장을 주는 것을 목표로 합니다.\n\n§GShift+클릭§!하여 즉시 습격을 준비합니다","select:air","quick:air"),
+                new RaidView.Target("para-target","paratrooper_raid","paratrooper_raids","GFX_raid_target_icon_generic","KOR",2,8.5,56,"£resources_strip|5  §H규슈§! §H광산§!","KOR",true,"§G클릭§!하여 [JAP.GetFlag] £resources_strip|5  §H규슈§! §H광산§! 습격\n\n£trigger_yes£ §H광산 사보타주 습격§!\n공수부대를 적의 주요 광산 단지에 투입합니다. 이들은 폭발물을 통해 생산을 장기간 방해하려 시도할 것입니다.\n\n§GShift+클릭§!하여 즉시 습격을 준비합니다","select:para","quick:para"));
+        var setup=creating?new RaidView.Setup("air-target","air_raid","유전 폭격","부대","출발지","","",List.of(),List.of(),"","",new RaidView.Action("setup_close","","",true)):null;
         return new RaidView(session,revision,"KOR","","군사 습격",EXPLANATION+"\n\n"+EXTRA,"","","",categories,targets,setup,null,"",List.of(),List.of(),"",List.of(),List.of());
     }
     private static Object raidScreen(){
