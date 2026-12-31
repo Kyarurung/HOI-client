@@ -84,7 +84,7 @@ public final class DialogEventTooltipTest {
                 var news = new DialogPayloads.Show(Files.readString(directory.resolve("news-turkey-2.json")), true).view();
                 if (news.kind() != DialogView.Kind.GLOBAL_EVENT || !news.choices().equals(List.of(new DialogView.Choice("ack", "에르도안 저 자식, 진심이야?", "")))) throw new AssertionError("Actual turkey.2 fixture must supply the authoritative acknowledgement");
                 lifecycle(context, news, source, size[0], true);
-                boundaries(context, source, size[0]);
+                boundaries(context, new DialogPayloads.Show(Files.readString(directory.resolve("event-korea-106.json")), true).view(), size[0]);
                 leaderTitle(context, new DialogPayloads.Show(Files.readString(directory.resolve("china-705.json")), true).view(), size[0]);
                 coordinator(context, source);
             }
@@ -239,7 +239,7 @@ public final class DialogEventTooltipTest {
         return text.visit((style, part) -> style.getColor() != null && part.codePoints().anyMatch(point -> point < 0xE000 && !Character.isWhitespace(point)) ? Optional.of(true) : Optional.empty(), net.minecraft.network.chat.Style.EMPTY).isPresent();
     }
     private static void boundaries(ClientGameTestContext context, DialogView source, int width) {
-        var choice = new DialogView.Choice("long", "올해는 좀 좋아지겠지.", ("§R정치력 획득§!\n  £pol_power §G+60§!\n").repeat(16));
+        var choice = source.choices().getFirst();
         var view = new DialogView(UUID.randomUUID().toString(), 1, source.kind(), source.title(), "", source.body(), source.flag(), source.image(), "", source.tiles(), List.of(choice));
         context.setScreen(() -> new DialogScreen(view));
         int[] cursor = context.computeOnClient(c -> { var b = choice((DialogScreen)c.gui.screen(), choice); return new int[]{b.getX() * 2 + b.getWidth(), b.getY() * 2 + b.getHeight()}; });
