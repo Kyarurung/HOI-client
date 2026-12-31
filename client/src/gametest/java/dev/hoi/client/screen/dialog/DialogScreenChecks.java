@@ -50,7 +50,7 @@ public final class DialogScreenChecks {
     private static Map<String, Object> look(Button button) {
         try {
             var look = new HashMap<String, Object>();
-            for (String name : List.of("background", "sound", "textScale", "textShadow", "wrapLabel", "bold", "icon")) {
+            for (String name : List.of("background", "sound", "textScale", "textShadow", "wrapLabel", "bold")) {
                 var field = dev.hoi.client.ui.UiMenuButton.class.getDeclaredField(name);
                 field.setAccessible(true);
                 look.put(name, field.get(button));

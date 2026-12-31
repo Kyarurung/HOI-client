@@ -22,12 +22,6 @@ final class DecisionSnapshot {
         for(int page=0;page<loading.pageCount();page++)if(!pages.containsKey(page))return page;
         return 0;
     }
-    Acceptance acceptLegacy(DecisionPayloads.View next) {
-        var current=authority();
-        if(current!=null && !current.country().equals(next.country()))return Acceptance.REVOKED;
-        view=next;rows=next.rows();categories=next.categories();loading=null;pages.clear();
-        return Acceptance.APPLIED;
-    }
     Acceptance accept(DecisionPayloads.View next) {
         var current=authority();
         if(current!=null && !current.country().equals(next.country()))return Acceptance.REVOKED;

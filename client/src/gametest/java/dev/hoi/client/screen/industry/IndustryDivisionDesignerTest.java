@@ -390,9 +390,9 @@ public final class IndustryDivisionDesignerTest {
     }
     private static void scrollDropdown(IndustryScreen screen) {
         try {
-            var barField = screen.getClass().getDeclaredField("divisionPickerBar"); barField.setAccessible(true);
+            var barField = screen.getClass().getDeclaredField("divisionList"); barField.setAccessible(true);
             var offsetField = screen.getClass().getDeclaredField("divisionPickerScroll"); offsetField.setAccessible(true);
-            var bar = (dev.hoi.client.ui.UiScrollBar)barField.get(screen);
+            var bar = ((dev.hoi.client.ui.industry.IndustryDivisionList)barField.get(screen)).bar();
             if (bar.maximum() == 0) return;
             var down = new MouseButtonEvent(bar.x() + 3, bar.top() + 12, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
             screen.mouseClicked(down, false);

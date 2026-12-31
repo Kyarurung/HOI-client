@@ -574,7 +574,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
     }
     private UiMenuButton tabButton(int index) {
         String id = index == 0 ? "operations" : "cryptology";
-        return new UiMenuButton(index == 0 ? "작전" : "암호학", null, frame.ix(17 + 256 * index), frame.iy(400), frame.len(262), frame.len(53), () -> changeGroup(id))
+        return new UiMenuButton(index == 0 ? "작전" : "암호학", frame.ix(17 + 256 * index), frame.iy(400), frame.len(262), frame.len(53), () -> changeGroup(id))
                 .background("agency/ui/tab" + index).art(frame.x(17 + 256 * index), frame.y(400), frame.size(262), frame.size(53)).bold();
     }
     private void sectionHeader(GuiGraphicsExtractor g, String text, int y) {

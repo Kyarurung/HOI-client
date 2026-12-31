@@ -67,7 +67,7 @@ public class DialogScreen extends Screen implements HudVisibility.HudWindow {
     }
     void minimizeButton(int x, int y, int size) {
         if (!minimizable()) return;
-        var button = new UiMenuButton("최소화", "events/leader/minimize", x, y, size, size, this::onClose).background("none");
+        var button = new UiMenuButton("최소화", x, y, size, size, this::onClose).caption("").background("events/leader/minimize");
         button.setTooltip(dev.hoi.client.ui.tooltip.Tooltips.createOfficer("§G클릭§!하여 최소화합니다. 사건은 §H사건과 결정§! 아래 사건 목록에 배치됩니다."));
         addRenderableWidget(button);
     }

@@ -365,9 +365,8 @@ public final class HudMenuBar {
         flag(g, country, x, y, w, h, UiDiplomacyAssets.State.UP);
     }
     private static void flag(GuiGraphicsExtractor g, String country, int x, int y, int w, int h, UiDiplomacyAssets.State state) {
-        String texture = flagTexture(country);
-        if (texture.isEmpty()) g.fill(x + 2, y + 2, x + w - 2, y + h - 2, 0xFF4B5257);
-        else {
+        String texture = flagTexture(country == null || country.isBlank() ? dev.hoi.client.ClientCampaignHud.country() : country);
+        if (!texture.isEmpty()) {
             double scale = Math.min(w / 98.0, h / 67.0);
             int frameW = (int)Math.round(98 * scale), frameH = (int)Math.round(67 * scale);
             g.pose().pushMatrix();
@@ -397,7 +396,7 @@ public final class HudMenuBar {
         g.pose().popMatrix();
         var font = Minecraft.getInstance().font;
         int[] bounds = bounds(tab, s);
-        if (!drawn) g.centeredText(font, "◇", bounds[0] + bounds[2] / 2, bounds[1] + (bounds[3] - 8) / 2, UiMenuStyle.ACCENT);
+        if (!drawn) UiAssets.missingButton(g, tab.label(), "menu/" + tab.id(), bounds[0], bounds[1], bounds[2], bounds[3]);
         if (tab != MenuTab.DECISIONS) return;
         var alerts = hud.decisionAlerts();
         int timeouts = alerts == null ? 0 : alerts.timeouts().size();
