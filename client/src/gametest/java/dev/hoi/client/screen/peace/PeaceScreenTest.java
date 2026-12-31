@@ -116,14 +116,14 @@ public final class PeaceScreenTest {
             contests[i] = photo(context, "hoi-peace-flags-contest-" + country);
         }
         var opening = opening(context);
-        var giver = flag(lists, 12, 383, 72, 54);
-        for (var framed : List.of(giver, flag(lists, 2236, 213, 54, 84), flag(lists, 2236, 414, 54, 84)))
+        var giver = flag(lists, 12, 383, 66, 54);
+        for (var framed : List.of(giver, flag(lists, 2236, 213, 52, 84), flag(lists, 2236, 414, 52, 84)))
             check(Math.abs(framed[2] - framed[0] - opening[0]) <= 1 && Math.abs(framed[3] - framed[1] - opening[1]) <= 1,
                     "The flag fills the opening " + Arrays.toString(opening) + " of its frame: " + Arrays.toString(framed));
         centred(giver, 383, 54);
         centred(flag(lists, 28, 468, 30, 29), 468, 29);
-        centred(flag(lists, 2250, 356, 32, 29), 356, 29);
-        centred(flag(lists, 2250, 385, 32, 29), 385, 29);
+        centred(flag(lists, 2250, 356, 29, 29), 356, 29);
+        centred(flag(lists, 2250, 385, 29, 29), 385, 29);
         centred(flag(contests, 1180, 554, 90, 44), 554, 44);
         centred(flag(contests, 1466, 554, 26, 44), 554, 44);
         centred(flag(contests, 1493, 554, 26, 44), 554, 44);
