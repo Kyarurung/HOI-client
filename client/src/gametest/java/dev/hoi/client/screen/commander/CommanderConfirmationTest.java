@@ -26,12 +26,12 @@ public final class CommanderConfirmationTest {
     }
     private static List<Question> questions() {
         String delete=UiCommandLabels.text("CONFIRM_DELETE_ALL_ORDERS","missing");
-        var tree=source("HOI_COMMANDER_PREVIEW","kor-marshal-trait-tree");var tactics=source("HOI_TACTIC_PREVIEW","leader-tactic-choices");
+        var tree=source("HOI_COMMANDER_PREVIEW","kor-marshal-trait-tree");var tactics=source("HOI_TACTIC_PREVIEW","leader-tactic-choices");var tacticTree=source("HOI_TACTIC_PREVIEW","leader-tactic-choices-trait-tree");
         return List.of(
             new Question("theater-disband",order(UiCommandLabels.text("THEATER_GROUP_DISBAND_TITLE","missing"),UiCommandLabels.text("THEATER_GROUP_DISBAND_DESC","missing").replace("$GROUP|H$","§H1 전구§!"),"",List.of()),MapCursor::new),
             new Question("delete-orders",order(delete,UiCommandLabels.text("CONFIRM_DELETE_ALL_ORDERS_TEXT","missing"),"mission/army-toolbar",List.of(new DialogView.Tile("configuration/quote",delete,"","",""))),MapCursor::new),
             new Question("trait",source("HOI_COMMANDER_PREVIEW","kor-marshal-trait-confirm"),()->new CommanderTraits(tree,null,action->{})),
-            new Question("tactic",source("HOI_TACTIC_PREVIEW","leader-tactic-confirm"),()->new CommanderPreferredTactics(tactics,null)));
+            new Question("tactic",source("HOI_TACTIC_PREVIEW","leader-tactic-confirm"),()->new CommanderPreferredTactics(tactics,new CommanderTraits(tacticTree,null,action->{}))));
     }
     private static List<String> open(ClientGameTestContext context,Question question) {
         var sent=new ArrayList<String>();

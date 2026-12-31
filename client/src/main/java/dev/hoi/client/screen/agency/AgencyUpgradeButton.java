@@ -47,9 +47,8 @@ final class AgencyUpgradeButton extends UiPanelButton {
         int stages = AgencyScreen.upgradeStages(item), level = AgencyScreen.upgradeLevel(item);
         for (int i = 0; stages > 1 && i < stages; i++)
             entry.art(g, i < level ? "agency/stage_complete" : "agency/stage_empty", 90 - stages * 6.5 + i * 13, 63, 22.4, 22.4);
-        var lines = Tooltips.split(font, Component.literal(item.title()), entry.len(160));
-        if (lines.size() == 2 && entry.len(36) >= 18)
-            for (int i = 0; i < 2; i++) UiText.marquee(g, font, lines.get(i), entry.x(14), UiText.middleY(entry.y(43 + 18 * i), 1), entry.size(160), 1, 0xFFE0E3DD, true, 0);
-        else UiText.centered(g, font, item.title(), entry.ix(14), entry.iy(34), entry.len(160), entry.len(36), 0xFFE0E3DD);
+        var title = Component.literal(item.title());
+        if (Tooltips.split(font, title, entry.len(160)).size() > 1) UiText.centeredSingleLine(g, font, title, entry.ix(14), entry.iy(34), entry.len(160), entry.len(36), 0xFFE0E3DD);
+        else UiText.centered(g, font, title, entry.ix(14), entry.iy(34), entry.len(160), entry.len(36), 0xFFE0E3DD);
     }
 }

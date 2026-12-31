@@ -200,7 +200,7 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
     }
     private void categories(GuiGraphicsExtractor g) {
         categoryBars.clear();
-        int x = width - 160, y = HudMenuBar.height(width) + 20;
+        int x = width - 160, y = HudMenuBar.height(width) + 14;
         long expanded = view.categories().stream().filter(category -> !collapsed.contains(category.id())
             && view.raids().stream().anyMatch(raid -> raid.category().equals(category.id()))).count();
         int available = Math.max(20, (height - y - 10 - view.categories().size() * 26) / (int)Math.max(1, expanded));

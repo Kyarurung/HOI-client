@@ -110,15 +110,15 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
         HudMenuBar.buttons(width, view == null ? "" : view.viewer(), null, tab -> {
             if (tab == MenuTab.RESEARCH) HoiClient.open(); else HoiClient.openMenu(tab);
         }).forEach(this::addRenderableWidget);
-        addRenderableWidget(UiMenuStyle.close(pane - 21.5f, top + 4.5f, this::onClose));
-        list.layout(pane, top, height);
+        addRenderableWidget(UiMenuStyle.close(pane - 24.5f, top + 2.5f, this::onClose));
+        list.layout(pane, top - 2, height);
         if (view == null) return;
         header = new DiplomacyHeader(view, pane);
         intelLedger = null;
         if (choosing) return;
         int half = (pane - 18) / 2;
-        var dip = new UiMenuButton("외교", 7, DiplomacyHeader.tabs(top), half, 20, () -> { ledger = false; choosing = false; scroll = 0; rebuildWidgets(); });
-        var intel = new UiMenuButton("첩보 장부", 11 + half, DiplomacyHeader.tabs(top), half, 20, () -> { ledgerOpenedAt = net.minecraft.util.Util.getMillis(); ledger = true; choosing = false; scroll = 0; rebuildWidgets(); });
+        var dip = new UiMenuButton("외교", 4, DiplomacyHeader.tabs(top), half, 20, () -> { ledger = false; choosing = false; scroll = 0; rebuildWidgets(); });
+        var intel = new UiMenuButton("첩보 장부", 8 + half, DiplomacyHeader.tabs(top), half, 20, () -> { ledgerOpenedAt = net.minecraft.util.Util.getMillis(); ledger = true; choosing = false; scroll = 0; rebuildWidgets(); });
         dip.background("none"); intel.background("none");
         dip.setTooltip(null); intel.setTooltip(null);
         addRenderableWidget(dip); addRenderableWidget(intel);
@@ -126,20 +126,20 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
             int cell = (pane - 16) / 4;
             for (var d : AgencyIntelDomain.values()) {
                 var report = view.report(d);
-                var button = new UiMenuButton(d.label + " 정보", 8 + d.ordinal() * cell, DiplomacyHeader.tabs(top) + 25, cell, 30,
+                var button = new UiMenuButton(d.label + " 정보", 5 + d.ordinal() * cell, DiplomacyHeader.tabs(top) + 25, cell, 30,
                         () -> { ledgerOpenedAt = net.minecraft.util.Util.getMillis(); domain = d; scroll = 0; rebuildWidgets(); }).caption("").background("none");
                 button.setTooltip(null);
                 addRenderableWidget(button);
             }
-            intelLedger = new AgencyIntelLedger(view.report(domain), view.target(), domain, pane, DiplomacyHeader.tabs(top) + 55, height - 33, ledgerOpenedAt, assets);
+            intelLedger = new AgencyIntelLedger(view.report(domain), view.target(), domain, DiplomacyHeader.LEFT, pane, DiplomacyHeader.tabs(top) + 55, height - 33, ledgerOpenedAt, assets);
             intelLedger.addHoverRegions(this::addRenderableWidget);
         }
-        addRenderableWidget(new UiMenuButton("국가 목록 열기", DiplomacyHeader.scaled(50, pane), height - DiplomacyHeader.scaled(48, pane), DiplomacyHeader.scaled(221, pane), DiplomacyHeader.scaled(36, pane), () -> { choosing = true; list.reset(); sending = null; rebuildWidgets(); }).background("agency/operations/gfx_button_221x34/frame_0").nativeFont(UiNativeFont.VCR_14, 17 / 36f));
-        total = entries().size() * relationPitch();
+        addRenderableWidget(new UiMenuButton("국가 목록 열기", DiplomacyHeader.scaled(44, pane), height - DiplomacyHeader.scaled(48, pane), DiplomacyHeader.scaled(221, pane), DiplomacyHeader.scaled(36, pane), () -> { choosing = true; list.reset(); sending = null; rebuildWidgets(); }).background("agency/operations/gfx_button_221x34/frame_0").nativeFont(UiNativeFont.VCR_14, 17 / 36f));
+        total = entries().size() * relationPitch() + (ledger ? 0 : relationsTop() - bodyTop());
         scroll = Math.clamp(scroll, 0, Math.max(0, total - (height - 33 - bodyTop())));
         if (view.actions() != null && !ledger) {
             view.actions().entries().stream().filter(action -> action.id().equals("open_logistics")).findFirst().ifPresent(action -> {
-                var logistics = new UiMenuButton(action.name(), DiplomacyHeader.scaled(296, pane), height - DiplomacyHeader.scaled(48, pane), DiplomacyHeader.scaled(221, pane), DiplomacyHeader.scaled(36, pane),
+                var logistics = new UiMenuButton(action.name(), DiplomacyHeader.scaled(290, pane), height - DiplomacyHeader.scaled(48, pane), DiplomacyHeader.scaled(221, pane), DiplomacyHeader.scaled(36, pane),
                         () -> dev.hoi.client.network.NetworkScreens.openForeignLogistics(target)).background("agency/operations/gfx_button_221x34/frame_0").sound("ui.close").nativeFont(UiNativeFont.VCR_14, 17 / 36f);
                 logistics.active = action.enabled() && sending == null;
                 logistics.setTooltip(dev.hoi.client.ui.tooltip.Tooltips.createExact(action.detail()));
@@ -192,13 +192,14 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
     }
     String relationTooltipAt(double x, double y) {
         if (view == null || ledger || choosing || x < 9 || x >= pane / 2 - 3 || y < bodyTop() || y >= height - 33) return "";
-        int row = (int)(y - bodyTop() + scroll) / relationPitch();
-        int rowY = bodyTop() + row * relationPitch() - scroll;
+        int row = Math.floorDiv((int)(y - relationsTop() + scroll), relationPitch());
+        int rowY = relationsTop() + row * relationPitch() - scroll;
         if (row < 0 || row >= view.relations().size() || y >= rowY + relationPitch() - 2) return "";
         var relation = view.relations().get(row);
         int flag = relation.countryDetails().isEmpty() ? -1 : flagIndex(x, y);
         return flag < 0 ? relationTooltip(relation) : relation.countryDetails().get(flag);
     }
+    private int relationsTop() { return bodyTop() + DiplomacyHeader.scaled(9, pane); }
     private int bodyTop() { return choosing ? DiplomacyHeader.tabs(top) + 25 : ledger ? DiplomacyHeader.tabs(top) + 75 : DiplomacyHeader.body(top, pane); }
     private int relationPitch() { return DiplomacyHeader.scaled(50, pane); }
     String ledgerDetailAt(double x, double y) { return intelLedger == null ? "" : intelLedger.detailAt(x, y); }
@@ -215,8 +216,8 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
         assets.beginFrame();
         HudMenuBar.draw(g, width, view == null ? CountryHud.UNKNOWN : view.hud(), mx, my, hudScroll);
-        UiMenuStyle.window(g, UiMenuStyle.DIPLOMACY, 0, top, pane, height - top);
-        UiMenuStyle.title(g, font, UiMenuStyle.DIPLOMACY, "외교", 0, top, pane);
+        UiMenuStyle.window(g, UiMenuStyle.DIPLOMACY, DiplomacyHeader.LEFT, top - 2, pane, height - top + 2);
+        UiMenuStyle.title(g, font, UiMenuStyle.DIPLOMACY, "외교", DiplomacyHeader.LEFT, top - 2, pane);
         if (view == null) dev.hoi.client.ui.UiText.text(g, font, "서버 정보 불러오는 중…", 12, top + 38, UiMenuStyle.MUTED);
         else if (choosing) list.draw(g, font, view, mx, my);
         else {
@@ -230,6 +231,8 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
             }
             float s = pane / 550f, scale = dev.hoi.client.ui.UiText.scale(font);
             var row = DiplomacyHeader.titleRow(s, 7 * scale, headerWidths(opinionTexts), headerWidths(statTexts));
+            g.pose().pushMatrix();
+            g.pose().translate(DiplomacyHeader.LEFT, -2);
             if (!view.player().isEmpty()) {
                 float left = row.box() - 157 * s;
                 UiAssets.drawExact(g, "production/picker/text_bg", left, top + 9 * s, 168 * s, 33 * s);
@@ -249,35 +252,36 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
                 float x = i == 0 ? row.stability() : row.warSupport(), icon = i == 0 ? row.icon() : 443 * s;
                 UiAssets.drawExact(g, i == 0 ? "hud/stability" : "hud/war_support", icon, top + 14 * s, (i == 0 ? 27 : 26) * s, (i == 0 ? 25 : 24) * s);
                 headerText(g, statTexts[i], x, top + 26.5f * s, icon - (i == 0 ? s : 2 * s) - x, 0, UiMenuStyle.TEXT);
-                if (!stat.detail().isBlank() && mx >= (i == 0 ? row.box() + s : row.icon() + 27 * s) && mx < icon + 27 * s && my >= top + 10 * s && my < top + 43 * s)
+                if (!stat.detail().isBlank() && mx + 3 >= (i == 0 ? row.box() + s : row.icon() + 27 * s) && mx + 3 < icon + 27 * s && my + 2 >= top + 10 * s && my + 2 < top + 43 * s)
                     dev.hoi.client.ui.tooltip.Tooltips.drawExact(g, font, stat.detail(), mx, my);
             }
-            int headerX = DiplomacyHeader.scaled(139, pane), headerW = pane - headerX - 7;
-            UiAssets.nineSlice(g, "diplomacy/header", headerX, top + 25, headerW, 32, 5, pane / 550.0);
+            g.pose().popMatrix();
+            int headerX = DiplomacyHeader.scaled(133, pane), headerW = DiplomacyHeader.scaled(399, pane), infoTop = top + 23;
+            UiAssets.nineSlice(g, "diplomacy/header", headerX, top + 21, headerW, DiplomacyHeader.scaled(71, pane), 5, pane / 550.0);
             int flagH = 32, flagW = flagH * 98 / 67;
-            HudMenuBar.drawFlag(g, view.target(), (headerX - flagW) / 2, top + 25, flagW, flagH);
+            HudMenuBar.drawFlag(g, view.target(), (headerX - flagW) / 2, infoTop, flagW, flagH);
             int headerEdge = Math.max(1, DiplomacyHeader.scaled(5, pane));
             int ideologyCell = headerEdge + Math.round((headerW - headerEdge * 2) * 91f / 388);
             int ideologyX = headerX + headerEdge, textX = headerX + ideologyCell + 5;
             var ideology = DiplomacyHeader.entry(view, "이념");
-            UiAssets.draw(g, ideology.icon().isEmpty() ? "politics/empty/ideology" : ideology.icon(), ideologyX, top + 25, Math.max(1, ideologyCell - headerEdge), 32);
+            UiAssets.draw(g, ideology.icon().isEmpty() ? "politics/empty/ideology" : ideology.icon(), ideologyX, infoTop, Math.max(1, ideologyCell - headerEdge), 32);
             String faction = view.diplomacy().stream().filter(e -> e.name().equals("세력")).map(MenuView.Entry::value).findFirst().orElse("세력 없음");
             var factionEntry = DiplomacyHeader.entry(view, "세력");
             boolean factionIcon = !factionEntry.icon().isEmpty() && !factionEntry.value().isBlank()
                     && !Set.of("세력 없음", "미가입", "없음", "정보 없음", "—").contains(factionEntry.value().strip());
             String[] info = {dev.hoi.client.ui.country.CountryDisplays.name(view.target(), view.name()), faction, DiplomacyHeader.entry(view, "지도자").value()};
             for (int i = 0; i < info.length; i++)
-                dev.hoi.client.ui.UiText.scrollingCell(g, font, Component.literal(info[i]), textX, top + 25 + i * 10, pane - textX - (factionIcon ? 47 : 12), 10, UiMenuStyle.TEXT, false);
+                dev.hoi.client.ui.UiText.scrollingCell(g, font, Component.literal(info[i]), textX, infoTop + i * 10, pane - textX - (factionIcon ? 50 : 15), 10, UiMenuStyle.TEXT, false);
             if (factionIcon) {
-                UiAssets.draw(g, factionEntry.icon(), pane - 44, top + 25, 32, 32);
-                if (mx >= pane - 44 && mx < pane - 12 && my >= top + 25 && my < top + 57)
+                UiAssets.draw(g, factionEntry.icon(), pane - 47, infoTop, 32, 32);
+                if (mx >= pane - 47 && mx < pane - 15 && my >= infoTop && my < infoTop + 32)
                     dev.hoi.client.ui.tooltip.Tooltips.draw(g, font, factionEntry.detail().isEmpty() ? factionEntry.value() : factionEntry.detail(), mx, my);
             }
             int half = (pane - 18) / 2;
-            UiAssets.nineSlice(g, AgencyIntelLedger.source("tab_intel_ledger", ledger ? 0 : 1), 7, DiplomacyHeader.tabs(top), half, 20, 5, pane / 550.0);
-            UiAssets.nineSlice(g, AgencyIntelLedger.source("tab_intel_ledger", ledger ? 1 : 0), 11 + half, DiplomacyHeader.tabs(top), half, 20, 5, pane / 550.0);
+            UiAssets.nineSlice(g, AgencyIntelLedger.source("tab_intel_ledger", ledger ? 0 : 1), 4, DiplomacyHeader.tabs(top), half, 20, 5, pane / 550.0);
+            UiAssets.nineSlice(g, AgencyIntelLedger.source("tab_intel_ledger", ledger ? 1 : 0), 8 + half, DiplomacyHeader.tabs(top), half, 20, 5, pane / 550.0);
             if (ledger) for (var d : AgencyIntelDomain.values()) {
-                int cell = (pane - 16) / 4, x = 8 + d.ordinal() * cell;
+                int cell = (pane - 16) / 4, x = 5 + d.ordinal() * cell;
                 int y = DiplomacyHeader.tabs(top) + 25;
                 UiAssets.nineSlice(g, AgencyIntelLedger.source("intel_ledger_tab_btn", domain == d ? 1 : 0), x, y, cell, 30, 5, pane / 550.0);
                 UiAssets.draw(g, d.icon, x + (cell - 22) / 2, y + 1, 22, 16);
@@ -294,7 +298,7 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
             if (intelLedger != null) intelLedger.draw(g, font);
             g.enableScissor(6, bodyTop(), pane - 6, height - 33);
             for (int i = 0; !ledger && i < entries().size(); i++) {
-                int y = bodyTop() + i * relationPitch() - scroll;
+                int y = relationsTop() + i * relationPitch() - scroll;
                 if (y + relationPitch() - 2 < bodyTop() || y > height - 33) continue;
                 UiAssets.draw(g, "diplomacy/relations", 9, y + DiplomacyHeader.scaled(3, pane), DiplomacyHeader.scaled(235, pane), DiplomacyHeader.scaled(44, pane));
                 if (entries().get(i).name().equals("정보가 충분하지 않습니다"))
@@ -313,13 +317,13 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
             }
             g.disableScissor();
         }
-        if (!choosing || view == null) UiAssets.draw(g, AgencyIntelLedger.source("main_screens_bottom", 0), 0, height - DiplomacyHeader.scaled(55, pane), pane, DiplomacyHeader.scaled(55, pane));
+        if (!choosing || view == null) UiAssets.draw(g, AgencyIntelLedger.source("main_screens_bottom", 0), DiplomacyHeader.LEFT, height - DiplomacyHeader.scaled(55, pane), pane, DiplomacyHeader.scaled(55, pane));
         super.extractRenderState(g, mx, my, delta);
         String relationTooltip = relationTooltipAt(mx, my);
         if (!relationTooltip.isEmpty()) dev.hoi.client.ui.tooltip.Tooltips.drawExact(g, font, relationTooltip, mx, my);
         if (intelLedger != null) {
             int cell = (pane - 16) / 4, tabs = DiplomacyHeader.tabs(top) + 25;
-            String tooltip = my >= tabs && my < tabs + 30 && mx >= 8 && mx < 8 + 4 * cell ? view.report(AgencyIntelDomain.values()[(int)((mx - 8) / cell)]).tooltip() : intelLedger.detailAt(mx, my);
+            String tooltip = my >= tabs && my < tabs + 30 && mx >= 5 && mx < 5 + 4 * cell ? view.report(AgencyIntelDomain.values()[(int)((mx - 5) / cell)]).tooltip() : intelLedger.detailAt(mx, my);
             if (!tooltip.isEmpty()) dev.hoi.client.ui.tooltip.Tooltips.drawWide(g, font, tooltip, mx, my);
         }
         if (view != null && !ledger && !choosing) {
@@ -343,15 +347,15 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
     }
     CountryView.Choice flagAt(double x,double y) {
         int index=flagIndex(x,y);
-        return index<0?null:view.relations().get((int)(y-bodyTop()+scroll)/relationPitch()).countries().get(index);
+        return index<0?null:view.relations().get(Math.floorDiv((int)(y-relationsTop()+scroll),relationPitch())).countries().get(index);
     }
     private int flagIndex(double x,double y) {
         if(view==null||ledger||choosing||x<9||x>=pane/2-3||y<bodyTop()||y>=height-33||view.relations().isEmpty())return -1;
-        int row=(int)(y-bodyTop()+scroll)/relationPitch();
+        int row=Math.floorDiv((int)(y-relationsTop()+scroll),relationPitch());
         if(row<0||row>=view.relations().size())return -1;
         var countries=view.relations().get(row).countries();
         int fw=DiplomacyHeader.scaled(47,pane),fh=DiplomacyHeader.scaled(32,pane);
-        float ry=DiplomacyHeader.flagTop(bodyTop()+row*relationPitch()-scroll,pane);
+        float ry=DiplomacyHeader.flagTop(relationsTop()+row*relationPitch()-scroll,pane);
         if (x < 9 + DiplomacyHeader.scaled(40, pane) || x >= 9 + DiplomacyHeader.scaled(200, pane)) return -1;
         for(int i=0;i<countries.size();i++) {
             int fx=dev.hoi.client.ui.country.CountryFlagStack.left(i,countries.size(),9+DiplomacyHeader.scaled(40,pane),DiplomacyHeader.scaled(160,pane),fw);

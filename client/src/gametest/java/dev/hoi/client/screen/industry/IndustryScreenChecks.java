@@ -1474,8 +1474,8 @@ public final class IndustryScreenChecks {
         var mark = context.computeOnClient(client -> {
             var screen = (IndustryScreen)client.gui.screen();
             var train = button(screen, retired.name() + " 훈련"); var lamp = button(screen, retired.name() + " 편제 재취역");
-            double scale = (lamp.getX() - train.getX()) / 149.0;
-            return new int[]{(int)Math.round(train.getX() - (158 - 14 - 8) * scale), lamp.getY(), (int)(20 * scale)};
+            double scale = (lamp.getX() - train.getX()) / 144.0;
+            return new int[]{(int)Math.round(train.getX() - (163 - 14 - 8) * scale), lamp.getY(), (int)(20 * scale)};
         });
         context.getInput().setCursorPos(mark[0] * 2, mark[1] * 2);
         context.waitTicks(3);

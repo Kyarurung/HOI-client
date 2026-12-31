@@ -64,7 +64,7 @@ public final class CommanderCaptivity extends Screen implements InputSidebarMove
     }
     @Override protected void init(){
         boolean focused=search!=null&&search.isFocused();
-        pane=Math.min(275,Math.max(180,width-8));left=Math.min(width-pane-4,parent==null?4:UiPanelLayout.width(MenuTab.OFFICER_CORPS,width)+3);left=Math.max(4,left);top=HudMenuBar.height(width)+2;bottom=Math.min(height-5,top+306);
+        pane=Math.min(275,Math.max(180,width-8));left=Math.min(width-pane-4,parent==null?4:UiPanelLayout.width(MenuTab.OFFICER_CORPS,width)-5);left=Math.max(4,left);top=HudMenuBar.height(width)-1;bottom=Math.min(height-5,top+306);
         var close=button("×",left+pane-19,top+2,16,17,this::onClose).caption("").background("menu/close").sound("ui.close");close.active=true;
         header("기술 정렬","","skill",8,"skill").setTooltip(Tooltips.createOfficer(UiCommandLabels.text("UNIT_LEADER_SORT_SKILL","")));
         String name=UiCommandLabels.text("UNIT_LEADER_NAME_SORT","이름"),capacity=UiCommandLabels.text("UNIT_LEADER_CAPACITY_SORT","수용량");

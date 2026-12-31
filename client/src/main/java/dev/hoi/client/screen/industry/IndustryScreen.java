@@ -761,7 +761,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             rebuildWidgets();
         }) {
             @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float delta) {
-                UiText.cell(g,font,IndustryLogisticsRows.stockLabel(line.needValue()==null?equipment.stockpile():line.needValue()),x-offset,y,w,h,line.needState()!=null&&line.needState()>0?GOLD:GOOD,true);
+                UiText.cell(g,font,Long.toString(line.needValue()==null?equipment.stockpile():line.needValue()),x-offset,y,w,h,line.needState()!=null&&line.needState()>0?GOLD:GOOD,true);
             }
         };
         button.active=pending==0;
@@ -970,8 +970,9 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 graphics.blit(net.minecraft.resources.Identifier.parse("hoi:textures/gui/logistics/status_bg.png"), at.ix(205), at.iy(ry + 19), at.ix(267), at.iy(ry + 33), 0, 1, 0, 1);
                 if (coverage > 0) graphics.blit(net.minecraft.resources.Identifier.parse("hoi:textures/gui/logistics/status_bar.png"), at.ix(205), at.iy(ry + 19), at.ix(205 + IndustryLogisticsRows.BAR * coverage), at.iy(ry + 33), 0, (float) coverage, 0, 1);
                 at.art(graphics, "logistics/ui/progress_marker", 205 + row.marker(), ry + 18);
-                tradeText(graphics, at, Component.literal(IndustryLogisticsRows.amount(row.daily())), 172, ry + 27.5, 36, GOLD, 0);
-                tradeText(graphics, at, Component.literal(IndustryLogisticsRows.amount(row.need())), 266, ry + 27.5, 36, GOLD, 0);
+                tradeText(graphics, at, Component.literal(IndustryLogisticsRows.amount(row.daily())), 170, ry + 27.5, 40, GOLD, 0);
+                String need = IndustryLogisticsRows.amount(row.need());
+                tradeText(graphics, at, Component.literal(need), need.length() > 3 ? 262 : 264, ry + 27.5, 40, GOLD, 0);
                 String balance = IndustryLogisticsRows.signedAmount(row.balance());
                 tradeText(graphics, at, Component.literal(balance), 303, ry + 28, 50, balance.startsWith("+") ? GOOD : balance.startsWith("-") ? BAD : GOLD, 0);
                 long stock = row.inStock();
@@ -1140,8 +1141,8 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             for (int i = 0; i < lines.length; i++) if (!hiddenFuelLines.contains(lines[i][0])) lineChart(series.get(i), wx + 85, 105, 0, max, fuelConsumed ? FUEL_COLORS[i] : FUEL_COLORS[0]);
             frame.art(graphics, "logistics/fuel_window/linechart_frame", wx + 76, 103);
             String top = IndustryLogisticsTooltips.format(fuelConsumed ? "LOGISTICS_VIEW_FUEL_CONSUMPTION_VALUE" : "LOGISTICS_VIEW_GRAPH_VALUE", Map.of("VALUE", max));
-            tradeText(graphics, frame, Tooltips.officerText(top), wx + 310, 112, 90, TEXT, -1);
-            tradeText(graphics, frame, Component.literal("0"), wx + 310, 253, 90, TEXT, -1);
+            tradeText(graphics, frame, Tooltips.officerText(top), wx + 310, 112, 50, TEXT, -1);
+            tradeText(graphics, frame, Component.literal("0"), wx + 310, 253, 50, TEXT, -1);
             tradeText(graphics, frame, Component.literal("0"), wx + 79, 271, 30, TEXT, -1);
             tradeText(graphics, frame, Component.literal(Integer.toString(Math.max(0, series.getFirst().size() - 1))), wx + 278, 271, 30, TEXT, 1);
             tradeText(graphics, frame, Tooltips.officerText(IndustryLogisticsTooltips.text(FUEL_SCALES[fuelScale])), wx + 104, 271, 180, TEXT, 0);
@@ -1749,50 +1750,50 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 texts.getOrDefault(subjects.isEmpty() ? "COLONIAL_FORCES_NO_SUBJECTS" : "COLONIAL_FORCES_GENERAL_DESCRIPTION", ""));
         var retired = policy == null ? Set.<String>of() : policy.retiredTemplates();
         var colonial = policy == null ? Map.<String,IndustryView.Colonial>of() : policy.colonialTemplates();
-        double cardScale = (secondW - 10) / 346.0;
-        int ts = head.iy(140), th = Math.max(36, (secondW - 10) * 78 / 344);
+        double cardScale = secondW / 375.0;
+        int ts = head.iy(138), th = head.len(78), step = Math.max(36, head.len(72)), cardX = head.ix(7), cardWidth = head.len(346);
         int buttonWidth = (int)(71 * cardScale), buttonHeight = Math.max(10, (int)(26 * cardScale)), nameWidth = (int)(234 * cardScale);
         if (shown != null) {
             var subjectTemplates = shown.templates();
-            secondScroll = clampScroll(secondScroll, subjectTemplates.size(), th + 3, ts);
+            secondScroll = clampScroll(secondScroll, subjectTemplates.size(), step, ts);
             for (int i = 0; i < subjectTemplates.size(); i++) {
-                var t = subjectTemplates.get(i); int y = ts + i * (th + 3) - secondScroll;
+                var t = subjectTemplates.get(i); int y = ts + i * step - secondScroll;
                 if (!visible(y, th, ts)) continue;
-                art("recruitment/queue", secondX + 5, y, secondW - 10, th);
-                if (!t.texture().isEmpty()) art(t.texture(), secondX + 7 + (int)(9 * cardScale), y + (int)(12 * cardScale), (int)(72 * cardScale), (int)(52 * cardScale));
-                templateFlag(shown.tag(), shown.templateTooltip(), secondX, y, cardScale);
-                art("production/design/division/deployment_priority_" + t.priority(), secondX + 5 + (int)(60 * cardScale), y + (int)(16 * cardScale), Math.max(1, (int)(16 * cardScale)), Math.max(1, (int)(52 * cardScale)));
-                centeredCompactText(t.name(), secondX + 5 + (int)(97 * cardScale), y + (int)(32 * cardScale) - 5, nameWidth, TEXT);
-                int buttonY = y + (int)(49 * cardScale);
-                textureButton(t.name() + " " + texts.getOrDefault("COPY", ""), texts.getOrDefault("COPY", ""), "recruitment/button", secondX + 5 + (int)(158 * cardScale), buttonY, buttonWidth, buttonHeight, true,
+                art("recruitment/queue", cardX, y, cardWidth, th);
+                if (!t.texture().isEmpty()) art(t.texture(), cardX + 2 + (int)(9 * cardScale), y + (int)(12 * cardScale), (int)(72 * cardScale), (int)(52 * cardScale));
+                templateFlag(shown.tag(), shown.templateTooltip(), cardX, y, cardScale);
+                art("production/design/division/deployment_priority_" + t.priority(), cardX + (int)(60 * cardScale), y + (int)(16 * cardScale), Math.max(1, (int)(16 * cardScale)), Math.max(1, (int)(52 * cardScale)));
+                centeredCompactText(t.name(), cardX + (int)(97 * cardScale), y + (int)(32 * cardScale) - 5, nameWidth, TEXT);
+                int buttonY = y + (int)(48 * cardScale);
+                textureButton(t.name() + " " + texts.getOrDefault("COPY", ""), texts.getOrDefault("COPY", ""), "recruitment/button", cardX + (int)(163 * cardScale), buttonY, buttonWidth, buttonHeight, true,
                         () -> { foreignSubject = ""; secondScroll = 0; send(FOREIGN_TEMPLATE, t.id(), "", 0); }, texts.getOrDefault("DEPLOYMENT_TEMPLATE_ITEM_COPY", ""));
-                textureButton(t.name() + " " + texts.getOrDefault("VIEW", ""), texts.getOrDefault("VIEW", ""), "recruitment/button", secondX + 5 + (int)(229 * cardScale), buttonY, buttonWidth, buttonHeight, true,
+                textureButton(t.name() + " " + texts.getOrDefault("VIEW", ""), texts.getOrDefault("VIEW", ""), "recruitment/button", cardX + (int)(233 * cardScale), buttonY, buttonWidth, buttonHeight, true,
                         () -> loadDesigner(t.id()), texts.getOrDefault("DEPLOYMENT_TEMPLATE_ITEM_VIEW", ""));
-                var card = new UiMenuStyle.Frame(secondX + 5, y, (float)cardScale);
+                var card = new UiMenuStyle.Frame(cardX, y, (float)cardScale);
                 if (graphics != null) card.art(graphics, "recruitment/delete_template", 303, 48, false);
                 textureButton(t.name() + " " + texts.getOrDefault("DO_NOT_CONTAINS_TEMPLATE", ""), "", "none", card.ix(303), card.iy(48), card.len(31), card.len(26), false,
                         () -> {}, texts.getOrDefault("DO_NOT_CONTAINS_TEMPLATE", ""));
             }
         } else {
             var templates = view.templates().stream().filter(t -> showRetiredTemplates || !retired.contains(t.id())).toList();
-            secondScroll = clampScroll(secondScroll, templates.size(), th + 3, ts);
+            secondScroll = clampScroll(secondScroll, templates.size(), step, ts);
             for (int i = 0; i < templates.size(); i++) {
-                var t = templates.get(i); int y = ts + i * (th + 3) - secondScroll;
+                var t = templates.get(i); int y = ts + i * step - secondScroll;
                 if (!visible(y, th, ts)) continue;
-                art(retired.contains(t.id()) ? "recruitment/ui/obsolete_template" : "recruitment/queue", secondX + 5, y, secondW - 10, th);
-                int iconWidth = (int)(72 * cardScale), nameX = secondX + 5 + (int)(97 * cardScale);
-                if (!t.line().isEmpty()) art(unitTexture(t.line().getFirst(), false), secondX + 7 + (int)(9 * cardScale), y + (int)(12 * cardScale), iconWidth, (int)(52 * cardScale));
-                int warningX = secondX + 5 + (int)(14 * cardScale), warningY = y + (int)(15 * cardScale), warningWidth = (int)Math.ceil(16 * cardScale), warningHeight = (int)Math.ceil(14 * cardScale);
+                art(retired.contains(t.id()) ? "recruitment/ui/obsolete_template" : "recruitment/queue", cardX, y, cardWidth, th);
+                int iconWidth = (int)(72 * cardScale), nameX = cardX + (int)(97 * cardScale);
+                if (!t.line().isEmpty()) art(unitTexture(t.line().getFirst(), false), cardX + 2 + (int)(9 * cardScale), y + (int)(12 * cardScale), iconWidth, (int)(52 * cardScale));
+                int warningX = cardX + (int)(14 * cardScale), warningY = y + (int)(15 * cardScale), warningWidth = (int)Math.ceil(16 * cardScale), warningHeight = (int)Math.ceil(14 * cardScale);
                 if (retired.contains(t.id())) art("commander/commands/obsolete_template_warning/frame_0", warningX, warningY, warningWidth, warningHeight);
                 var marker = colonial.get(t.id());
-                if (marker != null) templateFlag(marker.country(), marker.tooltip(), secondX, y, cardScale);
+                if (marker != null) templateFlag(marker.country(), marker.tooltip(), cardX, y, cardScale);
                 if (retired.contains(t.id())) productionTip(UiCommandLabels.text("DECOMMISSIONED_TEMPLATE_WARNING_TOOLTIP", "§R해당 편제는 사용이 중지되었습니다!§!"), warningX, warningY, warningWidth, warningHeight);
-                art("production/design/division/deployment_priority_" + t.priority(), secondX + 5 + (int)(60 * cardScale), y + (int)(16 * cardScale), Math.max(1, (int)(16 * cardScale)), Math.max(1, (int)(52 * cardScale)));
-                var card = new UiMenuStyle.Frame(secondX + 5, y, (float)cardScale);
+                art("production/design/division/deployment_priority_" + t.priority(), cardX + (int)(60 * cardScale), y + (int)(16 * cardScale), Math.max(1, (int)(16 * cardScale)), Math.max(1, (int)(52 * cardScale)));
+                var card = new UiMenuStyle.Frame(cardX, y, (float)cardScale);
                 centeredCompactText(t.name(), card.ix(107), y + (int)(32 * cardScale) - 5, card.len(198), TEXT);
-                int buttonY = y + (int)(49 * cardScale);
-                textureButton(t.name() + " 훈련", "훈련", "recruitment/button", secondX + 5 + (int)(158 * cardScale), buttonY, buttonWidth, buttonHeight, !retired.contains(t.id()), () -> send(RECRUIT, t.id(), "", 0), UiCommandLabels.text("DEPLOYMENT_TEMPLATE_ITEM_ADD", "§G클릭§!하여 배치 대기열에 추가"));
-                textureButton(t.name() + " 편집", "편집", "recruitment/button", secondX + 5 + (int)(229 * cardScale), buttonY, buttonWidth, buttonHeight, true, () -> loadDesigner(t.id()), UiCommandLabels.text("DEPLOYMENT_TEMPLATE_ITEM_EDIT", "§G클릭§!하여 사단 편제 편집"));
+                int buttonY = y + (int)(48 * cardScale);
+                textureButton(t.name() + " 훈련", "훈련", "recruitment/button", cardX + (int)(163 * cardScale), buttonY, buttonWidth, buttonHeight, !retired.contains(t.id()), () -> send(RECRUIT, t.id(), "", 0), UiCommandLabels.text("DEPLOYMENT_TEMPLATE_ITEM_ADD", "§G클릭§!하여 배치 대기열에 추가"));
+                textureButton(t.name() + " 편집", "편집", "recruitment/button", cardX + (int)(233 * cardScale), buttonY, buttonWidth, buttonHeight, true, () -> loadDesigner(t.id()), UiCommandLabels.text("DEPLOYMENT_TEMPLATE_ITEM_EDIT", "§G클릭§!하여 사단 편제 편집"));
                 if (retired.contains(t.id())) textureButton(t.name() + " 편제 재취역", "", "production/picker/obsolete_on", card.ix(307), card.iy(22), card.len(20), card.len(21), true, () -> send(RETIRE_TEMPLATE, t.id(), "", 0), dev.hoi.protocol.ProtocolTooltip.delayed(UiCommandLabels.text("DECOMMISSION_TEMPLATE_TOGGLE_OFF", "재취역"), "\n\n", UiCommandLabels.text("DECOMMISSION_TEMPLATE_TOGGLE_OFF_DESC", "§G클릭§!하여 해당 사단 편제를 재취역시킵니다")));
                 else textureButton(t.name() + " 편제 퇴역", "", "production/picker/obsolete", card.ix(307), card.iy(22), card.len(20), card.len(21), true, () -> send(RETIRE_TEMPLATE, t.id(), "", 1), dev.hoi.protocol.ProtocolTooltip.delayed(UiCommandLabels.text("DECOMMISSION_TEMPLATE_TOGGLE_ON", "퇴역"), "\n\n", UiCommandLabels.text("DECOMMISSION_TEMPLATE_TOGGLE_ON_DESC", "§G클릭§!하여 해당 사단 편제를 퇴역시킵니다")));
                 if (!overWidget()) productionTip(IndustryDeploymentTooltips.requirements(t.equipment(), this::equipmentLabel), nameX, y, nameWidth, th - 14);
@@ -1800,8 +1801,8 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         }
         if (foreignTemplatesOpen) foreignTemplateWindow(head, subjects);
     }
-    private void templateFlag(String country, String tooltip, int secondX, int y, double cardScale) {
-        float left = (float)(secondX + 5 + 5 * cardScale);
+    private void templateFlag(String country, String tooltip, int cardX, int y, double cardScale) {
+        float left = (float)(cardX + 5 * cardScale);
         if (graphics != null) {
             CountryFlags.draw(graphics, "country/" + country.toLowerCase(Locale.ROOT) + "/flag", "small", (float)(left + 10 * cardScale), (float)(y + 17 * cardScale), (float)(20 * cardScale), (float)(17 * cardScale));
             int[] frame = UiAssets.imageSize("recruitment/foreign/template_flag_frame");
@@ -2449,14 +2450,14 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         int start=listTop+Math.round(w*(naval?14f:13f)/495);
         int listBottom=end-Math.round(w*(naval?14f:12f)/495);
         var current=view.lines().stream().filter(l->l.id().equals(switchLine)).findFirst().orElse(null);
-        int row=Math.max(34,Math.round((w-12)*80f/460));
+        int row=Math.max(34,Math.round(w*80f/495));
         pickerScroll=Math.clamp(pickerScroll,0,Math.max(0,items.size()*row-(listBottom-start)));
         if(graphics!=null)closeFrame.tile(graphics,"production/picker/list",0,naval?112:85,495,(int)Math.round((end-y)/closeScale)-(naval?112:85),64,192);
         for(int i=0;i<items.size();i++) {
             var equipment=items.get(i);int by=start+i*row-pickerScroll;
             if(by<start||by+row>listBottom)continue;
             boolean selected=current!=null&&current.equipment().equals(equipment.id());
-            pickerEquipment(equipment,x+6,by,w-18,row-1,selected);
+            pickerEquipment(equipment,x+6,by,w-18,row,selected);
             if (equipment.id().equals(manufacturerEquipment)) { manufacturerAnchorX = x + w + 2; manufacturerAnchorY = by; }
         }
         pickerScrollbar(x+w-11,listTop,listBottom,listBottom-start,items.size()*row,Math.round(w*41f/495));

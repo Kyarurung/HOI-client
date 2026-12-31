@@ -118,7 +118,8 @@ public final class ArmyHeadquartersTest {
                     context.runOnClient(client->press((ArmyHeadquarters)client.gui.screen(),"뒤로"));
                     context.runOnClient(client->{
                         var screen=(ArmyHeadquarters)client.gui.screen();
-                        var choices=screen.children().stream().filter(dev.hoi.client.ui.UiPanelButton.class::isInstance).map(Button.class::cast).toList();
+                        var choices=screen.children().stream().filter(dev.hoi.client.ui.UiPanelButton.class::isInstance).map(Button.class::cast).filter(b->!b.getMessage().getString().equals("저장")).toList();
+                        for(String kept:java.util.List.of("HQ 설계 닫기","초기화","복제","저장"))button(screen,kept);
                         if(choices.size()<2||choices.get(0).getY()!=choices.get(1).getY()||choices.get(0).getX()>=choices.get(1).getX())throw new AssertionError("HQ candidates must use two columns");
                         var stats=screen.children().stream().filter(dev.hoi.client.ui.UiHoverRegion.class::isInstance).map(dev.hoi.client.ui.UiHoverRegion.class::cast).toList();
                         if(stats.size()!=38||choices.stream().anyMatch(b->b.getX()+b.getWidth()>stats.stream().mapToInt(AbstractWidget::getX).min().orElseThrow()))throw new AssertionError("HQ candidate list must preserve the right-side stats and terrain");
