@@ -202,7 +202,7 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
                     }
                 };
                 button.active=pending==0&&(repairWindow?repairable:b.enabled());
-                String tooltip=b.tooltip()==null?b.name()+"\n"+b.reason():b.tooltip();
+                String tooltip=b.tooltip()==null?b.name():b.tooltip();
                 if(repairWindow&&repairable) {
                     boolean sourced=b.tooltip()!=null&&b.tooltip().startsWith("§e");
                     tooltip=dev.hoi.client.ui.tooltip.TooltipDelay.summary(sourced?b.tooltip():b.name())+"\n"+source("REPAIR_ORDER_CLICK_ADD","§G클릭§!하여 §Y수리 우선순위 대기열에 추가§!")
@@ -232,7 +232,7 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
                         ()->send(kind,p.id(),(kind==IndustryConstructionPayloads.Action.CANCEL?UiPriorityControls.controlled():UiPriorityControls.shifted())?1:0,null),
                         (g,b)->art(g,frame,path+(b.active?"":"_disabled"),sx,base+14,sw,sh,offset,0xFFFFFFFF));
                 button.active=pending==0&&(action!=0||index>0)&&(action!=1||index<view.projects().size()-1);
-                button.setTooltip(action<2?Tooltips.delayed(UiPriorityControls.summary(action==0),UiPriorityControls.tooltip(action==0)):Tooltips.create(Component.literal("§a클릭하면 §e건설이 취소§a됩니다.\nCtrl + 클릭하면 §e건설 모두 취소§a됩니다.")));widgets.add(button);
+                button.setTooltip(Tooltips.createExact(action<2?UiPriorityControls.tooltip(action==0,true):source("CANCEL_CONSTRUCTION","")+"\n"+source("CANCEL_ALL_CONSTRUCTION","")));widgets.add(button);
             }
             boolean amount=!p.building().startsWith("convert_")&&!p.building().equals("railway");
             if(amount)for(int step=0;step<2;step++) {
@@ -290,7 +290,7 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
             drawSummary(g,mx,my);
             drawPalette(g,mx,my);
             if(!minimized)drawRows(g,mx,my);
-        } else if(!loadingFailed) UiText.text(g,font,"건설 현황을 불러오는 중…",frame.ix(14),frame.iy(150),UiMenuStyle.MUTED);
+        }
         drawConversions(g,mx,my);
         var movingWidgets=projectMoved&&!draggedProject.isEmpty()?projectWidgets.getOrDefault(draggedProject,List.of()).stream().filter(widget->widget.visible).toList():List.<net.minecraft.client.gui.components.AbstractWidget>of();
         for(var widget:movingWidgets)widget.visible=false;
@@ -542,13 +542,15 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
             UiText.cell(g,font,Integer.toString(state.civilian()),x+26,y+3,18,20,0xFFFFFFFF,false);
             UiText.cell(g,font,Integer.toString(state.military()),x+62,y+3,16,20,0xFFFFFFFF,false);
             UiAssets.draw(g,"construction/conversion_military",x+78,y+3,20,20);
-            if(mx>=x&&mx<x+106&&my>=y&&my<y+26)Tooltips.draw(g,font,state.name()+"\n민간공장 클릭: 민간공장으로 전환\n군수공장 클릭: 군수공장으로 전환\n반대 방향 예약이 있으면 하나 취소합니다.\n숫자는 전환 예약을 포함합니다.",mx,my);
+            if(mx>=x&&mx<x+106&&my>=y&&my<y+26)Tooltips.drawExact(g,font,state.name()+"\n"+conversionTooltip(mx<x+53),mx,my);
         }
         conversionBoxes=List.copyOf(boxes);
     }
-    private String calculation(String explanation,String label) {
-        return explanation==null||explanation.isBlank()?label+"\n계산 내역이 제공되지 않았습니다.":explanation;
+    private String conversionTooltip(boolean civilian) {
+        return source("STATE_CONVERT_BUILDING","").replace("$FACTOR|H$","§H1§!").replace("$BUILDING_FROM$",buildingName(civilian?"military_factory":"civilian_factory")).replace("$BUILDING_TO$",buildingName(civilian?"civilian_factory":"military_factory"));
     }
+    private String buildingName(String id) {return view.buildings().stream().filter(b->b.id().equals(id)).map(IndustryConstructionView.Building::name).findFirst().orElse("");}
+    private String calculation(String explanation,String label) {return explanation==null||explanation.isBlank()?label:explanation;}
     private void send(IndustryConstructionPayloads.Action action,String item,int amount,Vector3f ray) {
         if(pending>0&&action!=IndustryConstructionPayloads.Action.CLOSE)return;
         boolean passive=action==IndustryConstructionPayloads.Action.REFRESH;

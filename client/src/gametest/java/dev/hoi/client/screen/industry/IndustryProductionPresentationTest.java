@@ -224,10 +224,10 @@ final class IndustryProductionPresentationTest {
             opened=true;
             context.waitTicks(3);
             var bounds=context.computeOnClient(client->{
-                var button=client.gui.screen().children().stream().filter(w->w instanceof net.minecraft.client.gui.components.Button b&&b.getMessage().getString().endsWith(" · 재고량 · 군수 보기")).map(w->(net.minecraft.client.gui.components.Button)w).findFirst().orElseThrow();
+                var button=client.gui.screen().children().stream().filter(w->w instanceof net.minecraft.client.gui.components.Button b&&b.getMessage().getString().matches(".+ \\d+")).map(w->(net.minecraft.client.gui.components.Button)w).findFirst().orElseThrow();
                 var screen=(IndustryScreen)client.gui.screen();float scale=screen.productionScale();
                 var shown=dev.hoi.client.ui.tooltip.TooltipProbe.at(client,screen.productionLeft()+Math.round(261*scale),screen.productionRowTop(0)+Math.round(64*scale));
-                String expected=dev.hoi.client.ui.tooltip.Tooltips.officerText(dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip(IndustryProductionIndicators.targetKey(target))).getString();
+                String expected=dev.hoi.client.ui.tooltip.Tooltips.officerText(dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip(IndustryProductionIndicators.targetKey(next.equipment().getFirst(),target))).getString();
                 if(!shown.getFirst().replaceAll("\\s","").equals(expected.replaceAll("\\s","")))throw new AssertionError("The demand icon shows its own tooltip instead of the drag hint of its row: "+shown+" / "+expected);
                 var last=client.gui.screen().children().stream().filter(w->w instanceof net.minecraft.client.gui.components.Button b&&b.getMessage().getString().endsWith(" · 공장 15칸")).map(w->(net.minecraft.client.gui.components.Button)w).findFirst().orElseThrow();
                 var cell=dev.hoi.client.ui.tooltip.TooltipProbe.at(client,last.getX()+last.getWidth()/2,last.getY()+last.getHeight()/2);

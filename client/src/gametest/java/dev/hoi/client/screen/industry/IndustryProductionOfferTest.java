@@ -191,7 +191,6 @@ public final class IndustryProductionOfferTest {
                 if (state.equals("pending")) { field(screen, "pending", 100); screen.init(screen.width, screen.height); }
                 int x = (int)field(screen, "panelX") + 179, y = (int)field(screen, "panelY") + 29;
                 var control = screen.children().stream().filter(w -> w instanceof AbstractWidget b && b.getX() == x && b.getY() == y).map(w -> (AbstractWidget)w).findFirst().orElseThrow();
-                String full = switch (state) { case "locked" -> "선행 연구 필요"; case "completed" -> "연구 완료"; case "active" -> "연구 중단"; case "full" -> "빈 슬롯 필요"; case "pending" -> "응답 대기…"; default -> "연구"; };
                 if (!control.getMessage().getString().equals("연구") || c.font.width(control.getMessage()) > control.getWidth() - 30) throw new AssertionError("Research caption outside visible source background: " + state);
                 if (control.getX() < 0 || control.getRight() > screen.width || control.getY() < 0 || control.getBottom() > screen.height) throw new AssertionError("Research button outside viewport");
                 if (control.active != (state.equals("available") || state.equals("active"))) throw new AssertionError("Research button authorization changed: " + state);
@@ -199,9 +198,7 @@ public final class IndustryProductionOfferTest {
                     try {
                         var tooltipField = AbstractWidget.class.getDeclaredField("tooltip"); tooltipField.setAccessible(true);
                         var holder = (net.minecraft.client.gui.components.WidgetTooltipHolder)tooltipField.get(control);
-                        var message = net.minecraft.client.gui.components.Tooltip.class.getDeclaredField("message"); message.setAccessible(true);
-                        String text = ((net.minecraft.network.chat.Component)message.get(holder.get())).getString();
-                        if (!text.lines().findFirst().orElse("").equals(full)) throw new AssertionError("Research status must be first tooltip line: " + text);
+                        if ((holder.get() != null) != state.equals("available")) throw new AssertionError("Only an available research shows its original start tooltip: " + state);
                     } catch (ReflectiveOperationException e) { throw new RuntimeException(e); }
                 }
                 if (!control.active) { click(screen, control, InputConstants.MOUSE_BUTTON_LEFT); click(screen, control, InputConstants.MOUSE_BUTTON_RIGHT); }

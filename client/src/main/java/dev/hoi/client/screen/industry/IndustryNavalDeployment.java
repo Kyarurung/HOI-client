@@ -7,7 +7,7 @@ import dev.hoi.protocol.industry.IndustryView.*;
 final class IndustryNavalDeployment {
     private IndustryNavalDeployment() {}
     static String tooltip(NavalTarget target) {
-        if(target.id().isEmpty())return IndustryEquipmentDesigns.tooltip("PRODUCTION_NAVAL_DEPLOYMENT_AUTO_DEPLOYMENT");
+        if(target.id().isEmpty())return text("PRODUCTION_DEPLOY_TO_RESERVE_FLEET_THEATER","THEATER",target.name());
         String name=target.name()+(target.fleet()?"":" ("+target.level()+")");
         return ProtocolTooltip.delayed(text(target.fleet()?"PRODUCTION_DEPLOY_TO_FLEET":"PRODUCTION_DEPLOY_TO_BASE",target.fleet()?"FLEET":"BASE",name),"\n\n",target.port().isEmpty()?"":IndustryEquipmentDesigns.tooltip("PRODUCTION_RIGHT_CLICK_TO_ZOOM"));
     }

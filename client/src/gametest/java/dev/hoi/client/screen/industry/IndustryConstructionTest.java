@@ -28,7 +28,7 @@ public final class IndustryConstructionTest {
         context.setScreen(()->null);requests.clear();
         var buildings=new ArrayList<IndustryConstructionView.Building>();
         for(String id:List.of("infrastructure","air_base","anti_air","radar","military_factory","civilian_factory","dockyard","office_park","refinery","fuel_silo","rocket_site","nuclear_reactor","power_plant","energy_farm","conversion","fort","coastal_fort","port","hub","railway","dam","dam_mountain"))
-            buildings.add(new IndustryConstructionView.Building(id,buildingName(id),"construction/"+id,!Set.of("dam","dam_mountain","refinery","rocket_site").contains(id),"좌클릭: 건설 · Shift+좌클릭: 최대 건설\n우클릭: 취소 · Shift+우클릭: 전체 취소",id.equals("refinery")?"§e합성 정제소§r\n§c£trigger_no 기술 필요 (합성 가스 실험)§r\n\n이 건물은 해당 주에 다음을 제공함: §e+1§r £resources_strip|3\n\n정유 공장당 연료 획득량: §a+48.00§r\n\n현재 연료 획득 혜택: §a0%§r\n\n건설 비용: £civ_factory §e14500§r (보유 중인 §e합성 정제소§r 레벨당 §e+1450§r)":null));
+            buildings.add(new IndustryConstructionView.Building(id,buildingName(id),"construction/"+id,!Set.of("dam","dam_mountain","refinery","rocket_site").contains(id),id.equals("refinery")?"§e합성 정제소§r\n§c£trigger_no 기술 필요 (합성 가스 실험)§r\n\n이 건물은 해당 주에 다음을 제공함: §e+1§r £resources_strip|3\n\n정유 공장당 연료 획득량: §a+48.00§r\n\n현재 연료 획득 혜택: §a0%§r\n\n건설 비용: £civ_factory §e14500§r (보유 중인 §e합성 정제소§r 레벨당 §e+1450§r)":null));
         var projects=new ArrayList<IndustryConstructionView.Project>();
         for(int i=0;i<16;i++)projects.add(new IndustryConstructionView.Project("p"+i,"state"+i,i%2==0?"civilian_factory":"military_factory",i%2==0?"경상북도":"서울",i==0?16:1,i==0?15:i==1?10:0,2500,90,10800,"다음 완성: 0:00, 16 3월, 2020\n\n§e민간공장§r(은)는 §e2500§r/§e10800§r (§e23%§r) 완료되었습니다.\n\n공장 생산량: §e5.00§r\n\n건설 속도: §e90.00§r\n§e15§r개의 공장을 통한 생산량: §e75.00§r\n건설 속도 변동치:\n£stability_texticon 안정도: §a+7.25%§r\n발전소: §a+20.00%§r\n\n주 기반시설: x§e1.60§r\n\n건설 비용: £civ_factory §e10800§r"));
         for(int i=0;i<projects.size();i++) {
@@ -98,7 +98,7 @@ public final class IndustryConstructionTest {
         context.runOnClient(client->{
             var old=buildings.stream().filter(b->b.id().equals("refinery")).findFirst().orElseThrow();
             int index=buildings.indexOf(old);
-            buildings.set(index,new IndustryConstructionView.Building(old.id(),old.name(),old.texture(),true,old.reason(),"§e합성 정제소§r"+dev.hoi.protocol.ProtocolTooltip.DELAYED+"\n\n클릭하여 건설을 시작하십시오."));
+            buildings.set(index,new IndustryConstructionView.Building(old.id(),old.name(),old.texture(),true,"§e합성 정제소§r"+dev.hoi.protocol.ProtocolTooltip.DELAYED+"\n\n클릭하여 건설을 시작하십시오."));
             ref.get().update(new IndustryConstructionView(token,2,"KOR",hud,"civilian_factory",summary,buildings,projects,""));
             if(!buildingButton(ref.get(),"refinery").active)throw new AssertionError("Research unlock activates the existing palette button");
         });
