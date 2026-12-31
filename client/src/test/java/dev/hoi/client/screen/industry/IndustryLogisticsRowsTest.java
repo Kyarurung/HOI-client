@@ -70,6 +70,15 @@ class IndustryLogisticsRowsTest {
         assertEquals(20, covered.inStock());
         assertEquals("+20", IndustryLogisticsRows.signedStock(covered.inStock()));
     }
+    @Test void productionAndNeedsKeepOneDecimalBelowTenThousand() {
+        String decision = "사용자 결정 2026-09-12, 원본(정수 K)과 일부러 다름";
+        assertEquals("1K", IndustryLogisticsRows.amount(1000), decision);
+        assertEquals("1K", IndustryLogisticsRows.amount(1099.9), decision);
+        assertEquals("1.1K", IndustryLogisticsRows.amount(1100), decision);
+        assertEquals("1.2K", IndustryLogisticsRows.amount(1234), decision);
+        assertEquals("9.9K", IndustryLogisticsRows.amount(9999.9), decision);
+        assertEquals("10K", IndustryLogisticsRows.amount(10900), decision);
+    }
     @Test void numberFormatsFollowTheOriginalLogisticsColumns() {
         assertEquals("0.0", IndustryLogisticsRows.amount(0));
         assertEquals("9.3", IndustryLogisticsRows.amount(9.3));
@@ -78,7 +87,6 @@ class IndustryLogisticsRowsTest {
         assertEquals("99.9", IndustryLogisticsRows.amount(99.99));
         assertEquals("100", IndustryLogisticsRows.amount(100));
         assertEquals("999", IndustryLogisticsRows.amount(999.9));
-        assertEquals("1K", IndustryLogisticsRows.amount(1234));
         assertEquals("+8.1", IndustryLogisticsRows.signedAmount(8.1));
         assertEquals("-0.2", IndustryLogisticsRows.signedAmount(-.2));
         assertEquals("-0.0", IndustryLogisticsRows.signedAmount(-.01));

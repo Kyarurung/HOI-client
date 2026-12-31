@@ -29,7 +29,10 @@ final class IndustryLogisticsRows {
         boolean aircraft() { return representative.group().equals("air"); }
         String name() { return representative.familyName() == null || representative.familyName().isBlank() ? representative.name() : representative.familyName(); }
     }
-    static String amount(double value) { return shortened(value, Math.abs(value) < 100 ? 1 : 0); }
+    static String amount(double value) {
+        double magnitude = Math.abs(value);
+        return shortened(value, magnitude < 100 || magnitude >= 1000 && magnitude < 10000 ? 1 : 0).replace(".0K", "K");
+    }
     static String signedAmount(double value) { return (value > 0 ? "+" : "") + shortened(value, 1); }
     static String signedStock(long value) { return (value > 0 ? "+" : "") + shortened(value, Math.abs(value) < 1000 ? 0 : 1); }
     static String shortened(double value, int decimals) {

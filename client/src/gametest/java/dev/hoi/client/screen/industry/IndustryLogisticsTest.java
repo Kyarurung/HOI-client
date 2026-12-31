@@ -192,7 +192,7 @@ public final class IndustryLogisticsTest {
         var large = new IndustryPayloads.Response(json.toString()).view();
         context.runOnClient(client -> ref.get().update(large));
         context.getInput().setCursorPos(2400, 1300); context.waitTicks(3);
-        context.runOnClient(client -> check(ref.get().logisticsRows().stream().map(row -> IndustryLogisticsRows.amount(row.daily()) + "/" + IndustryLogisticsRows.amount(row.need())).toList().containsAll(List.of("0.0/250", "250/1K")), "Large daily numbers keep the original digits"));
+        context.runOnClient(client -> check(ref.get().logisticsRows().stream().map(row -> IndustryLogisticsRows.amount(row.daily()) + "/" + IndustryLogisticsRows.amount(row.need())).toList().containsAll(List.of("0.0/250", "250/1.1K")), "Large daily numbers keep one decimal below ten thousand"));
         context.takeScreenshot("hoi-logistics-large-numbers-gui2");
         var balance = context.computeOnClient(client -> {
             var screen = ref.get(); var rows = screen.logisticsRows(); double scale = client.getWindow().getGuiScale();
