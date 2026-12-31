@@ -31,7 +31,7 @@ public final class CommanderTraitTreeTest {
         for(String target:List.of("experience","skill","ability","fortress_buster","offensive_doctrine","adaptable","preferred")){
             var node=view.tiles().stream().filter(t->t.section().equals(target)).map(DialogView.Tile::traitNode).filter(Objects::nonNull).findFirst().orElse(null);
             if(List.of("fortress_buster","offensive_doctrine","adaptable").contains(target)&&(node==null||!context.computeOnClient(client->((CommanderTraits)client.gui.screen()).visible(node)))||target.equals("preferred")&&view.tiles().stream().noneMatch(t->t.section().equals("preferred-tactic-info")))continue;
-            var position=context.computeOnClient(client->{var screen=(CommanderTraits)client.gui.screen();return node!=null?new int[]{screen.x((node.terrain()?502.5:180)+104*node.column()),screen.y(63+27.5*node.row())}:new int[]{screen.x(target.equals("experience")?70:target.equals("skill")?50:target.equals("ability")?71:80),screen.y(target.equals("experience")?76:target.equals("skill")?50:target.equals("ability")?60:365)};});
+            var position=context.computeOnClient(client->{var screen=(CommanderTraits)client.gui.screen();return node!=null?new int[]{screen.x((node.terrain()?502:180)+105*node.column()),screen.y(63+27.5*node.row())}:new int[]{screen.x(target.equals("experience")?70:target.equals("skill")?50:target.equals("ability")?71:80),screen.y(target.equals("experience")?76:target.equals("skill")?50:target.equals("ability")?60:365)};});
             context.getInput().setCursorPos(position[0]*2,position[1]*2);context.waitTicks(3);
             context.runOnClient(client->{if(((CommanderTraits)client.gui.screen()).tooltipBounds()==null)throw new AssertionError("Leader source tooltip must be reachable: "+target);});
             context.takeScreenshot("hoi-trait-"+target+"-"+name+"-"+resolution[0]+"x"+resolution[1]+"-gui2");
@@ -69,7 +69,7 @@ public final class CommanderTraitTreeTest {
             var tile=view.tiles().stream().filter(t->t.traitNode()!=null&&matches.test(t.traitNode())&&context.computeOnClient(client->((CommanderTraits)client.gui.screen()).visible(t.traitNode()))).findFirst().orElseThrow(()->new AssertionError("No visible trait is "+state));
             String reason=state.equals("exclusive")?"상호 배타적인 특성이 이미 사용 중입니다.":state.equals("parents")?"상위 특성":state.equals("available")?"£command_power":"";
             if(!tile.detail().contains(reason)||reason.isEmpty()&&(tile.detail().contains("§c")||tile.detail().contains("£command_power")))throw new AssertionError("The trait must carry the original text for "+state+": "+tile.detail());
-            var node=tile.traitNode();var position=context.computeOnClient(client->{var screen=(CommanderTraits)client.gui.screen();return new int[]{screen.x((node.terrain()?502.5:180)+104*node.column()),screen.y(63+27.5*node.row())};});
+            var node=tile.traitNode();var position=context.computeOnClient(client->{var screen=(CommanderTraits)client.gui.screen();return new int[]{screen.x((node.terrain()?502:180)+105*node.column()),screen.y(63+27.5*node.row())};});
             context.getInput().setCursorPos(position[0]*2,position[1]*2);context.waitTicks(3);
             context.runOnClient(client->{if(((CommanderTraits)client.gui.screen()).tooltipBounds()==null)throw new AssertionError("The tooltip must open for "+state);});
             context.takeScreenshot("hoi-trait-state-"+state+"-"+tile.section()+"-gui2");

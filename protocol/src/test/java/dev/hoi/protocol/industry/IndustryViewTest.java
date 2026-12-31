@@ -107,6 +107,8 @@ class IndustryViewTest {
         assertThrows(RuntimeException.class, () -> gson.fromJson(json,IndustryView.Equipment.class));
         json.addProperty("demand",0);
         assertEquals(0L,gson.fromJson(json,IndustryView.Equipment.class).demand());
+        assertEquals(5L,equipment.withDeploying(5).withObsolete(true).deploying());
+        assertThrows(IllegalArgumentException.class,()->equipment.withDeploying(9));
     }
     @Test void optionalRepairReportDistinguishesLegacyUnknownFromAnEmptyQueue() {
         var old = IndustryView.revoked("session", "");

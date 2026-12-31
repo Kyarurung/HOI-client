@@ -17,7 +17,7 @@ public final class CommanderConfirmation extends DialogScreen implements dev.hoi
     private int left,top,pane,panelHeight,scroll,offsetX,offsetY;
     private boolean pending,dragging,moving;
     private net.minecraft.client.gui.screens.Screen parent,restored;
-    public void backdrop(net.minecraft.client.gui.screens.Screen value){parent=value;while(value instanceof DialogScreen window)value=window.backdrop();restored=value;}
+    public void backdrop(net.minecraft.client.gui.screens.Screen value){parent=value;while(value instanceof DialogScreen window&&!DialogCoordinator.commanderWindow(window))value=window.backdrop();restored=value;}
     public net.minecraft.client.gui.screens.Screen restored(){return restored;}
     public net.minecraft.client.gui.screens.Screen parent(){return parent;}
     @Override public net.minecraft.client.gui.screens.Screen backdrop(){return parent instanceof AgencyScreen agency?agency.dismissalBackdrop():parent;}

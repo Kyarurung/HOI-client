@@ -57,7 +57,7 @@ public final class OccupationScreen extends Screen implements InputSidebarMoveme
         add("주둔 사단 편제","occupation/template_button",templateIcon(view.defaultTemplate()),"",s(13),headerControlsY(),s(76),s(31),()->select("*",true)).setTooltip(Tooltips.createExact(templateTooltip(null)));
         add(law(view.defaultLaw()),"occupation/select_law_button",lawIcon(view.defaultLaw()),law(view.defaultLaw()),s(93),headerControlsY(),s(169),s(32),()->select("*",false)).setTooltip(Tooltips.createExact(currentLawTooltip(null,view.defaultLaw())));
         control("저항도 지도",compliance?"occupation/resistance_tab_inactive":"occupation/resistance_tab",null,"",446,68,47,54,()->{compliance=false;send(Action.RESISTANCE,"","");}).setTooltip(Tooltips.createExact(label("OCCUPATION_RESISTANCE_TAB_TOOLTIP")));
-        control("순응도 지도",compliance?"occupation/compliance_tab_active":"occupation/compliance_tab",null,"",493,79,47,43,()->{compliance=true;send(Action.COMPLIANCE,"","");}).setTooltip(Tooltips.createExact(label("OCCUPATION_COMPLIANCE_TAB_TOOLTIP")));
+        control("순응도 지도",compliance?"occupation/compliance_tab":"occupation/compliance_tab_active",null,"",493,68,47,54,()->{compliance=true;send(Action.COMPLIANCE,"","");}).setTooltip(Tooltips.createExact(label("OCCUPATION_COMPLIANCE_TAB_TOOLTIP")));
         String[] labels={"이름","주둔군","경제","저항도","순응도"};
         String[] sorts={"NAME","GARRISON","ECONOMY","RESISTANCE","COMPLIANCE"};
         for(int i=0;i<5;i++){int index=i;control(labels[i],sort==i?"tension/sort":"tension/sort_selected",null,labels[i],14+i*106,128,100,29,()->{sort=index;scroll=0;rebuildWidgets();}).setTooltip(Tooltips.createExact(label("OCCUPATION_SORT_"+sorts[i]+"_TOOLTIP")));}

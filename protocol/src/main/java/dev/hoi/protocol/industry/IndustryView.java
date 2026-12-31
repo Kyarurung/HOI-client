@@ -250,20 +250,23 @@ public record IndustryView(String session, long revision, String country, Countr
     public record Equipment(String id, String name, String texture, String group, boolean naval, boolean unlocked,
             double cost, int factoryLimit, Map<String,Double> resources, long stockpile, long reserved, long deployed, long deficit,
             String replacement, String family, String familyName, Long demand, Boolean acquired, String sourceEquipment, String designWarning, DesignInfo designer, List<IndustryTankDesigner.Stat> stats,
-            int manufacturerChoices, List<LineManufacturer> manufacturers, String manufacturerEmpty, Boolean obsolete) {
+            int manufacturerChoices, List<LineManufacturer> manufacturers, String manufacturerEmpty, Boolean obsolete, long deploying) {
         public Equipment(String id, String name, String texture, String group, boolean naval, boolean unlocked,
                 double cost, int factoryLimit, Map<String,Double> resources, long stockpile, long reserved, long deployed, long deficit,
                 String replacement, String family, String familyName, Long demand, Boolean acquired, String sourceEquipment, String designWarning, DesignInfo designer, List<IndustryTankDesigner.Stat> stats) {
-            this(id,name,texture,group,naval,unlocked,cost,factoryLimit,resources,stockpile,reserved,deployed,deficit,replacement,family,familyName,demand,acquired,sourceEquipment,designWarning,designer,stats,0,List.of(),"",null);
+            this(id,name,texture,group,naval,unlocked,cost,factoryLimit,resources,stockpile,reserved,deployed,deficit,replacement,family,familyName,demand,acquired,sourceEquipment,designWarning,designer,stats,0,List.of(),"",null,0);
         }
         public Equipment withManufacturerChoices(int value) {
-            return new Equipment(id,name,texture,group,naval,unlocked,cost,factoryLimit,resources,stockpile,reserved,deployed,deficit,replacement,family,familyName,demand,acquired,sourceEquipment,designWarning,designer,stats,value,manufacturers,manufacturerEmpty,obsolete);
+            return new Equipment(id,name,texture,group,naval,unlocked,cost,factoryLimit,resources,stockpile,reserved,deployed,deficit,replacement,family,familyName,demand,acquired,sourceEquipment,designWarning,designer,stats,value,manufacturers,manufacturerEmpty,obsolete,deploying);
         }
         public Equipment withManufacturers(List<LineManufacturer> value,String empty) {
-            return new Equipment(id,name,texture,group,naval,unlocked,cost,factoryLimit,resources,stockpile,reserved,deployed,deficit,replacement,family,familyName,demand,acquired,sourceEquipment,designWarning,designer,stats,manufacturerChoices,value,empty,obsolete);
+            return new Equipment(id,name,texture,group,naval,unlocked,cost,factoryLimit,resources,stockpile,reserved,deployed,deficit,replacement,family,familyName,demand,acquired,sourceEquipment,designWarning,designer,stats,manufacturerChoices,value,empty,obsolete,deploying);
         }
         public Equipment withObsolete(boolean value) {
-            return new Equipment(id,name,texture,group,naval,unlocked,cost,factoryLimit,resources,stockpile,reserved,deployed,deficit,replacement,family,familyName,demand,acquired,sourceEquipment,designWarning,designer,stats,manufacturerChoices,manufacturers,manufacturerEmpty,value);
+            return new Equipment(id,name,texture,group,naval,unlocked,cost,factoryLimit,resources,stockpile,reserved,deployed,deficit,replacement,family,familyName,demand,acquired,sourceEquipment,designWarning,designer,stats,manufacturerChoices,manufacturers,manufacturerEmpty,value,deploying);
+        }
+        public Equipment withDeploying(long value) {
+            return new Equipment(id,name,texture,group,naval,unlocked,cost,factoryLimit,resources,stockpile,reserved,deployed,deficit,replacement,family,familyName,demand,acquired,sourceEquipment,designWarning,designer,stats,manufacturerChoices,manufacturers,manufacturerEmpty,obsolete,value);
         }
         public Equipment(String id, String name, String texture, String group, boolean naval, boolean unlocked,
                 double cost, int factoryLimit, Map<String,Double> resources, long stockpile, long reserved, long deployed, long deficit,
@@ -316,7 +319,7 @@ public record IndustryView(String session, long revision, String country, Countr
             stats=stats==null?List.of():bounded(stats,64);
             manufacturers=manufacturers==null?List.of():bounded(manufacturers,64); manufacturerEmpty=manufacturerEmpty==null?"":manufacturerEmpty; text(manufacturerEmpty,240);
             if (manufacturerChoices < 0 || manufacturerChoices > 64) throw new IllegalArgumentException("Invalid manufacturer choices");
-            if (!Double.isFinite(cost) || cost <= 0 || factoryLimit < 1 || stockpile < 0 || reserved < 0 || deployed < 0 || deficit < 0 || demand != null && demand < 0)
+            if (!Double.isFinite(cost) || cost <= 0 || factoryLimit < 1 || stockpile < 0 || reserved < 0 || deployed < 0 || deficit < 0 || demand != null && demand < 0 || deploying < 0 || deploying > (demand == null ? 0 : demand))
                 throw new IllegalArgumentException("Invalid equipment amounts");
         }
     }
