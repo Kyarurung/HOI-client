@@ -174,7 +174,7 @@ public final class CommanderTraits extends DialogScreen implements dev.hoi.clien
         var exclusions=new HashSet<String>();
         for(var tile:nodes.values()) {var n=tile.traitNode();if(!visible(n))continue;for(String other:n.exclusive()) {var paired=nodes.get(other);if(paired==null||!visible(paired.traitNode()))continue;var p=paired.traitNode();String pair=tile.section().compareTo(other)<0?tile.section()+"/"+other:other+"/"+tile.section();if(!exclusions.add(pair)||n.terrain()!=p.terrain()||n.column()!=p.column())continue;int markerX=nodeX(n)+size(40.5),markerY=(nodeY(n)+nodeY(p))/2+size(7.5);sourceArt(g,"commander/tree/exclusive",markerX,markerY,20,25,.3f);}}
         for(var tile:view().tiles()) {var n=tile.traitNode();if(n==null||!visible(n))continue;int px=nodeX(n),py=nodeY(n);boolean hover=over(n,mx,my);String state=n.owned()?"picked":n.available()?"pickable":"disabled";int opacity=state.equals("disabled")?0x80FFFFFF:0xFFFFFFFF;
-            sourceArt(g,"commander/tree/"+state,px,py,166,39,.5f);if(!tile.icon().isEmpty())sourceArt(g,tile.icon(),px+length(5),py+length(2),23,33,.5f,opacity);label(g,tile.name(),px+size(20),py+size(6),size(61.5),size(10),UiMenuStyle.TEXT&opacity,false);if(hover)hovered=tile.detail();
+            float frameX=state.equals("disabled")?UiText.pixelY(px+length(.5)):px;sourceArt(g,"commander/tree/"+state,frameX,py,166,39,.5f);if(!tile.icon().isEmpty())UiAssets.drawCentered(g,tile.icon(),frameX+length(9.75),py+length(9.75),.5f*scale,opacity);label(g,tile.name(),px+size(20),py+size(6),size(61.5),size(10),UiMenuStyle.TEXT&opacity,false);if(hover)hovered=tile.detail();
         }
         }
         if(!advisorRoles()||maximum(false)>0)scrollbar(g,false);if(maximum(true)>0)scrollbar(g,true);
