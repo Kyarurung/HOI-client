@@ -28,10 +28,10 @@ public final class CommanderTraitTreeTest {
     private static void leaderTooltips(ClientGameTestContext context,DialogView view,String name,int[] resolution) {
         var hero=view.tiles().stream().filter(t->t.section().equals("leader")).findFirst().orElseThrow();
         if(hero.gauge()==null||hero.gauge().tooltip().isBlank())throw new AssertionError("Reviewed source must include the authoritative experience gauge and tooltip");
-        for(String target:List.of("experience","ability","fortress_buster","offensive_doctrine","adaptable","preferred")){
+        for(String target:List.of("experience","skill","ability","fortress_buster","offensive_doctrine","adaptable","preferred")){
             var node=view.tiles().stream().filter(t->t.section().equals(target)).map(DialogView.Tile::traitNode).filter(Objects::nonNull).findFirst().orElse(null);
             if(List.of("fortress_buster","offensive_doctrine","adaptable").contains(target)&&(node==null||!context.computeOnClient(client->((CommanderTraits)client.gui.screen()).visible(node)))||target.equals("preferred")&&view.tiles().stream().noneMatch(t->t.section().equals("preferred-tactic-info")))continue;
-            var position=context.computeOnClient(client->{var screen=(CommanderTraits)client.gui.screen();return node!=null?new int[]{screen.x((node.terrain()?502.5:180)+104*node.column()),screen.y(63+27.5*node.row())}:new int[]{screen.x(target.equals("experience")?70:target.equals("ability")?71:80),screen.y(target.equals("experience")?76:target.equals("ability")?60:365)};});
+            var position=context.computeOnClient(client->{var screen=(CommanderTraits)client.gui.screen();return node!=null?new int[]{screen.x((node.terrain()?502.5:180)+104*node.column()),screen.y(63+27.5*node.row())}:new int[]{screen.x(target.equals("experience")?70:target.equals("skill")?50:target.equals("ability")?71:80),screen.y(target.equals("experience")?76:target.equals("skill")?50:target.equals("ability")?60:365)};});
             context.getInput().setCursorPos(position[0]*2,position[1]*2);context.waitTicks(3);
             context.runOnClient(client->{if(((CommanderTraits)client.gui.screen()).tooltipBounds()==null)throw new AssertionError("Leader source tooltip must be reachable: "+target);});
             context.takeScreenshot("hoi-trait-"+target+"-"+name+"-"+resolution[0]+"x"+resolution[1]+"-gui2");
@@ -113,6 +113,7 @@ public final class CommanderTraitTreeTest {
             var owned=source(directory,"kor-marshal-trait-owned").issued(UUID.randomUUID().toString(),0);leftList(context,"owned",owned);states(context,owned);
             unpaid(context,tree,source(directory,"kor-marshal-trait-unpaid").issued(UUID.randomUUID().toString(),0));
             loneWolf(context,source(directory,"kor-lone-wolf-tree").issued(UUID.randomUUID().toString(),0),source(directory,"kor-lone-wolf-confirm").issued(UUID.randomUUID().toString(),0));leftList(context,"advisor-roles",source(directory,"kor-advisor-roles"));
+            for(String name:List.of("kor-advisor-row-trait-tree","kor-no-trait-tree","kor-skill-above-ten-tree"))leftList(context,name,source(directory,name).issued(UUID.randomUUID().toString(),0));
             CommanderAdvisorTest.run(context,directory);
         } catch(java.io.IOException error){throw new AssertionError("Server trait tree fixtures unavailable",error);}
     }

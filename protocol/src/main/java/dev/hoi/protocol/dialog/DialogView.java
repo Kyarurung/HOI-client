@@ -27,7 +27,7 @@ public record DialogView(String token,long revision,Kind kind,String title,Strin
         public Leader(String role,int skill,List<Integer> abilities,int capacity,boolean assigned,List<String> traits) {this(role,skill,abilities,capacity,assigned,traits,List.of());}
         public Leader {
             text(role,32);abilities=List.copyOf(abilities);traits=List.copyOf(traits);
-            if(skill<1||skill>10||abilities.size()!=4||abilities.stream().anyMatch(v->v==null||v<1||v>10)||capacity<0||capacity>10000||traits.size()>1024)throw new IllegalArgumentException("Invalid commander row");
+            if(skill<1||skill>10||abilities.size()!=4||abilities.stream().anyMatch(v->v==null||v<1||v>110)||capacity<0||capacity>10000||traits.size()>1024)throw new IllegalArgumentException("Invalid commander row");
             traits.forEach(v->text(v,160));abilityTooltips=abilityTooltips==null?List.of():List.copyOf(abilityTooltips);
             if(!abilityTooltips.isEmpty()&&abilityTooltips.size()!=4)throw new IllegalArgumentException("Invalid commander ability tooltips");
             abilityTooltips.forEach(v->text(v,500));traitDetails=traitDetails==null?List.of():List.copyOf(traitDetails);

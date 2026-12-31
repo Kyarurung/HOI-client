@@ -6,6 +6,7 @@
 .vscode/
 .DS_Store
 *.log
+*.log.gz
 *.tmp
 .env
 .env.*

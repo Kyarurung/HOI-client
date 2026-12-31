@@ -418,6 +418,7 @@ public final class HudBehindScreenTest {
                 raids.add(request);
                 if (request.kind() == RaidPayloads.Kind.REFRESH) raids(raidWindow);
             });
+            AgencyRaidHud.reset();
             ClientCampaignHud.accept(HudPayloads.State.of("KOR", HudAlertBarTest.with(menu.hud(), 8, 12, 39)));
             MapModeHud.accept(new MapModePayloads.State(true));
             if (!army) {
@@ -437,7 +438,8 @@ public final class HudBehindScreenTest {
         game.setScreen(MapCursor::new);
         game.waitTicks(4);
         game.runOnClient(client -> {
-            raidSession = raids.isEmpty() ? "" : raids.getLast().session();
+            if (raids.isEmpty()) throw new AssertionError("습격 지도 화면이 자료를 요청하지 않음");
+            raidSession = raids.getLast().session();
             feed(army);
             raids(false);
         });
