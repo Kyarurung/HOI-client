@@ -12,9 +12,9 @@ import net.minecraft.client.gui.components.AbstractWidget;
 public final class DecisionMarqueeTest {
     private DecisionMarqueeTest() {}
     public static void run(ClientGameTestContext game,CountryHud hud) {
-        var names=List.of("§H협치:§! £GFX_KOR_DemocraticParty_texticon §P더불어민주당§!에게 거국적 협력을 요구","§H협치:§! £GFX_KOR_PPP_texticon §A국민의힘§!에게 거국적 협력을 요구");
+        var names=List.of("§H협치:§! £GFX_KOR_DemocraticParty_texticon §P더불어민주당§!에게 거국적 협력을 요구","§OPDTO§!: §Y인도네시아 공화국§!에 영향력 지원");
         var rows=new ArrayList<DecisionPayloads.Row>();
-        for(int index=0;index<2;index++)rows.add(new DecisionPayloads.Row("cost"+index+(index==1?"@c:POL":""),"category","비상시국","",names.get(index),"",index==0?"democracy":"GFX_decision_icon_KOR_coronavirus_death",25.0,0,"",index==0,"£command_power §W25§!","","READY",null,index==1?new DecisionPayloads.Target("country","POL","폴란드",""):null,List.of(),index==1,""));
+        for(int index=0;index<2;index++)rows.add(new DecisionPayloads.Row("cost"+index+(index==1?"@c:INS":""),"category","비상시국","",names.get(index),"",index==0?"democracy":"GFX_decision_KOR_pdto_icon",25.0,0,"",index==0,"£command_power §W25§!","","READY",null,index==1?new DecisionPayloads.Target("country","INS","인도네시아 공화국",""):null,List.of(),index==1,""));
         var view=new DecisionPayloads.View("KOR",UUID.randomUUID().toString(),1,"",0,2,hud,rows,List.of(new DecisionPayloads.Category("category","비상시국","","","","",false)),1);
         try {
             for(int width:new int[]{2560,1920,1280}) {
@@ -32,7 +32,7 @@ public final class DecisionMarqueeTest {
                         if(dev.hoi.client.ui.UiAssets.imageHeight((String)asset.invoke(screen,rows.get(1).icon(),"icon"),20)<=0)throw new AssertionError("The image row requires its actual original sprite");
                     } catch(ReflectiveOperationException error){throw new AssertionError(error);}
                     var button=screen.children().stream().filter(w->w instanceof AbstractWidget b&&b.getMessage().getString().equals(text.component(names.getFirst()).getString())).map(AbstractWidget.class::cast).findFirst().orElseThrow();
-                    return new int[]{33,button.getY(),60,button.getHeight(),150,220};
+                    return new int[]{33,button.getY(),60,button.getHeight(),193,220};
                 });
                 var first=ImageIO.read(game.takeScreenshot("hoi-decisions-marquee-a-"+width+"-gui2").toFile());
                 int substituted=0;
