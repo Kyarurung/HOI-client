@@ -619,13 +619,13 @@ public final class DiplomacyCountryScreenChecks {
             var first = header.spiritAt(x, y, pane, top);
             if (first == null || !first.name().equals("중국공산당")) throw new AssertionError("Active spirit hover");
             int bottom = DiplomacyHeader.spiritsTop(top, pane) + Math.max(32, DiplomacyHeader.scaled(72, pane)) - 5;
-            if (!header.spiritAt(pane - 19, y, pane, top).name().equals("개방경제"))
+            if (!header.spiritAt(pane - 22, y, pane, top).name().equals("개방경제"))
                 throw new AssertionError("National spirits must use six columns");
             if (!header.scrollSpirits(x, y, -1, pane, top)
                     || !header.spiritAt(x, y, pane, top).name().equals("대중노선원칙"))
                 throw new AssertionError("Vertical scrolling must advance to the next six spirits");
             if (!header.scrollSpirits(x, y, -20, pane, top)
-                    || !header.spiritAt(pane - 19, bottom, pane, top).name().equals("무병장수"))
+                    || !header.spiritAt(pane - 22, bottom, pane, top).name().equals("무병장수"))
                 throw new AssertionError("Vertical scroll must reach the final spirit row");
             header.scrollSpirits(x, y, 20, pane, top);
             if (!header.spiritAt(x, y, pane, top).equals(first)) throw new AssertionError("Spirit scroll must clamp at the first row");
@@ -634,7 +634,7 @@ public final class DiplomacyCountryScreenChecks {
                 throw new AssertionError("The lower arrow must advance one spirit row");
             if (header.releaseSpirits() || !header.pressSpirits(bar.x(9), bar.y(9), pane, top) || !header.spiritAt(x, y, pane, top).equals(first))
                 throw new AssertionError("The upper arrow must return to the first row");
-            if (!header.pressSpirits(bar.x(9), bar.y(52), pane, top) || !header.spiritAt(pane - 19, bottom, pane, top).name().equals("무병장수"))
+            if (!header.pressSpirits(bar.x(9), bar.y(52), pane, top) || !header.spiritAt(pane - 22, bottom, pane, top).name().equals("무병장수"))
                 throw new AssertionError("The end of the track must show the last row");
             if (!header.dragSpirits(bar.y(0), pane, top) || !header.spiritAt(x, y, pane, top).equals(first) || !header.releaseSpirits() || header.dragSpirits(bar.y(60), pane, top))
                 throw new AssertionError("The handle must follow the mouse until it is released");
