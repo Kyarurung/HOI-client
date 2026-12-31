@@ -46,7 +46,7 @@ public final class ResearchSlotTooltipTest {
         var original = technologies.get(2);
         var completed = new ResearchView.Tech(original.id(), original.category(), original.name(),
                 original.year(), original.tier(), original.baseDays(), original.baseDays(), original.dailyRate(),
-                original.prerequisites(), original.effects(), original.unlocks(), ResearchView.Status.COMPLETED,
+                original.prerequisites(), List.of("2세대 주력전차 해금", "주력전차 해금", "전차 중대 해금", "냉전기 연사활강포 해금", "냉전기 강선포 해금", "냉전기 광학조준기 해금", "2인용 포탑 해금", "3인용 포탑 해금"), original.unlocks(), ResearchView.Status.COMPLETED,
                 original.source(), original.tooltipOnlyEffects());
         technologies.set(2, completed);
         var slots = new ArrayList<>(base.slots());
