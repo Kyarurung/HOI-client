@@ -92,7 +92,7 @@ public final class CommanderSourceTest {
             });
             context.getInput().setCursorPos(careerTraitPosition[0]*2,careerTraitPosition[1]*2);context.waitTicks(3);context.takeScreenshot("hoi-commander-career-trait-source-tooltip-gui2");
             var promotion=new DialogPayloads.Show(Files.readString(Path.of(directory,"kor-marshal-discount.json")),true).view().issued(UUID.randomUUID().toString(),7);
-            if(!promotion.tiles().getFirst().value().equals("지휘력 30")||!promotion.choices().getFirst().id().equals("promote")||!CommanderConfirmation.matches(promotion))throw new AssertionError("Source career-officer marshal quote must be30");
+            if(!promotion.tiles().getFirst().value().isEmpty()||!promotion.body().contains("이 지휘관을 진급시키려면 §c30.00§r ")||!promotion.choices().getFirst().id().equals("promote")||!CommanderConfirmation.matches(promotion))throw new AssertionError("Source career-officer marshal quote must be30");
             var promotionSent=new ArrayList<String>();
             var question=context.computeOnClient(client->{var modal=new CommanderConfirmation(promotion,(v,id)->promotionSent.add(v.token()+"/"+v.revision()+"/"+id));modal.backdrop(client.gui.screen());return modal;});
             context.setScreen(()->question);context.runOnClient(client->question.backdrop().init(question.width,question.height));context.waitTicks(2);

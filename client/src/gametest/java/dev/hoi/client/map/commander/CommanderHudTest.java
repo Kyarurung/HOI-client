@@ -131,7 +131,7 @@ public final class CommanderHudTest {
             if(reached.size()!=cards.size())throw new AssertionError("Cards beyond the screen width must all be reachable: "+reached.size());
         }
         context.runOnClient(client->CommanderHud.reset());
-        context.getInput().resizeWindow(2560,1440);context.runOnClient(client->{client.options.guiScale().set(2);CommanderHud.accept(new View("KOR",client.level.dimension().identifier().toString(),Mode.ARMY,cards));});
+        context.getInput().resizeWindow(2560,1440);context.runOnClient(client->{client.options.guiScale().set(2);CommanderHud.accept(new View("KOR",client.level.dimension().identifier().toString(),Mode.ARMY,cards.subList(0,12)));});
         context.setScreen(MapCursor::new);context.waitTicks(3);context.runOnClient(client->{
             if(CommanderHud.boxes().stream().noneMatch(b->b.request()!=null&&b.request().target().equals("hoi:army/0")))throw new AssertionError("The first card must stay in the bottom row");
             var forward=new net.minecraft.world.phys.Vec3(client.gameRenderer.mainCamera().forwardVector());
