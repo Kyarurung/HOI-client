@@ -18,11 +18,15 @@ public final class IndustryConstructionScrollTest {
         catch(ReflectiveOperationException e){throw new RuntimeException(e);}
     }
     private static MouseButtonEvent mouse(double x,double y) {return new MouseButtonEvent(x,y,new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT,0));}
-    public static void run(ClientGameTestContext game,CountryHud hud) {
-        int previous=game.computeOnClient(c->c.options.guiScale().get());
+    static List<IndustryConstructionView.Building> buildings() {
         var buildings=new ArrayList<IndustryConstructionView.Building>();
         for(String id:List.of("infrastructure","air_base","anti_air","radar","military_factory","civilian_factory","dockyard","office_park","refinery","fuel_silo","rocket_site","nuclear_reactor","power_plant","energy_farm","conversion","hub","railway","port","fort","coastal_fort"))
             buildings.add(new IndustryConstructionView.Building(id,IndustryConstructionTest.buildingName(id),"construction/"+id,true,""));
+        return buildings;
+    }
+    public static void run(ClientGameTestContext game,CountryHud hud) {
+        int previous=game.computeOnClient(c->c.options.guiScale().get());
+        var buildings=buildings();
         var summary=new IndustryConstructionView.Summary(43,7,7,25,4,0,4,1.31,10,21.86,null,null,null,null,null,null,null,null,43,0);
         try {
             for(int[] size:List.of(new int[]{2560,1440},new int[]{1280,720})) {
