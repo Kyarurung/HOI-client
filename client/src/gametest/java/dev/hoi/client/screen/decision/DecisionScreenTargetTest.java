@@ -18,9 +18,9 @@ public final class DecisionScreenTargetTest {
         String session=UUID.randomUUID().toString();
         var country=new DecisionPayloads.Target("country","VIN","베트남 사회주의 공화국","VIN_communist");
         var state=new DecisionPayloads.Target("state","1409","부산","");
-        var expansion=new DecisionPayloads.Target("state","1","수도권","");
+        var expansion=new DecisionPayloads.Target("state","1041","경기도","");
         var rows=List.of(row("synthetic@c:VIN",country,true,0),row("synthetic@s:1409",state,true,0),
-                row("active@s:1",expansion,false,48));
+                row("active@s:1041",expansion,false,48));
         int scale=context.computeOnClient(client->client.options.guiScale().get());
         var sounds=new ArrayList<String>();
         net.minecraft.client.sounds.SoundEventListener listener=(sound,event,range)->{

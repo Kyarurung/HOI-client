@@ -141,7 +141,7 @@ public final class DialogScreenChecks {
         var removedOnClient = new java.util.concurrent.atomic.AtomicReference<Boolean>();
         context.runOnClient(c -> {
             var detail = new DialogView(UUID.randomUUID().toString(), 1, DialogView.Kind.STATE,
-                    "수도권", "", "", "", "", "", List.of(), List.of());
+                    "경기도", "", "", "", "", "", List.of(), List.of());
             DialogCoordinator.receive(DialogPayloads.Show.of(detail, true));
             net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.remove(c.gui.screen()).register(screen -> removedOnClient.set(c.isSameThread()));
         });

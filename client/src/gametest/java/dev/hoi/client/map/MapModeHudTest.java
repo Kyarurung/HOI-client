@@ -154,10 +154,10 @@ public final class MapModeHudTest {
             var saved=new java.util.Properties();try(var reader=Files.newBufferedReader(FabricLoader.getInstance().getConfigDir().resolve("hoi-map.properties"))){saved.load(reader);}catch(IOException failure){throw new UncheckedIOException(failure);}
             check("true".equals(saved.getProperty("counter_colors")),"The choice is kept in the settings folder: "+saved);
             for(var text:Map.of("부대 수치",List.of("부대 수치 표시 전환:","모두 또는 플레이어"),"부대 색상",List.of("부대 색상 전환:","국가 또는 충성"),"레이더",List.of("레이더 범위 안내 전환"),"낮/밤",List.of("낮/밤의 변화 전환"),"전장의 안개",List.of("전장의 안개 전환")).entrySet())check(lines(button(1280,720,text.getKey()),true).equals(text.getValue()),"A toggle keeps its original tooltip: "+lines(button(1280,720,text.getKey()),true));
-            CountryDisplays.accept(new CountryDisplay.Table(List.of(new CountryDisplay.Entry("JAP","일본","JAP",0xffc98d))));MapModeHud.accept(new MapModePayloads.Allies(List.of()));
+            CountryDisplays.accept(new CountryDisplay.Table(List.of(new CountryDisplay.Entry("JAP","일본국","JAP",0xffc98d))));MapModeHud.accept(new MapModePayloads.Allies(List.of()));
             check(MapModeHud.alliedTooltip().equals(ProtocolTooltip.delayed("§Y동맹국§!의 §Y전투 계획§! 표시를 전환","\n\n","§R우리는 현재 동맹국이 없습니다.§!")),"Without allies the tooltip says so: "+MapModeHud.alliedTooltip());
             MapModeHud.accept(new MapModePayloads.Allies(List.of("JAP","USA")));
-            check(MapModeHud.alliedTooltip().equals(ProtocolTooltip.delayed("§Y동맹국§!의 §Y전투 계획§! 표시를 전환","\n\n","우리의 동맹국:\n - [JAP.GetFlag] §Y일본§!\n - [USA.GetFlag] §YUSA§!")),"The allies are listed with their flags: "+MapModeHud.alliedTooltip());
+            check(MapModeHud.alliedTooltip().equals(ProtocolTooltip.delayed("§Y동맹국§!의 §Y전투 계획§! 표시를 전환","\n\n","우리의 동맹국:\n - [JAP.GetFlag] §Y일본국§!\n - [USA.GetFlag] §YUSA§!")),"The allies are listed with their flags: "+MapModeHud.alliedTooltip());
         });
         cursor(game,area(MapModeToggle.ALLIED_PLANS),2);game.waitTicks(30);game.takeScreenshot("hoi-map-modes-allies-tooltip-2560x1440-gui2");
         game.runOnClient(client->ClientCampaignHud.accept(HudPayloads.State.HIDDEN));game.getInput().setCursorPos(1280,700);game.waitTicks(3);

@@ -102,7 +102,8 @@ public final class PeaceScreenTest {
         var lists = new BufferedImage[2];
         var contests = new BufferedImage[2];
         for (int i = 0; i < 2; i++) {
-            var tags = i == 0 ? Map.<String, String>of() : Map.of("KOR", "GER", "JAP", "TUR", "PRC", "EST");
+            var tags = i == 0 ? Map.<String, String>of() : Map.of("KOR", "GER", "JAP", "TUR", "PRC", "EST",
+                    "대한민국", "독일 연방공화국", "일본국", "터키 공화국", "중화인민공화국", "에스토니아 공화국");
             String country = tags.getOrDefault("KOR", "KOR");
             context.runOnClient(client -> PeaceScreen.reset());
             context.waitTicks(2);
@@ -281,8 +282,8 @@ public final class PeaceScreenTest {
                 List.of(new DialogView.Choice("ack", "닫기")), "peace_popup");
         context.setScreen(() -> new DialogPeacePopup(notice, (opened, answer) -> {}));
         shot(context, "hoi-peace-notice");
-        var letters = new DialogView("", 0, notice.kind(), notice.title(), notice.subtitle(), notice.body().replace("대한민국", "BSL (AFL–CIO)").replace("조선민주주의인민공화국", "세케이푈드 연방공화국"), "", "", "",
-                notice.tiles(), notice.choices(), "peace_popup");
+        var letters = new DialogView("", 0, notice.kind(), notice.title(), notice.subtitle(), notice.body().replace("대한민국", "BSL (AFL–CIO)").replace("조선민주주의인민공화국", "세케이푈드 연방공화국").replace("KOR", "GMA").replace("PRK", "TRA"), "", "", "",
+                List.of(new DialogView.Tile("flag_1", "BSL (AFL–CIO)", "GMA", "country/gma/flag", ""), new DialogView.Tile("flag_2", "세케이푈드 연방공화국", "TRA", "country/tra/flag", "")), notice.choices(), "peace_popup");
         context.setScreen(() -> new DialogPeacePopup(letters, (opened, answer) -> {}));
         shot(context, "hoi-peace-letters");
         context.runOnClient(client -> client.gui.setScreen(null));

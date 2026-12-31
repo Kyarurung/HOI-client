@@ -278,7 +278,7 @@ public final class CommanderUnitHudChecks {
                 var source=fixture(client);var stack=source.counters().getFirst();var wing=source.counters().stream().filter(Counter::air).findFirst().orElseThrow();var rows=new ArrayList<>(source.counters());
                 rows.add(new Counter("enemy","PRK","infantry",1,stack.x(),stack.y(),stack.z(),.5,.7,0,Status.IDLE).withAllegiance(Allegiance.ENEMY));
                 rows.add(new Counter("ally","JAP","air_fighter",80,wing.x(),wing.y(),wing.z(),1,1,0,Status.IDLE).withAllegiance(Allegiance.ALLIED));
-                CommanderUnitHud.accept(new Snapshot(source.dimension(),rows));CountryDisplays.accept(new CountryDisplay.Table(List.of(new CountryDisplay.Entry("KOR","대한민국","KOR",0xff0000),new CountryDisplay.Entry("PRK","북한","PRK",0x0000ff))));
+                CommanderUnitHud.accept(new Snapshot(source.dimension(),rows));CountryDisplays.accept(new CountryDisplay.Table(List.of(new CountryDisplay.Entry("KOR","대한민국","KOR",0xff0000),new CountryDisplay.Entry("PRK","조선민주주의인민공화국","PRK",0x0000ff))));
                 ClientCampaignHud.accept(HudPayloads.State.HIDDEN);MapModeToggle.PLAYERS_ONLY.flip();
             });
             context.waitTicks(3);context.runOnClient(client->{countries(Map.of("KOR",6L,"PRK",1L,"JAP",1L),"Without a country the player filter hides nothing");ClientCampaignHud.accept(HudPayloads.State.of("KOR",DiplomacySourceViews.hud()));});

@@ -15,7 +15,7 @@ import net.minecraft.resources.Identifier;
 
 public final class AgencyCandidateFlagsTest {
     private static final List<String> COUNTRIES = List.of("KOR", "PRK", "JAP", "PRC", "USA", "GER");
-    private static final List<String> NAMES = List.of("대한민국", "조선민주주의인민공화국", "일본", "중화인민공화국", "미국", "독일");
+    private static final List<String> NAMES = List.of("대한민국", "조선민주주의인민공화국", "일본국", "중화인민공화국", "미합중국", "독일 연방공화국");
     private static final int[] COUNTS = {1, 2, 3, 6};
     private static final int CELL_LEFT = 436, CELL_RIGHT = 502, CELL_TOP = 16, CELL_BOTTOM = 40;
     private record Row(int x, int y) {}

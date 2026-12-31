@@ -24,7 +24,7 @@ public final class IndustryNavalDeploymentTest {
         json.getAsJsonArray("lines").add(gson.toJsonTree(new IndustryView.Line(navalLine,ship.id(),1,10,.5,0,1,0)));
         destinations.put(navalLine,"");
         json.add("navalDeployment",gson.toJsonTree(new IndustryView.NavalDeployment(List.of(
-                new IndustryView.Choice("busan","부산",""),new IndustryView.Choice("jinhae","진해","")),Map.of(navalLine,"PRODUCTION_CAN_NOT_DEPLOY_MANPOWER"),destinations,List.of(new IndustryView.NavalTarget("fleet/test","제1함대","busan",0,14,0x3f78c0),new IndustryView.NavalTarget("busan","부산","busan",5,null,null),new IndustryView.NavalTarget("jinhae","진해","jinhae",3,null,null)))));
+                new IndustryView.Choice("busan","부산",""),new IndustryView.Choice("jinhae","경상남도","")),Map.of(navalLine,"PRODUCTION_CAN_NOT_DEPLOY_MANPOWER"),destinations,List.of(new IndustryView.NavalTarget("fleet/test","제1함대","busan",0,14,0x3f78c0),new IndustryView.NavalTarget("busan","부산","busan",5,null,null),new IndustryView.NavalTarget("jinhae","경상남도","jinhae",3,null,null)))));
         json.getAsJsonObject("economy").addProperty("manpower",99);
         json.getAsJsonObject("hud").getAsJsonObject("national").addProperty("manpower",99);
         var requests=new ArrayList<IndustryPayloads.Request>();

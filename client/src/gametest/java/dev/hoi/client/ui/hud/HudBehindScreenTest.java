@@ -192,9 +192,9 @@ public final class HudBehindScreenTest {
         return new AgencyScreen(null, view.session(), view, request -> {});
     }
     private static Screen construction() {
-        var buildings = List.of("infrastructure", "air_base", "anti_air", "radar", "military_factory", "civilian_factory", "dockyard", "office_park", "fuel_silo", "nuclear_reactor", "fort", "coastal_fort", "port", "hub", "railway").stream().map(id -> new IndustryConstructionView.Building(id, id, "construction/" + id, true, "")).toList();
+        var buildings = List.of("infrastructure", "air_base", "anti_air", "radar", "military_factory", "civilian_factory", "dockyard", "office_park", "fuel_silo", "nuclear_reactor", "fort", "coastal_fort", "port", "hub", "railway").stream().map(id -> new IndustryConstructionView.Building(id, dev.hoi.client.screen.industry.IndustryConstructionTest.buildingName(id), "construction/" + id, true, "")).toList();
         var projects = new ArrayList<IndustryConstructionView.Project>();
-        for (int i = 0; i < 8; i++) projects.add(new IndustryConstructionView.Project("p" + i, "state" + i, i % 2 == 0 ? "civilian_factory" : "military_factory", i % 2 == 0 ? "경상북도" : "서울", 1, i < 2 ? 15 : 0, 2500, 90, 10800, "§e민간공장§r"));
+        for (int i = 0; i < 8; i++) projects.add(new IndustryConstructionView.Project("p" + i, "state" + i, i % 2 == 0 ? "civilian_factory" : "military_factory", i % 2 == 0 ? "경상북도" : "경기도", 1, i < 2 ? 15 : 0, 2500, 90, 10800, "§e민간공장§r"));
         var summary = new IndustryConstructionView.Summary(43, 7, 7, 25, 4, 0, 4, 1.31, 10, 21.86, 2, "건설 속도", "에너지", "소비재", "사용 중인 공장", 5, "국가 계획", "무역 상품");
         String token = UUID.randomUUID().toString();
         Consumer<Object> sink = request -> {};

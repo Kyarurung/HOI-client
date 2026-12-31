@@ -103,8 +103,8 @@ public final class MapDetailChecks {
         var factory=own.get(firstFactory);
         own.set(firstFactory,new DialogView.Tile(factory.section(),factory.name(),factory.value(),factory.icon(),factory.detail(),new DialogView.Gauge(.35,"레벨 내구도: 65.00%"),"map_detail/repairing"));
         var occupied=new ArrayList<>(own);
-        occupied.add(tile("controller","지배국","일본","country/jap/flag"));
-        occupied.add(tile("claims","타국의 주장","일본","country/jap/flag"));
+        occupied.add(tile("controller","지배국","일본국","country/jap/flag"));
+        occupied.add(tile("claims","타국의 주장","일본국","country/jap/flag"));
         occupied.add(tile("claims","타국의 주장","대한민국","country/kor/flag"));
         try(var input=MapDetailChecks.class.getResourceAsStream("/occupation-tiles-fixture.json")) {
             java.lang.reflect.Type type=new com.google.gson.reflect.TypeToken<List<DialogView.Tile>>(){}.getType();
@@ -126,7 +126,7 @@ public final class MapDetailChecks {
         }
         for(int i=0;i<own.size();i++)if(own.get(i).section().equals("terrain"))own.set(i,new DialogView.Tile("terrain","지역","부산","","§e부산§r\n§e부대 효과:§r\n이동: §e95.0%§r\n공격: §e30.0%§r\n방어: §e106.0%§r\n전투 너비: §e96§r (추가 공격: §e32§r)\n적 공중 지원: §a-50%§r\n보급 물류 감소: §e0.0%§r\n£movement_texticon 이 지형 유형에서의 이동 비용 x§e3.20§r\n\n----\n§#FCA97D대한민국 제2의 도시이자 최대 항구 도시인 부산은 남동쪽 해안에서 바다와 함께 숨 쉬는 역동적인 도시입니다. 한국 전쟁 당시 임시 수도로서 수많은 피난민을 끌어안으며 국가의 마지막 보루 역할을 했던 이곳은 강인한 생명력과 포용의 정신을 간직하고 있습니다.\n\n오늘날 부산은 세계적인 물류 허브이자 아시아 최대 영화 축제인 부산국제영화제(BIFF)가 열리는 '영화의 도시'로 국제적인 명성을 떨치고 있습니다. 해운대의 눈부신 해변과 광안대교의 야경, 자갈치 시장의 활기, 그리고 감천문화마을의 예술적인 풍경은 부산만의 다채로운 매력을 선사합니다. 거친 파도와 같은 열정과 드넓은 바다 같은 포용력을 지닌 부산은 사람과 문화, 산업이 어우러져 끊임없이 새로운 이야기를 만들어가는 곳입니다.§r\n\n§#FB607F돌아와요 부산항에..§r"));
         for(int i=0;i<seoul.size();i++)if(seoul.get(i).section().equals("terrain"))seoul.set(i,new DialogView.Tile("terrain","지역","서울","","§e서울§r\n§e부대 효과:§r\n이동: §e95.0%§r\n공격: §e30.0%§r\n방어: §e106.0%§r\n전투 너비: §e96§r (추가 공격: §e32§r)\n적 공중 지원: §a-50%§r\n보급 물류 감소: §e0.0%§r\n£movement_texticon 이 지형 유형에서의 이동 비용 x§e3.20§r\n\n----\n§#FCA97D600년 넘게 한 민족의 심장 역할을 해온 수도 서울은 유구한 역사와 눈부신 현대성이 공존하는 역동적인 대도시입니다. 조선 왕조의 수도였던 한양에서 시작하여 한국 전쟁의 폐허를 딛고 '한강의 기적'을 이뤄낸 서울은 불굴의 의지와 끊임없는 혁신의 상징이 되었습니다.\n\n오늘날 서울은 대한민국 정부와 삼성, 현대 등 세계적인 기업들의 본사가 자리한 정치, 경제의 중심지이자, K팝과 영화를 필두로 한 한류 문화를 통해 전 세계에 막대한 영향력을 미치는 문화 도시입니다. 경복궁과 같은 고궁의 장엄함과 미래지향적인 동대문디자인플라자(DDP)가 어우러져 있으며, 세계적인 수준의 대중교통 시스템은 도시의 활기 넘치는 리듬을 뒷받침합니다. 서울은 24시간 잠들지 않는 에너지와 무한한 가능성으로 가득 찬, 과거와 미래가 만나는 도시입니다.§r\n\n§#FB607FSeoul, my soul§r"));
-        var fixtures = List.of(view("부산", "map_detail/terrain/urban", own), view("평안남도", "map_detail/terrain/plains", hidden), view("동해", "map_detail/sea", sea), view("도쿄", "map_detail/terrain/toyko", occupied), view("서울", "map_detail/terrain/seoul", seoul));
+        var fixtures = List.of(view("부산", "map_detail/terrain/urban", own), view("평안남도", "map_detail/terrain/plains", hidden), view("동해", "map_detail/sea", sea), view("도쿄", "map_detail/terrain/toyko", occupied), view("경기도", "map_detail/terrain/seoul", seoul));
         int index = 0;
         for (var view : fixtures) {
             context.runOnClient(client -> {

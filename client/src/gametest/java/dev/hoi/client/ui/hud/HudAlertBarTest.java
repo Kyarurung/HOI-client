@@ -96,14 +96,14 @@ public final class HudAlertBarTest {
             Map.entry(13, List.of("§H여분의 조선소§!", "§T함선을 생산할 수 있는 여분의 조선소가 있습니다.§!\n§G우클릭§!하여 무시")),
             Map.entry(14, List.of("§H누락된 장비 생산§!", "§T현재 생산되지 않는 장비가 필요한 군수 요청이 있습니다.§!\n§G우클릭§!하여 무시")),
             Map.entry(16, List.of("§H국가중점 지정되지 않음§!", "국가의 새로운 중점을 선택하십시오.\n§G우클릭§!하여 무시")),
-            Map.entry(18, List.of("§H충족되지 않은 수입 요청§!", "§T충족되지 않은 수입 요청이 있습니다:§!\n§H호주§!(으)로부터 §H철§!(§R0§!/8)\n§G우클릭§!하여 무시")),
-            Map.entry(21, List.of("§H자국 또는 동맹국에 대한 전쟁 명분 정당화가 있음§!", "§Y북한§! 측이 §Y우리§!를 상대로 정당화 중입니다.\n§G우클릭§!하여 무시")),
+            Map.entry(18, List.of("§H충족되지 않은 수입 요청§!", "§T충족되지 않은 수입 요청이 있습니다:§!\n§H오스트레일리아 연방§!(으)로부터 §H철§!(§R0§!/8)\n§G우클릭§!하여 무시")),
+            Map.entry(21, List.of("§H자국 또는 동맹국에 대한 전쟁 명분 정당화가 있음§!", "§Y조선민주주의인민공화국§! 측이 §Y우리§!를 상대로 정당화 중입니다.\n§G우클릭§!하여 무시")),
             Map.entry(23, List.of("§H인력 부족!§!", "인력이 매우 부족합니다. 사단이 병력을 보충받지 못하고 전투를 지속할 수 없는 상황이 발생할 수 있습니다.\n§G우클릭§!하여 무시")),
-            Map.entry(24, List.of("§H전쟁 명분을 정당화하고 있는 세력 회원국이 있음§!", "§Y미국§! 측이 §Y북한§! 측을 상대로 정당화 중입니다.\n§G우클릭§!하여 무시")),
+            Map.entry(24, List.of("§H전쟁 명분을 정당화하고 있는 세력 회원국이 있음§!", "§Y미합중국§! 측이 §Y조선민주주의인민공화국§! 측을 상대로 정당화 중입니다.\n§G우클릭§!하여 무시")),
             Map.entry(31, List.of("§H비행단이 임무가 없거나 지역에 배치되지 않음§!", "공군 기지에 미사용 비행단이 있습니다.\n§G우클릭§!하여 무시")),
             Map.entry(36, List.of("§H기초 훈련 중인 사단 없음§!", "현재 훈련 중인 신규 사단이 없습니다.\n§G우클릭§!하여 무시")),
             Map.entry(47, List.of("§H구식 장비 생산 중§!", "다음과 같은 구식 장비를 생산하고 있습니다:\n§HK1 기관단총§!\n§G우클릭§!하여 무시")),
-            Map.entry(58, List.of("전쟁 중입니다!", "현재 다음 국가와 전쟁 중입니다: 북한")),
+            Map.entry(58, List.of("전쟁 중입니다!", "현재 다음 국가와 전쟁 중입니다: 조선민주주의인민공화국")),
             Map.entry(63, List.of("§H주둔군을 충원할 인력이나 장비가 부족함§!", "§H1200§! 인력이 부족합니다.\n§G우클릭§!하여 무시")),
             Map.entry(64, List.of("공작원을 모집할 수 있습니다", "§G클릭§!하여 모집 창 열기\n§G우클릭§!하여 무시")));
     static CountryHud.Alerts.Alert alert(int index) {
@@ -448,8 +448,8 @@ public final class HudAlertBarTest {
             receive(OccupationPayloads.Request.TYPE, occupations);
         });
         game.waitTicks(4);
-        var goals = new CountryHud.Alerts.Alert(20, "§H사용 가능한 전쟁 명분§!", "§T일본: 합병 (선택한 주를 합병합니다.)§!\n§T북한: 합병 (선택한 주를 합병합니다.)§!\n§G우클릭§!하여 무시", 0, List.of("JAP", "PRK"));
-        var paused = new CountryHud.Alerts.Alert(42, "§H외교적 행동을 진행할 수 없음§!", "정치력이 부족하여 일부 외교적 행동을 진행할 수 없습니다.\n정치력 획득에 차질이 없도록 이 활동들을 취소하는 것을 고려하십시오.\n\n영향받은 관계:\n호주\n일본", 0, List.of("AST", "JAP"));
+        var goals = new CountryHud.Alerts.Alert(20, "§H사용 가능한 전쟁 명분§!", "§T일본국: 합병 (선택한 주를 합병합니다.)§!\n§T조선민주주의인민공화국: 합병 (선택한 주를 합병합니다.)§!\n§G우클릭§!하여 무시", 0, List.of("JAP", "PRK"));
+        var paused = new CountryHud.Alerts.Alert(42, "§H외교적 행동을 진행할 수 없음§!", "정치력이 부족하여 일부 외교적 행동을 진행할 수 없습니다.\n정치력 획득에 차질이 없도록 이 활동들을 취소하는 것을 고려하십시오.\n\n영향받은 관계:\n오스트레일리아 연방\n일본국", 0, List.of("AST", "JAP"));
         var resistance = new CountryHud.Alerts.Alert(40, "§H점령에 대한 저항!§!", "§H높은 수준의 저항:§!\n평양\n평안남도\n\n§G우클릭§!하여 무시", 2, List.of("hoi:tfr/state/1", "hoi:tfr/state/2"));
         var countriesOnly = new CountryHud.Alerts.Alert(40, resistance.title(), resistance.text(), 2);
         var full = of(hud, alert(18), goals, alert(21), alert(24), resistance, paused, alert(58), alert(63));
@@ -808,7 +808,7 @@ public final class HudAlertBarTest {
         var candidate = new AgencyView.Candidate("hire:candidate/0", "Kim Jihun", "gfx/leaders/KOR/spy/KOR_random_spy_male_1.png", 1, "신병", "모집할 요원을 선택", List.of(), List.of());
         var items = List.of(new AgencyView.Item("recruit", "agents", "첩보원 고용", "0 / 1", "", "agency/recruit", "고용", ready, -1, List.of()),
                 new AgencyView.Item(candidate.item(), "agents", candidate.name(), "", "", "", "고용", ready, -1, List.of()));
-        var ciphers = List.of(cipher("PRK", "조선민주주의인민공화국", "done", 1), cipher("JAP", "일본", "paused", .25));
+        var ciphers = List.of(cipher("PRK", "조선민주주의인민공화국", "done", 1), cipher("JAP", "일본국", "paused", .25));
         return new AgencyView(session, 1, country, "국가정보원", "", items, "", List.of(candidate), List.of(), List.of(), List.of(), List.of(), List.of(), null, List.of(), ciphers);
     }
     private static AgencyView.Cipher cipher(String country, String name, String state, double progress) {

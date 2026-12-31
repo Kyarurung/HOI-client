@@ -19,7 +19,7 @@ public final class DecisionScreenStateTest {
         String session=UUID.randomUUID().toString();
         var sent=new ArrayList<DecisionPayloads.Request>();
         var row=new DecisionPayloads.Row("state@s:1041","category","녹색경제","","§s철도계획:§! 수도권 철도 확장","","",30.0,0,"",true,"30","","READY",null,
-                new DecisionPayloads.Target("state","1041","수도권",""),List.of(1041),false,"");
+                new DecisionPayloads.Target("state","1041","경기도",""),List.of(1041),false,"");
         var view=new DecisionPayloads.View("KOR",session,1,"",0,1,hud,List.of(row));
         context.runOnClient(client->detailLabels(hud));
         try {

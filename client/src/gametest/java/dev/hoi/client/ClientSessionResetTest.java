@@ -188,7 +188,7 @@ public final class ClientSessionResetTest {
                 new MapRadarPayloads.Stations(dimension, List.of(new MapRadarPayloads.Station(1, (float) x, (float) y, (float) z, (float) x, (float) z, 8, true))),
                 new AudioPayloads.Music("music.story.one_minute_of_silence"),
                 new PeacePayloads.Area("conference", 1, List.of()),
-                PeacePayloads.Response.of(new PeaceView("conference", PeaceView.Role.LOSER, country, 2, 7, 0, "", 0, 0, List.of(new PeaceView.Winner("USA", "", false, false, 0, 1)), Map.of("USA", "미국"),
+                PeacePayloads.Response.of(new PeaceView("conference", PeaceView.Role.LOSER, country, 2, 7, 0, "", 0, 0, List.of(new PeaceView.Winner("USA", "", false, false, 0, 1)), Map.of("USA", "미합중국"),
                         new PeaceView.Focus("", PeaceView.Kind.TAKE_STATES, ""), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), "", Map.of())),
                 DialogPayloads.Show.of(new DialogView(token, 1, DialogView.Kind.EVENT, "국내 첫 코로나 확진", "", "중국 우한시에서 입국한 35세 중국 국적 여성이 인천국제공항 검역 과정에서 코로나19 양성 판정을 받았습니다.", "", "", "", List.of(), List.of(new DialogView.Choice("ok", "대비책을 강구하라."))), open),
                 new HudPayloads.Clock("2020년 1월 1일 00시", "X3", true));
