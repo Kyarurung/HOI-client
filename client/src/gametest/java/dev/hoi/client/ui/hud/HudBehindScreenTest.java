@@ -285,7 +285,7 @@ public final class HudBehindScreenTest {
     private static void wing() {
         var tokens = new ArrayList<String>();
         CommanderAirWingHud.requestObserver = request -> tokens.add(request.token());
-        var wing = command("kor-command-panel-air").wings().getFirst();
+        var wing = command("kor-command-panel-air").wings().stream().filter(row -> row.name().equals("제3전투비행단")).findFirst().orElseThrow();
         CommanderAirWingHud.open(wing.id());
         CommanderAirWingHud.accept(CommanderAirWingWindowTest.view(tokens.getLast(), wing));
     }
