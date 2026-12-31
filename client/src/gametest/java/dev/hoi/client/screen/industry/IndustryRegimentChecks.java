@@ -28,7 +28,7 @@ public final class IndustryRegimentChecks {
             context.waitTicks(3);
             context.runOnClient(client->{
                 var screen=(IndustryScreen)client.gui.screen();
-                check(screen.children().stream().filter(w->w instanceof Button b&&b.getMessage().getString().equals("대대 추가")).count()==5,
+                check(screen.children().stream().filter(w->w instanceof Button b&&IndustryScreenChecks.named(b,"대대 추가")).count()==5,
                         "The new designer opens with five empty regiment columns");
                 check(requests.stream().noneMatch(r->r.action()==IndustryPayloads.Action.SAVE_TEMPLATE),"Opening never saves a template");
             });
@@ -53,7 +53,7 @@ public final class IndustryRegimentChecks {
                 }
                 if(size[0]==1600)context.runOnClient(client->{
                     var s=(IndustryScreen)client.gui.screen();
-                    var adds=s.children().stream().filter(w->w instanceof Button b&&b.getMessage().getString().equals("대대 추가"))
+                    var adds=s.children().stream().filter(w->w instanceof Button b&&IndustryScreenChecks.named(b,"대대 추가"))
                             .map(w->(Button)w).sorted(Comparator.comparingInt(Button::getX)).toList();
                     check(adds.size()==5,"Every column has its own next add button");
                     int firstRow=adds.get(1).getY();
@@ -112,7 +112,7 @@ public final class IndustryRegimentChecks {
         for(String label:List.of("대대 추가","지원중대 추가")) {
             context.runOnClient(client->{
                 var s=(IndustryScreen)client.gui.screen();
-                var b=s.children().stream().filter(w->w instanceof Button candidate&&candidate.active&&candidate.getMessage().getString().equals(label)).map(w->(Button)w).max(Comparator.comparingInt(Button::getX)).orElseThrow();
+                var b=s.children().stream().filter(w->w instanceof Button candidate&&candidate.active&&IndustryScreenChecks.named(candidate,label)).map(w->(Button)w).max(Comparator.comparingInt(Button::getX)).orElseThrow();
                 var event=new net.minecraft.client.input.MouseButtonEvent(b.getX()+2,b.getY()+2,new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0));
                 s.mouseClicked(event,false);s.mouseReleased(event);
                 check(button(s,"대대 목록 닫기").active,"Bottom slot opens its unit picker");
@@ -165,7 +165,7 @@ public final class IndustryRegimentChecks {
         context.setScreen(()->null);
     }
     private static Button column(IndustryScreen screen,String label,int column) {
-        var buttons=screen.children().stream().filter(w->w instanceof Button b&&b.getWidth()==44&&b.getMessage().getString().equals(label)).map(w->(Button)w).sorted(Comparator.comparingInt(Button::getX).thenComparingInt(Button::getY)).toList();
+        var buttons=screen.children().stream().filter(w->w instanceof Button b&&b.getWidth()==44&&IndustryScreenChecks.named(b,label)).map(w->(Button)w).sorted(Comparator.comparingInt(Button::getX).thenComparingInt(Button::getY)).toList();
         var columns=buttons.stream().map(Button::getX).distinct().sorted().toList();
         int x=columns.get(column);
         return buttons.stream().filter(b->b.getX()==x).findFirst().orElseThrow(()->new AssertionError("Missing "+label+" in column "+column));
@@ -175,7 +175,7 @@ public final class IndustryRegimentChecks {
                 List.of(template),v.battalions(),v.companies(),v.locations(),v.recruits(),v.deployed(),draft,"",v.navalRepairs());
     }
     private static Button button(IndustryScreen screen,String name) {
-        return (Button)screen.children().stream().filter(w->w instanceof Button b&&b.getMessage().getString().equals(name)).findFirst().orElseThrow(()->new AssertionError("Missing "+name));
+        return (Button)screen.children().stream().filter(w->w instanceof Button b&&IndustryScreenChecks.named(b,name)).findFirst().orElseThrow(()->new AssertionError("Missing "+name));
     }
     private static void press(Button b) { check(b.active,"Control is active");b.onPress(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN,0,0)); }
     private static void check(boolean value,String message) { if(!value)throw new AssertionError(message); }
