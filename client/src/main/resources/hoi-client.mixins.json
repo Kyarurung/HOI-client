@@ -15,6 +15,7 @@
     "gui.GuiFontBaseline",
     "gui.GuiTextOutline",
     "gui.GuiMenuBackground",
+    "gui.GuiTabRibbon",
     "gui.GuiRenderStateAccess",
     "gui.GuiLevelChange",
     "audio.AudioMenuSound",
