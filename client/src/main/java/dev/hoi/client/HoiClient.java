@@ -39,6 +39,7 @@ public final class HoiClient implements ClientModInitializer {
         dev.hoi.client.map.MapSkyRender.register();
         dev.hoi.client.map.MapNightLight.register();
         dev.hoi.client.map.MapFogRender.register();
+        dev.hoi.client.map.MapSunRender.register();
         DialogCoordinator.register();
         dev.hoi.protocol.audio.AudioPayloads.registerPayloadTypes();
         ClientPlayNetworking.registerGlobalReceiver(dev.hoi.protocol.audio.AudioPayloads.Signal.TYPE, (packet, context) -> AudioUiSounds.receive(packet.cue()));
