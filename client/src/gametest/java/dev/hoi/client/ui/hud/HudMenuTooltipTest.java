@@ -44,7 +44,7 @@ public final class HudMenuTooltipTest {
             new Hover("air", "공군의 개요를 확인합니다.", "공군", "공군의 개요를 확인합니다."),
             new Hover("world-tension", "데프콘", "우리는 2.5%(을)를 유발함\n가장 많은 세계 긴장도를 유발한 국가: 조선민주주의인민공화국 (7.5%)",
                     "\n최근 변화:\n- 조선민주주의인민공화국\n7.5% - 선전포고 (2020-01-01)\n- 대한민국\n2.5% - 선전포고 (2020-01-01)\n\n이력을 열려면 클릭하십시오"));
-    private static final String TENSION = "우리는 2.5%(을)를 유발함\n가장 많은 세계 긴장도를 유발한 국가: §e조선민주주의인민공화국§f (7.5%)" + ProtocolTooltip.DELAYED
+    public static final String TENSION = "우리는 2.5%(을)를 유발함\n가장 많은 세계 긴장도를 유발한 국가: §e조선민주주의인민공화국§f (7.5%)" + ProtocolTooltip.DELAYED
             + "\n\n§e최근 변화:§f\n§e- §f§e조선민주주의인민공화국§f\n     7.5% - 선전포고 (2020-01-01)\n§e- §f§e대한민국§f\n     2.5% - 선전포고 (2020-01-01)\n\n이력을 열려면 §a클릭§f하십시오";
     private static final String TENSION_WITHOUT_SOURCE = ProtocolTooltip.DELAYED + "\n\n§e현재 긴장도 발생 원인 없음§f\n\n이력을 열려면 §a클릭§f하십시오";
     private record Shown(String text, String green) {}
