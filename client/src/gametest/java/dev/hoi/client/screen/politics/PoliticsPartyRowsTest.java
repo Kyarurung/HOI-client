@@ -123,12 +123,12 @@ public final class PoliticsPartyRowsTest {
     }
     private static MouseButtonEvent left(double x,double y) { return new MouseButtonEvent(x,y,new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT,0)); }
     private static void controls(ClientGameTestContext context,MenuView view,boolean preview,String label,List<String> errors) {
-        int count=parties(view).size();
+        var details=parties(view).stream().map(MenuView.Entry::detail).toList();int count=details.size();
         context.setScreen(()->preview?ScreenMenu.selection(view):new ScreenMenu(view));context.waitTicks(2);
         context.runOnClient(client->{
             var screen=(ScreenMenu)client.gui.screen();var layout=screen.politicsLayout();
             double shift=preview?screen.selectionLeft():0,x=layout.x(600),y=layout.y(260),bar=shift+layout.x(687)+4,top=layout.y(251)+3,bottom=layout.y(424)-3;
-            java.util.function.IntSupplier first=()->Integer.parseInt(screen.politicsHover(x,y).detail().substring(3));
+            java.util.function.IntSupplier first=()->details.indexOf(screen.politicsHover(x,y).detail());
             screen.mouseScrolled(shift+x,y,0,-1);
             if(first.getAsInt()!=1)errors.add(label+" 휠 한 칸: "+first.getAsInt());
             screen.mouseClicked(left(bar,top),false);screen.mouseReleased(left(bar,top));
