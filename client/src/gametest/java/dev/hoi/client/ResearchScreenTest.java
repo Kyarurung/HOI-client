@@ -1421,7 +1421,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
     }
     private static long manufacturers(MenuView menu, String group) { return menu.manufacturers().stream().filter(m -> m.groups().contains(group)).count(); }
     private static MenuView fixtureMenu() {
-        return DiplomacyCountryScreenChecks.menu(new CountryHud(150.0, 119.0, 209.0, 1707.0, 704.314, .36, false, null, fixtureNational(), Map.of("world_tension", new dev.hoi.protocol.hud.HudDetail(List.of(), dev.hoi.client.ui.hud.HudMenuTooltipTest.TENSION))));
+        return DiplomacyCountryScreenChecks.menu(new CountryHud(150.0, 119.0, 209.0, 1707.0, 704.314, .36, false, null, fixtureNational(), Map.of("world_tension", new dev.hoi.protocol.hud.HudDetail(List.of(), dev.hoi.client.ui.hud.HudMenuTooltipTest.TENSION_WITHOUT_SOURCE))));
     }
     private static void convoyGauge(ClientGameTestContext context, MenuView menu) {
         context.getInput().resizeWindow(2560,1440);
