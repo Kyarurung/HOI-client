@@ -218,7 +218,7 @@ public final class DialogEventTooltipTest {
         context.runOnClient(c -> { if (((DecisionScreen)((DialogStack)c.gui.screen()).backdrop()).eventCount() != 0) throw new AssertionError("Closed rows remained visible"); });
     }
     private static void leaderTitle(ClientGameTestContext context, DialogView source, int width) {
-        var view = new DialogView(UUID.randomUUID().toString(), 1, source.kind(), "크리스토퍼 헤벤 §R작전 중 사망§!", "", "지역사령부는 §Y크리스토퍼 헤벤§! 원수가 표적 자살 특공 임무로 보이는 공격으로 사망했다는 보고를 확인했습니다. 이 전투에서 공격자들은 모두 사망한 것으로 확인되었으며, 이들은 대부분 ELF 대원들로 구성되었고 사망자 중에는 수배 중인 테러리스트도 다수 포함되어 있었습니다.", source.flag(), "politics/art/gfx/leaders/gma/gma_christopher_heben.png", "", source.tiles(), List.of(new DialogView.Choice("ptf_unit_leader.1.a", "지불수표를 위한 삶, 대의를 위한 죽음")), source.presentation());
+        var view = new DialogView(UUID.randomUUID().toString(), 1, source.kind(), "크리스토퍼 헤벤 §R작전 중 사망§!", "", "지역사령부는 §Y크리스토퍼 헤벤§! 원수가 표적 자살 특공 임무로 보이는 공격으로 사망했다는 보고를 확인했습니다. 이 전투에서 공격자들은 모두 사망한 것으로 확인되었으며, 이들은 대부분 ELF 대원들로 구성되었고 사망자 중에는 수배 중인 테러리스트도 다수 포함되어 있었습니다.", source.flag(), "commander/tfr/gma_christopher_heben_char/army", "", source.tiles(), List.of(new DialogView.Choice("ptf_unit_leader.1.a", "지불수표를 위한 삶, 대의를 위한 죽음")), source.presentation());
         context.setScreen(() -> { var stack = new DialogStack(null, (v, id) -> {}); stack.add(view); return stack; });
         context.runOnClient(c -> {
             var screen = ((DialogStack)c.gui.screen()).find(view.token());
