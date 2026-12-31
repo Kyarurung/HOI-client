@@ -100,7 +100,7 @@ public final class CommanderTraitTreeTest {
     private static java.awt.image.BufferedImage tree(ClientGameTestContext context,DialogView view,java.util.function.UnaryOperator<DialogView.Tile> change,String shot) throws java.io.IOException {
         var tiles=view.tiles().stream().map(t->t.traitNode()==null?t:change.apply(t)).filter(Objects::nonNull).toList();
         var shown=new DialogView(view.token(),view.revision(),view.kind(),view.title(),view.subtitle(),view.body(),view.flag(),view.image(),view.sound(),tiles,view.choices(),view.presentation(),view.remainingDays());
-        context.setScreen(()->new CommanderTraits(shown,null,action->{}));context.waitTicks(3);return javax.imageio.ImageIO.read(context.takeScreenshot(shot).toFile());
+        context.setScreen(()->new CommanderTraits(shown,null,action->{}));context.getInput().setCursorPos(5,5);context.waitTicks(3);return javax.imageio.ImageIO.read(context.takeScreenshot(shot).toFile());
     }
     private static DialogView.Tile alone(DialogView.Tile tile,String icon) {
         var n=tile.traitNode();
@@ -115,7 +115,6 @@ public final class CommanderTraitTreeTest {
         return box;
     }
     private static void medals(ClientGameTestContext context,DialogView view,String name) throws java.io.IOException {
-        context.getInput().setCursorPos(5,5);
         var empty=tree(context,view,tile->null,"hoi-trait-centre-empty-"+name);
         var rings=tree(context,view,tile->alone(tile,""),"hoi-trait-centre-rings-"+name);
         var medals=tree(context,view,tile->alone(tile,tile.icon()),"hoi-trait-centre-medals-"+name);
