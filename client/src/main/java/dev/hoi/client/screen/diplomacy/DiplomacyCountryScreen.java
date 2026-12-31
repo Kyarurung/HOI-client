@@ -249,8 +249,8 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
                 float x = i == 0 ? row.stability() : row.warSupport(), icon = i == 0 ? row.icon() : 443 * s;
                 UiAssets.drawExact(g, i == 0 ? "hud/stability" : "hud/war_support", icon, top + 14 * s, (i == 0 ? 27 : 26) * s, (i == 0 ? 25 : 24) * s);
                 headerText(g, statTexts[i], x, top + 26.5f * s, icon - (i == 0 ? s : 2 * s) - x, 0, UiMenuStyle.TEXT);
-                if (mx >= (i == 0 ? row.box() + s : row.icon() + 27 * s) && mx < icon + 27 * s && my >= top + 10 * s && my < top + 43 * s)
-                    dev.hoi.client.ui.tooltip.Tooltips.drawExact(g, font, dev.hoi.client.ui.country.CountryDisplays.name(view.target(), view.name()) + " · " + stat.name() + ": " + (stat.value().endsWith("%") ? ProtocolNumberBounds.percent(stat.progress(), 2) : stat.value()), mx, my);
+                if (!stat.detail().isBlank() && mx >= (i == 0 ? row.box() + s : row.icon() + 27 * s) && mx < icon + 27 * s && my >= top + 10 * s && my < top + 43 * s)
+                    dev.hoi.client.ui.tooltip.Tooltips.drawExact(g, font, stat.detail(), mx, my);
             }
             int headerX = DiplomacyHeader.scaled(139, pane), headerW = pane - headerX - 7;
             UiAssets.nineSlice(g, "diplomacy/header", headerX, top + 25, headerW, 32, 5, pane / 550.0);
