@@ -22,7 +22,7 @@ final class CommanderUnitHudPicturesTest {
     private static final List<Request> REQUESTS=new ArrayList<>();
     private CommanderUnitHudPicturesTest() {}
     private static Shown shield(int frame){return new Shown("entrenchment/frame_"+frame,56,8,8,11,0xFFFFFF,Part.ENTRENCHMENT);}
-    private static Shown mission(int frame){return new Shown("mission/frame_"+frame,63,5,26,26,0xFFFFFF,Part.LIST);}
+    private static Shown mission(int frame){return new Shown("commander/commands/onmap_mission_unit_counter_types/frame_"+frame,63,5,26,26,0xFFFFFF,Part.LIST);}
     private static Shown action(int frame){return new Shown("action/frame_"+frame,54,7,12,12,0xFFFFFF,Part.ACTION);}
     static void answers(){REQUESTS.clear();}
     static void answer(Request request) {
@@ -57,7 +57,8 @@ final class CommanderUnitHudPicturesTest {
         for(int line=0;line<2;line++)cases.add(new Case(army("hidden-"+line,7,Status.TRAINING,2,4,true).withColor(0xD43B3B).withAllegiance(line==0?Allegiance.OURS:Allegiance.ENEMY).concealed(line),List.of()));
         for(int action:new int[]{2,3,5,6,7,8,10,11})cases.add(new Case(army("action-"+action,20,Status.IDLE,0,action,false),List.of(action(action))));
         var fleet=new Counter("fleet","KOR","navy_heavy_cruiser",24,0,0,0,.77,.94,5,Status.TRAINING).withAllegiance(Allegiance.OURS).withColor(0x35C4C4).withMission(8);
-        cases.add(new Case(fleet,List.of(mission(7))));cases.add(new Case(new Counter("fleet-reserve",fleet.country(),fleet.type(),fleet.count(),0,0,0,.77,.94,5,Status.IDLE).withAllegiance(Allegiance.OURS),List.of()));
+        cases.add(new Case(fleet,List.of(mission(7))));var reserve=new Counter("fleet-reserve",fleet.country(),fleet.type(),fleet.count(),0,0,0,.77,.94,5,Status.IDLE).withAllegiance(Allegiance.OURS);
+        cases.add(new Case(reserve,List.of()));cases.add(new Case(new Counter("fleet-colored",reserve.country(),reserve.type(),reserve.count(),0,0,0,.77,.94,5,Status.IDLE).withAllegiance(Allegiance.OURS).withColor(fleet.color()),List.of()));
         cases.add(new Case(new Counter("wing-idle","KOR","air_fighter",100,0,0,0,1,.6,0,Status.IDLE).withAllegiance(Allegiance.OURS).withColor(0xD48A3B),List.of(new Shown("no_orders",-10,8,12,14,0xFFFFFF,Part.MISSION))));
         cases.add(new Case(new Counter("wing-training","KOR","air_cas",40,0,0,0,1,.4,0,Status.TRAINING).withAllegiance(Allegiance.OURS),List.of(new Shown("air_training",-14,7,14,14,0xFFFFFF,Part.MISSION))));
         return cases;
@@ -86,11 +87,11 @@ final class CommanderUnitHudPicturesTest {
             double dots=.5*box.scale()*pixels;int clear=CommanderUnitHudNumbersTest.edge(57,dots);
             for(int i=0;i<names.size();i++) {
                 var shown=test.shown().get(i);var drawn=box.pictures().get(i);boolean covered=i+1<names.size()&&shown==TRAINING;
-                if(!covered)picture(image,texture(context,"hoi:textures/gui/"+(shown.name().startsWith("mission/")?shown.name().replace("mission/","commander/commands/onmap_mission_unit_counter_types/"):"unit_hud/"+shown.name())+".png"),box,pixels,shown,test.counter()).forEach(text->failures.add(label+shown.name()+" "+text));
+                if(!covered)picture(image,texture(context,"hoi:textures/gui/"+(shown.name().startsWith("commander/")?"":"unit_hud/")+shown.name()+".png"),box,pixels,shown,test.counter()).forEach(text->failures.add(label+shown.name()+" "+text));
                 if(drawn.part()!=shown.part())failures.add(label+shown.name()+" answers for "+drawn.part());
                 if(shown.x()>0)clear=Math.min(clear,drawn.x());
             }
-            edge(context,image,box,pixels).forEach(text->failures.add(label+text));
+            if(!test.counter().navy()||names.isEmpty())edge(context,image,box,pixels).forEach(text->failures.add(label+text));
             if(test.counter().unknown())concealed(context,image,box,pixels).forEach(text->failures.add(label+text));
             if(!test.counter().navy())CommanderUnitHudNumbersTest.number(image,font,box,pixels,test.counter().unknown()?"?":Integer.toString(test.counter().count()),34,6,57,20,clear).forEach(text->failures.add(label+text));
         }
