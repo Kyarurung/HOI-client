@@ -63,7 +63,7 @@ public final class CommanderCombatLogTest {
                 check(window().log() != null, "The window accepts its own snapshot");
             });
             game.waitTicks(3);
-            game.takeScreenshot("hoi-combat-log" + suffix);
+            plate(game, "hoi-combat-log" + suffix);
             game.runOnClient(client -> {
                 var frame = window().frame();
                 int width = client.getWindow().getGuiScaledWidth(), height = client.getWindow().getGuiScaledHeight();
@@ -176,7 +176,7 @@ public final class CommanderCombatLogTest {
     private static void equipment(ClientGameTestContext game, Log fixture, String suffix) {
         game.runOnClient(client -> { press(client.gui.screen(), window().frame().x(CommanderCombatLogWindow.TAB_X[1] + 100), window().frame().y(152)); check(window().tab() == 1, "The equipment tab is clickable"); });
         game.getInput().setCursorPos(20, 400); game.waitTicks(3);
-        game.takeScreenshot("hoi-combat-log-equipment" + suffix);
+        plate(game, "hoi-combat-log-equipment" + suffix);
         game.runOnClient(client -> {
             var frame = window().frame(); var row = fixture.losses().getFirst();
             check(fixture.lost().combatTooltip().equals(window().tooltip(frame.x(350), frame.y(165 + 55))), "The total names the captured equipment");
@@ -203,7 +203,7 @@ public final class CommanderCombatLogTest {
     private static void templates(ClientGameTestContext game, List<String> designs, Log fixture, String suffix) {
         game.runOnClient(client -> { press(client.gui.screen(), window().frame().x(CommanderCombatLogWindow.TAB_X[2] + 100), window().frame().y(152)); check(window().tab() == 2, "The template tab is clickable"); });
         game.getInput().setCursorPos(20, 400); game.waitTicks(3);
-        game.takeScreenshot("hoi-combat-log-templates" + suffix);
+        plate(game, "hoi-combat-log-templates" + suffix);
         game.runOnClient(client -> {
             var frame = window().frame();
             check(fixture.templates().getFirst().tooltip().equals(window().tooltip(frame.x(25 + 370), frame.y(165 + 45 + 17))) && fixture.label("DEPLOYMENT_TEMPLATE_ITEM_EDIT").equals(window().tooltip(frame.x(25 + 24), frame.y(165 + 45 + 17))), "Templates show the original tooltips");
@@ -234,6 +234,28 @@ public final class CommanderCombatLogTest {
         return new Log(token, source.theater(), months, source.maximum(), Set.of(), source.period(), source.manpower(), source.manpowerTooltip(), source.ratio(), offset, total, battles, source.lost(), source.losses(), source.detailed(), source.enemyLost(), source.enemy(), source.enemyDetailed(), source.templates(), source.labels(), "");
     }
     private static CommanderCombatLogWindow window() { return CommanderCombatLogHud.window(); }
+    private static void plate(ClientGameTestContext game, String name) {
+        var shot = game.takeScreenshot(name);
+        int[] box = game.computeOnClient(client -> { var frame = window().frame(); int gui = client.getWindow().getGuiScale(); return new int[]{Math.round(frame.x(-5) * gui), Math.round(frame.x(14) * gui), Math.round(frame.y(15) * gui), Math.round(frame.y(130) * gui), Math.round(frame.y(160) * gui), Math.round(frame.x(3) * gui)}; });
+        try {
+            var image = javax.imageio.ImageIO.read(shot.toFile());
+            double previous = -1;
+            for (int x = box[0] + 2; x < box[1]; x++) {
+                double sum = 0;
+                for (int y = box[2]; y < (x < box[5] ? box[4] : box[3]); y++) {
+                    int rgb = image.getRGB(x, y), blue = rgb & 255;
+                    check(blue >= 28 && blue >= (rgb >> 16 & 255), "The steel plate reaches the left border of the log: " + name + " " + x + "," + y + " " + Integer.toHexString(rgb));
+                    if (y < box[3]) sum += blue;
+                }
+                double mean = sum / (box[3] - box[2]);
+                check(x < box[0] + 4 || Math.abs(mean - previous) < 4, "The steel plate has no seam or vertical line: " + name + " " + x + " " + previous + " -> " + mean);
+                previous = mean;
+            }
+            int edge = 0;
+            for (int y = box[2]; y < box[3]; y++) edge += (image.getRGB(box[0] + 1, y) >> 8 & 255) - (image.getRGB(box[0], y) >> 8 & 255);
+            check(edge > 20 * (box[3] - box[2]), "The bright edge of the plate sits at the new left end: " + name + " " + edge);
+        } catch (IOException error) { throw new UncheckedIOException(error); }
+    }
     private static void hover(ClientGameTestContext game, double x, double y) {
         double[] point = game.computeOnClient(client -> new double[]{window().frame().x(x) * client.getWindow().getGuiScale(), window().frame().y(y) * client.getWindow().getGuiScale()});
         game.getInput().setCursorPos(point[0], point[1]);

@@ -19,11 +19,14 @@ import java.util.function.Consumer;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.resources.Identifier;
 
 public final class CommanderCombatLogWindow {
     static final int WIDTH = 670, PAGE = 50, BODY = 165, SLOT = 105, LOSS = 46, TEMPLATE = 35, MARGIN = 13, INNER = WIDTH - 2 * MARGIN;
     static final String[] TABS = {"COMBAT_LOG_TAB_COMBAT", "COMBAT_LOG_TAB_EQUIPMENT", "COMBAT_LOG_TAB_TEMPLATE"};
     static final int[] TAB_X = {5, 215, 425};
+    private static final Identifier PLATE = Identifier.parse("hoi:textures/gui/commander/log/top.png");
+    private static final int PLATE_LEFT = -5, PLATE_EDGE = 11, PLATE_FILL = 15, PLATE_REST = 19;
     private static final int BATTLES = 0, OWN = 1, ENEMY = 2, TEMPLATES = 3, ARMY = 33, LOCATION = 140, LOCATION_WIDTH = 328;
     static Consumer<String> designer = NetworkScreens::openDesigner;
     static Consumer<String> country = HoiClient::openCountry;
@@ -118,7 +121,7 @@ public final class CommanderCombatLogWindow {
         flush();
         g.nextStratum();
         frame.tile(g, "commander/commands/tiled_plain_bg/frame_0", -MARGIN, 0, WIDTH, height, 64, 192);
-        frame.art(g, "commander/log/top", 0, 5);
+        plate(g);
         frame.art(g, "menu/close", closeBox().x(), closeBox().y());
         UiMenuStyle.title(g, font, frame, label("COMBAT_LOG"), 0, 28, WIDTH, 0, UiMenuStyle.TEXT);
         if (!shown()) return;
@@ -138,6 +141,20 @@ public final class CommanderCombatLogWindow {
             text(g, font, label(TABS[i]), TAB_X[i], PAGE + (tab == i ? 89 : 93), 210, tab == i ? 28 : 24, 0, false, UiMenuStyle.BUTTON);
         }
         for (int list : lists()) bar(list).draw(g, Math.round(frame.size((double)scrolls[list] * (list == BATTLES ? SLOT : 1))));
+    }
+    private void plate(GuiGraphicsExtractor g) {
+        int width = UiAssets.imageSize("commander/log/top")[0], shifted = PLATE_LEFT + PLATE_FILL - PLATE_EDGE;
+        g.pose().pushMatrix();
+        g.pose().translate(frame.x(0), frame.y(5));
+        g.pose().scale(frame.scale());
+        plate(g, PLATE_LEFT, shifted, PLATE_EDGE, PLATE_FILL);
+        plate(g, shifted, PLATE_REST, PLATE_FILL, PLATE_REST);
+        plate(g, PLATE_REST, width, PLATE_REST, width);
+        g.pose().popMatrix();
+    }
+    private static void plate(GuiGraphicsExtractor g, int left, int right, int from, int to) {
+        int[] size = UiAssets.imageSize("commander/log/top");
+        g.blit(PLATE, left, 0, right, size[1], (float)from / size[0], (float)to / size[0], 0, 1);
     }
     private void slider(GuiGraphicsExtractor g, Font font) {
         text(g, font, "1", 38, PAGE + 24, 35, 18, 0);
