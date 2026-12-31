@@ -175,7 +175,7 @@ public final class DialogEventFrameTest {
         try { Files.writeString(Path.of("event-frame-measurements.json"), new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(measurements), StandardCharsets.UTF_8); }
         catch (IOException error) { throw new UncheckedIOException(error); }
         var json = new Gson().toJsonTree(examples.stream().map(Example::view).filter(v -> v.kind() == DialogView.Kind.EVENT).findFirst().orElseThrow()).getAsJsonObject();
-        json.addProperty("body", "§Y동지께,§!\n\n\n£MSS_event_texticon\n\n\n\n\n국가안전부 보고서 본문입니다.\n\n£GFX_china_communist_texticon\n\n£GFX_The_JoongAng");
+        json.addProperty("body", "§Y경애하는 주석 동지께,§!\n\n\n£MSS_event_texticon\n\n\n\n\n경의를 표하며,\n\n£GFX_china_communist_texticon\n\n£GFX_The_JoongAng");
         json.getAsJsonArray("choices").get(0).getAsJsonObject().addProperty("tooltip", "TFR KOREA PLUS 개발팀은 당신의 §Y\"코리아 플러스\"§! 플레이에 감사드리며, §7좋은 경험§!이 되셨길 바랍니다!\n\n\n\n\n£GFX_kor_ending_ten_texticon\n\n\n\n\n\n§g이 앞에 펼쳐진 미래에는, 무한의 가능성이 있으니까요!§!");
         var imageView = new Gson().fromJson(json, DialogView.class).issued(UUID.randomUUID().toString(), 7);
         context.getInput().resizeWindow(2560, 1440);

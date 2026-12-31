@@ -14,7 +14,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 public final class FocusHoverTest {
     private FocusHoverTest() {}
     public static void run(ClientGameTestContext game) {
-        var node=new FocusPayloads.Node("hover-test","북방 외교","설명은 호버에 나타나면 안 됩니다","",0,0,List.of(),List.of(),"선택 가능",0,true);
+        var node=new FocusPayloads.Node("hover-test","북방 외교","신군부 출신의 '보통 사람' 노태우 대통령은 보수주의 정권임에도 불구하고 북방정책을 통해 공산권 국가들과의 국교 수립을 추진했습니다. 노태우는 1990년 한소수교를 맺으며 소비에트 연방의 마지막 지도자 미하일 고르바초프와 만났고, 1992년에는 한중수교와 함께 중화인민공화국 주석 양상쿤과 정상회담을 가졌습니다.\n\n한편 분단 이후 1971년 박정희 정부 시절 첫 남북 간 접촉 이래 대한민국과 조선민주주의인민공화국 정부는 여러 차례 만나왔습니다. 특히 문재인 정부는 2018년 3번의 남북정상회담과 2019년 미합중국의 도널드 트럼프 대통령까지 함께한 남북미정상회동 등 다른 정부들과 비교해도 특히 김정은과 많이 만났습니다.\n\n대한민국 국군에 있어서 북한은 주적이고, 중국은 주적을 도운 또 하나의 적이지만, 대한민국 정부에 있어 북한은 대화의 상대이고, 중국은 외교의 상대입니다. 우리는 그들과 더욱 더 많은 대화를 나눌 것입니다.","GFX_KOR_northern_diplomacy",0,0,List.of(),List.of(),"선택 가능",0,true);
         var requirement=new FocusPayloads.DetailLine("§R다음이 모두 참이어야 함§!",0,FocusPayloads.Assessment.UNMET,"test/requirement",true);
         var reward=new FocusPayloads.DetailLine("정치력 획득: §G+50§!.",0,FocusPayloads.Assessment.MET,"test/reward",true);
         var requirements=List.of(requirement,new FocusPayloads.DetailLine("§G침략 전쟁 중이 아님§!",1,FocusPayloads.Assessment.MET,"test/met",true),new FocusPayloads.DetailLine("강대국과 전쟁 중이 아님",0,FocusPayloads.Assessment.NOT_EVALUATED,"test/info",true));

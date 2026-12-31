@@ -402,7 +402,7 @@ public final class FocusScreenTest {
         var base = view(source, source.tree(), 7, nodes(source, false), false);
         var initial = extended(base, base.session(), 7, null, new FocusPayloads.Ack(FocusPayloads.Action.OPEN, "", 0, ""));
         var node = initial.nodes().getFirst();
-        String exact = "§G조건 문장 0.00%§!\n\n§Y두 번째 문장 +0.01§!";
+        String exact = "§G안정도: 0.00%§!\n\n§Y정치력 획득: +0.01§!";
         var requirement = new FocusPayloads.DetailLine(exact, 1, FocusPayloads.Assessment.UNMET, node.id(), true);
         String description = (node.description() + "\n\n").repeat(96);
         var detail = detail(node, description, List.of(requirement));

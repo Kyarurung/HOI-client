@@ -489,7 +489,7 @@ public final class HudAlertBarTest {
         check(occupations.get() > 0, "The garrison alert asks for the occupied territories");
     }
     private static final List<CountryHud.Alerts.Alert> PROGRESS = List.of(
-            new CountryHud.Alerts.Alert(15, "§H정부 설정§!", "§T다음 변경 가능:§!\n - §H조세법§!\n\n§T권력의 균형:§!\n$LIST$\n§G우클릭§!하여 무시", 0, List.of("ideas", "hoi-test-alert-decision-2")),
+            new CountryHud.Alerts.Alert(15, "§H정부 설정§!", "§T다음 변경 가능:§!\n - §H세법§!\n\n§T권력의 균형:§!\n$LIST$\n§G우클릭§!하여 무시", 0, List.of("ideas", "hoi-test-alert-decision-2")),
             new CountryHud.Alerts.Alert(32, "§H국가중점이 진행되지 않고 있습니다!§!", "조건이 충족되지 않아 §Y국가중점§! 진행이 멈췄습니다.\n§G우클릭§!하여 무시", 0),
             new CountryHud.Alerts.Alert(65, "§Y교리 사용 가능§!", "새로운 교리를 잠금 해제할 수 있습니다: \n특수부대 - §H대교리§!\n보병 - §H하위 교리§!\n야포 - §H하위 교리§!\n잠수함 - §H하위 교리§!\n§G우클릭§!하여 무시", 0,
                     List.of("special_forces", "land", "land", "naval")),
@@ -520,7 +520,7 @@ public final class HudAlertBarTest {
             var made = new CountryHud.Alerts.Alert(55, alert(55).title(), alert(55).text(), 0, List.of("hoi-test-alert-decision-2"));
             var both = balance(decisions(of(hud, government, made), 3, List.of()));
             check(shown(country, both).equals(List.of(15, 55)), "Government and ordinary decision alerts show together");
-            String delayed = ProtocolTooltip.DELAYED + "\n", open = "§H정부 설정§!" + delayed + "§T다음 변경 가능:§!\n - §H조세법§!\n\n";
+            String delayed = ProtocolTooltip.DELAYED + "\n", open = "§H정부 설정§!" + delayed + "§T다음 변경 가능:§!\n - §H세법§!\n\n";
             check(HudAlertBar.tooltip(government, both, country).equals(open + "§T권력의 균형:§!\n - 연정 협력 요청\n\n§G우클릭§!하여 무시"), "Balance of power decisions are listed below the open laws: " + HudAlertBar.tooltip(government, both, country));
             check(HudAlertBar.tooltip(made, both, country).equals("§H결정 사용 가능§!" + delayed + "다음 결정을 내릴 수 있습니다:\n - 감염자 자택격리\n - 한일관계 개선 시도\n§G우클릭§!으로 무시"),
                     "The decision alert leaves balance of power decisions out: " + HudAlertBar.tooltip(made, both, country));

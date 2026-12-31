@@ -552,7 +552,7 @@ public final class DiplomacyCountryScreenChecks {
         diplomacy.add(new MenuView.Entry("세력","동아시아 방위구상","",-1,"politics/art/gfx_faction_member"));
         for (var spirit : SPIRITS) diplomacy.add(new MenuView.Entry(spirit.name(), "", String.format(Locale.ROOT, "국가 정신\n£stability_modifier_texticon 안정도: %s%+.2f%%§r", spirit.stability() < 0 ? "§4" : "§a", spirit.stability()), -1, "politics/art/gfx_idea_" + spirit.art()));
         var fixture = new CountryView("KOR",hud,"PRC","중화인민공화국",false,List.of(new CountryView.Choice("KOR","대한민국"),new CountryView.Choice("PRC","중화인민공화국")),
-                diplomacy,List.of(new MenuView.Entry("알려지지 않은 중점","민간 첩보 70% 필요","")),reports,null,List.of(
+                diplomacy,List.of(new MenuView.Entry("알려지지 않은 중점","","첩보 능력이 너무 낮아서 상대가 이미 완료한 국가중점에 대한 정보를 얻을 수 없습니다.")),reports,null,List.of(
                     new CountryView.Relation("세력","diplomacy/relations/faction",List.of(new CountryView.Choice("PRK","조선민주주의인민공화국"),new CountryView.Choice("LAO","라오 인민민주공화국"),new CountryView.Choice("CAM","캄보디아 왕국"),new CountryView.Choice("BRM","미얀마 연방공화국"),new CountryView.Choice("PRC","중화인민공화국"),new CountryView.Choice("VIN","베트남 사회주의 공화국"))),
                     new CountryView.Relation("군사 통행권","diplomacy/relations/offer_military_access_initiator",List.of(new CountryView.Choice("KOR","대한민국")))));
         context.setScreen(() -> new DiplomacyCountryScreen(fixture)); context.waitTicks(3); context.takeScreenshot("hoi-country-diplomacy"); dev.hoi.client.ResearchScreenTest.gui2Screenshot(context, "hoi-country-diplomacy");
