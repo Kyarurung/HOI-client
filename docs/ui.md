@@ -531,7 +531,7 @@ HQ 설계 하단에는 원본 `GFX_button_221x34` 저장 단추만 둔다(x487/y
 
 - 단추 바탕은 원본 그림으로만 그리고 코드로 칠하지 않습니다. 원본에 없는 단추는 만들지 않습니다.
 - `UiMenuButton`은 `background(...)`에 그림 경로를 받습니다. 그림을 창이 따로 그리면 `background("none")`을 씁니다. 경로가 없거나 팩에 그림이 없으면 `UiAssets.missingButton`이 Minecraft의 없는 그림 무늬를 그리고 오류를 한 번 기록합니다. 화면 시험에서는 `GametestButtonArt`가 이때 바로 실패시킵니다.
-- 사령부 편제 창과 사단 설계 창의 목록은 `IndustryDivisionList` 하나로 그립니다. 원본은 TFR `divisiondesignerview.gui`의 `expandedWindow`와 `designer_division_entry`(이름 목록은 `designer_div_name_group_entry`)입니다. 줄은 스크롤 막대 앞에서 끝나고, 칸을 넘는 이름은 한 줄로 흐릅니다. 원본 `GFX_mini_tooltip`에는 `effectFile`이 없어 마우스를 올려도 밝아지지 않습니다.
+- 사령부 편제 창과 사단 설계 창의 목록은 `IndustryDivisionList` 하나로 그립니다. 원본은 TFR `divisiondesignerview.gui`의 `expandedWindow`와 `designer_division_entry`(이름 목록은 `designer_div_name_group_entry`)입니다. 줄은 스크롤 막대 앞에서 끝나고, 칸을 넘는 이름은 한 줄로 흐릅니다. 원본 이름의 y=5는 두 줄까지 들어가는 상자의 자리이므로 따르지 않고, 한 줄인 이름과 병과 그림의 보이는 부분을 줄의 상하 중앙에 둡니다. 병과 그림은 폭을 원본 픽셀 52로 줄여 줄 안에 두고 이름과 겹치지 않게 합니다. `IndustryDivisionListTest`가 화면 사진에서 이 자리를 잽니다. 원본 `GFX_mini_tooltip`에는 `effectFile`이 없어 마우스를 올려도 밝아지지 않습니다.
 - 지도 아래 지휘관 줄의 쪽 넘김은 원본 `GFX_floating_arrows`입니다.
 
 ## 반응형 GUI 단위
