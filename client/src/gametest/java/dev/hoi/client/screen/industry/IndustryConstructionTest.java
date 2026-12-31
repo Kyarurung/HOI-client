@@ -48,7 +48,7 @@ public final class IndustryConstructionTest {
                 "§e£construction_speed_texticon 건설 속도§r\n자유무역: §a+20.00%§r\n건설 기술: §a+5.00%§r\n£stability_texticon 안정도: §a+6.00%§r\n\n모든 건물의 건설 속도 변동치",
                 "사용 가능한 §e에너지§r: §e10§r\n\n특별 프로젝트의 요구량: §e0§r\n생산 라인의 요구량: §e22§r\n부족분: §c12§r\n\n£energy_consumption_texticon 공장 에너지 소비량\n복합산업: §c+30.0%§r\n공동부유: §a-20.0%§r\n\n§a클릭하여 무역 화면으로 이동§r\n\n전기 에너지는 현대 산업, 기반시설, 일상생활의 근본적인 동력원입니다. 이는 제조, 통신, 운송, 사회 전반의 필수 서비스 운영에 필요합니다.",
                 "§e소비재§r\n현재 우리의 경제 정책에 따라, 국민들은 §e53§r 민간 및 군사 공장의 §e14.0%§r가 소비재를 생산할 것으로 기대하고 있습니다. 이 수요는 §e43§r개의 민간 공장에서 충족되며, 이로 인해 §e36§r개의 공장이 남게 됩니다. 여기서 §e36§r는 무역에 사용할 수 있습니다.\n\n민간 및 군수공장: §e53§r\n필요한 소비재 공장: §e7§r\n기본 기대치:\n  전시 경제: §e20%§r\n요인:\n  산업 보정: §e-30.0%§r\n배수 요인 합계: §e70%§r",
-                "§e사용 중인 공장§r\n미사용: §e0§r\n\n총합: §e43§r\n  보유량: §e43§r\n\n사용 중: §c-43§r\n  소비재: §c-7§r\n  건설: §c-25§r\n  수리: §c-4§r\n  무역 수입: §c-2§r\n  국가 계획: §c-5§r",5,"§e국가 계획§r\n외국 정보: §c5§r\n\n다른 요소로부터 비롯된 국가 건설 계획","§e무역 상품§r\n타국에 민간공장의 사용권을 파는 대가로 전략 자원을 받는 무역을 할 수 있습니다. 해외 무역에는 수송선이 필요합니다.\n\n§e중화인민공화국§r: §e강철§r §a16§r개를 위한 민간공장 §c2§r개");
+                "§e사용 중인 공장§r\n미사용: §e0§r\n\n총합: §e43§r\n  보유량: §e43§r\n\n사용 중: §c-43§r\n  소비재: §c-7§r\n  건설: §c-25§r\n  수리: §c-4§r\n  무역 수입: §c-2§r\n  국가 계획: §c-5§r",5,"§e국가 계획§r\n외국 정보: §c5§r\n\n다른 요소로부터 비롯된 국가 건설 계획","§e무역 상품§r\n타국에 민간공장의 사용권을 파는 대가로 전략 자원을 받는 무역을 할 수 있습니다. 해외 무역에는 수송선이 필요합니다.\n\n§e중화인민공화국§r: §e강철§r §a16§r개를 위한 민간공장 §c2§r개",43,0);
         var view=new IndustryConstructionView(token,1,"KOR",hud,"civilian_factory",summary,buildings,projects,"");
         var ref=new AtomicReference<IndustryConstruction>();
         context.setScreen(()->{var screen=new IndustryConstruction(token,view,requests::add);ref.set(screen);return screen;});
@@ -109,10 +109,10 @@ public final class IndustryConstructionTest {
         context.waitTicks(3);context.takeScreenshot("hoi-construction-queue");
         ResearchScreenTest.gui2Screenshot(context,"hoi-construction-queue");
         context.runOnClient(client -> ref.get().update(new IndustryConstructionView(token,3,"KOR",hud,"civilian_factory",
-                new IndustryConstructionView.Summary(43,7,2,30,4,0,4,1.31,30,21.8625,2),buildings,projects,"")));
+                new IndustryConstructionView.Summary(43,7,2,30,4,0,4,1.31,30,21.8625,2,null,null,null,null,null,null,null,43,0),buildings,projects,"")));
         context.waitTicks(2); context.takeScreenshot("hoi-construction-energy-surplus");
         context.runOnClient(client -> ref.get().update(new IndustryConstructionView(token,4,"KOR",hud,"civilian_factory",
-                new IndustryConstructionView.Summary(43,7,2,30,4,0,4,1.31,10,10,2),buildings,projects,"")));
+                new IndustryConstructionView.Summary(43,7,2,30,4,0,4,1.31,10,10,2,null,null,null,null,null,null,null,43,0),buildings,projects,"")));
         context.waitTicks(2); context.takeScreenshot("hoi-construction-energy-zero");
         context.runOnClient(client -> ref.get().update(new IndustryConstructionView(token,5,"KOR",hud,"civilian_factory",summary,buildings,projects,"")));
         context.getInput().setCursorPos(40,190); context.waitTicks(2); context.takeScreenshot("hoi-construction-multiline-tooltip");
@@ -259,7 +259,7 @@ public final class IndustryConstructionTest {
         context.runOnClient(client->{
             var screen=ref.get();press(screen,"확장");
             if(screen.minimized()||screen.panelRight()!=screen.panelWidth())throw new AssertionError("Expand restores the construction queue");
-            screen.update(new IndustryConstructionView(token,2010,"KOR",hud,"civilian_factory",new IndustryConstructionView.Summary(43,7,2,30,0,4,0,1.31,10,21.8625,2),buildings,projects,""));
+            screen.update(new IndustryConstructionView(token,2010,"KOR",hud,"civilian_factory",new IndustryConstructionView.Summary(43,7,2,30,0,4,0,1.31,10,21.8625,2,null,null,null,null,null,null,null,43,0),buildings,projects,""));
         });
         context.getInput().resizeWindow(2560,1440);context.waitTicks(3);
         for(String name:List.of("↑","−")) {

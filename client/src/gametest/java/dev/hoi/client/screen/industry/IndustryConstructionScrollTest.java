@@ -23,7 +23,7 @@ public final class IndustryConstructionScrollTest {
         var buildings=new ArrayList<IndustryConstructionView.Building>();
         for(String id:List.of("infrastructure","air_base","anti_air","radar","military_factory","civilian_factory","dockyard","office_park","refinery","fuel_silo","rocket_site","nuclear_reactor","power_plant","energy_farm","conversion","hub","railway","port","fort","coastal_fort"))
             buildings.add(new IndustryConstructionView.Building(id,IndustryConstructionTest.buildingName(id),"construction/"+id,true,""));
-        var summary=new IndustryConstructionView.Summary(43,7,7,25,4,0,4,1.31,10,21.86);
+        var summary=new IndustryConstructionView.Summary(43,7,7,25,4,0,4,1.31,10,21.86,null,null,null,null,null,null,null,null,43,0);
         try {
             for(int[] size:List.of(new int[]{2560,1440},new int[]{1280,720})) {
                 game.getInput().resizeWindow(size[0],size[1]);game.runOnClient(c->c.options.guiScale().set(2));

@@ -153,7 +153,7 @@ public final class IndustryQueueDragTest {
         return blue > red + 4 && blue > green + 4 && blue > 40;
     }
     private static void constructionGauge(ClientGameTestContext game, CountryHud hud) {
-        var summary = new IndustryConstructionView.Summary(43, 7, 7, 25, 4, 0, 4, 1.31, 10, 21.86);
+        var summary = new IndustryConstructionView.Summary(43, 7, 7, 25, 4, 0, 4, 1.31, 10, 21.86, null, null, null, null, null, null, null, null, 43, 0);
         var projects = List.of(new IndustryConstructionView.Project("gauge-full", "state-0", "civilian_factory", "경기도", 1, 15, 10800, 0, 10800),
                 new IndustryConstructionView.Project("gauge-half", "state-1", "civilian_factory", "충청도", 1, 15, 5400, 0, 10800));
         var view = new IndustryConstructionView("gauge", 1, "KOR", hud, "", summary, List.of(), projects, "");
@@ -223,7 +223,7 @@ public final class IndustryQueueDragTest {
         }
     }
     private static void construction(ClientGameTestContext game, CountryHud hud) {
-        var summary = new IndustryConstructionView.Summary(43, 7, 7, 25, 4, 0, 4, 1.31, 10, 21.86);
+        var summary = new IndustryConstructionView.Summary(43, 7, 7, 25, 4, 0, 4, 1.31, 10, 21.86, null, null, null, null, null, null, null, null, 43, 0);
         var projects = new ArrayList<IndustryConstructionView.Project>();
         for (int i = 0; i < 12; i++) projects.add(new IndustryConstructionView.Project("drag-project-" + i, "state-" + i, i < 9 ? "civilian_factory" : "military_factory", IndustryConstructionScrollTest.STATES.get(i % 9), 1, 0, 0, 0, 10800));
         var view = new IndustryConstructionView("queue-drag", 1, "KOR", hud, "", summary, List.of(), projects, "");
