@@ -2,9 +2,10 @@ package dev.hoi.client.screen;
 
 import com.google.gson.Gson;
 import dev.hoi.client.screen.agency.AgencyScreen;
-import dev.hoi.client.screen.commander.CommanderConfirmation;
+import dev.hoi.client.screen.commander.*;
 import dev.hoi.client.screen.diplomacy.DiplomacyCountryScreen;
 import dev.hoi.client.screen.diplomacy.DiplomacySourceViews;
+import dev.hoi.client.screen.dialog.DialogStack;
 import dev.hoi.client.screen.industry.IndustryScreen;
 import dev.hoi.client.screen.politics.PoliticsChoice;
 import dev.hoi.client.screen.research.ResearchScreen;
@@ -14,6 +15,7 @@ import dev.hoi.client.ui.tooltip.TooltipProbe;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.agency.*;
 import dev.hoi.protocol.country.CountryHud;
+import dev.hoi.protocol.dialog.*;
 import dev.hoi.protocol.industry.*;
 import dev.hoi.protocol.menu.MenuTab;
 import dev.hoi.protocol.research.ResearchView;
@@ -37,6 +39,7 @@ public final class ScreenOriginalTextsTest {
             agency(context);
             research(context);
             politics(context);
+            periods(context);
             if (!FAILURES.isEmpty()) throw new AssertionError("Original texts expected: " + FAILURES);
         } catch (IOException error) { throw new java.io.UncheckedIOException(error); }
         finally { context.setScreen(() -> null); context.runOnClient(client -> client.options.guiScale().set(scale)); }
@@ -113,6 +116,40 @@ public final class ScreenOriginalTextsTest {
             context.setScreen(() -> new CommanderConfirmation(confirm)); park(context);
             context.takeScreenshot("hoi-original-texts-" + name + "-gui2");
         }
+    }
+    private static void periods(ClientGameTestContext context) throws IOException {
+        var tree = new DialogPayloads.Show(fixture("kor-jeon-trait-tree"), true).view();
+        for (var entry : Map.of("cavalry_expert", "전투에서 속도와 기동성을 올려주는 전문가", "expert_improviser", "선행 조건이 모두 충족되지 않음").entrySet()) {
+            var tile = tree.tiles().stream().filter(t -> t.section().equals(entry.getKey())).findFirst().orElseThrow();
+            context.setScreen(() -> new CommanderTraits(tree, null, action -> {})); park(context);
+            int[] at = context.computeOnClient(client -> {
+                var screen = (CommanderTraits)client.gui.screen(); var node = tile.traitNode();
+                for (int step = 0; step < 100 && !screen.visible(node); step++) screen.mouseScrolled(screen.x(180), screen.y(200), 0, -1);
+                try {
+                    var top = CommanderTraits.class.getDeclaredMethod("nodeY", DialogView.TraitNode.class); top.setAccessible(true);
+                    return new int[]{screen.x(180 + 105 * node.column()), (int)top.invoke(screen, node) + 6};
+                } catch (ReflectiveOperationException error) { throw new AssertionError(error); }
+            });
+            context.getInput().setCursorPos(at[0] * 2, at[1] * 2); context.waitTicks(40);
+            context.takeScreenshot("hoi-original-texts-period-" + entry.getKey().replace('_', '-') + "-gui2");
+            require(context.computeOnClient(client -> ((CommanderTraits)client.gui.screen()).tooltipBounds() != null), entry.getKey());
+            require(tile.detail().contains(entry.getValue() + "§r"), tile.detail());
+        }
+        var production = new Gson().fromJson(fixture("kor-production-mio-unassigned"), IndustryView.class);
+        context.setScreen(() -> new IndustryScreen(MenuTab.PRODUCTION, production.session(), production, request -> {})); context.waitTicks(3);
+        var logo = context.computeOnClient(client -> client.gui.screen().children().stream().filter(w -> w instanceof AbstractWidget b && b.getMessage().getString().startsWith("군수산업체 · ")).map(w -> (AbstractWidget)w)
+                .map(w -> new int[]{w.getX() + w.getWidth() / 2, w.getY() + w.getHeight() / 2}).findFirst().orElseThrow());
+        String assign = shot(context, logo[0], logo[1], "period-manufacturer");
+        require(assign.endsWith("클릭하여 할당"), assign);
+        var event = new DialogPayloads.Show(Files.readString(Path.of(System.getenv("HOI_LEADER_EVENT_PREVIEW"), "event-china-98.json")), true).view();
+        context.setScreen(() -> { var stack = new DialogStack(null, (view, id) -> {}); stack.add(event); return stack; }); context.waitTicks(3);
+        int[] choice = context.computeOnClient(client -> {
+            var w = widgets(((DialogStack)client.gui.screen()).find(event.token()), event.choices().getFirst().label()).getFirst();
+            return new int[]{w.getX() * 2 + w.getWidth(), w.getY() * 2 + w.getHeight()};
+        });
+        context.getInput().setCursorPos(choice[0], choice[1]); context.waitTicks(4);
+        context.takeScreenshot("hoi-original-texts-period-event-gui2");
+        require(event.choices().getFirst().tooltip().startsWith("§C작업 중§!\n"), event.choices().getFirst().tooltip());
     }
     private static String fixture(String name) throws IOException { return Files.readString(Path.of(System.getenv("HOI_COMMANDER_PREVIEW"), name + ".json")); }
     private static List<AbstractWidget> widgets(net.minecraft.client.gui.screens.Screen screen, String name) {

@@ -64,7 +64,7 @@ final class AgencyOperationRow {
     UiHoverRegion countdownRegion(Font font) {
         if (operation == null || operation.expires() == 0) return null;
         int x = frame.ix(COUNTDOWN_X), y = frame.iy(COUNTDOWN_Y);
-        var text = UiCommandLabels.text("PREPARED_OPERATION_REFUND_TOOLTIP", "작전 자금은 $DAYS|R$ 일 후 다시 조달될 것임.").replace("$DAYS|R$", "§R" + operation.expires() + "§!");
+        var text = UiCommandLabels.text("PREPARED_OPERATION_REFUND_TOOLTIP", "작전 자금은 $DAYS|R$ 일 후 다시 조달될 것임").replace("$DAYS|R$", "§R" + operation.expires() + "§!");
         var region = new UiHoverRegion(text, x, y, frame.ix(COUNTDOWN_X + COUNTDOWN_WIDTH) + (int)Math.ceil(font.width(countdown()) * UiText.scale(font)) - x, frame.iy(COUNTDOWN_Y + COUNTDOWN_HEIGHT) - y);
         region.setTooltip(Tooltips.createOfficer(text));
         return region;
