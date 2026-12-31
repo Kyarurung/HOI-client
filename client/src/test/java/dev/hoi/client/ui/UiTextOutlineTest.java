@@ -59,6 +59,7 @@ class UiTextOutlineTest {
         @Override public float left() { return x; }
         @Override public float top() { return y; }
         @Override public float right() { return x + 5; }
+        @Override public float activeRight() { return x + 6; }
         @Override public float bottom() { return y + 7; }
     }
     private final Font font = new Font(new Font.Provider() {
@@ -104,7 +105,7 @@ class UiTextOutlineTest {
     @Test void linesTakeOneWidenedBarSoTheStrengthNeverAddsUp() {
         for (int color : new int[]{0xFF000000, 0xFFFF3232, 0x80FF3232}) {
             var bar = new Capture();
-            new UiTextOutline.Edge(new Glyph('a', 10, 20, color, 0, Style.EMPTY, 0), .5f, false).render(new Matrix4f(), bar, 0, true);
+            new UiTextOutline.Edge(new Glyph('a', 10, 20, color, 0, Style.EMPTY, 0), .5f, false, Float.MAX_VALUE, Float.MAX_VALUE).render(new Matrix4f(), bar, 0, true);
             assertEquals(4, bar.at.size());
             assertTrue(bar.at.stream().allMatch(vertex -> vertex.color() == UiTextOutline.color(color) && vertex.flags() == 0 && vertex.step() == 0));
             assertEquals(List.of(9.5f, 9.5f, 15.5f, 15.5f), bar.at.stream().map(Vertex::x).toList());
@@ -156,9 +157,19 @@ class UiTextOutlineTest {
                 assertEquals(1 / (5 * scale), (edge.get(3).u() - edge.get(0).u()) / length(edge.get(0), edge.get(3)), .001f);
                 assertEquals(1 / (7 * scale), (edge.get(1).v() - edge.get(0).v()) / length(edge.get(0), edge.get(1)), .001f);
                 assertEquals(List.of(1, 5, 7, 3), edge.stream().map(Vertex::flags).toList());
-                assertTrue(body.stream().allMatch(vertex -> vertex.flags() == 0));
+                assertEquals(bold ? List.of(0, 4, 6, 2, 0, 4, 6, 2) : List.of(0, 4, 6, 2), body.stream().map(Vertex::flags).toList());
+                assertEquals(List.of(9, 13, 15, 11), draw(line, 0xFF202020, new Matrix4f().scale(scale), .5f).getFirst().at().stream().map(Vertex::flags).toList());
             }
         }
+    }
+    @Test void darkLettersCloseTogetherLeaveTheSpaceBetweenThemClear() {
+        var line = Component.literal("abc").getVisualOrderText();
+        for (int color : new int[]{0xFF000000, 0xFF414141, 0xFF4D2C6E, 0xFF7C4324, 0xFFA2231D, 0xFF3333FF}) {
+            assertEquals(List.of(41, 57, 25), draw(line, color, new Matrix4f(), .5f).stream().filter(value -> value.at().getFirst().flags() % 2 == 1).map(value -> value.at().getFirst().flags()).toList(), Integer.toHexString(color));
+            assertEquals(List.of(9, 9, 9), draw(line, color, new Matrix4f().scale(1.5f), .5f).stream().filter(value -> value.at().getFirst().flags() % 2 == 1).map(value -> value.at().getFirst().flags()).toList(), Integer.toHexString(color));
+        }
+        for (int color : new int[]{0xFF3659D9, 0xFFCD3737, 0xFF009F03, 0xFF9B9D97, 0xFFFFBD00, 0xFFFFFFFF})
+            assertEquals(List.of(1, 1, 1), draw(line, color, new Matrix4f(), .5f).stream().filter(value -> value.at().getFirst().flags() % 2 == 1).map(value -> value.at().getFirst().flags()).toList(), Integer.toHexString(color));
     }
     @Test void outlineLeavesTheTextBounds() {
         var line = Component.literal("abc").getVisualOrderText();

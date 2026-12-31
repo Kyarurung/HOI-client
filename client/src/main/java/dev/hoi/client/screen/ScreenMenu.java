@@ -10,6 +10,7 @@ import dev.hoi.client.ui.politics.PoliticsLayout;
 import dev.hoi.client.ui.UiMenuButton;
 import dev.hoi.client.ui.UiMenuStyle;
 import dev.hoi.client.ui.UiPanelLayout;
+import dev.hoi.client.ui.UiTextOutline;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiGlow;
 import dev.hoi.client.ui.tooltip.Tooltips;
@@ -449,9 +450,15 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
             if (party == leading) politicsArt(g, layout, "politics/party_leading", 510, center - 7.5, 196, 15);
             politicsArt(g, layout, "commander/commands/pol_party_colour_bg/frame_0", 507, center - 10.5, 21, 21);
             UiAssets.drawTinted(g, "commander/commands/pol_party_colour/frame_0", Math.round(layout.x(511)), Math.round(layout.y(center - 6.5)), (int)Math.round(13 * layout.scale()), (int)Math.round(13 * layout.scale()), partyColor(party.icon()));
-            String label = party.name() + " (" + Math.round(party.progress() * 100) + ")";
-            politicsText(g, layout, label, 530, center, partyRight(layout) - 530, TEXT, -1);
         }
+        Runnable names = () -> {
+            for (int row = 0; row <= visible && partyScroll + row < parties.size(); row++) {
+                var party = parties.get(partyScroll + row);
+                politicsText(g, layout, party.name() + " (" + Math.round(party.progress() * 100) + ")", 530, partyCenter(layout, row), partyRight(layout) - 530, TEXT, -1);
+            }
+        };
+        names.run();
+        UiTextOutline.letters(names);
         g.disableScissor();
         partyScrollbar(layout).draw(g, partyScroll);
     }

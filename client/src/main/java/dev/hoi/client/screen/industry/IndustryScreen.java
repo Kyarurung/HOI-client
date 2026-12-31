@@ -3861,7 +3861,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 UiAssets.nineSlice(g, "commander/commands/mini_tooltip/frame_0", x, y, w, 33, 12, .5);
                 if (!texture.isEmpty()) UiAssets.drawAlignedContent(g, texture, texture, x + 4.5f, y + 8.5f, 38, 21);
                 int tw = Math.max(1, w - 43), center = x + 43 + tw / 2;
-                UiText.leftSingleLine(g, font, Component.literal(name), x + 43, y + 2, tw, 11, active ? TEXT : MUTED);
+                UiText.leftSingleLine(g, font, Component.literal(name), x + 43, y + 2, tw, 11, UiMenuStyle.BUTTON);
                 if (detail.endsWith(" ★")) {
                     String amount = detail.substring(0, detail.length() - 2);
                     var costLabel = Component.literal(amount).withColor(Tooltips.GOLD);

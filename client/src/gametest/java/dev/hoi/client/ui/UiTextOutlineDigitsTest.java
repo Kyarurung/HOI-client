@@ -2,8 +2,11 @@ package dev.hoi.client.ui;
 
 import java.awt.image.BufferedImage;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.function.BiPredicate;
+import java.util.stream.Collectors;
 import javax.imageio.ImageIO;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -11,9 +14,10 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 public final class UiTextOutlineDigitsTest {
-    private static final int PAPER = 0xFFDECA9C, GOLD = 0xFFFFBD00, LINE = 24, BLACK_ROW = 212;
+    private static final int PAPER = 0xFFDECA9C, GOLD = 0xFFFFBD00, LINE = 24, BLACK_ROW = 212, HALF_ROW = 226, WHITE = 0xFFE3E1D8;
     private static final List<Float> SCALES = List.of(1f, .75f, .5f, 1.5f);
-    private static final String DIGITS = "0123456789", BLACK_TEXT = "제1차 국가개발 5개년 계획 0123456789";
+    private static final String DIGITS = "0123456789", BLACK_TEXT = "제1차 국가개발 5개년 계획 0123456789", DENSE_TEXT = "할당되지 률들룹";
+    private static final float[][] HALVES = {{0, 0}, {.25f, 0}, {0, .25f}, {.25f, .25f}};
     private UiTextOutlineDigitsTest() {}
     private static void require(boolean condition, String message) { if (!condition) throw new AssertionError(message); }
     private static int row(int scale, boolean bold) { return 10 + (scale * 2 + (bold ? 1 : 0)) * LINE; }
@@ -39,6 +43,12 @@ public final class UiTextOutlineDigitsTest {
         for (int y = 0; y < result.length; y++) for (int x = 0; x < result.length; x++) result[y][x] = (image.getRGB(left + x, top + y) & 0xFFFFFF) == (color & 0xFFFFFF);
         return result;
     }
+    private static Set<List<Integer>> shape(BufferedImage image, int place) {
+        var points = new ArrayList<int[]>();
+        for (int y = HALF_ROW * 2 - 4; y < HALF_ROW * 2 + 24; y++) for (int x = 36 + place * 200; x < 230 + place * 200; x++) if ((image.getRGB(x, y) & 0xFFFFFF) == (WHITE & 0xFFFFFF)) points.add(new int[]{x, y});
+        int left = points.stream().mapToInt(point -> point[0]).min().orElse(0), top = points.stream().mapToInt(point -> point[1]).min().orElse(0);
+        return points.stream().map(point -> List.of(point[0] - left, point[1] - top)).collect(Collectors.toSet());
+    }
     private static int left(boolean[] row) { for (int x = 0; x < row.length; x++) if (row[x]) return x; return row.length; }
     private static double open(boolean[][] ink, boolean[][] edge) {
         int first = ink.length, last = 0, from = ink.length, to = 0, free = 0, all = 0;
@@ -60,12 +70,18 @@ public final class UiTextOutlineDigitsTest {
                     }
                     g.pose().pushMatrix();
                     g.pose().translate(245, row(i, thick)).scale(SCALES.get(i));
-                    g.text(font, Component.literal("26.7kn 초기화 작전 중").withStyle(style -> style.withBold(thick)), 0, 0, 0xFFE3E1D8, false);
+                    g.text(font, Component.literal("26.7kn 초기화 작전 중").withStyle(style -> style.withBold(thick)), 0, 0, WHITE, false);
                     g.pose().popMatrix();
                 }
                 for (int bold = 0; bold < 2; bold++) {
                     boolean thick = bold == 1;
                     g.text(font, Component.literal(BLACK_TEXT).withStyle(style -> style.withBold(thick)), 20 + bold * 200, BLACK_ROW, 0xFF000000, false);
+                }
+                for (int i = 0; i < HALVES.length; i++) {
+                    g.pose().pushMatrix();
+                    g.pose().translate(20 + i * 100 + HALVES[i][0], HALF_ROW + HALVES[i][1]);
+                    g.text(font, DENSE_TEXT, 0, 0, WHITE, false);
+                    g.pose().popMatrix();
                 }
             }
         });
@@ -102,6 +118,16 @@ public final class UiTextOutlineDigitsTest {
         }
         require(dark > 500, "black text is missing, black pixels " + dark);
         require(soft > 500, "black text has no soft black edge, edge pixels " + soft);
+        var whole = shape(image, 0);
+        require(whole.size() > 300, "dense text is missing, pixels " + whole.size());
+        for (int i = 1; i < HALVES.length; i++) require(shape(image, i).equals(whole), "text drawn on half a pixel lost or doubled a stroke, place " + i);
+        int filled = 0;
+        for (int y = BLACK_ROW * 2; y < (BLACK_ROW + 9) * 2; y++) for (int x = 40; x < 400; x++) {
+            int row = y, column = x;
+            BiPredicate<Integer, Integer> ink = (dx, dy) -> (image.getRGB(column + dx, row + dy) & 0xFFFFFF) == 0;
+            if (!ink.test(0, 0) && (ink.test(-1, 0) && (ink.test(1, 0) || ink.test(2, 0)) || ink.test(-2, 0) && ink.test(1, 0) || ink.test(0, -1) && ink.test(0, 1)) && (image.getRGB(x, y) & 0xFFFFFF) != (PAPER & 0xFFFFFF)) filled++;
+        }
+        require(filled == 0, "gaps between the strokes and letters of black text are filled, pixels " + filled);
         context.runOnClient(client -> client.gui.setScreen(null));
     }
 }

@@ -105,6 +105,10 @@ public final class UiAssets {
             int[] size=dimensions(key);return new int[]{size[0],size[1],0,0,size[0],size[1]};
         });
     }
+    public static void drawCentered(GuiGraphicsExtractor g,String path,float centerX,float centerY,float scale,int tint) {
+        int[] lit=litBounds(path);
+        drawExact(g,path,UiText.pixelY(centerX-(lit[2]+lit[4])/2f*scale),UiText.pixelY(centerY-(lit[3]+lit[5])/2f*scale),lit[0]*scale,lit[1]*scale,tint);
+    }
     public static boolean drawGrayscale(GuiGraphicsExtractor g, String path, int x, int y, int w, int h) {
         return draw(g, path, x, y, w, h, 0, 0, 0xFFFFFFFF, true);
     }
