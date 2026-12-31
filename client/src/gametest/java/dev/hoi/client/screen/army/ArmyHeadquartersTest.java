@@ -17,6 +17,7 @@ import net.minecraft.client.gui.components.*;
 import net.minecraft.client.input.KeyEvent;
 
 public final class ArmyHeadquartersTest {
+    private static final List<String> TEMPLATE_NAMES=List.of("육군 사령부","Quartier General d'Armee","Field Army Headquarters","Shtab Armii","AOK","Army Headquarters","Gun Shireibu");
     private ArmyHeadquartersTest() {}
     private static void checkTooltip(ArmyHeadquarters screen,String expected){
         try{
@@ -201,9 +202,25 @@ public final class ArmyHeadquartersTest {
             scrollingJson.getAsJsonObject("headquarters").add("templates",scrollingRows);var scrollingView=new IndustryPayloads.Response(scrollingJson.toString()).view();requests.clear();context.setScreen(()->new ArmyHeadquarters(null,scrollingView.session(),scrollingView,requests::add));context.waitTicks(2);
             context.runOnClient(client->{var screen=(ArmyHeadquarters)client.gui.screen();if(screen.children().stream().anyMatch(c->c instanceof Button b&&b.getMessage().getString().equals("목록 갱신")))throw new AssertionError("HQ source panel has no refresh button");screen.mouseScrolled(20,100,0,-1000);button(screen,"HQ 편제 삭제 · 해병대사령부");if(!requests.isEmpty())throw new AssertionError("HQ list scrolling must not send actions");});context.waitTicks(2);context.takeScreenshot("hoi-hq-list-scroll-synthetic-"+size[0]+"-gui2");
             context.runOnClient(client->{var screen=(ArmyHeadquarters)client.gui.screen();int top=dev.hoi.client.ui.hud.HudMenuBar.height(screen.width)+54,bottom=Math.min(screen.height-4,top-52+Math.max(100,Math.round(screen.height*.7f)));var click=new net.minecraft.client.input.MouseButtonEvent(184,(top+bottom)/2d,new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0));screen.mouseClicked(click,false);var drag=new net.minecraft.client.input.MouseButtonEvent(184,top,new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0));screen.mouseDragged(drag,0,top-(top+bottom)/2d);screen.mouseReleased(drag);button(screen,"HQ 편제 삭제 · 지상작전사령부");if(!requests.isEmpty())throw new AssertionError("HQ scrollbar drag must not mutate state");});
-            var conflict=new IndustryPayloads.Response(Files.readString(Path.of(directory,"headquarters-conflict.json"))).view();requests.clear();context.setScreen(()->new ArmyHeadquarters(null,conflict.session(),conflict,requests::add));context.waitTicks(2);
+            var conflict=com.google.gson.JsonParser.parseString(Files.readString(Path.of(directory,"headquarters-conflict.json"))).getAsJsonObject();var conflictHq=conflict.getAsJsonObject("headquarters");conflictHq.getAsJsonObject("draft").addProperty("name",TEMPLATE_NAMES.getFirst());
+            var templateRows=new com.google.gson.JsonArray();for(String name:TEMPLATE_NAMES){var copy=conflictHq.getAsJsonArray("templates").get(0).getAsJsonObject().deepCopy();copy.addProperty("id","hoi:hq/kor/"+UUID.nameUUIDFromBytes(name.getBytes(java.nio.charset.StandardCharsets.UTF_8)));copy.addProperty("name",name);templateRows.add(copy);}
+            conflictHq.add("templates",templateRows);var dropdown=new IndustryPayloads.Response(conflict.toString()).view();requests.clear();context.setScreen(()->new ArmyHeadquarters(null,dropdown.session(),dropdown,requests::add));context.waitTicks(2);
             context.runOnClient(client->{var screen=(ArmyHeadquarters)client.gui.screen();press(screen,"HQ 편제 목록");if(!requests.isEmpty())throw new AssertionError("Opening HQ template dropdown must not mutate state");});context.waitTicks(2);context.takeScreenshot("hoi-hq-template-dropdown-"+size[0]+"-gui2");
-            context.runOnClient(client->{var screen=(ArmyHeadquarters)client.gui.screen();var target=conflict.headquarters().templates().getFirst();press(screen,target.name());if(requests.size()!=1||requests.getFirst().action()!=IndustryPayloads.Action.HQ_EDIT||!requests.getFirst().item().equals(target.id()))throw new AssertionError("HQ dropdown must replace the open draft through HQ_EDIT");});
+            context.runOnClient(client->{
+                var screen=(ArmyHeadquarters)client.gui.screen();var bar=screen.templateList().bar();
+                if(bar.maximum()<=0)throw new AssertionError("Seven HQ templates must scroll inside the source window");
+                for(String name:TEMPLATE_NAMES)if(screen.children().stream().anyMatch(c->c instanceof Button b&&b.getMessage().getString().equals(name))&&button(screen,name).getRight()>bar.x())throw new AssertionError("HQ template row must stop before the scroll bar: "+name);
+                screen.mouseClicked(left(bar.x()+3,bar.top()+12),false);screen.mouseDragged(left(bar.x()+3,bar.bottom()-9),0,bar.bottom()-bar.top());screen.mouseReleased(left(bar.x()+3,bar.bottom()-9));
+                if(button(screen,TEMPLATE_NAMES.getLast()).getBottom()!=bar.bottom()||!requests.isEmpty())throw new AssertionError("Dragging the HQ template bar must show the last row without an action");
+            });context.waitTicks(2);context.takeScreenshot("hoi-hq-template-dropdown-end-"+size[0]+"-gui2");
+            var clicks=new ArrayList<String>();net.minecraft.client.sounds.SoundEventListener listener=(sound,event,range)->clicks.add(sound.getIdentifier().toString());
+            context.runOnClient(client->{
+                var screen=(ArmyHeadquarters)client.gui.screen();var bar=screen.templateList().bar();screen.mouseScrolled(bar.x()-20,bar.top()+12,0,100);
+                client.getSoundManager().addListener(listener);
+                try{press(screen,TEMPLATE_NAMES.getFirst());}finally{client.getSoundManager().removeListener(listener);}
+                var target=dropdown.headquarters().templates().getFirst();if(requests.size()!=1||requests.getFirst().action()!=IndustryPayloads.Action.HQ_EDIT||!requests.getFirst().item().equals(target.id()))throw new AssertionError("HQ dropdown must replace the open draft through HQ_EDIT");
+                if(!clicks.equals(List.of("hoi:ui.click")))throw new AssertionError("HQ template row must play click_default once: "+clicks);
+            });
         }
         var source=new CommanderHudPayloads.Snapshot(Files.readString(Path.of(System.getenv("HOI_COMMANDER_PREVIEW"),"kor-command-panel-army-assigned.json"))).view();
         for(boolean notification:List.of(false,true)){
@@ -230,6 +247,7 @@ public final class ArmyHeadquartersTest {
         }
         context.setScreen(()->null);
     }
+    private static net.minecraft.client.input.MouseButtonEvent left(double x,double y){return new net.minecraft.client.input.MouseButtonEvent(x,y,new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0));}
     private static Button button(ArmyHeadquarters screen,String label){return screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast).filter(b->b.getMessage().getString().equals(label)).findFirst().orElseThrow(()->new AssertionError("Missing HQ button "+label));}
     private static void press(ArmyHeadquarters screen,String label){var button=button(screen,label);if(!button.active)throw new AssertionError("HQ button inactive "+label);var event=new net.minecraft.client.input.MouseButtonEvent(button.getX()+button.getWidth()/2.0,button.getY()+button.getHeight()/2.0,new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0));if(!screen.mouseClicked(event,false))throw new AssertionError("HQ click was not consumed: "+label);screen.mouseReleased(event);}
 }

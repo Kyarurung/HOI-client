@@ -13,7 +13,7 @@ import net.minecraft.network.chat.Component;
 
 public final class TooltipCursorTest extends Screen {
     private TooltipCursorTest() {super(Component.literal("Tooltip cursor regression"));}
-    @Override protected void init() {addRenderableWidget(new UiMenuButton("연구",40,60,180,70,()->{}));}
+    @Override protected void init() {addRenderableWidget(new UiMenuButton("연구",40,60,180,70,()->{}).background("none"));}
     public static void run(ClientGameTestContext context) {
         for(int[] size:List.of(new int[]{2560,1440},new int[]{1280,720})) {
             context.getInput().resizeWindow(size[0],size[1]);context.runOnClient(client->client.options.guiScale().set(2));context.setScreen(TooltipCursorTest::new);context.getInput().setCursorPos(140,160);context.waitTicks(3);

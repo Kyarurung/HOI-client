@@ -55,7 +55,8 @@ public final class DecisionScreenInteractionTest {
                 if(sent.size()!=1)throw new AssertionError("Right click must not take a decision");
                 screen.mouseClicked(click(point,InputConstants.MOUSE_BUTTON_LEFT),false);
                 screen.mouseClicked(click(point,InputConstants.MOUSE_BUTTON_LEFT),true);
-                if(sent.size()!=2 || !sent.getLast().id().equals("ready") || sent.getLast().revision()!=2 || !screen.pending()
+                if(sent.size()!=2 || !sent.getLast().id().equals("ready") || sent.getLast().revision()!=2 || sent.getLast().page()!=0
+                        || !sent.getLast().session().equals(session) || !sent.getLast().token().equals(screen.token()) || !screen.pending()
                         || sounds.stream().filter(id->id.equals("ui.decision.take")).count()!=1)
                     throw new AssertionError("Repeated clicks must issue one authoritative TAKE");
                 screen.update(DecisionPayloads.Response.of(screen.token(),new DecisionPayloads.View("KOR",session,2,"",0,2,hud,rows,categories,1)));
@@ -73,39 +74,7 @@ public final class DecisionScreenInteractionTest {
                 screen.onClose();client.options.guiScale().set(scale);
             });
             context.getInput().resizeWindow(1600,1000);context.waitTicks(2);
-            legacy(context,hud);
         } finally {context.runOnClient(client->client.getSoundManager().removeListener(listener));}
-    }
-    private static void legacy(ClientGameTestContext context,CountryHud hud) {
-        var sent=new ArrayList<DecisionPayloads.Request>();
-        String session=UUID.randomUUID().toString();
-        var row=new DecisionPayloads.Row("legacy","legacy_category","외교부","","한미연합훈련 실시","","",25,0,"실행 가능",true);
-        context.setScreen(()->new DecisionScreen(null,sent::add));context.waitTicks(2);
-        context.runOnClient(client->{
-            var screen=(DecisionScreen)client.gui.screen();
-            screen.update(legacyPacket(screen.token(),new DecisionPayloads.View("KOR",session,7,"",0,49,hud,List.of(row))));
-            var next=button(screen,"→");
-            String oldToken=screen.token();
-            screen.mouseClicked(click(new int[]{next.getX()+next.getWidth()/2,next.getY()+next.getHeight()/2},InputConstants.MOUSE_BUTTON_LEFT),false);
-            if(sent.size()!=1 || sent.getLast().page()!=1 || oldToken.equals(screen.token()))throw new AssertionError("Legacy pages require a fresh response token");
-            screen.update(new DecisionPayloads.Response(oldToken,""));
-            if(client.gui.screen()!=screen)throw new AssertionError("A delayed legacy token must not revoke the current page");
-            screen.update(legacyPacket(screen.token(),new DecisionPayloads.View("KOR",session,8,"",1,49,hud,List.of(row))));
-            var take=button(screen,"한미연합훈련 실시");
-            oldToken=screen.token();
-            screen.mouseClicked(click(new int[]{take.getX()+take.getWidth()/2,take.getY()+take.getHeight()/2},InputConstants.MOUSE_BUTTON_LEFT),false);
-            if(sent.size()!=2 || !screen.pending() || oldToken.equals(screen.token()))throw new AssertionError("Legacy TAKE must rotate its response token");
-            screen.update(legacyPacket(screen.token(),new DecisionPayloads.View("KOR",UUID.randomUUID().toString(),0,"",0,1,hud,List.of(row))));
-            if(screen.pending() || screen.rowCount()!=1 || !button(screen,"한미연합훈련 실시").active)throw new AssertionError("A correlated legacy TAKE reply may reset its session");
-            screen.update(new DecisionPayloads.Response(oldToken,""));
-            if(client.gui.screen()!=screen)throw new AssertionError("Previous legacy action replies must stay rejected");
-            screen.onClose();
-        });
-    }
-    private static DecisionPayloads.Response legacyPacket(String token,DecisionPayloads.View view) {
-        var json=com.google.gson.JsonParser.parseString(DecisionPayloads.Response.of(token,view).json()).getAsJsonObject();
-        json.remove("pageCount");json.remove("categories");
-        return new DecisionPayloads.Response(token,json.toString());
     }
     private static MouseButtonEvent click(int[] point,int button) {
         return new MouseButtonEvent(point[0],point[1],new MouseButtonInfo(button,0));

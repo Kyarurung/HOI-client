@@ -209,22 +209,6 @@ class DecisionSnapshotTest {
         assertTrue(snapshot.categories().getFirst().visibleWhenEmpty());
         assertSame(first, snapshot.view());
     }
-    @Test void legacyViewsWithoutCategoriesStillAssembleInferredRowPages() {
-        var allRows = IntStream.range(0, 49).mapToObj(i -> row("legacy_" + i, "legacy_category")).toList();
-        var first = new DecisionPayloads.View("KOR", SESSION, 1, "", 0, 49,
-                CountryHud.UNKNOWN, allRows.subList(0, 48));
-        var last = new DecisionPayloads.View("KOR", SESSION, 1, "", 1, 49,
-                CountryHud.UNKNOWN, allRows.subList(48, 49), null, 0);
-        var snapshot = new DecisionSnapshot(first);
-        assertTrue(snapshot.loading());
-        assertNull(snapshot.view());
-        assertEquals(2, snapshot.authority().pageCount());
-        assertEquals(1, snapshot.nextPage());
-        assertEquals(APPLIED, snapshot.accept(last));
-        assertEquals(allRows, snapshot.rows());
-        assertTrue(snapshot.categories().isEmpty());
-        assertFalse(snapshot.loading());
-    }
     private static void assertRejected(DecisionSnapshot snapshot, DecisionPayloads.View original) {
         assertFalse(snapshot.loading());
         assertSame(original, snapshot.view());

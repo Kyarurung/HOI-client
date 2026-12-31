@@ -19,7 +19,7 @@ public final class TooltipWidthTest extends Screen {
     private TooltipWidthTest(String mode) { super(Component.literal("Synthetic tooltip width regression")); this.mode = mode; }
     @Override protected void init() {
         if (mode.startsWith("widget")) {
-            var button = new UiMenuButton("연구", width - 180, height - 80, 160, 60, () -> {});
+            var button = new UiMenuButton("연구", width - 180, height - 80, 160, 60, () -> {}).background("none");
             button.setTooltip(Tooltips.createExact(mode.equals("widget-short") ? "§e연구§r" : LONG));
             addRenderableWidget(button);
         }
