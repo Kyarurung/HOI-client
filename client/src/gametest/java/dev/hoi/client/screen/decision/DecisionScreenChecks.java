@@ -18,7 +18,7 @@ public final class DecisionScreenChecks {
         var rows = new ArrayList<DecisionPayloads.Row>();
         for(int i=0;i<24;i++) rows.add(new DecisionPayloads.Row("fixture_"+i,"category_"+(i/6),CATEGORIES.get(i/6),
                 "GFX_decision_icon_KOR_lee_army_innovation_icon",NAMES.get(i),
-                "§Y군대개혁§! 변동치에 다음 효과가 추가됩니다:\n 사단 공격: §G+2.0%§!\n 사단 방어: §G+2.0%§!\n 돌파: §G+2.0%§!",
+                i<6?"§Y군대개혁§! 변동치에 다음 효과가 추가됩니다:\n 사단 공격: §G+2.0%§!\n 사단 방어: §G+2.0%§!\n 돌파: §G+2.0%§!":"",
                 "GFX_decision_icon_KOR_lee_army_descion_iocn_5_icon",50,i==1?720:0,i==1?"진행 중":"실행 가능",i!=1));
         var view = new DecisionPayloads.View("KOR",UUID.randomUUID().toString(),1,"",0,rows.size(),hud,rows);
         context.setScreen(() -> new DecisionScreen(view,sent::add));context.waitTicks(3);

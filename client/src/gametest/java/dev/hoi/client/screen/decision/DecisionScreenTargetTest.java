@@ -16,10 +16,11 @@ public final class DecisionScreenTargetTest {
     public static void run(ClientGameTestContext context, CountryHud hud) {
         var sent=new ArrayList<DecisionPayloads.Request>();
         String session=UUID.randomUUID().toString();
-        var country=new DecisionPayloads.Target("country","KOR","대한민국","KOR_chousen_tag_communism");
-        var state=new DecisionPayloads.Target("state","1","수도권","");
-        var rows=List.of(row("synthetic@c:KOR",country,true,0),row("synthetic@s:1",state,true,0),
-                row("active@s:1",state,false,48));
+        var country=new DecisionPayloads.Target("country","VIN","베트남 사회주의 공화국","VIN_communist");
+        var state=new DecisionPayloads.Target("state","1409","부산","");
+        var expansion=new DecisionPayloads.Target("state","1","수도권","");
+        var rows=List.of(row("synthetic@c:VIN",country,true,0),row("synthetic@s:1409",state,true,0),
+                row("active@s:1",expansion,false,48));
         int scale=context.computeOnClient(client->client.options.guiScale().get());
         var sounds=new ArrayList<String>();
         net.minecraft.client.sounds.SoundEventListener listener=(sound,event,range)->{
@@ -32,8 +33,8 @@ public final class DecisionScreenTargetTest {
             context.setScreen(()->new DecisionScreen(view(session,1,hud,rows),sent::add));
             context.waitTicks(3);
             context.runOnClient(client->{
-                String mapped=UiStoryAssets.flag("KOR",country.flag());
-                if(!mapped.startsWith("story/flags/kor/") || UiAssets.imageHeight(mapped,20)<=0)
+                String mapped=UiStoryAssets.flag("VIN",country.flag());
+                if(!mapped.startsWith("story/flags/vin/") || UiAssets.imageHeight(mapped,20)<=0)
                     throw new AssertionError("Exact server cosmetic flag must resolve to the external original asset");
                 if(!UiStoryAssets.flag("KOR","unregistered").equals("country/kor/flag"))
                     throw new AssertionError("Missing flags must retain the country's default flag");
@@ -55,14 +56,14 @@ public final class DecisionScreenTargetTest {
                 if(!sent.isEmpty())throw new AssertionError("Right click and dragging must not execute a target decision");
                 screen.mouseClicked(click(point,InputConstants.MOUSE_BUTTON_LEFT),false);
                 screen.mouseClicked(click(point,InputConstants.MOUSE_BUTTON_LEFT),true);
-                if(sent.size()!=1 || !sent.getFirst().id().equals("synthetic@c:KOR") || sounds.size()!=1)
+                if(sent.size()!=1 || !sent.getFirst().id().equals("synthetic@c:VIN") || sounds.size()!=1)
                     throw new AssertionError("Country TAKE must preserve the full row ID and lock duplicate input/sound: requests="+sent+", sounds="+sounds+", pending="+screen.pending());
                 screen.update(DecisionPayloads.Response.of(screen.token(),view(session,1,hud,rows)));
                 if(!screen.pending())throw new AssertionError("An equal revision must retain the action lock");
                 screen.update(DecisionPayloads.Response.of(screen.token(),view(session,2,hud,rows.subList(1,3))));
                 if(screen.pending() || screen.rowCount()!=2)throw new AssertionError("Removed targets must disappear after an authoritative revision");
                 screen.mouseClicked(click(point(button(screen,rows.get(1))),InputConstants.MOUSE_BUTTON_LEFT),false);
-                if(sent.size()!=2 || !sent.getLast().id().equals("synthetic@s:1") || sent.getLast().revision()!=2)
+                if(sent.size()!=2 || !sent.getLast().id().equals("synthetic@s:1409") || sent.getLast().revision()!=2)
                     throw new AssertionError("State TAKE must preserve the full row ID and current revision");
                 screen.update(DecisionPayloads.Response.of(screen.token(),view(session,3,hud,List.of(rows.get(2)))));
                 if(screen.pending() || button(screen,rows.get(2)).active)throw new AssertionError("An active mission must remain authoritative");
@@ -86,14 +87,21 @@ public final class DecisionScreenTargetTest {
         }
     }
     private static DecisionPayloads.Row row(String id,DecisionPayloads.Target target,boolean enabled,long hours) {
-        return new DecisionPayloads.Row(id,"targets","외교부","",id.startsWith("active")?"평택 캠프험프리스 확장":"한미연합훈련 실시","미국과 함께 한미연합훈련을 실시할 것입니다. 북한이 이를 불쾌하게 여기겠지만, 언제 우리가 그런 걸 신경 썼습니까?","",50.0,hours,
-                enabled?"":"진행 중",enabled,"50","",enabled?"READY":"ACTIVE",hours==0?null:48L,target,List.of(1));
+        String[] source=switch(id) {
+            case "synthetic@c:VIN" -> new String[]{"KOR_asian_cold_war_category","아시아의 균형자","§OPDTO§!: §Y베트남 사회주의 공화국§!에 영향력 지원","","20","GFX_decision_KOR_pdto_icon"};
+            case "synthetic@s:1409" -> new String[]{"KOR_korea_lee_delete","남아 있는 과업들","현대로템-미쓰비시 협력사업","","50","GFX_decision_generic_plant_tank"};
+            default -> new String[]{"KOR_foreign_office_category","외교부","평택 캠프험프리스 확장","경기도 평택시 팽성읍 일대에 위치한 주한미군의 육군 기지입니다. 20세기의 용산기지로부터 주한미군 총본산 포지션을 이어받았으며, 한미동맹의 증진을 위해 우리는 이 시설을 확장 할 것입니다.","60","GFX_decision_icon_KOR_foreign_office_usa_icon"};
+        };
+        return new DecisionPayloads.Row(id,source[0],source[1],"",source[2],source[3],source[5],Double.valueOf(source[4]),hours,
+                enabled?"":"진행 중",enabled,source[4],"",enabled?"READY":"ACTIVE",hours==0?null:336L,target,
+                target.kind().equals("state")?List.of(Integer.valueOf(target.id())):List.of());
     }
     private static DecisionPayloads.View view(String session,long revision,CountryHud hud,List<DecisionPayloads.Row> rows) {
         return new DecisionPayloads.View("KOR",session,revision,"",0,rows.size(),hud,rows);
     }
     private static Button button(DecisionScreen screen,DecisionPayloads.Row row) {
-        return (Button)screen.children().stream().filter(child->child instanceof Button button && button.getMessage().getString().equals(DecisionScreen.rowName(row))).findFirst().orElseThrow();
+        String label=new DecisionText().component(DecisionScreen.rowName(row)).getString();
+        return (Button)screen.children().stream().filter(child->child instanceof Button button && button.getMessage().getString().equals(label)).findFirst().orElseThrow();
     }
     private static int[] point(Button button) { return new int[]{button.getX()+button.getWidth()/2,button.getY()+button.getHeight()/2}; }
     private static MouseButtonEvent click(int[] point,int button) { return new MouseButtonEvent(point[0],point[1],new MouseButtonInfo(button,0)); }

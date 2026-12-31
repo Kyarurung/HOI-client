@@ -30,6 +30,8 @@ import net.minecraft.resources.Identifier;
 public final class DecisionPanelTest {
     private static final Gson JSON = new Gson();
     private record Document(JsonObject root, String sha256) {}
+    private static final Map<String, String> TITLES = Map.of("inner_circle", "윤핵관", "national_assembly", "국회",
+            "ldp", "자유민주당", "riot_suppression", "혁명에 대한 혁명 진압");
     private record Fixture(String id, String country, DecisionPanelView panel) {}
     private record Assets(JsonObject root, Map<String, String> sprites) {}
     private record Probe(int top, int width, DecisionPanel.Result result) {}
@@ -368,7 +370,7 @@ public final class DecisionPanelTest {
         return view(fixture, null, panel, session, revision, hud);
     }
     private static DecisionPayloads.View view(Fixture fixture, JsonObject source, DecisionPanelView panel, String session, long revision, CountryHud hud) {
-        var category = source == null ? new DecisionPayloads.Category(fixture.id(), fixture.id(), "", "", "", panel.scriptedGui(), true, panel)
+        var category = source == null ? new DecisionPayloads.Category(fixture.id(), TITLES.get(fixture.id()), "", "", "", panel.scriptedGui(), true, panel)
                 : new DecisionPayloads.Category(source.get("id").getAsString(), source.get("name").getAsString(), source.get("description").getAsString(),
                         source.get("icon").getAsString(), source.get("picture").getAsString(), panel.scriptedGui(), true, panel);
         return new DecisionPayloads.View(fixture.country(), session, revision, "", 0, 0, hud, List.of(), List.of(category), 1);
@@ -396,7 +398,7 @@ public final class DecisionPanelTest {
     private static Probe probe(Minecraft client, Fixture fixture, Assets assets) {
         require(client.getWindow().getGuiScale() == 2, "Panel rendering requires GUI scale 2");
         var screen = (DecisionScreen)client.gui.screen();
-        var button = screen.children().stream().filter(child -> child instanceof Button value && value.getMessage().getString().equals(fixture.id()))
+        var button = screen.children().stream().filter(child -> child instanceof Button value && value.getMessage().getString().equals(TITLES.get(fixture.id())))
                 .map(child -> (Button)child).findFirst().orElseThrow();
         int top = button.getY() + 26, width = screen.unitHudLeft() - 32;
         var renderer = new DecisionPanel();
