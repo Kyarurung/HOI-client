@@ -231,7 +231,7 @@ public final class ArmyHeadquartersTest {
                 var parent=new ScreenMenu(officerMenu,MenuTab.OFFICER_CORPS,()->{});
                 client.gui.setScreen(notification?parent:new ArmyHeadquarters(parent,list.session(),list,requests::add));
                 if(notification){
-                    var event=new DialogView(UUID.randomUUID().toString(),1,DialogView.Kind.DIPLOMACY,"완료","","","","","",List.of(),List.of(new DialogView.Choice("ack","뒤로")),"focus_complete");
+                    var event=new DialogView(UUID.randomUUID().toString(),1,DialogView.Kind.DIPLOMACY,"코로나 대응책 논의","","","","politics/art/gfx_kor_discussion_of_covid_response","",List.of(),List.of(new DialogView.Choice("details","세부 사항"),new DialogView.Choice("ack","확인")),"focus_complete");
                     DialogCoordinator.receive(DialogPayloads.Show.of(event,true));
                 }
             });context.waitTicks(3);
