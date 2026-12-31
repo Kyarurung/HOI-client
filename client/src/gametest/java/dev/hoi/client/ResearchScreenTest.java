@@ -698,6 +698,10 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             }
             return;
         }
+        if (System.getProperty("hoi.testSuite", "all").equals("original-texts")) {
+            try (var world = context.worldBuilder().create()) { dev.hoi.client.screen.ScreenOriginalTextsTest.run(context); }
+            return;
+        }
         if (System.getProperty("hoi.testSuite", "all").equals("politics-parties")) {
             try (var world = context.worldBuilder().create()) { dev.hoi.client.screen.politics.PoliticsPartyRowsTest.run(context); }
             return;

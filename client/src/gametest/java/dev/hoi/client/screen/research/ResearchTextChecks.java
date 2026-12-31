@@ -9,6 +9,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 
 public final class ResearchTextChecks {
+    public static String tooltip(ResearchScreen screen, dev.hoi.protocol.research.ResearchView.Tech tech) { return String.join("\n", screen.tooltipLines(tech).stream().map(line -> line.getString()).toList()); }
     public static void run(ClientGameTestContext context) {
         context.runOnClient(client -> {
             var resources=TooltipKeywordIcons.decorateLines(Component.literal("+6£resources_strip|7 -4£resources_strip|1 -1£resources_strip|5"));
