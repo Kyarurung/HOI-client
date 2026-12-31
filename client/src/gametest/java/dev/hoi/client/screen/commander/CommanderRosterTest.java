@@ -177,8 +177,9 @@ public final class CommanderRosterTest {
         }catch(java.io.IOException error){throw new AssertionError(error);}
     }
     private static final Map<String,String> NAMES=Map.of("general-high","손식","general-low","신희현","marshal-high","안병석","marshal-low","안준석");
+    private static final Map<String,String> PORTRAITS=Map.of("general-high","kor_son_sik_char","general-low","kor_sin_hee_heun_char","marshal-high","kor_ahn_byung_seok_char","marshal-low","kor_an_jun_suck_char");
     private static DialogView.Tile tile(String id,String role,int skill) {
         var leader=new DialogView.Leader(role,skill,List.of(1,2,3,4),24,id.equals("marshal-low"),List.of(),List.of(),List.of(),role.equals("장군")?"진급 £command_power §c40.00§r":"","장교단 역할\n지정할 수 있는 역할이 없습니다.",id.equals("general-high")?"commander/commands/idea_traits_strip/frame_6":"");
-        return new DialogView.Tile(id,NAMES.get(id),role+" · "+skill,"politics/empty/leader","",null,"",leader);
+        return new DialogView.Tile(id,NAMES.get(id),role+" · "+skill,"commander/tfrkp/"+PORTRAITS.get(id)+"/army","",null,"",leader);
     }
 }
