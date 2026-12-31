@@ -71,18 +71,18 @@ public final class CommanderCombatLogTest {
                 check(CommanderCombatLogHud.covers(frame.x(300), frame.y(200)) && HudVisibility.open(frame.x(300), frame.y(200)) && !HudVisibility.uncovered(frame.x(300), frame.y(200)), "The log covers the map below it");
                 var tips = List.of(
                         Map.entry(fixture.label("CLOSE"), new double[]{CommanderCombatLogWindow.INNER - 19, 29}), Map.entry(fixture.manpowerTooltip(), new double[]{120, 118}), Map.entry(fixture.label("RATIO_TOOLTIP"), new double[]{480, 118}),
-                        Map.entry(fixture.battles().getFirst().iconTooltip(), new double[]{10 + 118, 175 + 16}), Map.entry(fixture.battles().getFirst().locationTooltip(), new double[]{10 + 200, 175 + 16}), Map.entry(fixture.battles().getFirst().dateTooltip(), new double[]{10 + 450, 175 + 16}),
-                        Map.entry(fixture.battles().getFirst().imageTooltip(), new double[]{10 + 300, 175 + 65}), Map.entry(fixture.battles().getFirst().own().countries(), new double[]{10 + 32, 175 + 19}), Map.entry(fixture.battles().getFirst().enemy().countries(), new double[]{10 + 582, 175 + 19}),
-                        Map.entry(fixture.battles().getFirst().enemy().leader(), new double[]{10 + 580, 175 + 68}));
+                        Map.entry(fixture.battles().getFirst().iconTooltip(), new double[]{CommanderCombatLogWindow.BATTLE + 118, 175 + 16}), Map.entry(fixture.battles().getFirst().locationTooltip(), new double[]{CommanderCombatLogWindow.BATTLE + 200, 175 + 16}), Map.entry(fixture.battles().getFirst().dateTooltip(), new double[]{CommanderCombatLogWindow.BATTLE + 450, 175 + 16}),
+                        Map.entry(fixture.battles().getFirst().imageTooltip(), new double[]{CommanderCombatLogWindow.BATTLE + 300, 175 + 65}), Map.entry(fixture.battles().getFirst().own().countries(), new double[]{CommanderCombatLogWindow.BATTLE + 32, 175 + 19}), Map.entry(fixture.battles().getFirst().enemy().countries(), new double[]{CommanderCombatLogWindow.BATTLE + 582, 175 + 19}),
+                        Map.entry(fixture.battles().getFirst().enemy().leader(), new double[]{CommanderCombatLogWindow.BATTLE + 580, 175 + 68}));
                 for (var tip : tips) check(tip.getKey().equals(window().tooltip(frame.x(tip.getValue()[0]), frame.y(tip.getValue()[1]))), "The original tooltip is shown at " + Arrays.toString(tip.getValue()) + ": " + window().tooltip(frame.x(tip.getValue()[0]), frame.y(tip.getValue()[1])));
-                press(client.gui.screen(), frame.x(10 + 200), frame.y(175 + 16));
+                press(client.gui.screen(), frame.x(CommanderCombatLogWindow.BATTLE + 200), frame.y(175 + 16));
                 check(requests.getLast().action() == Action.FOCUS && requests.getLast().target().equals(fixture.battles().getFirst().province()), "The battle place centres the map: " + requests.getLast());
-                press(client.gui.screen(), frame.x(10 + 32), frame.y(175 + 19)); press(client.gui.screen(), frame.x(10 + 582), frame.y(175 + 19));
+                press(client.gui.screen(), frame.x(CommanderCombatLogWindow.BATTLE + 32), frame.y(175 + 19)); press(client.gui.screen(), frame.x(CommanderCombatLogWindow.BATTLE + 582), frame.y(175 + 19));
                 check(countries.equals(List.of(fixture.battles().getFirst().own().country(), fixture.battles().getFirst().enemy().country())), "The flags open diplomacy: " + countries);
             });
-            hover(game, 10 + 300, 175 + 65);
+            hover(game, CommanderCombatLogWindow.BATTLE + 300, 175 + 65);
             game.takeScreenshot("hoi-combat-log-terrain-tooltip" + suffix);
-            hover(game, 10 + 580, 175 + 68);
+            hover(game, CommanderCombatLogWindow.BATTLE + 580, 175 + 68);
             game.takeScreenshot("hoi-combat-log-leader-tooltip" + suffix);
             game.runOnClient(client -> {
                 var frame = window().frame(); int shown = window().visibleRows();
@@ -96,6 +96,7 @@ public final class CommanderCombatLogTest {
             armies(game, requests, fixture, theater);
             equipment(game, fixture, suffix);
             templates(game, designs, fixture, suffix);
+            bars(game, fixture, suffix);
             game.runOnClient(client -> {
                 var window = window(); var frame = window.frame();
                 double left = frame.x(0), top = frame.y(0);
@@ -139,20 +140,20 @@ public final class CommanderCombatLogTest {
         game.waitTicks(3);
         game.runOnClient(client -> {
             var frame = window().frame(); int count = requests.size(); var first = window().firstRow();
-            press(client.gui.screen(), frame.x(10 + 200), frame.y(175 + 16));
+            press(client.gui.screen(), frame.x(CommanderCombatLogWindow.BATTLE + 200), frame.y(175 + 16));
             check(requests.size() == count + 1 && requests.getLast().action() == Action.FOCUS && requests.getLast().target().equals(many.get(first).province()), "The loaded page is drawn and clickable");
             CommanderCombatLogHud.accept(reply(fixture, requests.getLast().token(), fixture.battles(), 0, fixture.total(), fixture.months()));
             check(window().firstRow() <= Math.max(0, fixture.total() - window().visibleRows()), "A shorter log clamps the list");
         });
     }
     private static void slider(ClientGameTestContext game, List<Request> requests, Log fixture) {
-        game.runOnClient(client -> { requests.clear(); press(client.gui.screen(), window().frame().x(259), window().frame().y(84)); check(requests.isEmpty(), "The slider stops at its maximum"); press(client.gui.screen(), window().frame().x(81), window().frame().y(84)); });
+        game.runOnClient(client -> { requests.clear(); press(client.gui.screen(), window().frame().x(254), window().frame().y(84)); check(requests.isEmpty(), "The slider stops at its maximum"); press(client.gui.screen(), window().frame().x(76), window().frame().y(84)); });
         game.waitFor(client -> !requests.isEmpty());
         game.runOnClient(client -> {
             check(requests.getLast().action() == Action.LOG && requests.getLast().months() == fixture.months() - 1, "The left arrow removes one month: " + requests);
             CommanderCombatLogHud.accept(reply(fixture, requests.getLast().token(), fixture.battles(), 0, fixture.total(), fixture.months() - 1));
             requests.clear();
-            var frame = window().frame(); var down = mouse(frame.x(98), frame.y(84));
+            var frame = window().frame(); var down = mouse(frame.x(93), frame.y(84));
             client.gui.screen().mouseClicked(down, false);
             client.gui.screen().mouseDragged(new MouseButtonEvent(frame.x(60), frame.y(84), down.buttonInfo()), -38, 0);
             client.gui.screen().mouseReleased(down);
@@ -161,7 +162,7 @@ public final class CommanderCombatLogTest {
         game.runOnClient(client -> { CommanderCombatLogHud.accept(reply(fixture, requests.getLast().token(), fixture.battles(), 0, fixture.total(), 1)); requests.clear(); });
     }
     private static void armies(ClientGameTestContext game, List<Request> requests, Log fixture, CommanderHudPayloads.Theater theater) {
-        double x = 340 + 16;
+        double x = CommanderCombatLogWindow.SHIELDS + 7 + 16;
         for (boolean excluded : new boolean[]{true, false}) {
             game.waitTicks(3);
             game.runOnClient(client -> { requests.clear(); press(client.gui.screen(), window().frame().x(x), window().frame().y(76)); });
@@ -179,25 +180,25 @@ public final class CommanderCombatLogTest {
         plate(game, "hoi-combat-log-equipment" + suffix);
         game.runOnClient(client -> {
             var frame = window().frame(); var row = fixture.losses().getFirst();
-            check(fixture.lost().combatTooltip().equals(window().tooltip(frame.x(350), frame.y(165 + 55))), "The total names the captured equipment");
-            check(row.combatTooltip().equals(window().tooltip(frame.x(25 + 310), frame.y(165 + 75 + 20))) && row.attritionTooltip().equals(window().tooltip(frame.x(25 + 420), frame.y(165 + 75 + 20))) && row.recoveredTooltip().equals(window().tooltip(frame.x(25 + 530), frame.y(165 + 75 + 20))), "Each loss column shows its original tooltip");
-            check(fixture.enemy().getFirst().combatTooltip().equals(window().tooltip(frame.x(25 + 310), frame.y(window().enemyTop() + 20))), "Enemy losses name what we captured");
+            check(fixture.lost().combatTooltip().equals(window().tooltip(frame.x(356), frame.y(165 + 55))), "The total names the captured equipment");
+            check(row.combatTooltip().equals(window().tooltip(frame.x(CommanderCombatLogWindow.ROW + 310), frame.y(165 + 75 + 20))) && row.attritionTooltip().equals(window().tooltip(frame.x(CommanderCombatLogWindow.ROW + 420), frame.y(165 + 75 + 20))) && row.recoveredTooltip().equals(window().tooltip(frame.x(CommanderCombatLogWindow.ROW + 530), frame.y(165 + 75 + 20))), "Each loss column shows its original tooltip");
+            check(fixture.enemy().getFirst().combatTooltip().equals(window().tooltip(frame.x(CommanderCombatLogWindow.ROW + 310), frame.y(window().enemyTop() + 20))), "Enemy losses name what we captured");
         });
-        hover(game, 25 + 530, 165 + 75 + 20);
+        hover(game, CommanderCombatLogWindow.ROW + 530, 165 + 75 + 20);
         game.takeScreenshot("hoi-combat-log-recovery-tooltip" + suffix);
         game.runOnClient(client -> {
             var frame = window().frame();
-            press(client.gui.screen(), frame.x(65 + 100), frame.y(165 + 55));
-            check(fixture.detailed().getFirst().recoveredTooltip().equals(window().tooltip(frame.x(25 + 530), frame.y(165 + 75 + 20))), "The detailed list shows every model");
+            press(client.gui.screen(), frame.x(71 + 100), frame.y(165 + 55));
+            check(fixture.detailed().getFirst().recoveredTooltip().equals(window().tooltip(frame.x(CommanderCombatLogWindow.ROW + 530), frame.y(165 + 75 + 20))), "The detailed list shows every model");
         });
         game.getInput().setCursorPos(20, 400); game.waitTicks(3);
         game.takeScreenshot("hoi-combat-log-equipment-detailed" + suffix);
         game.runOnClient(client -> {
             var frame = window().frame();
             client.gui.screen().mouseScrolled(frame.x(300), frame.y(300), 0, -100);
-            check(fixture.detailed().getLast().attritionTooltip().equals(window().tooltip(frame.x(25 + 420), frame.y(window().enemyTop() - 30 - 20))), "The wheel reaches the last model");
-            press(client.gui.screen(), frame.x(65 + 100), frame.y(165 + 55));
-            check(fixture.losses().getFirst().recoveredTooltip().equals(window().tooltip(frame.x(25 + 530), frame.y(165 + 75 + 20))), "The button returns to the summary");
+            check(fixture.detailed().getLast().attritionTooltip().equals(window().tooltip(frame.x(CommanderCombatLogWindow.ROW + 420), frame.y(window().enemyTop() - 30 - 20))), "The wheel reaches the last model");
+            press(client.gui.screen(), frame.x(71 + 100), frame.y(165 + 55));
+            check(fixture.losses().getFirst().recoveredTooltip().equals(window().tooltip(frame.x(CommanderCombatLogWindow.ROW + 530), frame.y(165 + 75 + 20))), "The button returns to the summary");
         });
     }
     private static void templates(ClientGameTestContext game, List<String> designs, Log fixture, String suffix) {
@@ -206,13 +207,55 @@ public final class CommanderCombatLogTest {
         plate(game, "hoi-combat-log-templates" + suffix);
         game.runOnClient(client -> {
             var frame = window().frame();
-            check(fixture.templates().getFirst().tooltip().equals(window().tooltip(frame.x(25 + 370), frame.y(165 + 45 + 17))) && fixture.label("DEPLOYMENT_TEMPLATE_ITEM_EDIT").equals(window().tooltip(frame.x(25 + 24), frame.y(165 + 45 + 17))), "Templates show the original tooltips");
-            press(client.gui.screen(), frame.x(25 + 24), frame.y(165 + 45 + 17));
+            check(fixture.templates().getFirst().tooltip().equals(window().tooltip(frame.x(CommanderCombatLogWindow.ROW + 370), frame.y(165 + 45 + 17))) && fixture.label("DEPLOYMENT_TEMPLATE_ITEM_EDIT").equals(window().tooltip(frame.x(CommanderCombatLogWindow.ROW + 24), frame.y(165 + 45 + 17))), "Templates show the original tooltips");
+            press(client.gui.screen(), frame.x(CommanderCombatLogWindow.ROW + 24), frame.y(165 + 45 + 17));
             check(designs.equals(List.of(fixture.templates().getFirst().id())), "The counter opens the division designer: " + designs);
             press(client.gui.screen(), frame.x(CommanderCombatLogWindow.TAB_X[0] + 100), frame.y(152));
             check(window().tab() == 0, "The combat tab is clickable");
         });
     }
+    private static void bars(ClientGameTestContext game, Log fixture, String suffix) {
+        var losses = Collections.nCopies(40, fixture.losses().getFirst()); var enemy = Collections.nCopies(40, fixture.enemy().getFirst());
+        var templates = Collections.nCopies(60, fixture.templates().getFirst()); var battles = Collections.nCopies(CommanderRecordPayloads.ROWS, fixture.battles().getFirst());
+        int[][] lists = {{0}, {1, 2}, {3}};
+        for (int tab = 0; tab < 3; tab++) {
+            int index = tab;
+            var shots = new Path[2];
+            for (int count : new int[]{99, 1}) {
+                game.runOnClient(client -> {
+                    var log = window().log();
+                    CommanderCombatLogHud.accept(new Log(log.token(), log.theater(), log.months(), log.maximum(), Set.of(), log.period(), log.manpower(), log.manpowerTooltip(), log.ratio(), 0, Math.min(count, battles.size()), battles.subList(0, Math.min(count, battles.size())), log.lost(), losses.subList(0, Math.min(count, 40)), List.of(), log.enemyLost(), enemy.subList(0, Math.min(count, 40)), List.of(), templates.subList(0, Math.min(count, 60)), log.labels(), ""));
+                    press(client.gui.screen(), window().frame().x(CommanderCombatLogWindow.TAB_X[index] + 100), window().frame().y(152));
+                });
+                game.getInput().setCursorPos(20, 400); game.waitTicks(3);
+                shots[count == 1 ? 1 : 0] = game.takeScreenshot("hoi-combat-log-" + (count == 1 ? "short-" : "long-") + tab + suffix);
+                game.runOnClient(client -> {
+                    var frame = window().frame();
+                    for (int list : lists[index]) {
+                        var row = row(list); var bar = window().bar(list);
+                        check(row.x() + row.w() / 2 == CommanderCombatLogWindow.CENTER, "The rows of list " + list + " are centred in the log: " + row);
+                        check(bar.maximum() > 0 == (count > 1), "Only the long list has a scroll bar: " + list + " " + bar);
+                        if (count == 1) continue;
+                        check(bar.x() >= frame.x(row.x() + row.w()) && bar.x() + 9 <= frame.x(647), "The scroll bar stays in the margin beside the rows: " + list + " " + bar);
+                        press(client.gui.screen(), bar.x() + 4, bar.top() + (bar.bottom() - bar.top()) * .6);
+                        check(row(list).y() < row.y() && row(list).x() == row.x(), "The moved scroll bar is clickable: " + list + " " + row(list));
+                        client.gui.screen().mouseScrolled(frame.x(300), frame.y(row.y() + 10), 0, 100);
+                        check(row(list).equals(row), "The wheel returns to the first row: " + list);
+                    }
+                });
+            }
+            var boxes = game.computeOnClient(client -> {
+                int gui = client.getWindow().getGuiScale(); var frame = window().frame(); var result = new ArrayList<int[]>();
+                for (int list : lists[index]) { var row = row(list); result.add(new int[]{Math.round(frame.x(row.x()) * gui), Math.round(frame.x(row.x() + row.w()) * gui), Math.round(frame.y(row.y()) * gui), Math.round(frame.y(row.y() + row.h() - 2) * gui)}); }
+                return result;
+            });
+            try {
+                var full = javax.imageio.ImageIO.read(shots[0].toFile()); var single = javax.imageio.ImageIO.read(shots[1].toFile());
+                for (int[] box : boxes) for (int y = box[2]; y < box[3]; y++) for (int x = box[0]; x < box[1]; x++) check(full.getRGB(x, y) == single.getRGB(x, y), "The rows stay in place when the scroll bar appears: " + tab + suffix + " " + x + "," + y);
+            } catch (IOException error) { throw new UncheckedIOException(error); }
+        }
+    }
+    private static CommanderCombatLogWindow.Box row(int list) { return list == 0 ? window().slot(0) : list == 3 ? window().templateBox(0) : window().lossBox(list, 0); }
     private static void empty(ClientGameTestContext game, List<Request> requests, Log fixture, String theater, String suffix) {
         game.runOnClient(client -> {
             CommanderCombatLogHud.open(theater);
@@ -236,11 +279,11 @@ public final class CommanderCombatLogTest {
     private static CommanderCombatLogWindow window() { return CommanderCombatLogHud.window(); }
     private static void plate(ClientGameTestContext game, String name) {
         var shot = game.takeScreenshot(name);
-        int[] box = game.computeOnClient(client -> { var frame = window().frame(); int gui = client.getWindow().getGuiScale(); return new int[]{Math.round(frame.x(-5) * gui), Math.round(frame.x(14) * gui), Math.round(frame.y(15) * gui), Math.round(frame.y(130) * gui), Math.round(frame.y(160) * gui), Math.round(frame.x(3) * gui)}; });
+        int[] box = game.computeOnClient(client -> { var frame = window().frame(); int gui = client.getWindow().getGuiScale(); return new int[]{Math.round(frame.x(-5) * gui), Math.round(frame.x(CommanderCombatLogWindow.BOX_X) * gui), Math.round(frame.y(15) * gui), Math.round(frame.y(130) * gui), Math.round(frame.y(160) * gui), Math.round(frame.x(3) * gui), Math.round(frame.x(-9) * gui), Math.round(frame.x(651) * gui) - 1, Math.round(frame.y(8) * gui), Math.round((frame.y(0) + frame.size(window().height() - 12)) * gui), Math.round(frame.x(0) * gui), Math.round(frame.y(0) * gui), window().tab(), window().enemyTop(), frame.scale() * gui == 1 ? 1 : 0}; });
         try {
             var image = javax.imageio.ImageIO.read(shot.toFile());
             double previous = -1;
-            for (int x = box[0] + 2; x < box[1]; x++) {
+            for (int x = box[0] + 4; x < box[1]; x++) {
                 double sum = 0;
                 for (int y = box[2]; y < (x < box[5] ? box[4] : box[3]); y++) {
                     int rgb = image.getRGB(x, y), blue = rgb & 255;
@@ -248,13 +291,53 @@ public final class CommanderCombatLogTest {
                     if (y < box[3]) sum += blue;
                 }
                 double mean = sum / (box[3] - box[2]);
-                check(x < box[0] + 4 || Math.abs(mean - previous) < 4, "The steel plate has no seam or vertical line: " + name + " " + x + " " + previous + " -> " + mean);
+                check(x == box[0] + 4 || Math.abs(mean - previous) < 4, "The steel plate has no seam or vertical line: " + name + " " + x + " " + previous + " -> " + mean);
                 previous = mean;
             }
-            int edge = 0;
-            for (int y = box[2]; y < box[3]; y++) edge += (image.getRGB(box[0] + 1, y) >> 8 & 255) - (image.getRGB(box[0], y) >> 8 & 255);
-            check(edge > 20 * (box[3] - box[2]), "The bright edge of the plate sits at the new left end: " + name + " " + edge);
+            for (int y = box[8]; y < box[9]; y++) for (int x = 0; x < (y < box[11] + 47 ? 10 : y < box[4] ? box[5] - box[6] : box[0] + 2 - box[6]); x++) {
+                int left = image.getRGB(box[6] + x, y), right = image.getRGB(box[7] - x, y);
+                for (int shift = 0; shift < 24; shift += 8) check(Math.abs((left >> shift & 255) - (right >> shift & 255)) <= 1, "The left end of the log mirrors the right end: " + name + " " + x + "," + y + " " + Integer.toHexString(left) + " " + Integer.toHexString(right));
+            }
+            check(box[14] == 1, "One original pixel is one screen pixel at GUI scale 2: " + name);
+            centers(image, box[10], box[11], box[12], box[13], name);
         } catch (IOException error) { throw new UncheckedIOException(error); }
+    }
+    private static void centers(java.awt.image.BufferedImage image, int left, int top, int tab, int enemy, String name) {
+        double previous = -1;
+        for (int x = -1; x < 643; x++) {
+            double sum = 0;
+            for (int y = 101; y < 105; y++) sum += image.getRGB(left + x, top + y) & 255;
+            check(x == -1 || Math.abs(sum / 4 - previous) < 6, "The steel plate has no seam below the boxes: " + name + " " + x + " " + previous + " -> " + sum / 4);
+            previous = sum / 4;
+        }
+        java.util.function.IntPredicate dark = rgb -> (rgb & 255) < 30, bright = rgb -> peak(rgb) > 150, text = rgb -> peak(rgb) > 170, lit = rgb -> peak(rgb) > 110 || (rgb >> 16 & 255) - (rgb & 255) > 30;
+        centered(image, left, top, "title box", 20, 605, 40, 43, dark, 321, name);
+        centered(image, left, top, "title", 112, 532, 16, 40, bright, 321, name);
+        centered(image, left, top, "both upper boxes", 5, 637, 96, 98, dark, 321, name);
+        centered(image, left, top, "left box", 5, 321, 96, 98, dark, 165, name);
+        centered(image, left, top, "right box", 321, 637, 96, 98, dark, 477, name);
+        centered(image, left, top, "period", 16, 314, 54, 73, bright, 165, name);
+        centered(image, left, top, "slider", 64, 266, 77, 91, rgb -> peak(rgb) > 60, 165, name);
+        centered(image, left, top, "casualties", 14, 316, 105, 130, lit, 165, name);
+        centered(image, left, top, "ratio", 326, 628, 105, 130, lit, 477, name);
+        if (tab == 1) for (int column = 0; column < 3; column++) {
+            int middle = new int[]{356, 461, 566}[column], half = 42;
+            centered(image, left, top, "loss header " + column, middle - half, middle + half, 177, 202, rgb -> (rgb >> 8 & 255) > 150, middle, name);
+            centered(image, left, top, "loss total " + column, middle - half, middle + half, 208, 233, text, middle, name);
+            centered(image, left, top, "loss row " + column, middle - half, middle + half, 250, 275, text, middle, name);
+            if (column == 0) centered(image, left, top, "enemy total", middle - half, middle + half, enemy - 26, enemy - 1, rgb -> (rgb & 255) > 170, middle, name);
+        }
+        if (tab == 2) for (int column = 0; column < 2; column++) {
+            int middle = new int[]{406, 539}[column];
+            centered(image, left, top, "template header " + column, middle - 60, middle + 60, 177, 202, rgb -> (rgb >> 8 & 255) > 150, middle, name);
+            centered(image, left, top, "template row " + column, middle - 60, middle + 60, 215, 240, text, middle, name);
+        }
+    }
+    private static int peak(int rgb) { return Math.max(rgb >> 16 & 255, Math.max(rgb >> 8 & 255, rgb & 255)); }
+    private static void centered(java.awt.image.BufferedImage image, int left, int top, String part, int x0, int x1, int y0, int y1, java.util.function.IntPredicate match, double expected, String name) {
+        int first = Integer.MAX_VALUE, last = Integer.MIN_VALUE;
+        for (int x = x0; x < x1; x++) for (int y = y0; y < y1; y++) if (match.test(image.getRGB(left + x, top + y))) { first = Math.min(first, x); last = Math.max(last, x + 1); }
+        check(first < last && Math.abs((first + last) / 2. - expected) <= 1, "The " + part + " is centred in the log: " + name + " " + first + ".." + last + " around " + expected);
     }
     private static void hover(ClientGameTestContext game, double x, double y) {
         double[] point = game.computeOnClient(client -> new double[]{window().frame().x(x) * client.getWindow().getGuiScale(), window().frame().y(y) * client.getWindow().getGuiScale()});
