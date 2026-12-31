@@ -135,6 +135,11 @@ public final class HudAlertBarTest {
         available.add(new CountryHud.DecisionAlerts.Item(MUTED.id(), MUTED.name(), 0));
         return hud.withDecisionAlerts(available.size(), new CountryHud.DecisionAlerts(available, timeouts, HudMenuGlowTest.texts()));
     }
+    private static CountryHud balance(CountryHud hud) {
+        var alerts = hud.decisionAlerts();
+        var available = alerts.available().stream().map(item -> item.id().equals("hoi-test-alert-decision-2") ? new CountryHud.DecisionAlerts.Item(item.id(), "연정 협력 요청", item.days()) : item).toList();
+        return hud.withDecisionAlerts(available.size(), new CountryHud.DecisionAlerts(available, alerts.timeouts(), alerts.texts()));
+    }
     private static List<Integer> shown(String country, CountryHud hud) {
         ClientCampaignHud.accept(HudPayloads.State.of(country, hud));
         return HudAlertBar.update(hud, country).stream().map(CountryHud.Alerts.Alert::index).toList();
@@ -507,16 +512,16 @@ public final class HudAlertBarTest {
             receive(MenuPayloads.Refresh.TYPE, menus);
         });
         game.waitTicks(4);
-        var full = decisions(of(hud, PROGRESS.toArray(CountryHud.Alerts.Alert[]::new)), 3, List.of());
+        var full = balance(decisions(of(hud, PROGRESS.toArray(CountryHud.Alerts.Alert[]::new)), 3, List.of()));
         var government = PROGRESS.getFirst();
         var order = PROGRESS.stream().map(CountryHud.Alerts.Alert::index).toList();
         game.runOnClient(c -> {
             HudMenuBar.clear();
             var made = new CountryHud.Alerts.Alert(55, alert(55).title(), alert(55).text(), 0, List.of("hoi-test-alert-decision-2"));
-            var both = decisions(of(hud, government, made), 3, List.of());
+            var both = balance(decisions(of(hud, government, made), 3, List.of()));
             check(shown(country, both).equals(List.of(15, 55)), "Government and ordinary decision alerts show together");
             String delayed = ProtocolTooltip.DELAYED + "\n", open = "§H정부 설정§!" + delayed + "§T다음 변경 가능:§!\n - §H조세법§!\n\n";
-            check(HudAlertBar.tooltip(government, both, country).equals(open + "§T권력의 균형:§!\n - 민주당과 협치\n\n§G우클릭§!하여 무시"), "Balance of power decisions are listed below the open laws: " + HudAlertBar.tooltip(government, both, country));
+            check(HudAlertBar.tooltip(government, both, country).equals(open + "§T권력의 균형:§!\n - 연정 협력 요청\n\n§G우클릭§!하여 무시"), "Balance of power decisions are listed below the open laws: " + HudAlertBar.tooltip(government, both, country));
             check(HudAlertBar.tooltip(made, both, country).equals("§H결정 사용 가능§!" + delayed + "다음 결정을 내릴 수 있습니다:\n - 감염자 자택격리\n - 한일관계 개선 시도\n§G우클릭§!으로 무시"),
                     "The decision alert leaves balance of power decisions out: " + HudAlertBar.tooltip(made, both, country));
             var lawsOnly = decisions(of(hud, government), 1, List.of());
