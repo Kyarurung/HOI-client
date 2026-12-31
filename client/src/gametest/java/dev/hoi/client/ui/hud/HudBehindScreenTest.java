@@ -240,7 +240,7 @@ public final class HudBehindScreenTest {
     private static void divisionDesigner() {
         var screen = (IndustryScreen) shown();
         set(screen, "designer", true);
-        set(screen, "draftName", "시험 사단");
+        set(screen, "draftName", "수도기계화보병사단");
         resize(screen);
     }
     private static void battle() {
@@ -406,7 +406,7 @@ public final class HudBehindScreenTest {
         var rows = new ArrayList<OccupationPayloads.Row>();
         for (int[] spot : new int[][]{{560, 110}, {350, 330}, {880, 420}}) {
             var point = at(spot[0], spot[1]);
-            rows.add(new OccupationPayloads.Row("state-" + rows.size(), "점령지 " + rows.size(), "KOR", "대한민국", .2, .4, 0, 0, "", "", "저항도", "순응도", List.of(), List.of(), point.x, point.y, point.z));
+            rows.add(new OccupationPayloads.Row("state-" + rows.size(), List.of("평양", "평안남도", "함경남도").get(rows.size()), "KOR", "대한민국", .2, .4, 0, 0, "", "", "저항도", "순응도", List.of(), List.of(), point.x, point.y, point.z));
         }
         call(MapOccupationHud.class, "accept", new OccupationPayloads.MapView(dimension, false, rows));
     }

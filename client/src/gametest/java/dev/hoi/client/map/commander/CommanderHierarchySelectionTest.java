@@ -19,20 +19,23 @@ final class CommanderHierarchySelectionTest {
     private CommanderHierarchySelectionTest() {}
     private static Card card(String id,Mode role,String parent,List<String> divisions){return card(id,role,parent,divisions,List.of());}
     private static Card card(String id,Mode role,String parent,List<String> divisions,List<Control> controls){
-        var rows=role==Mode.ARMY_GROUP?List.<Member>of():divisions.stream().limit(1).map(d->new Member(d,d,"대기 중","unit_hud/infantry","",1,new Open(Mode.ARMY_UNITS,id))).toList();
-        return new Card(id,id,"","politics/empty/leader","","",divisions.size(),18,"",role,new Panel(parent,"",null,rows,divisions.size(),controls,divisions));
+        var rows=role==Mode.ARMY_GROUP?List.<Member>of():divisions.stream().limit(1).map(d->new Member(d,CommanderGroupsRenderTest.divisionName(d),"대기 중","unit_hud/infantry","",1,new Open(Mode.ARMY_UNITS,id))).toList();
+        return new Card(id,switch(id){case "G"->"1 집단군";case "A"->"1 군";case "B"->"2 군";default->"3 군";},"","politics/empty/leader","","",divisions.size(),18,"",role,new Panel(parent,"",null,rows,divisions.size(),controls,divisions));
     }
+    private static final String MIXED="집단군 근접도: §Y혼합됨§!\n이 집단군에 속한 육군 사령부들은 현재 §Y서로 다른§! 근접도 설정을 가지고 있습니다. 집단군 내 §H모든§! 육군 사령부에 적용할 근접도 유형을 선택하세요.";
+    private static final String CLOSE="육군 사령부 근접도: §H가까움§!\n이 육군 사령부는 배치된 전선에서 §H1개 지역§! 거리에 머무를 것입니다.";
+    private static final String FAR="육군 사령부 근접도: §H멀리 있음§!\n이 육군 사령부는 배치된 전선에서 §H3개 지역§! 거리에 머무를 것입니다.";
     private static Control headquarters(String art,String tip){return new Control("HQ_PROXIMITY","commander/commands/bpt_proximity_"+art+"/frame_1",tip,true,new Open(Mode.ARMY_TOOLBAR,"HQ_PROXIMITY",List.of()));}
     private static String proximityTip(){return CommanderPanels.hits().stream().filter(h->h.icon().equals("bpt_proximity")).findFirst().orElseThrow(()->new AssertionError("Army toolbar must draw the HQ proximity button")).tip();}
     private static void proximity(ClientGameTestContext game,MenuView menu,int[] size){
         game.runOnClient(client->{
             ClientCampaignHud.accept(HudPayloads.State.of("KOR",menu.hud()));CommanderHud.reset();CommanderUnitHud.reset();CommanderOrders.reset();String dimension=client.level.dimension().identifier().toString();
-            CommanderHud.accept(new View("KOR",dimension,Mode.ARMY,List.of(card("G",Mode.ARMY_GROUP,"",List.of("a1","b1"),List.of(headquarters("mixed","집단군 근접도 혼합"))),card("A",Mode.ASSIGN_ARMY,"G",List.of("a1"),List.of(headquarters("close","A 사령부 근접도"))),card("B",Mode.ASSIGN_ARMY,"G",List.of("b1"),List.of(headquarters("far","B 사령부 근접도"))))));
+            CommanderHud.accept(new View("KOR",dimension,Mode.ARMY,List.of(card("G",Mode.ARMY_GROUP,"",List.of("a1","b1"),List.of(headquarters("mixed",MIXED))),card("A",Mode.ASSIGN_ARMY,"G",List.of("a1"),List.of(headquarters("close",CLOSE))),card("B",Mode.ASSIGN_ARMY,"G",List.of("b1"),List.of(headquarters("far",FAR))))));
             CommanderOrders.accept(new Context(UUID.randomUUID().toString(),0,"KOR",dimension,""));CommanderPanels.select("G",false);
         });
         game.setScreen(MapCursor::new);game.waitTicks(3);game.takeScreenshot("hoi-army-group-proximity-mixed-"+size[0]+"x"+size[1]+"-gui2");
-        game.runOnClient(client->{if(!proximityTip().equals("집단군 근접도 혼합"))throw new AssertionError("A selected army group shows its own HQ proximity state: "+proximityTip());CommanderPanels.select("A",false);});game.waitTicks(3);
-        game.runOnClient(client->{if(!proximityTip().equals("A 사령부 근접도"))throw new AssertionError("A selected army keeps its own HQ proximity: "+proximityTip());CommanderHud.reset();CommanderOrders.reset();});
+        game.runOnClient(client->{if(!proximityTip().equals(MIXED))throw new AssertionError("A selected army group shows its own HQ proximity state: "+proximityTip());CommanderPanels.select("A",false);});game.waitTicks(3);
+        game.runOnClient(client->{if(!proximityTip().equals(CLOSE))throw new AssertionError("A selected army keeps its own HQ proximity: "+proximityTip());CommanderHud.reset();CommanderOrders.reset();});
     }
     private static View view(String dimension,List<String> a,List<String> b){var group=new ArrayList<>(a);group.addAll(b);return new View("KOR",dimension,Mode.ARMY,List.of(card("G",Mode.ARMY_GROUP,"",group),card("A",Mode.ASSIGN_ARMY,"G",a),card("B",Mode.ASSIGN_ARMY,"G",b),card("OTHER",Mode.ASSIGN_ARMY,"",List.of("outside"))));}
     private static void selected(String... ids){var expected=Arrays.stream(ids).map(id->"unit/"+id).collect(java.util.stream.Collectors.toSet());if(!CommanderUnitHud.selectedKeys().equals(expected)||!new HashSet<>(CommanderPanels.commandSelection()).equals(expected))throw new AssertionError("Counter selection and direct command must exactly match "+expected+" but were "+CommanderPanels.commandSelection());}
@@ -65,7 +68,7 @@ final class CommanderHierarchySelectionTest {
             game.takeScreenshot("hoi-hierarchy-group-"+size[0]+"x"+size[1]+"-gui2");
             game.runOnClient(client->{move(commands,issued[0],1,"a1","a2","a3","b1","b2");click("A");selected("a1","a2","a3");});game.waitTicks(2);
             game.takeScreenshot("hoi-hierarchy-army-"+size[0]+"x"+size[1]+"-gui2");
-            game.runOnClient(client->{move(commands,issued[0],2,"a1","a2","a3");var row=CommanderPanels.hits().stream().filter(h->h.tip().contains("\n\n§Ya1§!\n")).findFirst().orElseThrow();CommanderHud.clickAt(row.x()+row.w()/2.,row.y()+row.h()/2.);selected("a1");CommanderHud.accept(initial[0]);selected("a1");move(commands,issued[0],3,"a1");});game.waitTicks(2);
+            game.runOnClient(client->{move(commands,issued[0],2,"a1","a2","a3");var row=CommanderPanels.hits().stream().filter(h->h.tip().contains("\n\n§Y"+CommanderGroupsRenderTest.divisionName("a1")+"§!\n")).findFirst().orElseThrow();CommanderHud.clickAt(row.x()+row.w()/2.,row.y()+row.h()/2.);selected("a1");CommanderHud.accept(initial[0]);selected("a1");move(commands,issued[0],3,"a1");});game.waitTicks(2);
             game.takeScreenshot("hoi-hierarchy-subset-"+size[0]+"x"+size[1]+"-gui2");
             game.getInput().holdKey(o->o.keyShift);game.runOnClient(client->{click("B");selected("a1","b1","b2");});game.getInput().releaseKey(o->o.keyShift);game.waitTicks(2);game.runOnClient(client->{CommanderHud.accept(initial[0]);selected("a1","b1","b2");if(!new HashSet<>(selections.getLast().keys()).equals(CommanderUnitHud.selectedKeys()))throw new AssertionError("Adding a full Army to a partial selection must publish only that mixed exact union");CommanderPanels.select("B",true);selected("a1");});
             game.runOnClient(client->{CommanderPanels.select("A",false);CommanderPanels.select("B",true);});game.waitTicks(2);

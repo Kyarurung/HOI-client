@@ -12,7 +12,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 public final class TooltipWidthTest extends Screen {
-    private static final String LONG = "§e가로 폭과 줄바꿈 검증§r\n\n긴 문장의 원문과 §a+5.00%§r 값, 색상, 빈 줄을 유지하며 상자의 오른쪽 경계를 넘어가지 않는지 확인합니다. ".repeat(4);
+    private static final String LONG = "§e원수 남영신§r\n\n£offence_modifier_texticon  공격: §a+7.50%§r\n\n동아대학교 교육학과를 졸업한 남영신은 제3보병사단장과 육군특수전사령관을 거친 야전 및 특수전 전문가입니다. 비육사 출신으로는 처음 육군특수전사령관에 올랐으며, 국군기무사령부 해편 뒤 출범한 군사안보지원사령부의 초대 사령관을 맡아 조직 재편을 이끌었습니다. ".repeat(4);
     private final String mode;
     private final DecisionText decision = new DecisionText();
     private Tooltips.ScrolledTooltip bounds;

@@ -17,7 +17,7 @@ public final class DecisionScreenTargetTest {
         var sent=new ArrayList<DecisionPayloads.Request>();
         String session=UUID.randomUUID().toString();
         var country=new DecisionPayloads.Target("country","KOR","대한민국","KOR_chousen_tag_communism");
-        var state=new DecisionPayloads.Target("state","1","검증용 주","");
+        var state=new DecisionPayloads.Target("state","1","수도권","");
         var rows=List.of(row("synthetic@c:KOR",country,true,0),row("synthetic@s:1",state,true,0),
                 row("active@s:1",state,false,48));
         int scale=context.computeOnClient(client->client.options.guiScale().get());
@@ -86,11 +86,11 @@ public final class DecisionScreenTargetTest {
         }
     }
     private static DecisionPayloads.Row row(String id,DecisionPayloads.Target target,boolean enabled,long hours) {
-        return new DecisionPayloads.Row(id,"targets","합성 대상 입력 검증","",id.startsWith("active")?"검증용 임무":"검증용 결정","§Y원문 형식§!\n\n수치: 0.00","",50.0,hours,
+        return new DecisionPayloads.Row(id,"targets","외교부","",id.startsWith("active")?"평택 캠프험프리스 확장":"한미연합훈련 실시","미국과 함께 한미연합훈련을 실시할 것입니다. 북한이 이를 불쾌하게 여기겠지만, 언제 우리가 그런 걸 신경 썼습니까?","",50.0,hours,
                 enabled?"":"진행 중",enabled,"50","",enabled?"READY":"ACTIVE",hours==0?null:48L,target,List.of(1));
     }
     private static DecisionPayloads.View view(String session,long revision,CountryHud hud,List<DecisionPayloads.Row> rows) {
-        return new DecisionPayloads.View("KOR",session,revision,"합성 입력: 실제 캠페인 producer 검증과 구별",0,rows.size(),hud,rows);
+        return new DecisionPayloads.View("KOR",session,revision,"",0,rows.size(),hud,rows);
     }
     private static Button button(DecisionScreen screen,DecisionPayloads.Row row) {
         return (Button)screen.children().stream().filter(child->child instanceof Button button && button.getMessage().getString().equals(DecisionScreen.rowName(row))).findFirst().orElseThrow();

@@ -52,7 +52,7 @@ public final class FocusDetailTest {
                 context.takeScreenshot("hoi-focus-detail-tree-only-"+id+"-"+size[0]+"-gui2");
             }
             var node=source.nodes().getFirst();
-            var line=new FocusPayloads.DetailLine("§Y합성 스크롤 검사 0.00% +0.01§!\n\n",1,FocusPayloads.Assessment.UNMET,"test-fixture/scroll",true);
+            var line=new FocusPayloads.DetailLine("§C이재명의 개혁 완성도§!가 §Y80%§! 이상이어야 함\n\n",1,FocusPayloads.Assessment.UNMET,"test-fixture/scroll",true);
             var lines=java.util.Collections.nCopies(40,line);
             var detail=new FocusPayloads.Detail(node.id(),node.name(),(node.description()+"\n\n").repeat(40),24,0,0,0,0,"test-fixture/scroll",1,lines,lines,false,"",false);
             var screen=context.computeOnClient(client -> new DetailScreen(node,detail));

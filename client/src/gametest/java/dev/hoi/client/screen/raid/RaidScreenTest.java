@@ -35,8 +35,8 @@ public final class RaidScreenTest {
     private static void reportScroll(ClientGameTestContext context, String directory, int width) {
         var json = com.google.gson.JsonParser.parseString(read(directory, "kor-raids-ended")).getAsJsonObject();
         var feedback = json.getAsJsonObject("window").getAsJsonObject("feedback");
-        feedback.addProperty("actorEffects", "합성 본문: §R95%§!\n".repeat(30) + "왼쪽 마지막 줄");
-        feedback.addProperty("victimEffects", "오른쪽 첫 줄\n" + "합성 본문: §Y5%§!\n".repeat(30) + "오른쪽 마지막 줄");
+        feedback.addProperty("actorEffects", "항공기 §R95%§! 손실\n".repeat(30) + "항공기 §R4§!기 손실");
+        feedback.addProperty("victimEffects", "갑문 손상으로 운하가 차단됨\n" + "항구에 있는 모든 선박은 §R5%§!의 피해를 입음\n".repeat(30) + "정유소 피격");
         var view = new RaidPayloads.Response(json.toString()).view();
         var sent = new ArrayList<RaidPayloads.Request>();
         context.setScreen(() -> new RaidScreen(view.session(), view, sent::add)); context.waitTicks(2);
@@ -52,7 +52,7 @@ public final class RaidScreenTest {
                 }
             };
             screen.extractRenderState(g, 0, 0, 0);
-            if (!drawn.contains("왼쪽 마지막 줄") || !drawn.contains("오른쪽 첫 줄") || drawn.contains("오른쪽 마지막 줄"))
+            if (!drawn.contains("항공기 4기 손실") || !drawn.contains("갑문 손상으로 운하가 차단됨") || drawn.contains("정유소 피격"))
                 throw new AssertionError("Raid result bodies did not scroll independently: " + drawn);
             var press = new MouseButtonEvent(x + 120, y + 18, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
             var drag = new MouseButtonEvent(press.x() + 12, press.y() + 8, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));

@@ -19,6 +19,9 @@ import net.minecraft.client.input.KeyEvent;
 import java.util.*;
 
 public final class DialogCompletionChecks {
+    private static final List<String> EFFECTS = List.of("재벌의 독주", "인구 고령화", "단군 이래 최대 번영기", "외환위기의 교훈", "촛불혁명 정신", "암묵적인 착취", "국가보안법", "전투에서의 평등", "보고 의무화", "제한된 재사회화 계획", "한국식 사회보장제도",
+            "청년 남성 복무", "남성 징병", "대학을 위한 교육", "어려운 시민권 취득", "사회복무요원제도", "양성평등", "자유무역", "복합산업", "강경화", "정의용", "홍남기", "정상화된 교육과정", "경찰국",
+            "건설 경기 붐", "탄소중립을 위한 원자력 건설", "한일 상호 원조 조약", "여대야소", "노무현 정신", "자유 시장 경제", "박정희 정신", "김영삼 정신");
     public static void run(ClientGameTestContext context) {
         DoctrineNotificationTest.run(context);
         DialogCompletionDesignTeamTest.run(context);
@@ -34,7 +37,7 @@ public final class DialogCompletionChecks {
             try {
                 DialogCoordinator.reset();
                 for (String style : List.of("research_complete", "focus_complete")) {
-                    var view = new DialogView(java.util.UUID.randomUUID().toString(), 1, DialogView.Kind.DIPLOMACY, "완료", "", "", "", "", "", List.of(), List.of(new DialogView.Choice("ack", "확인")), style);
+                    var view = new DialogView(java.util.UUID.randomUUID().toString(), 1, DialogView.Kind.DIPLOMACY, "개선된 현대식 보병장비", "", "", "", "", "", List.of(), List.of(new DialogView.Choice("ack", "확인")), style);
                     DialogCoordinator.receive(DialogPayloads.Show.of(view, true));
                     DialogCoordinator.receive(DialogPayloads.Show.of(view.issued(view.token(), 2), false));
                 }
@@ -58,7 +61,7 @@ public final class DialogCompletionChecks {
             client.getSoundManager().addListener(listener);
             try {
                 for (String style : List.of("research_complete", "focus_complete")) {
-                    var view = new DialogView(UUID.randomUUID().toString(), 1, DialogView.Kind.DIPLOMACY, "완료", "", "", "", "", "", List.of(), List.of(new DialogView.Choice("details", "세부 사항"), new DialogView.Choice("ack", "확인")), style);
+                    var view = new DialogView(UUID.randomUUID().toString(), 1, DialogView.Kind.DIPLOMACY, "개선된 현대식 보병장비", "", "", "", "", "", List.of(), List.of(new DialogView.Choice("details", "세부 사항"), new DialogView.Choice("ack", "확인")), style);
                     var screen = new DialogCompletion(view, (v, choice) -> {});
                     client.gui.setScreen(screen);
                     heard.clear();
@@ -79,7 +82,7 @@ public final class DialogCompletionChecks {
             context.getInput().resizeWindow(size[0], size[1]); context.waitTicks(3);
             for (String style : List.of("research_complete", "focus_complete")) {
                 String art = style.equals("research_complete") ? "category/infantry" : "politics/art/gfx_kor_discussion_of_covid_response";
-                var view = new DialogView(UUID.randomUUID().toString(), 3, DialogView.Kind.DIPLOMACY, style.equals("research_complete") ? "완료된 연구·중점 이름" : "코로나 대응책 논의", "",
+                var view = new DialogView(UUID.randomUUID().toString(), 3, DialogView.Kind.DIPLOMACY, style.equals("research_complete") ? "개선된 현대식 보병장비" : "코로나 대응책 논의", "",
                         "표시하면 안 되는 설명 본문\n".repeat(22), "", art, "", List.of(), List.of(new DialogView.Choice("details", "세부 사항"), new DialogView.Choice("ack", "확인")), style);
                 context.setScreen(() -> new DialogCompletion(view, (v, choice) -> sent.add(v.token() + "/" + v.revision() + "/" + choice)));
                 context.waitTicks(3); context.takeScreenshot("hoi-" + style + "-" + size[0]);
@@ -197,8 +200,8 @@ public final class DialogCompletionChecks {
     private static void completionActions(ClientGameTestContext context) {
         for(String style:List.of("focus_complete","research_complete","agency_upgrade_complete"))for(String choice:List.of("ack","details")) {
             var sent=new ArrayList<DialogPayloads.Action>();
-            var event=new DialogView(UUID.randomUUID().toString(),1,DialogView.Kind.EVENT,"국가 이벤트","","본문","","","",List.of(),List.of(new DialogView.Choice("yes","선택")));
-            var done=new DialogView(UUID.randomUUID().toString(),2,DialogView.Kind.DIPLOMACY,"완료","","","","menu/research","",List.of(),List.of(new DialogView.Choice("ack","확인"),new DialogView.Choice("details","세부 사항")),style);
+            var event=new DialogView(UUID.randomUUID().toString(),1,DialogView.Kind.EVENT,"새로운 10년","","서울특별시 종로구 종로 54에 위치한 보신각에서 제야의 종소리가 울려 퍼졌습니다.","","","",List.of(),List.of(new DialogView.Choice("yes","올해는 좀 좋아지겠지.")));
+            var done=new DialogView(UUID.randomUUID().toString(),2,DialogView.Kind.DIPLOMACY,"개선된 현대식 보병장비","","","","menu/research","",List.of(),List.of(new DialogView.Choice("ack","확인"),new DialogView.Choice("details","세부 사항")),style);
             var stack=context.computeOnClient(c->{
                 var screen=new DialogStack(null,(view,id)->sent.add(new DialogPayloads.Action(view.token(),view.revision(),id)));
                 screen.add(event);screen.add(done);return screen;
@@ -215,7 +218,7 @@ public final class DialogCompletionChecks {
         }
         context.runOnClient(c->{
             DialogCoordinator.reset();
-            var event=new DialogView(UUID.randomUUID().toString(),1,DialogView.Kind.EVENT,"보존할 국가 이벤트","","본문","","","",List.of(),List.of(new DialogView.Choice("yes","선택")));
+            var event=new DialogView(UUID.randomUUID().toString(),1,DialogView.Kind.EVENT,"새로운 10년","","서울특별시 종로구 종로 54에 위치한 보신각에서 제야의 종소리가 울려 퍼졌습니다.","","","",List.of(),List.of(new DialogView.Choice("yes","올해는 좀 좋아지겠지.")));
             c.gui.setScreen(null);DialogCoordinator.receive(DialogPayloads.Show.of(event,true));
             var stack=(DialogStack)c.gui.screen();
             var removed=new java.util.concurrent.atomic.AtomicInteger();
@@ -236,12 +239,12 @@ public final class DialogCompletionChecks {
         context.runOnClient(client -> client.options.guiScale().set(2));
         for (int[] size : new int[][]{{2560, 1369}, {1600, 1000}, {854, 480}}) {
             context.getInput().resizeWindow(size[0], size[1]); context.waitTicks(3);
-            var first = new DialogView(UUID.randomUUID().toString(), 1, DialogView.Kind.DIPLOMACY, "보병 장비 연구 완료", "", "", "", "menu/research", "",
+            var first = new DialogView(UUID.randomUUID().toString(), 1, DialogView.Kind.DIPLOMACY, "개선된 현대식 보병장비", "", "", "", "menu/research", "",
                     List.of(), List.of(new DialogView.Choice("details", "세부 사항"), new DialogView.Choice("ack", "확인")), "research_complete");
-            var second = new DialogView(UUID.randomUUID().toString(), 1, DialogView.Kind.DIPLOMACY, "국가 중점 완료", "", "", "", "menu/focus", "",
+            var second = new DialogView(UUID.randomUUID().toString(), 1, DialogView.Kind.DIPLOMACY, "코로나 대응책 논의", "", "", "", "menu/focus", "",
                     List.of(), List.of(new DialogView.Choice("details", "세부 사항"), new DialogView.Choice("ack", "확인")), "focus_complete");
-            var event = new DialogView(UUID.randomUUID().toString(), 1, DialogView.Kind.EVENT, "동시에 발생한 국가 이벤트", "", "다른 완료 알림이 열린 상태에서도 표시됩니다.", "", "", "",
-                    List.of(), List.of(new DialogView.Choice("yes", "확인")));
+            var event = new DialogView(UUID.randomUUID().toString(), 1, DialogView.Kind.EVENT, "국내 첫 코로나 확진", "", "중국 우한시에서 입국한 35세 중국 국적 여성이 인천국제공항 검역 과정에서 코로나19 양성 판정을 받았습니다.", "", "", "",
+                    List.of(), List.of(new DialogView.Choice("yes", "대비책을 강구하라.")));
             context.runOnClient(c -> {
                 DialogCoordinator.reset();
                 DialogCoordinator.receive(DialogPayloads.Show.of(first, true));
@@ -295,10 +298,10 @@ public final class DialogCompletionChecks {
         }
     }
     private static void layers(ClientGameTestContext context) {
-        var event = new DialogView(UUID.randomUUID().toString(), 0, DialogView.Kind.EVENT, "국가 이벤트", "", "", "", "", "", List.of(), List.of());
-        var global = new DialogView(UUID.randomUUID().toString(), 0, DialogView.Kind.GLOBAL_EVENT, "글로벌 이벤트", "", "", "", "", "", List.of(), List.of());
-        var superEvent = new DialogView(UUID.randomUUID().toString(), 0, DialogView.Kind.SUPER_EVENT, "슈퍼 이벤트", "", "", "", "", "", List.of(), List.of());
-        var done = new DialogView(UUID.randomUUID().toString(), 0, DialogView.Kind.DIPLOMACY, "완료 알림", "", "", "", "menu/research", "", List.of(), List.of(), "research_complete");
+        var event = new DialogView(UUID.randomUUID().toString(), 0, DialogView.Kind.EVENT, "새로운 10년", "", "", "", "", "", List.of(), List.of());
+        var global = new DialogView(UUID.randomUUID().toString(), 0, DialogView.Kind.GLOBAL_EVENT, "코로나19 바이러스", "", "", "", "", "", List.of(), List.of());
+        var superEvent = new DialogView(UUID.randomUUID().toString(), 0, DialogView.Kind.SUPER_EVENT, "계엄령", "", "", "", "", "", List.of(), List.of());
+        var done = new DialogView(UUID.randomUUID().toString(), 0, DialogView.Kind.DIPLOMACY, "개선된 현대식 보병장비", "", "", "", "menu/research", "", List.of(), List.of(), "research_complete");
         var requests = new ArrayList<ResearchPayloads.Request>();
         var view = new ResearchView("layer-parent", 1, "KOR", "대한민국", 0, "2020-01-01", "PAUSED", List.of(new ResearchView.Slot(0, "", 0)), List.of(), "");
         context.setScreen(() -> new ResearchScreen(view, requests::add));
@@ -334,7 +337,7 @@ public final class DialogCompletionChecks {
         var requests = new ArrayList<ResearchPayloads.Request>();
         var research = new ResearchView("completion-parent", 1, "KOR", "대한민국", 0, "2020-01-01", "PAUSED",
                 List.of(new ResearchView.Slot(0, "", 0)), List.of(), "");
-        var done = new DialogView(java.util.UUID.randomUUID().toString(), 1, DialogView.Kind.DIPLOMACY, "완료 알림", "", "", "", "menu/research", "",
+        var done = new DialogView(java.util.UUID.randomUUID().toString(), 1, DialogView.Kind.DIPLOMACY, "개선된 현대식 보병장비", "", "", "", "menu/research", "",
                 List.of(), List.of(new DialogView.Choice("ack", "확인")), "research_complete");
         context.setScreen(() -> new ResearchScreen(research, requests::add));
         context.runOnClient(c -> {
@@ -358,8 +361,8 @@ public final class DialogCompletionChecks {
     }
     private static void hud(ClientGameTestContext context) {
         var rows = new ArrayList<HudDetail.Row>();
-        for (int i = 0; i < 32; i++) rows.add(new HudDetail.Row("현재 적용되는 국가 효과 " + i, "+2.5%", HudDetail.Tone.GOOD));
-        rows.add(new HudDetail.Row("마지막 설명", "0", HudDetail.Tone.MUTED));
+        for (int i = 0; i < EFFECTS.size(); i++) rows.add(new HudDetail.Row(EFFECTS.get(i), "+2.5%", HudDetail.Tone.GOOD));
+        rows.add(new HudDetail.Row("커지는 중산층 열망", "0", HudDetail.Tone.MUTED));
         var hud = new CountryHud(null, null, null, null, null, null, false, null,
                 CountryHud.NationalIndicators.UNKNOWN, Map.of("political_power", new HudDetail(rows), "supplies", new HudDetail(List.of(new HudDetail.Row("병참 상황", "", HudDetail.Tone.HEADING), new HudDetail.Row("요구", "0", HudDetail.Tone.NORMAL), new HudDetail.Row("비축 물자", "0 (0%)", HudDetail.Tone.NORMAL)))));
         var pages = MenuTab.ORDER.stream().map(t -> new MenuView.Page(t, List.of(new MenuView.Section(t.label(), t.id(), List.of())))).toList();

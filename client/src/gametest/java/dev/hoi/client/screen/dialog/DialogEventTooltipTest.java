@@ -218,7 +218,7 @@ public final class DialogEventTooltipTest {
         context.runOnClient(c -> { if (((DecisionScreen)((DialogStack)c.gui.screen()).backdrop()).eventCount() != 0) throw new AssertionError("Closed rows remained visible"); });
     }
     private static void leaderTitle(ClientGameTestContext context, DialogView source, int width) {
-        var view = new DialogView(UUID.randomUUID().toString(), 1, source.kind(), "크리스토퍼 헤벤 §R작전 중 사망§!", "", "§Y본문 색 검사§!", source.flag(), source.image(), "", source.tiles(), source.choices(), source.presentation());
+        var view = new DialogView(UUID.randomUUID().toString(), 1, source.kind(), "크리스토퍼 헤벤 §R작전 중 사망§!", "", "§Y동지께,§!", source.flag(), source.image(), "", source.tiles(), source.choices(), source.presentation());
         context.setScreen(() -> { var stack = new DialogStack(null, (v, id) -> {}); stack.add(view); return stack; });
         context.runOnClient(c -> {
             var screen = ((DialogStack)c.gui.screen()).find(view.token());
@@ -239,7 +239,7 @@ public final class DialogEventTooltipTest {
         return text.visit((style, part) -> style.getColor() != null && part.codePoints().anyMatch(point -> point < 0xE000 && !Character.isWhitespace(point)) ? Optional.of(true) : Optional.empty(), net.minecraft.network.chat.Style.EMPTY).isPresent();
     }
     private static void boundaries(ClientGameTestContext context, DialogView source, int width) {
-        var choice = new DialogView.Choice("long", "화면 경계 검사", ("§R첫 줄§!\n  £pol_power §G+60§!\n").repeat(16));
+        var choice = new DialogView.Choice("long", "올해는 좀 좋아지겠지.", ("§R정치력 획득§!\n  £pol_power §G+60§!\n").repeat(16));
         var view = new DialogView(UUID.randomUUID().toString(), 1, source.kind(), source.title(), "", source.body(), source.flag(), source.image(), "", source.tiles(), List.of(choice));
         context.setScreen(() -> new DialogScreen(view));
         int[] cursor = context.computeOnClient(c -> { var b = choice((DialogScreen)c.gui.screen(), choice); return new int[]{b.getX() * 2 + b.getWidth(), b.getY() * 2 + b.getHeight()}; });

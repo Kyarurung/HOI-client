@@ -14,12 +14,12 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 public final class FocusHoverTest {
     private FocusHoverTest() {}
     public static void run(ClientGameTestContext game) {
-        var node=new FocusPayloads.Node("hover-test","합성 중점 호버","설명은 호버에 나타나면 안 됩니다","",0,0,List.of(),List.of(),"선택 가능",0,true);
-        var requirement=new FocusPayloads.DetailLine("§R미충족 조건§!",0,FocusPayloads.Assessment.UNMET,"test/requirement",true);
-        var reward=new FocusPayloads.DetailLine("§G합성 효과§!",0,FocusPayloads.Assessment.MET,"test/reward",true);
-        var requirements=List.of(requirement,new FocusPayloads.DetailLine("§G충족 조건§!",1,FocusPayloads.Assessment.MET,"test/met",true),new FocusPayloads.DetailLine("조건 안내",0,FocusPayloads.Assessment.NOT_EVALUATED,"test/info",true));
+        var node=new FocusPayloads.Node("hover-test","북방 외교","설명은 호버에 나타나면 안 됩니다","",0,0,List.of(),List.of(),"선택 가능",0,true);
+        var requirement=new FocusPayloads.DetailLine("§R다음이 모두 참이어야 함§!",0,FocusPayloads.Assessment.UNMET,"test/requirement",true);
+        var reward=new FocusPayloads.DetailLine("정치력 획득: §G+50§!.",0,FocusPayloads.Assessment.MET,"test/reward",true);
+        var requirements=List.of(requirement,new FocusPayloads.DetailLine("§G침략 전쟁 중이 아님§!",1,FocusPayloads.Assessment.MET,"test/met",true),new FocusPayloads.DetailLine("강대국과 전쟁 중이 아님",0,FocusPayloads.Assessment.NOT_EVALUATED,"test/info",true));
         var detail=new FocusPayloads.Detail(node.id(),node.name(),node.description(),504,0,0,0,0,"test/hover",1,requirements,List.of(reward),true,"",false);
-        var view=new FocusPayloads.View("KOR","합성 중점","test-tree",UUID.randomUUID().toString(),1,"",CountryHud.UNKNOWN,List.of(node),false,detail,null);
+        var view=new FocusPayloads.View("KOR","대한민국","test-tree",UUID.randomUUID().toString(),1,"",CountryHud.UNKNOWN,List.of(node),false,detail,null);
         for(int width:new int[]{2560,1280}) {
             game.getInput().resizeWindow(width,width*9/16);game.runOnClient(c->c.options.guiScale().set(2));
             var requests=new ArrayList<FocusPayloads.Request>();
@@ -92,13 +92,13 @@ public final class FocusHoverTest {
     }
     private static void assertTooltip(FocusScreen screen,FocusPayloads.Node node,String status,net.minecraft.client.gui.Font font) {
         if(!UiCommandLabels.text("SEPARATION_LINE", "--------------\n").equals("--------------\n"))throw new AssertionError("The source label must retain exactly fourteen dashes and its trailing newline");
-        String summary="§Y"+node.name()+"§!\n\n"+status+"\n\n§R미충족 조건§!\n  §G충족 조건§!\n조건 안내\n\n§H효과§!:\n§G합성 효과§!";
+        String summary="§Y"+node.name()+"§!\n\n"+status+"\n\n§R다음이 모두 참이어야 함§!\n  §G침략 전쟁 중이 아님§!\n강대국과 전쟁 중이 아님\n\n§H효과§!:\n정치력 획득: §G+50§!.";
         String expected=ProtocolTooltip.delayed(summary,"\n§!--------------\n","§G클릭§!하여 세부 사항 보기");
         String actual=screen.hoverTooltip(node);
         if(!actual.equals(expected)||!TooltipDelay.summary(actual).equals(summary))throw new AssertionError("Focus hover must retain the exact source status, paragraphs and effect header first, then delay the separator and click instructions: "+actual);
         var rows=Tooltips.tooltipLines(font,TooltipDelay.full(actual),screen.width);
         var visible=rows.stream().map(FocusHoverTest::visible).toList();
-        int reward=visible.indexOf("합성 효과"),header=visible.indexOf("효과:");
+        int reward=visible.indexOf("정치력 획득: +50."),header=visible.indexOf("효과:");
         if(reward<1||!visible.get(reward+1).isEmpty()||!visible.get(reward+2).startsWith("클릭하여")||visible.contains("--------------"))throw new AssertionError("The source separator line renders as one blank line between the last reward and the click instructions");
         rows.get(header).accept((i,s,c)->{int color=s.getColor()==null?0xFFFFFF:s.getColor().getValue();if(color!=(c==':'?0xFFFFFF:Tooltips.GOLD))throw new AssertionError("Only the source effect label is highlighted; its colon is white");return true;});
     }

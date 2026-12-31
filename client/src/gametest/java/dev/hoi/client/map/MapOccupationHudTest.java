@@ -16,7 +16,7 @@ public final class MapOccupationHudTest {
                 var camera=client.gameRenderer.mainCamera();
                 var center=camera.position().add(new Vec3(camera.forwardVector()).scale(distance));
                 var rows=new ArrayList<OccupationPayloads.Row>();
-                for(int i=0;i<3;i++)rows.add(new OccupationPayloads.Row("test/"+i,"점령지 "+i,"KOR","대한민국",
+                for(int i=0;i<3;i++)rows.add(new OccupationPayloads.Row("test/"+i,List.of("평양","평안남도","함경남도").get(i),"KOR","대한민국",
                         new double[]{0,.125,1}[i],new double[]{1,.3333,0}[i],0,0,"","","저항도","순응도",List.of(),List.of(),center.x,center.y-3.1,center.z));
                 MapOccupationHud.accept(OccupationPayloads.MapResponse.of(new OccupationPayloads.MapView(client.level.dimension().identifier().toString(),compliance,rows)).view());
             });

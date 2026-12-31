@@ -18,9 +18,9 @@ public final class DecisionScreenStateTest {
         int scale=context.computeOnClient(client->client.options.guiScale().get());
         String session=UUID.randomUUID().toString();
         var sent=new ArrayList<DecisionPayloads.Request>();
-        var row=new DecisionPayloads.Row("state@s:1041","category","합성 입력 검증","","주 결정","","",30.0,0,"",true,"30","","READY",null,
+        var row=new DecisionPayloads.Row("state@s:1041","category","녹색경제","","§s철도계획:§! 수도권 철도 확장","","",30.0,0,"",true,"30","","READY",null,
                 new DecisionPayloads.Target("state","1041","수도권",""),List.of(1041),false,"");
-        var view=new DecisionPayloads.View("KOR",session,1,"합성 입력: 서버 캠페인 장면과 구별",0,1,hud,List.of(row));
+        var view=new DecisionPayloads.View("KOR",session,1,"",0,1,hud,List.of(row));
         context.runOnClient(client->detailLabels(hud));
         try {
             for(int[] size:List.of(new int[]{2560,1440},new int[]{1280,720})) {
@@ -34,7 +34,7 @@ public final class DecisionScreenStateTest {
                     if(!screen.preferences.tracking("fixture","KOR",row.id()))throw new AssertionError("Right click must not toggle tracking");
                     screen.mouseClicked(click(track,InputConstants.MOUSE_BUTTON_LEFT),false);
                     if(screen.preferences.tracking("fixture","KOR",row.id()) || !sent.isEmpty())throw new AssertionError("Tracking must be local and must not execute TAKE");
-                    screen.mouseClicked(click(button(screen,"분류 추적: 합성 입력 검증"),InputConstants.MOUSE_BUTTON_LEFT),false);
+                    screen.mouseClicked(click(button(screen,"분류 추적: 녹색경제"),InputConstants.MOUSE_BUTTON_LEFT),false);
                     if(!screen.preferences.tracking("fixture","KOR",row.id()))throw new AssertionError("Category tracking must enable its decisions");
                     screen.mouseClicked(click(button(screen,"사건 팝업"),InputConstants.MOUSE_BUTTON_LEFT),false);
                     if(screen.preferences.popup("events") || !screen.preferences.popup("news"))throw new AssertionError("Popup switches must remain independent");
@@ -83,7 +83,7 @@ public final class DecisionScreenStateTest {
                 String session=UUID.randomUUID().toString();
                 var row=new DecisionPayloads.Row("mission","category","category","","mission","","",30.0,ready?0:72,"",ready,"","",ready?"READY":"ACTIVE",240L,null,List.of(),met,ready?"":"GOOD");
                 var screen=new DecisionScreen(new DecisionPayloads.View("KOR",session,1,"",0,1,hud,List.of(row)),request->{});
-                var line=new DecisionDetailPayloads.Line("원문 효과",0,DecisionDetailPayloads.Assessment.MET,"source",true);
+                var line=new DecisionDetailPayloads.Line("건설 속도: §G+10%§!",0,DecisionDetailPayloads.Assessment.MET,"source",true);
                 var sections=List.of(new DecisionDetailPayloads.Section(DecisionDetailPayloads.Phase.READY_REQUIREMENTS,List.of(line)),new DecisionDetailPayloads.Section(DecisionDetailPayloads.Phase.COMPLETE,List.of(line)),new DecisionDetailPayloads.Section(DecisionDetailPayloads.Phase.MODIFIER,List.of(line),days),new DecisionDetailPayloads.Section(DecisionDetailPayloads.Phase.CANCEL,List.of(line)),new DecisionDetailPayloads.Section(DecisionDetailPayloads.Phase.CANCEL_REQUIREMENTS,List.of(line)),new DecisionDetailPayloads.Section(DecisionDetailPayloads.Phase.TIMEOUT,List.of(line)));
                 var detail=new DecisionDetailPayloads.View("KOR",session,1,row.id(),row.name(),"","fixture",1,sections,"",true,kind,kind.isEmpty()?0:days);
                 String text=detailText(screen,detail);boolean active=kind.isEmpty()&&!ready;long left=active&&days>0?3:days;
@@ -91,7 +91,7 @@ public final class DecisionScreenStateTest {
                 if(text.contains(header)==active||!text.contains("중단 시:")||text.contains("취소 시 효과:")||text.contains("기한 만료 시 효과:"))throw new AssertionError("Decision detail must use original headers: "+text);
                 String complete=switch(kind) {case "BAD"->"완료 시 효과:";case "GOOD"->"실패 시 효과:";default->"선택 시 효과:";};
                 if(text.contains(complete)==active)throw new AssertionError("Completion header must follow authoritative mission kind: "+text);
-                String cancelled="\n\n§H"+(kind.isEmpty()?"즉시 취소 조건:":"취소 조건:")+"§!\n§G✓§! 원문 효과";
+                String cancelled="\n\n§H"+(kind.isEmpty()?"즉시 취소 조건:":"취소 조건:")+"§!\n§G✓§! 건설 속도: §G+10%§!";
                 if(text.indexOf(cancelled)<text.indexOf("중단 시:"))throw new AssertionError("The cancel conditions must follow the cancel effects under their original header: "+text);
                 String modifier=kind.isEmpty()?(days>0?left+"일 동안:":"활성화된 동안:"):(kind.equals("SELECTABLE")?"선택 시":"완료 시")+(days>0?" 7일 동안:":":");
                 if(!text.contains(modifier))throw new AssertionError("Modifier header must follow mission kind and section days: "+text);
@@ -125,12 +125,12 @@ public final class DecisionScreenStateTest {
             var requests=(Map<String,Integer>)requestsField.get(screen);
             var detailsField=DecisionScreen.class.getDeclaredField("details");detailsField.setAccessible(true);
             var details=(Map<String,DecisionDetailPayloads.View>)detailsField.get(screen);
-            var old=new DecisionDetailPayloads.View("KOR",session,1,row.id(),"합성 상세","이전 상세","fixture",1,List.of(),"",true);
+            var old=new DecisionDetailPayloads.View("KOR",session,1,row.id(),"수도권 철도 확장","이전 상세","fixture",1,List.of(),"",true);
             requests.put(row.id(),0);screen.update(DecisionDetailPayloads.Response.of(screen.token(),old));
             if(!old.equals(details.get(row.id())))throw new AssertionError("Requested authoritative detail must be cached");
             screen.update(DecisionPayloads.Response.of(screen.token(),new DecisionPayloads.View("KOR",session,2,"",0,1,hud,List.of(row))));
             if(!old.equals(details.get(row.id())) || !requests.isEmpty())throw new AssertionError("A same-session refresh must retain details while allowing a new request");
-            var fresh=new DecisionDetailPayloads.View("KOR",session,2,row.id(),"합성 상세","새 상세","fixture",1,List.of(),"",true);
+            var fresh=new DecisionDetailPayloads.View("KOR",session,2,row.id(),"수도권 철도 확장","새 상세","fixture",1,List.of(),"",true);
             screen.update(DecisionDetailPayloads.Response.of(screen.token(),fresh));
             if(!old.equals(details.get(row.id())))throw new AssertionError("An unsolicited detail must not replace the cache");
             requests.put(row.id(),0);
@@ -158,7 +158,7 @@ public final class DecisionScreenStateTest {
                     var preferences=new DecisionPreferences(null);preferences.popup("events",false);preferences.popup("news",false);field.set(null,preferences);
                     DialogCoordinator.reset();
                     for(var kind:List.of(DialogView.Kind.EVENT,DialogView.Kind.GLOBAL_EVENT)) {
-                        var event=new DialogView(UUID.randomUUID().toString(),1,kind,"합성 사건 목록 검증","","내용","","","",List.of(),List.of(new DialogView.Choice("ok","확인")));
+                        var event=new DialogView(UUID.randomUUID().toString(),1,kind,"국내 첫 코로나 확진","","중국 우한시에서 입국한 35세 중국 국적 여성이 인천국제공항 검역 과정에서 코로나19 양성 판정을 받았습니다.","","","",List.of(),List.of(new DialogView.Choice("ok","확인")));
                         DialogCoordinator.receive(DialogPayloads.Show.of(event,true));
                         var stack=DialogCoordinator.eventStack();
                         if(stack==null || stack.hasVisibleWindows() || stack.events().stream().noneMatch(v->v.token().equals(event.token())) || client.gui.screen()!=null)
@@ -168,7 +168,7 @@ public final class DecisionScreenStateTest {
                         DialogCoordinator.close(event.token());
                         if(DialogCoordinator.eventStack()!=null || client.gui.screen()!=null)throw new AssertionError("Server Close must remove a suppressed or reopened event");
                     }
-                    var superEvent=new DialogView(UUID.randomUUID().toString(),1,DialogView.Kind.SUPER_EVENT,"합성","","","","","",List.of(),List.of());
+                    var superEvent=new DialogView(UUID.randomUUID().toString(),1,DialogView.Kind.SUPER_EVENT,"계엄령","","","","","",List.of(),List.of());
                     if(!preferences.opens(superEvent))throw new AssertionError("Popup settings must not suppress super events");
                 } finally {DialogCoordinator.reset();field.set(null,old);}
             } catch(ReflectiveOperationException | java.io.IOException error) {throw new AssertionError(error);}

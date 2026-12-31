@@ -231,7 +231,7 @@ public final class MapDetailChecks {
                     context.getInput().setCursorPos(gaugePoint[0],gaugePoint[1]);context.waitTicks(3);
                     context.takeScreenshot("hoi-map-detail-durability-tooltip-gui2");
                     context.getInput().setCursorPos(1800,600);context.waitTicks(2);
-                    var fullDamage=view.tiles().stream().map(t->t.gauge()==null?t:new DialogView.Tile(t.section(),t.name(),t.value(),t.icon(),t.detail(),new DialogView.Gauge(1,"손상 100% 정렬 확인"))).toList();
+                    var fullDamage=view.tiles().stream().map(t->t.gauge()==null?t:new DialogView.Tile(t.section(),t.name(),t.value(),t.icon(),t.detail(),new DialogView.Gauge(1,t.gauge().tooltip()))).toList();
                     open(context, view(view.title(),view.image(),fullDamage));
                     context.takeScreenshot("hoi-map-detail-full-damage-gui2");
                     int damageStep=0;

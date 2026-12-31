@@ -492,6 +492,16 @@ public final class DiplomacyCountryScreenChecks {
         }
         context.getInput().setCursorPos(1500, 800);
     }
+    private record Spirit(String name, String art, double stability) {}
+    private static final List<Spirit> SPIRITS = List.of(new Spirit("중국공산당", "prc_chinese_communist_party", 15), new Spirit("분리주의자 문제", "prc_the_separatist_problem", -5),
+            new Spirit("코로나바이러스 유행 경감", "generic_covid", -10), new Spirit("제로 코로나 정책", "prc_zero_covid_idea", 10), new Spirit("전국 봉쇄령", "prc_nationwide_lockdown_idea", 10),
+            new Spirit("개방경제", "prc_open_economy_idea", -10), new Spirit("대중노선원칙", "prc_doctrine_of_the_mass_line_idea", 10), new Spirit("창홍타흑", "prc_new_red_culture_idea", -10),
+            new Spirit("살아숨쉬는 관료제", "prc_organic_bureaucratism_idea", 5), new Spirit("식품 안전 개혁", "prc_food_safety_reforms", 5), new Spirit("전산 유교주의", "prc_digital_leninism_idea", 7.5),
+            new Spirit("중화국수주의", "prc_chinese_exceptionalism_idea", -10), new Spirit("당내 배후중상", "prc_traitors_in_the_party_idea", -15), new Spirit("행정 충격", "prc_administrative_shock_idea", -10),
+            new Spirit("공산당 내 숙청", "prc_purge_in_the_cpc_idea", -15), new Spirit("새로운 종교 정책", "prc_new_religious_policy_idea", -20), new Spirit("모두에게 번영을", "prc_prosperity_for_all_idea", 10),
+            new Spirit("슈퍼컴퓨팅 스테이션 확장", "prc_expanding_supercomuter_stations_idea", 10), new Spirit("사회주의의 꿈", "prc_socialist_dream_idea", 10), new Spirit("사회주의 대동사회", "prc_socialist_harmonious_society_idea", 6),
+            new Spirit("신중국혁명", "prc_new_chinese_revolution_idea", 11.5), new Spirit("중국의 신디지털 세기", "prc_chinas_new_digital_era_idea", 10), new Spirit("중국 특색 마르크스주의", "prc_marxism_with_chinese_characteristics_idea", 5),
+            new Spirit("무병장수", "prc_long_and_happy_life_idea", 10));
     public static void adviserFrames(ClientGameTestContext context) {
         context.setScreen(() -> new net.minecraft.client.gui.screens.Screen(net.minecraft.network.chat.Component.literal("인물 프레임 검증")) {
             @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g, int mx, int my, float delta) {
@@ -501,7 +511,7 @@ public final class DiplomacyCountryScreenChecks {
                     int x = 20 + i * 195;
                     if (!dev.hoi.client.ui.UiAssets.draw(g, "politics/appointments/" + ids[i], x, 60, 124, 134))
                         throw new AssertionError("Adviser portrait is absent: " + ids[i]);
-                    dev.hoi.client.ui.UiText.cell(g, font, ids[i], x - 10, 205, 180, 24, 0xFFFFFFFF, false);
+                    dev.hoi.client.ui.UiText.cell(g, font, List.of("예브게니 미하일로프", "박정천", "릭 버", "데이비드 브라이언 스톤 시니어", "폴 D. 로저스", "이정수").get(i), x - 10, 205, 180, 24, 0xFFFFFFFF, false);
                     dev.hoi.client.ui.UiAssets.draw(g, "politics/appointments/" + ids[i], x + 42, 245, 31, 34);
                 }
             }
@@ -529,8 +539,8 @@ public final class DiplomacyCountryScreenChecks {
                 throw new AssertionError("Missing vanilla intelligence icon: " + domain);
         });
         var reports = Arrays.stream(AgencyIntelDomain.values()).map(d -> new CountryView.Report(d,new double[]{59.6,29.6,56.6,34.3}[d.ordinal()],List.of(
-                new MenuView.Entry(d.label+" 예상 수량","50–99","실제 서버 값을 사용하지 않는 렌더링 검증 데이터"),
-                new MenuView.Entry("정보가 충분하지 않습니다","상세 첩보 필요","공개 기준 확인")))).toList();
+                new MenuView.Entry(List.of("총 공장","총 사단 수","함대 수","총 항공기 수").get(d.ordinal()),List.of("69","13 - 21","18","373 - 476").get(d.ordinal()),""),
+                new MenuView.Entry(List.of("가용 인력","배치한 병력","배치한 인력","배치한 공군 인력").get(d.ordinal()),List.of("152K","100K-138K","15K-18K","608-849").get(d.ordinal()),"")))).toList();
         var diplomacy = new ArrayList<MenuView.Entry>(List.of(
                 new MenuView.Entry("관계", "비동맹", ""),
                 new MenuView.Entry("집권 정당", "중국공산당", ""),
@@ -539,11 +549,11 @@ public final class DiplomacyCountryScreenChecks {
                 new MenuView.Entry("다음 선거", "선거 없음", ""),
                 new MenuView.Entry("안정도", "64.73%", "현재 안정도", .6473, "hud/stability"),
                 new MenuView.Entry("전쟁 지지도", "43.21%", "현재 전쟁 지지도", .4321, "hud/war_support")));
-        diplomacy.add(new MenuView.Entry("세력","검증용 세력","",-1,"politics/art/gfx_faction_member"));
-        for (int i = 0; i < 24; i++) diplomacy.add(new MenuView.Entry("보유 국민정신 " + i, "", "국가 정신\n안정도: §a+5%§r", -1, "politics/art/gfx_idea_prc_chinese_communist_party"));
+        diplomacy.add(new MenuView.Entry("세력","동아시아 방위구상","",-1,"politics/art/gfx_faction_member"));
+        for (var spirit : SPIRITS) diplomacy.add(new MenuView.Entry(spirit.name(), "", String.format(Locale.ROOT, "국가 정신\n£stability_modifier_texticon 안정도: %s%+.2f%%§r", spirit.stability() < 0 ? "§4" : "§a", spirit.stability()), -1, "politics/art/gfx_idea_" + spirit.art()));
         var fixture = new CountryView("KOR",hud,"PRC","중화인민공화국",false,List.of(new CountryView.Choice("KOR","대한민국"),new CountryView.Choice("PRC","중국")),
                 diplomacy,List.of(new MenuView.Entry("알려지지 않은 중점","민간 첩보 70% 필요","")),reports,null,List.of(
-                    new CountryView.Relation("세력","diplomacy/relations/faction",List.of(new CountryView.Choice("PRK","조선민주주의인민공화국"),new CountryView.Choice("JAP","일본"),new CountryView.Choice("KOR","대한민국"),new CountryView.Choice("RUS","러시아"),new CountryView.Choice("PRC","중국"),new CountryView.Choice("USA","미국"))),
+                    new CountryView.Relation("세력","diplomacy/relations/faction",List.of(new CountryView.Choice("PRK","조선민주주의인민공화국"),new CountryView.Choice("LAO","라오스"),new CountryView.Choice("CAM","캄보디아"),new CountryView.Choice("BRM","미얀마"),new CountryView.Choice("PRC","중국"),new CountryView.Choice("VIN","베트남"))),
                     new CountryView.Relation("군사 통행권","diplomacy/relations/offer_military_access_initiator",List.of(new CountryView.Choice("KOR","대한민국")))));
         context.setScreen(() -> new DiplomacyCountryScreen(fixture)); context.waitTicks(3); context.takeScreenshot("hoi-country-diplomacy"); dev.hoi.client.ResearchScreenTest.gui2Screenshot(context, "hoi-country-diplomacy");
         DiplomacyFlagOverlapTest.run(context, fixture);
@@ -607,24 +617,24 @@ public final class DiplomacyCountryScreenChecks {
             var header = new DiplomacyHeader(fixture, pane);
             int x = DiplomacyHeader.scaled(140, pane) + 2, y = DiplomacyHeader.spiritsTop(top, pane) + 8;
             var first = header.spiritAt(x, y, pane, top);
-            if (first == null || !first.name().equals("보유 국민정신 0")) throw new AssertionError("Active spirit hover");
+            if (first == null || !first.name().equals("중국공산당")) throw new AssertionError("Active spirit hover");
             int bottom = DiplomacyHeader.spiritsTop(top, pane) + Math.max(32, DiplomacyHeader.scaled(72, pane)) - 5;
-            if (!header.spiritAt(pane - 19, y, pane, top).name().equals("보유 국민정신 5"))
+            if (!header.spiritAt(pane - 19, y, pane, top).name().equals("개방경제"))
                 throw new AssertionError("National spirits must use six columns");
             if (!header.scrollSpirits(x, y, -1, pane, top)
-                    || !header.spiritAt(x, y, pane, top).name().equals("보유 국민정신 6"))
+                    || !header.spiritAt(x, y, pane, top).name().equals("대중노선원칙"))
                 throw new AssertionError("Vertical scrolling must advance to the next six spirits");
             if (!header.scrollSpirits(x, y, -20, pane, top)
-                    || !header.spiritAt(pane - 19, bottom, pane, top).name().equals("보유 국민정신 23"))
+                    || !header.spiritAt(pane - 19, bottom, pane, top).name().equals("무병장수"))
                 throw new AssertionError("Vertical scroll must reach the final spirit row");
             header.scrollSpirits(x, y, 20, pane, top);
             if (!header.spiritAt(x, y, pane, top).equals(first)) throw new AssertionError("Spirit scroll must clamp at the first row");
             var bar = DiplomacyHeader.spiritBar(pane, top);
-            if (!header.pressSpirits(bar.x(9), bar.y(60), pane, top) || !header.spiritAt(x, y, pane, top).name().equals("보유 국민정신 6"))
+            if (!header.pressSpirits(bar.x(9), bar.y(60), pane, top) || !header.spiritAt(x, y, pane, top).name().equals("대중노선원칙"))
                 throw new AssertionError("The lower arrow must advance one spirit row");
             if (header.releaseSpirits() || !header.pressSpirits(bar.x(9), bar.y(9), pane, top) || !header.spiritAt(x, y, pane, top).equals(first))
                 throw new AssertionError("The upper arrow must return to the first row");
-            if (!header.pressSpirits(bar.x(9), bar.y(52), pane, top) || !header.spiritAt(pane - 19, bottom, pane, top).name().equals("보유 국민정신 23"))
+            if (!header.pressSpirits(bar.x(9), bar.y(52), pane, top) || !header.spiritAt(pane - 19, bottom, pane, top).name().equals("무병장수"))
                 throw new AssertionError("The end of the track must show the last row");
             if (!header.dragSpirits(bar.y(0), pane, top) || !header.spiritAt(x, y, pane, top).equals(first) || !header.releaseSpirits() || header.dragSpirits(bar.y(60), pane, top))
                 throw new AssertionError("The handle must follow the mouse until it is released");
@@ -646,7 +656,7 @@ public final class DiplomacyCountryScreenChecks {
             var selected=screen.flagAt(flagLeft+1,y);
             if(selected==null||!selected.tag().equals("PRK"))throw new AssertionError("Visible diplomacy flag target");
             int second=dev.hoi.client.ui.country.CountryFlagStack.left(1,6,flagLeft,flagRight-flagLeft,flagWidth);
-            if(!screen.flagAt(second-1,y).tag().equals("PRK")||!screen.flagAt(second,y).tag().equals("JAP")||!screen.flagAt(flagRight-1,y).tag().equals("USA")||screen.flagAt(flagRight,y)!=null)
+            if(!screen.flagAt(second-1,y).tag().equals("PRK")||!screen.flagAt(second,y).tag().equals("LAO")||!screen.flagAt(flagRight-1,y).tag().equals("VIN")||screen.flagAt(flagRight,y)!=null)
                 throw new AssertionError("Relation flags must overlap in source order and give only exposed regions their hit targets");
             String previous=screen.token();
             if(!screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(flagLeft+1,y,new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0)),false)

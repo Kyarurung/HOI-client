@@ -30,7 +30,7 @@ public final class IndustryConstructionTest {
         for(String id:List.of("infrastructure","air_base","anti_air","radar","military_factory","civilian_factory","dockyard","office_park","refinery","fuel_silo","rocket_site","nuclear_reactor","power_plant","energy_farm","conversion","fort","coastal_fort","port","hub","railway","dam","dam_mountain"))
             buildings.add(new IndustryConstructionView.Building(id,buildingName(id),"construction/"+id,!Set.of("dam","dam_mountain","refinery","rocket_site").contains(id),"좌클릭: 건설 · Shift+좌클릭: 최대 건설\n우클릭: 취소 · Shift+우클릭: 전체 취소",id.equals("refinery")?"§e합성 정제소§r\n§c£trigger_no 기술 필요 (합성 가스 실험)§r\n\n이 건물은 해당 주에 다음을 제공함: §e+1§r £resources_strip|3\n\n정유 공장당 연료 획득량: §a+48.00§r\n\n현재 연료 획득 혜택: §a0%§r\n\n건설 비용: £civ_factory §e14500§r (보유 중인 §e합성 정제소§r 레벨당 §e+1450§r)":null));
         var projects=new ArrayList<IndustryConstructionView.Project>();
-        for(int i=0;i<16;i++)projects.add(new IndustryConstructionView.Project("p"+i,"state"+i,i%2==0?"civilian_factory":"military_factory",i%2==0?"경상북도":"서울",i==0?16:1,i==0?15:i==1?10:0,2500,90,10800,"다음 완성: 0:00, 16 3월, 2020\n\n§e민간공장§r(은)는 §e2500§r/§e10800§r (§e23%§r) 완료되었습니다.\n\n공장 생산량: §e5.00§r\n\n건설 속도: §e90.00§r\n§e15§r개의 공장을 통한 생산량: §e75.00§r\n건설 속도 변동치:\n£stability_texticon 안정도: §a+7.25%§r\n발전소: §a+20.00%§r\n\n주 기반시설: x§e1.60§r\n\n건설 비용: £civ_factory §e10800§r"));
+        for(int i=0;i<16;i++)projects.add(new IndustryConstructionView.Project("p"+i,"state"+i,i%2==0?"civilian_factory":"military_factory",i%2==0?"경상북도":"경기도",i==0?16:1,i==0?15:i==1?10:0,2500,90,10800,"다음 완성: 0:00, 16 3월, 2020\n\n§e민간공장§r(은)는 §e2500§r/§e10800§r (§e23%§r) 완료되었습니다.\n\n공장 생산량: §e5.00§r\n\n건설 속도: §e90.00§r\n§e15§r개의 공장을 통한 생산량: §e75.00§r\n건설 속도 변동치:\n£stability_texticon 안정도: §a+7.25%§r\n발전소: §a+20.00%§r\n\n주 기반시설: x§e1.60§r\n\n건설 비용: £civ_factory §e10800§r"));
         for(int i=0;i<projects.size();i++) {
             var p=projects.get(i);
             String building=i==2?"nuclear_reactor":i==3?"power_plant":i==4?"energy_farm":p.building();
@@ -191,7 +191,7 @@ public final class IndustryConstructionTest {
         });
         context.getInput().resizeWindow(2560,1440);context.getInput().setCursorPos(2500,1400);context.waitTicks(3);
         var repairLines=List.of(new IndustryConstructionView.Repair("hoi:tfr/state/1|infrastructure","hoi:tfr/state/1","infrastructure","경상북도",5,2,20,.01,1,false),
-                new IndustryConstructionView.Repair("hoi:tfr/state/2|civilian_factory","hoi:tfr/state/2","civilian_factory","서울",10,1,5,.002,2,true));
+                new IndustryConstructionView.Repair("hoi:tfr/state/2|civilian_factory","hoi:tfr/state/2","civilian_factory","경기도",10,1,5,.002,2,true));
         var ordered=new IndustryConstructionView(token,2000,"KOR",hud,"civilian_factory",summary,buildings,projects,"",List.of(),List.of("infrastructure","port"),repairLines);
         context.runOnClient(client->{
             var screen=ref.get();screen.update(ordered);
@@ -281,7 +281,7 @@ public final class IndustryConstructionTest {
         });
         context.getInput().resizeWindow(1600,1000);context.waitTicks(3);
     }
-    private static String buildingName(String id) { return switch(id) {case "infrastructure"->"기반시설";case "air_base"->"공군기지";case "anti_air"->"대공포";case "radar"->"레이더";case "military_factory"->"군수공장";case "civilian_factory"->"민간공장";case "dockyard"->"해군 조선소";case "office_park"->"사무단지";case "refinery"->"합성 정제소";case "fuel_silo"->"연료 저장고";case "rocket_site"->"드론 발사장";case "nuclear_reactor"->"원자로";case "power_plant"->"발전소";case "energy_farm"->"에너지 농장";case "conversion"->"전환";case "fort"->"요새";case "coastal_fort"->"해안 요새";case "port"->"해군기지";case "hub"->"보급 중심지";case "railway"->"철도";case "dam","dam_mountain"->"댐";default->id;}; }
+    static String buildingName(String id) { return switch(id) {case "infrastructure"->"기반시설";case "air_base"->"공군기지";case "anti_air"->"대공포";case "radar"->"레이더";case "military_factory"->"군수공장";case "civilian_factory"->"민간공장";case "dockyard"->"해군 조선소";case "office_park"->"사무단지";case "refinery"->"합성 정제소";case "fuel_silo"->"연료 저장고";case "rocket_site"->"드론 발사장";case "nuclear_reactor"->"원자로";case "power_plant"->"발전소";case "energy_farm"->"에너지 농장";case "conversion"->"전환";case "fort"->"요새";case "coastal_fort"->"해안 요새";case "port"->"해군기지";case "hub"->"보급 중심지";case "railway"->"철도";case "dam","dam_mountain"->"댐";default->id;}; }
     private static void moveRepairWindow(IndustryConstruction screen,double distance) {
         var at=screen.repairFrame();double x=at.x(100),y=at.y(20);var left=new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0);
         screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(x,y,left),false);

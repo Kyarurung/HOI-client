@@ -125,11 +125,10 @@ public final class IndustryScreenChecks {
         context.getInput().resizeWindow(1600,1000);
     }
     private static void longNames(ClientGameTestContext context,IndustryView base) {
-        String name="사용자가 직접 지정한 매우 긴 이름의 장비와 사단 편제 이름을 끝까지 보존하는 테스트";
         var gson=new com.google.gson.Gson();var json=gson.toJsonTree(base).getAsJsonObject();
-        for(var row:json.getAsJsonArray("equipment"))row.getAsJsonObject().addProperty("name",name);
-        for(var row:json.getAsJsonArray("templates"))row.getAsJsonObject().addProperty("name",name);
-        if(json.has("navalRepairs")&&!json.get("navalRepairs").isJsonNull())for(var row:json.getAsJsonObject("navalRepairs").getAsJsonArray("ships"))row.getAsJsonObject().addProperty("name",name);
+        for(var row:json.getAsJsonArray("equipment"))row.getAsJsonObject().addProperty("name","페어차일드 리퍼블릭 A-10PCA S 선더볼트 III");
+        for(var row:json.getAsJsonArray("templates"))row.getAsJsonObject().addProperty("name","Evropeyskaya Dobrovolcheskaya Motostrelkovaya Brigada");
+        if(json.has("navalRepairs")&&!json.get("navalRepairs").isJsonNull())for(var row:json.getAsJsonObject("navalRepairs").getAsJsonArray("ships"))row.getAsJsonObject().addProperty("name","BAM Comodoro Manuel Azueta Perillos (E-30)");
         var fixture=gson.fromJson(json,IndustryView.class);
         context.getInput().resizeWindow(2560,1440);context.runOnClient(client->client.options.guiScale().set(2));
         for(var tab:List.of(MenuTab.PRODUCTION,MenuTab.RECRUITMENT)) {
@@ -1050,11 +1049,11 @@ public final class IndustryScreenChecks {
         context.runOnClient(client -> {
             var screen = (IndustryScreen)client.gui.screen();
             var input = (net.minecraft.client.gui.components.EditBox)screen.children().stream().filter(c -> c instanceof net.minecraft.client.gui.components.EditBox).findFirst().orElseThrow();
-            screen.setFocused(input); input.setValue("입력 중인 편제"); input.setCursorPosition(3); input.setHighlightPos(6);
+            screen.setFocused(input); input.setValue("제1 기갑 여단"); input.setCursorPosition(3); input.setHighlightPos(6);
             screen.update(copy(v, hud, v.revision() + 3, v.templates().getFirst()));
             check(screen.children().contains(input) && screen.getFocused() == input && input.isFocused(), "Daily refresh must retain the live editor and focus");
-            check(input.getValue().equals("입력 중인 편제") && input.getCursorPosition() == 3 && input.getHighlighted().equals("중인 "), "Daily refresh must retain text, cursor and selection");
-            input.insertText("새 "); check(input.getValue().equals("입력 새 편제"), "Typing continues at the retained selection");
+            check(input.getValue().equals("제1 기갑 여단") && input.getCursorPosition() == 3 && input.getHighlighted().equals("기갑 "), "Daily refresh must retain text, cursor and selection");
+            input.insertText("기계화 "); check(input.getValue().equals("제1 기계화 여단"), "Typing continues at the retained selection");
             input.setValue(v.templates().getFirst().name());
         });
         context.waitTicks(3); context.takeScreenshot("hoi-industry-division-designer"); ResearchScreenTest.gui2Screenshot(context, "hoi-industry-division-designer");
@@ -1362,9 +1361,9 @@ public final class IndustryScreenChecks {
         return new IndustryView(v.session(), revision, v.country(), hud, v.economy(), v.resources(), v.modifiers(), v.equipment(), v.lines(), v.partners(), v.trades(), v.templates(),
                 v.battalions(), v.companies(), v.locations(), v.recruits(), v.deployed(), draft, "",
                 new IndustryView.NavalRepairs(3, List.of(
-                        new IndustryView.NavalRepair("fixture-ship-1", "초계함 · 렌더링 예제", "production/equipment/destroyer", "부산", 30, 50, "수리 중",12.0,40.0,36L),
-                        new IndustryView.NavalRepair("fixture-ship-waiting", "수리 대기 함선 · 렌더링 예제", "production/equipment/destroyer", "부산", 20, 50, "조선소 배정 대기",24.0,40.0,null),
-                        new IndustryView.NavalRepair("fixture-ship-2", "잠수함 · 렌더링 예제", "production/equipment/submarine", "진해", 12, 40, "귀항 중",10.0,30.0,null)), 2,List.of(new IndustryView.RepairPort("jeju","제주",6,0,List.of()),new IndustryView.RepairPort("busan","부산",6,1,List.of("fixture-ship-1","fixture-ship-waiting")),new IndustryView.RepairPort("jinhae","진해",3,0,List.of("fixture-ship-2")))), new IndustryView.SpecialForces(3, 6));
+                        new IndustryView.NavalRepair("fixture-ship-1", "ROKS PCC-782 광명", "production/equipment/destroyer", "부산", 30, 50, "수리 중",12.0,40.0,36L),
+                        new IndustryView.NavalRepair("fixture-ship-waiting", "ROKS PCC-785 공주", "production/equipment/destroyer", "부산", 20, 50, "조선소 배정 대기",24.0,40.0,null),
+                        new IndustryView.NavalRepair("fixture-ship-2", "ROKS SS-061 장보고", "production/equipment/submarine", "진해", 12, 40, "귀항 중",10.0,30.0,null)), 2,List.of(new IndustryView.RepairPort("jeju","제주",6,0,List.of()),new IndustryView.RepairPort("busan","부산",6,1,List.of("fixture-ship-1","fixture-ship-waiting")),new IndustryView.RepairPort("jinhae","진해",3,0,List.of("fixture-ship-2")))), new IndustryView.SpecialForces(3, 6));
     }
     private static Button button(IndustryScreen screen, String name) {
         return (Button)screen.children().stream().filter(w -> w instanceof Button b && b.getMessage().getString().equals(name)).findFirst().orElseThrow(() -> new AssertionError("Missing control: " + name));

@@ -1,0 +1,106 @@
+{
+ "army": [
+  {
+   "icon": "commander/traits/tfrkp/infantry_leader",
+   "name": "보병 지휘관",
+   "tooltip": "§e보병 지휘관§r\n\n£infantry_unit_defence_texticon  보병사단 방어: §a+13.0%§r\n\n§e최고사령부§r 역할 해금: §e보병\n(특기병)§r\n\n§#A2B9CF전투에서 보병을 지휘하는 것에 숙련되었습니다.§r"
+  },
+  {
+   "icon": "commander/traits/tfrkp/infantry_expert",
+   "name": "보병 전문가",
+   "tooltip": "§e보병 전문가§r\n\n£infantry_unit_offence_texticon  보병사단 공격: §a+10.0%§r\n\n§#A2B9CF보병 지휘의 진정한 전문가입니다.§r"
+  },
+  {
+   "icon": "commander/traits/tfrkp/expert_improviser",
+   "name": "즉흥전술 전문가",
+   "tooltip": "§e즉흥전술 전문가§r\n\n육상 이동 혜택: §a+10.0%§r\n\n§#A2B9CF가능한 모든 수단과 방법을 가리지 않고 문제를 해결하는 전문가입니다.§r"
+  },
+  {
+   "icon": "commander/traits/tfrkp/fortress_buster",
+   "name": "요새 파괴자",
+   "tooltip": "§e요새 파괴자§r\n\n§e£fort_terrain_texticon  요새§r\n£offence_modifier_texticon  공격:  §a+15.0%§r\n\n§e최고사령부§r 역할 해금: §e포병\n(특기병)§r\n\n§#A2B9CF이 장교는 요새로 돌격하는 게 무섭지 않습니다.§r"
+  },
+  {
+   "icon": "commander/traits/tfrkp/invader_ii",
+   "name": "상륙전",
+   "tooltip": "§e상륙전§r\n\n£marines_unit_supply_grace_texticon  해병대의 추가 보급 유예: §a+240.0§r 시간\n\n§#A2B9CF해상 상륙 침공은 재보급이 도착하기 전까지 오랫동안 싸울 필요가 있습니다.§r"
+  },
+  {
+   "icon": "commander/traits/tfrkp/logistics_wizard",
+   "name": "군수의 마술사",
+   "tooltip": "§e군수의 마술사§r\n\n£supply_use_modifier_texticon  보급 소비량: §a-15.0%§r\n\n§#A2B9CF보급품이 늦는 일은 없고, 일찍 오는 일도 없습니다. 전부 계획한 대로 도착합니다.§r"
+  },
+  {
+   "icon": "commander/traits/tfrkp/offensive_doctrine",
+   "name": "공세적 교리",
+   "tooltip": "§e공세적 교리§r\n\n£org_loss_when_moving_modifier_texticon  이동시 조직력 손실: §a-30.0%§r\n£offence_modifier_texticon  공격: §a+1§r\n\n§e육군참모총장§r 역할 해금: §e육군 공격\n(특기병)§r\n\n§#A2B9CF대부분의 사람들보다 더 공격적으로 생각합니다.§r"
+  },
+  {
+   "icon": "commander/traits/tfrkp/organizer",
+   "name": "조직자",
+   "tooltip": "§e조직자§r\n\n£planning_speed_modifier_texticon  계획 수립 속도: §a+10.0%§r\n\n§e최고사령부§r 역할 해금: §e육군 재편\n(특기병)§r\n\n§#A2B9CF대규모 군대의 이동을 계획하고 조직할 수 있습니다.§r"
+  },
+  {
+   "icon": "commander/traits/tfrkp/trait_reckless",
+   "name": "무모함",
+   "tooltip": "§e무모함§r\n\n£planning_speed_modifier_texticon  계획 수립 속도: §a+20.0%§r\n£chance_wounded_modifier_texticon  전투에서 부상을 입을 확률: §4+50.0%§r\n\n§#A2B9CF훌륭한 장교는 앞에서 이끌어야 합니다.§r"
+  },
+  {
+   "icon": "commander/traits/tfrkp/trait_engineer",
+   "name": "공병",
+   "tooltip": "§e공병§r\n\n§e£river_terrain_texticon  강§r\n£offence_modifier_texticon  공격:  §a+5.0%§r\n§e£fort_terrain_texticon  요새§r\n£offence_modifier_texticon  공격:  §a+10.0%§r\n\n§e최고사령부§r 역할 해금: §e참호\n(특기병)§r\n\n§#A2B9CF도하와 야전 요새화 기술에 능숙합니다.§r"
+  },
+  {
+   "icon": "commander/traits/tfrkp/commando",
+   "name": "특공대",
+   "tooltip": "§e특공대§r\n\n£supply_penalties_modifier_texticon  비전투 상황에서 보급품 고갈 불이익: §a-25.0%§r\n£special_forces_unit_offence_texticon  특수부대 공격: §a+10.0%§r\n\n§e최고사령부§r 역할 해금: §e특공대\n(특기병)§r\n\n§#A2B9CF상륙작전, 공중강습, 그리고 혹한기 상황에 숙련된 다재다능한 특공대원입니다.§r"
+  },
+  {
+   "icon": "commander/traits/tfrkp/inspirational_leader",
+   "name": "카리스마",
+   "tooltip": "§e카리스마§r\n\n£recovery_rate_modifier_texticon  사단 회복률: §a+10.0%§r\n\n§e육군참모총장§r 역할 해금: §e육군 사기\n(특기병)§r\n\n§#A2B9CF타고난 지휘관. 군인들은 강인한 지휘관이라는 공포를 직면했습니다.§r"
+  }
+ ],
+ "navy": [
+  {
+   "icon": "commander/traits/tfrkp/superior_tactician",
+   "name": "우수한 전술가",
+   "tooltip": "§e우수한 전술가§r\n\n£positioning_modifier_texticon  위치 선정: §a+25.0%§r\n\n§e해군참모총장§r 역할 해금: §e해군 기동\n(특기병)§r\n\n§#A2B9CF함대 위치 선정의 대가입니다.§r"
+  },
+  {
+   "icon": "commander/traits/tfrkp/fleet_protector",
+   "name": "함대 보호가",
+   "tooltip": "§e함대 보호가§r\n\n£screening_efficiency_modifier_texticon  은닉 효율: §a+20.0%§r\n\n§e최고사령부§r 역할 해금: §e보조함\n(특기병)§r\n\n§#A2B9CF작은 함선들이 큰 함선에 가지 못하도록 하는데 전문가입니다.§r"
+  },
+  {
+   "icon": "commander/traits/tfrkp/marksman",
+   "name": "명사수",
+   "tooltip": "§e명사수§r\n\n£critical_hit_chance_modifier_texticon  치명타 입힐 확률: §a+10.00%§r\n\n§e해군참모총장§r 역할 해금: §e함대결전\n(특기병)§r\n고문이 되려면 §e4§r 이상의 기술 레벨이 필요합니다.\n\n§#A2B9CF\"함미쪽 0.5미터, 탄약고가 있는 곳에 곧장 다시 발사!\"§r"
+  },
+  {
+   "icon": "commander/traits/tfrkp/blockade_runner",
+   "name": "밀항선",
+   "tooltip": "§e밀항선§r\n\n£naval_retreat_chance_modifier_texticon  후퇴 결정 확률: §a+20%§r\n£naval_retreat_speed_modifier_texticon  후퇴 시 함대 속도: §a+15.0%§r\n£naval_retreat_speed_modifier_texticon  후퇴 시 수송선 속도: §a+5%§r\n\n§#A2B9CF해군 전투에서 빠르게 철수할 수 있습니다.§r"
+  },
+  {
+   "icon": "commander/traits/tfrkp/ironside",
+   "name": "철기병",
+   "tooltip": "§e철기병§r\n\n£capital_ship_unit_armor_texticon  주력함 장갑: §a+10.00%§r\n\n§#A2B9CF해군에서 가장 강력한 함선을 가지고 영해를 수호할 것을 다짐했습니다.§r"
+  },
+  {
+   "icon": "commander/traits/tfrkp/destroyer_leader",
+   "name": "구축함 지휘관",
+   "tooltip": "§e구축함 지휘관§r\n\n§e초계함§r\n  £surface_visibility_modifier_texticon  가시성: §a-10.00%§r\n  £offence_modifier_texticon  해군 피해: §a+10.00%§r\n  £torpedo_hit_chance_modifier_texticon  어뢰 명중률: §a+10.00%§r\n\n§#A2B9CF대담함과 신중함으로 균형이 잡힌, 이 장교는 작은 함선들의 이상적인 지휘관이 되었습니다.§r"
+  },
+  {
+   "icon": "commander/traits/tfrkp/seawolf",
+   "name": "바다의 늑대",
+   "tooltip": "§e바다의 늑대§r\n\n£submarine_unit_offence_texticon  잠수함 공격: §a+20.00%§r\n\n§e최고사령부§r 역할 해금: §e대잠\n(특기병)§r\n고문이 되려면 §e4§r 이상의 기술 레벨이 필요합니다.\n\n§#A2B9CF바다의 늑대는 수송선 습격에 특히 뛰어납니다§r"
+  },
+  {
+   "icon": "commander/traits/tfrkp/spotter",
+   "name": "관측수",
+   "tooltip": "§e관측수§r\n\n£detection_modifier_texticon  탐지 속도: §a+10%§r\n\n§#A2B9CF정찰꾼은 적군 함대를 살펴보는데 더욱 집중합니다.§r"
+  }
+ ]
+}

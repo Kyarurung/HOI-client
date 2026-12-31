@@ -16,6 +16,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 public final class DialogScreenChecks {
+    static final List<String> OPTIONS = List.of("드미트리 파트루셰프!", "세르게이 소뱌닌!", "미하일 미슈스틴!", "안드레이 벨로우소프!", "뱌체슬라프 볼로딘!", "세르게이 쇼이구!", "세르게이 나리시킨!", "미하일 델랴긴!",
+            "파벨 그루디닌!", "발렌틴 코노발로프!", "자하르 프릴레핀!", "알렉산드르 루카셴코!", "니콜라이 플라토시킨!", "블라디슬라프 다반코프!", "안톤 알리하노프!",
+            "블룸버그가 압승했다!", "앤드루 양.", "카멀라 해리스.", "끝까지 RFK.", "버니 샌더스.", "피트 부티지지.", "밋 롬니.", "니키 헤일리.", "베토 오루크.");
+    private static final String ELECTION = "모든 정당의 역동적인 선거 운동, 정치적 타협, 그리고 후보 등록이 끝난 후, 중앙선거관리위원회는 모든 표를 성공적으로 집계했습니다. 각 정당의 당원들과 일반 시민들은 이제 숨을 죽이고 TV, 모바일 기기, 컴퓨터를 통해 러시아 선거의 승자가 누구인지 확인하고 있습니다.";
     static Button pageButton(DialogScreen screen, String name) {
         return screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast).filter(b -> b.getMessage().getString().equals(name)).findFirst().orElse(null);
     }
@@ -85,8 +89,8 @@ public final class DialogScreenChecks {
                     var kind = List.of(DialogView.Kind.EVENT, DialogView.Kind.GLOBAL_EVENT, DialogView.Kind.SUPER_EVENT, DialogView.Kind.EVENT).get(window);
                     var seen = new java.util.TreeSet<Integer>();
                     for (int count = 1; count <= 24; count++) {
-                        var view = new DialogView(UUID.randomUUID().toString(), 7, kind, "쪽", "", "본문", "", kind == DialogView.Kind.EVENT && !leader ? picture : "", "", List.of(),
-                                java.util.stream.IntStream.range(0, count).mapToObj(i -> new DialogView.Choice("c" + i, "선택 " + i)).toList());
+                        var view = new DialogView(UUID.randomUUID().toString(), 7, kind, "선거 결과!", "", ELECTION, "", kind == DialogView.Kind.EVENT && !leader ? picture : "", "", List.of(),
+                                java.util.stream.IntStream.range(0, count).mapToObj(i -> new DialogView.Choice("c" + i, OPTIONS.get(i))).toList());
                         var sent = new ArrayList<String>();
                         java.util.function.Supplier<DialogScreen> open = () -> {
                             var screen = leader ? new DialogLeaderEvent(view, (v, choice) -> sent.add(choice)) : new DialogScreen(view, (v, choice) -> sent.add(choice));
@@ -104,7 +108,7 @@ public final class DialogScreenChecks {
                             var chosen = buttons.get(page % buttons.size());
                             sent.clear();
                             turn(chosen);
-                            if (!sent.equals(List.of("c" + chosen.getMessage().getString().substring(3)))) throw new AssertionError(kind + " page " + page + " sends the pressed choice: " + chosen.getMessage().getString() + " " + sent);
+                            if (!sent.equals(List.of("c" + OPTIONS.indexOf(chosen.getMessage().getString())))) throw new AssertionError(kind + " page " + page + " sends the pressed choice: " + chosen.getMessage().getString() + " " + sent);
                             if (kind != DialogView.Kind.SUPER_EVENT && screen.children().stream().anyMatch(b -> b instanceof Button button && button.active && !button.getMessage().getString().equals("최소화")))
                                 throw new AssertionError(kind + " waits for the answer with every choice and page control disabled");
                         }
@@ -137,7 +141,7 @@ public final class DialogScreenChecks {
         var removedOnClient = new java.util.concurrent.atomic.AtomicReference<Boolean>();
         context.runOnClient(c -> {
             var detail = new DialogView(UUID.randomUUID().toString(), 1, DialogView.Kind.STATE,
-                    "연결 종료 검사", "", "", "", "", "", List.of(), List.of());
+                    "수도권", "", "", "", "", "", List.of(), List.of());
             DialogCoordinator.receive(DialogPayloads.Show.of(detail, true));
             net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.remove(c.gui.screen()).register(screen -> removedOnClient.set(c.isSameThread()));
         });
@@ -195,7 +199,7 @@ public final class DialogScreenChecks {
         var tiles=List.of(
                 new DialogView.Tile("empty","현대화된 농업","0","politics/laws/industrial_development","\n\n\n§c제거 불가능"),
                 new DialogView.Tile("zero","전문여단","0","politics/laws/military_training","징병 가능 인구 변동치: §a+5%§r\n사단 훈련 시간: 0\n사단 조직력: §c-5%§r\n사단 방어: §c-5%§r\n사단 공격: §c-5%§r\n특수부대 수용량 증가치: 0\n육군 고문 비용: 0\n공군 고문 비용: 0\n해군 고문 비용: 0\n육군 교리 비용: §c+5%§r\n\n\n§c제거 불가능"));
-        var view=new DialogView(UUID.randomUUID().toString(),1,DialogView.Kind.POLITICS,"툴팁 표시 검증","","","","","",tiles,List.of());
+        var view=new DialogView(UUID.randomUUID().toString(),1,DialogView.Kind.POLITICS,"산업 개발","","","","","",tiles,List.of());
         context.setScreen(() -> new PoliticsChoice(view,null));
         for(int index=0;index<2;index++) {
             int target=index+1;
@@ -294,9 +298,9 @@ public final class DialogScreenChecks {
                 } finally { buffer.release(); }
             }
         });
-        var choices = java.util.stream.IntStream.rangeClosed(1, 11).mapToObj(i -> new DialogView.Choice("option-" + i, "선택 " + i)).toList();
-        var multiChoice = new DialogView(UUID.randomUUID().toString(), 1, DialogView.Kind.EVENT, "여러 선택지가 있는 국가 이벤트", "",
-                "긴 이벤트 본문과 선택지가 작은 창에서도 겹치지 않아야 합니다.\n".repeat(35), "", "", "", List.of(), choices);
+        var choices = java.util.stream.IntStream.rangeClosed(1, 11).mapToObj(i -> new DialogView.Choice("option-" + i, OPTIONS.get(i - 1))).toList();
+        var multiChoice = new DialogView(UUID.randomUUID().toString(), 1, DialogView.Kind.EVENT, "선거 결과!", "",
+                (ELECTION + "\n\n").repeat(5), "", "", "", List.of(), choices);
         var views = new ArrayList<>(fixture.views()); views.add(multiChoice);
         for (var view : views) {
             context.setScreen(() -> new DialogScreen(view)); context.waitTicks(4);
@@ -327,7 +331,7 @@ public final class DialogScreenChecks {
                         if (screen.scrollOffset() <= 0) throw new AssertionError("Long event body must scroll with many choices");
                         var reached = new HashSet<String>();
                         for (int page = 0; page < 11; page++) {
-                            for (var child : screen.children()) if (child instanceof Button b && b.getMessage().getString().startsWith("선택 ")) {
+                            for (var child : screen.children()) if (child instanceof Button b && OPTIONS.contains(b.getMessage().getString())) {
                                 if (b.getY() < 0 || b.getBottom() > screen.height) throw new AssertionError("Paged choice outside viewport");
                                 reached.add(b.getMessage().getString());
                             }
@@ -344,8 +348,8 @@ public final class DialogScreenChecks {
         context.runOnClient(client -> {
             for (var kind : List.of(DialogView.Kind.EVENT, DialogView.Kind.GLOBAL_EVENT, DialogView.Kind.SUPER_EVENT)) {
                 var sent = new ArrayList<String>();
-                var view = new DialogView(UUID.randomUUID().toString(), 7, kind, "Enter 확인", "", "서버 선택지", "", "", "",
-                        List.of(), List.of(new DialogView.Choice("issued-choice", "확인")));
+                var view = new DialogView(UUID.randomUUID().toString(), 7, kind, "새로운 10년", "", "서울특별시 종로구 종로 54에 위치한 보신각에서 제야의 종소리가 울려 퍼졌습니다.", "", "", "",
+                        List.of(), List.of(new DialogView.Choice("issued-choice", "올해는 좀 좋아지겠지.")));
                 var screen = new DialogScreen(view) {
                     @Override protected void choose(String choice) { sent.add(view().token() + "/" + view().revision() + "/" + choice); }
                 };
@@ -357,7 +361,7 @@ public final class DialogScreenChecks {
                         throw new AssertionError("Enter must submit exactly the server-issued event choice");
                 }
                 var multiple = new DialogView(view.token(), 8, kind, view.title(), "", view.body(), "", "", "", List.of(),
-                        List.of(new DialogView.Choice("a", "첫 선택"), new DialogView.Choice("b", "둘째 선택")));
+                        List.of(new DialogView.Choice("a", "올해는 좀 좋아지겠지."), new DialogView.Choice("b", "대비책을 강구하라.")));
                 screen.update(multiple); screen.setFocused(null);
                 screen.keyPressed(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, 0, 0));
                 if (client.gui.screen() != null || (kind == DialogView.Kind.SUPER_EVENT ? !sent.getLast().equals(view.token() + "/8/") : sent.size() != 2))
@@ -367,7 +371,7 @@ public final class DialogScreenChecks {
                     var next = (Button)screen.children().stream().filter(w -> w instanceof Button b && b.getMessage().getString().equals("다음 선택지")).findFirst().orElseThrow();
                     next.onPress(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, 0, 0));
                 }
-                var second = (Button)screen.children().stream().filter(w -> w instanceof Button b && b.getMessage().getString().equals("둘째 선택")).findFirst().orElseThrow();
+                var second = (Button)screen.children().stream().filter(w -> w instanceof Button b && b.getMessage().getString().equals("대비책을 강구하라.")).findFirst().orElseThrow();
                 screen.setFocused(second);
                 screen.keyPressed(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, 0, 0));
                 if (!sent.getLast().equals(view.token() + "/8/b")) throw new AssertionError("Enter activates the focused server choice");

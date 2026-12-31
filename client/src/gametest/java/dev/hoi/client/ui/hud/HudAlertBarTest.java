@@ -70,8 +70,8 @@ public final class HudAlertBarTest {
     private static final int LEFT = HudAlertBar.TOPBAR_LEFT + HudAlertBar.START_X, TOP = HudAlertBar.TOPBAR_TOP + HudAlertBar.START_Y;
     private static final Map<String, String> TEXTS = Map.of("alert_decision_new_delayed_more", "...그 외 $COUNT|H$개 더", "TIMEOUT_ITEM_LOC", "- $NAME|H$($DAYS|H0$§H일 남음§!)");
     private static final CountryHud.DecisionAlerts.Item EVENT = new CountryHud.DecisionAlerts.Item("event/7", "민정 이양 약속", 12, true),
-            TIMED = new CountryHud.DecisionAlerts.Item("hoi-test-alert-timed", "검증용 시한 결정", 5, true),
-            MUTED = new CountryHud.DecisionAlerts.Item("hoi-test-alert-muted", "검증용 꺼진 결정", 9, true),
+            TIMED = new CountryHud.DecisionAlerts.Item("hoi-test-alert-timed", "경제개발5개년 계획 실시", 5, true),
+            MUTED = new CountryHud.DecisionAlerts.Item("hoi-test-alert-muted", "대북 확성기 방송 재개", 9, true),
             MISSION = new CountryHud.DecisionAlerts.Item("hoi-test-mission@0", "공적들의 움직임", 20, false);
     private HudAlertBarTest() {}
     public static void run(ClientGameTestContext game, MenuView menu, ResearchView research) {
@@ -89,6 +89,23 @@ public final class HudAlertBarTest {
             game.runOnClient(c -> { UiGlow.hold(0); HudMenuBar.clear(); ClientCampaignHud.accept(previous); });
         }
     }
+    private static final Map<Integer, List<String>> SOURCE = Map.ofEntries(
+            Map.entry(9, List.of("§H부대 배치§!", "§T배치할 수 있는 부대가 있습니다.§!\n§G우클릭§!하여 무시")),
+            Map.entry(10, List.of("§H편제 없음§!", "§T사단 편제에 포함되지 않은 장비를 생산하고 있습니다.§!\n§G우클릭§!하여 무시")),
+            Map.entry(11, List.of("§H여분의 민간공장§!", "§T무역과 건설에 사용할 수 있는 여분의 민간공장이 있습니다.§!\n§G우클릭§!하여 무시")),
+            Map.entry(13, List.of("§H여분의 조선소§!", "§T함선을 생산할 수 있는 여분의 조선소가 있습니다.§!\n§G우클릭§!하여 무시")),
+            Map.entry(14, List.of("§H누락된 장비 생산§!", "§T현재 생산되지 않는 장비가 필요한 군수 요청이 있습니다.§!\n§G우클릭§!하여 무시")),
+            Map.entry(16, List.of("§H국가중점 지정되지 않음§!", "국가의 새로운 중점을 선택하십시오.\n§G우클릭§!하여 무시")),
+            Map.entry(18, List.of("§H충족되지 않은 수입 요청§!", "§T충족되지 않은 수입 요청이 있습니다:§!\n§H호주§!(으)로부터 §H철§!(§R0§!/8)\n§G우클릭§!하여 무시")),
+            Map.entry(21, List.of("§H자국 또는 동맹국에 대한 전쟁 명분 정당화가 있음§!", "§Y북한§! 측이 §Y우리§!를 상대로 정당화 중입니다.\n§G우클릭§!하여 무시")),
+            Map.entry(23, List.of("§H인력 부족!§!", "인력이 매우 부족합니다. 사단이 병력을 보충받지 못하고 전투를 지속할 수 없는 상황이 발생할 수 있습니다.\n§G우클릭§!하여 무시")),
+            Map.entry(24, List.of("§H전쟁 명분을 정당화하고 있는 세력 회원국이 있음§!", "§Y미국§! 측이 §Y북한§! 측을 상대로 정당화 중입니다.\n§G우클릭§!하여 무시")),
+            Map.entry(31, List.of("§H비행단이 임무가 없거나 지역에 배치되지 않음§!", "공군 기지에 미사용 비행단이 있습니다.\n§G우클릭§!하여 무시")),
+            Map.entry(36, List.of("§H기초 훈련 중인 사단 없음§!", "현재 훈련 중인 신규 사단이 없습니다.\n§G우클릭§!하여 무시")),
+            Map.entry(47, List.of("§H구식 장비 생산 중§!", "다음과 같은 구식 장비를 생산하고 있습니다:\n§HK1 기관단총§!\n§G우클릭§!하여 무시")),
+            Map.entry(58, List.of("전쟁 중입니다!", "현재 다음 국가와 전쟁 중입니다: 북한")),
+            Map.entry(63, List.of("§H주둔군을 충원할 인력이나 장비가 부족함§!", "§H1200§! 인력이 부족합니다.\n§G우클릭§!하여 무시")),
+            Map.entry(64, List.of("공작원을 모집할 수 있습니다", "§G클릭§!하여 모집 창 열기\n§G우클릭§!하여 무시")));
     static CountryHud.Alerts.Alert alert(int index) {
         return switch (index) {
             case 8 -> new CountryHud.Alerts.Alert(8, "§Y연구 슬롯 사용 가능§!", "사용 가능한 연구 슬롯이 §Y1§!개 있습니다.\n§G우클릭§!하여 무시\n빈 연구 슬롯을 선택한 상태로 §GShift+클릭§!하여 연구 계통도를 여십시오.", 0);
@@ -98,7 +115,7 @@ public final class HudAlertBarTest {
             case 39 -> new CountryHud.Alerts.Alert(39, "§H자원 부족§!", "필요: §Y석유 (3)§!, §Y강철 (12)§!\n공장에 자원이 부족하면 장비 생산 §R속도가 감소§!합니다.\n"
                     + "§GShift + 클릭§!하여 부족한 자원을 충당할 만큼의 민간공장을 배정해 자동 수입을 활성화합니다.\n§G우클릭§!하여 무시", 2, List.of("OIL", "IRON"));
             case 52 -> unassigned(3);
-            default -> new CountryHud.Alerts.Alert(index, "§H검증용 알림 " + index + "§!", "§T검증용 설명§!\n§G우클릭§!하여 무시", index == 39 || index == 23 ? 2 : index == 64 ? 1 : 0);
+            default -> new CountryHud.Alerts.Alert(index, SOURCE.getOrDefault(index, List.of("", "")).getFirst(), SOURCE.getOrDefault(index, List.of("", "")).getLast(), index == 39 || index == 23 ? 2 : index == 64 ? 1 : 0);
         };
     }
     private static CountryHud.Alerts.Alert unassigned(int count) {
@@ -114,7 +131,7 @@ public final class HudAlertBarTest {
     public static CountryHud with(CountryHud hud, Integer... indices) { return with(hud, List.of(indices)); }
     static CountryHud decisions(CountryHud hud, int tracked, List<CountryHud.DecisionAlerts.Item> timeouts) {
         var available = new ArrayList<CountryHud.DecisionAlerts.Item>();
-        for (int i = 1; i <= tracked; i++) available.add(new CountryHud.DecisionAlerts.Item("hoi-test-alert-decision-" + i, "검증용 결정 " + i, 0));
+        for (int i = 1; i <= tracked; i++) available.add(new CountryHud.DecisionAlerts.Item("hoi-test-alert-decision-" + i, HudMenuGlowTest.DECISIONS.get(i - 1), 0));
         available.add(new CountryHud.DecisionAlerts.Item(MUTED.id(), MUTED.name(), 0));
         return hud.withDecisionAlerts(available.size(), new CountryHud.DecisionAlerts(available, timeouts, HudMenuGlowTest.texts()));
     }
@@ -140,13 +157,13 @@ public final class HudAlertBarTest {
             String delayed = ProtocolTooltip.DELAYED + "\n";
             check(HudAlertBar.tooltip(alert(8), listed, country).equals("§Y연구 슬롯 사용 가능§!" + delayed
                     + "사용 가능한 연구 슬롯이 §Y1§!개 있습니다.\n§G우클릭§!하여 무시\n빈 연구 슬롯을 선택한 상태로 §GShift+클릭§!하여 연구 계통도를 여십시오."), "The research alert keeps the server title and delayed text");
-            check(HudAlertBar.tooltip(alert(55), listed, country).equals("§H결정 사용 가능§!" + delayed + "다음 결정을 내릴 수 있습니다:\n - 검증용 결정 1\n - 검증용 결정 2\n - 검증용 결정 3\n"
-                    + " - 검증용 결정 4\n - 검증용 결정 5\n...그 외 §H7§!개 더\n§G우클릭§!으로 무시"), "The decision alert lists five tracked decisions and counts every tracked one: " + HudAlertBar.tooltip(alert(55), listed, country));
+            check(HudAlertBar.tooltip(alert(55), listed, country).equals("§H결정 사용 가능§!" + delayed + "다음 결정을 내릴 수 있습니다:\n - 감염자 자택격리\n - 민주당과 협치\n - 한일관계 개선 시도\n"
+                    + " - K2C1 교체사업\n - 돌봄 서비스 제공\n...그 외 §H7§!개 더\n§G우클릭§!으로 무시"), "The decision alert lists five tracked decisions and counts every tracked one: " + HudAlertBar.tooltip(alert(55), listed, country));
             var five = decisions(with(hud, 55), 5, List.of());
-            check(HudAlertBar.tooltip(alert(55), five, country).equals("§H결정 사용 가능§!" + delayed + "다음 결정을 내릴 수 있습니다:\n - 검증용 결정 1\n - 검증용 결정 2\n - 검증용 결정 3\n"
-                    + " - 검증용 결정 4\n - 검증용 결정 5\n§G우클릭§!으로 무시"), "No more line at the tooltip limit");
+            check(HudAlertBar.tooltip(alert(55), five, country).equals("§H결정 사용 가능§!" + delayed + "다음 결정을 내릴 수 있습니다:\n - 감염자 자택격리\n - 민주당과 협치\n - 한일관계 개선 시도\n"
+                    + " - K2C1 교체사업\n - 돌봄 서비스 제공\n§G우클릭§!으로 무시"), "No more line at the tooltip limit");
             check(HudAlertBar.tooltip(alert(56), listed, country).equals("§H사건이나 결정의 제한 시간§!" + delayed + "다음 사건 또는 결정이 곧 만료됩니다:\n- §H민정 이양 약속§!(§H12§!§H일 남음§!)\n"
-                    + "- §H검증용 시한 결정§!(§H5§!§H일 남음§!)\n- §H공적들의 움직임§!(§H20§!§H일 남음§!)\n§G우클릭§!으로 무시"), "The timeout alert lists events, tracked decisions and missions: " + HudAlertBar.tooltip(alert(56), listed, country));
+                    + "- §H경제개발5개년 계획 실시§!(§H5§!§H일 남음§!)\n- §H공적들의 움직임§!(§H20§!§H일 남음§!)\n§G우클릭§!으로 무시"), "The timeout alert lists events, tracked decisions and missions: " + HudAlertBar.tooltip(alert(56), listed, country));
             check(HudAlertBar.perRow(960) == 18 && HudAlertBar.perRow(1280) == 31 && HudAlertBar.x(18, 18) == LEFT && HudAlertBar.y(18, 18) == TOP + HudAlertBar.STEP_Y,
                     "Rows wrap like the original at 1920 and 2560 pixels");
             HudAlertBar.hide(alert(12));
@@ -426,9 +443,9 @@ public final class HudAlertBarTest {
             receive(OccupationPayloads.Request.TYPE, occupations);
         });
         game.waitTicks(4);
-        var goals = new CountryHud.Alerts.Alert(20, "§H사용 가능한 전쟁 명분§!", "검증용\n§G우클릭§!하여 무시", 0, List.of("JAP", "PRK"));
-        var paused = new CountryHud.Alerts.Alert(42, "§H외교적 행동을 진행할 수 없음§!", "검증용", 0, List.of("AST", "JAP"));
-        var resistance = new CountryHud.Alerts.Alert(40, "§H점령에 대한 저항!§!", "검증용\n§G우클릭§!하여 무시", 2, List.of("hoi:tfr/state/1", "hoi:tfr/state/2"));
+        var goals = new CountryHud.Alerts.Alert(20, "§H사용 가능한 전쟁 명분§!", "§T일본: 합병 (선택한 주를 합병합니다.)§!\n§T북한: 합병 (선택한 주를 합병합니다.)§!\n§G우클릭§!하여 무시", 0, List.of("JAP", "PRK"));
+        var paused = new CountryHud.Alerts.Alert(42, "§H외교적 행동을 진행할 수 없음§!", "정치력이 부족하여 일부 외교적 행동을 진행할 수 없습니다.\n정치력 획득에 차질이 없도록 이 활동들을 취소하는 것을 고려하십시오.\n\n영향받은 관계:\n호주\n일본", 0, List.of("AST", "JAP"));
+        var resistance = new CountryHud.Alerts.Alert(40, "§H점령에 대한 저항!§!", "§H높은 수준의 저항:§!\n평양\n평안남도\n\n§G우클릭§!하여 무시", 2, List.of("hoi:tfr/state/1", "hoi:tfr/state/2"));
         var countriesOnly = new CountryHud.Alerts.Alert(40, resistance.title(), resistance.text(), 2);
         var full = of(hud, alert(18), goals, alert(21), alert(24), resistance, paused, alert(58), alert(63));
         reset(game, country, full);
@@ -472,7 +489,7 @@ public final class HudAlertBarTest {
             new CountryHud.Alerts.Alert(65, "§Y교리 사용 가능§!", "새로운 교리를 잠금 해제할 수 있습니다: \n특수부대 - §H대교리§!\n보병 - §H하위 교리§!\n야포 - §H하위 교리§!\n잠수함 - §H하위 교리§!\n§G우클릭§!하여 무시", 0,
                     List.of("special_forces", "land", "land", "naval")),
             new CountryHud.Alerts.Alert(66, "§Y장교단 설정§!", "고문:\n다음을 선택할 수 있습니다:\n§Y육군참모총장\n최고사령부§!\n육군 정신:\n다음을 선택할 수 있습니다:\n§Y공군의 정신\n육군의 정신§!\n§G우클릭§!하여 무시", 0),
-            new CountryHud.Alerts.Alert(69, "§H군수 산업체 특성 잠금 해제§!", "다음 군수 산업체의 특성을 잠금 해제할 수 있습니다:\n검증용 산업체 가\n검증용 산업체 나\n§G우클릭§!으로 무시", 0,
+            new CountryHud.Alerts.Alert(69, "§H군수 산업체 특성 잠금 해제§!", "다음 군수 산업체의 특성을 잠금 해제할 수 있습니다:\n현대로템\n한화에어로스페이스\n§G우클릭§!으로 무시", 0,
                     List.of("organization_a", "organization_b")),
             new CountryHud.Alerts.Alert(78, "§H연료 고갈§!", "필요 자원: §Y석유(0)§!\n석유는 차량, 항공기, 함선을 효과적으로 운용하는 데 필요합니다.\n\n"
                     + "§Y육군§!\n연료 보유량이 §Y25.0%§! 이하가 되면 전투 능력치가 떨어지기 시작합니다.\n연료 §Y0%§! 시:\n속도: §R-60.0%§!\n전투 능력치(연료 소모 장비): §R-90.0%§!\n훈련 경험치 획득량: 매일 §R0.0%§!\n\n"
@@ -499,8 +516,8 @@ public final class HudAlertBarTest {
             var both = decisions(of(hud, government, made), 3, List.of());
             check(shown(country, both).equals(List.of(15, 55)), "Government and ordinary decision alerts show together");
             String delayed = ProtocolTooltip.DELAYED + "\n", open = "§H정부 설정§!" + delayed + "§T다음 변경 가능:§!\n - §H조세법§!\n\n";
-            check(HudAlertBar.tooltip(government, both, country).equals(open + "§T권력의 균형:§!\n - 검증용 결정 2\n\n§G우클릭§!하여 무시"), "Balance of power decisions are listed below the open laws: " + HudAlertBar.tooltip(government, both, country));
-            check(HudAlertBar.tooltip(made, both, country).equals("§H결정 사용 가능§!" + delayed + "다음 결정을 내릴 수 있습니다:\n - 검증용 결정 1\n - 검증용 결정 3\n§G우클릭§!으로 무시"),
+            check(HudAlertBar.tooltip(government, both, country).equals(open + "§T권력의 균형:§!\n - 민주당과 협치\n\n§G우클릭§!하여 무시"), "Balance of power decisions are listed below the open laws: " + HudAlertBar.tooltip(government, both, country));
+            check(HudAlertBar.tooltip(made, both, country).equals("§H결정 사용 가능§!" + delayed + "다음 결정을 내릴 수 있습니다:\n - 감염자 자택격리\n - 한일관계 개선 시도\n§G우클릭§!으로 무시"),
                     "The decision alert leaves balance of power decisions out: " + HudAlertBar.tooltip(made, both, country));
             var lawsOnly = decisions(of(hud, government), 1, List.of());
             check(shown(country, lawsOnly).equals(List.of(15)) && HudAlertBar.tooltip(government, lawsOnly, country).equals(open + "§G우클릭§!하여 무시"),
@@ -690,7 +707,7 @@ public final class HudAlertBarTest {
     private static final List<CountryHud.Alerts.Alert> NAVAL = List.of(
             new CountryHud.Alerts.Alert(17, "§H이송 중인 의용군§!", "§H1§!개 사단을 §H조선민주주의인민공화국§!(으)로 파견하는 중\n (예상 도착일: 5 1월, 2020)\n§H2§!개 사단을 §H대한민국§!(으)로 돌려보내는 중\n (예상 도착일: 9 1월, 2020)\n", 0),
             results(33, 12), results(41, 2), results(44, 2), combats("sea_1|force-1", "sea_1|force-2", "sea_2|force-3"),
-            new CountryHud.Alerts.Alert(28, "§H대형함의 §R내구도 낮음§!§!", "§H제1기동부대§! 소속 대형함 §R2§!척의 내구도가 낮습니다.\n§G우클릭§!하여 무시", 2, List.of("force-1")),
+            new CountryHud.Alerts.Alert(28, "§H대형함의 §R내구도 낮음§!§!", "§H제11전투전대§! 소속 대형함 §R2§!척의 내구도가 낮습니다.\n§G우클릭§!하여 무시", 2, List.of("force-1")),
             spotted("patrol-1|enemy-1", "patrol-2|enemy-2"));
     private static CountryHud.Alerts.Alert listed(int index) {
         return HudAlertBar.update(ClientCampaignHud.hud(), ClientCampaignHud.country()).stream().filter(alert -> alert.index() == index).findFirst().orElse(null);
@@ -771,8 +788,8 @@ public final class HudAlertBarTest {
                 new HudPayloads.Alert(country, 44, false, "result-0"), new HudPayloads.Alert(country, 33, false, "result-0"), new HudPayloads.Alert(country, 33, false))), "The results are visited in order and read together: " + asked);
         game.runOnClient(c -> {
             check(!CommanderHud.arrived(), "The naval view has not arrived yet");
-            var force = new CommanderHudPayloads.Member("force-1", "제1기동부대", "대기 중", "unit_hud/navy_destroyer", "", 1, new CommanderHudPayloads.Open(CommanderHudPayloads.Mode.NAVAL_MISSION, "force-1"));
-            var fleet = new CommanderHudPayloads.Card("fleet-1", "함대", "", "politics/empty/leader", "", "", 1, 10, "", CommanderHudPayloads.Mode.NAVY_FLEET, new CommanderHudPayloads.Panel("", "", null, List.of(force), 1, List.of()));
+            var force = new CommanderHudPayloads.Member("force-1", "제11전투전대", "대기 중", "unit_hud/navy_destroyer", "", 1, new CommanderHudPayloads.Open(CommanderHudPayloads.Mode.NAVAL_MISSION, "force-1"));
+            var fleet = new CommanderHudPayloads.Card("fleet-1", "제1함대", "", "politics/empty/leader", "", "", 1, 10, "", CommanderHudPayloads.Mode.NAVY_FLEET, new CommanderHudPayloads.Panel("", "", null, List.of(force), 1, List.of()));
             CommanderHud.accept(new CommanderHudPayloads.View(country, c.level.dimension().identifier().toString(), CommanderHudPayloads.Mode.NAVY_HQ, List.of(fleet)));
             check(CommanderHud.arrived(), "The naval view has arrived");
         });
@@ -783,7 +800,7 @@ public final class HudAlertBarTest {
         game.runOnClient(c -> CommanderHud.reset());
     }
     private static AgencyView agency(String session, String country, boolean ready) {
-        var candidate = new AgencyView.Candidate("hire:candidate/0", "검증 후보", "", 1, "신병", "모집할 요원을 선택", List.of(), List.of());
+        var candidate = new AgencyView.Candidate("hire:candidate/0", "Jihoon Kim", "", 1, "신병", "모집할 요원을 선택", List.of(), List.of());
         var items = List.of(new AgencyView.Item("recruit", "agents", "첩보원 고용", "0 / 1", "", "agency/recruit", "고용", ready, -1, List.of()),
                 new AgencyView.Item(candidate.item(), "agents", candidate.name(), "", "", "", "고용", ready, -1, List.of()));
         var ciphers = List.of(cipher("PRK", "조선민주주의인민공화국", "done", 1), cipher("JAP", "일본", "paused", .25));

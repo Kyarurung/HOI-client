@@ -184,13 +184,13 @@ final class CommanderDivisionWindowTest {
             check(opened.size() == 1 && opened.getFirst().target().equals("DIVISIONS_TEMPLATE") && opened.getFirst().selection().getFirst().equals("unit/" + overview.details().division()) && opened.getFirst().selection().get(1).startsWith("template/") && !overview.details().dropdown(), "A template entry asks for the change confirmation: " + opened);
             click(overview, frame.x(200), frame.y(52));
             check(overview.details().editing() && overview.getFocused() == overview.details().editor() && !overview.allowsMovement(), "Clicking the name starts editing it");
-            overview.details().editor().setValue("시험 사단");
+            overview.details().editor().setValue("수도기계화보병사단");
         });
         game.waitTicks(3);
         game.takeScreenshot("hoi-division-window-name-gui2");
         game.runOnClient(c -> {
             overview.keyPressed(new KeyEvent(InputConstants.KEY_RETURN, 0, 0));
-            check(!overview.details().editing() && requests.getLast().action() == Action.RENAME && requests.getLast().name().equals("시험 사단") && overview.allowsMovement(), "Enter sends the new name");
+            check(!overview.details().editing() && requests.getLast().action() == Action.RENAME && requests.getLast().name().equals("수도기계화보병사단") && overview.allowsMovement(), "Enter sends the new name");
             var frame = overview.details().frame();
             click(overview, frame.x(200), frame.y(52));
             int sent = requests.size();

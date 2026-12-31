@@ -29,7 +29,7 @@ public final class HudMenuTooltipTest {
     private record Hover(String photo, String button, String summary, String detail) {}
     private static final List<Hover> HOVERS = List.of(
             new Hover("politics", "국가 정보 메뉴", "대한민국", "클릭하여 정치 화면을 보거나 숨기기\n우클릭하여 자국의 외교 화면을 보거나 숨기기"),
-            new Hover("decisions", "결정 메뉴", "결정\n\n사건 혹은 결정의 시간제한 (2)\n민정 이양 약속 (12일 남음)\n공적들의 움직임 (20일 남음)\n내릴 수 있는 결정 (3)\n검증용 결정 1\n검증용 결정 2\n검증용 결정 3",
+            new Hover("decisions", "결정 메뉴", "결정\n\n사건 혹은 결정의 시간제한 (2)\n민정 이양 약속 (12일 남음)\n공적들의 움직임 (20일 남음)\n내릴 수 있는 결정 (3)\n감염자 자택격리\n민주당과 협치\n한일관계 개선 시도",
                     "\n결정을 내리고 국가에 일어나는 사건에 대응합니다.\n\n우클릭하여 현재 내릴 수 있는 모든 결정의 알림을 끕니다"),
             new Hover("intelligence", "정보기관 메뉴", "정보기관", "국가 정보기관을 관리하고 새로운 공작원을 모집하여 정보 능력을 확장합니다."),
             new Hover("research", "연구 메뉴", "연구", "국가의 발전을 위해 기술을 연구합니다."),

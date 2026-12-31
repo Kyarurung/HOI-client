@@ -916,7 +916,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             var texts = java.util.Map.of("TOPBAR_DECISIONVIEW", "결정", "TOPBAR_DECISIONVIEW_DESC", "결정을 내리고 국가에 일어나는 사건에 대응합니다.\n",
                     "TOPBAR_DECISIONS_TIMEOUT_DESC", "§Y사건 혹은 결정의 시간제한§! ($AMOUNT|R$)\n$LIST$\n", "TOPBAR_DECISIONS_CAN_TAKE_DESC", "§Y내릴 수 있는 결정§! ($AMOUNT|G$)\n$LIST$\n",
                     "TOPBAR_TIMEOUT_ITEM_LOC", "$NAME$ ($DAYS|R0$일 남음)", "TOPBAR_DECISIONS_DESC", "§G우클릭§!하여 현재 내릴 수 있는 모든 결정의 알림을 끕니다");
-            var alerts = new CountryHud.DecisionAlerts(List.of(new CountryHud.DecisionAlerts.Item("hoi-test-alert-a", "가 결정", 0), new CountryHud.DecisionAlerts.Item("hoi-test-alert-b", "나 결정", 0)),
+            var alerts = new CountryHud.DecisionAlerts(List.of(new CountryHud.DecisionAlerts.Item("hoi-test-alert-a", "감염자 자택격리", 0), new CountryHud.DecisionAlerts.Item("hoi-test-alert-b", "민주당과 협치", 0)),
                     List.of(new CountryHud.DecisionAlerts.Item("hoi-test-mission", "공적들의 움직임", 20)), texts);
             var alerted = stocked.withDecisionAlerts(2, alerts).withUnlockedEquipment(10);
             var previousHud = new dev.hoi.protocol.hud.HudPayloads.State[1];
@@ -929,7 +929,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             context.runOnClient(client -> {
                 ClientCampaignHud.accept(dev.hoi.protocol.hud.HudPayloads.State.of(menu.country(), alerted));
                 HudMenuBar.clear();
-                check(HudMenuBar.decisionTooltip(alerted, menu.country()).equals("§Y결정§!\n\n§Y사건 혹은 결정의 시간제한§! (§R1§!)\n공적들의 움직임 (§R20§!일 남음)\n§Y내릴 수 있는 결정§! (§G2§!)\n가 결정\n나 결정\n" + dev.hoi.protocol.ProtocolTooltip.DELAYED + "\n결정을 내리고 국가에 일어나는 사건에 대응합니다.\n\n§G우클릭§!하여 현재 내릴 수 있는 모든 결정의 알림을 끕니다"),
+                check(HudMenuBar.decisionTooltip(alerted, menu.country()).equals("§Y결정§!\n\n§Y사건 혹은 결정의 시간제한§! (§R1§!)\n공적들의 움직임 (§R20§!일 남음)\n§Y내릴 수 있는 결정§! (§G2§!)\n감염자 자택격리\n민주당과 협치\n" + dev.hoi.protocol.ProtocolTooltip.DELAYED + "\n결정을 내리고 국가에 일어나는 사건에 대응합니다.\n\n§G우클릭§!하여 현재 내릴 수 있는 모든 결정의 알림을 끕니다"),
                         "Decisions tooltip shows the name and the lists first and delays the description and the click hint");
                 check(HudMenuBar.decisionTooltip(alerted.withDecisionAlerts(0, new CountryHud.DecisionAlerts(List.of(), List.of(), texts)), menu.country()).equals("§Y결정§!" + dev.hoi.protocol.ProtocolTooltip.DELAYED + "\n결정을 내리고 국가에 일어나는 사건에 대응합니다.\n\n§G우클릭§!하여 현재 내릴 수 있는 모든 결정의 알림을 끕니다"),
                         "Without any listed decision the name stands alone before the delayed description");
@@ -1612,17 +1612,19 @@ public final class ResearchScreenTest implements FabricClientGameTest {
     private static CountryHud.NationalIndicators fixtureNational() {
         return new CountryHud.NationalIndicators(1350.75, .62, .48, 45L, .85, 894_920.0, 580.0, .72, 10000L, .95, 150.75, .36, 280_900L, .27);
     }
+    private static final List<String> ARMOR = List.of("2세대 주력전차", "기초 경전차 차체", "3세대 주력전차", "개선된 경전차 차체", "4세대 주력전차", "미래식 보호장갑", "5세대 주력전차", "구버전 기갑 설계",
+            "기초 엔진", "개선된 엔진", "날개안정분리철갑탄", "발전된 엔진", "전자전 체계", "현대식 엔진", "기초 보호장갑", "수륙양용 장치");
     private static ResearchView fixtureResearch() {
         var technologies = new ArrayList<ResearchView.Tech>();
         technologies.add(new ResearchView.Tech("hoi:infantry/modern_small_arms_1", "INFANTRY", "보병 장비", 2000, 1, 100, 0, 1,
-                List.of(), List.of("시험 효과 +5%"), List.of("시험 장비"), ResearchView.Status.AVAILABLE));
-        technologies.add(new ResearchView.Tech("hoi:test/active", "INFANTRY", "진행 연구", 2006, 2, 160, 63, 1.25,
+                List.of(), List.of("일반 보병 / 대인 공격: +5%"), List.of("K2C1"), ResearchView.Status.AVAILABLE));
+        technologies.add(new ResearchView.Tech("hoi:test/active", "INFANTRY", "분대자동화기", 2006, 2, 160, 63, 1.25,
                 List.of("hoi:infantry/modern_small_arms_1"), List.of(), List.of(), ResearchView.Status.ACTIVE));
-        for (int i = 0; i < 16; i++) technologies.add(new ResearchView.Tech("hoi:test/armor_" + i, "ARMOR", "기갑 연구 " + i,
+        for (int i = 0; i < 16; i++) technologies.add(new ResearchView.Tech("hoi:test/armor_" + i, "ARMOR", ARMOR.get(i),
                 new int[]{1980,2018,2020,2022,2024,2028,2032}[i % 7], 1, 180, 0, 1,
                 List.of(), List.of(), List.of(), ResearchView.Status.LOCKED));
         return new ResearchView("ui-test", 17, "KOR", "대한민국", 72, "2020년 1월 1일 00시", "PAUSED",
-                java.util.stream.IntStream.range(0, 5).mapToObj(i -> new ResearchView.Slot(i, i == 1 ? "hoi:test/active" : "", i == 0 ? 12 : 0)).toList(), technologies, "UI 검증용 데이터",
+                java.util.stream.IntStream.range(0, 5).mapToObj(i -> new ResearchView.Slot(i, i == 1 ? "hoi:test/active" : "", i == 0 ? 12 : 0)).toList(), technologies, "",
                 new CountryHud(150.0, 119.0, 209.0, 1707.0, 704.314, .36, true, 0L, fixtureNational()));
     }
     private static void check(boolean condition, String message) { if (!condition) throw new AssertionError(message); }

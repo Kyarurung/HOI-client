@@ -53,7 +53,7 @@ public final class PoliticsPartyRowsTest {
     }
     private static MenuView marked(MenuView china,boolean named,int leader) {
         var source=parties(china);
-        var rows=IntStream.range(0,source.size()).mapToObj(i->new MenuView.Entry(named?"§"+CODES.charAt(i%4)+source.get(i).name().replaceAll("§.",""):" ",source.get(i).value(),"정당 "+i,i==leader?.5:.05,"politics/party/ffffff")).toList();
+        var rows=IntStream.range(0,source.size()).mapToObj(i->new MenuView.Entry(named?"§"+CODES.charAt(i%4)+source.get(i).name().replaceAll("§.",""):" ",source.get(i).value(),source.get(i).detail(),i==leader?.5:.05,"politics/party/ffffff")).toList();
         var pages=china.pages().stream().map(page->page.tab()!=MenuTab.POLITICS?page:new MenuView.Page(page.tab(),page.sections().stream().map(section->
                 section.entries().stream().noneMatch(source::contains)?section:new MenuView.Section(section.title(),section.icon(),
                         Stream.concat(section.entries().stream().filter(entry->!source.contains(entry)),rows.stream()).toList())).toList())).toList();

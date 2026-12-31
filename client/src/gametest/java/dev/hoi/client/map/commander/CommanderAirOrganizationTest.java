@@ -31,7 +31,7 @@ public final class CommanderAirOrganizationTest {
     private CommanderAirOrganizationTest() {}
     private static Member wing(String id, String group, String policy, Map<String, String> marks) {
         return new Member(id, "제" + id + "전투비행단", "대기 중", "unit_hud/air_fighter", "", 1, new Open(Mode.AIR_MISSION, id), "", null, Map.of(), "충청도", "HOLD", new MemberData("", "", 100, null, null, true,
-                new AirData(group, group.isEmpty() ? "" : "비행대 " + group, policy, new AirBase("base-a", 200, 400, 800, "KOR"), new AirWingDetails(100, "BOTH", "", false, "대기 중")), null, null, null, null, null, null, null, null, null, null, null, "", "", null, null, "", marks));
+                new AirData(group, group.isEmpty() ? "" : "비행단 그룹", policy, new AirBase("base-a", 200, 400, 800, "KOR"), new AirWingDetails(100, "BOTH", "", false, "대기 중")), null, null, null, null, null, null, null, null, null, null, null, "", "", null, null, "", marks));
     }
     static void sounds(ClientGameTestContext game, List<String> expected, String message) {
         game.runOnClient(client -> {
