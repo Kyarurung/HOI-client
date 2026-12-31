@@ -187,12 +187,6 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
         layout(null,false);
         scroll=Math.clamp(scroll,0,Math.max(0,total-contentBottom()+contentTop()));
         layout(null,true);
-        if(legacy && view!=null && view.total()>DecisionPayloads.PAGE_SIZE) {
-            var back=new UiMenuButton("←",8,height-27,36,21,() -> request(DecisionPayloads.Action.REFRESH,"",legacyPage-1));
-            back.active=legacyPage>0 && !pending();addRenderableWidget(back);
-            var next=new UiMenuButton("→",pane-44,height-27,36,21,() -> request(DecisionPayloads.Action.REFRESH,"",legacyPage+1));
-            next.active=(legacyPage+1)*DecisionPayloads.PAGE_SIZE<view.total() && !pending();addRenderableWidget(next);
-        }
     }
     private Map<String,String> loadAssets() {
         var root=text.load(minecraft.getResourceManager());
@@ -206,7 +200,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
             PICTURED_TEXT_X=125,PICTURED_TEXT_Y=9,PICTURED_TEXT_WIDTH=380,PICTURED_LINE=15,PICTURED_END=15;
     private int listBottom() { return (int)Math.ceil((height-frame.y())/frame.scale())+2; }
     int contentTop() { return frame.iy(LIST_Y); }
-    int contentBottom() { return legacy?height-32:Math.min(height,frame.iy(listBottom())); }
+    int contentBottom() { return Math.min(height,frame.iy(listBottom())); }
     private int listLeft() { return frame.ix(LIST_X); }
     private int listRight() { return frame.ix(LIST_X+LIST_WIDTH); }
     private void line(GuiGraphicsExtractor g,Component value,double x,double center,double width,int color,boolean centered,boolean bold) {
@@ -251,15 +245,6 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
             y+=EVENT_ROW;
         }
         var view=snapshot.view();
-        String notice=view==null || snapshot.loading()?"서버 정보 불러오는 중…":"";
-        if(!notice.isEmpty()) {
-            var lines=text.lines(font,notice,frame.len(TEXT_WIDTH));
-            for(var line:lines) {
-                if(g!=null)text.draw(g,font,line,frame.ix(TEXT_X),frame.iy(y+4),UiMenuStyle.MUTED,false);
-                y+=Math.round((font.lineHeight+1)/frame.scale());
-            }
-            y+=8;
-        }
         for(var category:categories()) {
             String id=category.id(),name=category.name();
             var rows=groups.getOrDefault(id,List.of());
@@ -606,7 +591,6 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
                 new DecisionPanel.Area(null,listLeft(),contentTop(),listRight()-listLeft(),contentBottom()-contentTop(),listLeft(),contentTop()));
         g.disableScissor();
         scrollbar().draw(g,scroll);
-        if(view!=null && categories().isEmpty())g.text(font,"선택 가능한 결정 없음",frame.ix(TEXT_X),contentTop()+48,UiMenuStyle.MUTED);
         super.extractRenderState(g,mx,my,delta);
         DecisionHit selected=null;
         if(mx>=listLeft() && mx<frame.ix(SCROLL_X) && my>=contentTop() && my<contentBottom())

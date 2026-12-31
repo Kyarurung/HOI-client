@@ -93,6 +93,15 @@ class ResearchSourceLayoutTest {
         assertEquals(List.of(new ResearchSourceLayout.ResearchGroup(90, 250, 419, 172, ""), new ResearchSourceLayout.ResearchGroup(93, 362, 413, 56, "")),
                 ResearchSourceLayout.groups(ResearchLayout.create(catalog(), "SUPPORT", "")));
         assertEquals(new ResearchSourceLayout.ResearchGroup(14, 228, 310, 63, ""), ResearchSourceLayout.groups(ResearchLayout.create(catalog(), "AIR", "")).getFirst());
+        for (int viewport : new int[]{620, 1260}) {
+            var air = ResearchSourceLayout.fit(ResearchLayout.create(catalog(), "AIR", ""), viewport);
+            var box = ResearchSourceLayout.groups(air).getFirst();
+            var labels = ResearchTreeLabels.create(air, text -> text.length() * 7, 9);
+            int left = ResearchTreeLabels.clearLeft(box, labels);
+            var year = labels.stream().filter(label -> label.year() && label.text().equals("2032")).findFirst().orElseThrow();
+            assertTrue(left > year.x() + year.width() - 1, "The box starts right of the year");
+            assertTrue(left < air.nodes().stream().mapToInt(ResearchLayout.ResearchNode::x).min().orElseThrow(), "The box still surrounds the cards");
+        }
     }
     @Test void theTruckCardStandsInTheInfantryAndTheSupportTreeLikeTheOriginal() throws Exception {
         var support = ResearchLayout.create(catalog(), "SUPPORT", "");

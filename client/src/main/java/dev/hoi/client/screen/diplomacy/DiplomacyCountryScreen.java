@@ -170,7 +170,7 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
     private int actionsTop() { return bodyTop() - 4; }
     private void choose(CountryView.Action action) {
         String id = action.id();
-        if (id.startsWith("page_") || leaseAction(id) || id.equals("volunteers")) { actionScroll = 0; send(action, id); }
+        if (leaseAction(id) || id.equals("volunteers")) { actionScroll = 0; send(action, id); }
         else DialogCoordinator.setContent(id.equals("join") || id.equals("transfer")
                 ? new DiplomacyTargets(this, action, view.actions().entries().stream().filter(entry -> entry.id().startsWith(id + ":")).toList())
                 : id.equals("recall_volunteers") ? new DiplomacyVolunteerRecall(this, action) : new DiplomacyConfirmation(this, action));
@@ -218,9 +218,8 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
         HudMenuBar.draw(g, width, view == null ? CountryHud.UNKNOWN : view.hud(), mx, my, hudScroll);
         UiMenuStyle.window(g, UiMenuStyle.DIPLOMACY, DiplomacyHeader.LEFT, top - 2, pane, height - top + 2);
         UiMenuStyle.title(g, font, UiMenuStyle.DIPLOMACY, "외교", DiplomacyHeader.LEFT, top - 2, pane);
-        if (view == null) dev.hoi.client.ui.UiText.text(g, font, "서버 정보 불러오는 중…", 12, top + 38, UiMenuStyle.MUTED);
-        else if (choosing) list.draw(g, font, view, mx, my);
-        else {
+        if (view != null && choosing) list.draw(g, font, view, mx, my);
+        else if (view != null) {
             MenuView.Entry[] stats = {DiplomacyHeader.entry(view, "안정도"), DiplomacyHeader.entry(view, "전쟁 지지도")};
             int[] opinions = view.opinion() == null ? new int[2] : new int[]{view.opinion().ours(), view.opinion().theirs()};
             var statTexts = new String[2]; var opinionTexts = new String[2];
@@ -301,8 +300,6 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
                 int y = relationsTop() + i * relationPitch() - scroll;
                 if (y + relationPitch() - 2 < bodyTop() || y > height - 33) continue;
                 UiAssets.draw(g, "diplomacy/relations", 9, y + DiplomacyHeader.scaled(3, pane), DiplomacyHeader.scaled(235, pane), DiplomacyHeader.scaled(44, pane));
-                if (entries().get(i).name().equals("정보가 충분하지 않습니다"))
-                    UiAssets.draw(g, "intel/no_intel", 9, y, pane / 2 - 12, 36);
                 var relation=view.relations().get(i);
                 int[] iconSize=UiAssets.imageSize(relation.icon());
                 UiAssets.draw(g,relation.icon(),9-DiplomacyHeader.scaled(3,pane),y+DiplomacyHeader.scaled(12,pane),DiplomacyHeader.scaled(iconSize[0],pane),DiplomacyHeader.scaled(iconSize[1],pane));

@@ -84,17 +84,10 @@ public final class DecisionScreenInteractionTest {
         context.runOnClient(client->{
             var screen=(DecisionScreen)client.gui.screen();
             screen.update(legacyPacket(screen.token(),new DecisionPayloads.View("KOR",session,7,"",0,49,hud,List.of(row))));
-            var next=button(screen,"→");
-            String oldToken=screen.token();
-            screen.mouseClicked(click(new int[]{next.getX()+next.getWidth()/2,next.getY()+next.getHeight()/2},InputConstants.MOUSE_BUTTON_LEFT),false);
-            if(sent.size()!=1 || sent.getLast().page()!=1 || oldToken.equals(screen.token()))throw new AssertionError("Legacy pages require a fresh response token");
-            screen.update(new DecisionPayloads.Response(oldToken,""));
-            if(client.gui.screen()!=screen)throw new AssertionError("A delayed legacy token must not revoke the current page");
-            screen.update(legacyPacket(screen.token(),new DecisionPayloads.View("KOR",session,8,"",1,49,hud,List.of(row))));
             var take=button(screen,"구형 실행");
-            oldToken=screen.token();
+            String oldToken=screen.token();
             screen.mouseClicked(click(new int[]{take.getX()+take.getWidth()/2,take.getY()+take.getHeight()/2},InputConstants.MOUSE_BUTTON_LEFT),false);
-            if(sent.size()!=2 || !screen.pending() || oldToken.equals(screen.token()))throw new AssertionError("Legacy TAKE must rotate its response token");
+            if(sent.size()!=1 || !screen.pending() || oldToken.equals(screen.token()))throw new AssertionError("Legacy TAKE must rotate its response token");
             screen.update(legacyPacket(screen.token(),new DecisionPayloads.View("KOR",UUID.randomUUID().toString(),0,"",0,1,hud,List.of(row))));
             if(screen.pending() || screen.rowCount()!=1 || !button(screen,"구형 실행").active)throw new AssertionError("A correlated legacy TAKE reply may reset its session");
             screen.update(new DecisionPayloads.Response(oldToken,""));

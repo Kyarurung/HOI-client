@@ -197,7 +197,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         recruitButton.setTooltip(null);
         recruitButton.active = recruit.enabled() && !view.candidates().isEmpty() && pendingTicks == 0;
         addRenderableWidget(recruitButton);
-        String projectDays = project == null ? "" : project.value().substring(project.value().lastIndexOf('·') + 1).replace(" 남음", "").trim();
+        String projectDays = project == null ? "" : project.value();
         var improvement = agencyGauge("기관 개선 진행", project == null ? "진행 중인 개선 없음." : project.title(), projectDays,
                 330, project == null ? 0 : project.progress(), () -> {});
         improvement.active = false;
@@ -393,7 +393,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         int[] logo = UiAssets.imageSize(flag);
         if (logo[0] == 116 && logo[1] == 119) frame.art(g, flag, 16, 48, 104.4, 107.1);
         else UiAssets.drawContent(g, flag, frame.ix(16 + 16), frame.iy(48 + 16), frame.len(72), frame.len(75));
-        var agencyName = Component.literal(view == null ? "불러오는 중…" : view.name()).withStyle(net.minecraft.ChatFormatting.BOLD);
+        var agencyName = Component.literal(view == null ? "" : view.name()).withStyle(net.minecraft.ChatFormatting.BOLD);
         UiText.marquee(g, font, agencyName, frame.x(125), frame.y(69.5) - font.lineHeight / 2f, frame.size(340), 1, TEXT, true, -1);
         frame.art(g, "agency/ui/counter_intelligence", 123, 106);
         String defense = view == null ? "—" : view.items().stream().filter(i -> i.id().equals("counter_intelligence"))
@@ -574,7 +574,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
     }
     private UiMenuButton tabButton(int index) {
         String id = index == 0 ? "operations" : "cryptology";
-        return new UiMenuButton(index == 0 ? "작전" : "암호학", null, group.equals(id), frame.ix(17 + 256 * index), frame.iy(400), frame.len(262), frame.len(53), () -> changeGroup(id))
+        return new UiMenuButton(index == 0 ? "작전" : "암호학", null, frame.ix(17 + 256 * index), frame.iy(400), frame.len(262), frame.len(53), () -> changeGroup(id))
                 .background("agency/ui/tab" + index).art(frame.x(17 + 256 * index), frame.y(400), frame.size(262), frame.size(53)).bold();
     }
     private void sectionHeader(GuiGraphicsExtractor g, String text, int y) {
@@ -637,7 +637,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         if(available)UiGlow.draw(g,"agency/create","agency/ui/create_glow",frame.x(39),frame.y(65),frame.size(475),frame.size(78));
         frame.art(g,"construction/summary/civilian_factory",87,109,21.6,18.4);
         UiText.marquee(g,font,Component.literal("5"),frame.x(112),frame.y(118)-font.lineHeight/2f,frame.size(117),1,available||project!=null?0xFFE0E3DD:0xFF000000|Tooltips.BAD,true,-1);
-        String days=project==null?"30":project.value().substring(project.value().lastIndexOf('·')+1).replace("일 남음", "").trim();
+        String days=project==null?"30":project.value().replace("일","");
         UiText.marquee(g,font,Tooltips.officerText("§Y"+days+"§!일"),frame.x(307),frame.y(118)-font.lineHeight/2f,frame.size(155),1,TEXT,true,1);
         frame.art(g,"research/slot/gfx_research_progressbar_frame/frame_0",87,131);
         frame.art(g,"research/slot/gfx_research_progressbar_background/frame_0",89,133,377,4);

@@ -134,7 +134,7 @@ public final class UiMenuStyle {
     public static UiMenuButton close(String sprite, float x, float y, float w, float h, Runnable action) { return close("×", sprite, x, y, w, h, action); }
     public static UiMenuButton close(String label, String sprite, float x, float y, float w, float h, Runnable action) {
         int left = (int)Math.floor(x), upper = (int)Math.floor(y);
-        return new UiMenuButton(label, left, upper, (int)Math.ceil(x + w) - left, (int)Math.ceil(y + h) - upper, action).caption("").background(sprite).art(x, y, w, h).sound("ui.close");
+        return new UiMenuButton(label, left, upper, (int)Math.ceil(x + w) - left, (int)Math.ceil(y + h) - upper, action).caption("").background(sprite).art(x, y, w, h).sound("ui.close").closes();
     }
     public static void window(GuiGraphicsExtractor g, Window window, int x, int y, int w, int h) {
         g.enableScissor(x, y, x + w, y + h);
@@ -172,24 +172,5 @@ public final class UiMenuStyle {
             if (label.equals("+")) g.fill(left + middle, top, left + middle + 1, top + size, color);
         }
         return true;
-    }
-    public static void bevel(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean inset) {
-        g.outline(x, y, w, h, 0xFF08090A);
-        g.horizontalLine(x + 1, x + w - 2, y + 1, inset ? 0xFF121316 : 0xFF73767B);
-        g.verticalLine(x + 1, y + 1, y + h - 2, inset ? 0xFF121316 : 0xFF51555A);
-        g.horizontalLine(x + 1, x + w - 2, y + h - 2, inset ? 0xFF51555A : 0xFF131416);
-        g.verticalLine(x + w - 2, y + 1, y + h - 2, inset ? 0xFF51555A : 0xFF131416);
-    }
-    public static void metal(GuiGraphicsExtractor g, int x, int y, int w, int h) {
-        g.fillGradient(x, y, x + w, y + h / 2, 0xFF484A51, 0xFF303138);
-        g.fillGradient(x, y + h / 2, x + w, y + h, 0xFF2A2B31, 0xFF1A1B20);
-        bevel(g, x, y, w, h, false);
-    }
-    public static void control(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean selected, boolean hover) {
-        if (selected) {
-            g.fillGradient(x, y, x + w, y + h, 0xFF41494A, 0xFF202728);
-            bevel(g, x, y, w, h, true);
-            g.horizontalLine(x + 3, x + w - 4, y + h - 3, ACCENT);
-        } else metal(g, x, y, w, h);
     }
 }

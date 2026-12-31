@@ -195,7 +195,7 @@ public final class DiplomacyWorldTension extends Screen implements HudVisibility
         int[] positions = {40,149,258,385};
         for(int i=0;i<4;i++) hits.add(new Hit(positions[i],87,100,29,label(SORT_LABELS[i][2],SORT_LABELS[i][3])));
         hits.add(new Hit(204,475,123,34,label("CLOSE","닫기")));
-        if(view==null || pending) { text(g,"서버 정보 불러오는 중…",13,176,500,0xFFA8ABA9,true); return; }
+        if(view==null || pending) return;
         boolean wars=sort==DiplomacyWorldTensionView.Sort.WARS;
         var warPage=page(view.wars()); var entryPage=page(view.entries());
         int count=wars?warPage.size():entryPage.size();

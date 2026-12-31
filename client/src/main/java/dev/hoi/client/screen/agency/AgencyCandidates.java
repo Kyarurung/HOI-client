@@ -56,7 +56,7 @@ public final class AgencyCandidates extends Screen implements HudVisibility.HudW
         parent.resize(width,height);
         left = Math.clamp(width / 2 - 112 + offsetX, 4, Math.max(4,width - 279));
         top = Math.clamp(height / 2 - 112 + offsetY, HudMenuBar.height(width) + 4, Math.max(HudMenuBar.height(width) + 4,height - 308));
-        addRenderableWidget(new UiMenuButton("모집 창 닫기",left+256,top+2,16,17,this::onClose).caption("").background("menu/close").sound("ui.close"));
+        addRenderableWidget(new UiMenuButton("모집 창 닫기",left+256,top+2,16,17,this::onClose).caption("").background("menu/close").sound("ui.close").closes());
         for (boolean name : new boolean[]{false,true}) {
             String label = name ? "이름" : "기술";
             addRenderableWidget(UiImageButton.sort(label,label,"commander/officers/gfx_sort_up_down_button_83x29",left+(name?47.5f:6.5f),top+18.5f,byName==name,!reverse,()->{

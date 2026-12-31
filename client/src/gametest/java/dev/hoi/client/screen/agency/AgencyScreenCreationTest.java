@@ -48,7 +48,7 @@ public final class AgencyScreenCreationTest {
             int requests = sent.size();
             click(context, 60, 80);
             require(sent.size() == requests, "A creation without factories cannot be sent");
-            update(context, view("창설 중", List.of(CONFIRM), counted(item("cancel_project", "upgrades", "기관 설립 · 15일 남음", "정보기관 창설 취소", true, .5))));
+            update(context, view("창설 중", List.of(CONFIRM), counted(item("cancel_project", "upgrades", "15일", "정보기관 창설 취소", true, .5))));
             check(context, "hoi-agency-creation-progress", new Expected(false, false, true, true, false));
             context.runOnClient(client -> {
                 require(button(client.gui.screen(), CREATE) == null, "The creation cell does not accept clicks while creating");
@@ -90,7 +90,7 @@ public final class AgencyScreenCreationTest {
     private static AgencyView next(AgencyView current, AgencyView value) {
         return new AgencyView(value.session(), current.revision() + 1, value.country(), value.name(), value.status(), value.items(), "", List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), null, value.confirms());
     }
-    private static AgencyView.Item create(String detail, boolean enabled) { return item("create", "agents", "민간공장 5개 · 30일", detail, enabled, -1); }
+    private static AgencyView.Item create(String detail, boolean enabled) { return item("create", "agents", "", detail, enabled, -1); }
     private static AgencyView.Item item(String id, String group, String value, String detail, boolean enabled, double progress) {
         return new AgencyView.Item(id, group, id, value, detail, "agency/recruit", "", enabled, progress, List.of());
     }

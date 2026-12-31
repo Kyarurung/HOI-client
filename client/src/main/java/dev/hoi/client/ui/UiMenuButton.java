@@ -10,7 +10,6 @@ import net.minecraft.network.chat.Component;
 
 public final class UiMenuButton extends Button {
     private final String icon;
-    private final boolean selected;
     private float textScale = 1;
     private String caption;
     private String background;
@@ -33,18 +32,19 @@ public final class UiMenuButton extends Button {
     public UiMenuButton textShadow(boolean value) { textShadow = value; return this; }
     public UiMenuButton sound(String value) { sound = value; return this; }
     public void textScale(float scale) { textScale = scale; }
-    public UiMenuButton caption(String value) { caption = value; if (isClose(value)) setTooltip(dev.hoi.client.ui.tooltip.Tooltips.create(Component.literal("닫기"))); return this; }
+    public UiMenuButton caption(String value) { caption = value; if (isClose(value)) closes(); return this; }
+    public UiMenuButton closes() { setTooltip(Tooltips.create(Component.literal(UiCommandLabels.text("CLOSE", "닫기")))); return this; }
     private static boolean isClose(String value) { return value.equals("×") || value.equals("x") || value.equals("X"); }
     public UiMenuButton background(String value) { background = value; return this; }
     private float[] art;
     public UiMenuButton art(float x, float y, float w, float h) { art = new float[]{x, y, w, h}; return this; }
     public UiMenuButton(String label, int x, int y, int w, int h, Runnable action) {
-        this(label, null, false, x, y, w, h, action);
+        this(label, null, x, y, w, h, action);
     }
-    public UiMenuButton(String label, String icon, boolean selected, int x, int y, int w, int h, Runnable action) {
+    public UiMenuButton(String label, String icon, int x, int y, int w, int h, Runnable action) {
         super(x, y, w, h, Component.literal(label), b -> action.run(), DEFAULT_NARRATION);
-        this.icon = icon; this.selected = selected;
-        setTooltip(dev.hoi.client.ui.tooltip.Tooltips.create(Component.literal(isClose(label) ? "닫기" : label)));
+        this.icon = icon;
+        if (isClose(label)) closes();
     }
     @Override protected net.minecraft.network.chat.MutableComponent createNarrationMessage() { return wrapDefaultNarrationMessage(Component.literal(dev.hoi.client.ui.tooltip.TooltipKeywordIcons.plain(getMessage().getString()))); }
     @Override public void playDownSound(net.minecraft.client.sounds.SoundManager manager) { AudioUiSounds.play(isClose(caption == null ? getMessage().getString() : caption) ? "ui.close" : sound); }
@@ -54,7 +54,8 @@ public final class UiMenuButton extends Button {
         if (art != null && background != null) UiAssets.drawExact(g, background, art[0], art[1], art[2], art[3]);
         else if (wrapLabel && ("events/leader/choice".equals(background) || "events/frame/spacebar".equals(background)) && h > UiAssets.imageHeight(background, w)) UiAssets.nineSlice(g, background, x, y, w, h, 4, w / ("events/frame/spacebar".equals(background) ? 300.0 : 352.0));
         else if (background != null && background.startsWith("agency/ui/tab")) UiAssets.nineSlice(g, background, x, y, w, h, 20, .5);
-        else if (!"none".equals(background) && (background == null || !(background.equals("agency/ui/category") ? UiAssets.drawContent(g, background, x, y, w, h) : UiAssets.draw(g, background, x, y, w, h)))) UiMenuStyle.control(g, x, y, w, h, selected, false);
+        else if ("agency/ui/category".equals(background)) UiAssets.drawContent(g, background, x, y, w, h);
+        else if (background != null && !background.equals("none")) UiAssets.draw(g, background, x, y, w, h);
         String displayed = caption == null ? getMessage().getString() : caption;
         if (icon == null && UiMenuStyle.symbol(g, displayed, x, y, w, h, active ? UiMenuStyle.TEXT : UiMenuStyle.MUTED)) return;
         var font = Minecraft.getInstance().font;
