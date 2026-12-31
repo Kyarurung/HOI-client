@@ -970,7 +970,8 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 if (coverage > 0) graphics.blit(net.minecraft.resources.Identifier.parse("hoi:textures/gui/logistics/status_bar.png"), at.ix(205), at.iy(ry + 19), at.ix(205 + IndustryLogisticsRows.BAR * coverage), at.iy(ry + 33), 0, (float) coverage, 0, 1);
                 at.art(graphics, "logistics/ui/progress_marker", 205 + row.marker(), ry + 18);
                 tradeText(graphics, at, Component.literal(IndustryLogisticsRows.amount(row.daily())), 170, ry + 27.5, 40, GOLD, 0);
-                tradeText(graphics, at, Component.literal(IndustryLogisticsRows.amount(row.need())), 264, ry + 27.5, 40, GOLD, 0);
+                String need = IndustryLogisticsRows.amount(row.need());
+                tradeText(graphics, at, Component.literal(need), need.length() > 3 ? 262 : 264, ry + 27.5, 40, GOLD, 0);
                 String balance = IndustryLogisticsRows.signedAmount(row.balance());
                 tradeText(graphics, at, Component.literal(balance), 303, ry + 28, 50, balance.startsWith("+") ? GOOD : balance.startsWith("-") ? BAD : GOLD, 0);
                 long stock = row.inStock();
@@ -2894,7 +2895,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         int resourceX=px.applyAsInt(540),resourceWidth=size.applyAsInt(97);
         if(graphics!=null)UiAssets.drawContent(graphics,"production/tank/resources",resourceX,footerY,resourceWidth,footerHeight);
         var designResources=RESOURCE_FRAMES.stream().filter(id->d.resources().getOrDefault(id,0.0)>0).toList();
-        if(graphics!=null)UiText.marqueeCell(graphics,font,Tooltips.officerText(designResources.stream().map(id->integer(d.resources().get(id))+"£resources_strip|"+(RESOURCE_FRAMES.indexOf(id)+1)).collect(java.util.stream.Collectors.joining(" "))),px.applyAsInt(548),footerY,size.applyAsInt(90),footerHeight,TEXT,false,-1);
+        if(graphics!=null)UiText.marqueeCell(graphics,font,Tooltips.officerText(designResources.stream().map(id->integer(d.resources().get(id))+"£resources_strip|"+(RESOURCE_FRAMES.indexOf(id)+1)).collect(java.util.stream.Collectors.joining(" "))),px.applyAsInt(548),footerY,size.applyAsInt(82),footerHeight,TEXT,false,-1);
         productionTip(dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("EQUIPMENT_DESIGNER_PRODUCTION_RESOURCE_DESC"),resourceX,footerY,resourceWidth,footerHeight);
         if(graphics!=null) {
             String label="생산 비용:",cost=ProtocolNumberBounds.fixed(d.cost()+preview.getOrDefault("build_cost_ic",0.0),navy?0:2);
