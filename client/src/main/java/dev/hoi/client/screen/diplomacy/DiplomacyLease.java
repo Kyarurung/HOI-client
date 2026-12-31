@@ -373,7 +373,6 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
                     () -> selectMode(line.key(), selected));
             button.active = editing() && option.supported();
             button.selected = line.mode() == selected;
-            button.modeButton = true;
             button.controlKey = "mode:" + line.key() + ":" + selected;
             String sourceTip = label("DIPLOMACY_LEND_LEASE_" + switch (selected) { case MONTHLY -> "NUMBER"; case PERCENT -> "PERCENT"; case ONCE -> "ONCE"; case REQUEST -> throw new IllegalStateException(); } + "_TOOLTIP");
             tip(button, option.reason().isEmpty() ? sourceTip : option.reason());
@@ -682,7 +681,7 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
     private final class LeaseButton extends Button {
         private final String texture;
         private final boolean icon;
-        private boolean selected, modeButton;
+        private boolean selected;
         private String controlKey;
         private String sound = "ui.click";
         LeaseButton(String text, String texture, int x, int y, int width, int height, boolean icon, Runnable action) {
@@ -705,7 +704,7 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
                         : Tooltips.contains(this, mx, my) ? UiDiplomacyAssets.State.OVER : UiDiplomacyAssets.State.UP;
                 assets.button(g, controlKey, texture, getX(), getY(), getWidth(), getHeight(), effect, state);
             }
-            if (!icon) text(g, getMessage().getString(), getX() + 2, getY(), getWidth() - 4, getHeight(), active && (!modeButton || selected) ? UiMenuStyle.TEXT : UiMenuStyle.MUTED);
+            if (!icon) text(g, getMessage().getString(), getX() + 2, getY(), getWidth() - 4, getHeight(), UiMenuStyle.BUTTON);
         }
     }
 }

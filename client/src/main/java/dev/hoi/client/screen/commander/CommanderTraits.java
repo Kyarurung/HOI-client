@@ -58,7 +58,7 @@ public final class CommanderTraits extends DialogScreen implements dev.hoi.clien
     private void scrollbar(GuiGraphicsExtractor g,boolean terrain){scrollbar(terrain).draw(g,terrain?terrainScroll:scroll);}
     private void dragScrollbar(double mouseY){int next=scrollbar(dragging==1).offset(mouseY);if(dragging==1)terrainScroll=next;else scroll=next;rebuildWidgets();}
     private void button(String id,String text,double px,double py,double w,double h) {
-        var button=new UiMenuButton(text,x(px),y(py),size(w),size(h),()->submit(id)).caption("");if(id.equals("advisor-roles")||id.equals("traits"))button.background("officer/hq/captured_tab/frame_1");button.active=!pending;choices.put(id,button);addRenderableWidget(button);
+        var button=new UiMenuButton(text,x(px),y(py),size(w),size(h),()->submit(id)).caption("");if(id.equals("advisor-roles")||id.equals("traits"))button.background("officer/hq/captured_tab/frame_1").captionedByScreen();button.active=!pending;choices.put(id,button);addRenderableWidget(button);
     }
     @Override protected void init() {
         scale=Math.min(1,Math.min((width-12)/671.5f,(height-HudMenuBar.height(width)-12)/391.5f));left=(width-size(671.5))/2;top=Math.max(HudMenuBar.height(width)+6,(height-size(391.5))/2);choices.clear();nodeButtons.clear();
@@ -89,7 +89,7 @@ public final class CommanderTraits extends DialogScreen implements dev.hoi.clien
         UiText.marquee(g,font,component,px,py+Math.max(0,(h-font.lineHeight)/2),w,1,color,false,centered?0:-1);
         if(clipped&&mouseX>=px&&mouseX<px+w&&mouseY>=py&&mouseY<py+Math.max(h,font.lineHeight))clippedTooltip=value;
     }
-    private void drawButton(GuiGraphicsExtractor g,AbstractWidget button,int mx,int my,float delta) {button.extractRenderState(g,mx,my,delta);label(g,button.getMessage().getString(),button.getX()+size(2),button.getY(),Math.max(1,button.getWidth()-size(4)),button.getHeight(),button.active?UiMenuStyle.TEXT:UiMenuStyle.MUTED,true);}
+    private void drawButton(GuiGraphicsExtractor g,AbstractWidget button,int mx,int my,float delta) {button.extractRenderState(g,mx,my,delta);label(g,button.getMessage().getString(),button.getX()+size(2),button.getY(),Math.max(1,button.getWidth()-size(4)),button.getHeight(),UiMenuStyle.BUTTON,true);}
     private void text(GuiGraphicsExtractor g,String value,double px,double py,double w,double h,int color) {label(g,value,x(px),y(py),size(w),size(h),color,true);}
     private void ownedLabel(GuiGraphicsExtractor g,String value,double px,double middle,double w,int color,boolean centered,UiNativeFont face) {
         float lx=left+length(px),ly=top+length(middle),lw=length(w);if(ly-3.5f<y(87.5)||ly+3.5f>y(331.5))return;

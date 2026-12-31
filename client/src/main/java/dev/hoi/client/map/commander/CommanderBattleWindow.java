@@ -13,13 +13,9 @@ import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.commander.CommanderBattlePayloads.*;
 import java.util.*;
 import java.util.function.Consumer;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.locale.Language;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
 
 public abstract class CommanderBattleWindow {
@@ -51,7 +47,7 @@ public abstract class CommanderBattleWindow {
         }
         private void drag(double my) { offset = Math.clamp(Math.round(bar().offset(my) / frame.scale()), 0, maximum()); }
     }
-    private static final int LINE = 9, OUTLINE = 0xFF1C1C1C;
+    private static final int LINE = 9;
     private final String token = UUID.randomUUID().toString(), id;
     private final Kind kind;
     private final int width, height;
@@ -121,18 +117,6 @@ public abstract class CommanderBattleWindow {
     }
     void text(GuiGraphicsExtractor g, Font font, String value, double x, double center, double w, int align) {
         if (!value.isEmpty()) UiMenuStyle.text(g, font, frame, Tooltips.panelText(value), x, center, w, align, UiMenuStyle.TEXT);
-    }
-    void outlined(GuiGraphicsExtractor g, Font font, String value, double x, double center, double w, int align) { outlined(g, font, value, x, center, w, align, false); }
-    void outlined(GuiGraphicsExtractor g, Font font, String value, double x, double center, double w, int align, boolean large) {
-        if (value.isEmpty()) return;
-        var text = large ? Tooltips.officerText(value, true) : Tooltips.panelText(value);
-        var dark = Component.empty();
-        text.visit((style, part) -> { dark.append(Component.literal(part).withStyle(style.withColor(OUTLINE & 0xFFFFFF))); return Optional.empty(); }, Style.EMPTY);
-        var line = Language.getInstance().getVisualOrder(text); var edge = Language.getInstance().getVisualOrder(dark);
-        float scale = large ? (LINE + 2f) / LINE : UiText.scale(font), pixel = 1f / Math.max(1, Minecraft.getInstance().getWindow().getGuiScale());
-        float px = frame.x(x), py = large ? frame.y(center) - LINE / 2f * scale : UiText.centeredY(font, line, frame.y(center) - LINE / 2f, LINE, scale);
-        for (int i = 0; i < 9; i++) if (i != 4) UiText.marquee(g, font, edge, px + (i % 3 - 1) * pixel, py + (i / 3 - 1) * pixel, frame.size(w), scale, OUTLINE, false, align);
-        UiText.marquee(g, font, line, px, py, frame.size(w), scale, UiMenuStyle.TEXT, false, align);
     }
     double width(Font font, String value) { return font.width(value) * UiText.scale(font) / frame.scale(); }
     void nine(GuiGraphicsExtractor g, String path, double x, double y, double w, double h, int border) {

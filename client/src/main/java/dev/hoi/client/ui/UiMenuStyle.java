@@ -4,7 +4,7 @@ import dev.hoi.client.ui.tooltip.Tooltips;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 public final class UiMenuStyle {
-    public static final int TEXT = 0xFFE3E1D8, ACCENT = 0xFFB8BDB6, MUTED = 0xFF9B9D97;
+    public static final int TEXT = 0xFFE3E1D8, BUTTON = 0xFFFFFFFF, ACCENT = 0xFFB8BDB6, MUTED = 0xFF9B9D97;
     public record Window(String tile, int width, int originX, int headerX, int headerY, int titleX, int titleWidth, int closeX, int closeY, boolean clip) {
         public Window(String tile, int width, int headerX, int titleX) { this(tile, width, 0, headerX, 0, titleX, 0, 0, 0, true); }
     }
@@ -54,8 +54,8 @@ public final class UiMenuStyle {
     public static final Window DIPLOMACY = new Window(TILED_BG, 550, 0, -248, 6, 14, 0, 0, 0, true), OCCUPATION = new Window(TILED_BG, 550, -249, 45),
             TEMPLATES = new Window("commander/commands/tiled_window_1b_thin_border/frame_0", 550, NO_HEADER, 45);
     private UiMenuStyle() {}
-    public static double savePlate(GuiGraphicsExtractor g, int x, int y, int width, int height) {
-        UiAssets.draw(g, "production/design/division/save", x, y, width, height);
+    public static double savePlate(GuiGraphicsExtractor g, int x, int y, int width, int height, boolean active) {
+        UiAssets.button(g, "production/design/division/save", x, y, width, height, active);
         return y + height * 16.5 / 36;
     }
     public static Window window(dev.hoi.protocol.menu.MenuTab tab) {
@@ -95,22 +95,14 @@ public final class UiMenuStyle {
         title(g, font, frame, text, window.titleX() + 2, window.headerY() + HEADER_CENTER, window.titleWidth() - 2, -1, TEXT);
     }
     public static void title(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font, Frame frame, String text, int x, double center, int width, int align, int color) {
-        title(g, font, frame, text, x, center, width, align, color, false);
-    }
-    public static void title(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font, Frame frame, String text, int x, double center, int width, int align, int color, boolean outline) {
         float scale = (font.lineHeight + 2f) / font.lineHeight;
         var line = net.minecraft.locale.Language.getInstance().getVisualOrder(Tooltips.officerText(text, true));
-        if (outline) UiText.outlined(g, font, line, frame.x(x), frame.y(center) - 4.5f * scale, frame.size(width), scale, color, true, align);
-        else UiText.marquee(g, font, line, frame.x(x), frame.y(center) - 4.5f * scale, frame.size(width), scale, color, true, align);
+        UiText.marquee(g, font, line, frame.x(x), frame.y(center) - 4.5f * scale, frame.size(width), scale, color, true, align);
     }
     public static void text(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font, Frame frame, net.minecraft.network.chat.Component text, double x, double center, double width, int align, int color) {
-        text(g, font, frame, text, x, center, width, align, color, false);
-    }
-    public static void text(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font, Frame frame, net.minecraft.network.chat.Component text, double x, double center, double width, int align, int color, boolean outline) {
         var line = net.minecraft.locale.Language.getInstance().getVisualOrder(text);
         float scale = UiText.scale(font), top = UiText.centeredY(font, line, frame.y(center) - font.lineHeight / 2f, font.lineHeight, scale);
-        if (outline) UiText.outlined(g, font, line, frame.x(x), top, frame.size(width), scale, color, false, align);
-        else UiText.marquee(g, font, line, frame.x(x), top, frame.size(width), scale, color, false, align);
+        UiText.marquee(g, font, line, frame.x(x), top, frame.size(width), scale, color, false, align);
     }
     public static double number(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font, Frame frame, String value, double right, double center, int color) {
         var text = net.minecraft.network.chat.Component.literal(value);

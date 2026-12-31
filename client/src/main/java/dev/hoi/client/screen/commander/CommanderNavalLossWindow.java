@@ -99,7 +99,7 @@ public final class CommanderNavalLossWindow {
         if (!shown()) return;
         frame.art(g, "commander/losses/lost/frame_0", 15, 58); text(g, font, Integer.toString(losses.lost()), 65, 60, 55, 22, -1);
         frame.art(g, "commander/losses/won/frame_0", 130, 61); text(g, font, Integer.toString(losses.sunk()), 180, 60, 55, 22, -1);
-        if (shipList()) { frame.art(g, "commander/commands/button_123x34/frame_0", backBox().x(), backBox().y(), 123, 36); text(g, font, label("BACK"), backBox().x(), backBox().y(), 123, 36, 0); }
+        if (shipList()) { frame.art(g, "commander/commands/button_123x34/frame_0", backBox().x(), backBox().y(), 123, 36); text(g, font, label("BACK"), backBox().x(), backBox().y(), 123, 36, 0, UiMenuStyle.BUTTON); }
         else for (boolean countries : new boolean[]{true, false}) {
             var box = dropdown(countries); String id = countries ? country : faction;
             nine(g, "commander/commands/generic_background/frame_0", box.x(), box.y(), (int)box.w(), 30, 8);
@@ -185,11 +185,12 @@ public final class CommanderNavalLossWindow {
         UiAssets.nineSlice(g, path, 0, 0, w, h, border, 1);
         g.pose().popMatrix();
     }
-    private void text(GuiGraphicsExtractor g, Font font, String value, double x, double y, double w, double h, int align) {
+    private void text(GuiGraphicsExtractor g, Font font, String value, double x, double y, double w, double h, int align) { text(g, font, value, x, y, w, h, align, UiMenuStyle.TEXT); }
+    private void text(GuiGraphicsExtractor g, Font font, String value, double x, double y, double w, double h, int align, int color) {
         if (value == null || value.isEmpty()) return;
         var line = net.minecraft.locale.Language.getInstance().getVisualOrder(Tooltips.panelText(value));
         float scale = UiText.scale(font);
-        UiText.marquee(g, font, line, frame.x(x), UiText.centeredY(font, line, frame.y(y), frame.size(h), scale), frame.size(w), scale, UiMenuStyle.TEXT, false, align);
+        UiText.marquee(g, font, line, frame.x(x), UiText.centeredY(font, line, frame.y(y), frame.size(h), scale), frame.size(w), scale, color, false, align);
     }
     String tooltip(double mx, double my) { return TooltipDelay.visible(source(mx, my)); }
     String source(double mx, double my) {

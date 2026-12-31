@@ -135,7 +135,7 @@ public final class CommanderCombatLogWindow {
         g.disableScissor();
         for (int i = 0; i < TABS.length; i++) {
             frame.art(g, "commander/log/tab/frame_" + (tab == i ? 0 : 1), TAB_X[i], PAGE + 85, 210, 34);
-            text(g, font, label(TABS[i]), TAB_X[i], PAGE + (tab == i ? 89 : 93), 210, tab == i ? 28 : 24, 0);
+            text(g, font, label(TABS[i]), TAB_X[i], PAGE + (tab == i ? 89 : 93), 210, tab == i ? 28 : 24, 0, false, UiMenuStyle.BUTTON);
         }
         for (int list : lists()) bar(list).draw(g, Math.round(frame.size((double)scrolls[list] * (list == BATTLES ? SLOT : 1))));
     }
@@ -195,7 +195,7 @@ public final class CommanderCombatLogWindow {
         text(g, font, log.lost().attrition(), 390, BODY + 43, 130, 25, 0);
         text(g, font, log.lost().recovered(), 495, BODY + 43, 130, 25, 0);
         frame.art(g, "commander/log/filter/frame_" + (detailed ? 1 : 0), 65, BODY + 41);
-        text(g, font, label("COMBAT_LOG_FILTER_BTN"), 65, BODY + 41, 202, 29, 0);
+        text(g, font, label("COMBAT_LOG_FILTER_BTN"), 65, BODY + 41, 202, 29, 0, false, UiMenuStyle.BUTTON);
         frame.art(g, "commander/log/info_overlay", 25, BODY + 72);
         frame.art(g, "commander/log/info_overlay", 25, BODY + 75 + half() + 28);
         frame.art(g, "commander/log/info_header", 15, BODY + 75 + half() + 1);
@@ -251,11 +251,12 @@ public final class CommanderCombatLogWindow {
         g.pose().popMatrix();
     }
     private void text(GuiGraphicsExtractor g, Font font, String value, double x, double y, double w, double h, int align) { text(g, font, value, x, y, w, h, align, false); }
-    private void text(GuiGraphicsExtractor g, Font font, String value, double x, double y, double w, double h, int align, boolean shadow) {
+    private void text(GuiGraphicsExtractor g, Font font, String value, double x, double y, double w, double h, int align, boolean shadow) { text(g, font, value, x, y, w, h, align, shadow, UiMenuStyle.TEXT); }
+    private void text(GuiGraphicsExtractor g, Font font, String value, double x, double y, double w, double h, int align, boolean shadow, int color) {
         if (value == null || value.isEmpty()) return;
         var line = net.minecraft.locale.Language.getInstance().getVisualOrder(Tooltips.panelText(value));
         float scale = UiText.scale(font);
-        UiText.marquee(g, font, line, frame.x(x), UiText.centeredY(font, line, frame.y(y), frame.size(h), scale), frame.size(w), scale, UiMenuStyle.TEXT, shadow, align);
+        UiText.marquee(g, font, line, frame.x(x), UiText.centeredY(font, line, frame.y(y), frame.size(h), scale), frame.size(w), scale, color, shadow, align);
     }
     String tooltip(double mx, double my) {
         if (frame == null) return "";

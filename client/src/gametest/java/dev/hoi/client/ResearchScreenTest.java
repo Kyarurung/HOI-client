@@ -299,6 +299,10 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             try(var world=context.worldBuilder().create()){dev.hoi.client.screen.industry.IndustryProductionOfferTest.run(context);}
             if(System.getProperty("hoi.testSuite","all").equals("production-offer"))return;
         }
+        if(Set.of("all","text-outline").contains(System.getProperty("hoi.testSuite","all"))){
+            dev.hoi.client.ui.UiTextOutlineDigitsTest.run(context);
+            if(System.getProperty("hoi.testSuite","all").equals("text-outline"))return;
+        }
         if(Set.of("all","text-cells").contains(System.getProperty("hoi.testSuite","all"))){
             try(var world=context.worldBuilder().create()){
                 var failures=new java.util.ArrayList<>(dev.hoi.client.screen.industry.IndustryProductionCellsTest.run(context));
@@ -619,7 +623,8 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             }
             return;
         }
-        if (System.getProperty("hoi.testSuite", "all").equals("country-names")) { dev.hoi.client.map.MapCountryNameVisibilityTest.run(context); dev.hoi.client.map.MapCountryNamePlacementTest.run(context); return; }
+        if (System.getProperty("hoi.testSuite", "all").equals("country-names")) { dev.hoi.client.map.MapCountryNameVisibilityTest.run(context); dev.hoi.client.map.MapCountryNamePlacementTest.run(context); dev.hoi.client.map.MapRegionNameOutlineTest.run(context); return; }
+        if (System.getProperty("hoi.testSuite", "all").equals("region-names")) { dev.hoi.client.map.MapRegionNameOutlineTest.run(context); return; }
         if (System.getProperty("hoi.testSuite", "all").equals("map-sky")) { dev.hoi.client.map.MapSkyTest.run(context,fixtureMenu()); dev.hoi.client.map.scene.SceneNightTest.run(context,fixtureMenu()); return; }
         if (System.getProperty("hoi.testSuite", "all").equals("map-fog")) { dev.hoi.client.map.MapFogTest.run(context,fixtureMenu()); return; }
         if (System.getProperty("hoi.testSuite", "all").equals("chunk-fade")) { dev.hoi.client.map.scene.SceneChunkFadeTest.run(context); return; }
@@ -778,6 +783,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
         if (!menus) {
             dev.hoi.client.map.MapCountryNameVisibilityTest.run(context);
             dev.hoi.client.map.MapCountryNamePlacementTest.run(context);
+            dev.hoi.client.map.MapRegionNameOutlineTest.run(context);
             dev.hoi.client.map.scene.SceneChunkFadeTest.run(context);
             dev.hoi.client.map.MapSkyTest.run(context,fixtureMenu());
             dev.hoi.client.map.MapFogTest.run(context,fixtureMenu());

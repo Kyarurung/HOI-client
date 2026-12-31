@@ -339,11 +339,11 @@ public final class OccupationScreen extends Screen implements InputSidebarMoveme
         var b=c.button();int x=b.getX(),y=b.getY(),w=b.getWidth(),h=b.getHeight();
         boolean mapMode=c.texture()!=null&&(c.texture().startsWith("occupation/resistance_tab")||c.texture().startsWith("occupation/compliance_tab"));
         if(mapMode){g.pose().pushMatrix();g.pose().translate(0,1f/minecraft.getWindow().getGuiScale());}
-        if(c.texture()!=null)UiAssets.draw(g,c.texture(),x,y,w,h);
+        if(c.texture()!=null)UiAssets.button(g,c.texture(),x,y,w,h,b.active||c.caption().isEmpty());
         if(mapMode)g.pose().popMatrix();
         if(c.icon()!=null&&!c.icon().isEmpty()){int size=Math.min(h-s(2),s(30));if(c.icon().startsWith("production/units/"))UiAssets.drawContent(g,c.icon(),x+s(7),y+(h-size)/2,s(47),size);else UiAssets.draw(g,c.icon(),x+s(4),y+(h-size)/2,size,size);if(c.texture()!=null&&c.texture().equals("occupation/template_button"))UiAssets.draw(g,"occupation/template_change",x+w-s(16),y+s(6),s(12),s(18));}
-        if("occupation/release".equals(c.texture())){UiText.centered(g,font,Component.literal(c.caption()).withStyle(net.minecraft.ChatFormatting.BOLD),x,y,w,h,UiMenuStyle.TEXT,false);return;}
-        if(!c.caption().isEmpty()){int inset=c.icon()==null?0:s(32);text(g,c.caption(),x+inset,y+(h-font.lineHeight*textScale())/2f,w-inset-(c.icon()==null?0:s(5)),b.active||"occupation/release".equals(c.texture())?UiMenuStyle.TEXT:UiMenuStyle.MUTED,true);}
+        if("occupation/release".equals(c.texture())){UiText.centered(g,font,Component.literal(c.caption()).withStyle(net.minecraft.ChatFormatting.BOLD),x,y,w,h,UiMenuStyle.BUTTON,false);return;}
+        if(!c.caption().isEmpty()){int inset=c.icon()==null?0:s(32);text(g,c.caption(),x+inset,y+(h-font.lineHeight*textScale())/2f,w-inset-(c.icon()==null?0:s(5)),UiMenuStyle.BUTTON,true);}
     }
     private void drawPopup(GuiGraphicsExtractor g){
         var frame=popup();var entry=targetEntry();

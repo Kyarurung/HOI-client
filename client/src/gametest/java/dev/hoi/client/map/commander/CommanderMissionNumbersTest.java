@@ -45,23 +45,25 @@ public final class CommanderMissionNumbersTest {
     private static Marker naval(String value,int frame,int efficiency,double side) {return CommanderBattleTest.marker(Kind.MISSION,ART.get(frame),side,2,0,0,value,Tone.BALANCED,false,frame,"").withMission(new MissionStatus(efficiency,false,false,List.of()));}
     private static BufferedImage art(ClientGameTestContext game,String name) {return CommanderUnitHudPicturesTest.texture(game,"hoi:textures/gui/commander/battle/map/"+name+".png");}
     private static List<String> number(BufferedImage image,BufferedImage font,BufferedImage art,int x,int y,String value,int left,int top,int bottom) {
-        var failures=new ArrayList<String>();var shape=CommanderUnitHudNumbersTest.shape(font,value);var drawn=new boolean[bottom-top-2][37-left];
-        int x0=Integer.MAX_VALUE,y0=Integer.MAX_VALUE,x1=-1,y1=-1;
-        for(int row=0;row<drawn.length;row++)for(int column=0;column<drawn[row].length;column++) {
-            int dotX=left+1+column,dotY=top+1+row;
-            if(!(drawn[row][column]=differs(image.getRGB(x+dotX,y+dotY),art.getRGB(dotX,dotY))))continue;
-            x0=Math.min(x0,column);y0=Math.min(y0,row);x1=Math.max(x1,column+1);y1=Math.max(y1,row+1);
+        var failures=new ArrayList<String>();var shape=CommanderUnitHudNumbersTest.shape(font,value);
+        int rows=bottom-top-2,columns=37-left,x0=0,y0=0,wrong=Integer.MAX_VALUE;
+        for(int startY=0;startY<=rows-shape.length;startY++)for(int startX=0;startX<=columns-shape[0].length;startX++) {
+            int found=0;
+            for(int row=0;row<rows;row++)for(int column=0;column<columns;column++) {
+                int shown=image.getRGB(x+left+1+column,y+top+1+row),under=art.getRGB(left+1+column,top+1+row);
+                boolean lit=CommanderUnitHudNumbersTest.lit(shape,1,column-startX,row-startY);
+                if(lit?CommanderUnitHudNumbersTest.high(shown)<=4||!differs(shown,under,0):differs(shown,under,CommanderUnitHudNumbersTest.outline(shape,1,column-startX,row-startY)))found++;
+            }
+            if(found<wrong) {wrong=found;x0=startX;y0=startY;}
         }
-        boolean whole=x1-x0==shape[0].length&&y1-y0==shape.length;
-        for(int row=0;whole&&row<shape.length;row++)for(int column=0;column<shape[row].length;column++)whole&=drawn[y0+row][x0+column]==shape[row][column];
-        if(!whole)failures.add("\""+value+"\" is not drawn with whole pixel font dots and without a shadow: "+(x1-x0)+"x"+(y1-y0)+" instead of "+shape[0].length+"x"+shape.length);
-        int below=drawn.length-y1,after=drawn[0].length-x1;
+        if(wrong>0)failures.add("\""+value+"\" has "+wrong+" pixels that are not its whole pixel font dots and their one pixel edge");
+        int below=rows-y0-shape.length,after=columns-x0-shape[0].length;
         if(Math.abs(y0-below)>1||Math.abs(x0-after)>1)failures.add("\""+value+"\" is not centred: above "+y0+", below "+below+", left "+x0+", right "+after);
         return failures;
     }
-    private static boolean differs(int shown,int art) {
+    private static boolean differs(int shown,int art,double edge) {
         int alpha=art>>>24;
-        for(int shift=0;shift<24;shift+=8)if(Math.abs((shown>>shift&255)-((art>>shift&255)*alpha+(0xFF00FF>>shift&255)*(255-alpha))/255)>4)return true;
+        for(int shift=0;shift<24;shift+=8)if(Math.abs((shown>>shift&255)-((art>>shift&255)*alpha+(0xFF00FF>>shift&255)*(255-alpha))/255*(1-edge))>4)return true;
         return false;
     }
 }

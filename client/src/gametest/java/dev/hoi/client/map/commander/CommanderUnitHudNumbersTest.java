@@ -2,6 +2,7 @@ package dev.hoi.client.map.commander;
 
 import dev.hoi.client.input.InputSidebarMovement;
 import dev.hoi.client.map.commander.CommanderUnitHud.CommanderHudBox;
+import dev.hoi.client.ui.UiTextOutlineDigitsTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.Minecraft;
@@ -51,16 +52,19 @@ final class CommanderUnitHudNumbersTest {
         var failures=new ArrayList<String>();
         double dots=.5*box.scale()*pixels;var shape=shape(font,value);int columns=shape[0].length;
         int size=Math.max(1,(int)(21*dots/Math.max(17,columns)));
-        int x0=Integer.MAX_VALUE,y0=Integer.MAX_VALUE,x1=-1,y1=-1,shadow=0;
+        int x0=Integer.MAX_VALUE,y0=Integer.MAX_VALUE,x1=-1,y1=-1,wrong=0;
         for(int y=edge(top,dots);y<edge(bottom,dots);y++)for(int x=edge(left,dots);x<clear;x++) {
-            int rgb=image.getRGB(box.x()*pixels+x,box.y()*pixels+y);
-            if(white(rgb)){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x+1);y1=Math.max(y1,y+1);}
-            else if(high(rgb)-low(rgb)<=4)shadow++;
+            if(white(image.getRGB(box.x()*pixels+x,box.y()*pixels+y))){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x+1);y1=Math.max(y1,y+1);}
         }
-        if(shadow>0)failures.add("\""+value+"\" has "+shadow+" shadow pixels");
         boolean whole=x1-x0==columns*size&&y1-y0==7*size;
         for(int y=0;whole&&y<7*size;y++)for(int x=0;x<columns*size;x++)whole&=white(image.getRGB(box.x()*pixels+x0+x,box.y()*pixels+y0+y))==shape[y/size][x/size];
         if(!whole)failures.add("\""+value+"\" is not drawn with whole "+size+" pixel font dots: "+(x1-x0)+"x"+(y1-y0));
+        for(int y=edge(top,dots);y<edge(bottom,dots);y++)for(int x=edge(left,dots);x<clear;x++) {
+            int rgb=image.getRGB(box.x()*pixels+x,box.y()*pixels+y);
+            double strength=outline(shape,size,x-x0,y-y0);
+            if(strength==1?high(rgb)>4:strength>0?white(rgb)||high(rgb)<=4:!white(rgb)&&high(rgb)-low(rgb)<=4)wrong++;
+        }
+        if(wrong>0)failures.add("\""+value+"\" has "+wrong+" pixels that break its one pixel black edge");
         int above=y0-edge(top,dots),below=edge(bottom,dots)-y1,before=x0-edge(left,dots),after=edge(right,dots)-x1;
         if(Math.abs(above-below)>1||Math.abs(before-after)>1)failures.add("\""+value+"\" is not centred: above "+above+", below "+below+", left "+before+", right "+after);
         if(21*dots>=columns&&(x0<edge(left+1,dots)||x1>edge(right-1,dots)||y0<edge(top+1,dots)||y1>edge(bottom-1,dots)))failures.add("\""+value+"\" leaves the inside of its cell");
@@ -110,8 +114,18 @@ final class CommanderUnitHudNumbersTest {
         for(int y=0;y<7;y++)for(int x=0;x<columns.size()-1;x++)shape[y][x]=columns.get(x)[y];
         return shape;
     }
+    static double outline(boolean[][] shape,int size,int x,int y) {
+        if(lit(shape,size,x,y))return 0;
+        double open=1;
+        for(int first=0;first<shape[0].length;first+=6) {
+            int from=first*size,to=from+5*size;
+            open*=1-UiTextOutlineDigitsTest.edge((column,row)->column>=from&&column<to&&lit(shape,size,column,row),x,y);
+        }
+        return 1-open;
+    }
+    static boolean lit(boolean[][] shape,int size,int x,int y){return x>=0&&y>=0&&x<shape[0].length*size&&y<shape.length*size&&shape[y/size][x/size];}
     static int edge(int dot,double dots){return (int)Math.ceil(dot*dots-.5);}
-    private static int high(int rgb){return Math.max(rgb>>16&255,Math.max(rgb>>8&255,rgb&255));}
+    static int high(int rgb){return Math.max(rgb>>16&255,Math.max(rgb>>8&255,rgb&255));}
     private static int low(int rgb){return Math.min(rgb>>16&255,Math.min(rgb>>8&255,rgb&255));}
     static boolean white(int rgb){return low(rgb)>=250;}
     private static boolean drawn(BufferedImage image,int x,int y) {

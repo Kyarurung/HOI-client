@@ -70,7 +70,7 @@ public final class AgencyIdeologyWindow {
         var font = Minecraft.getInstance().font;
         frame.art(g, "diplomacy/dialog/boost_party", 0, 0);
         UiMenuStyle.title(g, font, frame, UiCommandLabels.text("DIPLOMACY_BOOST_PARTY_POPULARITY_TITLE", "정당 인기도 증가"), 0, 42.5, 530, 0, UiMenuStyle.TEXT);
-        UiMenuStyle.text(g, font, frame, Tooltips.officerText(boost.description()), 20, 107, 470, 0, 0xFFFFFFFF, true);
+        UiMenuStyle.text(g, font, frame, Tooltips.officerText(boost.description()), 20, 107, 470, 0, 0xFFFFFFFF);
         frame.tile(g, "agency/operations/gfx_tiled_paper_bg2/frame_0", 136, 140, 240, 140, 64, 192);
         button(g, boost.label(), IDEOLOGY);
         button(g, UiCommandLabels.text("BACK", "뒤로가기"), BACK);

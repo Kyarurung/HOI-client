@@ -210,10 +210,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
     private int listLeft() { return frame.ix(LIST_X); }
     private int listRight() { return frame.ix(LIST_X+LIST_WIDTH); }
     private void line(GuiGraphicsExtractor g,Component value,double x,double center,double width,int color,boolean centered,boolean bold) {
-        line(g,value,x,center,width,color,centered,bold,false);
-    }
-    private void line(GuiGraphicsExtractor g,Component value,double x,double center,double width,int color,boolean centered,boolean bold,boolean outline) {
-        text.scrollingCell(g,font,frame,bold?value.copy().withStyle(net.minecraft.ChatFormatting.BOLD):value,x,center,width,color,centered,marqueeTicks*50,outline);
+        text.scrollingCell(g,font,frame,bold?value.copy().withStyle(net.minecraft.ChatFormatting.BOLD):value,x,center,width,color,centered,marqueeTicks*50);
     }
     private List<DecisionPayloads.Category> categories() {
         var groups=new LinkedHashMap<String,DecisionPayloads.Category>();
@@ -492,7 +489,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
             DecisionRowAlignment.timer(g,frame,GRID_X+492,center,targeted?.85:.95);
             int right=frame.ix(GRID_X+475);
             var sequence=Component.literal(days).withStyle(style->style.withColor(Tooltips.GOLD)).getVisualOrderText();
-            text.line(g,font,frame,sequence,right-font.width(days),center,0xFFFFFFFF,true);
+            text.line(g,font,frame,sequence,right-font.width(days),center,0xFFFFFFFF);
             costWidth=timed?0:(font.width(days)/frame.scale()+10);
             cost=GRID_X+405-8;
         }
@@ -510,7 +507,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
         nameX=Math.max(nameX,imageRight+2);
         double nameRight=Math.min(nameX+(targeted?280:timed?300:330),(counting?GRID_X+475-(font.width((row.remainingHours()+23)/24+"일")/frame.scale()):cost-costWidth)-6);
         var nameRows=text.rows(rowName(row)).stream().map(line->TooltipKeywordIcons.decorateLines(line,false)).toList();
-        for(int i=0;i<nameRows.size();i++)line(g,nameRows.get(i),nameX,center+(i-(nameRows.size()-1)/2.0)*pitch,nameRight-nameX,0xFFFFFFFF,false,false,true);
+        for(int i=0;i<nameRows.size();i++)line(g,nameRows.get(i),nameX,center+(i-(nameRows.size()-1)/2.0)*pitch,nameRight-nameX,0xFFFFFFFF,false,false);
         if(!counting) {
             DecisionRowAlignment.art(g,frame,DecisionRowAlignment.TRACK+(tracking(row)?1:0),GRID_X+437,center);
             DecisionRowAlignment.art(g,frame,DecisionRowAlignment.SELECT+(row.enabled() && !pending() && !snapshot.loading()?1:0),GRID_X+465,center);
@@ -530,7 +527,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
                 part.codePoints().forEach(character->coloredCost.append(Component.literal(new String(Character.toChars(character))).withStyle(Character.isDigit(character)||".,%+-".indexOf(character)>=0?style.withColor(costColor):style)));
                 return Optional.empty();
             },net.minecraft.network.chat.Style.EMPTY);
-            text.line(g,font,frame,coloredCost.getVisualOrderText(),edge-font.width(coloredCost),center,0xFFFFFFFF,true);
+            text.line(g,font,frame,coloredCost.getVisualOrderText(),edge-font.width(coloredCost),center,0xFFFFFFFF);
             center+=pitch;
         }
         g.disableScissor();
