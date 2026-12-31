@@ -1,6 +1,7 @@
 package dev.hoi.client.screen.industry;
 
 import dev.hoi.client.ui.UiScrollBar;
+import dev.hoi.client.ui.industry.IndustryDivisionList;
 import dev.hoi.client.ui.industry.IndustryTerrainAdjustment;
 import dev.hoi.client.ui.industry.IndustryEquipmentDesigns;
 import dev.hoi.client.ui.industry.IndustryOrganizationList;
@@ -67,7 +68,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     private String divisionPicker = "";
     private int divisionPickerScroll;
     private final List<UiPanelButton> divisionOptions = new ArrayList<>();
-    private UiScrollBar divisionPickerBar;
+    private IndustryDivisionList divisionList;
     private boolean divisionPickerDragging;
     private UiScrollBar moduleScrollbar;
     private boolean moduleDragging;
@@ -231,8 +232,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     private int productionPickerWidth() { return Math.min(width-16,Math.round(pane*(picker.equals("repairs")?444f:picker.equals("naval_ports")?375f:495f)/550)); }
     private boolean dockedProductionPicker() { return (!tankDesigner() || variant()) && tab==MenuTab.PRODUCTION && (picker.equals("equipment")||picker.equals("repairs")||picker.equals("naval_ports")) && width-pane>=productionPickerWidth()+(manufacturerEquipment.isEmpty()?4:280); }
     private boolean overDivisionPicker(int x, int y) {
-        var bar = divisionPickerBar;
-        return designer && !divisionPicker.isEmpty() && bar != null && x >= bar.x() - 106 && x < bar.x() + 9 && y >= bar.top() - 2 && y < bar.bottom() + 3;
+        return designer && !divisionPicker.isEmpty() && divisionList != null && divisionList.contains(x, y);
     }
     @Override protected void rebuildWidgets() {
         var focused = getFocused();
@@ -343,7 +343,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         if (designer && !divisionPicker.isEmpty() && view.draft() != null) {
             int w = Math.min(600, width), h = Math.min(360, height);
             g.nextStratum();
-            layoutDivisionPicker((width - w) / 2, (height - h) / 2, h, view.draft());
+            layoutDivisionPicker((width - w) / 2, (height - h) / 2, view.draft());
             for (var widget : divisionOptions) widget.extractRenderState(g, pointerX, pointerY, delta);
         }
         graphics = null;
@@ -2181,7 +2181,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             save.setTooltip(Tooltips.createExact(IndustryEquipmentDesigns.tooltip("DESIGNER_ARMY_SAVE").replace("$VALUE|Y0$", integer(t.experienceCost()))));
             addRenderableWidget(save);
         }
-        if (graphics == null) layoutDivisionPicker(x, y, h, t);
+        if (graphics == null) layoutDivisionPicker(x, y, t);
     }
     private void divisionTextButton(String name, String label, String texture, String tooltip, int x, int y, int w, int h, boolean enabled, Runnable action) {
         if (graphics != null) return;
@@ -2194,41 +2194,28 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         control.active = enabled && pending == 0;
         control.setTooltip(Tooltips.createExact(tooltip)); addRenderableWidget(control);
     }
-    private void layoutDivisionPicker(int x, int y, int h, Template template) {
-        if (graphics == null) { divisionOptions.clear(); divisionPickerBar = null; }
+    private void layoutDivisionPicker(int x, int y, Template template) {
+        if (graphics == null) divisionOptions.clear();
+        divisionList = null;
         if (divisionPicker.isEmpty()) return;
         boolean names = divisionPicker.equals("names");
         var groups = template.designer() == null ? List.<NameGroup>of() : template.designer().nameGroups();
-        int count = 1 + (names ? groups.size() : view.templates().size()), rowHeight = names ? 15 : 25;
-        int px = x + 80, py = y + (names ? 70 : 43), rows = Math.max(1, Math.min(names ? 8 : 6, (y + h - 56 - py) / rowHeight));
-        divisionPickerScroll = Math.clamp(divisionPickerScroll, 0, Math.max(0, count - rows));
-        if (graphics != null) {
-            graphics.nextStratum();
-            UiAssets.tiledNineSlice(graphics, "officer/hq/list_background", px, py, 115, rows * rowHeight + 5, 64, .5, UiMenuStyle.TILE);
-        }
-        var scrollbar = new UiScrollBar(px + 106, py + 2, py + rows * rowHeight + 2, rows, count);
-        divisionPickerBar = scrollbar;
-        if (graphics != null && scrollbar.maximum() > 0) scrollbar.draw(graphics, divisionPickerScroll);
-        if (graphics != null) return;
-        for (int index = divisionPickerScroll; index < Math.min(count, divisionPickerScroll + rows); index++) {
-            int row = index, by = py + 2 + (index - divisionPickerScroll) * rowHeight;
+        int count = 1 + (names ? groups.size() : view.templates().size());
+        divisionList = names ? IndustryDivisionList.names(new UiMenuStyle.Frame(x + 80, y + 69.5f, .5f), count) : IndustryDivisionList.templates(new UiMenuStyle.Frame(x + 80, y + 42, .5f), count);
+        divisionPickerScroll = Math.clamp(divisionPickerScroll, 0, divisionList.bar().maximum());
+        if (graphics != null) { divisionList.draw(graphics, divisionPickerScroll); return; }
+        for (int index = 0; index < count; index++) {
+            int row = index;
             String label = names ? row == 0 ? IndustryEquipmentDesigns.tooltip("MODULE_NONE_FIXED") : groups.get(row - 1).name() : row == 0 ? IndustryEquipmentDesigns.tooltip("DESIGNER_CREATE_NEW_DIVISION") : view.templates().get(row - 1).name();
             String icon = names ? "" : row == 0 ? "production/design/division/add" : view.templates().get(row - 1).line().isEmpty() ? "" : unitTexture(view.templates().get(row - 1).line().getFirst(), false);
-            var option = new UiPanelButton(label, px + 3, by, 102, rowHeight, () -> {
+            var option = divisionList.row(label, icon, row, divisionPickerScroll, () -> {
                 divisionPicker = "";
                 if (names) send(NAME_GROUP, row == 0 ? "" : groups.get(row - 1).id(), "", 0);
                 else if (row == 0) { selectedSlot = -1; openingDesigner = true; send(NEW_TEMPLATE, "", "", 0); }
                 else loadDesigner(view.templates().get(row - 1).id());
                 rebuildWidgets();
-            }) {
-                @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
-                    g.nextStratum();
-                    UiAssets.nineSlice(g, "commander/commands/mini_tooltip/frame_0", getX(), getY(), getWidth(), getHeight(), 12, .5);
-                    int inset = icon.isEmpty() ? 3 : 28;
-                    if (!icon.isEmpty()) UiAssets.draw(g, icon, getX() + 2, getY() + 2, 27, 20);
-                    UiText.left(g, font, label, getX() + inset, getY(), getWidth() - inset - 2, getHeight(), TEXT);
-                }
-            };
+            });
+            if (!divisionList.shows(option)) continue;
             option.active = pending == 0;
             if (names && row > 0) {
                 var group = groups.get(row - 1);
@@ -2236,7 +2223,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 for (String example : group.examples()) tooltip += IndustryEquipmentDesigns.tooltip("DIVISION_NAMES_GROUP_LIST_ENTRY").replace("$NAME$", example);
                 tooltip += IndustryEquipmentDesigns.tooltip("DIVISION_NAMES_GROUP_LIST_ENTRY_FALLBACK").replace("$NAME$", group.fallback());
                 option.setTooltip(Tooltips.createExact(tooltip));
-            } else option.setTooltip(Tooltips.createExact(label));
+            }
             divisionOptions.add(option); addRenderableWidget(option);
         }
     }
@@ -3471,7 +3458,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         boolean behind = behindOverlay(x, y);
         if (!behind && (designerManufacturer || picker.equals("manufacturer") || !manufacturerEquipment.isEmpty())) { manufacturerScroll -= (int)(vertical * IndustryOrganizationList.ENTRY_HEIGHT); rebuildWidgets(); return true; }
         if (!behind && designer && !divisionPicker.isEmpty()) {
-            divisionPickerScroll -= (int) vertical; rebuildWidgets(); return true;
+            if (divisionList != null) divisionPickerScroll -= (int) (vertical * divisionList.step()); rebuildWidgets(); return true;
         }
         if (y < hudBottom() && view != null) { hudScroll = HudMenuBar.scroll(width, view.hud(), hudScroll, horizontal, vertical); return true; }
         if (insideAutoImport(x, y)) return true;
@@ -3539,7 +3526,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         if (foreignDragging && foreignScrollbar != null) { foreignTemplatesScroll = foreignScrollbar.offset(event.y()); rebuildWidgets(); return true; }
         if(moduleDragging&&moduleScrollbar!=null){tankScroll=moduleScrollbar.offset(event.y());rebuildWidgets();return true;}
         if(divisionStatDragging>=0&&divisionStatBars[divisionStatDragging]!=null){divisionStatScroll[divisionStatDragging]=divisionStatBars[divisionStatDragging].offset(event.y());rebuildWidgets();return true;}
-        if(divisionPickerDragging&&divisionPickerBar!=null){divisionPickerScroll=divisionPickerBar.offset(event.y());rebuildWidgets();return true;}if(productionDragging&&productionScrollbar!=null){scroll=productionScrollbar.offset(event.y());rebuildWidgets();return true;}if(productionPickerDragging&&productionPickerScrollbar!=null){pickerScroll=productionPickerScrollbar.offset(event.y());rebuildWidgets();return true;}if(manufacturerDragging){manufacturerScroll=manufacturerScrollbar.offset(event.y());rebuildWidgets();return true;}return super.mouseDragged(event,dx,dy);
+        if(divisionPickerDragging&&divisionList!=null){divisionPickerScroll=divisionList.bar().offset(event.y());rebuildWidgets();return true;}if(productionDragging&&productionScrollbar!=null){scroll=productionScrollbar.offset(event.y());rebuildWidgets();return true;}if(productionPickerDragging&&productionPickerScrollbar!=null){pickerScroll=productionPickerScrollbar.offset(event.y());rebuildWidgets();return true;}if(manufacturerDragging){manufacturerScroll=manufacturerScrollbar.offset(event.y());rebuildWidgets();return true;}return super.mouseDragged(event,dx,dy);
     }
     @Override public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event){
         if (!draggedProduction.isEmpty()) {
@@ -3657,9 +3644,10 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         }
         if (designer && !divisionPicker.isEmpty()) {
             if (event.button() != com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) return true;
-            if (divisionPickerBar != null && divisionPickerBar.maximum() > 0 && divisionPickerBar.contains(event.x(), event.y())) {
-                if (divisionPickerBar.arrow(event.y())) divisionPickerScroll = divisionPickerBar.step(event.y(), divisionPickerScroll, 1);
-                else { divisionPickerDragging = true; divisionPickerScroll = divisionPickerBar.offset(event.y()); }
+            var bar = divisionList == null ? null : divisionList.bar();
+            if (bar != null && bar.contains(event.x(), event.y())) {
+                if (bar.arrow(event.y())) divisionPickerScroll = bar.step(event.y(), divisionPickerScroll, divisionList.step());
+                else { divisionPickerDragging = true; divisionPickerScroll = bar.offset(event.y()); }
                 rebuildWidgets(); return true;
             }
             for (var option : List.copyOf(divisionOptions)) if (option.isMouseOver(event.x(), event.y())) { option.mouseClicked(event, twice); return true; }

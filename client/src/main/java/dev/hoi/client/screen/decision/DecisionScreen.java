@@ -1,6 +1,5 @@
 package dev.hoi.client.screen.decision;
 
-import com.google.gson.JsonParser;
 import dev.hoi.client.HoiClient;
 import dev.hoi.client.input.InputSidebarMovement;
 import dev.hoi.client.ui.*;
@@ -47,10 +46,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
     private int pane, scroll, total, ticks = 99, tooltipScroll;
     private long marqueeTicks;
     private long pendingRevision = -1;
-    private boolean legacy;
     private boolean draggingScroll;
-    private Boolean modern;
-    private int legacyPage;
     private String hover = "";
     private Tooltips.ScrolledTooltip tooltipBounds;
     private record DecisionHit(String id,String tooltip,int x,int y,int width,int height,DecisionPanel.Hit panel) {
@@ -69,7 +65,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
     public DecisionScreen() { this(null,ClientPlayNetworking::send,false); }
     public DecisionScreen(DecisionPayloads.View view,Consumer<DecisionPayloads.Request> sender) { this(view,sender,true); }
     private DecisionScreen(DecisionPayloads.View view,Consumer<DecisionPayloads.Request> sender,boolean fixture) {
-        super(Component.literal("사건과 결정"));snapshot=new DecisionSnapshot(view);this.sender=sender;this.fixture=fixture;if(view!=null)modern=true;
+        super(Component.literal("사건과 결정"));snapshot=new DecisionSnapshot(view);this.sender=sender;this.fixture=fixture;
         try { preferences=fixture?new DecisionPreferences(null):DecisionPreferences.current(); }
         catch(java.io.IOException impossible) { throw new IllegalStateException(impossible); }
     }
@@ -90,10 +86,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
         if(packet.json().isEmpty()) {clearMap();DialogCoordinator.setContent(null);return;}
         DecisionPayloads.View next;
         try {next=packet.view();} catch(IllegalArgumentException invalid) {return;}
-        boolean nextModern=JsonParser.parseString(packet.json()).getAsJsonObject().has("pageCount");
-        if(modern!=null && modern!=nextModern)return;
-        modern=nextModern;legacy=!modern;
-        var result=legacy?snapshot.acceptLegacy(next):snapshot.accept(next);
+        var result=snapshot.accept(next);
         if(result==DecisionSnapshot.Acceptance.REVOKED) {DialogCoordinator.setContent(null);return;}
         if(result==DecisionSnapshot.Acceptance.STAGED) {
             clearMap();
@@ -103,8 +96,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
             clearMap();
             draggingScroll=false;
             details.entrySet().removeIf(entry->!entry.getValue().country().equals(next.country())||!entry.getValue().session().equals(next.session())||snapshot.rows().stream().noneMatch(row->row.id().equals(entry.getKey())));detailRequests.clear();
-            if(legacy || next.revision()>pendingRevision)pendingRevision=-1;
-            if(legacy)legacyPage=next.page();
+            if(next.revision()>pendingRevision)pendingRevision=-1;
             text.clear();ticks=0;rebuildWidgets();
         }
     }
@@ -148,10 +140,6 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
             pendingRevision=authority.revision();
             clearMap();
         }
-        if(legacy) {
-            token=UUID.randomUUID().toString();
-            if(action==DecisionPayloads.Action.REFRESH)legacyPage=page;
-        }
         sender.accept(new DecisionPayloads.Request(action,token,authority==null?"":authority.session(),
                 authority==null?0:authority.revision(),id,page));
         ticks=0;
@@ -173,7 +161,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
             ClientPlayNetworking.send(new DecisionDetailPayloads.Request(token,authority.session(),authority.revision(),hover));
         }
         if(++ticks>=(snapshot.loading()?20:80))
-            request(snapshot.authority()==null?DecisionPayloads.Action.OPEN:DecisionPayloads.Action.REFRESH,"",legacy?legacyPage:snapshot.nextPage());
+            request(snapshot.authority()==null?DecisionPayloads.Action.OPEN:DecisionPayloads.Action.REFRESH,"",snapshot.nextPage());
     }
     @Override protected void init() {
         eventRows = dialogs() == null ? List.of() : dialogs().events();
@@ -187,12 +175,6 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
         layout(null,false);
         scroll=Math.clamp(scroll,0,Math.max(0,total-contentBottom()+contentTop()));
         layout(null,true);
-        if(legacy && view!=null && view.total()>DecisionPayloads.PAGE_SIZE) {
-            var back=new UiMenuButton("←",8,height-27,36,21,() -> request(DecisionPayloads.Action.REFRESH,"",legacyPage-1));
-            back.active=legacyPage>0 && !pending();addRenderableWidget(back);
-            var next=new UiMenuButton("→",pane-44,height-27,36,21,() -> request(DecisionPayloads.Action.REFRESH,"",legacyPage+1));
-            next.active=(legacyPage+1)*DecisionPayloads.PAGE_SIZE<view.total() && !pending();addRenderableWidget(next);
-        }
     }
     private Map<String,String> loadAssets() {
         var root=text.load(minecraft.getResourceManager());
@@ -206,7 +188,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
             PICTURED_TEXT_X=125,PICTURED_TEXT_Y=9,PICTURED_TEXT_WIDTH=380,PICTURED_LINE=15,PICTURED_END=15;
     private int listBottom() { return (int)Math.ceil((height-frame.y())/frame.scale())+2; }
     int contentTop() { return frame.iy(LIST_Y); }
-    int contentBottom() { return legacy?height-32:Math.min(height,frame.iy(listBottom())); }
+    int contentBottom() { return Math.min(height,frame.iy(listBottom())); }
     private int listLeft() { return frame.ix(LIST_X); }
     private int listRight() { return frame.ix(LIST_X+LIST_WIDTH); }
     private void line(GuiGraphicsExtractor g,Component value,double x,double center,double width,int color,boolean centered,boolean bold) {
@@ -295,12 +277,12 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
                         boolean active=row.enabled() && !pending() && !snapshot.loading();
                         hits.add(new DecisionHit(row.id(),tooltip(row),frame.ix(GRID_X),top,frame.len(512),height));
                         control(rowName(row),frame.ix(GRID_X),top,frame.len(row.remainingHours()>0?512:437),height,active,"ui.decision.take",
-                                () -> {request(DecisionPayloads.Action.TAKE,row.id(),legacy?legacyPage:0);rebuildWidgets();});
+                                () -> {request(DecisionPayloads.Action.TAKE,row.id(),0);rebuildWidgets();});
                         if(row.remainingHours()<=0) {
                             double center=DecisionRowAlignment.row(row,y);
                             int trackY=frame.iy(DecisionRowAlignment.top(DecisionRowAlignment.TRACK+0,center));
                             control("결정 실행: "+text.component(rowName(row)).getString(),frame.ix(GRID_X+465),frame.iy(DecisionRowAlignment.top(DecisionRowAlignment.SELECT+0,center)),frame.len(40),frame.len(28),active,"ui.decision.take",
-                                    () -> {request(DecisionPayloads.Action.TAKE,row.id(),legacy?legacyPage:0);rebuildWidgets();});
+                                    () -> {request(DecisionPayloads.Action.TAKE,row.id(),0);rebuildWidgets();});
                             control("추적: "+text.component(rowName(row)).getString(),frame.ix(GRID_X+437),trackY,frame.len(23),frame.len(23),true,"ui.decision.tab",()->{
                                 preferences.tracking(server(),viewCountry(),row.id(),!tracking(row));rebuildWidgets();
                             });
