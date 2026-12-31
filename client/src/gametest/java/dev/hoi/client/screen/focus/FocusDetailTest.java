@@ -5,6 +5,7 @@ import dev.hoi.protocol.focus.FocusPayloads;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -51,17 +52,19 @@ public final class FocusDetailTest {
                 context.getInput().setCursorPos(0,0);context.waitTicks(2);
                 context.takeScreenshot("hoi-focus-detail-tree-only-"+id+"-"+size[0]+"-gui2");
             }
-            var node=source.nodes().getFirst();
-            var line=new FocusPayloads.DetailLine("§C이재명의 개혁 완성도§!가 §Y80%§! 이상이어야 함\n\n",1,FocusPayloads.Assessment.UNMET,"test-fixture/scroll",true);
-            var lines=java.util.Collections.nCopies(40,line);
-            var detail=new FocusPayloads.Detail(node.id(),node.name(),(node.description()+"\n\n").repeat(40),24,0,0,0,0,"test-fixture/scroll",1,lines,lines,false,"",false);
+            var node=source.nodes().stream().filter(value->value.id().equals("KOR_declaration_of_emergency_quarantine_order")).findFirst().orElseThrow();
+            var requirements=new ArrayList<FocusPayloads.DetailLine>();
+            requirements.add(new FocusPayloads.DetailLine("§H다음의 선행 중점 모두 필요:§!",0,FocusPayloads.Assessment.UNMET,"test-fixture/scroll",true));
+            for(var focus:source.nodes())if(!focus.id().equals(node.id()))requirements.add(new FocusPayloads.DetailLine("§R- "+focus.name()+"§!",1,FocusPayloads.Assessment.UNMET,focus.id(),true));
+            var rewards=List.of("§Y불만도§!가 §R+15.0%§! 만큼 변화합니다.","£duration_modifier_texticon  §H감염 단계 악화§! 임무에 §H30§!일 추가","£decision_modifier_texticon  결정 해금: §H집단감염 아파트 단지 격리봉쇄§!","£decision_modifier_texticon  결정 해금: §H전국 휴교령 한 달 연장§!","£decision_modifier_texticon  결정 해금: §H5인 이상 집합금지 연장§!","£decision_modifier_texticon  결정 해금: §H감염자 자택격리§!","£decision_modifier_texticon  결정 해금: §H집중관리병원 추가증설§!","£decision_modifier_texticon  결정 해금: §H국내 제약회사 지원 확대§!","£decision_modifier_texticon  결정 해금: §H일본과 백신공동연구§!","£decision_modifier_texticon  결정 해금: §H중국과 코로나19 유전적 서열 공유§!","£decision_modifier_texticon  결정 해금: §H임상실험 참가자 모집§!","£decision_modifier_texticon  결정 해금: §H코로나 재난지원금 추가 지급§!","£decision_modifier_texticon  결정 해금: §H대국민 심리상담 지원 확대§!","£decision_modifier_texticon  결정 해금: §H사회적 거리두기 완화§!","   \n","£event_modifier_texticon  '§Y정형행동§!' 사건 발생").stream().map(value->new FocusPayloads.DetailLine(value,0,FocusPayloads.Assessment.NOT_EVALUATED,"test-fixture/scroll",true)).toList();
+            var detail=new FocusPayloads.Detail(node.id(),node.name(),node.description(),336,0,0,0,0,"test-fixture/scroll",1,requirements,rewards,false,"",false);
             var screen=context.computeOnClient(client -> new DetailScreen(node,detail));
             context.setScreen(() -> screen);context.waitTicks(2);
             context.runOnClient(client -> {
                 check(client.getWindow().getGuiScale()==2,"Detail regression requires actual GUI2");
                 int total=screen.panel.scroll();
-                var requirements=screen.panel.requirements();
-                screen.panel.scroll(requirements.x()+1,requirements.y()+1,-3);
+                var requirementArea=screen.panel.requirements();
+                screen.panel.scroll(requirementArea.x()+1,requirementArea.y()+1,-3);
                 check(screen.panel.scroll()==total,"Requirement wheel must leave description/effect offsets unchanged");
                 screen.panel.reset();
                 var description=screen.panel.description();
@@ -72,8 +75,8 @@ public final class FocusDetailTest {
                 int offset=screen.panel.scroll();screen.panel.release();
                 check(!screen.panel.drag(description.y()+10) && screen.panel.scroll()==offset,"Released scrollbar must stop moving");
                 screen.panel.reset();
-                var rewards=screen.panel.rewards();
-                check(screen.panel.press(rewards.x()+rewards.width()+4,rewards.y()+rewards.height()-2),"Original down arrow must accept input");
+                var rewardArea=screen.panel.rewards();
+                check(screen.panel.press(rewardArea.x()+rewardArea.width()+4,rewardArea.y()+rewardArea.height()-2),"Original down arrow must accept input");
                 check(screen.panel.scroll()>0,"Effect down arrow must move only the effect section");
                 screen.panel.reset();
                 var bounds=screen.panel.bounds();
