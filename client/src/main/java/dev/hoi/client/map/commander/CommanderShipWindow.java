@@ -73,7 +73,7 @@ public final class CommanderShipWindow {
         for (int i = 0; i < TABS.length; i++) {
             var box = tabBox(i);
             frame.art(g, "commander/commands/unit_stats_view_tabs/frame_" + (tab == i ? 0 : 1), box.x(), box.y(), box.w(), box.h());
-            text(g, font, label(TABS[i]), box.x(), box.y() + 2, box.w(), box.h() - 4, 0, UiMenuStyle.TEXT);
+            text(g, font, label(TABS[i]), box.x(), box.y() + 2, box.w(), box.h() - 4, 0, UiMenuStyle.BUTTON);
         }
         UiMenuStyle.title(g, font, frame, label("SHIP_UNIT_STATS"), 35, 17.5, 330, -1, UiMenuStyle.TEXT);
         frame.art(g, "commander/commands/nv_btn_delete/frame_0", 560, 3, 31, 31);
@@ -91,7 +91,7 @@ public final class CommanderShipWindow {
             text(g, font, label("CAPTAIN_TITLE_TEXT"), 574, 39, 160, 20, -1, UiMenuStyle.TEXT);
             if (officer.promotable()) frame.art(g, PROMOTE, 740, 34, 90, 31);
             else UiAssets.drawGrayscale(g, PROMOTE, frame.ix(740), frame.iy(34), frame.len(90), frame.len(31));
-            text(g, font, label("PROMOTE"), 740, 34, 90, 31, 0, officer.promotable() ? UiMenuStyle.TEXT : UiMenuStyle.MUTED);
+            text(g, font, label("PROMOTE"), 740, 34, 90, 31, 0, UiMenuStyle.BUTTON);
             frame.art(g, officer.portrait(), 574, 68, 46, 62);
             text(g, font, officer.title() + " " + officer.name(), 632, 72, 190, 20, -1, UiMenuStyle.TEXT);
         }

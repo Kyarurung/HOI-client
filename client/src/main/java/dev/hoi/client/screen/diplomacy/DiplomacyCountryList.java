@@ -3,6 +3,7 @@ package dev.hoi.client.screen.diplomacy;
 import dev.hoi.client.audio.AudioUiSounds;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiDiplomacyAssets;
+import dev.hoi.client.ui.UiMenuStyle;
 import dev.hoi.client.ui.UiScrollBar;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.country.CountryDisplays;
@@ -96,7 +97,7 @@ final class DiplomacyCountryList {
             boolean on = selected.contains(cell.filter().id());
             UiAssets.drawExact(g, "tactic/ui/filter/frame_" + (on ? 0 : 1), cx, cy, x(100), x(29));
             String label = cell.filter().name();
-            UiText.marquee(g, font, label, cx + 1, UiText.centeredY(font, label, cy, x(29), scale), x(100) - 2, scale, TEXT, true, 0);
+            UiText.marquee(g, font, label, cx + 1, UiText.centeredY(font, label, cy, x(29), scale), x(100) - 2, scale, UiMenuStyle.BUTTON, true, 0);
         }
         g.disableScissor();
         filterBar.draw(g, filterScroll);
@@ -104,7 +105,7 @@ final class DiplomacyCountryList {
         UiAssets.drawExact(g, "diplomacy/list/binding", x(3), header, x(533), x(35));
         UiAssets.drawExact(g, "diplomacy/list/sort", x(13), header + x(2), x(202), x(29));
         String label = view.list() == null ? "" : view.list().texts().getOrDefault("COUNTRYLIST_LABEL", "");
-        UiText.marquee(g, font, label, x(13), UiText.centeredY(font, label, header + x(2), x(29), scale), x(202), scale, TEXT, true, 0);
+        UiText.marquee(g, font, label, x(13), UiText.centeredY(font, label, header + x(2), x(29), scale), x(202), scale, UiMenuStyle.BUTTON, true, 0);
         String flag = "country/" + view.viewer().toLowerCase(Locale.ROOT) + "/flag";
         CountryFlags.draw(g, flag, "small", x(251), header + x(7), x(20), x(17));
         CountryFlags.draw(g, flag, "small", x(313), header + x(7), x(20), x(17));

@@ -321,6 +321,17 @@ public final class UiAssets {
         g.pose().popMatrix();
         return true;
     }
+    public static boolean drawExact(GuiGraphicsExtractor g,String path,float x,float y,float w,float h,boolean active) {
+        if(active)return drawExact(g,path,x,y,w,h);
+        int[] size=imageSize(path);
+        if(size[0]<=0 || size[1]<=0 || w<=0 || h<=0)return false;
+        g.pose().pushMatrix();
+        g.pose().translate(x,y);
+        g.pose().scale(w/size[0],h/size[1]);
+        boolean drawn=drawGrayscale(g,path,0,0,size[0],size[1]);
+        g.pose().popMatrix();
+        return drawn;
+    }
     public static boolean drawExact(GuiGraphicsExtractor g,String path,float x,float y,float w,float h,int tint) {
         if(tint==0xFFFFFFFF)return drawExact(g,path,x,y,w,h);
         path=CountryDisplays.texture(path);

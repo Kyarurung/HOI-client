@@ -647,7 +647,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                         int icon=Math.round(31*scale);
                         if(target!=null&&target.fleet())IndustryNavalTargetButton.shield(g,target,getX()-(collapsed?1:2)*scale,getY()+scale,scale);
                         else UiAssets.draw(g,"production/deployment/port",getX(),getY()+(getHeight()-icon)/2,icon,icon);
-                        UiText.marquee(g,font,Tooltips.officerText(caption),getX()+icon,getY()+Math.round((getHeight()-font.lineHeight*UiText.scale(font))/2),getWidth()-icon-2,UiText.scale(font),TEXT,true,-1);
+                        UiText.marquee(g,font,Tooltips.officerText(caption),getX()+icon,getY()+Math.round((getHeight()-font.lineHeight*UiText.scale(font))/2),getWidth()-icon-2,UiText.scale(font),UiMenuStyle.BUTTON,true,-1);
                     }
                     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice) {
                         if(event.button()!=com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT||!isMouseOver(event.x(),event.y()))return super.mouseClicked(event,twice);
@@ -1020,7 +1020,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 }
             } else {
                 var stored = sourceButton(IndustryLogisticsTooltips.text("PRODUCTION_OUTPUT"), frame, bx + 7, boxTop + 13, 105, 23, () -> { fuelWindow = !fuelWindow; logisticsInfo = ""; rebuildWidgets(); },
-                        (g, b) -> { frame.art(g, "recruitment/add", bx + 7, boxTop + 13); tradeText(g, frame, Tooltips.officerText(IndustryLogisticsTooltips.text("PRODUCTION_OUTPUT")), bx + 3, boxTop + 24.5, 75, TEXT, 0); frame.art(g, "logistics/ui/fuel_types/frame_3", bx + 78, boxTop + 10); });
+                        (g, b) -> { frame.art(g, "recruitment/add", bx + 7, boxTop + 13); tradeText(g, frame, Tooltips.officerText(IndustryLogisticsTooltips.text("PRODUCTION_OUTPUT")), bx + 3, boxTop + 24.5, 75, UiMenuStyle.BUTTON, 0); frame.art(g, "logistics/ui/fuel_types/frame_3", bx + 78, boxTop + 10); });
                 if (stored != null) stored.active = true;
             }
         }
@@ -1120,7 +1120,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         for (int scale = 0; scale < 3; scale++) {
             final int value = scale; final double bx = wx + new double[]{77, 156, 234}[scale]; final String label = IndustryLogisticsTooltips.text(FUEL_SCALES[scale]);
             var button = sourceButton(label, frame, bx, sy, 76, 31, () -> { choose.accept(value); rebuildWidgets(); },
-                    (g, b) -> { frame.art(g, "commander/commands/chart_history_level_button/frame_" + (selected == value ? 1 : 0), bx, sy); tradeText(g, frame, Tooltips.officerText(label), bx, sy + 15.5, 76, TEXT, 0); });
+                    (g, b) -> { frame.art(g, "commander/commands/chart_history_level_button/frame_" + (selected == value ? 1 : 0), bx, sy); tradeText(g, frame, Tooltips.officerText(label), bx, sy + 15.5, 76, UiMenuStyle.BUTTON, 0); });
             if (button != null) button.active = true;
         }
     }
@@ -1150,7 +1150,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         for (int type = 0; type < 2; type++) {
             final boolean consumed = type == 1; final double bx = wx + (type == 0 ? 77 : 196); final String label = IndustryLogisticsTooltips.text(types[type]);
             var button = sourceButton(label, frame, bx, 39, 114, 31, () -> { fuelConsumed = consumed; rebuildWidgets(); },
-                    (g, b) -> { frame.art(g, "logistics/fuel_window/type_button/frame_" + (fuelConsumed == consumed ? 1 : 0), bx, 39); tradeText(g, frame, Tooltips.officerText(label), bx, 54.5, 114, TEXT, 0); });
+                    (g, b) -> { frame.art(g, "logistics/fuel_window/type_button/frame_" + (fuelConsumed == consumed ? 1 : 0), bx, 39); tradeText(g, frame, Tooltips.officerText(label), bx, 54.5, 114, UiMenuStyle.BUTTON, 0); });
             if (button != null) button.active = true;
         }
         chartScales(wx, 69, fuelScale, value -> fuelScale = value);
@@ -1384,7 +1384,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         }
         String priorityLabel = IndustryTradeTexts.text("TRADE_AUTO_IMPORT_PRIORITY_OPEN");
         var priority = sourceButton(priorityLabel, at, 490, 89, 94, 31, () -> { autoImportWindow = !autoImportWindow; draggedImport = ""; rebuildWidgets(); },
-                (g, b) -> { at.art(g, "diplomacy/dialog/clear_button/frame_0", 490, 89); tradeText(g, at, Component.literal(priorityLabel), 490, 105, 94, TEXT, 0); });
+                (g, b) -> { at.art(g, "diplomacy/dialog/clear_button/frame_0", 490, 89); tradeText(g, at, Component.literal(priorityLabel), 490, 105, 94, UiMenuStyle.BUTTON, 0); });
         if (priority != null) { priority.active &= auto != null; priority.setTooltip(Tooltips.createOfficer(IndustryTradeTexts.text("TRADE_AUTO_IMPORT_PRIORITY_OPEN_TOOLTIP"))); }
         var resources = view.resources();
         if (graphics != null) {
@@ -1437,7 +1437,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         for (int k = 0; k < TRADE_REGIONS.length; k++) {
             String id = TRADE_REGIONS[k], name = IndustryTradeTexts.text(id); double fx = 107 + 150 * (k % 3), fy = 385 + 35 * (k / 3); boolean on = tradeRegions.contains(id);
             var region = sourceButton(name, at, fx, fy, 123, 34, () -> { if (!tradeRegions.remove(id)) tradeRegions.add(id); scroll = 0; rebuildWidgets(); },
-                    (g, b) -> { at.art(g, "trade/ui/region_filter/frame_" + (on ? 0 : 1), fx, fy); tradeText(g, at, Component.literal(name), fx + 2, fy + 16.5, 117, TEXT, 0); });
+                    (g, b) -> { at.art(g, "trade/ui/region_filter/frame_" + (on ? 0 : 1), fx, fy); tradeText(g, at, Component.literal(name), fx + 2, fy + 16.5, 117, UiMenuStyle.BUTTON, 0); });
             if (region != null) region.sound("ui.scroll");
         }
         for (var sort : TRADE_SORTS) {
@@ -1445,7 +1445,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             sourceButton(label, at, sx, 501, size[0], Math.min(size[1], TRADE_LIST_TOP - 501), () -> {
                 if (tradeSort.equals(sort[0])) tradeSortReverse = !tradeSortReverse; else { tradeSort = sort[0]; tradeSortReverse = false; }
                 scroll = 0; rebuildWidgets();
-            }, (g, b) -> { at.art(g, sort[2], sx, 501); tradeText(g, at, Component.literal(label), sx, 517, size[0], TEXT, 0); });
+            }, (g, b) -> { at.art(g, sort[2], sx, 501); tradeText(g, at, Component.literal(label), sx, 517, size[0], UiMenuStyle.BUTTON, 0); });
         }
         var list = tradeList();
         if (graphics != null && !compact) graphics.enableScissor(0, listTop, width, listBottom);
@@ -1516,7 +1516,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         }
         String resetLabel = IndustryTradeTexts.text("TRADE_AUTO_IMPORT_PRIORITY_RESET");
         var reset = sourceButton(resetLabel, at, 86, 596, 123, 34, () -> send(AUTO_IMPORT_RESET, "", "", 0),
-                (g, b) -> { at.art(g, "production/design/division/reset", 86, 596); tradeText(g, at, Component.literal(resetLabel), 86, 613, 123, TEXT, 0); });
+                (g, b) -> { at.art(g, "production/design/division/reset", 86, 596); tradeText(g, at, Component.literal(resetLabel), 86, 613, 123, UiMenuStyle.BUTTON, 0); });
         if (reset != null) reset.setTooltip(Tooltips.createOfficer(IndustryTradeTexts.text("TRADE_AUTO_IMPORT_PRIORITY_RESET_TOOLTIP")));
     }
     private void importEntry(UiMenuStyle.Frame at, IndustryView.AutoImport auto, String id, int index, double sy) {

@@ -20,11 +20,13 @@ public final class UiMenuButton extends Button {
     private boolean wrapLabel;
     private boolean bold;
     private boolean sourceColors;
+    private boolean captionedByScreen;
     private UiNativeFont nativeFont;
     private float nativeMiddle;
     public UiMenuButton nativeFont(UiNativeFont value) { return nativeFont(value, .5f); }
     public UiMenuButton nativeFont(UiNativeFont value, float middle) { nativeFont = value; nativeMiddle = middle; return this; }
     public UiMenuButton bold() { bold = true; return this; }
+    public UiMenuButton captionedByScreen() { captionedByScreen = true; return caption(""); }
     public UiMenuButton sourceColors() { sourceColors = true; return this; }
     public UiMenuButton wrapLabel() { wrapLabel = true; return this; }
     public static int labelHeight(Font font, String label, int width, float scale) { return labelHeight(font, label, width, scale, false); }
@@ -55,16 +57,16 @@ public final class UiMenuButton extends Button {
         int x = getX(), y = getY(), w = getWidth(), h = getHeight();
         if (background == null && icon == null && isClose(caption == null ? getMessage().getString() : caption)) { UiAssets.draw(g, "menu/close", x, y, w, h); return; }
         String displayed = caption == null ? getMessage().getString() : caption;
-        boolean gray = !active && icon == null && art == null && !displayed.isEmpty() && background != null && !background.equals("none") && !background.equals("agency/ui/category");
-        if (art != null && background != null) UiAssets.drawExact(g, background, art[0], art[1], art[2], art[3]);
+        boolean gray = !active && icon == null && (captionedByScreen || !displayed.isEmpty()) && background != null && !background.equals("none");
+        if (art != null && background != null) UiAssets.drawExact(g, background, art[0], art[1], art[2], art[3], !gray);
         else if (wrapLabel && ("events/leader/choice".equals(background) || "events/frame/spacebar".equals(background)) && h > UiAssets.imageHeight(background, w)) UiAssets.nineSlice(g, background, x, y, w, h, 4, w / ("events/frame/spacebar".equals(background) ? 300.0 : 352.0), !gray);
         else if (background != null && background.startsWith("agency/ui/tab")) UiAssets.nineSlice(g, background, x, y, w, h, 20, .5, !gray);
-        else if (!"none".equals(background) && (background == null || !(background.equals("agency/ui/category") ? UiAssets.drawContent(g, background, x, y, w, h) : UiAssets.button(g, background, x, y, w, h, !gray)))) {
+        else if (!"none".equals(background) && (background == null || !UiAssets.button(g, background, x, y, w, h, !gray))) {
             gray = false;
             UiMenuStyle.control(g, x, y, w, h, selected, false);
         }
         int color = active || gray ? UiMenuStyle.BUTTON : UiMenuStyle.MUTED;
-        if (icon == null && UiMenuStyle.symbol(g, displayed, x, y, w, h, active ? UiMenuStyle.TEXT : UiMenuStyle.MUTED)) return;
+        if (icon == null && UiMenuStyle.symbol(g, displayed, x, y, w, h, color)) return;
         var font = Minecraft.getInstance().font;
         if (icon != null) {
             if (icon.equals("events/leader/minimize")) { UiAssets.draw(g, icon, x, y, w, h); return; }

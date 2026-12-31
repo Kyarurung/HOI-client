@@ -42,7 +42,7 @@ public final class CommanderNavalResultWindow extends CommanderBattleWindow {
         frame.art(g, ART + "details/frame_" + (detailed ? 1 : 0), 122, 469);
         hit(122, 469, 46, 46, UiCommandLabels.text("CLICK_DETAILS_CLICK", "§G클릭§!하여 세부 사항 보기"), "ui.click", () -> detailed = !detailed);
         frame.art(g, "raids/gfx_button_reset_123x34/frame_0", 294, 474);
-        text(g, font, result.label("BUTTON_DISMISS"), 294, 491, 123, 0);
+        UiMenuStyle.text(g, font, frame, Tooltips.panelText(result.label("BUTTON_DISMISS")), 294, 491, 123, 0, UiMenuStyle.BUTTON);
         hit(294, 474, 123, 34, "", "ui.close", () -> { send(Action.DISMISS); CommanderBattleHud.close(this); });
         if (detailed) { panel(g, font, result.attacker().details(), 0); panel(g, font, result.defender().details(), 1); }
     }

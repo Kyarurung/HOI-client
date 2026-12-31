@@ -55,7 +55,7 @@ public final class CommanderConfirmation extends DialogScreen implements dev.hoi
         for(var choice:choices){
             boolean cancel=choice.id().equals("cancel");String label=cancel||view().image().equals("navy/refit-confirm")?choice.label():"OK";var button=new UiMenuButton(label,left+(cancel?45:130),agency?top+panelHeight-29:top+Math.min(125,panelHeight-36),74,agency?19:18,()->choose(choice.id())).background("commander/commands/button_148x34/frame_0").textShadow(true).sound(cancel?"ui.close":"ui.click");
             if(agency)button.art(button.getX(),button.getY()+.5f,74,18);
-            button.caption("");button.setMessage(Tooltips.officerText(label,false));button.active=!pending&&view().choices().contains(choice);button.setTooltip(choice.tooltip().isBlank()?null:Tooltips.createOfficer(choice.tooltip()));buttons.put(choice.id(),button);addRenderableWidget(button);
+            button.captionedByScreen();button.setMessage(Tooltips.officerText(label,false));button.active=!pending&&view().choices().contains(choice);button.setTooltip(choice.tooltip().isBlank()?null:Tooltips.createOfficer(choice.tooltip()));buttons.put(choice.id(),button);addRenderableWidget(button);
         }
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta){
@@ -71,7 +71,7 @@ public final class CommanderConfirmation extends DialogScreen implements dev.hoi
             for(var line:lines){g.text(font,line,left+(pane-font.width(line))/2,bodyY,UiMenuStyle.TEXT,false);bodyY+=10;}
             g.disableScissor();
             for(var child:children())if(child instanceof net.minecraft.client.gui.components.Renderable widget)widget.extractRenderState(g,mx,my,delta);
-            for(var button:buttons.values())UiText.centered(g,font,button.getMessage(),button.getX(),button.getY(),button.getWidth(),button.getHeight(),button.active?UiMenuStyle.BUTTON:UiMenuStyle.MUTED,false);
+            for(var button:buttons.values())UiText.centered(g,font,button.getMessage(),button.getX(),button.getY(),button.getWidth(),button.getHeight(),UiMenuStyle.BUTTON,false);
             if(lines.size()*10>61)scrollbar().draw(g,scroll);
             return;
         }
@@ -80,7 +80,7 @@ public final class CommanderConfirmation extends DialogScreen implements dev.hoi
             scrollbar().draw(g,scroll);
         }
         for(var child:children())if(child instanceof net.minecraft.client.gui.components.Renderable widget)widget.extractRenderState(g,mx,my,delta);
-        for(var button:buttons.values()){var label=button.getMessage().copy();g.text(font,label,button.getX()+(button.getWidth()-font.width(label))/2,button.getY()+(button.getHeight()-font.lineHeight)/2,button.active?0xFFFFFFFF:UiMenuStyle.MUTED,true);}
+        for(var button:buttons.values()){var label=button.getMessage().copy();g.text(font,label,button.getX()+(button.getWidth()-font.width(label))/2,button.getY()+(button.getHeight()-font.lineHeight)/2,UiMenuStyle.BUTTON,true);}
     }
     public static void drawWindow(GuiGraphicsExtractor g,net.minecraft.client.gui.Font font,int left,int top,int pane,int panelHeight,String title,List<net.minecraft.util.FormattedCharSequence> lines,int scroll){
         var texture=Identifier.parse("hoi:textures/gui/mio/ui/gfx_tiled_window_pol_goal/frame_0.png");int[] xs={left,left+90,left+pane-90,left+pane},ys={top,top+43,top+panelHeight-43,top+panelHeight};float[] us={0,180f/382,202f/382,1},vs={0,85f/382,297f/382,1};

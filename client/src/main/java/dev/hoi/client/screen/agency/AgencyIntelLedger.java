@@ -134,7 +134,7 @@ public final class AgencyIntelLedger {
                 var button = new UiPanelButton(label, at(15 + 250 * i), top + at(82), at(250), at(43), () -> selectedSection = id) {
                     @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
                         UiAssets.draw(g, source("tab_intel_ledger_2", selectedSection.equals(id) ? 0 : 1), getX(), getY(), getWidth(), getHeight());
-                        UiText.centered(g, net.minecraft.client.Minecraft.getInstance().font, label, getX(), getY(), getWidth(), getHeight(), UiMenuStyle.TEXT);
+                        UiText.centered(g, net.minecraft.client.Minecraft.getInstance().font, label, getX(), getY(), getWidth(), getHeight(), UiMenuStyle.BUTTON);
                     }
                 };
                 button.setTooltip(null);
@@ -165,7 +165,7 @@ public final class AgencyIntelLedger {
                 var button = new UiPanelButton(label, at(172 + index * 80), top + at(520), at(76), at(31), () -> history = period) {
                     @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
                         UiAssets.draw(g, source("chart_history_level_button", history == period ? 1 : 0), getX(), getY(), getWidth(), getHeight());
-                        UiText.centered(g, net.minecraft.client.Minecraft.getInstance().font, label, getX(), getY(), getWidth(), getHeight(), UiMenuStyle.TEXT);
+                        UiText.centered(g, net.minecraft.client.Minecraft.getInstance().font, label, getX(), getY(), getWidth(), getHeight(), UiMenuStyle.BUTTON);
                     }
                 };
                 button.setTooltip(null);
