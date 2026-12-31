@@ -106,7 +106,7 @@ public final class IndustryProductionOfferTest {
             game.getInput().setCursorPos(at[0] * 2 + 1, at[1] * 2 + 1); game.waitTicks(3);
             game.runOnClient(c -> {
                 var shown = dev.hoi.client.ui.tooltip.TooltipProbe.at(c, at[0], at[1]);
-                if (shown.isEmpty() || !shown.getFirst().endsWith(name.equals("세부 사항") ? "군수산업체 세부 사항 열기." : name)) throw new AssertionError("A control of the offer windows shows its own tooltip first: " + name + " " + shown);
+                if (shown.isEmpty() || !shown.getFirst().endsWith(name.equals("세부 사항") ? "군수산업체 세부 사항 열기" : name)) throw new AssertionError("A control of the offer windows shows its own tooltip first: " + name + " " + shown);
             });
         }
         var shot = game.takeScreenshot("hoi-production-offer-details-" + width + "-gui2");

@@ -818,7 +818,7 @@ public final class CommanderPanels {
         boolean navy=current.branch()==Mode.NAVY_HQ;int w=u.size(navy?266:320.5),h=u.size(navy?50:39.5),x=CommanderLayout.commandLeft(u,navy);
         if(navy)UiAssets.tiledNineSlice(g,source("air_priorities_tiled_bg"),x,y,w,h,32,u.scale()*.5);else background(g,"bpt_bg",x,y,w,h);
         String pending=CommanderOrders.pending(),operation=CommanderOrders.operation();boolean naming=!navy&&(!operation.isEmpty()||pending.matches("LAND/(INVASION|INVASION_HARBOR|PARADROP)/TARGET"));
-        leftLabel(g,naming?operation:navy?navalCaption(cards):cards.stream().filter(c->c.panel()!=null).map(c->c.panel().commandCaption()).filter(c->!c.isEmpty()).distinct().reduce((a,b)->a+" · "+b).orElse(""),x+u.size(7),y+u.size(3),w-u.size(navy?30:14),u.size(11),UiMenuStyle.TEXT);
+        leftLabel(g,naming?operation:navy?navalCaption(cards):cards.stream().filter(c->c.panel()!=null).map(c->c.panel().commandCaption()).filter(c->!c.isEmpty()).distinct().reduce((a,b)->UiCommandLabels.text("BATTLE_PLANS","전투 계획")).orElse(""),x+u.size(7),y+u.size(3),w-u.size(navy?30:14),u.size(11),UiMenuStyle.TEXT);
         if(!navy&&!naming&&!CommanderOrders.toolbarHint().isEmpty())alignedLabel(g,CommanderOrders.toolbarHint(),x+u.size(104),y+u.size(3),u.size(173.5),u.size(11),UiMenuStyle.TEXT,UiText.scale(Minecraft.getInstance().font),1);
         if(navy) {
             var ids=cards.stream().filter(c->c.panel()!=null).flatMap(c->c.panel().members().stream()).map(Member::id).filter(id->!specificForces||selectedForces.contains(id)).distinct().toList();

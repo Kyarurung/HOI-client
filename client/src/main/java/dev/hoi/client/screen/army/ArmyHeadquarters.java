@@ -121,7 +121,7 @@ public final class ArmyHeadquarters extends Screen implements InputSidebarMoveme
         for(int i=0;i<hq().templates().size();i++){
             var row=hq().templates().get(i);int ry=listRow(i);if(ry<top+52||ry+48>bottom-4)continue;
             var edit=button("편집",listLeft+120,ry+29,35,13,()->send(HQ_EDIT,row.id(),"",0)).background("recruitment/button");edit.setTooltip(Tooltips.createOfficer(UiCommandLabels.text("DEPLOYMENT_TEMPLATE_ITEM_EDIT_HQ","")));listButtons.add(edit);
-            var delete=button("HQ 편제 삭제 · "+row.name(),listLeft+155,ry+29,15,13,()->send(HQ_DELETE,row.id(),"",0)).background("recruitment/delete_template").caption("");delete.setTooltip(Tooltips.createOfficer(UiCommandLabels.text("DELETE_TEMPLATE","")));listButtons.add(delete);
+            var delete=button("HQ 편제 삭제 "+row.name(),listLeft+155,ry+29,15,13,()->send(HQ_DELETE,row.id(),"",0)).background("recruitment/delete_template").caption("");delete.setTooltip(Tooltips.createOfficer(UiCommandLabels.text("DELETE_TEMPLATE","")));listButtons.add(delete);
         }
         for(var control:listButtons)control.active&=!templatePicker&&picker<0;
     }

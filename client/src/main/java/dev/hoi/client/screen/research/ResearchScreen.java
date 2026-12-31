@@ -826,7 +826,9 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
             if (tech.effects().stream().anyMatch(text -> !ResearchText.zeroEffect(text))) lines.add(Component.literal(" "));
             tech.modifiers().stream().map(modifier -> Tooltips.officerText(modifier.tooltip())).forEach(lines::add);
         }
-        for (String label : unlockNames(tech)) lines.add(ResearchText.white("사용 가능 ").append(unlockName(label)));
+        var buildings = new ArrayList<String>();
+        for (String label : unlockNames(tech)) if (label.contains("§")) buildings.add(label); else lines.add(ResearchText.white("사용 가능 ").append(unlockName(label)));
+        if (!buildings.isEmpty()) lines.add(Tooltips.officerText(UiCommandLabels.text("RESEARCH_UNLOCKS_BUILDINGS_HEADER", "§T건물 사용 가능: $BUILDINGS$§!").replace("$BUILDINGS$", String.join(", ", buildings))));
         if (tech.source() != null && !tech.source().deferredEffects().isEmpty()) {
             tech.source().deferredEffects().stream().map(ResearchText::effect).forEach(lines::add);
         }

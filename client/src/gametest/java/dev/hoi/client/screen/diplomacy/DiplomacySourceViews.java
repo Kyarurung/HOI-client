@@ -27,6 +27,7 @@ public final class DiplomacySourceViews {
     }
     public static CountryView load(String name) { return new CountryPayloads.Response(UUID.randomUUID().toString(), read(name)).view(); }
     public static DialogView window(String name) { return new DialogPayloads.Show(read(name), true).view().issued(UUID.randomUUID().toString(), 1); }
+    public static int width(net.minecraft.client.gui.screens.Screen screen) { return ((DiplomacyCountryScreen)screen).panelWidth(); }
     public static CountryHud hud() {
         try (var stream = Objects.requireNonNull(DiplomacySourceViews.class.getResourceAsStream("/hud-source-fixture.json"))) {
             return new Gson().fromJson(new String(stream.readAllBytes(), StandardCharsets.UTF_8), CountryHud.class);

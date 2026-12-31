@@ -270,7 +270,7 @@ public final class RaidScreenTest {
                 context.takeScreenshot("hoi-raids-equipment-priority-" + width + "-gui2");
                 for (String category : List.of("작전", "습격")) {
                     var point = context.computeOnClient(client -> {
-                        var b = button(client.gui.screen(), category + " · 낮음 우선순위");
+                        var b = button(client.gui.screen(), category + " 낮음 우선순위");
                         return new int[]{Math.max(10, b.getX() - 65), b.getY() + b.getHeight() / 2};
                     });
                     context.getInput().setCursorPos(point[0] * 2, point[1] * 2); context.waitTicks(2);

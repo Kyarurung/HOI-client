@@ -68,7 +68,7 @@ import net.minecraft.resources.Identifier;
 public final class HudAlertBarTest {
     private static final List<Integer> NATIVE = List.of(8, 10, 11, 12, 14, 36, 52, 39);
     private static final int LEFT = HudAlertBar.TOPBAR_LEFT + HudAlertBar.START_X, TOP = HudAlertBar.TOPBAR_TOP + HudAlertBar.START_Y;
-    private static final Map<String, String> TEXTS = Map.of("alert_decision_new_delayed_more", "...그 외 $COUNT|H$개 더.", "TIMEOUT_ITEM_LOC", "- $NAME|H$($DAYS|H0$§H일 남음§!)");
+    private static final Map<String, String> TEXTS = Map.of("alert_decision_new_delayed_more", "...그 외 $COUNT|H$개 더", "TIMEOUT_ITEM_LOC", "- $NAME|H$($DAYS|H0$§H일 남음§!)");
     private static final CountryHud.DecisionAlerts.Item EVENT = new CountryHud.DecisionAlerts.Item("event/7", "민정 이양 약속", 12, true),
             TIMED = new CountryHud.DecisionAlerts.Item("hoi-test-alert-timed", "검증용 시한 결정", 5, true),
             MUTED = new CountryHud.DecisionAlerts.Item("hoi-test-alert-muted", "검증용 꺼진 결정", 9, true),
@@ -95,7 +95,7 @@ public final class HudAlertBarTest {
             case 12 -> new CountryHud.Alerts.Alert(12, "§H여분의 군수공장§!", "§T군사 장비를 생산할 수 있는 여분의 군수공장이 있습니다.§!\n§G우클릭§!하여 무시", 0);
             case 55 -> new CountryHud.Alerts.Alert(55, "§H결정 사용 가능§!", "다음 결정을 내릴 수 있습니다:\n$LIST$§G우클릭§!으로 무시", 0);
             case 56 -> new CountryHud.Alerts.Alert(56, "§H사건이나 결정의 제한 시간§!", "다음 사건 또는 결정이 곧 만료됩니다:\n$LIST$§G우클릭§!으로 무시", 0);
-            case 39 -> new CountryHud.Alerts.Alert(39, "§H자원 부족§!", "필요: §Y석유 (3)§!, §Y강철 (12)§!.\n공장에 자원이 부족하면 장비 생산 §R속도가 감소§!합니다.\n"
+            case 39 -> new CountryHud.Alerts.Alert(39, "§H자원 부족§!", "필요: §Y석유 (3)§!, §Y강철 (12)§!\n공장에 자원이 부족하면 장비 생산 §R속도가 감소§!합니다.\n"
                     + "§GShift + 클릭§!하여 부족한 자원을 충당할 만큼의 민간공장을 배정해 자동 수입을 활성화합니다.\n§G우클릭§!하여 무시", 2, List.of("OIL", "IRON"));
             case 52 -> unassigned(3);
             default -> new CountryHud.Alerts.Alert(index, "§H검증용 알림 " + index + "§!", "§T검증용 설명§!\n§G우클릭§!하여 무시", index == 39 || index == 23 ? 2 : index == 64 ? 1 : 0);
@@ -141,7 +141,7 @@ public final class HudAlertBarTest {
             check(HudAlertBar.tooltip(alert(8), listed, country).equals("§Y연구 슬롯 사용 가능§!" + delayed
                     + "사용 가능한 연구 슬롯이 §Y1§!개 있습니다.\n§G우클릭§!하여 무시\n빈 연구 슬롯을 선택한 상태로 §GShift+클릭§!하여 연구 계통도를 여십시오."), "The research alert keeps the server title and delayed text");
             check(HudAlertBar.tooltip(alert(55), listed, country).equals("§H결정 사용 가능§!" + delayed + "다음 결정을 내릴 수 있습니다:\n - 검증용 결정 1\n - 검증용 결정 2\n - 검증용 결정 3\n"
-                    + " - 검증용 결정 4\n - 검증용 결정 5\n...그 외 §H7§!개 더.\n§G우클릭§!으로 무시"), "The decision alert lists five tracked decisions and counts every tracked one: " + HudAlertBar.tooltip(alert(55), listed, country));
+                    + " - 검증용 결정 4\n - 검증용 결정 5\n...그 외 §H7§!개 더\n§G우클릭§!으로 무시"), "The decision alert lists five tracked decisions and counts every tracked one: " + HudAlertBar.tooltip(alert(55), listed, country));
             var five = decisions(with(hud, 55), 5, List.of());
             check(HudAlertBar.tooltip(alert(55), five, country).equals("§H결정 사용 가능§!" + delayed + "다음 결정을 내릴 수 있습니다:\n - 검증용 결정 1\n - 검증용 결정 2\n - 검증용 결정 3\n"
                     + " - 검증용 결정 4\n - 검증용 결정 5\n§G우클릭§!으로 무시"), "No more line at the tooltip limit");
@@ -688,7 +688,7 @@ public final class HudAlertBarTest {
                 0, IntStream.range(0, count).mapToObj(i -> "result-" + i).toList());
     }
     private static final List<CountryHud.Alerts.Alert> NAVAL = List.of(
-            new CountryHud.Alerts.Alert(17, "§H이송 중인 의용군§!", "§H1§!개 사단을 §H조선민주주의인민공화국§!(으)로 파견하는 중.\n (예상 도착일: 5 1월, 2020)\n§H2§!개 사단을 §H대한민국§!(으)로 돌려보내는 중.\n (예상 도착일: 9 1월, 2020)\n", 0),
+            new CountryHud.Alerts.Alert(17, "§H이송 중인 의용군§!", "§H1§!개 사단을 §H조선민주주의인민공화국§!(으)로 파견하는 중\n (예상 도착일: 5 1월, 2020)\n§H2§!개 사단을 §H대한민국§!(으)로 돌려보내는 중\n (예상 도착일: 9 1월, 2020)\n", 0),
             results(33, 12), results(41, 2), results(44, 2), combats("sea_1|force-1", "sea_1|force-2", "sea_2|force-3"),
             new CountryHud.Alerts.Alert(28, "§H대형함의 §R내구도 낮음§!§!", "§H제1기동부대§! 소속 대형함 §R2§!척의 내구도가 낮습니다.\n§G우클릭§!하여 무시", 2, List.of("force-1")),
             spotted("patrol-1|enemy-1", "patrol-2|enemy-2"));
