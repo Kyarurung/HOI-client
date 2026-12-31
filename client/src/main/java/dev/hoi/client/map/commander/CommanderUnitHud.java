@@ -45,6 +45,7 @@ public final class CommanderUnitHud {
     private static final Set<String> selected=new LinkedHashSet<>();
     private static List<MapHit> drawn=List.of();
     private static String hovered="";
+    private static final String NAVAL_MISSION="commander/commands/onmap_mission_unit_counter_types/frame_";
     record Picture(Part part,String name,int x,int y,int width,int height,int color) {
         Picture place(float dots,int clear) {
             int size=Math.max(1,Math.round(dots)),left=Math.round(x*dots+width*(dots-size)/2);
@@ -181,7 +182,11 @@ public final class CommanderUnitHud {
         if(c.attrition())list.add(new Picture(Part.ATTRITION,"attrition",-4,-1,16,16,0xFFFF4D4D).place(dots,clear));
         if(c.air()&&c.status()==Status.IDLE)list.add(new Picture(Part.MISSION,"no_orders",-10,8,12,14,0xFFFFFFFF).place(dots,clear));
         if(c.entrenchment()>0&&!training&&!acting)list.add(new Picture(Part.ENTRENCHMENT,"entrenchment/frame_"+(c.entrenchment()-1),56,8,8,11,0xFFFFFFFF).place(dots,clear));
-        if(training)list.add((c.air()?new Picture(Part.MISSION,"air_training",-14,7,14,14,0xFFFFFFFF):new Picture(Part.LIST,"training",c.navy()?63:54,8,12,12,0xFFFFFFFF)).place(dots,clear));
+        if(c.navy()) {
+            if(acting)list.add(new Picture(Part.LIST,NAVAL_MISSION+(c.action()-1),63,5,26,26,0xFFFFFFFF).place(dots,clear));
+            return List.copyOf(list);
+        }
+        if(training)list.add((c.air()?new Picture(Part.MISSION,"air_training",-14,7,14,14,0xFFFFFFFF):new Picture(Part.LIST,"training",54,8,12,12,0xFFFFFFFF)).place(dots,clear));
         if(acting)list.add(new Picture(Part.ACTION,"action/frame_"+c.action(),54,7,12,12,0xFFFFFFFF).place(dots,clear));
         return List.copyOf(list);
     }
@@ -199,7 +204,7 @@ public final class CommanderUnitHud {
         } else number(g,text(label(c)),34,6,57,20,21,dots(box.scale()));
         if(box.line().selected())UiAssets.draw(g,"unit_hud/"+(c.navy()?"navy":"army")+"_selected",0,0,c.navy()?74:68,c.navy()?36:28);
         g.pose().scale(1/dots(box.scale()));
-        for(var picture:box.pictures())UiAssets.drawTinted(g,"unit_hud/"+picture.name(),picture.x(),picture.y(),picture.width(),picture.height(),picture.color());
+        for(var picture:box.pictures())UiAssets.drawTinted(g,(picture.name().startsWith(NAVAL_MISSION)?"":"unit_hud/")+picture.name(),picture.x(),picture.y(),picture.width(),picture.height(),picture.color());
         g.pose().popMatrix();
     }
     private static void details(GuiGraphicsExtractor g,Counter c) {

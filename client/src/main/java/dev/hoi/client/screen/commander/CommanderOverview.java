@@ -243,7 +243,6 @@ public final class CommanderOverview extends Screen implements InputSidebarMovem
                 drawRow(g, rows.get(i), box.x(), box.y());
             }
             g.disableScissor();
-            if (!view.error().isEmpty()) text(g, view.error(), ROW_X + 8, l.rowY() + 8, ROW_WIDTH - 16, 20, false);
             bar().draw(g, Math.round(frame.size(scroll)));
             frame.art(g, "commander/commands/trade_header/frame_0", 11, bottom - 44);
             text(g, view.footer(), 26, bottom - 36, 490, 20, true);

@@ -167,7 +167,7 @@ public final class CommanderDivisionWindow {
         frame.art(g, "commander/commands/nv_btn_delete/frame_0", 560, 2, 31, 31);
         frame.art(g, "commander/commands/nv_btn_close/frame_0", 822, 2, 31, 31);
         if (view == null) return;
-        if (!view.error().isEmpty()) { text(g, font, view.error(), 20, 80, 520, 20, -1, UiMenuStyle.TEXT); return; }
+        if (!view.error().isEmpty()) return;
         frame.art(g, "commander/commands/manpower_icon/frame_0", 600, 3, 27, 27);
         text(g, font, view.manpower(), 629, 6, 87, 20, 0, UiMenuStyle.TEXT);
         frame.art(g, "commander/commands/equipment_icon/frame_0", 735, 6, 22, 23);

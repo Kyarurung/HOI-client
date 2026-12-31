@@ -36,7 +36,7 @@ public final class UnitHud {
     }
     public record Counter(String stack,String country,String type,int count,double x,double y,double z,double organization,double strength,
             int capitals,Status status,Allegiance allegiance,int entrenchment,int action,boolean attrition,int color,List<Unit> units) {
-        public static final int NO_ACTION=1,ACTIONS=13,NO_COLOR=-1;
+        public static final int NO_ACTION=1,ACTIONS=13,NAVAL_MISSIONS=10,NO_COLOR=-1;
         public Counter(String stack,String country,String type,int count,double x,double y,double z,double organization,double strength,int capitals,Status status) {
             this(stack,country,type,count,x,y,z,organization,strength,capitals,status,Allegiance.OTHER,0,NO_ACTION,false,NO_COLOR);
         }
@@ -49,6 +49,9 @@ public final class UnitHud {
         }
         public Counter withPictures(boolean training,int entrenchment,int action,boolean attrition) {
             return new Counter(stack,country,type,count,x,y,z,organization,strength,capitals,training?Status.TRAINING:Status.IDLE,allegiance,entrenchment,action,attrition,color,units);
+        }
+        public Counter withMission(int value) {
+            return new Counter(stack,country,type,count,x,y,z,organization,strength,capitals,status,allegiance,entrenchment,value,attrition,color,units);
         }
         public Counter withColor(int value) {
             return new Counter(stack,country,type,count,x,y,z,organization,strength,capitals,status,allegiance,entrenchment,action,attrition,value,units);
@@ -73,7 +76,8 @@ public final class UnitHud {
             Objects.requireNonNull(status);Objects.requireNonNull(allegiance);
             if(capitals<0||capitals>count||!type.startsWith("navy_")&&capitals!=0)throw new IllegalArgumentException("Invalid capital ship count");
             pictures(entrenchment,action,color);
-            boolean pictures=entrenchment!=0||action!=NO_ACTION||attrition;
+            boolean mission=type.startsWith("navy_")&&allegiance==Allegiance.OURS&&action>=NO_ACTION&&action<=NAVAL_MISSIONS;
+            boolean pictures=entrenchment!=0||action!=NO_ACTION&&!mission||attrition;
             if(pictures&&!TYPES.contains(type))throw new IllegalArgumentException("Non-army pictures");
             if(unknown!=(count==0)||unknown&&(organization!=0||strength!=0||status!=Status.IDLE||color!=NO_COLOR))throw new IllegalArgumentException("Unknown counter exposes private data");
             units=List.copyOf(units);
@@ -101,7 +105,7 @@ public final class UnitHud {
                     ||stages.stream().anyMatch(places->!places.stream().flatMap(place->place.rows().stream()).sorted().toList().equals(all)))
                 throw new IllegalArgumentException("Invalid unit counter places");
         }
-        public static final Type<Snapshot> TYPE=new Type<>(Identifier.parse("hoi:unit_hud_v7"));
+        public static final Type<Snapshot> TYPE=new Type<>(Identifier.parse("hoi:unit_hud_v8"));
         public static final StreamCodec<RegistryFriendlyByteBuf,Snapshot> CODEC=StreamCodec.of((b,p)-> {
             b.writeUtf(p.dimension,128);b.writeVarInt(p.counters.size());
             for(var c:p.counters) {

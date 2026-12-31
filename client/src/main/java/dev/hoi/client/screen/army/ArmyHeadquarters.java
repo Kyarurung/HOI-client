@@ -120,8 +120,8 @@ public final class ArmyHeadquarters extends Screen implements InputSidebarMoveme
         scroll=Math.clamp(scroll,0,listScrollBar().maximum());
         for(int i=0;i<hq().templates().size();i++){
             var row=hq().templates().get(i);int ry=listRow(i);if(ry<top+52||ry+48>bottom-4)continue;
-            listButtons.add(button("편집",listLeft+120,ry+29,35,13,()->send(HQ_EDIT,row.id(),"",0)).background("recruitment/button"));
-            listButtons.add(button("HQ 편제 삭제 · "+row.name(),listLeft+155,ry+29,15,13,()->send(HQ_DELETE,row.id(),"",0)).background("recruitment/delete_template").caption(""));
+            var edit=button("편집",listLeft+120,ry+29,35,13,()->send(HQ_EDIT,row.id(),"",0)).background("recruitment/button");edit.setTooltip(Tooltips.createOfficer(UiCommandLabels.text("DEPLOYMENT_TEMPLATE_ITEM_EDIT_HQ","")));listButtons.add(edit);
+            var delete=button("HQ 편제 삭제 · "+row.name(),listLeft+155,ry+29,15,13,()->send(HQ_DELETE,row.id(),"",0)).background("recruitment/delete_template").caption("");delete.setTooltip(Tooltips.createOfficer(UiCommandLabels.text("DELETE_TEMPLATE","")));listButtons.add(delete);
         }
         for(var control:listButtons)control.active&=!templatePicker&&picker<0;
     }
@@ -140,7 +140,13 @@ public final class ArmyHeadquarters extends Screen implements InputSidebarMoveme
         templateScroll=Math.clamp(templateScroll,0,Math.max(0,hq().templates().size()-6));
         for(int i=templateScroll;i<Math.min(hq().templates().size(),templateScroll+6);i++){
             var row=hq().templates().get(i);
-            button(row.name(),x(188),y(121+(i-templateScroll)*50),s(200),s(46),()->send(HQ_EDIT,row.id(),"",0));
+            var option=new dev.hoi.client.ui.UiPanelButton(row.name(),x(188),y(121+(i-templateScroll)*50),s(200),s(46),()->send(HQ_EDIT,row.id(),"",0)){
+                @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float delta){
+                    UiAssets.nineSlice(g,"commander/commands/mini_tooltip/frame_0",getX(),getY(),getWidth(),getHeight(),12,.5);
+                    UiText.left(g,font,row.name(),getX()+3,getY(),getWidth()-6,getHeight(),UiMenuStyle.TEXT);
+                }
+            };
+            option.active=!pending;addRenderableWidget(option);
         }
     }
     private static int statColumn(String id){return Set.of("MANPOWER","TRAINING_TIME","FUEL_CAPACITY","FUEL_USAGE").contains(id)?2:Set.of("SOFT_ATTACK","HARD_ATTACK","AIR_ATTACK","DEFENSE","BREAKTHROUGH","ARMOR","PIERCING","HARDNESS","INITIATIVE","ENTRENCHMENT","EQUIPMENT_CAPTURE_RATE","COMBAT_WIDTH").contains(id)?1:0;}
@@ -291,7 +297,7 @@ public final class ArmyHeadquarters extends Screen implements InputSidebarMoveme
         UiText.centered(g,font,Tooltips.officerText("대대",true),x(141),y(359),s(130),s(27),UiMenuStyle.TEXT);UiText.centered(g,font,Tooltips.officerText("사령부 지원",true),x(40),y(479),s(340),s(27),UiMenuStyle.TEXT);
         var combatWidth=hq().details()==null?null:hq().details().stats().stream().filter(stat->stat.id().equals("COMBAT_WIDTH")).findFirst().orElse(null);
         UiText.centered(g,font,combatWidth==null?"—":statValue(combatWidth,false),x(188),y(276),s(40),s(20),UiMenuStyle.TEXT);
-        paragraph(g,hq().details()==null?"혜택 정보 없음":hq().details().leaderBenefits(),x(418),y(270),s(226),s(333),UiMenuStyle.TEXT);
+        paragraph(g,hq().details()==null?"":hq().details().leaderBenefits(),x(418),y(270),s(226),s(333),UiMenuStyle.TEXT);
         drawStats(g);
         summary(g);
         costs(g);

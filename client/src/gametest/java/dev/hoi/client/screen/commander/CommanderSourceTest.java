@@ -108,7 +108,7 @@ public final class CommanderSourceTest {
                 if(!promotionSent.equals(List.of(promotion.token()+"/7/promote")))throw new AssertionError("Marshal discount click must send one server-issued promotion: "+promotionSent);
             });
             var selectedView=new DialogPayloads.Show(Files.readString(Path.of(directory,"kor-army-selected.json")),true).view();
-            if(selectedView.tiles().stream().noneMatch(t->t.value().equals("선택 중"))||selectedView.choices().stream().noneMatch(c->c.id().equals("remove")))throw new AssertionError("Selected server fixture must contain appointment and removal");
+            if(selectedView.tiles().stream().noneMatch(t->t.leader()!=null&&t.leader().assigned())||selectedView.choices().stream().noneMatch(c->c.id().equals("remove")))throw new AssertionError("Selected server fixture must contain appointment and removal");
             var selectedMenu=new MenuPayloads.OpenScreen(Files.readString(Path.of(directory,"kor-selected-menu.json"))).view();
             context.runOnClient(client->dev.hoi.client.ClientCampaignHud.accept(HudPayloads.State.of("KOR",selectedMenu.hud())));
             context.setScreen(()->new ScreenMenu(selectedMenu,MenuTab.OFFICER_CORPS,()->{}));context.waitTicks(2);

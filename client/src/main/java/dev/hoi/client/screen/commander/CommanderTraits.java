@@ -125,7 +125,7 @@ public final class CommanderTraits extends DialogScreen implements dev.hoi.clien
             sourceArt(g,"commander/commands/leader_exp_bg/frame_0",x(42),y(74),171,11,.5f);
             UiAssets.draw(g,"commander/commands/leader_exp_fg_mid/background/frame_0",x(42),y(74),size(86),size(5));
             if(hero.gauge()!=null&&hero.gauge().fraction()>0){g.enableScissor(x(42),y(74),x(42)+Math.round(size(86)*(float)hero.gauge().fraction()),y(79));UiAssets.draw(g,"commander/commands/leader_exp_fg_mid/fill/frame_0",x(42),y(74),size(86),size(5));g.disableScissor();}
-            hovered=mx>=x(42)&&mx<x(128)&&my>=y(74)&&my<y(79)||mx>=x(40)&&mx<x(61)&&my>=y(36.5)&&my<y(66.5)?hero.gauge()==null?"경험치: 미확인":hero.gauge().tooltip():"";
+            hovered=mx>=x(42)&&mx<x(128)&&my>=y(74)&&my<y(79)||mx>=x(40)&&mx<x(61)&&my>=y(36.5)&&my<y(66.5)?hero.gauge()==null?"":hero.gauge().tooltip():"";
             for(int i=0;i<leader.abilityTooltips().size();i++)if(mx>=x(66+i*12.5)&&mx<x(78.5+i*12.5)&&my>=y(56)&&my<y(74))hovered=leader.abilityTooltips().get(i);
             double ownedY=Math.max(90.5,86.25+4/scale)-ownedScroll;g.enableScissor(x(8),y(87.5),x(140),y(331.5));
             double textStep=8/scale;

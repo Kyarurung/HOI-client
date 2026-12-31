@@ -22,16 +22,13 @@ final class CommanderGroups {
         return view.cards().stream().anyMatch(c->c.role()==Mode.ARMY_GROUP&&c.id().equals(card.panel().parent()))?card.panel().parent():"";
     }
     int color(String id,View view){return view.cards().stream().filter(c->c.id().equals(id)&&c.panel()!=null&&c.panel().color()!=null).map(c->0xff000000|c.panel().color()).findFirst().orElse(0xff777777);}
-    List<List<Card>> pages(View view,int capacity){return pages(view,capacity,view.cards());}
-    List<List<Card>> pages(View view,int capacity,List<Card> cards){
-        capacity=Math.max(2,capacity);var blocks=new ArrayList<List<Card>>();var groups=cards.stream().filter(c->c.role()==Mode.ARMY_GROUP).toList();var grouped=new HashSet<String>();
-        for(var group:groups){var children=cards.stream().filter(c->c.role()==Mode.ASSIGN_ARMY&&c.panel()!=null&&c.panel().parent().equals(group.id())).toList();children.forEach(c->grouped.add(c.id()));
-            if(!expanded(group.id())||children.isEmpty()){blocks.add(List.of(group));continue;}
-            for(int first=0;first<children.size();first+=capacity-1){var block=new ArrayList<Card>();block.add(group);block.addAll(children.subList(first,Math.min(children.size(),first+capacity-1)));blocks.add(List.copyOf(block));}
+    List<Card> ordered(View view,List<Card> cards){
+        var result=new ArrayList<Card>();var grouped=new HashSet<String>();
+        for(var group:cards.stream().filter(c->c.role()==Mode.ARMY_GROUP).toList()){
+            var children=cards.stream().filter(c->c.role()==Mode.ASSIGN_ARMY&&c.panel()!=null&&c.panel().parent().equals(group.id())).toList();children.forEach(c->grouped.add(c.id()));
+            result.add(group);if(expanded(group.id()))result.addAll(children);
         }
-        cards.stream().filter(c->c.role()!=Mode.ARMY_GROUP&&!grouped.contains(c.id())).forEach(c->blocks.add(List.of(c)));
-        var result=new ArrayList<List<Card>>();var page=new ArrayList<Card>();
-        for(var block:blocks){if(page.size()+block.size()>capacity){result.add(List.copyOf(page));page.clear();}page.addAll(block);}
-        if(!page.isEmpty()||result.isEmpty())result.add(List.copyOf(page));return List.copyOf(result);
+        cards.stream().filter(c->c.role()!=Mode.ARMY_GROUP&&!grouped.contains(c.id())).forEach(result::add);
+        return List.copyOf(result);
     }
 }
