@@ -61,6 +61,10 @@ class TooltipTextTest {
         String text="§e민간인 인구§f: §e3.00M§f/§e3.00M§f\n\n§e일간 성장§f: 0.00% (모병 가능: 0, 민간인: 0)\n\n기본: §e0.00%§f";
         assertEquals(text,TooltipText.format(text));
     }
+    @Test void terrainKeepsItsZeroSupplyLineLikeTheOriginal() {
+        String text="§e도시§r\n보급 물류 감소: §e0.0%§r\n£movement_texticon 이 지형 유형에서의 이동 비용 x§e3.20§r";
+        assertEquals(text,TooltipText.format(text));
+    }
     @Test void rgbColorsDoNotBecomeAmountsAndCaptionsKeepTheirText() {
         assertEquals("§e집권 정당: §#3659D9더불어민주당§r",TooltipText.format("§e집권 정당: §#3659D9더불어민주당§r"));
         assertEquals("",TooltipText.format("공격: §#3659D90§r"));

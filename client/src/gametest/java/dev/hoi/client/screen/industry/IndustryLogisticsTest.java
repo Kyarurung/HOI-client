@@ -138,7 +138,7 @@ public final class IndustryLogisticsTest {
             tip(truck, 6, next, "여유분이 §e1.14K§f개 남아 있습니다.\n§f생산으로부터: §e1500§f개§f\n§f사단 증원: §e-360§f개", "");
             tip(infantry, 0, next, "§e10.00%§f", "매일 §e10.8§f개까지");
             tip(infantry, 2, next, "§e1.2§f개의", "매일 §e10.8§f개까지");
-            tip(infantry, 2, next, "생산으로부터: §e1.2§f개\n§e생산 라인§f에서 매주 §e8.46§f개를 생산하고 있습니다:\n  - §eK1 기관단총§f: §e8.46§f개.", "추가로");
+            tip(infantry, 2, next, "생산으로부터: §e1.2§f개\n§e생산 라인§f에서 매주 §e8.46§f개를 생산하고 있습니다:\n  - §eK1 기관단총§f: §e8.46§f개", "추가로");
             tip(infantry, 3, next, "§e0.5§f씩", "§e0.70§f만큼의 잉여");
             tip(infantry, 5, next, "§e0.70§f입니다", "§e0.70§f만큼의 잉여");
             tip(infantry, 6, next, "§e-2.29K§f개 부족", "§e1895§f일간");

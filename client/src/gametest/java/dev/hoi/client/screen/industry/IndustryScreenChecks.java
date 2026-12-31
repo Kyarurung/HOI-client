@@ -1501,7 +1501,7 @@ public final class IndustryScreenChecks {
                 var shown = dev.hoi.client.ui.tooltip.TooltipProbe.at(client, at[0] + at[2] / 2, at[1]);
                 check(shown.size() == 1 && shown.getFirst().startsWith(row[2]), "A button in a template row shows its own tooltip instead of the row tooltip: " + shown);
                 var above = dev.hoi.client.ui.tooltip.TooltipProbe.at(client, at[0] + at[2] / 2, at[1] - 6);
-                check(above.size() == 1 && above.getFirst().startsWith(template), "The template name above the button keeps the row tooltip: " + above);
+                check(above.size() == 1 && above.getFirst().matches("(?s)[^\\n·]+: \\d+(?:\\n.*)?"), "The template name above the button lists the original equipment requirements: " + above);
             });
         }
         context.getInput().setCursorPos(1500, 1000); context.waitTicks(2);

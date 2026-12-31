@@ -109,7 +109,7 @@ public final class AgencyCandidates extends Screen implements HudVisibility.HudW
                 }
             };
             checkbox.active = !pending && !parent.awaitingResponse();
-            checkbox.setTooltip(Tooltips.create(Component.literal(UiCommandLabels.text("OPERATIVE_RESUME_MISSION_AFTER_OPERATION_TOOLTIP", "작전이 시작될 때 맡은 임무를 재개할지의 여부."))));
+            checkbox.setTooltip(Tooltips.create(Component.literal(UiCommandLabels.text("OPERATIVE_RESUME_MISSION_AFTER_OPERATION_TOOLTIP", "작전이 시작될 때 맡은 임무를 재개할지의 여부"))));
             addRenderableWidget(checkbox);
         }
     }

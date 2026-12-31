@@ -29,7 +29,7 @@ public final class AirParadropSourceTest {
         SceneTransportModelTest.atlas(game,serverCommand);
         serverCommand.accept("gamemode spectator @a");serverCommand.accept("time set noon");serverCommand.accept("weather clear");
         serverCommand.accept("tp @a 21.5 85.4 52 180 60");game.waitTicks(10);
-        String label="타이중 - 3개 공수사단 - 9 군 - 수송기 50기",detail="§c공수 작전 준비 완료까지 앞으로 §c3§r/§e7§r일.",hint="§Y3§!개 사단이 배정됩니다.";
+        String label="타이중 - 3개 공수사단 - 9 군 - 수송기 50기",detail="§c공수 작전 준비 완료까지 앞으로 §c3§r/§e7§r일",hint="§Y3§!개 사단이 배정됩니다.";
         String drop="§e공수 강하§r\n§e공수 출발 지점§r을 지정하려면 §a클릭§r하십시오.\n§#B0B0B0반드시 공군기지 및 수송기가 존재하는 지역을 선택해야 합니다.§r\n설정 중이던 명령을 삭제하고 취소하려면 §aESC§r";
         String target=ProtocolTooltip.delayed(dominance("0.00%","0"),"\n\n",NavalInvasionSourceTest.colors(NavalInvasionSourceTest.fill("SEAZONE_MINIMUM_DOMINANCE",Map.of("VALUE","§Y386§!")))),patrol=dominance("76.86%","427");
         var queries=new ArrayList<CommanderHudPayloads.SeaHover>();

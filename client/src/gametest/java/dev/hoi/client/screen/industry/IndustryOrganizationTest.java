@@ -144,7 +144,7 @@ public final class IndustryOrganizationTest {
         var button=game.computeOnClient(c->named(menu,"세부 사항"));
         game.getInput().setCursorPos((button.getX()+20)*2,(button.getY()+8)*2);game.waitTicks(3);game.takeScreenshot("hoi-mio-details-tooltip-"+width+"-gui2");String first=tooltip(game,button);
         game.waitTicks(28);game.takeScreenshot("hoi-mio-details-tooltip-late-"+width+"-gui2");String second=tooltip(game,button);
-        if(!first.equals("군수산업체세부사항열기.")||!second.startsWith(first)||view.manufacturers().stream().filter(m->m.points()>0).noneMatch(m->second.endsWith((m.entry().name()+"(은)는 사용할 수 있는 특성 점수 "+m.points()+"점을 보유 중입니다.").replace(" ",""))))throw new AssertionError("The details button must name the unspent trait points after one second: "+first+" / "+second);
+        if(!first.equals("군수산업체세부사항열기")||!second.startsWith(first)||view.manufacturers().stream().filter(m->m.points()>0).noneMatch(m->second.endsWith((m.entry().name()+"(은)는 사용할 수 있는 특성 점수 "+m.points()+"점을 보유 중입니다.").replace(" ",""))))throw new AssertionError("The details button must name the unspent trait points after one second: "+first+" / "+second);
     }
     private static void politicsSlot(ClientGameTestContext game,ScreenMenu menu,MenuView view){
         var entry=view.page(MenuTab.POLITICS).sections().stream().filter(s->s.icon().equals("government")).findFirst().orElseThrow().entries().getFirst();
