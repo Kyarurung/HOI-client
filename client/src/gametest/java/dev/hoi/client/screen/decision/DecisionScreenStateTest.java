@@ -29,7 +29,7 @@ public final class DecisionScreenStateTest {
                 context.setScreen(()->new DecisionScreen(view,sent::add));context.waitTicks(3);
                 context.runOnClient(client->{
                     var screen=(DecisionScreen)client.gui.screen();
-                    var track=button(screen,"추적: "+DecisionScreen.rowName(row));
+                    var track=button(screen,"추적: "+new DecisionText().component(DecisionScreen.rowName(row)).getString());
                     screen.mouseClicked(click(track,InputConstants.MOUSE_BUTTON_RIGHT),false);
                     if(!screen.preferences.tracking("fixture","KOR",row.id()))throw new AssertionError("Right click must not toggle tracking");
                     screen.mouseClicked(click(track,InputConstants.MOUSE_BUTTON_LEFT),false);
@@ -40,7 +40,7 @@ public final class DecisionScreenStateTest {
                     if(screen.preferences.popup("events") || !screen.preferences.popup("news"))throw new AssertionError("Popup switches must remain independent");
                 });
                 context.takeScreenshot("hoi-decisions-settings-synthetic-"+size[0]+"-gui2");
-                int[] hover=context.computeOnClient(client->{var b=button((DecisionScreen)client.gui.screen(),DecisionScreen.rowName(row));return new int[]{b.getX()+b.getWidth()/2,b.getY()+b.getHeight()/2};});
+                int[] hover=context.computeOnClient(client->{var b=button((DecisionScreen)client.gui.screen(),new DecisionText().component(DecisionScreen.rowName(row)).getString());return new int[]{b.getX()+b.getWidth()/2,b.getY()+b.getHeight()/2};});
                 context.getInput().setCursorPos(hover[0]*2,hover[1]*2);context.waitTicks(2);
                 var geometry=new MapAtlasScene.Page[1];
                 context.runOnClient(client->{
