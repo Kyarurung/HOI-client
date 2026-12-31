@@ -347,25 +347,25 @@
     },
     {
       "name": "national-no-image",
-      "id": "ai_events.100",
-      "titleKey": "",
-      "bodyKey": "",
+      "id": "jap.50",
+      "titleKey": "jap.50.t",
+      "bodyKey": "jap.50.d",
       "choiceScope": "Full source catalog options",
       "view": {
         "token": "",
         "revision": 0,
         "kind": "EVENT",
-        "title": "ai_events.100",
+        "title": "일본의 무기 지원",
         "subtitle": "",
-        "body": "",
+        "body": "국방부는 일본 정부가 방공 체계와 전자전 장비를 포함한 방어 무기를 우리 측에 공급하기 시작했다고 보고했습니다. 오늘 첫 번째 물자가 지정된 항구에 도착했습니다.\n\n군 수뇌부는 이 장비들을 통해 우리의 전투력을 더욱 강화할 수 있을 것이라며 큰 만족감을 표시했습니다.",
         "flag": "",
         "image": "",
         "sound": "",
         "tiles": [],
         "choices": [
           {
-            "id": "",
-            "label": ""
+            "id": "jap.50.a",
+            "label": "좋아, 아주 좋아."
           }
         ],
         "presentation": ""
