@@ -39,15 +39,17 @@ public final class IndustryProductionScrollTest {
                     var equipment=new JsonArray();
                     for(String group:List.of("infantry","armor","air","navy")) {
                         var model=source.equipment().stream().filter(e->e.group().equals(group)&&e.unlocked()&&!e.outdated()&&(!e.naval()||!e.family().equals("convoy"))).findFirst().orElseThrow();
-                        var names=source.equipment().stream().filter(e->e.group().equals(group)).map(IndustryView.Equipment::name).distinct().toList();
+                        var named=new LinkedHashMap<String,IndustryView.Equipment>();
+                        source.equipment().stream().filter(e->e.group().equals(group)&&(!e.naval()||e.family().equals(model.family()))).forEach(e->named.putIfAbsent(e.name(),e));
+                        var rows=overflow?List.copyOf(named.values()):List.of(model);
                         for(int i=0;i<(overflow?28:1);i++) {
-                            var item=gson.toJsonTree(model).getAsJsonObject();item.addProperty("id",model.id()+"/scroll/"+i);item.addProperty("name",overflow?names.get(i%names.size())+(i<names.size()?"":" Mk. 2"):model.name());equipment.add(item);
+                            var row=rows.get(i%rows.size());var item=gson.toJsonTree(row).getAsJsonObject();item.addProperty("id",model.id()+"/scroll/"+i);item.addProperty("name",row.name()+(i<rows.size()?"":" Mk. "+(i/rows.size()+1)));item.addProperty("unlocked",true);item.addProperty("obsolete",false);item.remove("replacement");equipment.add(item);
                         }
                     }
                     json.add("equipment",equipment);
                     var lines=new JsonArray();
                     String ship=equipment.get((overflow?28:1)*3).getAsJsonObject().get("id").getAsString();
-                    for(int i=0;i<(overflow?28:1);i++)lines.add(gson.toJsonTree(new IndustryView.Line("scroll-line-"+i,ship,1,1,.5,1,.1,0)));
+                    for(int i=0;i<(overflow?28:1);i++)lines.add(gson.toJsonTree(new IndustryView.Line("scroll-line-"+i,ship,i<source.economy().dockyards()?1:0,1,.5,1,.1,0)));
                     json.add("lines",lines);
                     var targets=new ArrayList<IndustryView.NavalTarget>();
                     for(int i=0;i<(overflow?40:1);i++)targets.add(new IndustryView.NavalTarget("port-"+i,PORTS.get(i),"port-"+i,5,null,null));
