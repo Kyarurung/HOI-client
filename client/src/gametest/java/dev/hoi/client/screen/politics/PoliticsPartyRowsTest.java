@@ -80,7 +80,7 @@ public final class PoliticsPartyRowsTest {
         });
         var rows=rows(first,area,0,gui);
         report.put("처음",rows);
-        check(context,rows,0,gui,label+" 처음",errors);
+        check(context,parties(china),rows,0,gui,label+" 처음",errors);
         if(rows.size()>1) {
             var one=shot(context,marked(china,false,1),"band-1-"+label);
             var other=shot(context,marked(china,false,count-1),"band-2-"+label);
@@ -113,7 +113,7 @@ public final class PoliticsPartyRowsTest {
         var end=rows(last,area,offset,gui);
         report.put("끝까지 내린 칸 수",offset);
         report.put("끝",end);
-        check(context,end,offset,gui,label+" 끝",errors);
+        check(context,parties(china),end,offset,gui,label+" 끝",errors);
         if(offset+end.size()!=count)errors.add(label+" 마지막 정당이 보이지 않음: "+offset+"+"+end.size()+"/"+count);
         else if(end.getLast().height()<end.stream().mapToInt(Ink::height).max().orElse(0)-1)errors.add(label+" 마지막 정당이 잘림: "+end.getLast());
         controls(context,marked(china,true,1),false,label+" 창",errors);
@@ -146,7 +146,7 @@ public final class PoliticsPartyRowsTest {
             if(first.getAsInt()!=end)errors.add(label+" 놓은 뒤에도 움직임: "+first.getAsInt());
         });
     }
-    private static void check(ClientGameTestContext context,List<Ink> rows,int offset,int gui,String label,List<String> errors) {
+    private static void check(ClientGameTestContext context,List<MenuView.Entry> parties,List<Ink> rows,int offset,int gui,String label,List<String> errors) {
         if(rows.size()<2) {errors.add(label+" 줄을 찾지 못함: "+rows);return;}
         for(int i=1;i<rows.size();i++)if(rows.get(i).first()<=rows.get(i-1).last())errors.add(label+" "+(i-1)+"번과 "+i+"번 이름이 겹침: "+rows.get(i-1)+" "+rows.get(i));
         context.runOnClient(client->{
@@ -154,7 +154,7 @@ public final class PoliticsPartyRowsTest {
             double x=screen.politicsLayout().x(600);
             for(int i=0;i<rows.size();i++)for(double y:new double[]{rows.get(i).first()+.5,rows.get(i).center(),rows.get(i).last()+.5}) {
                 var hovered=screen.politicsHover(x,y/gui);
-                if(hovered==null || !hovered.detail().equals("정당 "+(offset+i)))errors.add(label+" "+(offset+i)+"번 줄 "+(y-rows.get(i).first())+"px 위치의 툴팁이 "+(hovered==null?"없음":hovered.detail()));
+                if(hovered==null || !hovered.detail().equals(parties.get(offset+i).detail()))errors.add(label+" "+(offset+i)+"번 줄 "+(y-rows.get(i).first())+"px 위치의 툴팁이 "+(hovered==null?"없음":hovered.detail()));
             }
         });
     }
