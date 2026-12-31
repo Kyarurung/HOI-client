@@ -84,21 +84,34 @@ class UiTextOutlineTest {
     }
     private static List<Integer> edges(List<Drawn> drawn, int point) { return drawn.stream().filter(value -> value.point() == point && value.edge()).map(Drawn::color).toList(); }
     private static long bodies(List<Drawn> drawn, int point) { return drawn.stream().filter(value -> value.point() == point && !value.edge()).count(); }
-    @Test void onlyBlackTextTakesTheWhiteEdge() {
-        for (int black : new int[]{0xFF000000, 0xFF13170E, 0xFF171717, 0xFF202020, 0xFF2F2F2F}) assertEquals(0xFFFFFF, UiTextOutline.color(black), Integer.toHexString(black));
-        for (int other : new int[]{0xFF300000, 0xFF414141, 0xFF4D2C6E, 0xFF584D51, 0xFF70706A, 0xFF808080, 0xFFFFFFFF, 0xFF952523, 0xFF009F03, 0xFF94BA8A, 0xFFCB9292, 0xFFFFBD00, 0xFF0000FF}) assertEquals(0, UiTextOutline.color(other), Integer.toHexString(other));
+    @Test void everyEdgeIsBlackAndOnlyBlackTextHasItsOwnStrength() {
+        int soft = 0x59000000;
+        for (int black : new int[]{0xFF000000, 0xFF13170E, 0xFF171717, 0xFF202020, 0xFF2F2F2F}) assertEquals(soft, UiTextOutline.color(black), Integer.toHexString(black));
+        for (int other : new int[]{0xFF300000, 0xFF414141, 0xFF4D2C6E, 0xFF584D51, 0xFF70706A, 0xFF808080, 0xFFFFFFFF, 0xFF952523, 0xFF009F03, 0xFF94BA8A, 0xFFCB9292, 0xFFFFBD00, 0xFF0000FF}) assertEquals(0xFF000000, UiTextOutline.color(other), Integer.toHexString(other));
     }
     @Test void eachGlyphOfOneLineTakesItsOwnEdge() {
         var line = Component.literal("a").append(Component.literal("b").withStyle(style -> style.withColor(0xFF3232))).getVisualOrderText();
         var result = draw(line, 0xFF000000, new Matrix4f(), .5f);
-        assertEquals(List.of(0xFFFFFFFF), edges(result, 'a'));
+        assertEquals(List.of(UiTextOutline.color(0xFF000000)), edges(result, 'a'));
         assertEquals(List.of(0xFF000000), edges(result, 'b'));
         assertEquals(List.of(0xFF000000, 0xFFFF3232), result.subList(2, 4).stream().map(Drawn::color).toList());
     }
     @Test void edgeKeepsTheOpacityAndDropsTheShadow() {
         var line = Component.literal("a").withStyle(style -> style.withShadowColor(0xFF123456)).getVisualOrderText();
         assertEquals(List.of(0x80000000), edges(draw(line, 0x80FFFFFF, new Matrix4f(), .5f), 'a'));
-        UiTextOutline.edge(line, 0xFFFFFFFF).accept((index, style, point) -> { assertEquals(0, style.getShadowColor()); return true; });
+        UiTextOutline.edge(line).accept((index, style, point) -> { assertEquals(0, style.getShadowColor()); return true; });
+    }
+    @Test void linesTakeOneWidenedBarSoTheStrengthNeverAddsUp() {
+        for (int color : new int[]{0xFF000000, 0xFFFF3232, 0x80FF3232}) {
+            var bar = new Capture();
+            new UiTextOutline.Edge(new Glyph('a', 10, 20, color, 0, Style.EMPTY, 0), .5f, false).render(new Matrix4f(), bar, 0, true);
+            assertEquals(4, bar.at.size());
+            assertTrue(bar.at.stream().allMatch(vertex -> vertex.color() == UiTextOutline.color(color) && vertex.flags() == 0 && vertex.step() == 0));
+            assertEquals(List.of(9.5f, 9.5f, 15.5f, 15.5f), bar.at.stream().map(Vertex::x).toList());
+            assertEquals(List.of(19.5f, 27.5f, 27.5f, 19.5f), bar.at.stream().map(Vertex::y).toList());
+            assertEquals(List.of(97f, 97f, 98f, 98f), bar.at.stream().map(Vertex::u).toList());
+            assertEquals(List.of(0f, 1f, 1f, 0f), bar.at.stream().map(Vertex::v).toList());
+        }
     }
     @Test void pictureGlyphsHaveNoEdge() {
         for (String picture : List.of("keywords", "decision_flags", "native_flags")) {

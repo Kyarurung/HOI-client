@@ -11,9 +11,9 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 public final class UiTextOutlineDigitsTest {
-    private static final int PAPER = 0xFFDECA9C, GOLD = 0xFFFFBD00, LINE = 24;
+    private static final int PAPER = 0xFFDECA9C, GOLD = 0xFFFFBD00, LINE = 24, BLACK_ROW = 212;
     private static final List<Float> SCALES = List.of(1f, .75f, .5f, 1.5f);
-    private static final String DIGITS = "0123456789";
+    private static final String DIGITS = "0123456789", BLACK_TEXT = "제1차 국가개발 5개년 계획 0123456789";
     private UiTextOutlineDigitsTest() {}
     private static void require(boolean condition, String message) { if (!condition) throw new AssertionError(message); }
     private static int row(int scale, boolean bold) { return 10 + (scale * 2 + (bold ? 1 : 0)) * LINE; }
@@ -63,6 +63,10 @@ public final class UiTextOutlineDigitsTest {
                     g.text(font, Component.literal("26.7kn 초기화 작전 중").withStyle(style -> style.withBold(thick)), 0, 0, 0xFFE3E1D8, false);
                     g.pose().popMatrix();
                 }
+                for (int bold = 0; bold < 2; bold++) {
+                    boolean thick = bold == 1;
+                    g.text(font, Component.literal(BLACK_TEXT).withStyle(style -> style.withBold(thick)), 20 + bold * 200, BLACK_ROW, 0xFF000000, false);
+                }
             }
         });
         context.waitFor(client -> client.gui.overlay() == null, 2400);
@@ -89,6 +93,15 @@ public final class UiTextOutlineDigitsTest {
                 require(differ >= 5, name + ": 2 and " + other + " have the same edge, differing pixels " + differ);
             }
         }
+        int dark = 0, soft = 0;
+        for (int y = BLACK_ROW * 2 - 8; y < (BLACK_ROW + 14) * 2; y++) for (int x = 20; x < 840; x++) {
+            int color = image.getRGB(x, y);
+            for (int shift = 0; shift < 24; shift += 8) require((color >> shift & 255) <= (PAPER >> shift & 255), "black text has a light edge at " + x + "," + y);
+            if ((color & 0xFFFFFF) == 0) dark++;
+            if (Math.abs((color >> 16 & 255) - (PAPER >> 16 & 255) * (1 - UiTextOutline.BLACK_STRENGTH)) <= 1) soft++;
+        }
+        require(dark > 500, "black text is missing, black pixels " + dark);
+        require(soft > 500, "black text has no soft black edge, edge pixels " + soft);
         context.runOnClient(client -> client.gui.setScreen(null));
     }
 }
