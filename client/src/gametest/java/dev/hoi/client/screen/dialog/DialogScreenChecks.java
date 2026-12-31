@@ -19,6 +19,7 @@ public final class DialogScreenChecks {
     static final List<String> OPTIONS = List.of("드미트리 파트루셰프!", "세르게이 소뱌닌!", "미하일 미슈스틴!", "안드레이 벨로우소프!", "뱌체슬라프 볼로딘!", "세르게이 쇼이구!", "세르게이 나리시킨!", "미하일 델랴긴!",
             "파벨 그루디닌!", "발렌틴 코노발로프!", "자하르 프릴레핀!", "알렉산드르 루카셴코!", "니콜라이 플라토시킨!", "블라디슬라프 다반코프!", "안톤 알리하노프!",
             "블룸버그가 압승했다!", "앤드루 양.", "카멀라 해리스.", "끝까지 RFK.", "버니 샌더스.", "피트 부티지지.", "밋 롬니.", "니키 헤일리.", "베토 오루크.");
+    private static final List<String> SUPER_OPTIONS = List.of("대멸종", "경례!", "동족상잔", "앞으로!", "가즈아!", "낙원의 혼돈", "분열된 집안", "의지의 승리", "혁명의 승리", "인민의 승리", "무적의 연방", "명예와 충성", "마지막 해방", "워썹 아시아", "끝없는 공포", "군주제의 붕괴", "흥미롭군...", "역사의 종말?", "동방은 붉도다", "시작이다...", "돈은 권력이다", "힘이 곧 정의", "포효하는 용", "위대한 승리");
     private static final String ELECTION = "모든 정당의 역동적인 선거 운동, 정치적 타협, 그리고 후보 등록이 끝난 후, 중앙선거관리위원회는 모든 표를 성공적으로 집계했습니다. 각 정당의 당원들과 일반 시민들은 이제 숨을 죽이고 TV, 모바일 기기, 컴퓨터를 통해 러시아 선거의 승자가 누구인지 확인하고 있습니다.";
     static Button pageButton(DialogScreen screen, String name) {
         return screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast).filter(b -> b.getMessage().getString().equals(name)).findFirst().orElse(null);
@@ -88,9 +89,10 @@ public final class DialogScreenChecks {
                     boolean leader = window == 3;
                     var kind = List.of(DialogView.Kind.EVENT, DialogView.Kind.GLOBAL_EVENT, DialogView.Kind.SUPER_EVENT, DialogView.Kind.EVENT).get(window);
                     var seen = new java.util.TreeSet<Integer>();
+                    var options = kind == DialogView.Kind.SUPER_EVENT ? SUPER_OPTIONS : OPTIONS;
                     for (int count = 1; count <= 24; count++) {
-                        var view = new DialogView(UUID.randomUUID().toString(), 7, kind, "선거 결과!", "", ELECTION, "", kind == DialogView.Kind.EVENT && !leader ? picture : "", "", List.of(),
-                                java.util.stream.IntStream.range(0, count).mapToObj(i -> new DialogView.Choice("c" + i, OPTIONS.get(i))).toList());
+                        var view = new DialogView(UUID.randomUUID().toString(), 7, kind, kind == DialogView.Kind.SUPER_EVENT ? "계엄령" : "선거 결과!", "", kind == DialogView.Kind.SUPER_EVENT ? "\"내 일생 조국과 민족을 위하여\" \n- 박정희" : ELECTION, "", kind == DialogView.Kind.EVENT && !leader ? picture : "", "", List.of(),
+                                java.util.stream.IntStream.range(0, count).mapToObj(i -> new DialogView.Choice("c" + i, options.get(i))).toList());
                         var sent = new ArrayList<String>();
                         java.util.function.Supplier<DialogScreen> open = () -> {
                             var screen = leader ? new DialogLeaderEvent(view, (v, choice) -> sent.add(choice)) : new DialogScreen(view, (v, choice) -> sent.add(choice));
@@ -108,7 +110,7 @@ public final class DialogScreenChecks {
                             var chosen = buttons.get(page % buttons.size());
                             sent.clear();
                             turn(chosen);
-                            if (!sent.equals(List.of("c" + OPTIONS.indexOf(chosen.getMessage().getString())))) throw new AssertionError(kind + " page " + page + " sends the pressed choice: " + chosen.getMessage().getString() + " " + sent);
+                            if (!sent.equals(List.of("c" + options.indexOf(chosen.getMessage().getString())))) throw new AssertionError(kind + " page " + page + " sends the pressed choice: " + chosen.getMessage().getString() + " " + sent);
                             if (kind != DialogView.Kind.SUPER_EVENT && screen.children().stream().anyMatch(b -> b instanceof Button button && button.active && !button.getMessage().getString().equals("최소화")))
                                 throw new AssertionError(kind + " waits for the answer with every choice and page control disabled");
                         }
