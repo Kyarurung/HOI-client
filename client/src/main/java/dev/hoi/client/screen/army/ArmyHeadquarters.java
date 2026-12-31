@@ -236,7 +236,7 @@ public final class ArmyHeadquarters extends Screen implements InputSidebarMoveme
             @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float delta){
                 UiAssets.nineSlice(g,"commander/commands/mini_tooltip/frame_0",getX(),getY(),getWidth(),getHeight(),12,.5);
                 UiAssets.drawAlignedContent(g,icon,icon,getX()+s(9),getY()+s(12),s(76),s(42));
-                UiText.marquee(g,font,Tooltips.officerText(caption),getX()+s(85),getY()+s(5)+(s(22)-UiText.MIN_HEIGHT)/2,s(158),UiText.scale(font),enabled?UiMenuStyle.TEXT:UiMenuStyle.MUTED,true,-1);
+                UiText.marquee(g,font,Tooltips.officerText(caption),getX()+s(85),getY()+s(5)+(s(22)-UiText.MIN_HEIGHT)/2,s(158),UiText.scale(font),UiMenuStyle.BUTTON,true,-1);
                 UiText.leftSingleLine(g,font,TooltipKeywordIcons.decorateLines(Tooltips.styled(Component.literal(detail),false),false),getX()+s(85),getY()+s(35),s(160),s(22),UiMenuStyle.TEXT);
             }
         };button.active=!pending&&enabled;addRenderableWidget(button);return button;

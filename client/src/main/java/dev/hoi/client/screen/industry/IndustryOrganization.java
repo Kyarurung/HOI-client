@@ -124,7 +124,7 @@ public final class IndustryOrganization extends DialogScreen {
         button("queue","특성 대기열"+(queued().isEmpty()?"":" ("+queued().size()+")"),left+20,top+85,111,18,true,()->{cacheDetail();queueOpen=true;rebuildWidgets();});((UiMenuButton)buttons.get("queue")).background(art("button_221x34"));
         button("policies","정책",left+10,top+panelHeight-50,134,40,!pending&&offered("policies"),()->send("policies"));
         ((UiMenuButton)buttons.get("policies")).background(art("mio_policy_slot_button"));
-        if(tile("policy")!=null&&!tile("policy").name().isEmpty())((UiMenuButton)buttons.get("policies")).caption("");
+        if(tile("policy")!=null&&!tile("policy").name().isEmpty())((UiMenuButton)buttons.get("policies")).captionedByScreen();
         buttons.get("policies").setTooltip(Tooltips.createOfficer(Optional.ofNullable(tile("policy")).map(DialogView.Tile::detail).orElse("")));
         var traits=tiles("trait/");int maxRow=traits.stream().map(DialogView.Tile::traitNode).filter(Objects::nonNull).mapToInt(DialogView.TraitNode::row).max().orElse(0);
         scroll=Math.clamp(scroll,0,Math.max(0,maxRow*56+96-(panelHeight-30)));
@@ -205,7 +205,7 @@ public final class IndustryOrganization extends DialogScreen {
             g.disableScissor();g.disableScissor();
         }
         for(var entry:buttons.entrySet())if(!entry.getKey().startsWith("trait/")&&!entry.getKey().startsWith("attach/")&&!entry.getKey().endsWith("-confirm"))((net.minecraft.client.gui.components.Renderable)entry.getValue()).extractRenderState(g,mx,my,delta);
-        if(!policies()&&tile("policy")!=null&&!tile("policy").name().isEmpty()){var policy=tile("policy");icon(g,policy.icon(),left+15,top+panelHeight-44,28,28);text(g,policy.name(),left+48,top+panelHeight-45,93,16,UiMenuStyle.TEXT);text(g,policy.value(),left+48,top+panelHeight-29,93,14,UiMenuStyle.ACCENT);}
+        if(!policies()&&tile("policy")!=null&&!tile("policy").name().isEmpty()){var policy=tile("policy");icon(g,policy.icon(),left+15,top+panelHeight-44,28,28);text(g,policy.name(),left+48,top+panelHeight-45,93,16,UiMenuStyle.BUTTON);text(g,policy.value(),left+48,top+panelHeight-29,93,14,UiMenuStyle.ACCENT);}
         }
         if(queueOpen){
             int x=queueX(),y=queueY();g.nextStratum();frame=new UiMenuStyle.Frame(x,y,.5f);

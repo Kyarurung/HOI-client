@@ -61,11 +61,8 @@ public final class UiMenuButton extends Button {
         if (art != null && background != null) UiAssets.drawExact(g, background, art[0], art[1], art[2], art[3], !gray);
         else if (wrapLabel && ("events/leader/choice".equals(background) || "events/frame/spacebar".equals(background)) && h > UiAssets.imageHeight(background, w)) UiAssets.nineSlice(g, background, x, y, w, h, 4, w / ("events/frame/spacebar".equals(background) ? 300.0 : 352.0), !gray);
         else if (background != null && background.startsWith("agency/ui/tab")) UiAssets.nineSlice(g, background, x, y, w, h, 20, .5, !gray);
-        else if (!"none".equals(background) && (background == null || !UiAssets.button(g, background, x, y, w, h, !gray))) {
-            gray = false;
-            UiMenuStyle.control(g, x, y, w, h, selected, false);
-        }
-        int color = active || gray ? UiMenuStyle.BUTTON : UiMenuStyle.MUTED;
+        else if (!"none".equals(background) && (background == null || !UiAssets.button(g, background, x, y, w, h, !gray))) UiMenuStyle.control(g, x, y, w, h, selected, false);
+        int color = UiMenuStyle.BUTTON;
         if (icon == null && UiMenuStyle.symbol(g, displayed, x, y, w, h, color)) return;
         var font = Minecraft.getInstance().font;
         if (icon != null) {
