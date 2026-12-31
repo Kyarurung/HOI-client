@@ -33,7 +33,11 @@ public class DialogScreen extends Screen implements HudVisibility.HudWindow {
     public DialogScreen(DialogView view) { this(view, DialogCoordinator::choose); }
     public DialogScreen(DialogView view, java.util.function.BiConsumer<DialogView, String> send) { super(Component.literal(dev.hoi.client.ui.tooltip.TooltipText.uncolored(view.title()))); this.view = view; this.send = send; }
     public DialogView view() { return view; }
-    boolean minimizable() { return !view.choices().isEmpty() && (view.kind() == DialogView.Kind.EVENT || view.kind() == DialogView.Kind.GLOBAL_EVENT); }
+    private boolean paper() { return view.kind() == DialogView.Kind.EVENT || view.kind() == DialogView.Kind.GLOBAL_EVENT; }
+    private String blackOnPaper(String text) { return paper() ? dev.hoi.client.ui.tooltip.TooltipText.uncolored(text) : text; }
+    String titleSource() { return blackOnPaper(view.title()); }
+    private String bodySource() { return blackOnPaper(view.body()); }
+    boolean minimizable() { return !view.choices().isEmpty() && paper(); }
     public dev.hoi.client.ui.tooltip.Tooltips.ScrolledTooltip tooltipBounds() { return tooltipBounds; }
     void resetChoiceTooltips() {
         choiceTooltips.clear(); tooltipBounds = null; tooltipText.clear();
@@ -106,7 +110,7 @@ public class DialogScreen extends Screen implements HudVisibility.HudWindow {
     List<BodyRow> bodyRows() {
         int wrap = Math.max(1, (int)(bodyWidth / textScale()));
         var rows = new ArrayList<BodyRow>(); var text = new ArrayList<String>();
-        for (String line : view.body().split("\\R", -1)) {
+        for (String line : bodySource().split("\\R", -1)) {
             var match = IMAGE_ROW.matcher(line);
             String image = match.matches() ? "keywords/source/" + match.group(1).toLowerCase(java.util.Locale.ROOT) : null;
             int[] size = image == null ? new int[2] : UiAssets.imageSize(image);
@@ -141,8 +145,8 @@ public class DialogScreen extends Screen implements HudVisibility.HudWindow {
     float eventTitleRatio() { return EVENT_TITLE_SCALE; }
     float eventTitleScale() { return textScale() * eventTitleRatio(); }
     private int eventTitlePitch() { return (int)Math.ceil(font.lineHeight * eventTitleScale()); }
-    private List<net.minecraft.network.chat.FormattedText> eventTitleRows(int width) {
-        var title = tooltipText.component(view().title()).copy().withStyle(net.minecraft.ChatFormatting.BOLD);
+    List<net.minecraft.network.chat.FormattedText> eventTitleRows(int width) {
+        var title = tooltipText.component(titleSource()).copy().withStyle(net.minecraft.ChatFormatting.BOLD);
         return font.getSplitter().splitLines(title, Math.max(1, (int)(width / eventTitleScale())), net.minecraft.network.chat.Style.EMPTY);
     }
     private float eventTitleBlock(int lines) { return (Math.max(1, lines) - 1) * eventTitlePitch() + font.lineHeight * eventTitleScale(); }
@@ -170,7 +174,7 @@ public class DialogScreen extends Screen implements HudVisibility.HudWindow {
             g.pose().popMatrix();
         }
     }
-    public Component bodyText() { return tooltipText.component(view.body()).copy().withStyle(net.minecraft.ChatFormatting.BOLD); }
+    public Component bodyText() { return tooltipText.component(bodySource()).copy().withStyle(net.minecraft.ChatFormatting.BOLD); }
     @Override protected void init() {
         resetChoiceTooltips();
         boolean news = view.kind() == DialogView.Kind.GLOBAL_EVENT;

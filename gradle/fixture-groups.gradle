@@ -14,7 +14,7 @@ ext.hoiRendererFixtureGroups = [
     leaderEvent: [
         environment: 'HOI_LEADER_EVENT_PREVIEW', property: 'hoiLeaderEventPreview',
         producers: ['dev.hoi.fabric.dialog.DialogPresentationViewsTest'],
-        fixtures: ['china-705', 'china-182', 'event-korea-21', 'event-korea-504', 'event-china-98', 'event-korea-356', 'news-turkey-2', 'event-korea-782', 'event-korea-106', 'news-pakistan-7', 'event-pakistan-10', 'event-pakistan-16', 'event-korea-1443', 'event-korea-828', 'event-korea-866'],
+        fixtures: ['china-705', 'china-182', 'event-korea-21', 'event-korea-504', 'event-china-98', 'event-korea-356', 'news-turkey-2', 'event-korea-782', 'event-korea-106', 'news-pakistan-7', 'event-pakistan-10', 'event-pakistan-16', 'event-korea-1443', 'event-korea-828', 'event-korea-866', 'news-atom-89'],
         suites: ['all', 'leader-event', 'event-tooltips', 'authoritative-fields']
     ],
     politicsChoice: [
