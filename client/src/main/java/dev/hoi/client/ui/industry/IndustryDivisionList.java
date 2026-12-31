@@ -11,7 +11,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 public record IndustryDivisionList(UiMenuStyle.Frame frame, int count, int height, int rowHeight, int rowWidth, int nameX) {
-    private static final int WIDTH = 230, MARGIN = 7, ROW_X = 8, NAME_Y = 5, NAME_END = 2, BAR_RIGHT = 225, BAR_WIDTH = 9;
+    private static final int WIDTH = 230, MARGIN = 7, ROW_X = 8, ICON_X = 4, ICON_WIDTH = 52, NAME_END = 2, BAR_RIGHT = 225, BAR_WIDTH = 9;
     public static IndustryDivisionList templates(UiMenuStyle.Frame frame, int count) { return new IndustryDivisionList(frame, count, 325, 50, 198, 58); }
     public static IndustryDivisionList names(UiMenuStyle.Frame frame, int count) { return new IndustryDivisionList(frame, count, 260, 30, 196, 5); }
     private int top() { return frame.iy(MARGIN); }
@@ -32,9 +32,13 @@ public record IndustryDivisionList(UiMenuStyle.Frame frame, int count, int heigh
                 var art = new UiMenuStyle.Frame(left, rowTop, frame.scale());
                 g.enableScissor(frame.ix(0), top(), right, bottom());
                 UiAssets.nineSlice(g, "commander/commands/mini_tooltip/frame_0", left, rowTop, right - left, step(), 12, frame.scale());
-                if (!icon.isEmpty()) art.art(g, icon, -6, 3);
-                float nameLeft = art.x(nameX);
-                UiText.marquee(g, font, Tooltips.officerText(name), nameLeft, art.y(NAME_Y), right - art.size(NAME_END) - nameLeft, UiText.scale(font), UiMenuStyle.BUTTON, true, -1);
+                float middle = rowTop + step() / 2f, nameLeft = art.x(nameX), textScale = UiText.scale(font);
+                if (!icon.isEmpty()) {
+                    int[] size = UiAssets.imageSize(icon);
+                    float fit = art.size(ICON_WIDTH) / size[0];
+                    UiAssets.drawExact(g, icon, art.x(ICON_X), UiText.pixelY(middle - UiAssets.visibleCenter(icon) * fit), size[0] * fit, size[1] * fit);
+                }
+                UiText.marquee(g, font, Tooltips.officerText(name), nameLeft, UiText.middleY(middle, textScale), right - art.size(NAME_END) - nameLeft, textScale, UiMenuStyle.BUTTON, true, -1);
                 g.disableScissor();
             }
         };

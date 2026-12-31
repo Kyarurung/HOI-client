@@ -309,7 +309,7 @@ public final class IndustryDivisionDesignerTest {
         game.setScreen(() -> screen);
         game.runOnClient(c -> { field(screen, "designer", true); field(screen, "draftName", draft.name()); screen.init(screen.width, screen.height); });
         game.runOnClient(c -> click(screen, "편제 목록")); game.waitTicks(2);
-        game.takeScreenshot("hoi-" + fixture + "-template-dropdown-" + width + "-gui2");
+        dev.hoi.client.ui.industry.IndustryDivisionListTest.run(game, "hoi-" + fixture + "-template-dropdown-" + width + "-gui2", screen, read(screen, "divisionList", dev.hoi.client.ui.industry.IndustryDivisionList.class), true);
         game.runOnClient(c -> scrollDropdown(screen));
         game.runOnClient(c -> {
             var option = button(screen, dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("DESIGNER_CREATE_NEW_DIVISION"));
@@ -320,7 +320,7 @@ public final class IndustryDivisionDesignerTest {
             if (screen.children().stream().anyMatch(w -> w instanceof Button b && b.getMessage().equals(option.getMessage()))) throw new AssertionError("Escape closes the dropdown without closing the designer");
             click(screen, "사단 이름 그룹 목록");
         });
-        game.waitTicks(2); game.takeScreenshot("hoi-" + fixture + "-name-dropdown-" + width + "-gui2");
+        game.waitTicks(2); dev.hoi.client.ui.industry.IndustryDivisionListTest.run(game, "hoi-" + fixture + "-name-dropdown-" + width + "-gui2", screen, read(screen, "divisionList", dev.hoi.client.ui.industry.IndustryDivisionList.class), false);
         game.runOnClient(c -> scrollDropdown(screen));
         if (!draft.designer().nameGroups().isEmpty()) {
             for (var listed : draft.designer().nameGroups()) {
