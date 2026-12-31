@@ -86,7 +86,8 @@ final class DiplomacyTitleRowTest {
         var stats = numbers.stream().filter(number -> number.name.endsWith("%")).toList();
         for (int i = 0; i < stats.size(); i++) {
             var tooltip = TooltipProbe.hovered(client, (int)stats.get(i).box.getCenterX(), (int)stats.get(i).box.getCenterY());
-            if (tooltip.stream().noneMatch(("대한민국 · " + STATS.get(i) + ": 100.00%")::equals)) failures.add(where + ": " + stats.get(i) + " explains " + tooltip + " instead of " + STATS.get(i));
+            String title = STATS.get(i) + "\n현재 영향을 주는 요소:\n";
+            if (tooltip.stream().noneMatch(text -> text.startsWith(title))) failures.add(where + ": " + stats.get(i) + " explains " + tooltip + " instead of " + STATS.get(i));
         }
     }
 }

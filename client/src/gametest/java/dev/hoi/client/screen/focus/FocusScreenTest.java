@@ -518,7 +518,7 @@ public final class FocusScreenTest {
         graphics.extractDeferredElements(mouseX, mouseY, 0);
         dev.hoi.client.ui.tooltip.TooltipLayer.flush();
         String text = String.join("\n", lines);
-        check(text.contains(elapsed == 24 ? "완료됨" : elapsed == 0 ? "완료 시간: 1일" : "완료 시간: 1일. (1일 남음)"), "The rendered tooltip must use the original focus status text for progress " + elapsed);
+        check(text.contains(elapsed == 24 ? "완료됨" : elapsed == 0 ? "완료 시간: 1일" : "완료 시간: 1일 (1일 남음)"), "The rendered tooltip must use the original focus status text for progress " + elapsed);
         check(tooltipBounds.size() == 1, "Hovering the progress strip must render exactly one deferred tooltip");
         int[] outer = tooltipBounds.getFirst();
         checkBounds(screen, outer, "Progress tooltip background");

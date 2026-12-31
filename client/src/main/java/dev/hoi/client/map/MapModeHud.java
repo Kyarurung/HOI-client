@@ -56,7 +56,7 @@ public final class MapModeHud {
             new Mode("resistance","저항도","§H저항도§! 지도 모드","점령지의 지역 저항도를 보여줍니다. 점령 정책 변경을 고려해야 할 문제의 지역들을 확인할 수 있습니다.","ui.map.resistance",6),
             new Mode("compliance","순응도","§H순응도§! 지도 모드","점령지의 순응도를 표시합니다.","ui.map.compliance",7),
             new Mode("resources","자원","§H자원§! 지도 모드","주별 자원 생산량을 보여줍니다.","ui.map.resources",8),
-            new Mode("factions","세력","§Y세력§! 지도 모드.","각 국가의 세력 가입 현황을 보여줍니다.","ui.map.factions",10),
+            new Mode("factions","세력","§Y세력§! 지도 모드","각 국가의 세력 가입 현황을 보여줍니다.","ui.map.factions",10),
             new Mode("construction","건설","§H건설§! 지도 모드","","ui.map.construction",12),
             new Mode("raids","군사 습격","§H군사 습격§! 지도 모드","계획되거나 진행 중인 습격을 모두 보여줍니다.","ui.click",16),
             new Mode("organizations","국제기구","국제기구","국제기구를 표시합니다.","ui.click",0));

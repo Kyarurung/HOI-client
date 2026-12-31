@@ -48,7 +48,7 @@ public final class AgencyScreenCreationTest {
             int requests = sent.size();
             click(context, 60, 80);
             require(sent.size() == requests, "A creation without factories cannot be sent");
-            update(context, view("창설 중", List.of(CONFIRM), counted(item("cancel_project", "upgrades", "기관 설립 · 15일 남음", "정보기관 창설 취소", true, .5))));
+            update(context, view("창설 중", List.of(CONFIRM), counted(item("cancel_project", "upgrades", "15일", "정보기관 창설 취소", true, .5))));
             var covered = check(context, "hoi-agency-creation-progress", new Expected(false, false, true, true, false));
             context.runOnClient(client -> {
                 require(button(client.gui.screen(), CREATE) == null, "The creation cell does not accept clicks while creating");

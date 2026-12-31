@@ -197,7 +197,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         recruitButton.setTooltip(null);
         recruitButton.active = recruit.enabled() && !view.candidates().isEmpty() && pendingTicks == 0;
         addRenderableWidget(recruitButton);
-        String projectDays = project == null ? "" : project.value().substring(project.value().lastIndexOf('·') + 1).replace(" 남음", "").trim();
+        String projectDays = project == null ? "" : project.value();
         var improvement = agencyGauge("기관 개선 진행", project == null ? "진행 중인 개선 없음." : project.title(), projectDays,
                 330, project == null ? 0 : project.progress(), () -> {});
         improvement.active = false;
@@ -637,7 +637,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         if(available)UiGlow.draw(g,"agency/create","agency/ui/create_glow",frame.x(39),frame.y(65),frame.size(475),frame.size(78));
         frame.art(g,"construction/summary/civilian_factory",87,109,21.6,18.4);
         UiText.marquee(g,font,Component.literal("5"),frame.x(112),frame.y(118)-font.lineHeight/2f,frame.size(117),1,available||project!=null?0xFFE0E3DD:0xFF000000|Tooltips.BAD,true,-1);
-        String days=project==null?"30":project.value().substring(project.value().lastIndexOf('·')+1).replace("일 남음", "").trim();
+        String days=project==null?"30":project.value().replace("일","");
         UiText.marquee(g,font,Tooltips.officerText("§Y"+days+"§!일"),frame.x(307),frame.y(118)-font.lineHeight/2f,frame.size(155),1,TEXT,true,1);
         frame.art(g,"research/slot/gfx_research_progressbar_frame/frame_0",87,131);
         frame.art(g,"research/slot/gfx_research_progressbar_background/frame_0",89,133,377,4);
