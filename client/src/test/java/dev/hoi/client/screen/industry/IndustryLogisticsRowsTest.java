@@ -6,14 +6,12 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class IndustryLogisticsRowsTest {
-    @org.junit.jupiter.api.Test void stockLabelsKeepFourCharactersAcrossUnitBoundaries() {
-        org.junit.jupiter.api.Assertions.assertEquals("3.3K", IndustryLogisticsRows.stockLabel(3300));
-        org.junit.jupiter.api.Assertions.assertEquals("3.3M", IndustryLogisticsRows.stockLabel(3300000));
-        org.junit.jupiter.api.Assertions.assertEquals("10K", IndustryLogisticsRows.stockLabel(9950));
-        org.junit.jupiter.api.Assertions.assertEquals("1M", IndustryLogisticsRows.stockLabel(999500));
-        org.junit.jupiter.api.Assertions.assertEquals("999", IndustryLogisticsRows.stockLabel(999));
-        for (long value : new long[]{0, 1000, 9999, 10000, 99949, 999499, 999500, 999999, 1000000, Long.MAX_VALUE})
-            org.junit.jupiter.api.Assertions.assertTrue(IndustryLogisticsRows.stockLabel(value).length() <= 4, Long.toString(value));
+    @Test void stockKeepsOneDecimalFromAThousandAndNeverRoundsUp() {
+        assertEquals("+17.9K", IndustryLogisticsRows.signedStock(17999));
+        assertEquals("+9.9K", IndustryLogisticsRows.signedStock(9950));
+        assertEquals("+999.9K", IndustryLogisticsRows.signedStock(999999));
+        assertEquals("-3.3M", IndustryLogisticsRows.signedStock(-3300000));
+        assertEquals("+999", IndustryLogisticsRows.signedStock(999));
     }
     @Test void onlyAcquiredFamiliesAppearWithLatestResearchedImageAndCombinedAmounts() {
         var old = equipment("old", true, 20, "new", "rifles");
@@ -72,6 +70,15 @@ class IndustryLogisticsRowsTest {
         assertEquals(20, covered.inStock());
         assertEquals("+20", IndustryLogisticsRows.signedStock(covered.inStock()));
     }
+    @Test void productionAndNeedsKeepOneDecimalBelowTenThousand() {
+        String decision = "사용자 결정 2026-09-12, 원본(정수 K)과 일부러 다름";
+        assertEquals("1K", IndustryLogisticsRows.amount(1000), decision);
+        assertEquals("1K", IndustryLogisticsRows.amount(1099.9), decision);
+        assertEquals("1.1K", IndustryLogisticsRows.amount(1100), decision);
+        assertEquals("1.2K", IndustryLogisticsRows.amount(1234), decision);
+        assertEquals("9.9K", IndustryLogisticsRows.amount(9999.9), decision);
+        assertEquals("10K", IndustryLogisticsRows.amount(10900), decision);
+    }
     @Test void numberFormatsFollowTheOriginalLogisticsColumns() {
         assertEquals("0.0", IndustryLogisticsRows.amount(0));
         assertEquals("9.3", IndustryLogisticsRows.amount(9.3));
@@ -80,14 +87,14 @@ class IndustryLogisticsRowsTest {
         assertEquals("99.9", IndustryLogisticsRows.amount(99.99));
         assertEquals("100", IndustryLogisticsRows.amount(100));
         assertEquals("999", IndustryLogisticsRows.amount(999.9));
-        assertEquals("1.2K", IndustryLogisticsRows.amount(1234));
         assertEquals("+8.1", IndustryLogisticsRows.signedAmount(8.1));
         assertEquals("-0.2", IndustryLogisticsRows.signedAmount(-.2));
         assertEquals("-0.0", IndustryLogisticsRows.signedAmount(-.01));
         assertEquals("+0.0", IndustryLogisticsRows.signedAmount(.01));
         assertEquals("0.0", IndustryLogisticsRows.signedAmount(0));
         assertEquals("-14.6", IndustryLogisticsRows.signedAmount(-14.68));
-        assertEquals("-850", IndustryLogisticsRows.signedAmount(-850));
+        assertEquals("-850.0", IndustryLogisticsRows.signedAmount(-850));
+        assertEquals("-14.6K", IndustryLogisticsRows.signedAmount(-14680));
         assertEquals("-1.9K", IndustryLogisticsRows.signedStock(-1900));
         assertEquals("+927", IndustryLogisticsRows.signedStock(927));
         assertEquals("0", IndustryLogisticsRows.signedStock(0));

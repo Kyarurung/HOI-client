@@ -92,7 +92,7 @@ public final class CommanderPreferredTacticsTest {
             var insufficient=fixture("national-tactic-insufficient");var locked=new ArrayList<DialogPayloads.Action>();
             context.setScreen(()->new CommanderPreferredTactics(insufficient,null,locked::add));hover(context,"tactic_basic_attack");context.takeScreenshot("hoi-national-tactics-insufficient-cp-gui2");click(context,"tactic_basic_attack");
             context.runOnClient(client->{if(!locked.isEmpty())throw new AssertionError("Insufficient national CP cannot issue a tactic action");});
-            var actions=new ArrayList<DialogPayloads.Action>();context.setScreen(()->new CommanderPreferredTactics(leader,null,actions::add));
+            var actions=new ArrayList<DialogPayloads.Action>();context.setScreen(()->new CommanderPreferredTactics(leader,new CommanderTraits(fixtureUnchecked("leader-tactic-choices-trait-tree"),null,action->{}),actions::add));
             hover(context,leader.tiles().getFirst().section());context.takeScreenshot("hoi-general-preferred-tactics-gui2");click(context,leader.tiles().getFirst().section());
             if(actions.size()!=1||!actions.getFirst().token().equals(leader.token()))throw new AssertionError("Leader must use its own issued session");
             var low=fixture("leader-tactic-low-skill");var rejected=new ArrayList<DialogPayloads.Action>();
@@ -119,23 +119,39 @@ public final class CommanderPreferredTacticsTest {
             if(!summary.startsWith("영구적으로 선택된 지휘관 선호 전술: 예상치 못한 진군\n")||!summary.contains("공격 측 전술 피해")||full.indexOf("활성화 요구 사항")<summary.length()||full.indexOf("해당 인물의 선호 전술")<full.indexOf("활성화 요구 사항"))throw new AssertionError("The current tactic and its effects come before the requirements and the assignment description: "+full);
             if(early>=late)throw new AssertionError("Requirements and the assignment description follow after the original delay: "+early+" "+late);
             confirmation(context);
-            context.setScreen(()->new CommanderPreferredTactics(fixtureUnchecked("leader-tactic-selected"),null));
+            context.setScreen(()->new CommanderPreferredTactics(fixtureUnchecked("leader-tactic-selected"),new CommanderTraits(assigned,null,action->{})));
             hover(context,leader.tiles().getFirst().section());context.takeScreenshot("hoi-general-preferred-tactic-selected-gui2");context.setScreen(()->null);
         }catch(Exception failure){throw new AssertionError("Native preferred tactic renderer verification failed",failure);}
     }
     private static void show(String name,String token) {DialogCoordinator.receive(DialogPayloads.Show.of(fixtureUnchecked(name).issued(token(token),1),true));}
     private static String token(String name) {return UUID.nameUUIDFromBytes(name.getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();}
+    private static void expect(net.minecraft.client.Minecraft client,String message,String... tokens) {
+        var shown=new ArrayList<String>();var screen=client.gui.screen();
+        while(screen instanceof dev.hoi.client.screen.dialog.DialogScreen window){shown.add(window.view().token());screen=window.backdrop();}
+        if(!(screen instanceof MapCursor)||!shown.equals(Arrays.stream(tokens).map(CommanderPreferredTacticsTest::token).toList()))throw new AssertionError(message+": "+shown+" "+screen);
+    }
     private static void confirmation(ClientGameTestContext context) {
         context.setScreen(MapCursor::new);
         context.runOnClient(client->{
-            var map=client.gui.screen();show("leader-tactic-selected","list");var list=client.gui.screen();show("leader-tactic-confirm","confirm");
-            if(!(list instanceof CommanderPreferredTactics)||!(client.gui.screen() instanceof CommanderConfirmation confirm)||confirm.backdrop()!=list)throw new AssertionError("The confirmation keeps the tactic list behind it");
-            var sent=new ArrayList<String>();new CommanderConfirmation(confirm.view(),(view,choice)->sent.add(choice)).onClose();
+            show("leader-tactic-choices-trait-tree","tree");expect(client,"The trait window opens over the map","tree");
+            show("leader-tactic-choices","list");expect(client,"The tactic list keeps the trait window behind it","list","tree");
+            show("leader-tactic-confirm","confirm");expect(client,"The confirmation keeps the tactic list and the trait window","confirm","list","tree");
+            var sent=new ArrayList<String>();new CommanderConfirmation(((CommanderConfirmation)client.gui.screen()).view(),(view,choice)->sent.add(choice)).onClose();
             if(!sent.equals(List.of("cancel")))throw new AssertionError("Closing the confirmation answers like its cancel button: "+sent);
-            show("leader-tactic-selected","again");
-            if(!(client.gui.screen() instanceof CommanderPreferredTactics again)||again.backdrop()!=map)throw new AssertionError("The list the server sends after a cancel replaces the old list and the confirmation");
-            show("leader-tactic-confirm","last");DialogCoordinator.close(token("last"));
-            if(client.gui.screen()!=map)throw new AssertionError("A confirmation the server closes leaves no expired list behind");
+        });
+        context.waitTicks(3);context.takeScreenshot("hoi-general-tactic-confirm-over-traits-gui2");
+        context.runOnClient(client->{
+            DialogCoordinator.close(token("confirm"));expect(client,"A cancelled confirmation returns to the tactic list","list","tree");
+            DialogCoordinator.receive(DialogPayloads.Show.of(fixtureUnchecked("leader-tactic-selected-trait-tree").issued(token("tree"),2),false));
+            var tree=(CommanderTraits)((CommanderPreferredTactics)client.gui.screen()).backdrop();
+            if(tree.view().revision()!=2)throw new AssertionError("The trait window behind the list follows the server");
+            DialogCoordinator.close(token("list"));expect(client,"A closed tactic list returns to the trait window","tree");
+            show("leader-tactic-selected","list");client.gui.screen().onClose();expect(client,"The close button of the list returns to the trait window","tree");
+            show("leader-tactic-selected","list");var roles=((CommanderTraits)((CommanderPreferredTactics)client.gui.screen()).backdrop()).choiceButton("preferred-tactic");
+            client.gui.screen().mouseClicked(new MouseButtonEvent(roles.getX()+3,roles.getY()+3,new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT,0)),false);
+            expect(client,"A click on the trait window behind the list reaches it","tree");
+            show("leader-tactic-selected","list");DialogCoordinator.close(token("tree"));expect(client,"A trait window the server closes takes the list with it");
+            show("leader-tactic-selected-trait-tree","roles");show("leader-tactic-selected-trait-tree","tree");expect(client,"Another trait window replaces the old one","tree");
         });
     }
     private static DialogView fixtureUnchecked(String name) {

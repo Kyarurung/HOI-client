@@ -50,7 +50,7 @@ public final class CommanderTraits extends DialogScreen implements dev.hoi.clien
         pending=true;children().stream().filter(c->c instanceof AbstractWidget).map(c->(AbstractWidget)c).forEach(w->w.active=false);
         var action=new DialogPayloads.Action(view().token(),view().revision(),id);if(sender==null)ClientPlayNetworking.send(action);else sender.accept(action);
     }
-    private int nodeX(DialogView.TraitNode n) {return x((n.terrain()?469.5:147)+104*n.column());}
+    private int nodeX(DialogView.TraitNode n) {return x((n.terrain()?469:147)+105*n.column());}
     private int nodeY(DialogView.TraitNode n) {return y(55+27.5*n.row())-(n.terrain()?terrainScroll:scroll);}
     public boolean visible(DialogView.TraitNode n) {int py=nodeY(n);return n.row()>=0&&py>=y(55)&&py+size(19.5)<=y(380);}
     private int maximum(boolean terrain){if(advisorRoles())return Math.max(0,(int)roleTiles().stream().filter(t->chief(t)==terrain).count()*size(26)-size(325));return Math.max(0,view().tiles().stream().filter(t->t.traitNode()!=null&&t.traitNode().terrain()==terrain).mapToInt(t->Math.max(0,t.traitNode().row())*size(27.5)+size(19.5)-size(325)).max().orElse(0));}
@@ -61,7 +61,7 @@ public final class CommanderTraits extends DialogScreen implements dev.hoi.clien
         var button=new UiMenuButton(text,x(px),y(py),size(w),size(h),()->submit(id)).caption("");if(id.equals("advisor-roles")||id.equals("traits"))button.background("officer/hq/captured_tab/frame_1").captionedByScreen();button.active=!pending;choices.put(id,button);addRenderableWidget(button);
     }
     @Override protected void init() {
-        scale=Math.min(1,Math.min((width-12)/671.5f,(height-HudMenuBar.height(width)-12)/391.5f));left=(width-size(671.5))/2;top=Math.max(HudMenuBar.height(width)+6,(height-size(391.5))/2);choices.clear();nodeButtons.clear();
+        scale=Math.min(1,Math.min((width-12)/671.5f,(height-HudMenuBar.height(width)-12)/391.5f));left=(width-size(671.5))/2+size(1);top=Math.max(HudMenuBar.height(width)+6,Math.min((height-size(391.5))/2+size(20.5),height-size(391.5)-6));choices.clear();nodeButtons.clear();
         addRenderableWidget(UiMenuStyle.close("menu/close",x(648),y(5.5),size(16),size(16.5),this::onClose));
         if(advisorRoles()) {
             view().choices().stream().filter(c->c.id().equals("traits")).findFirst().ifPresent(c->button(c.id(),c.label(),259,6.5,120,19.5));
@@ -103,7 +103,7 @@ public final class CommanderTraits extends DialogScreen implements dev.hoi.clien
             if(visible(n)){from=Math.min(from,nodeY(n));to=Math.max(to,nodeY(n)+size(19.5));}if(over(n,mx,my))hovered=entry.getKey();
         }
         if(to==0)return;
-        int px=x(terrain?469.5:147);g.enableScissor(px,from,x(terrain?661:452),to);g.pose().pushMatrix();g.pose().translate(px,y(55)-(terrain?terrainScroll:scroll));g.pose().scale(.5f*scale);
+        int px=x(terrain?469:147);g.enableScissor(px,from,x(terrain?661:452),to);g.pose().pushMatrix();g.pose().translate(px,y(55)-(terrain?terrainScroll:scroll));g.pose().scale(.5f*scale);
         UiTraitLines.COMMANDER.draw(g,nodes,hovered);g.pose().popMatrix();g.disableScissor();
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta) {

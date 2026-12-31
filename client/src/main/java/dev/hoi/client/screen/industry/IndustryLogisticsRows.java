@@ -15,6 +15,7 @@ final class IndustryLogisticsRows {
         long reserved() { return models.stream().mapToLong(Equipment::reserved).sum(); }
         long deployed() { return models.stream().mapToLong(Equipment::deployed).sum(); }
         long demand() { return models.stream().mapToLong(e -> e.demand() == null ? 0 : e.demand()).sum(); }
+        long deploying() { return models.stream().mapToLong(Equipment::deploying).sum(); }
         double need() { return ledger == null ? 0 : ledger.need(); }
         double balance() { return BigDecimal.valueOf(daily - need()).setScale(5, RoundingMode.HALF_EVEN).doubleValue(); }
         long inStock() { return stockpile() - demand(); }
@@ -29,23 +30,13 @@ final class IndustryLogisticsRows {
         String name() { return representative.familyName() == null || representative.familyName().isBlank() ? representative.name() : representative.familyName(); }
     }
     static String amount(double value) {
-        return value >= 1000 ? stockLabel(Math.round(value)) : ProtocolNumberBounds.truncated(value, value < 100 ? 1 : 0);
+        double magnitude = Math.abs(value);
+        return shortened(value, magnitude < 100 || magnitude >= 1000 && magnitude < 10000 ? 1 : 0).replace(".0K", "K");
     }
-    static String signedAmount(double value) {
-        String body = amount(Math.abs(value));
-        return value == 0 ? body : (value > 0 ? "+" : "-") + body;
-    }
-    static String signedStock(long value) {
-        return value == 0 ? "0" : (value > 0 ? "+" : "-") + stockLabel(Math.abs(value));
-    }
-    static String stockLabel(long value) {
-        if (value < 1000) return Long.toString(value);
-        String[] units = {"K", "M", "B", "T", "P", "E"};
-        double scaled = value / 1000.0;
-        int unit = 0;
-        while (scaled >= 999.5 && unit < units.length - 1) { scaled /= 1000; unit++; }
-        String number = String.format(Locale.ROOT, scaled < 9.95 ? "%.1f" : "%.0f", scaled);
-        return (number.endsWith(".0") ? number.substring(0, number.length() - 2) : number) + units[unit];
+    static String signedAmount(double value) { return (value > 0 ? "+" : "") + shortened(value, 1); }
+    static String signedStock(long value) { return (value > 0 ? "+" : "") + shortened(value, Math.abs(value) < 1000 ? 0 : 1); }
+    static String shortened(double value, int decimals) {
+        return Math.abs(value) < 1000 ? ProtocolNumberBounds.truncated(value, decimals) : ProtocolNumberBounds.abbreviated((long) value, decimals, "B");
     }
     static List<IndustryLogisticsRow> create(List<Equipment> equipment, List<IndustryView.Line> lines, String group) {
         return create(equipment, lines, group, List.of());

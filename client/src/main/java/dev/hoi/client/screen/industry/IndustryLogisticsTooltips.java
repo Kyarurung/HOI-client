@@ -35,7 +35,7 @@ final class IndustryLogisticsTooltips {
             boolean abbreviated = Math.abs(number) >= 1000;
             body = flags.contains("%") ? ProtocolNumberBounds.truncatedPercent(number, decimals)
                     : abbreviated && flags.contains("*") ? ProtocolNumberBounds.abbreviated((long) number, Math.max(1, decimals), "G")
-                    : abbreviated && flags.contains("^") ? ProtocolNumberBounds.abbreviated((long) number, decimals, "B")
+                    : flags.contains("^") ? IndustryLogisticsRows.shortened(number, decimals)
                     : ProtocolNumberBounds.truncated(number, decimals);
             if (flags.contains("=") && number > 0) body = "+" + body;
         }
@@ -110,10 +110,12 @@ final class IndustryLogisticsTooltips {
         String name = row.name();
         String head = strip(stock == 0 ? format("LOGISTICS_INSTOCK_BALANCED", Map.of("EQUIPMENT", name))
                 : format(stockKey(stock > 0 ? "LOGISTICS_INSTOCK_SURPLUS" : "LOGISTICS_INSTOCK_DEFICIT", stock), Map.of("EQUIPMENT", name, "INSTOCK", stock)));
-        if (row.demand() > 0) head += "\n" + strip(format("LOGISTICS_STOCK_REQUEST", Map.of("COUNT", row.demand())));
+        head += storage("PRODUCTION_POOL", row.stockpile()) + storage("DEPLOYMENT", -row.deploying())
+                + storage(row.aircraft() ? "AIR_REINFORCEMENT" : "ARMY_REINFORCEMENT", row.deploying() - row.demand());
         return ProtocolTooltip.delayed(head, "\n\n", stock >= 0 ? "" : row.daily() <= 0 ? format("LOGISTICS_ESTIMATED_NO_PRODUCTION", Map.of("EQUIPMENT", name))
                 : format("LOGISTICS_ESTIMATED_NO_SHORTAGE", Map.of("EQUIPMENT", name, "DAYS", (long) Math.ceil(-stock / row.daily()))));
     }
+    private static String storage(String kind, long amount) { return amount == 0 ? "" : "\n" + format("LOGISTICS_STORAGE_" + kind, Map.of("AMOUNT", amount)); }
     private static String strip(String text) { return text.replaceAll("^\\n+|\\n+$", ""); }
     static String resource(IndustryLogisticsRows.IndustryLogisticsRow row, String resource, String resourceName, List<IndustryView.Line> lines, Map<String, IndustryView.Equipment> equipment) {
         var ids = row.models().stream().map(IndustryView.Equipment::id).toList();

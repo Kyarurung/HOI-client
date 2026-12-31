@@ -104,9 +104,9 @@ public final class IndustryOrganization extends DialogScreen {
             var order=queued();queueScroll=Math.clamp(queueScroll,0,Math.max(0,order.size()*27-(queueHeight()-78)));
             for(int i=0;i<order.size();i++){
                 var t=order.get(i);String token=t.section().substring(6);int row=queueRow(i),end=y+queueHeight()-6;
-                clipped("unqueue/"+token,"×",x+218,row+3,19,19,y+72,end,!pending&&offered("unqueue/"+token),()->send("unqueue/"+token));
-                if(buttons.get("unqueue/"+token) instanceof UiMenuButton remove)remove.caption("").background("menu/close").art(x+219.5f,row+4,16,16.5f);
-                clipped("queue-row/"+token,t.name(),x+10,row,208,27,y+72,end,false,()->{});
+                clipped("unqueue/"+token,"×",x+214,row+4,19,19,y+72,end,!pending&&offered("unqueue/"+token),()->send("unqueue/"+token));
+                if(buttons.get("unqueue/"+token) instanceof UiMenuButton remove)remove.caption("").background("menu/close").art(x+215,row+5.5f,16,16.5f);
+                clipped("queue-row/"+token,t.name(),x+10,row,204,27,y+72,end,false,()->{});
             }
             return;
         }
@@ -217,9 +217,9 @@ public final class IndustryOrganization extends DialogScreen {
             var order=queued();g.enableScissor(x,y+72,x+248,y+queueHeight()-6);
             for(int i=0;i<order.size();i++){
                 var t=order.get(i);String token=t.section().substring(6);var b=buttons.get("queue-row/"+token);if(b==null)continue;
-                int row=queueRow(i);UiAssets.draw(g,t.icon(),x+30,row+4,23,23);queueFrame(g,t,x+17,row+8);
-                UiText.centered(g,font,t.value(),x+17,row+8,14,13,UiMenuStyle.TEXT,false);
-                text(g,t.name(),x+58,row+7,160,16,UiMenuStyle.TEXT);if(Tooltips.contains(b,mx,my))hovered=t.detail();
+                int row=queueRow(i);UiAssets.draw(g,t.icon(),x+25,row+4,23,23);queueFrame(g,t,x+14,row+8);
+                UiText.centered(g,font,t.value(),x+14,row+8,14,13,UiMenuStyle.TEXT,false);
+                text(g,t.name(),x+58,row+7,154,16,UiMenuStyle.TEXT);if(Tooltips.contains(b,mx,my))hovered=t.detail();
                 if(buttons.get("unqueue/"+token) instanceof UiMenuButton remove)remove.extractRenderState(g,mx,my,delta);
             }
             g.disableScissor();buttons.get("close-queue").extractRenderState(g,mx,my,delta);
