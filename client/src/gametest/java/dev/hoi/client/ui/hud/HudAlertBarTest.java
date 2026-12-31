@@ -800,7 +800,7 @@ public final class HudAlertBarTest {
         game.runOnClient(c -> CommanderHud.reset());
     }
     private static AgencyView agency(String session, String country, boolean ready) {
-        var candidate = new AgencyView.Candidate("hire:candidate/0", "Jihoon Kim", "", 1, "신병", "모집할 요원을 선택", List.of(), List.of());
+        var candidate = new AgencyView.Candidate("hire:candidate/0", "Kim Jihun", "gfx/leaders/KOR/spy/KOR_random_spy_male_1.png", 1, "신병", "모집할 요원을 선택", List.of(), List.of());
         var items = List.of(new AgencyView.Item("recruit", "agents", "첩보원 고용", "0 / 1", "", "agency/recruit", "고용", ready, -1, List.of()),
                 new AgencyView.Item(candidate.item(), "agents", candidate.name(), "", "", "", "고용", ready, -1, List.of()));
         var ciphers = List.of(cipher("PRK", "조선민주주의인민공화국", "done", 1), cipher("JAP", "일본", "paused", .25));
