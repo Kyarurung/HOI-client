@@ -8,7 +8,6 @@ import dev.hoi.client.ui.country.CountryFlags;
 import dev.hoi.client.ui.hud.HudMenuBar;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.commander.CommanderBattlePayloads.*;
-import java.util.List;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
@@ -37,13 +36,13 @@ public final class CommanderNavalResultWindow extends CommanderBattleWindow {
         if (result == null || !result.error().isEmpty()) { closeButton(g, "menu/close", 553, 11, 32, 33, ""); return; }
         UiMenuStyle.title(g, font, frame, result.title(), 135, 26, 415, 0, UiMenuStyle.TEXT);
         closeButton(g, "menu/close", 553, 11, 32, 33, result.label("CLOSE"));
-        outlined(g, font, result.outcome(), 142, 72, 420, 0, true);
+        UiMenuStyle.title(g, font, frame, result.outcome(), 142, 72, 420, 0, UiMenuStyle.TEXT);
         side(g, font, result.attacker(), true);
         side(g, font, result.defender(), false);
         frame.art(g, ART + "details/frame_" + (detailed ? 1 : 0), 122, 469);
         hit(122, 469, 46, 46, UiCommandLabels.text("CLICK_DETAILS_CLICK", "§G클릭§!하여 세부 사항 보기"), "ui.click", () -> detailed = !detailed);
         frame.art(g, "raids/gfx_button_reset_123x34/frame_0", 294, 474);
-        outlined(g, font, result.label("BUTTON_DISMISS"), 294, 491, 123, 0);
+        UiMenuStyle.text(g, font, frame, Tooltips.panelText(result.label("BUTTON_DISMISS")), 294, 491, 123, 0, UiMenuStyle.BUTTON);
         hit(294, 474, 123, 34, "", "ui.close", () -> { send(Action.DISMISS); CommanderBattleHud.close(this); });
         if (detailed) { panel(g, font, result.attacker().details(), 0); panel(g, font, result.defender().details(), 1); }
     }
@@ -63,7 +62,7 @@ public final class CommanderNavalResultWindow extends CommanderBattleWindow {
         scroll.end(g);
     }
     private void survivor(GuiGraphicsExtractor g, Font font, Survivor survivor, double x) {
-        outlined(g, font, Integer.toString(survivor.count()), x - 9, 89, 50, 0);
+        text(g, font, Integer.toString(survivor.count()), x - 9, 89, 50, 0);
         if (!survivor.image().isEmpty()) frame.art(g, survivor.image(), x, survivor.image().contains("navalcombat_air_") ? 96 : 98);
         int flags = survivor.flags().size();
         for (int i = 0; i < Math.min(2, flags); i++) smallFlag(g, survivor.flags().get(i), x + (flags == 1 ? 10 : i == 0 ? 4 : 16), 110, 10, 7);
@@ -78,7 +77,7 @@ public final class CommanderNavalResultWindow extends CommanderBattleWindow {
             var loss = lost.losses().get(i);
             double x = attacker ? 250 + 25 * i : 438 - 25 * i;
             CountryFlags.draw(g, HudMenuBar.flagTexture(loss.flag()), "smallest", frame.x(x), frame.y(y), frame.size(23), frame.size(16));
-            outlined(g, font, Integer.toString(loss.count()), x - 8, y + 24, 39, 0);
+            text(g, font, Integer.toString(loss.count()), x - 8, y + 24, 39, 0);
             hit(x, y, 25, 33, loss.tooltip());
         }
     }

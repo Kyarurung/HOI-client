@@ -102,7 +102,7 @@ public final class Tooltips {
     private static Component colored(Component text,boolean wrapSentences) {
         var result = Component.empty();
         text.visit((style, part) -> {
-            String prose = ICON_BEFORE_COLOR.matcher(wrapSentences?sentences(part):part).replaceAll("$1£");
+            String prose = ICON_BEFORE_COLOR.matcher(TooltipText.greys(wrapSentences?sentences(part):part)).replaceAll("$1£");
             var codes = TooltipText.COLORS.matcher(prose);
             var current = style;
             int start = 0;
@@ -206,9 +206,9 @@ public final class Tooltips {
         return result;
     }
     private static String officerCodes(String text) {
-        return TooltipText.outerColors(text).replace("§g", "§#8893A5").replace("§G", "§a").replace("§R", "§4")
+        return TooltipText.greys(TooltipText.outerColors(text)).replace("§G", "§a").replace("§R", "§4")
                 .replace("§Y", "§e").replace("§H", "§e").replace("§W", "§f")
-                .replace("§B", "§9").replace("§C", "§b").replace("§O", "§6").replace("§L", "").replace("§!", "§r");
+                .replace("§B", "§9").replace("§C", "§b").replace("§O", "§6").replace("§!", "§r");
     }
     public static Component productionText(Component text) {
         return TooltipKeywordIcons.decorateLines(sentences(text));

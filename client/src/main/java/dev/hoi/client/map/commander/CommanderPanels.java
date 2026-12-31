@@ -401,9 +401,9 @@ public final class CommanderPanels {
     }
     private static void leftLabel(GuiGraphicsExtractor g,String text,int x,int y,int w,int h,int color,float scale){alignedLabel(g,text,x,y,w,h,color,scale,-1);}
     private static void alignedLabel(GuiGraphicsExtractor g,String text,int x,int y,int w,int h,int color,float scale,int align){var font=Minecraft.getInstance().font;var value=TooltipKeywordIcons.decorateLines(Tooltips.officerText(text),false);UiText.marquee(g,font,value,x,y+(h-font.lineHeight*scale)/2,w,scale,color,true,align);}
-    private static void wrappedLabel(GuiGraphicsExtractor g,String text,int x,int y,int w,int h,boolean outlined){var font=Minecraft.getInstance().font;float scale=UiText.scale(font),lineHeight=font.lineHeight*scale;var lines=Tooltips.split(font,Tooltips.officerText(text),Math.max(1,(int)(w/scale)));float top=y+(h-lines.size()*lineHeight)/2;for(var line:lines){if(outlined)UiText.outlined(g,font,line,x,top,w,scale,UiMenuStyle.TEXT,false,0);else UiText.marquee(g,font,line,x,top,w,scale,UiMenuStyle.TEXT,true,0);top+=lineHeight;}}
+    private static void wrappedLabel(GuiGraphicsExtractor g,String text,int x,int y,int w,int h){var font=Minecraft.getInstance().font;float scale=UiText.scale(font),lineHeight=font.lineHeight*scale;var lines=Tooltips.split(font,Tooltips.officerText(text),Math.max(1,(int)(w/scale)));float top=y+(h-lines.size()*lineHeight)/2;for(var line:lines){UiText.marquee(g,font,line,x,top,w,scale,UiMenuStyle.TEXT,true,0);top+=lineHeight;}}
     private static void background(GuiGraphicsExtractor g,String id,int x,int y,int w,int h){if(!UiAssets.draw(g,source(id),x,y,w,h))UiMenuStyle.control(g,x,y,w,h,false,false);}
-    private static void button(GuiGraphicsExtractor g,List<Hit> out,String text,String icon,int x,int y,int w,int h,String tip,Runnable action){UiAssets.nineSlice(g,source("nv_btn_select"),x,y,w,h,4,CommanderLayout.units(g.guiWidth(),g.guiHeight()).scale()*.5);if(icon.isEmpty())label(g,text,x,y,w,h,UiMenuStyle.TEXT);else UiAssets.draw(g,source(icon),x,y,w,h);out.add(new Hit(x,y,w,h,tip,action,null,icon.equals("nv_btn_close")?"ui.close":"ui.click",icon));}
+    private static void button(GuiGraphicsExtractor g,List<Hit> out,String text,String icon,int x,int y,int w,int h,String tip,Runnable action){UiAssets.nineSlice(g,source("nv_btn_select"),x,y,w,h,4,CommanderLayout.units(g.guiWidth(),g.guiHeight()).scale()*.5);if(icon.isEmpty())label(g,text,x,y,w,h,UiMenuStyle.BUTTON);else UiAssets.draw(g,source(icon),x,y,w,h);out.add(new Hit(x,y,w,h,tip,action,null,icon.equals("nv_btn_close")?"ui.close":"ui.click",icon));}
     private static void nativeButton(GuiGraphicsExtractor g,List<Hit> out,String icon,int x,int y,int w,int h,String tip,Runnable action){nativeButton(g,out,icon,x,y,w,h,tip,action,false);}
     static void nativeButton(GuiGraphicsExtractor g,List<Hit> out,String icon,int x,int y,int w,int h,String tip,Runnable action,boolean grayscale){nativeButton(g,out,icon,x,y,w,h,tip,action,grayscale,icon);}
     private static void nativeButton(GuiGraphicsExtractor g,List<Hit> out,String icon,int x,int y,int w,int h,String tip,Runnable action,boolean grayscale,String id){if(grayscale)UiAssets.drawGrayscale(g,source(icon),x,y,w,h);else UiAssets.draw(g,source(icon),x,y,w,h);out.add(new Hit(x,y,w,h,tip,action,null,grayscale?"":icon.equals("nv_btn_close")?"ui.close":icon.equals("nv_btn_delete")?"ui.disband":icon.equals("army_select_wings_btn")?"ui.aircraft.select":"ui.click",id));}
@@ -504,7 +504,7 @@ public final class CommanderPanels {
             for(int n=0;n<count;n++){var trait=leader.traitDetails().get(n);int tx=dev.hoi.client.ui.country.CountryFlagStack.left(n,count,302,traitsWidth,21);UiAssets.drawTinted(g,trait.icon(),tx,y+42,23,33,Boolean.FALSE.equals(trait.active())?0xffbf5050:0xffffffff);out.add(new Hit(tx,y+42,n+1<count?dev.hoi.client.ui.country.CountryFlagStack.visibleWidth(n,count,302,traitsWidth,21):23,33,trait.tooltip(),()->CommanderHud.open(new Open(Mode.COMMANDER_TRAITS,"army/"+panel.commander())),null,"ui.click","army_trait"));}
         }else{
             sourceLabel(g,commanderName(card),75,y+38,121,35,0xffe15b5b,-1);float unit=sourceUnit(g);
-            sourceScaled(g,0,y+24,()->wrappedLabel(g,UiCommandLabels.text("CLICK_TO_ASSIGN",""),0,0,Math.round(66*unit),Math.round(80*unit),true));
+            sourceScaled(g,0,y+24,()->wrappedLabel(g,UiCommandLabels.text("CLICK_TO_ASSIGN",""),0,0,Math.round(66*unit),Math.round(80*unit)));
         }
         verticalProgress(g,"army_badge_bar_org",66,y+73,6,28,panel==null?null:panel.organization());
         verticalProgress(g,"army_badge_bar_str",73,y+73,6,28,panel==null?null:panel.strength());
@@ -605,7 +605,7 @@ public final class CommanderPanels {
         armyColumns(g,top+38,extra,army?9:8);
         for(int n=0;n<shown;n++)armyMember(g,out,rows.get(scroll+n),top+60+33*n,extra);
         armyScrollbar(g,SOURCE,out,399+extra,top+60,18,33*count,rows.size(),count,3);
-        if(footer>0){int y=top+62+33*shown;UiAssets.nineSlice(g,source("unitlist_unassigned_bg"),5,y,396+extra,footer+4,4,1);sourceScaled(g,18,y+4,()->wrappedLabel(g,description,0,0,textWidth,Math.round((footer-5)*unit),false));}
+        if(footer>0){int y=top+62+33*shown;UiAssets.nineSlice(g,source("unitlist_unassigned_bg"),5,y,396+extra,footer+4,4,1);sourceScaled(g,18,y+4,()->wrappedLabel(g,description,0,0,textWidth,Math.round((footer-5)*unit)));}
         out.add(new Hit(0,top,420+extra,height,"",()->{},null,""));
     }
     private static void armySelection(GuiGraphicsExtractor g,List<Hit> out,int bottom){
@@ -629,7 +629,7 @@ public final class CommanderPanels {
         String portrait=card.portrait().equals("politics/empty/leader")?"commander/hud/army_unknown/frame_0":card.portrait();var size=UiAssets.imageSize(portrait);UiAssets.drawExact(g,portrait,8,47,size[0]*.39f,size[1]*.39f);UiAssets.draw(g,source("naval_unit_leader_frame"),4,40,69,95);
         String assign=UiCommandLabels.text("CLICK_TO_ASSIGN","");out.add(new Hit(8,47,61,82,panel==null||panel.commander().isEmpty()?assign:leaderTooltip(card),()->CommanderHud.open(new Open(Mode.NAVY_FLEET,card.id())),null,"ui.click","navy_portrait"));
         if(panel==null)return;
-        String all=UiCommandLabels.text("SELECT_ALL","모두 선택");nativeButton(g,out,"select_all_armylist_btn",354,142,136,23,all,()->selectFleetForces(card));sourceLabel(g,all,354,142,136,23,UiMenuStyle.TEXT,0);
+        String all=UiCommandLabels.text("SELECT_ALL","모두 선택");nativeButton(g,out,"select_all_armylist_btn",354,142,136,23,all,()->selectFleetForces(card));sourceLabel(g,all,354,142,136,23,UiMenuStyle.BUTTON,0);
         if(leader!=null){
             sourceLabel(g,leader.role(),81,48,115,18,UiMenuStyle.TEXT,-1);sourceLabel(g,card.leader(),81,64,115,18,UiMenuStyle.TEXT,-1);
             sourceScaled(g,199,47,()->leaderSkill(g,u,leader.skill(),0,0));
@@ -639,7 +639,7 @@ public final class CommanderPanels {
             for(int n=0;n<count;n++){var trait=leader.traitDetails().get(n);int left=dev.hoi.client.ui.country.CountryFlagStack.left(n,count,302,111,21);UiAssets.drawTinted(g,trait.icon(),left,54,23,33,Boolean.FALSE.equals(trait.active())?0xffbf5050:0xffffffff);out.add(new Hit(left,54,n+1<count?dev.hoi.client.ui.country.CountryFlagStack.visibleWidth(n,count,302,111,21):23,33,trait.tooltip(),()->CommanderHud.open(new Open(Mode.COMMANDER_TRAITS,"navy/"+panel.commander())),null,"ui.click","navy_trait"));}
             for(var control:panel.controls())if(Set.of("LEADER_TRAITS","LEADER_ADVISOR").contains(control.id())){boolean traits=control.id().equals("LEADER_TRAITS");int left=traits?8:38,width=!traits?28:control.icon().contains("available_trait")?22:24,height=traits?25:28;UiAssets.drawLeaderControl(g,control.icon(),left,110,width,height,control.enabled());out.add(0,new Hit(left,110,width,height,traits?UiCommandLabels.text("OPEN_LEADER_DETAILS",""):control.tooltip(),()->{if(control.enabled())CommanderHud.open(control.request());},null,"ui.click",traits?"navy_leader_details":"navy_leader_advisor"));}
         }else{
-            sourceLabel(g,commanderName(card),81,49,140,35,0xffe15b5b,-1);float unit=sourceUnit(g);sourceScaled(g,8,47,()->wrappedLabel(g,assign,0,0,Math.round(60*unit),Math.round(83*unit),true));
+            sourceLabel(g,commanderName(card),81,49,140,35,0xffe15b5b,-1);float unit=sourceUnit(g);sourceScaled(g,8,47,()->wrappedLabel(g,assign,0,0,Math.round(60*unit),Math.round(83*unit)));
         }
         var fleet=panel.fleet();var composition=orderedHulls(fleetComposition(card));
         hulls(g,out,composition.stream().map(entry->{String icon=entry.getKey(),tip=hullTooltip(icon,entry.getValue());return fleet==null?new Hull(icon,entry.getValue(),-1,null,null,null,tip):new Hull(icon,entry.getValue(),-1,fleet.hullStrength().get(icon),fleet.hullOrganization().get(icon),fleet.hullAir().get(icon),fleet.hullTooltips().getOrDefault(icon,tip));}).toList(),75,95,443,40,()->{},"");
@@ -649,7 +649,7 @@ public final class CommanderPanels {
         if(fleet!=null){
             sourceLabel(g,fleet.activeRegionsText(),16,139,172,18,UiMenuStyle.TEXT,-1);
             UiAssets.draw(g,source("naval_automation_base"),200,135,32,32);out.add(new Hit(200,135,30,32,fleet.automateTooltip(),()->{},null,"","naval_automate"));
-            UiAssets.draw(g,source("naval_deploy_button"),230,135,124,32);UiAssets.draw(g,source("deploy_port_fleet_icons"),230,134,31,31);sourceLabel(g,fleet.homeBase(),260,139,90,18,UiMenuStyle.TEXT,-1);out.add(new Hit(230,135,124,32,fleet.homeBaseTooltip(),()->{},null,"","naval_home_base"));
+            UiAssets.draw(g,source("naval_deploy_button"),230,135,124,32);UiAssets.draw(g,source("deploy_port_fleet_icons"),230,134,31,31);sourceLabel(g,fleet.homeBase(),260,139,90,18,UiMenuStyle.BUTTON,-1);out.add(new Hit(230,135,124,32,fleet.homeBaseTooltip(),()->{},null,"","naval_home_base"));
         }
     }
     private record Hull(String icon,int count,int target,Double strength,Double organization,Double air,String tip) {}
@@ -698,7 +698,7 @@ public final class CommanderPanels {
         UiAssets.drawTinted(g,member.icon(),8,y+3,33,32,fleetColor(fleet));sourceLabel(g,Integer.toString(shipCount(member)),18,y+15,28,20,UiMenuStyle.TEXT,0);sourceLabel(g,member.name(),70,y+8,212,23,UiMenuStyle.TEXT,-1);String rowTip="§e"+member.name()+"§r\n"+member.detail();out.add(CommanderNavalOrganization.badge(8,y+3,33,32,rowTip,select,()->CommanderNavalOrganization.join(member),"naval_force_badge/"+id));
         if(fleet!=null){UiAssets.draw(g,source("nv_btn_base"),356,y+3,31,31);UiAssets.drawExact(g,source(state!=null&&state.fleetInsignia()!=null&&state.fleetInsignia()>30?"theatre_army_shield_selected":"theatre_task_force_shield_selected").replace("frame_0","frame_"+(state==null||state.fleetInsignia()==null?3:state.fleetInsignia())),358,y+5,28,27.2f,0xffd8c97a);sourceLabel(g,Integer.toString(Math.max(0,fleetShipCount(fleet))),352,y+15.5f,40,20,UiMenuStyle.TEXT,0);out.add(CommanderNavalOrganization.badge(356,y+3,31,31,CommanderHud.cardTooltip(fleet),()->select(fleet.id(),false),()->CommanderNavalOrganization.move(fleet),"naval_fleet_badge/"+id));}
         boolean open=expandedForce().equals(id);String choice=UiCommandLabels.text(open?"BACK":"SELECT",open?"뒤로가기":"선택");int left=open?383:389,width=open?73:67;
-        UiAssets.nineSlice(g,source("nv_btn_select"),left,y+3,width,31,4,1);sourceLabel(g,choice,left,y+3,width,31,UiMenuStyle.TEXT,0);out.add(new Hit(left,y+3,width,31,"",()->{if(open)select(fleet.id(),false);else selectForce(id);},null,dev.hoi.client.audio.AudioUiSounds.selection(current.branch()),"naval_force_select/"+id));
+        UiAssets.nineSlice(g,source("nv_btn_select"),left,y+3,width,31,4,1);sourceLabel(g,choice,left,y+3,width,31,UiMenuStyle.BUTTON,0);out.add(new Hit(left,y+3,width,31,"",()->{if(open)select(fleet.id(),false);else selectForce(id);},null,dev.hoi.client.audio.AudioUiSounds.selection(current.branch()),"naval_force_select/"+id));
         nativeButton(g,out,"nv_btn_close",454,y+3,31,31,UiCommandLabels.text("DESELECT_UNIT","선택 해제"),()->deselectForce(id),false,"naval_force_close/"+id);
         String activity=navalActivityIcon(member);boolean mission=activity.contains("/nv_all_missions/");UiAssets.draw(g,source("task_force_mission_bg"),8,y+38,40,40);UiAssets.draw(g,activity,mission?7:12,y+42,mission?43:32,mission?34:32);
         navalActivityLabel(g,state==null||state.activity().isEmpty()?member.status():state.activity(),60,y+38,269,40,state!=null&&state.activityWarning()?0xffe15b5b:UiMenuStyle.TEXT);if(state!=null)out.add(new Hit(8,y+38,317,40,state.activityTooltip(),select,null,"ui.fleet.select","naval_activity"));

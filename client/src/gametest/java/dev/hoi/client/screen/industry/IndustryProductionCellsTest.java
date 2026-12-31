@@ -3,6 +3,7 @@ package dev.hoi.client.screen.industry;
 import com.google.gson.*;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.hoi.client.ui.UiMenuStyle;
+import dev.hoi.client.ui.UiTextOutlineDigitsTest;
 import dev.hoi.client.ui.industry.IndustryEquipmentDesigns;
 import dev.hoi.protocol.industry.IndustryView;
 import dev.hoi.protocol.menu.MenuTab;
@@ -108,7 +109,7 @@ public final class IndustryProductionCellsTest {
         int[] ink=ink(image,left*gui,top,right*gui,top+(crowded?40:60)*unit);
         if(ink.length==0) {failures.add(label+": no name and no type");return;}
         cell(Arrays.stream(ink).filter(y->y<ink[0]+8*gui).toArray(),gui,top+3*unit,top+20*unit,label+": name",failures);
-        if(edged(image,left*gui,ink[0],right*gui,ink[0]+8*gui,gui))failures.add(label+": the name has a black edge");
+        if(!edged(image,left*gui,ink[0],right*gui,ink[0]+8*gui,gui))failures.add(label+": the name has no black edge");
         int[] type=Arrays.stream(ink).filter(y->y>=ink[0]+8*gui).toArray();
         var general=view.equipment().stream().filter(e->e.unlocked()&&e.group().equals(group)&&e.name().equals(name)).map(IndustryEquipmentDesigns::generalName).distinct().toList();
         if(type.length==0) {if(!general.contains(name))failures.add(label+": general name is missing");return;}
@@ -158,8 +159,9 @@ public final class IndustryProductionCellsTest {
     }
     private static boolean edged(BufferedImage image,int left,int top,int right,int bottom,int gui) {
         return IntStream.range(top,bottom).allMatch(y->IntStream.range(left+gui,right-gui).filter(x->(image.getRGB(x,y)|0xFF000000)==UiMenuStyle.TEXT)
-                .allMatch(x->IntStream.range(0,9).map(i->image.getRGB(x+i%3-1,y+i/3-1)|0xFF000000).allMatch(color->color==UiMenuStyle.TEXT||color==0xFF000000)));
+                .allMatch(x->IntStream.range(0,9).allMatch(i->(image.getRGB(x+i%3-1,y+i/3-1)|0xFF000000)==0xFF000000||UiTextOutlineDigitsTest.edge((column,row)->column>=right||text(image,column,row),x+i%3-1,y+i/3-1)<1)));
     }
+    private static boolean text(BufferedImage image,int x,int y) {return x>=0&&y>=0&&x<image.getWidth()&&y<image.getHeight()&&(image.getRGB(x,y)|0xFF000000)==UiMenuStyle.TEXT;}
     private static int width(String text) {return Minecraft.getInstance().font.width(text);}
     private static void cell(int[] ink,int gui,double top,double bottom,String label,List<String> failures) {
         if(ink.length==0) {failures.add(label+" is missing");return;}

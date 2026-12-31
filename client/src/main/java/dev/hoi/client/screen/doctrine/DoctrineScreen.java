@@ -458,7 +458,7 @@ public final class DoctrineScreen extends Screen implements InputSidebarMovement
         g.disableScissor();
         bar.draw(g, popupScroll);
         if (preview != null) {
-            popup.art(g, "commander/commands/button_123x34/frame_0", 219, 521);
+            popup.art(g, "commander/commands/button_123x34/frame_0", 219, 521, preview.enabled());
             g.pose().pushMatrix(); g.pose().translate(popup.x(222), popup.y(520));
             drawUnlockLabel(g, preview, 0, 0);
             g.pose().popMatrix();
@@ -473,7 +473,7 @@ public final class DoctrineScreen extends Screen implements InputSidebarMovement
         float scale = UiText.scale(font);
         int textWidth = Math.min(58 - icon - gap, Math.round(font.width(caption) * scale)), left = x + (58 - icon - gap - textWidth) / 2;
         UiAssets.draw(g, "hud/" + view.branch().toLowerCase(Locale.ROOT) + "_experience", left, y + (19 - icon) / 2, icon, icon);
-        UiText.marquee(g, font, caption, left + icon + gap, UiText.centeredY(font, caption.getVisualOrderText(), y, 19, scale), textWidth, scale, preview.enabled() ? TEXT : 0xFF91918E, true, -1);
+        UiText.marquee(g, font, caption, left + icon + gap, UiText.centeredY(font, caption.getVisualOrderText(), y, 19, scale), textWidth, scale, UiMenuStyle.BUTTON, true, -1);
     }
     private boolean canAfford(DoctrineView.Choice choice) {
         if (!target.isEmpty()) return true;

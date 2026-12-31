@@ -33,10 +33,11 @@ public final class DialogEventTooltipTest {
                     ClientCampaignHud.accept(HudPayloads.State.of("KOR", DiplomacySourceViews.hud()));
                     CommanderHud.accept(new CommanderHudPayloads.View("KOR", c.level.dimension().identifier().toString(), CommanderHudPayloads.Mode.ARMY, List.of(), List.of(), false));
                 });
-                for (String name : List.of("event-korea-21", "event-korea-504", "event-china-98", "china-705", "china-182", "event-korea-356", "news-turkey-2", "event-korea-782", "event-korea-106", "news-pakistan-7", "event-pakistan-10", "event-pakistan-16")) {
+                for (String name : List.of("event-korea-21", "event-korea-504", "event-china-98", "china-705", "china-182", "event-korea-356", "news-turkey-2", "event-korea-782", "event-korea-106", "news-pakistan-7", "event-pakistan-10", "event-pakistan-16", "event-korea-1443", "event-korea-828", "event-korea-866", "news-atom-89")) {
                     var view = new DialogPayloads.Show(Files.readString(directory.resolve(name + ".json")), true).view();
                     var sent = new ArrayList<DialogPayloads.Action>();
                     context.setScreen(() -> { var stack = new DialogStack(null, (v, id) -> sent.add(new DialogPayloads.Action(v.token(), v.revision(), id))); stack.add(view); return stack; });
+                    context.runOnClient(c -> blackText(((DialogStack)c.gui.screen()).find(view.token()), view));
                     for (int i = 0; i < view.choices().size(); i++) {
                         final int option = i;
                         int[] cursor = context.computeOnClient(c -> {
@@ -84,6 +85,7 @@ public final class DialogEventTooltipTest {
                 if (news.kind() != DialogView.Kind.GLOBAL_EVENT || !news.choices().equals(List.of(new DialogView.Choice("ack", "에르도안 저 자식, 진심이야?", "")))) throw new AssertionError("Actual turkey.2 fixture must supply the authoritative acknowledgement");
                 lifecycle(context, news, source, size[0], true);
                 boundaries(context, source, size[0]);
+                leaderTitle(context, new DialogPayloads.Show(Files.readString(directory.resolve("china-705.json")), true).view(), size[0]);
                 coordinator(context, source);
             }
             Files.writeString(Path.of("event-tooltip-measurements.json"), new GsonBuilder().setPrettyPrinting().create().toJson(Map.of("renders", measurements, "missingIcons", missingIcons)));
@@ -214,6 +216,27 @@ public final class DialogEventTooltipTest {
         });
         context.waitTicks(3); context.takeScreenshot(prefix + "-server-closed-gui2");
         context.runOnClient(c -> { if (((DecisionScreen)((DialogStack)c.gui.screen()).backdrop()).eventCount() != 0) throw new AssertionError("Closed rows remained visible"); });
+    }
+    private static void leaderTitle(ClientGameTestContext context, DialogView source, int width) {
+        var view = new DialogView(UUID.randomUUID().toString(), 1, source.kind(), "크리스토퍼 헤벤 §R작전 중 사망§!", "", "§Y본문 색 검사§!", source.flag(), source.image(), "", source.tiles(), source.choices(), source.presentation());
+        context.setScreen(() -> { var stack = new DialogStack(null, (v, id) -> {}); stack.add(view); return stack; });
+        context.runOnClient(c -> {
+            var screen = ((DialogStack)c.gui.screen()).find(view.token());
+            blackText(screen, view);
+            if (!(screen instanceof DialogLeaderEvent) || !coloured(net.minecraft.network.chat.FormattedText.composite(screen.eventTitleRows(4000)))) throw new AssertionError("The report title font of the source is white, so its colours stay");
+        });
+        context.waitTicks(3); context.takeScreenshot("hoi-event-leader-title-colour-synthetic-" + width + "-gui2");
+    }
+    private static void blackText(DialogScreen screen, DialogView view) {
+        boolean leader = screen instanceof DialogLeaderEvent;
+        var title = net.minecraft.network.chat.FormattedText.composite(screen.eventTitleRows(4000));
+        String plain = dev.hoi.client.ui.tooltip.TooltipText.uncolored(view.title() + view.body());
+        if (!leader && coloured(title) || coloured(screen.bodyText()) || screen.bodyText().getString().contains("§") || title.getString().contains("§")) throw new AssertionError("Event titles and bodies use the black glyphs of the source fonts: " + view.title());
+        if (!leader) for (var row : screen.bodyRows()) if (row.line() != null) row.line().accept((index, style, point) -> { if (style.getColor() != null && point < 0xE000) throw new AssertionError("Drawn body rows must stay black: " + view.title()); return true; });
+        if (!plain.contains("£") && !plain.replaceAll("\\s", "").equals((title.getString() + screen.bodyText().getString()).replaceAll("\\s", ""))) throw new AssertionError("Removing colours must keep every letter: " + view.title());
+    }
+    static boolean coloured(net.minecraft.network.chat.FormattedText text) {
+        return text.visit((style, part) -> style.getColor() != null && part.codePoints().anyMatch(point -> point < 0xE000 && !Character.isWhitespace(point)) ? Optional.of(true) : Optional.empty(), net.minecraft.network.chat.Style.EMPTY).isPresent();
     }
     private static void boundaries(ClientGameTestContext context, DialogView source, int width) {
         var choice = new DialogView.Choice("long", "화면 경계 검사", ("§R첫 줄§!\n  £pol_power §G+60§!\n").repeat(16));

@@ -33,6 +33,6 @@ public final class UiImageButton extends UiPanelButton {
         if (caption.isEmpty()) return;
         var font = Minecraft.getInstance().font;
         float scale = UiText.scale(font);
-        UiText.marquee(g, font, Tooltips.officerText(caption), artX + 2, UiText.middleY(UiAssets.visibleCenter(image, artY, size[1] / 2f), scale), size[0] / 2f - 4, scale, offered ? 0xFFFFFFFF : UiMenuStyle.MUTED, false, 0);
+        UiText.marquee(g, font, Tooltips.officerText(caption), artX + 2, UiText.middleY(UiAssets.visibleCenter(image, artY, size[1] / 2f), scale), size[0] / 2f - 4, scale, UiMenuStyle.BUTTON, false, 0);
     }
 }

@@ -147,7 +147,7 @@ public final class CommanderAirCreation extends CommanderAirDialog {
         if (at(mx, my, 758, 465, 102, 27)) tip = "§H" + UiCommandLabels.text("SERVICE_MANPOWER_HEADER", "") + "§!\n" + UiCommandLabels.text("AIR_SERVICE_MANPOWER_DESC", "");
         String blocked = blocked(), art = "mio/ui/gfx_button_221x34/frame_0";
         frame.art(g, art, 390, 460, blocked.isEmpty());
-        UiMenuStyle.text(g, font, frame, Tooltips.officerText(UiCommandLabels.text("BUTTON_OK", "")), 394, UiAssets.visibleCenter(art, 460, 36), 213, 0, UiMenuStyle.TEXT);
+        UiMenuStyle.text(g, font, frame, Tooltips.officerText(UiCommandLabels.text("BUTTON_OK", "")), 394, UiAssets.visibleCenter(art, 460, 36), 213, 0, UiMenuStyle.BUTTON);
         if (!blocked.isEmpty() && at(mx, my, 390, 460, 221, 36)) tip = UiCommandLabels.text(blocked, "");
         return tip;
     }

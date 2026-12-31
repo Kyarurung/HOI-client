@@ -24,6 +24,10 @@ public enum UiNativeFont {
     private static Map<String, Metrics> metrics;
     public final FontDescription description;
     UiNativeFont(String name) { description = new FontDescription.Resource(Identifier.fromNamespaceAndPath("hoi", name)); }
+    public static boolean original(FontDescription font) {
+        for (var value : values()) if (value.description.equals(font)) return true;
+        return false;
+    }
     public static void clear() { metrics = null; GLYPHS.clear(); }
     private static Map<String, Metrics> metrics() {
         if (metrics != null) return metrics;
