@@ -49,7 +49,7 @@ public final class AgencyScreenCreationTest {
             click(context, 60, 80);
             require(sent.size() == requests, "A creation without factories cannot be sent");
             update(context, view("창설 중", List.of(CONFIRM), counted(item("cancel_project", "upgrades", "기관 설립 · 15일 남음", "정보기관 창설 취소", true, .5))));
-            check(context, "hoi-agency-creation-progress", new Expected(false, false, true, true, false));
+            var covered = check(context, "hoi-agency-creation-progress", new Expected(false, false, true, true, false));
             context.runOnClient(client -> {
                 require(button(client.gui.screen(), CREATE) == null, "The creation cell does not accept clicks while creating");
                 branches(client.gui.screen(), false);
@@ -71,7 +71,8 @@ public final class AgencyScreenCreationTest {
             require(sent.getLast().item().equals("cancel_project") && sent.getLast().revision() == agency[0].snapshot().revision(), "Cancellation uses the latest revision");
             update(context, view("", List.of(), item("recruit", "agents", "0 / 1", "모집된 요원", false, -1),
                     item("counter_intelligence", "summary", "0.05", "", false, -1), item("cryptology_unlocked", "summary", "false", "", false, -1)));
-            check(context, "hoi-agency-established", new Expected(true, false, false, false, false));
+            var open = check(context, "hoi-agency-established", new Expected(true, false, false, false, false));
+            covered(covered, open, origin(context));
             context.runOnClient(client -> {
                 require(button(client.gui.screen(), CREATE) == null && button(client.gui.screen(), CANCEL) == null && button(client.gui.screen(), "정보원 모집") != null, "An established agency drops the creation cells");
                 branches(client.gui.screen(), true);
@@ -102,13 +103,27 @@ public final class AgencyScreenCreationTest {
     private static void update(ClientGameTestContext context, AgencyView next) {
         context.runOnClient(client -> { var screen = (AgencyScreen)client.gui.screen(); screen.update(next(screen.snapshot(), next)); });
     }
-    private static void check(ClientGameTestContext context, String name, Expected expected) throws java.io.IOException {
+    private static BufferedImage check(ClientGameTestContext context, String name, Expected expected) throws java.io.IOException {
+        BufferedImage image = null;
         for (int[] window : new int[][]{{1920, 1080}, {2560, 1440}}) {
             context.getInput().resizeWindow(window[0], window[1]);
-            measure(context, name + "-" + window[0] + "-gui2", expected);
+            image = measure(context, name + "-" + window[0] + "-gui2", expected);
         }
+        return image;
     }
-    private static void measure(ClientGameTestContext context, String name, Expected expected) throws java.io.IOException {
+    private static void covered(BufferedImage off, BufferedImage on, int[] origin) {
+        int[] layer = {36, 35, 32};
+        int total = 0, count = 0, text = brightest(off, origin, 30, 205, 520, 240), lit = brightest(on, origin, 30, 205, 520, 240);
+        for (int y = 197; y < 248; y++) for (int x = 21; x < 525; x++) for (int channel = 0; channel < 3; channel++) {
+            int shift = 16 - channel * 8;
+            int expected = ((on.getRGB(origin[0] + x, origin[1] + y) >> shift & 255) * 105 + layer[channel] * 150) / 255;
+            total += Math.abs((off.getRGB(origin[0] + x, origin[1] + y) >> shift & 255) - expected); count++;
+        }
+        System.out.println("AGENCY_COVERED text=" + text + " lit=" + lit + " difference=" + (double)total / count);
+        require(lit > 250 && text > 115 && text < 135, "The category names keep the original brightness: " + text + "/" + lit);
+        require(total < count, "The category buttons without an agency are the open ones under the original layer: " + (double)total / count);
+    }
+    private static BufferedImage measure(ClientGameTestContext context, String name, Expected expected) throws java.io.IOException {
         context.waitTicks(3);
         var image = pulse(context, name, false);
         var lit = pulse(context, name + "-lit", true);
@@ -126,6 +141,7 @@ public final class AgencyScreenCreationTest {
         require(Math.abs(branches - operations) <= 6, "The operations header is dimmed: " + measured);
         require(text > 180, "The empty operations list hides its notice: " + measured);
         require(expected.spy() || days > 12, "The remaining days lose their original colour: " + measured);
+        return image;
     }
     private static BufferedImage pulse(ClientGameTestContext context, String name, boolean lit) throws java.io.IOException {
         context.runOnClient(client -> UiGlow.hold(lit ? 1000 : 0));
