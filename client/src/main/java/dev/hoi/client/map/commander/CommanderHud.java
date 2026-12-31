@@ -299,7 +299,7 @@ public final class CommanderHud {
             for(int delta:new int[]{-1,1}) {
                 int ax=px+(delta<0?0:units.size(26));boolean enabled=delta<0?page>0:page<lastPage;
                 UiMenuStyle.control(g,ax,py,units.size(24),units.size(20),false,false);
-                UiText.centeredSingleLine(g,client.font,net.minecraft.network.chat.Component.literal(delta<0?"‹":"›"),ax,py,units.size(24),units.size(20),enabled?UiMenuStyle.TEXT:UiMenuStyle.MUTED);
+                UiText.centeredSingleLine(g,client.font,net.minecraft.network.chat.Component.literal(delta<0?"‹":"›"),ax,py,units.size(24),units.size(20),UiMenuStyle.BUTTON);
                 if(enabled)list.add(new Box(ax,py,units.size(24),units.size(20),null,delta,delta<0?"이전 지휘관":"다음 지휘관"));
             }
         }
