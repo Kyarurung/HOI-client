@@ -57,7 +57,7 @@ final class FocusDetail {
                 buttonAssets.button(g,close?"focus-close":"focus-start",close?"menu/close":"completion/button",getX(),getY(),getWidth(),getHeight(),UiDiplomacyAssets.Effect.BUTTON_STATE,state);
                 if(!close) {
                     var font=Minecraft.getInstance().font;
-                    drawCentered(g,font,getMessage().getString().equals("중점 취소")?"취소":"시작",new Bounds(getX(),getY(),getWidth(),getHeight()),Math.max(dev.hoi.client.ui.UiText.scale(font),1f+1f/font.lineHeight));
+                    drawCentered(g,font,getMessage().getString().equals("중점 취소")?"취소":"시작",new Bounds(getX(),getY(),getWidth(),getHeight()),Math.max(dev.hoi.client.ui.UiText.scale(font),1f+1f/font.lineHeight),false,dev.hoi.client.ui.UiMenuStyle.BUTTON);
                 }
             }
         };
@@ -225,12 +225,15 @@ final class FocusDetail {
         drawCentered(g,font,text,area,scale,false);
     }
     private static void drawCentered(GuiGraphicsExtractor g,Font font,String text,Bounds area,float scale,boolean bold) {
+        drawCentered(g,font,text,area,scale,bold,0xFFE0E0E0);
+    }
+    private static void drawCentered(GuiGraphicsExtractor g,Font font,String text,Bounds area,float scale,boolean bold,int color) {
         var value=Tooltips.officerText(text,bold);
         var lines=Tooltips.split(font,value,Math.max(1,(int)(area.width()/scale)));
         g.enableScissor(area.x(),area.y(),area.x()+area.width(),area.y()+area.height());
         float y=area.y()+Math.max(0,(area.height()-lines.size()*font.lineHeight*scale)/2);
         for(var line:lines) {
-            g.pose().pushMatrix();g.pose().translate(area.x()+(area.width()-font.width(line)*scale)/2,y);g.pose().scale(scale);g.text(font,line,0,0,0xFFE0E0E0,false);g.pose().popMatrix();
+            g.pose().pushMatrix();g.pose().translate(area.x()+(area.width()-font.width(line)*scale)/2,y);g.pose().scale(scale);g.text(font,line,0,0,color,false);g.pose().popMatrix();
             y+=font.lineHeight*scale;
         }
         g.disableScissor();

@@ -87,10 +87,8 @@ final class DecisionMarketNamesTest {
         int[] box=DecisionNamelessTest.reach(screen,row.id());var drawn=new ArrayList<Drawn>();
         screen.extractRenderState(recorder(client,drawn),-1,-1,0);
         var texts=drawn.stream().filter(text->text.right()>box[0]&&text.x()<box[0]+box[2]&&text.y()>=box[1]&&text.y()<box[1]+box[3]).toList();
-        var letters=texts.stream().filter(text->text.color()!=EDGE).toList();float pixel=1f/client.getWindow().getGuiScale();
-        for(var letter:letters)if(!plain(letter.text()).isBlank()&&texts.stream().filter(text->text.color()==EDGE&&text.text().equals(letter.text())&&Math.max(Math.abs(text.x()-letter.x()),Math.abs(text.y()-letter.y()))==pixel).count()!=8)
-            throw new AssertionError("The letters of a decision row need the black edge of their source font: "+row.id()+" "+letter+" in "+texts);
-        return letters;
+        if(texts.stream().anyMatch(text->text.color()==EDGE))throw new AssertionError("The common outline draws the black edge of a decision row, so its letters are drawn once: "+row.id()+" "+texts);
+        return texts;
     }
     private static String plain(String text) {return text.replaceAll("[\\ue000-\\uf8ff]","");}
     private static GuiGraphicsExtractor recorder(Minecraft client,List<Drawn> drawn) {

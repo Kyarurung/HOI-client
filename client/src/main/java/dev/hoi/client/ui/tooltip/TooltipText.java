@@ -32,7 +32,7 @@ public final class TooltipText {
     public static java.util.List<String> colorLines(String text) {
         var lines=new java.util.ArrayList<String>();
         String active="";
-        for(String line:text.split("\\R",-1)) {
+        for(String line:greys(text).split("\\R",-1)) {
             lines.add(line.isEmpty()||line.startsWith("[image:")||line.startsWith("[caption:")?line:active+line);
             var codes=COLORS.matcher(line);
             while(codes.find()) {
@@ -44,8 +44,10 @@ public final class TooltipText {
         }
         return java.util.List.copyOf(lines);
     }
+    public static String uncolored(String text) { return CODES.matcher(text).replaceAll(""); }
+    public static String greys(String text) { return text.replace("§g","§#B0B0B0").replace("§L","§#A2B9CF"); }
     public static String outerColors(String text) {
-        var codes=CODES.matcher(text).results().filter(code->!code.group().equals("§L")).toList();
+        var codes=CODES.matcher(text).results().toList();
         var closed=new java.util.BitSet();int closes=0;
         for(int i=codes.size()-1;i>=0;i--) {
             if(codes.get(i).group().equals("§!"))closes++;

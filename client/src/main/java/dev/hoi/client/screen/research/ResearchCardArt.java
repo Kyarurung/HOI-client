@@ -50,7 +50,7 @@ enum ResearchCardArt {
         String name = name(tech);
         if (name.isEmpty()) return;
         float scale = UiText.scale(font);
-        UiText.outlined(g, font, Component.literal(name).getVisualOrderText(), frame.x(BAND_X), UiText.middleY(frame.y(bandCenter(tech.status())), scale),
+        UiText.marquee(g, font, Component.literal(name).getVisualOrderText(), frame.x(BAND_X), UiText.middleY(frame.y(bandCenter(tech.status())), scale),
                 frame.size(width - 2 * BAND_X), scale, 0xFFFFFFFF, false, 0);
     }
     void flask(GuiGraphicsExtractor g, UiMenuStyle.Frame frame) { frame.art(g, "mio/ui/gfx_design_team_icon/frame_0", FLASK_X, flaskY); }

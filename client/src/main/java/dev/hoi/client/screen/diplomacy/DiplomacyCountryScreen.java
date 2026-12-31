@@ -284,7 +284,7 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
                 int y = DiplomacyHeader.tabs(top) + 25;
                 UiAssets.nineSlice(g, AgencyIntelLedger.source("intel_ledger_tab_btn", domain == d ? 1 : 0), x, y, cell, 30, 5, pane / 550.0);
                 UiAssets.draw(g, d.icon, x + (cell - 22) / 2, y + 1, 22, 16);
-                dev.hoi.client.ui.UiText.centered(g, font, Math.round(view.report(d).percent()) + "%", x, y + 17, cell, 12, UiMenuStyle.TEXT);
+                dev.hoi.client.ui.UiText.centered(g, font, Math.round(view.report(d).percent()) + "%", x, y + 17, cell, 12, UiMenuStyle.BUTTON);
             }
             if (!ledger) header.draw(g, font, view, pane, top, assets);
             if (!ledger) {

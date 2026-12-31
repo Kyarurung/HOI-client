@@ -141,7 +141,7 @@ public final class DiplomacyWorldTension extends Screen implements HudVisibility
             @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float delta) {
                 if (art.isEmpty()) return;
                 UiAssets.draw(g,art.equals("tension/sort") ? "tension/sort_selected" : art.equals("tension/sort_selected") ? "tension/sort" : art,getX(),getY(),getWidth(),getHeight());
-                if(!text.isEmpty()&&!text.equals("×")) { int side=art.equals("tension/sort_selected")?15:0; begin(g); text(g,text,px+side,py+(h-lineHeight())/2+(art.startsWith("tension/sort")?1:0),w-2*side,0xFFE0E0DA,true); end(g); }
+                if(!text.isEmpty()&&!text.equals("×")) { int side=art.equals("tension/sort_selected")?15:0; begin(g); text(g,text,px+side,py+(h-lineHeight())/2+(art.startsWith("tension/sort")?1:0),w-2*side,dev.hoi.client.ui.UiMenuStyle.BUTTON,true); end(g); }
             }
         });
     }

@@ -169,7 +169,7 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
             else if (sprite.equals("GFX_theatre_dropdown_middle")) UiAssets.nineSlice(g, asset(sprite, frame), x, y, w, h, 4, .5);
             else if (enabled) UiAssets.draw(g, asset(sprite, frame), x, y, w, h);
             else UiAssets.drawGrayscale(g, asset(sprite, frame), x, y, w, h);
-            label(g, label, x, y, w, h, UiMenuStyle.TEXT);
+            label(g, label, x, y, w, h, UiMenuStyle.BUTTON);
             tip(g, tooltip, x, y, w, h);
             return;
         }
@@ -373,7 +373,7 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
         button(g, action.item(), "", action.tooltip(), "GFX_play_button", 0, x, y, 120, 30, action.enabled() && pending == 0, () -> call(action.item(), List.of()));
         if (g == null) return;
         var match = TARGET_ICON.matcher(action.label());
-        if (!match.find()) { label(g, action.label(), x, y, 120, 30, UiMenuStyle.TEXT); return; }
+        if (!match.find()) { label(g, action.label(), x, y, 120, 30, UiMenuStyle.BUTTON); return; }
         var icon = text.component(match.group());
         var caption = text.component(action.label().substring(match.end()));
         float scale = UiText.scale(font);
@@ -383,8 +383,8 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
         var textBounds = font.prepareText(caption.getVisualOrderText(), 0, 0, UiMenuStyle.TEXT, false, false, 0).bounds();
         float offset = iconBounds == null || textBounds == null ? 0 : textBounds.top() + textBounds.height() / 2f - iconBounds.top() - iconBounds.height() / 2f;
         g.pose().pushMatrix(); g.pose().translate(left, top + offset * scale); g.pose().scale(scale);
-        g.text(font, icon, 0, 0, UiMenuStyle.TEXT, true); g.pose().popMatrix();
-        UiText.text(g, font, caption, left + Math.round(font.width(icon) * scale), top, UiMenuStyle.TEXT);
+        g.text(font, icon, 0, 0, UiMenuStyle.BUTTON, true); g.pose().popMatrix();
+        UiText.text(g, font, caption, left + Math.round(font.width(icon) * scale), top, UiMenuStyle.BUTTON);
     }
     private void feedback(GuiGraphicsExtractor g) {
         var w = view.window(); var f = w.feedback(); int x = windowX, y = windowY;

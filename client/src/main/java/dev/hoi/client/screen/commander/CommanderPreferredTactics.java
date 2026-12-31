@@ -84,7 +84,7 @@ public final class CommanderPreferredTactics extends DialogScreen {
         for(int i=0;i<3;i++) {
             String art="tactic/ui/filter/frame_"+(filter==i?0:1);
             frame.art(g,art,15+105*i,35);
-            UiMenuStyle.text(g,font,frame,buttons.get("filter/"+i).getMessage(),33+105*i,UiAssets.visibleCenter(art,35,29),64,0,UiMenuStyle.TEXT);
+            UiMenuStyle.text(g,font,frame,buttons.get("filter/"+i).getMessage(),33+105*i,UiAssets.visibleCenter(art,35,29),64,0,UiMenuStyle.BUTTON);
         }
         var lines=body();
         for(int i=0;i<lines.size();i++)g.text(font,lines.get(i),frame.ix(20),frame.iy(DESCRIPTION)+i*font.lineHeight,UiMenuStyle.TEXT,false);

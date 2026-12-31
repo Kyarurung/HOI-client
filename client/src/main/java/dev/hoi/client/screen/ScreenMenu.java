@@ -216,12 +216,12 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
             g.disableScissor();
             frame.art(g, "officer/hq/hq_button", 23, 121);
             frame.art(g, "officer/hq/captured_button", 306, 116);
-            dev.hoi.client.ui.UiText.marquee(g, font, Tooltips.officerText("육군 사령부 편제"), frame.x(35), frame.y(145.5) - font.lineHeight / 2f, frame.size(176), 1, TEXT, true, 0);
+            dev.hoi.client.ui.UiText.marquee(g, font, Tooltips.officerText("육군 사령부 편제"), frame.x(35), frame.y(145.5) - font.lineHeight / 2f, frame.size(176), 1, UiMenuStyle.BUTTON, true, 0);
             if (deployed != null) {
                 frame.art(g, "officer/hq/badge", 223, 135);
                 dev.hoi.client.ui.UiText.marquee(g, font, Component.literal(deployed.value()), frame.x(243), frame.y(145.5) - font.lineHeight / 2f, frame.size(60), 1, TEXT, true, -1);
             }
-            dev.hoi.client.ui.UiText.marquee(g, font, Tooltips.officerText("포획된 지휘관"), frame.x(361), frame.y(147) - font.lineHeight / 2f, frame.size(155), 1, TEXT, true, 0);
+            dev.hoi.client.ui.UiText.marquee(g, font, Tooltips.officerText("포획된 지휘관"), frame.x(361), frame.y(147) - font.lineHeight / 2f, frame.size(155), 1, UiMenuStyle.BUTTON, true, 0);
             dev.hoi.client.ui.UiText.marquee(g, font, Component.literal(held), frame.x(346), dev.hoi.client.ui.UiText.centeredY(font, held, frame.y(161.5) - font.lineHeight / 2f, font.lineHeight, 1), frame.size(19), 1, GOLD, false, 0);
         }
         if (widgets) {

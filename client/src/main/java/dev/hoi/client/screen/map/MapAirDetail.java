@@ -93,14 +93,15 @@ public final class MapAirDetail extends DialogScreen implements InputSidebarMove
     private static int color(float red, float green, float blue) { return BLACK | Math.round(red * 255) << 16 | Math.round(green * 255) << 8 | Math.round(blue * 255); }
     private void text(GuiGraphicsExtractor g, UiMenuStyle.Frame area, String value, double cx, double cy) { text(g, area, value, cx, cy, 1, 0); }
     private float label(double source) { return Math.max(1, (float)Math.ceil(source * scale / font.lineHeight * 2 - .01) / 2); }
-    private void text(GuiGraphicsExtractor g, UiMenuStyle.Frame area, String value, double cx, double cy, float factor, double limit) {
+    private void text(GuiGraphicsExtractor g, UiMenuStyle.Frame area, String value, double cx, double cy, float factor, double limit) { text(g, area, value, cx, cy, factor, limit, UiMenuStyle.TEXT); }
+    private void text(GuiGraphicsExtractor g, UiMenuStyle.Frame area, String value, double cx, double cy, float factor, double limit, int color) {
         if (value == null || value.isEmpty()) return;
         var line = Tooltips.sentences(Component.literal(value)).getVisualOrderText();
-        if (limit > 0 && font.width(line) * factor > area.len(limit)) { UiText.marquee(g, font, line, area.ix(cx - limit / 2), area.y(cy) - 4 * factor, area.len(limit), factor, UiMenuStyle.TEXT, true, -1); return; }
+        if (limit > 0 && font.width(line) * factor > area.len(limit)) { UiText.marquee(g, font, line, area.ix(cx - limit / 2), area.y(cy) - 4 * factor, area.len(limit), factor, color, true, -1); return; }
         g.pose().pushMatrix();
         g.pose().translate(area.x(cx) - font.width(line) * factor / 2, area.y(cy) - 4 * factor);
         g.pose().scale(factor);
-        g.text(font, line, 0, 0, UiMenuStyle.TEXT);
+        g.text(font, line, 0, 0, color);
         g.pose().popMatrix();
     }
     private void edge(GuiGraphicsExtractor g, String value, double px, double cy, boolean right) {
@@ -193,7 +194,7 @@ public final class MapAirDetail extends DialogScreen implements InputSidebarMove
         var tile = tile(section);
         if (tile == null) return;
         frame.art(g, ART + "sort_button_140x29/frame_" + (selectable && on(section) ? 1 : 0), px, py);
-        text(g, frame, tile.name(), px + 70, py + 14.5, label(14), 136);
+        text(g, frame, tile.name(), px + 70, py + 14.5, label(14), 136, UiMenuStyle.BUTTON);
         hover(tile, frame, px, py, 140, 29);
     }
     private void picture(GuiGraphicsExtractor g, DialogView.Tile tile, double px, double py, double pw, double ph) { frame.art(g, tile.icon(), px, py, pw, ph); }
@@ -246,7 +247,7 @@ public final class MapAirDetail extends DialogScreen implements InputSidebarMove
         var spans = tiles("chart_span");
         for (int i = 0; i < Math.min(SPANS.size(), spans.size()); i++) {
             details.art(g, ART + "chart_history_level_button/frame_" + (spans.get(i).value().equals("1") ? 1 : 0), SPAN_X[i], 200);
-            text(g, details, spans.get(i).name(), SPAN_X[i] + 38, 215.5);
+            text(g, details, spans.get(i).name(), SPAN_X[i] + 38, 215.5, 1, 0, UiMenuStyle.BUTTON);
         }
         for (int i = 0; i < entries.size(); i++) {
             boolean enemy = i >= CHANNELS, shown = channels.contains(i);

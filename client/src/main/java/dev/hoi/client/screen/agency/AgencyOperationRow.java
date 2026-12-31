@@ -98,10 +98,10 @@ final class AgencyOperationRow {
         float textY = UiText.middleY(middle, scale), dateRight = frame.x(BUTTON_X - 5), dateLeft = known ? Math.max(frame.x(operation != null && operation.risked() ? 264 : 230), tokenX) : textX;
         String date = !known ? item.value() : completed() ? operation.completes() : (operation != null ? operation.total() - operation.days() : offer.days()) + "일";
         UiText.marquee(g, font, Tooltips.officerText(date), dateLeft, textY, dateRight - dateLeft, scale, GOLD, true, known ? 1 : -1);
-        frame.art(g, buttonFrame(stage()), BUTTON_X, BUTTON_Y, offered);
+        frame.art(g, buttonFrame(stage()), BUTTON_X, BUTTON_Y, offered && !(completed() && (pending || !item.enabled())));
         if (moving(stage())) stripes(g);
         UiText.marqueeCell(g, font, Component.literal(completed() ? item.button() : caption(stage())), frame.x(BUTTON_X + 5), frame.y(BUTTON_Y), frame.size(BUTTON_WIDTH - 10), frame.size(BUTTON_HEIGHT),
-                completed() && (pending || !item.enabled()) ? UiMenuStyle.MUTED : TEXT, true, 0);
+                UiMenuStyle.BUTTON, true, 0);
     }
     private void requirements(GuiGraphicsExtractor g, Font font) {
         int required = operation != null ? operation.required() : offer.required();

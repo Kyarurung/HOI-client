@@ -18,6 +18,7 @@ final class DialogLeaderEvent extends DialogScreen {
     private boolean dragging;
     private int offsetX, offsetY;
     DialogLeaderEvent(DialogView view, BiConsumer<DialogView, String> send) { super(view); this.send = send; }
+    @Override String titleSource() { return view().title(); }
     @Override public int panelLeft() { return left; }
     @Override public int panelTop() { return top; }
     @Override public int panelWidth() { return pane; }

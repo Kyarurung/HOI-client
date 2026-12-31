@@ -249,16 +249,17 @@ public final class CommanderOverview extends Screen implements InputSidebarMovem
         }
         for (var column : l.columns()) {
             sortButton(g, column.x(), l.sortY(), column.width());
-            text(g, label(column.label()), column.x(), l.sortY(), column.width(), 23, true);
+            text(g, label(column.label()), column.x(), l.sortY(), column.width(), 23, true, UiMenuStyle.BUTTON);
         }
         super.extractRenderState(g, covered ? -1 : mx, covered ? -1 : my, delta);
         if (!covered) tooltip(g, mx, my);
     }
-    private void text(GuiGraphicsExtractor g, String value, double x, double y, double w, double h, boolean centered) {
+    private void text(GuiGraphicsExtractor g, String value, double x, double y, double w, double h, boolean centered) { text(g, value, x, y, w, h, centered, UiMenuStyle.TEXT); }
+    private void text(GuiGraphicsExtractor g, String value, double x, double y, double w, double h, boolean centered, int color) {
         if (value == null || value.isEmpty()) return;
         var line = net.minecraft.locale.Language.getInstance().getVisualOrder(Tooltips.officerText(value));
         float scale = UiText.scale(font);
-        UiText.marquee(g, font, line, frame.x(x), UiText.centeredY(font, line, frame.y(y), frame.size(h), scale), frame.size(w), scale, UiMenuStyle.TEXT, false, centered ? 0 : -1);
+        UiText.marquee(g, font, line, frame.x(x), UiText.centeredY(font, line, frame.y(y), frame.size(h), scale), frame.size(w), scale, color, false, centered ? 0 : -1);
     }
     private void drawType(GuiGraphicsExtractor g, Count count, Box box) {
         art(g, "production/picker/filter_bg", box.x(), box.y(), 90, 29);
