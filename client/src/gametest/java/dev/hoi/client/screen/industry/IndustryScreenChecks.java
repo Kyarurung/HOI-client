@@ -1419,6 +1419,7 @@ public final class IndustryScreenChecks {
         var policy = new IndustryView.RecruitmentPolicy(Set.of(), Map.of(), 1.0, Map.of(), null, Map.of(), Map.of(), List.of(subject),
                 Map.of(copy.id(), new IndustryView.Colonial("PRK", "§H조선민주주의인민공화국§!의 식민 편제입니다.")), texts);
         var view = new IndustryView(v.session(), v.revision(), v.country(), v.hud(), v.economy(), v.resources(), v.modifiers(), v.equipment(), v.lines(), v.partners(), v.trades(), v.templates(), v.battalions(), v.companies(), v.locations(), List.of(), List.of(), null, "", v.navalRepairs(), v.specialForces(), policy);
+        context.runOnClient(client -> dev.hoi.client.ui.country.CountryDisplays.accept(new CountryDisplay.Table(List.of(new CountryDisplay.Entry("KOR", "대한민국", "KOR", 0x4d64af)))));
         context.getInput().resizeWindow(1600, 1000);
         context.setScreen(() -> new IndustryScreen(MenuTab.RECRUITMENT, view.session(), view, requests::add));
         context.waitTicks(3);
@@ -1459,6 +1460,7 @@ public final class IndustryScreenChecks {
                     new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0)), false);
             check(requests.getLast().action() == IndustryPayloads.Action.RECRUIT && requests.getLast().item().equals(copy.id()), "A click outside the open dropdown still reaches the template list");
             check(screen.children().stream().noneMatch(w -> w instanceof Button b && b.getMessage().getString().equals("조선민주주의인민공화국")), "A click outside closes the dropdown");
+            dev.hoi.client.ui.country.CountryDisplays.clear();
         });
     }
     private static void retiredTemplates(ClientGameTestContext context, IndustryView v, List<IndustryPayloads.Request> requests) {

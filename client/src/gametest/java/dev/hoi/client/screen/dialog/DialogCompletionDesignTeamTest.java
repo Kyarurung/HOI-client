@@ -59,7 +59,7 @@ public final class DialogCompletionDesignTeamTest {
                 for (String presentation : List.of("research_complete", "focus_complete")) {
                     java.awt.image.BufferedImage without = null;
                     for (boolean assigned : List.of(false, true)) {
-                        var view = new DialogView(UUID.randomUUID().toString(), 3, DialogView.Kind.DIPLOMACY, presentation.equals("research_complete") ? "개선된 현대식 보병장비" : "코로나 대응책 논의", "", "", "", "category/infantry", "", assigned ? List.of(team) : List.of(), List.of(new DialogView.Choice("details", "세부 사항"), new DialogView.Choice("ack", "확인")), presentation);
+                        var view = new DialogView(UUID.randomUUID().toString(), 3, DialogView.Kind.DIPLOMACY, presentation.equals("research_complete") ? "개선된 현대식 보병장비" : "코로나 대응책 논의", "", "", "", presentation.equals("research_complete") ? "technology/country/kor/tfr/technology/infantry_weapons3" : "politics/art/gfx_kor_discussion_of_covid_response", "", assigned ? List.of(team) : List.of(), List.of(new DialogView.Choice("details", "세부 사항"), new DialogView.Choice("ack", "확인")), presentation);
                         context.setScreen(() -> new DialogCompletion(view, (v, choice) -> requests.add(choice)));
                         context.getInput().setCursorPos(size[0] - 2, size[1] - 2);
                         context.waitTicks(3);

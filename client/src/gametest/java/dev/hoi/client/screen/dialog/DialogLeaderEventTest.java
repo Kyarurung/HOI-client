@@ -239,7 +239,7 @@ public final class DialogLeaderEventTest {
         context.waitTicks(4);
         captureWindow(context, "hoi-event-title-event-1280-gui2");
         context.getInput().resizeWindow(2560, 1440);
-        var complete = new DialogView(java.util.UUID.randomUUID().toString(), 3, DialogView.Kind.DIPLOMACY, "개선된 현대식 보병장비", "", "", "", "category/infantry", "", List.of(), List.of(new DialogView.Choice("details", "세부 사항"), new DialogView.Choice("ack", "확인")), "research_complete");
+        var complete = new DialogView(java.util.UUID.randomUUID().toString(), 3, DialogView.Kind.DIPLOMACY, "개선된 현대식 보병장비", "", "", "", "technology/country/kor/tfr/technology/infantry_weapons3", "", List.of(), List.of(new DialogView.Choice("details", "세부 사항"), new DialogView.Choice("ack", "확인")), "research_complete");
         context.setScreen(() -> new DialogCompletion(complete, (v, choice) -> {}));
         context.waitTicks(4);
         context.takeScreenshot("hoi-leader-regression-completion-gui2");
