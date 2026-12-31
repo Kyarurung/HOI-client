@@ -85,7 +85,7 @@ public final class TooltipText {
         return result.toString();
     }
     public static String format(String text) {
-        boolean space=false,terrain=text.contains("이 지형 내에서의 이동 비용")||text.contains("보급 경로:")||text.contains("민간인 인구");
+        boolean space=false,terrain=text.contains("이 지형 유형에서의 이동 비용")||text.contains("보급 경로:")||text.contains("민간인 인구");
         var result=new StringBuilder();
         for(String line:text.split("\\R",-1)) {
             if(blank(line)){space=!result.isEmpty();continue;}
