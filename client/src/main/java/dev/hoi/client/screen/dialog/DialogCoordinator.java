@@ -83,7 +83,18 @@ public final class DialogCoordinator {
     private static DialogScreen find(String token) {
         if (notifications != null && notifications.find(token) != null) return notifications.find(token);
         var current = contentScreen();
-        return current instanceof DialogScreen screen && screen.view().token().equals(token) ? screen : null;
+        return current instanceof DialogScreen screen && screen.view().token().equals(token) ? screen : kept(token);
+    }
+    private static DialogScreen kept(String token) {
+        var screen = contentScreen();
+        while (screen instanceof DialogScreen window) {
+            screen = window.backdrop();
+            if (screen instanceof DialogScreen below && commanderWindow(below) && below.view().token().equals(token)) return below;
+        }
+        return null;
+    }
+    public static boolean commanderWindow(Screen screen) {
+        return screen instanceof CommanderTraits || screen instanceof CommanderPreferredTactics tactics && tactics.view().kind() == DialogView.Kind.COMMANDER;
     }
     public static void receive(DialogPayloads.Show packet) {
         DialogView view;
@@ -138,7 +149,8 @@ public final class DialogCoordinator {
             if (parent instanceof PoliticsChoice politics) parent = politics.backdrop();
             if (parent instanceof CommanderRoster commander) parent = commander.backdrop();
             if (parent instanceof IndustryOrganization organization) parent = organization.parent();
-            if (parent instanceof CommanderTraits traits) parent = traits.backdrop();
+            boolean leaderTactics = view.kind() == DialogView.Kind.COMMANDER && view.image().endsWith("preferred_tactic_selection");
+            if (!leaderTactics && parent instanceof CommanderTraits traits) parent = traits.backdrop();
             var screen = CommanderOfficerRoster.matches(view) ? new CommanderOfficerRoster(view,originalParent instanceof CommanderRoster?originalParent:parent) : ArmyDivisionTemplates.matches(view) ? new ArmyDivisionTemplates(view) : view.image().startsWith("organization/") ? new IndustryOrganization(view,parent) : CommanderConfirmation.matches(view) ? new CommanderConfirmation(view) : view.image().endsWith("preferred_tactic_selection") ? new CommanderPreferredTactics(view,parent) : view.kind() == DialogView.Kind.COMMANDER ? ((view.image().startsWith("commander/trait-")||view.image().equals("commander/advisor-roles"))?new CommanderTraits(view,parent):CommanderAirAces.matches(view)?new CommanderAirAces(view,parent):CommanderAirCreation.matches(view)?new CommanderAirCreation(view,parent):CommanderRoster.matches(view)?new CommanderRoster(view,parent):null) : view.kind() == DialogView.Kind.POLITICS ? new PoliticsChoice(view, parent) : view.image().equals("air_detail/background") ? new MapAirDetail(view) : new MapDetail(view);
             if (screen == null) {
                 org.slf4j.LoggerFactory.getLogger(DialogCoordinator.class).error("No original window for commander dialog {}", view.image());
@@ -176,9 +188,11 @@ public final class DialogCoordinator {
             return;
         }
         if (notifications != null && notifications.backdrop() instanceof DialogScreen screen && screen.view().token().equals(token)) {
-            notifications.backdrop(screen instanceof CommanderConfirmation confirmation ? confirmation.restored() : screen instanceof IndustryOrganization organization ? organization.parent() : beneath(screen));
+            notifications.backdrop(screen instanceof CommanderConfirmation confirmation ? confirmation.restored() : screen instanceof IndustryOrganization organization ? organization.parent() : screen instanceof CommanderPreferredTactics tactics ? tactics.backdrop() : beneath(screen));
             return;
         }
+        var kept = kept(token);
+        if (kept != null) { setContent(beneath(kept)); return; }
         if (client.gui.screen() instanceof DialogScreen screen && screen.view().token().equals(token)) {
             if (screen instanceof CommanderConfirmation confirmation) client.gui.setScreen(confirmation.restored());
             else if (screen instanceof CommanderOfficerRoster officers) officers.dismiss();

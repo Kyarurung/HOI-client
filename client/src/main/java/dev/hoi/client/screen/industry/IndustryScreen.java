@@ -761,7 +761,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             rebuildWidgets();
         }) {
             @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float delta) {
-                UiText.cell(g,font,IndustryLogisticsRows.stockLabel(line.needValue()==null?equipment.stockpile():line.needValue()),x-offset,y,w,h,line.needState()!=null&&line.needState()>0?GOLD:GOOD,true);
+                UiText.cell(g,font,Long.toString(line.needValue()==null?equipment.stockpile():line.needValue()),x-offset,y,w,h,line.needState()!=null&&line.needState()>0?GOLD:GOOD,true);
             }
         };
         button.active=pending==0;

@@ -110,7 +110,7 @@ public final class IndustryLogisticsTest {
         return ledger;
     }
     private static void ledgerChecks(ClientGameTestContext context, com.google.gson.JsonObject json, IndustryView view, AtomicReference<IndustryScreen> ref, List<IndustryPayloads.Request> requests) {
-        for (var element : json.getAsJsonArray("equipment")) { var e = element.getAsJsonObject(); if (e.get("id").getAsString().equals("hoi:infantry_gear")) e.addProperty("acquired", true); }
+        for (var element : json.getAsJsonArray("equipment")) { var e = element.getAsJsonObject(); if (e.get("id").getAsString().equals("hoi:infantry_gear")) { e.addProperty("acquired", true); e.addProperty("deploying", 290); } }
         for (var element : json.getAsJsonArray("resources")) { var r = element.getAsJsonObject(); if (r.get("id").getAsString().equals("RUBBER")) r.addProperty("demand", 3.0); }
         var ledgers = new com.google.gson.JsonArray();
         ledgers.add(ledger("hoi:truck", .2, i -> 1140 - i * 3L, 14));
@@ -129,19 +129,20 @@ public final class IndustryLogisticsTest {
             check(truck.inStock() == 1140 && IndustryLogisticsRows.signedStock(truck.inStock()).equals("+1.1K"), "In stock subtracts outstanding requests from the stockpile");
             check(truck.coverage() == 0 && truck.marker() == IndustryLogisticsRows.BAR, "Without production the bar is grey and the marker sits at the right end");
             check(infantry.coverage() == 1 && infantry.marker() < 0 && infantry.marker() > -IndustryLogisticsRows.SURPLUS_SHIFT, "Stockpiling rows fill green and move the marker left of the bar start");
-            check(IndustryLogisticsRows.signedStock(infantry.inStock()).equals("-2.3K") && IndustryLogisticsRows.amount(infantry.daily()).equals("1.2"), "A deficit row shows the outstanding shortfall");
+            check(IndustryLogisticsRows.signedStock(infantry.inStock()).equals("-2.2K") && IndustryLogisticsRows.amount(infantry.daily()).equals("1.2"), "A deficit row shows the outstanding shortfall");
             tip(truck, 0, next, "§e0.00%§f", IndustryLogisticsTooltips.text("LOGISTICS_AVERAGE_EFFICIENCY_DELAYED"));
             tip(truck, 2, next, "하루 평균 §e0.0§f개의", "");
             tip(truck, 3, next, "하루 평균 §e0.2§f씩", "§e-0.2§f만큼 부족");
             tip(truck, 4, next, "평균 수요량은 §e0.2§f입니다.\n사단 보충을 위해 하루 평균 §e0.2§f", "");
             tip(truck, 5, next, "§e-0.20§f입니다", "§e-0.2§f만큼 부족");
-            tip(truck, 6, next, "여유분이 §e1.14K§f개", "");
+            tip(truck, 6, next, "여유분이 §e1.14K§f개 남아 있습니다.\n§f생산으로부터: §e1500§f개§f\n§f사단 증원: §e-360§f개", "");
             tip(infantry, 0, next, "§e10.00%§f", "매일 §e10.8§f개까지");
             tip(infantry, 2, next, "§e1.2§f개의", "매일 §e10.8§f개까지");
             tip(infantry, 2, next, "생산으로부터: §e1.2§f개\n§e생산 라인§f에서 매주 §e8.46§f개를 생산하고 있습니다:\n  - §eK1 기관단총§f: §e8.46§f개.", "추가로");
             tip(infantry, 3, next, "§e0.5§f씩", "§e0.70§f만큼의 잉여");
             tip(infantry, 5, next, "§e0.70§f입니다", "§e0.70§f만큼의 잉여");
             tip(infantry, 6, next, "§e-2.29K§f개 부족", "§e1895§f일간");
+            tip(infantry, 6, next, "\n§f신규 배치: §e-290§f 병력§f\n§f사단 증원: §e" + (290 - infantry.demand()) + "§f개", "§e1895§f일간");
             button(screen, IndustryLogisticsTooltips.plain("LOGISTICS_NEEDS_SORT_BY")).onPress(new KeyEvent(InputConstants.KEY_RETURN, 0, 0));
             check(screen.logisticsRows().getFirst().models().stream().anyMatch(m -> m.id().equals("hoi:infantry_gear")), "Sorting by needs puts the largest daily need first");
             button(screen, IndustryLogisticsTooltips.plain("LOGISTICS_NEEDS_SORT_BY")).onPress(new KeyEvent(InputConstants.KEY_RETURN, 0, 0));
@@ -191,7 +192,7 @@ public final class IndustryLogisticsTest {
         var large = new IndustryPayloads.Response(json.toString()).view();
         context.runOnClient(client -> ref.get().update(large));
         context.getInput().setCursorPos(2400, 1300); context.waitTicks(3);
-        context.runOnClient(client -> check(ref.get().logisticsRows().stream().map(row -> IndustryLogisticsRows.amount(row.daily()) + "/" + IndustryLogisticsRows.amount(row.need())).toList().containsAll(List.of("0.0/250", "250/1.1K")), "Large daily numbers are shortened like the stock"));
+        context.runOnClient(client -> check(ref.get().logisticsRows().stream().map(row -> IndustryLogisticsRows.amount(row.daily()) + "/" + IndustryLogisticsRows.amount(row.need())).toList().containsAll(List.of("0.0/250", "250/1K")), "Large daily numbers keep the original digits"));
         context.takeScreenshot("hoi-logistics-large-numbers-gui2");
         var balance = context.computeOnClient(client -> {
             var screen = ref.get(); var rows = screen.logisticsRows(); double scale = client.getWindow().getGuiScale();

@@ -2,6 +2,7 @@ package dev.hoi.client.screen.commander;
 
 import dev.hoi.client.ui.*;
 import dev.hoi.client.map.commander.CommanderBattleTactics;
+import dev.hoi.client.screen.dialog.DialogCoordinator;
 import dev.hoi.client.screen.dialog.DialogScreen;
 import dev.hoi.protocol.dialog.*;
 import dev.hoi.protocol.menu.*;
@@ -36,7 +37,7 @@ public final class CommanderPreferredTactics extends DialogScreen {
     public CommanderPreferredTactics(DialogView view,Screen parent,Consumer<DialogPayloads.Action> sender) {super(view);this.parent=parent;this.sender=sender;}
     @Override public Screen backdrop() {return parent;}
     @Override public boolean covers(double x,double y) {return x>=frame.x(0)&&x<frame.x(WIDTH)&&y>=frame.y(0)&&y<frame.y(HEIGHT);}
-    public void dismiss() {minecraft.gui.setScreen(parent);}
+    public void dismiss() {DialogCoordinator.setContent(parent);}
     public AbstractWidget choiceButton(String id) {return buttons.get(id);}
     private List<DialogView.Tile> rows() {return view().tiles().stream().filter(t->t.tactic()!=null&&(filter==0||t.tactic().attacking()==(filter==1))).toList();}
     private int entry() {return frame.len(ENTRY);}
@@ -108,11 +109,12 @@ public final class CommanderPreferredTactics extends DialogScreen {
         frame.art(g,icon,x+number+2,center-UiAssets.visibleCenter(icon));
     }
     private UiScrollBar scrollbar(){return new UiScrollBar(frame.ix(366),rowsTop,frame.iy(LIST_END),frame.iy(LIST_END)-rowsTop,rows().size()*entry());}
-    @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice){if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&scrollbar().contains(event.x(),event.y())){if(scrollbar().arrow(event.y()))scroll=scrollbar().step(event.y(),scroll,entry());else{dragging=true;scroll=scrollbar().offset(event.y());}rebuildWidgets();return true;}return super.mouseClicked(event,twice);}
+    @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice){if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&parent instanceof CommanderTraits traits&&!covers(event.x(),event.y())&&traits.covers(event.x(),event.y())){onClose();return traits.mouseClicked(event,twice);}if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&scrollbar().contains(event.x(),event.y())){if(scrollbar().arrow(event.y()))scroll=scrollbar().step(event.y(),scroll,entry());else{dragging=true;scroll=scrollbar().offset(event.y());}rebuildWidgets();return true;}return super.mouseClicked(event,twice);}
     @Override public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event,double dx,double dy){if(dragging){scroll=scrollbar().offset(event.y());rebuildWidgets();return true;}return super.mouseDragged(event,dx,dy);}
     @Override public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event){if(dragging){dragging=false;return true;}return super.mouseReleased(event);}
     @Override public boolean mouseScrolled(double mx,double my,double horizontal,double vertical) {
         if(!hovered.isEmpty()&&com.mojang.blaze3d.platform.InputConstants.isKeyDown(com.mojang.blaze3d.platform.InputConstants.KEY_LSHIFT)){tooltipScroll-=(int)(vertical*frame.len(30));return true;}
+        if(parent instanceof CommanderTraits traits&&!covers(mx,my))return traits.mouseScrolled(mx,my,horizontal,vertical);
         if(!covers(mx,my)||my<rowsTop||my>frame.y(LIST_END))return false;
         scroll-=(int)(vertical*entry()/2);rebuildWidgets();return true;
     }

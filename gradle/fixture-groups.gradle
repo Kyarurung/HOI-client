@@ -107,7 +107,7 @@ ext.hoiRendererFixtureGroups = [
         environment: 'HOI_TACTIC_PREVIEW', property: 'hoiTacticPreview',
         producers: ['dev.hoi.fabric.commander.CommanderLeaderTacticOffersTest'],
         fixtures: [
-            'national-tactic-choices', 'national-tactic-insufficient', 'leader-tactic-choices',
+            'national-tactic-choices', 'national-tactic-insufficient', 'leader-tactic-choices', 'leader-tactic-choices-trait-tree',
             'leader-tactic-low-skill', 'leader-tactic-low-skill-trait-tree',
             'leader-tactic-confirm', 'leader-tactic-selected', 'leader-tactic-selected-trait-tree'
         ],
