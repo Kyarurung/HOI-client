@@ -397,13 +397,13 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
         return super.mouseClicked(event,twice);
     }
     @Override public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dx, double dy) {
-        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && header.dragSpirits(event.y(), pane, top)) return true;
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && header != null && header.dragSpirits(event.y(), pane, top)) return true;
         if (draggingActions && event.button() == InputConstants.MOUSE_BUTTON_LEFT && actionsVisible()) { actionScroll = actionBar().offset(event.y()); rebuildWidgets(); return true; }
         return event.button() == InputConstants.MOUSE_BUTTON_LEFT && (intelLedger != null && intelLedger.drag(event.x(), event.y()) || choosing && view != null && list.drag(view, event.y())) || super.mouseDragged(event, dx, dy);
     }
     @Override public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
         if (draggingActions) { draggingActions = false; return true; }
-        if (header.releaseSpirits()) return true;
+        if (header != null && header.releaseSpirits()) return true;
         return list.release() || intelLedger != null && intelLedger.release() || super.mouseReleased(event);
     }
     @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {

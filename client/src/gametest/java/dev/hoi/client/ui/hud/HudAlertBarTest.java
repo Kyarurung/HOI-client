@@ -808,6 +808,10 @@ public final class HudAlertBarTest {
         game.runOnClient(c -> check(click(index, 0), "Alert " + index + " takes its click"));
         game.waitTicks(3);
         check(game.computeOnClient(c -> DialogCoordinator.contentScreen() instanceof DiplomacyCountryScreen screen && screen.target().equals(expected)), "Alert " + index + " shows the diplomacy view of " + expected);
+        game.runOnClient(c -> {
+            var event = new MouseButtonEvent(5, c.gui.screen().height / 2.0, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
+            check(!c.gui.screen().mouseDragged(event, 0, 1) && !c.gui.screen().mouseReleased(event), "Dragging before the country arrives does nothing");
+        });
     }
     private static MenuTab tab() {
         try {
