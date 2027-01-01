@@ -27,6 +27,7 @@ public final class UiAssets {
     private static final int VISIBLE_ALPHA = 32, CELL_BRIGHTNESS = 25, LIT_STEP = 30;
     private static final java.util.Set<Identifier> SHADED = new java.util.HashSet<>();
     private static com.google.gson.JsonObject eventImageSizes;
+    private static final java.util.Set<String> MISSING_BUTTONS = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private UiAssets() {}
     public static void clear() { UiNativeFont.clear(); SHADED.forEach(id -> Minecraft.getInstance().getTextureManager().release(id)); SHADED.clear(); dev.hoi.client.ui.country.CountryFlags.clear(); eventImageSizes = null; UiStoryAssets.clear(); UiCommandLabels.clear(); dev.hoi.client.map.commander.CommanderAcePortraits.clear(); DIMENSIONS.clear(); CONTENT_BOUNDS.clear(); LIT_BOUNDS.clear(); VISIBLE_CENTERS.clear(); ResearchDetails.clear(); TooltipKeywordIcons.clear(); HudMenuBar.clear(); IndustryEquipmentDesigns.clear(); Tooltips.clear(); dev.hoi.client.screen.decision.DecisionText.resourcesReloaded(); dev.hoi.client.screen.decision.DecisionScreen.resourcesReloaded(); dev.hoi.client.screen.focus.FocusScreen.resourcesReloaded(); UiDiplomacyAssets.resourcesReloaded(); }
     public static int[] eventImageSize(String path) {
@@ -104,6 +105,10 @@ public final class UiAssets {
             if(bounds.length>0)return bounds;
             int[] size=dimensions(key);return new int[]{size[0],size[1],0,0,size[0],size[1]};
         });
+    }
+    public static void drawCentered(GuiGraphicsExtractor g,String path,float centerX,float centerY,float scale,int tint) {
+        int[] lit=litBounds(path);
+        drawExact(g,path,UiText.pixelY(centerX-(lit[2]+lit[4])/2f*scale),UiText.pixelY(centerY-(lit[3]+lit[5])/2f*scale),lit[0]*scale,lit[1]*scale,tint);
     }
     public static boolean drawGrayscale(GuiGraphicsExtractor g, String path, int x, int y, int w, int h) {
         return draw(g, path, x, y, w, h, 0, 0, 0xFFFFFFFF, true);
@@ -197,6 +202,10 @@ public final class UiAssets {
         int[] fit = fitted(sourceW, sourceH, x, y, w, h);
         g.blit(id, fit[0], fit[1], fit[0] + fit[2], fit[1] + fit[3], (float)bounds[2] / bounds[0], (float)bounds[4] / bounds[0], (float)bounds[3] / bounds[1], (float)bounds[5] / bounds[1]);
         return true;
+    }
+    public static void missingButton(GuiGraphicsExtractor g, String label, String path, int x, int y, int w, int h) {
+        if (MISSING_BUTTONS.add(label + "|" + path)) org.slf4j.LoggerFactory.getLogger(UiAssets.class).error("Button picture missing: {} ({})", label, path);
+        g.blit(net.minecraft.client.renderer.texture.MissingTextureAtlasSprite.getLocation(), x, y, x + w, y + h, 0, 1, 0, 1);
     }
     public static boolean button(GuiGraphicsExtractor g, String path, int x, int y, int w, int h, boolean active) {
         return active ? draw(g, path, x, y, w, h) : drawGrayscale(g, path, x, y, w, h);

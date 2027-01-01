@@ -4,6 +4,7 @@ import dev.hoi.client.ui.tooltip.Tooltips;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.font.TextRenderable;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 
@@ -78,6 +79,17 @@ public final class UiText {
     public static float inkMiddle(FormattedCharSequence text) { return numeric(text) ? 3.5f : 4.5f; }
     public static float centeredY(Font font, String text, float y, float height, float scale) {
         return centeredY(font, Component.literal(text).getVisualOrderText(), y, height, scale);
+    }
+    public static void centeredInk(GuiGraphicsExtractor g, Font font, FormattedCharSequence text, double middle, float y, int color, boolean shadow) {
+        float[] ink = {Float.MAX_VALUE, -Float.MAX_VALUE};
+        font.prepareText(text, 0, 0, color, false, false, 0).visit(new Font.GlyphVisitor() {
+            @Override public void acceptGlyph(TextRenderable.Styled glyph) { ink[0] = Math.min(ink[0], glyph.left()); ink[1] = Math.max(ink[1], glyph.right()); }
+        });
+        if (ink[0] > ink[1]) return;
+        g.pose().pushMatrix();
+        g.pose().translate(pixelY(middle - (ink[0] + ink[1]) / 2), y);
+        g.text(font, text, 0, 0, color, shadow);
+        g.pose().popMatrix();
     }
     public static float scale(Font font) { return Math.max(1f, MIN_HEIGHT / (float)font.lineHeight); }
     public static float pixelY(double y) {

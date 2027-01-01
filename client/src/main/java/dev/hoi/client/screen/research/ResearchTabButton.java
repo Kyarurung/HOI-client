@@ -21,6 +21,6 @@ public final class ResearchTabButton extends Button {
         if (selected) g.fill(x + 2, y + getHeight() - 5, x + w - 2, y + getHeight() + 1, 0xFF000000);
         String art = "tabs/" + category.toLowerCase(java.util.Locale.ROOT) + (selected ? "_selected" : "");
         if (!UiAssets.draw(g, art, x, y, w, getHeight(), selected ? 0 : 2, selected ? 0 : 3))
-            ResearchIcons.fallback(g, category, x + w / 2 - 10, y + 9, 0xFF92AD83, 2);
+            UiAssets.missingButton(g, getMessage().getString(), art, x, y, w, getHeight());
     }
 }

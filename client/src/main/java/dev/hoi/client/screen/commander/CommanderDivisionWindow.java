@@ -367,7 +367,7 @@ public final class CommanderDivisionWindow {
             String icon = CommanderPanels.armyUnitIcon(entry.icon());
             if (UiAssets.imageSize(icon)[0] > 0) frame.art(g, icon, box.x() - 6, box.y() + 6, 76, 42);
             frame.art(g, "commander/commands/unitlist_priority_icon_strip/frame_" + entry.priority(), box.x() + 46, box.y() + 2);
-            text(g, font, entry.name(), box.x() + 66, box.y(), box.w() - 70, box.h(), -1, entry.blocked().isEmpty() ? UiMenuStyle.TEXT : UiMenuStyle.MUTED);
+            text(g, font, entry.name(), box.x() + 66, box.y(), box.w() - 70, box.h(), -1, UiMenuStyle.BUTTON);
         }
         g.disableScissor();
         if (maxDropScroll() > 0) dropBar().draw(g, Math.round(frame.size(dropScroll)));

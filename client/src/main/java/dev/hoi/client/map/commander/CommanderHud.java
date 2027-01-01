@@ -298,8 +298,7 @@ public final class CommanderHud {
             UiText.centeredSingleLine(g,client.font,net.minecraft.network.chat.Component.literal((page+1)+" / "+(lastPage+1)),px,py-units.size(16),units.size(50),units.size(14),UiMenuStyle.TEXT);
             for(int delta:new int[]{-1,1}) {
                 int ax=px+(delta<0?0:units.size(26));boolean enabled=delta<0?page>0:page<lastPage;
-                UiMenuStyle.control(g,ax,py,units.size(24),units.size(20),false,false);
-                UiText.centeredSingleLine(g,client.font,net.minecraft.network.chat.Component.literal(delta<0?"‹":"›"),ax,py,units.size(24),units.size(20),enabled?UiMenuStyle.TEXT:UiMenuStyle.MUTED);
+                pageArrow(g,delta,enabled,ax,py,units);
                 if(enabled)list.add(new Box(ax,py,units.size(24),units.size(20),null,delta,delta<0?"이전 지휘관":"다음 지휘관"));
             }
         }
@@ -316,6 +315,12 @@ public final class CommanderHud {
         if(tooltip.isEmpty())tooltip=NavalSeaHover.text();
         if(!tooltip.isEmpty())drawTooltip(g,mx,my,dev.hoi.client.ui.tooltip.TooltipDelay.visible(tooltip));
         String hover=CommanderPanels.hoverKey(mx,my);if(hover.isEmpty())for(var box:boxes)if(box.contains(mx,my)){hover="hud/"+box.x()+"/"+box.y()+"/"+box.width()+"/"+box.height();break;}if(updateHover(hover))dev.hoi.client.audio.AudioUiSounds.play("ui.menu_over");
+    }
+    private static void pageArrow(GuiGraphicsExtractor g,int delta,boolean enabled,int x,int y,UiUnits units) {
+        float w=units.length(18.75),h=units.length(14.5),left=x+(units.size(24)-w)/2,top=y+(units.size(20)-h)/2;
+        g.enableScissor((int)Math.floor(left),(int)Math.floor(top),(int)Math.ceil(left+w),(int)Math.ceil(top+h));
+        UiAssets.drawExact(g,"commander/commands/floating_arrows/atlas",delta<0?left:left-w,top,w*2,h,enabled);
+        g.disableScissor();
     }
     static void drawTooltip(GuiGraphicsExtractor g,int mx,int my,String tooltip){
         if(tooltip.isEmpty()||dev.hoi.client.ui.tooltip.TooltipLayer.defer(g,()->drawTooltip(g,mx,my,tooltip)))return;
