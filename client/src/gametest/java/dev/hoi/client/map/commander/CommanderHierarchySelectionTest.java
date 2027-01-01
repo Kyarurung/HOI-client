@@ -20,7 +20,7 @@ final class CommanderHierarchySelectionTest {
     private static Card card(String id,Mode role,String parent,List<String> divisions){return card(id,role,parent,divisions,List.of());}
     private static Card card(String id,Mode role,String parent,List<String> divisions,List<Control> controls){
         var rows=role==Mode.ARMY_GROUP?List.<Member>of():divisions.stream().limit(1).map(d->new Member(d,CommanderGroupsRenderTest.divisionName(d),"대기 중","unit_hud/infantry","",1,new Open(Mode.ARMY_UNITS,id))).toList();
-        return new Card(id,switch(id){case "G"->"1 집단군";case "A"->"1 군";case "B"->"2 군";default->"3 군";},"","politics/empty/leader","","",divisions.size(),18,"",role,new Panel(parent,"",null,rows,divisions.size(),controls,divisions));
+        return new Card(id,switch(id){case "G"->"1 집단군";case "A"->"1 군";case "B"->"2 군";default->"3 군";},"","politics/empty/leader","","",role==Mode.ARMY_GROUP?2:divisions.size(),role==Mode.ARMY_GROUP?5:18,"",role,new Panel(parent,"",null,rows,divisions.size(),controls,divisions));
     }
     private static final String MIXED="집단군 근접도: §Y혼합됨§!\n이 집단군에 속한 육군 사령부들은 현재 §Y서로 다른§! 근접도 설정을 가지고 있습니다. 집단군 내 §H모든§! 육군 사령부에 적용할 근접도 유형을 선택하세요.";
     private static final String CLOSE="육군 사령부 근접도: §H가까움§!\n이 육군 사령부는 배치된 전선에서 §H1개 지역§! 거리에 머무를 것입니다.";
