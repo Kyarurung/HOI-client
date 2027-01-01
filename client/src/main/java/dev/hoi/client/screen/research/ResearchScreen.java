@@ -215,7 +215,7 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
                 String art="research/detail/gfx_government_button/frame_0";
                 float center=(float)UiAssets.visibleCenter(art,0,getHeight());
                 UiAssets.draw(g,art,getX(),getY(),getWidth(),getHeight());
-                UiNativeFont.VCR02_16.draw(g,getMessage(),getX(),getY()+center,getWidth(),0xFFFFFFFF,0);
+                UiNativeFont.VCR02_16.draw(g,Component.literal(getMessage().getString()),getX(),getY()+center,getWidth(),0xFFFFFFFF,0);
                 if (!eligibleTeams().isEmpty()) UiAssets.drawContent(g,"mio/ui/gfx_design_team_icon/frame_0",getX()+getWidth()-13,getY()+1,11,getHeight()-2);
             }
         });

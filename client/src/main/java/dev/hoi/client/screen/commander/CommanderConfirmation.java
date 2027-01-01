@@ -70,7 +70,7 @@ public final class CommanderConfirmation extends DialogScreen implements dev.hoi
             rows(g,lines,left,top+60-scroll,pane);
             g.disableScissor();
             for(var child:children())if(child instanceof net.minecraft.client.gui.components.Renderable widget)widget.extractRenderState(g,mx,my,delta);
-            for(var button:buttons.values())UiText.centered(g,font,button.getMessage(),button.getX(),button.getY(),button.getWidth(),button.getHeight(),UiMenuStyle.BUTTON,false);
+            for(var button:buttons.values())UiText.centered(g,font,button.getMessage().getString(),button.getX(),button.getY(),button.getWidth(),button.getHeight(),UiMenuStyle.BUTTON,false);
             if(height(lines)>61)scrollbar().draw(g,scroll);
             return;
         }
@@ -79,7 +79,7 @@ public final class CommanderConfirmation extends DialogScreen implements dev.hoi
             scrollbar().draw(g,scroll);
         }
         for(var child:children())if(child instanceof net.minecraft.client.gui.components.Renderable widget)widget.extractRenderState(g,mx,my,delta);
-        for(var button:buttons.values()){var label=button.getMessage().copy();g.text(font,label,button.getX()+(button.getWidth()-font.width(label))/2,button.getY()+(button.getHeight()-font.lineHeight)/2,UiMenuStyle.BUTTON,true);}
+        for(var button:buttons.values()){var label=button.getMessage().getString();g.text(font,label,button.getX()+(button.getWidth()-font.width(label))/2,button.getY()+(button.getHeight()-font.lineHeight)/2,UiMenuStyle.BUTTON,true);}
     }
     public static List<net.minecraft.util.FormattedCharSequence> split(net.minecraft.network.chat.Component text,int width){return UiNativeFont.VCR02_14.font().split(text,width);}
     public static int height(List<net.minecraft.util.FormattedCharSequence> lines){return (int)Math.ceil(lines.size()*UiNativeFont.VCR02_14.line());}

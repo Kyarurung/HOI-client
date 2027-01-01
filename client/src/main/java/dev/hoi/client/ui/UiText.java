@@ -141,7 +141,7 @@ public final class UiText {
     }
     public static void scrollingCell(GuiGraphicsExtractor g, Font font, Component text, int x, int y, int width, int height, int color, boolean centered, long elapsedMillis) {
         if(dev.hoi.client.ui.tooltip.TooltipKeywordIcons.tokens(text.getString()))text=dev.hoi.client.ui.tooltip.TooltipKeywordIcons.decorateLines(text,false);
-        var line = text.getVisualOrderText();
+        var line = text.copy().withColor(color).getVisualOrderText();
         marquee(g, font, line, x, centeredY(font, line, y, height, 1), width, 1, color, false, centered ? 0 : -1, elapsedMillis);
     }
     public static int scrollingOffset(int overflow,long elapsedMillis) {

@@ -338,7 +338,9 @@ public final class DiplomacyActionsTest {
             for(int[] size:List.of(new int[]{2560,1440})) {
                 context.getInput().resizeWindow(size[0],size[1]);context.runOnClient(c->{c.options.guiScale().set(2);dev.hoi.client.ClientCampaignHud.accept(HudPayloads.State.of(north.viewer(),north.hud()));});
                 context.setScreen(()->new DiplomacyCountryScreen(north,a->{}));context.getInput().setCursorPos(size[0]-5,80);context.waitTicks(3);
-                context.takeScreenshot("hoi-diplomacy-source-KOR-"+size[0]+"x"+size[1]+"-gui2");
+                var listed=context.takeScreenshot("hoi-diplomacy-source-KOR-"+size[0]+"x"+size[1]+"-gui2");
+                var disabled=context.computeOnClient(c->north.actions().entries().stream().map(action->c.gui.screen().children().stream().filter(child->child instanceof Button row&&!row.active&&row.getMessage().getString().equals(action.name())).map(Button.class::cast).findFirst().orElse(null)).filter(Objects::nonNull).map(row->new int[]{row.getX(),row.getY(),row.getX()+row.getWidth()/2,row.getY()+row.getHeight()}).toList());
+                if(disabled.isEmpty()||disabled.stream().anyMatch(row->dev.hoi.client.ui.UiTextLines.rows(listed,row[0]*2,row[1]*2,row[2]*2,row[3]*2,250).isEmpty()))throw new AssertionError("A disabled diplomacy action must keep its white name");
                 var icon=context.computeOnClient(c->{var row=button((DiplomacyCountryScreen)c.gui.screen(),request.name());float s=(row.getWidth()-1)/228f;return new int[]{Math.round(row.getX()+214*s),Math.round(row.getY()+14.5f*s)};});
                 context.getInput().setCursorPos(icon[0]*2,icon[1]*2);context.waitTicks(15);context.takeScreenshot("hoi-diplomacy-source-KOR-access-acceptance-"+size[0]+"x"+size[1]+"-gui2");
             }
