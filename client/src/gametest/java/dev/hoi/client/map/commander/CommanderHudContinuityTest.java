@@ -266,6 +266,15 @@ public final class CommanderHudContinuityTest {
         stack.add(new DialogView(UUID.randomUUID().toString(), 1, DialogView.Kind.EVENT, "국내 첫 코로나 확진", "", "중국 우한시에서 입국한 35세 중국 국적 여성이 인천국제공항 검역 과정에서 코로나19 양성 판정을 받았습니다.", "", "", "", List.of(), List.of(new DialogView.Choice("ok", "대비책을 강구하라."))));
         return stack;
     }
+    private static void chosen(ClientGameTestContext game) {
+        for (String mode : List.of("supply", "army")) {
+            MapModeHudTest.press(game, mode);
+            settle(game, mode);
+            var cards = game.computeOnClient(c -> CommanderPanels.selectedCards());
+            rows.add("| 고른 부대 →" + mode + " | " + cards + " |");
+            if (!cards.equals(Set.of("A"))) problems.add("고른 부대 →" + mode + ": A became " + cards);
+        }
+    }
     private static void silent(ClientGameTestContext game) {
         host.blocked = true;
         onServer(game, () -> {
@@ -391,6 +400,7 @@ public final class CommanderHudContinuityTest {
             screen(game, "pause", () -> new PauseScreen(true));
             screen(game, "inventory", () -> new InventoryScreen(net.minecraft.client.Minecraft.getInstance().player));
             screen(game, "event", CommanderHudContinuityTest::event);
+            chosen(game);
             silent(game);
             released(game, hud);
             for (boolean open : new boolean[]{false, true}) {
