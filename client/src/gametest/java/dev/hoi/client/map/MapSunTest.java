@@ -59,7 +59,7 @@ public final class MapSunTest {
         double ring=0,outside=0;for(int turn=5;turn<360;turn+=10){ring+=change(before,after,turn,413,1)/36;outside+=change(before,after,turn,475,1)/36;}
         check(ring>outside+6,"A ring stands around the sun: "+ring+" and "+outside+" outside it");
         double place=Math.tan(Math.toRadians(20))/Math.tan(Math.toRadians(35))*684.5;
-        double circle=change(without.get("upper"),with.get("upper"),place,270,place*1.455,0),between=Math.abs(change(without.get("upper"),with.get("upper"),place,270,place*1.7,0));
+        double circle=change(without.get("upper"),with.get("upper"),place,270,place*.415,0),between=Math.abs(change(without.get("upper"),with.get("upper"),place,270,place*1.7,0));
         check(circle>25&&between<2,"The circles lie on the line through the middle of the screen: "+circle+" and "+between);
         double half=share(before,after,without.get("half"),with.get("half"));
         System.out.println("[sun] ring "+ring+" "+outside+" circle "+circle+" "+between+" half "+half);

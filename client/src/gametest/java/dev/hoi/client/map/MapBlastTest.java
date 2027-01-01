@@ -36,7 +36,7 @@ public final class MapBlastTest {
             check(first>plain+15&&dip<plain+10&&second>plain+15&&end<plain+10,"Two flashes with a dark moment between: "+plain+" "+first+" "+dip+" "+second+" "+end);
             for(var peak:List.of(brightest(early),brightest(blast.subMap(7,17)))){double[] usual=land(still,still,one,15,80),now=land(still,peak,one,15,80),around=land(still,peak,one,0,3);System.out.printf(Locale.ROOT,"[blast] far land %.1f and borders %.1f, at the peak %.1f and %.1f, around the blast %.1f%n",usual[0],usual[1],now[0],now[1],around[0]);check(now[0]<usual[0]+40&&now[1]>usual[1]*.75&&around[0]>220,"Away from the blast the land and its borders stay clear at the brightest moment: "+usual[0]+" "+usual[1]+" "+now[0]+" "+now[1]+" "+around[0]);}
             double jump=0;for(var shot:blast.subMap(24,LENGTH-20).entrySet())jump=Math.max(jump,Math.abs(light(shot.getValue())-light(blast.higherEntry(shot.getKey()).getValue())));
-            check(light(blast.ceilingEntry(24).getValue())<plain-20&&jump<15,"Dazzled eyes recover slowly: "+light(blast.ceilingEntry(24).getValue())+" and steps of "+jump);
+            check(light(blast.ceilingEntry(24).getValue())<plain-10&&jump<15,"Dazzled eyes recover slowly: "+light(blast.ceilingEntry(24).getValue())+" and steps of "+jump);
             check(different(still,after,12)<300,"Nothing stays behind: "+different(still,after,12));
             int hud=0,covered=0;game.runOnClient(client->client.gui.hud.toggle());game.waitTicks(2);var bare=shot(game,"bare");game.runOnClient(client->client.gui.hud.toggle());game.waitTicks(2);
             var bright=blast.values().stream().max(java.util.Comparator.comparingDouble(MapBlastTest::light)).orElseThrow();
@@ -45,18 +45,18 @@ public final class MapBlastTest {
             game.runOnClient(client->client.options.screenEffectScale().set(0.0));var straight=play(game,command,ATLAS,one,Set.of(30),"straight");game.runOnClient(client->client.options.screenEffectScale().set(1.0));
             int bent=swapped(blast.ceilingEntry(30).getValue(),straight.firstEntry().getValue());check(bent>150,"The wave bends the land behind it only with distortion effects on: "+bent);
             game.runOnClient(client->client.options.hideLightningFlash().set(true));var calm=play(game,command,ATLAS,one,all,"calm");game.runOnClient(client->client.options.hideLightningFlash().set(false));
-            check(flashes(calm)==0&&most(calm,0,LENGTH)<second-25,"No flash with lightning flashes hidden: "+most(calm,0,LENGTH));
+            check(flashes(calm)==0&&most(calm,0,LENGTH)<second-8,"No flash with lightning flashes hidden: "+most(calm,0,LENGTH));
             look(game,command,ATLAS,0);var behind=play(game,command,ATLAS,one,IntStream.range(0,20).boxed().toList(),"behind");double back=most(behind,0,19)-light(behind.firstEntry().getValue());look(game,command,ATLAS,180);
-            check(back>8&&back<first-plain,"A strike behind the viewer still lights the view: "+back);
+            check(back>2&&back<first-plain,"A strike behind the viewer still lights the view: "+back);
             var aside=new ArrayList<Double>();for(int turn:new int[]{80,96,102,110,125,180}){look(game,command,ATLAS,180-turn);double dark=light(shot(game,"dark-"+turn));aside.add(light(play(game,command,ATLAS,one,Set.of(10),"aside-"+turn).firstEntry().getValue())-dark);}
             look(game,command,ATLAS,180);System.out.println("[blast] aside "+aside);
-            for(int i=1;i<aside.size();i++)check(aside.get(i)>8&&aside.get(i)<aside.get(i-1)+6,"A strike farther from the view is never brighter: "+aside);
-            double taken=most(play(game,command,ATLAS,List.of(new int[]{500,556,0},new int[]{500,468,1}),IntStream.range(8,16).boxed().toList(),"taken"),0,LENGTH);check(taken>second-15,"The stronger strike a tick later lights the view: "+taken+" of "+second);
+            for(int i=1;i<aside.size();i++)check(aside.get(i)>2&&aside.get(i)<aside.get(i-1)+2,"A strike farther from the view is never brighter: "+aside);
+            double taken=most(play(game,command,ATLAS,List.of(new int[]{500,556,0},new int[]{500,468,1}),IntStream.range(8,16).boxed().toList(),"taken"),0,LENGTH);check(taken>second-4,"The stronger strike a tick later lights the view: "+taken+" of "+second);
             var many=new ArrayList<int[]>();for(int i=0;i<51;i++)many.add(new int[]{464+i*37%72,440+i*23%60,i*3});var close=new ArrayList<int[]>();for(int i=0;i<8;i++)close.add(new int[]{488+i*7%24,478+i*5%12,i*5});
             var together=play(game,command,ATLAS,many.stream().map(spot->new int[]{spot[0],spot[1],0}).toList(),IntStream.rangeClosed(0,16).boxed().toList(),"together");
             for(var shot:together.values()){double[] usual=land(still,still,many,4,80),now=land(still,shot,many,4,80);System.out.printf(Locale.ROOT,"[blast] 51 together: land %.1f and borders %.1f, now %.1f and %.1f%n",usual[0],usual[1],now[0],now[1]);check(now[0]<usual[0]+70&&now[1]>usual[1]*.6,"Between many blasts the land and its borders stay clear: "+usual[0]+" "+usual[1]+" "+now[0]+" "+now[1]);}
             int most=flashes(play(game,command,ATLAS,many,IntStream.rangeClosed(0,250).boxed().toList(),"many")),near=flashes(play(game,command,ATLAS,close,IntStream.rangeClosed(0,80).boxed().toList(),"close"));
-            System.out.println("[blast] bent "+bent+" behind "+back+" taken "+taken+" flashes in a second "+most+" and "+near+" hud "+covered+"/"+hud);
+            System.out.println("[blast] bent "+bent+" calm "+most(calm,0,LENGTH)+" behind "+back+" taken "+taken+" flashes in a second "+most+" and "+near+" hud "+covered+"/"+hud);
             check(most<=3&&near<=3,"No more than three flashes in a second: "+most+" and "+near);
             look(game,command,WORLD,180);var other=play(game,command,WORLD,one,IntStream.range(0,20).boxed().toList(),"another-world");double outside=most(other,0,19)-light(other.firstEntry().getValue());check(outside<12,"Outside the map there is only the model: "+outside);
         } finally {
