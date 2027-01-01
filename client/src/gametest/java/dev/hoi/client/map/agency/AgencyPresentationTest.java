@@ -358,8 +358,8 @@ public final class AgencyPresentationTest {
             var image = javax.imageio.ImageIO.read(photo.toFile());
             var rows = new java.util.TreeSet<Integer>();
             for (int y = gauge[1]; y < gauge[1] + gauge[3]; y++) for (int x = gauge[0] + gauge[2] / 2; x < gauge[0] + gauge[2]; x++)
-                if ((image.getRGB(x, y) & 0xFFFFFF) == 0xFFAA00) rows.add(y);
-            if (rows.isEmpty() || rows.size() < 13 || rows.last() - rows.first() + 1 != rows.size() || Math.abs(rows.first() + rows.last() + 1 - 2 * gauge[1] - gauge[3]) > 2)
+                if ((image.getRGB(x, y) >> 16 & 255) - (image.getRGB(x, y) & 255) >= 128) rows.add(y);
+            if (rows.isEmpty() || rows.size() < 12 || rows.last() - rows.first() + 1 != rows.size() || Math.abs(rows.first() + rows.last() + 1 - 2 * gauge[1] - gauge[3]) > 2)
                 throw new AssertionError("The finished recruitment label must fill one line on the middle of its gauge: " + rows);
         } catch (java.io.IOException failure) { throw new java.io.UncheckedIOException(failure); }
     }

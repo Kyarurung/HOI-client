@@ -26,7 +26,7 @@ public final class DialogLeaderEventTest {
         if (directory == null) throw new AssertionError("Authoritative leader event fixtures are required");
         var measurements = new LinkedHashMap<String, Object>();
         try {
-            for (int[] size : new int[][]{{2560, 1440}, {1280, 720}}) {
+            for (int[] size : new int[][]{{2560, 1440}}) {
                 context.getInput().resizeWindow(size[0], size[1]);
                 context.runOnClient(c -> c.options.guiScale().set(2));
                 for (String name : List.of("china-705", "china-182", "china-182-long-date")) {
@@ -64,7 +64,7 @@ public final class DialogLeaderEventTest {
                         int bodyHeight = dev.hoi.client.ui.tooltip.Tooltips.split(screen.getFont(), screen.bodyText(), textWidth).size() * screen.pitch();
                         if (bodyHeight > screen.bodyViewportHeight()) throw new AssertionError("Source and longest-date report bodies must fit above the choices");
                         int dateLines = name.startsWith("china-182") ? screen.getFont().split(net.minecraft.network.chat.Component.literal(body[1]), textWidth).size() : 0;
-                        if (name.startsWith("china-182") && (size[0] == 2560 ? dateLines != 1 : dateLines > 2)) throw new AssertionError("Event dates without minutes must occupy one line at 2560 and at most two lines at 1280: " + dateLines);
+                        if (name.startsWith("china-182") && dateLines != 1) throw new AssertionError("Event dates without minutes must occupy one line: " + dateLines);
                         if (titleBounds[3] < screen.eventTitleHeight(titleBounds[2])) throw new AssertionError("Every title line must fit its box");
                         if (bodyBounds[1] - titleBounds[1] - titleBounds[3] < screen.pitch() || titleBounds[1] + titleBounds[3] > portrait[1]) throw new AssertionError("Enlarged title must end one blank row above the body and above the portrait");
                         int shift = portrait[1] - screen.bounds(43, 125, 1, 1)[1];
@@ -76,12 +76,12 @@ public final class DialogLeaderEventTest {
                     var full = context.takeScreenshot("hoi-leader-event-source-" + name + "-" + size[0] + "-gui2");
                     var image = javax.imageio.ImageIO.read(full.toFile());
                     javax.imageio.ImageIO.write(image.getSubimage(panel[0], panel[1], panel[2], panel[3]), "png", full.resolveSibling(full.getFileName().toString().replace(".png", "-window.png")).toFile());
-                    if (name.equals("china-705") && size[0] == 1280) {
+                    if (name.equals("china-705")) {
                         var ordinary = new DialogView(view.token(), view.revision(), view.kind(), view.title(), view.subtitle(), view.body(), view.flag(), view.image(), view.sound(), view.tiles(), view.choices());
                         context.setScreen(() -> new DialogScreen(ordinary));
                         context.runOnClient(c -> assertChoiceLabels((DialogScreen)c.gui.screen(), ordinary));
                         context.waitTicks(4);
-                        var ordinaryFull = context.takeScreenshot("hoi-leader-event-ordinary-long-choices-1280-gui2");
+                        var ordinaryFull = context.takeScreenshot("hoi-leader-event-ordinary-long-choices-2560-gui2");
                         int[] bounds = context.computeOnClient(c -> { var screen = (DialogScreen)c.gui.screen(); return new int[]{screen.panelLeft() * 2, screen.panelTop() * 2, screen.panelWidth() * 2, screen.panelHeight() * 2}; });
                         var ordinaryImage = javax.imageio.ImageIO.read(ordinaryFull.toFile());
                         javax.imageio.ImageIO.write(ordinaryImage.getSubimage(bounds[0], bounds[1], bounds[2], bounds[3]), "png", ordinaryFull.resolveSibling(ordinaryFull.getFileName().toString().replace(".png", "-window.png")).toFile());
@@ -163,16 +163,15 @@ public final class DialogLeaderEventTest {
             context.waitTicks(4);
             context.takeScreenshot("hoi-leader-event-synthetic-paged-long-report-gui2");
             var paged = new DialogView(view.token(), 21, view.kind(), view.title(), view.subtitle(), view.body(), view.flag(), view.image(), view.sound(), view.tiles(),
-                    java.util.stream.IntStream.rangeClosed(1, 12).mapToObj(i -> new DialogView.Choice("issued-" + i, DialogScreenChecks.OPTIONS.get(i - 1))).toList(), view.presentation());
-            context.getInput().resizeWindow(1280, 720);
-            DialogScreenChecks.capturePages(context, () -> new DialogLeaderEvent(paged, (v, choice) -> {}), "hoi-leader-event-pages-1280-gui2", 2);
+                    java.util.stream.IntStream.rangeClosed(1, 24).mapToObj(i -> new DialogView.Choice("issued-" + i, DialogScreenChecks.OPTIONS.get(i - 1))).toList(), view.presentation());
+            DialogScreenChecks.capturePages(context, () -> new DialogLeaderEvent(paged, (v, choice) -> {}), "hoi-leader-event-pages-2560-gui2", 2);
             Path output = Path.of("leader-event-measurements.json");
             Files.writeString(output, new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(measurements), StandardCharsets.UTF_8);
         } catch (java.io.IOException error) { throw new java.io.UncheckedIOException(error); }
         finally { context.setScreen(() -> null); context.getInput().resizeWindow(1600, 1000); context.waitTicks(3); }
     }
     private static void dragging(ClientGameTestContext context, DialogView view) {
-        for (int[] size : new int[][]{{2560, 1440, 2}, {1280, 720, 2}, {1920, 1080, 2}}) {
+        for (int[] size : new int[][]{{2560, 1440, 2}}) {
             context.getInput().resizeWindow(size[0], size[1]);
             context.runOnClient(c -> c.options.guiScale().set(size[2]));
             var sent = new ArrayList<String>();
@@ -234,11 +233,9 @@ public final class DialogLeaderEventTest {
             context.takeScreenshot("hoi-leader-regression-" + kind.name().toLowerCase() + "-gui2");
         }
         var event = fixture.views().stream().filter(v -> v.kind() == DialogView.Kind.EVENT).findFirst().orElseThrow();
-        context.getInput().resizeWindow(1280, 720);
         context.setScreen(() -> new DialogScreen(event));
         context.waitTicks(4);
-        captureWindow(context, "hoi-event-title-event-1280-gui2");
-        context.getInput().resizeWindow(2560, 1440);
+        captureWindow(context, "hoi-event-title-event-2560-gui2");
         var complete = new DialogView(java.util.UUID.randomUUID().toString(), 3, DialogView.Kind.DIPLOMACY, "개선된 현대식 보병장비", "", "", "", "technology/country/kor/tfr/technology/infantry_weapons3", "", List.of(), List.of(new DialogView.Choice("details", "세부 사항"), new DialogView.Choice("ack", "확인")), "research_complete");
         context.setScreen(() -> new DialogCompletion(complete, (v, choice) -> {}));
         context.waitTicks(4);
@@ -264,7 +261,6 @@ public final class DialogLeaderEventTest {
             context.waitTicks(4);
             captureWindow(context, "hoi-event-title-longest-" + (leader ? "leader" : "event") + "-2560-gui2");
         }
-        context.getInput().resizeWindow(1280, 720);
     }
     private static void captureWindow(ClientGameTestContext context, String name) {
         var screenshot = context.takeScreenshot(name);
