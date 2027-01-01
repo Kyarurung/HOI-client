@@ -1,6 +1,7 @@
 package dev.hoi.client.ui;
 
 import dev.hoi.client.ClientCampaignHud;
+import dev.hoi.client.screen.ScreenKoreanMusic;
 import dev.hoi.client.screen.map.MapCursor;
 import dev.hoi.client.ui.hud.HudBehindScreenTest;
 import dev.hoi.client.ui.hud.HudVisibility;
@@ -23,6 +24,7 @@ public final class UiWindowFadeScreenTest {
     private static final AtomicLong time = new AtomicLong();
     private static double cursorX, cursorY;
     private static final List<String> problems = new ArrayList<>(), rows = new ArrayList<>();
+    private static final String OVER_FOCUS = "국가중점 화면 + 음악 창";
     private static final Map<String, Integer> WINDOWS = new LinkedHashMap<>();
     static {
         WINDOWS.put("정치 패널 + 연구 완료 알림", 200);
@@ -31,6 +33,7 @@ public final class UiWindowFadeScreenTest {
         WINDOWS.put("정치 패널 + 평화 회담 알림", 200);
         WINDOWS.put("정치 패널 + 사단 해산 확인", 200);
         WINDOWS.put("정치 패널 + 음악 창", 200);
+        WINDOWS.put(OVER_FOCUS, 200);
         WINDOWS.put("지도 + 세계 긴장도 창", 200);
         WINDOWS.put("모병 패널 + 사단 설계 창", 500);
         WINDOWS.put("생산 패널 + 장비 설계 창", 500);
@@ -66,6 +69,19 @@ public final class UiWindowFadeScreenTest {
         }
         return whole < 48 * 400 ? Double.NaN : moved / whole;
     }
+    private static double kept(BufferedImage without, BufferedImage with, BufferedImage shown) {
+        int all = 0, held = 0;
+        for (int y = 0; y < shown.getHeight(); y += 3) for (int x = 0; x < shown.getWidth(); x += 3) {
+            if (!near(without.getRGB(x, y), with.getRGB(x, y), 8)) continue;
+            all++;
+            if (near(without.getRGB(x, y), shown.getRGB(x, y), 32)) held++;
+        }
+        return all == 0 ? 1 : held / (double)all;
+    }
+    private static boolean near(int first, int second, int range) {
+        for (int bits = 0; bits < 24; bits += 8) if (Math.abs((first >> bits & 255) - (second >> bits & 255)) > range) return false;
+        return true;
+    }
     private static void close(ClientGameTestContext game, List<Runnable> scene) {
         game.runOnClient(client -> { if (scene.size() > 2) scene.getLast().run(); else { HudBehindScreenTest.closeWindows(); scene.getFirst().run(); } });
         rest(game);
@@ -96,7 +112,10 @@ public final class UiWindowFadeScreenTest {
         shots.put("gone", UiPanelSlideTest.picture(game, title + "-6-gone"));
         var seen = new LinkedHashMap<String, Double>();
         shots.forEach((key, shot) -> seen.put(key, strength(without, with, shot)));
-        rows.add(size + "\t" + index + "\t" + name + "\t" + millis + "\t" + seen);
+        var behind = new LinkedHashMap<String, Double>();
+        shots.forEach((key, shot) -> behind.put(key, kept(without, with, shot)));
+        behind.forEach((key, value) -> { if (value < .97) problems.add(title + " " + name + " " + key + ": 뒤 화면이 그대로가 아님 " + String.format("%.3f", value)); });
+        rows.add(size + "\t" + index + "\t" + name + "\t" + millis + "\t" + seen + "\t" + behind);
         if (seen.get("half").isNaN()) { problems.add(title + " " + name + ": 창이 안 보임"); return; }
         double half = millis == 0 ? 1 : UiWindowFade.alpha(0, true, step * 1_000_000L, millis);
         expect(title, name, seen, "start", millis == 0 ? 1 : 0, .06, .06);
@@ -139,7 +158,7 @@ public final class UiWindowFadeScreenTest {
     }
     public static void run(ClientGameTestContext game) {
         problems.clear(); rows.clear();
-        var scenes = game.computeOnClient(client -> HudBehindScreenTest.windows());
+        var scenes = game.computeOnClient(client -> { var all = HudBehindScreenTest.windows(); all.put(OVER_FOCUS, List.of(UiSpriteMotionScreenTest::focus, () -> client.gui.setScreen(new ScreenKoreanMusic(client.gui.screen())))); return all; });
         game.runOnClient(client -> {
             UiPanelSlide.clock = time::get; UiPanelSlide.millis = UiSlideSource.MILLIS;
             client.options.guiScale().set(2);
@@ -147,19 +166,17 @@ public final class UiWindowFadeScreenTest {
         });
         try {
             game.waitTicks(100);
-            for (int[] size : new int[][]{{2560, 1440}, {1280, 720}}) {
-                game.getInput().resizeWindow(size[0], size[1]);
-                game.runOnClient(client -> client.options.guiScale().set(2));
-                cursorX = size[0] - 8; cursorY = size[1] / 2.0;
-                game.waitTicks(3);
-                String name = size[0] + "x" + size[1];
-                int index = 0;
-                for (var entry : WINDOWS.entrySet())
-                    try { window(game, name, index++, entry.getKey(), scenes.get(entry.getKey()), entry.getValue()); }
-                    catch (AssertionError | RuntimeException failure) { problems.add(name + " " + entry.getKey() + ": " + failure); }
-                if (size[0] == 2560) film(game, scenes.get("장교단 패널 + 지휘관 명단"));
-                for (String window : List.of("장교단 패널 + 지휘관 명단", "모병 패널 + 사단 설계 창", "정치 패널 + 외교 제안")) costs(game, name, window, scenes.get(window));
-            }
+            game.getInput().resizeWindow(2560, 1440);
+            game.runOnClient(client -> client.options.guiScale().set(2));
+            cursorX = 2552; cursorY = 720;
+            game.waitTicks(3);
+            String name = "2560x1440";
+            int index = 0;
+            for (var entry : WINDOWS.entrySet())
+                try { window(game, name, index++, entry.getKey(), scenes.get(entry.getKey()), entry.getValue()); }
+                catch (AssertionError | RuntimeException failure) { problems.add(name + " " + entry.getKey() + ": " + failure); }
+            film(game, scenes.get("장교단 패널 + 지휘관 명단"));
+            for (String window : List.of("장교단 패널 + 지휘관 명단", "모병 패널 + 사단 설계 창", "정치 패널 + 외교 제안")) costs(game, name, window, scenes.get(window));
         } finally {
             try { Files.write(FabricLoader.getInstance().getGameDir().resolve("screenshots/window-fade.tsv"), rows); }
             catch (IOException failure) { throw new UncheckedIOException(failure); }

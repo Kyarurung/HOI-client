@@ -140,6 +140,10 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             try (var world = context.worldBuilder().create()) { dev.hoi.client.ui.UiWindowSlideScreenTest.run(context); }
             if (System.getProperty("hoi.testSuite", "all").equals("window-slide")) return;
         }
+        if (Set.of("all", "sprite-motion").contains(System.getProperty("hoi.testSuite", "all"))) {
+            try (var world = context.worldBuilder().create()) { dev.hoi.client.ui.UiSpriteMotionScreenTest.run(context); }
+            if (System.getProperty("hoi.testSuite", "all").equals("sprite-motion")) return;
+        }
         if (Set.of("all", "window-fade").contains(System.getProperty("hoi.testSuite", "all"))) {
             try (var world = context.worldBuilder().create()) { dev.hoi.client.ui.UiWindowFadeScreenTest.run(context); }
             if (System.getProperty("hoi.testSuite", "all").equals("window-fade")) return;

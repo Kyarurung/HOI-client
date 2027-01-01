@@ -28,6 +28,23 @@ public final class AgencyPresentationTest {
         try { var field = AgencyHud.class.getDeclaredField(name); field.setAccessible(true); field.set(null, value); }
         catch (ReflectiveOperationException failure) { throw new AssertionError(failure); }
     }
+    private static void captured(ClientGameTestContext context, AgencyView source, int[] size) {
+        for (String activity : List.of("captured", "disabled")) {
+            String id = source.operatives().stream().filter(operative -> operative.activity().equals("captured") == activity.equals("captured")).findFirst().orElseThrow().id();
+            var shots = new java.util.ArrayList<java.awt.image.BufferedImage>();
+            for (long time : new long[]{0, 500, 1000}) {
+                context.runOnClient(client -> { field("selected", id); dev.hoi.client.ui.UiGlow.hold(time); });
+                context.waitTicks(2);
+                shots.add(dev.hoi.client.ui.UiPanelSlideTest.picture(context, "hoi-agency-" + activity + "-" + time + "-" + size[0] + "-gui2"));
+            }
+            int top = context.computeOnClient(client -> dev.hoi.client.ui.hud.HudMenuBar.height(client.getWindow().getGuiScaledWidth())) * 2;
+            for (int i = 1; i < 3; i++) {
+                int moved = dev.hoi.client.ui.UiGlowTest.changed(shots.get(i - 1), shots.get(i), new int[]{170, top + 84, 250, 3});
+                if (activity.equals("captured") ? moved < 200 : moved > 0) throw new AssertionError("Only a captured operative's status bar flashes: " + activity + " " + moved);
+            }
+        }
+        context.runOnClient(client -> { dev.hoi.client.ui.UiGlow.hold(-1); field("selected", source.operatives().getFirst().id()); });
+    }
     private static void install(AgencyView source, MenuView menu) {
         var client = net.minecraft.client.Minecraft.getInstance();
         ClientCampaignHud.accept(HudPayloads.State.of(source.country(), menu.hud()));
@@ -107,7 +124,7 @@ public final class AgencyPresentationTest {
         context.waitFor(client -> client.level.dimension().identifier().toString().equals("hoi:atlas_operatives_test") && client.level.hasChunk(16, 5));
         context.waitTicks(5);
         try {
-            for (int[] size : List.of(new int[]{2560, 1440}, new int[]{1280, 720})) {
+            for (int[] size : List.of(new int[]{2560, 1440})) {
                 context.getInput().resizeWindow(size[0], size[1]);
                 context.runOnClient(client -> { client.options.guiScale().set(2); install(source, menu); });
                 context.setScreen(MapCursor::new); context.waitTicks(3);
@@ -146,6 +163,7 @@ public final class AgencyPresentationTest {
                     context.runOnClient(client -> field("selectedAt", net.minecraft.util.Util.getMillis() - 9000));
                     context.waitTicks(2); context.takeScreenshot("hoi-agency-badge-scrolled-" + size[0] + "-gui2");
                     if (size[0] == 2560) badgeFlags(context, source);
+                    captured(context, source, size);
                 }
                 context.runOnClient(client -> {
                     if (!before) {

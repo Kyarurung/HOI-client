@@ -42,6 +42,8 @@ public final class UiMenuButton extends Button {
     public UiMenuButton closes() { setTooltip(Tooltips.create(Component.literal(UiCommandLabels.text("CLOSE", "닫기")))); return this; }
     private static boolean isClose(String value) { return value.equals("×") || value.equals("x") || value.equals("X"); }
     public UiMenuButton background(String value) { background = value; return this; }
+    private String glow;
+    public UiMenuButton glow(String path) { glow = path; return this; }
     private float[] art;
     public UiMenuButton art(float x, float y, float w, float h) { art = new float[]{x, y, w, h}; return this; }
     public UiMenuButton(String label, int x, int y, int w, int h, Runnable action) {
@@ -83,6 +85,7 @@ public final class UiMenuButton extends Button {
             UiText.centered(g, font, captionText, x + 3, y + 1, w - 6, h - 2, color, textShadow); return;
         }
         UiText.marquee(g, font, net.minecraft.locale.Language.getInstance().getVisualOrder(captionText), x + 3, y + (h - font.lineHeight * scale) / 2f, w - 6, scale, color, textShadow, 0);
+        if (glow != null) UiGlow.draw(g, glow, glow, x, y, w, h);
     }
     private boolean paint(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean colored) {
         if (background == null || UiAssets.imageSize(background)[0] <= 0) return false;

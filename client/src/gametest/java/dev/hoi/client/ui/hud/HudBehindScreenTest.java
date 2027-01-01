@@ -149,7 +149,7 @@ public final class HudBehindScreenTest {
             catch (IllegalAccessException failure) { throw new AssertionError(failure); }
         throw new AssertionError(target + " has no field " + name);
     }
-    private static void call(Object target, String name, Object... values) {
+    public static void call(Object target, String name, Object... values) {
         for (Class<?> type = target instanceof Class<?> owner ? owner : target.getClass(); type != null; type = type.getSuperclass())
             for (var method : type.getDeclaredMethods()) if (method.getName().equals(name) && fits(method.getParameterTypes(), values))
                 try { method.setAccessible(true); method.invoke(Modifier.isStatic(method.getModifiers()) ? null : target, values); return; }

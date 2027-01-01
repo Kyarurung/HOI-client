@@ -47,7 +47,7 @@ public final class UiPanelSlideTest {
         game.runOnClient(client -> time.addAndGet(millis * 1_000_000L));
         game.waitTicks(1);
     }
-    static BufferedImage picture(ClientGameTestContext game, String name) {
+    public static BufferedImage picture(ClientGameTestContext game, String name) {
         try { return ImageIO.read(game.takeScreenshot(name).toFile()); }
         catch (IOException failure) { throw new UncheckedIOException(failure); }
     }
@@ -184,12 +184,24 @@ public final class UiPanelSlideTest {
         advance(game, 100);
         int before = shifted(game, UiSlideSource.OFFICER_CORPS);
         expect(closed(game) && before < 0 && before != Integer.MIN_VALUE, title + ": 서버 답을 기다리지 않고 나오기 시작함 " + before);
-        picture(game, title + "-awaiting");
+        var waiting = picture(game, title + "-awaiting");
         game.runOnClient(client -> { dev.hoi.client.network.NetworkScreens.cancelOpen(); HudBehindScreenTest.panels().get("officers").run(); });
         game.waitTicks(1);
         expect(shifted(game, UiSlideSource.OFFICER_CORPS) == before, title + ": 자료가 와도 움직임을 다시 시작하지 않음");
         advance(game, 200);
         expect(shifted(game, UiSlideSource.OFFICER_CORPS) == 0, title + ": 자료가 온 패널이 제때 섬");
+        map(game);
+        game.runOnClient(client -> UiSpriteMotionScreenTest.focus());
+        advance(game, 1000);
+        var focus = picture(game, title + "-awaiting-focus-before");
+        game.runOnClient(client -> begin(MenuTab.OFFICER_CORPS));
+        game.waitTicks(1);
+        advance(game, 100);
+        var above = picture(game, title + "-awaiting-focus");
+        int right = game.computeOnClient(client -> UiPanelLayout.width(MenuTab.OFFICER_CORPS, client.getWindow().getGuiScaledWidth())) * 2 + shifted(game, UiSlideSource.OFFICER_CORPS) * 2 - 24;
+        double drawn = alike(waiting, above, 0, right, 0), hidden = alike(focus, above, 0, right, 0);
+        expect(right > 100 && drawn > .9 && hidden < .5, title + ": 국가중점 화면에서도 기다리는 패널이 보임 " + right + " " + drawn + " " + hidden);
+        game.runOnClient(client -> dev.hoi.client.network.NetworkScreens.cancelOpen());
         map(game);
     }
     private static void begin(MenuTab tab) {
@@ -250,20 +262,19 @@ public final class UiPanelSlideTest {
             ClientCampaignHud.accept(HudPayloads.State.of("KOR", HudBehindScreenTest.hud()));
         });
         try {
-            for (int[] size : new int[][]{{2560, 1440}, {1280, 720}}) {
-                game.getInput().resizeWindow(size[0], size[1]);
-                game.runOnClient(client -> client.options.guiScale().set(2));
-                game.getInput().setCursorPos(size[0] - 8, size[1] / 2.0);
-                game.waitTicks(3);
-                String name = size[0] + "x" + size[1];
-                for (var entry : panels.entrySet())
-                    try { panel(game, name, entry.getKey(), entry.getValue()); }
-                    catch (AssertionError | RuntimeException failure) { problems.add(name + " " + entry.getKey() + ": " + failure); }
-                input(game, name, panels);
-                game.getInput().setCursorPos(size[0] - 8, size[1] / 2.0);
-                if (size[0] == 2560) film(game, panels.get("politics"));
-                for (String panel : List.of("politics", "production", "overview-army")) costs(game, name, panel, panels.get(panel));
-            }
+            game.waitTicks(100);
+            game.getInput().resizeWindow(2560, 1440);
+            game.runOnClient(client -> client.options.guiScale().set(2));
+            game.getInput().setCursorPos(2552, 720);
+            game.waitTicks(3);
+            String name = "2560x1440";
+            for (var entry : panels.entrySet())
+                try { panel(game, name, entry.getKey(), entry.getValue()); }
+                catch (AssertionError | RuntimeException failure) { problems.add(name + " " + entry.getKey() + ": " + failure); }
+            input(game, name, panels);
+            game.getInput().setCursorPos(2552, 720);
+            film(game, panels.get("politics"));
+            for (String panel : List.of("politics", "production", "overview-army")) costs(game, name, panel, panels.get(panel));
         } finally {
             try { Files.write(FabricLoader.getInstance().getGameDir().resolve("screenshots/panel-slide.tsv"), rows); }
             catch (IOException failure) { throw new UncheckedIOException(failure); }

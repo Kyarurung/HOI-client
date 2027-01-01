@@ -426,6 +426,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         if (!selectionPreview && view.balance() != null) {
             var balance = view.balance();
             politicsArt(g, layout, "politics/bop/button", 379, 253, 129, 57);
+            UiGlow.draw(g, "politics/balance", "effect/bop_glow_effect", layout.x(378), layout.y(253), (float)(129 * layout.scale()), (float)(57 * layout.scale()));
             String side = balance.value() < 0 ? balance.leftIcon() : balance.rightIcon();
             int[] size = UiAssets.imageSize(side);
             if (size[0] > 0) politicsArt(g, layout, side, 391, 248, size[0] * .7, size[1] * .7);

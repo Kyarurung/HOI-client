@@ -30,6 +30,7 @@ import org.joml.Vector3f;
 import java.util.*;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 public final class IndustryConstruction extends Screen implements InputSidebarMovement.InputMovementScreen, dev.hoi.client.ui.UiPanelSlide.SlidePanel {
     private static final List<List<String>> BUILDING_GROUPS=List.of(
@@ -54,6 +55,7 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
     private List<net.minecraft.client.gui.components.AbstractWidget> repairWidgets=List.of();
     private boolean projectMoved,orderMoved;
     private boolean loadingFailed;
+    private final Map<String,Long> added=new HashMap<>();
     private record IndustryConversionBox(ConversionState state,int x,int y) {}
     private List<IndustryConversionBox> conversionBoxes=List.of();
     public IndustryConstruction() {
@@ -69,6 +71,10 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
             minecraft.gui.setScreen(null);return;
         }
         if(view!=null&&next.revision()<=view.revision())return;
+        if(view!=null){
+            var known=view.projects().stream().map(IndustryConstructionView.Project::id).collect(Collectors.toSet());
+            for(var project:next.projects())if(!known.contains(project.id()))added.put(project.id(),UiGlow.clock());
+        }
         draggedProject="";draggedOrder="";view=next;pending=0;rebuildWidgets();
     }
     int panelWidth(){return pane;}
@@ -454,6 +460,7 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
                 UiAssets.drawExact(g,"construction/"+p.building(),(float)rx.applyAsDouble(172),(float)ry.applyAsDouble(5),45*s,45*s,0xFFFFFFFF);
                 label(g,Integer.toString(p.levels()),(float)rx.applyAsDouble(162),(float)ry.applyAsDouble(39),50*s,UiMenuStyle.TEXT,1);
                 if(p.factories()>0)UiAssets.drawExact(g,ongoing(),(float)rx.applyAsDouble(254),(float)ry.applyAsDouble(9),54*s,20*s,0xFFFFFFFF);
+                newGlow(g,p.id(),x,y+2*s);
                 label(g,p.factories()+"/"+LINE_FACTORIES,(float)rx.applyAsDouble(254),(float)ry.applyAsDouble(19),50*s,UiMenuStyle.TEXT,0);
                 progress(g,x,y,p.cost()==0?0:p.progress()/p.cost());
                 if(mx>=rx.applyAsDouble(172)&&mx<rx.applyAsDouble(214)&&my>=ry.applyAsDouble(5)&&my<ry.applyAsDouble(50)&&p.taskTooltip()!=null)Tooltips.drawExact(g,font,p.taskTooltip(),mx,my);
@@ -462,6 +469,13 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
                     Tooltips.drawExact(g,font,source("PRODUCTION_DRAG_N_DROP","§G드래그 앤 드롭§!으로 §Y우선순위§!를 변경할 수 있습니다."),mx,my);
             }
         }
+    }
+    private void newGlow(GuiGraphicsExtractor g,String project,float x,float y) {
+        Long since=added.get(project);
+        if(since==null)return;
+        double phase=(UiGlow.clock()-since)*3/1000.0;
+        if(phase<2)UiGlow.still(g,"effect/construction_line_glow",Math.max(0,phase),x,y,402*frame.scale(),54*frame.scale());
+        else added.remove(project);
     }
     private void progress(GuiGraphicsExtractor g,float x,float y,double ratio) {
         g.pose().pushMatrix();g.pose().translate(x,y);g.pose().scale(frame.scale());

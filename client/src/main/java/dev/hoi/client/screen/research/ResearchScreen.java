@@ -405,6 +405,7 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
             if (i == 0) sort.caption("");
             sort.setTooltip(null); addRenderableWidget(sort);
         }
+        String chosen = view.slots().stream().filter(slot -> slot.technology().equals(detail)).findFirst().map(ResearchView.Slot::designTeam).orElse("");
         int entry = IndustryOrganizationList.ENTRY_HEIGHT;
         var rows = sortedTeams(); int start = teamY + IndustryOrganizationList.LIST_TOP, end = teamY + teamHeight - 10;
         teamScroll = Math.clamp(teamScroll, 0, Math.max(0, entry + rows.size() * entry - (end - start)));
@@ -414,7 +415,7 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
         for (int i = 0; i < rows.size(); i++) {
             var team = rows.get(i); int y = start + entry + i * entry - teamScroll;
             if (y < start || y + entry > end) continue;
-            teamDetails.add(addRenderableWidget(IndustryOrganizationList.details(font, team.id(), teamX + 8, y)));
+            teamDetails.add(addRenderableWidget(IndustryOrganizationList.choice(font, team.id(), chosen, teamX + 8, y)));
             var row = addRenderableWidget(new UiPanelButton(team.name(), teamX + 8, y, IndustryOrganizationList.ENTRY_WIDTH, entry, () -> selectTeam(team.id())) {
                 @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
                     IndustryOrganizationRow.draw(g,team.icon(),team.size(),team.name(),team.type(),team.equipment(),getX(),getY(),getWidth(),teamText("cost").replace("$VALUE$",String.format(Locale.ROOT,"%.2f",team.dailyCost())));

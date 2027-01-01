@@ -18,6 +18,7 @@ import dev.hoi.client.ui.UiPanelLayout;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiCommandLabels;
+import dev.hoi.client.ui.UiGlow;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.protocol.*;
 import dev.hoi.protocol.industry.IndustryView.*;
@@ -36,6 +37,7 @@ import java.util.*;
 import java.util.function.Consumer;
 
 public final class IndustryScreen extends Screen implements InputSidebarMovement.InputMovementScreen, dev.hoi.client.ui.UiPanelSlide.SlidePanel {
+    private static final int PRODUCTION_CELLS = 15;
     private static final int TEXT = UiMenuStyle.TEXT, MUTED = UiMenuStyle.MUTED;
     private static final int GOOD = 0xFF000000 | Tooltips.GOOD, BAD = 0xFF000000 | Tooltips.BAD, GOLD = 0xFF000000 | Tooltips.GOLD;
     private final String token;
@@ -708,7 +710,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                     });
             if (scaleButton != null) scaleButton.setTooltip(Tooltips.create(Tooltips.officerText(step == multiplier ? UiCommandLabels.text("PRODUCTION_FACTORY_SCALE_DOWN", "") : UiCommandLabels.text("PRODUCTION_FACTORY_SCALE_UP", "").replace("$SCALE$", Integer.toString(multiplier)))));
         }
-        for (int cell = 0; cell < 15; cell++) {
+        for (int cell = 0; cell < PRODUCTION_CELLS; cell++) {
             int fx = x.applyAsInt(317 + cell % 5 * 29), fy = dy.applyAsInt(33 + cell / 5 * 23);
             factoryCell(line, e, cell, step, limit, y, fx, fy, Math.round(28 * scale), Math.round(22 * scale));
         }
@@ -834,6 +836,12 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         String name = line.id() + " · " + (e.naval() ? "조선소" : "공장") + " " + (cell + 1) + "칸";
         var button = new UiPanelButton(name, x, y, w, h, () -> send(ASSIGN, line.id(), "", target)) {
             @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
+                if (cell == PRODUCTION_CELLS - 1 && line.factories() < limit) {
+                    int rows = e.factoryLimit() <= 5 ? 1 : e.factoryLimit() <= 10 ? 2 : 3;
+                    String glow = "effect/prod_line_glow" + (rows == 1 ? "_small" : rows == 2 ? "_medium" : "");
+                    float scale = IndustryScreen.this.frame.scale();
+                    UiGlow.draw(g, glow, glow, productionLeft() + 315 * scale, lineY + 31 * scale, 148 * scale, (10 + 20 * rows) * scale);
+                }
                 if (start >= e.factoryLimit()) return;
                 UiAssets.draw(g, "production/line/factory_bg", x, y, w, h);
                 float scale=IndustryScreen.this.frame.scale();
@@ -2300,6 +2308,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         manufacturerScroll = Math.clamp(manufacturerScroll, 0, Math.max(0, entry + rows.size() * entry - (listEnd - start)));
         manufacturerScrollbar=new UiScrollBar(x+w-11,start,listEnd,listEnd-start,entry+rows.size()*entry);
         if(graphics!=null)manufacturerScrollbar.draw(graphics,manufacturerScroll);
+        var chosen = designTeam != null ? designTeam.assigned() : offer == null ? line.manufacturer() : null;
         int emptyY = start - manufacturerScroll;
         if(emptyY>=start&&emptyY+entry<=listEnd){
             if(graphics!=null)IndustryOrganizationList.empty(graphics,font,designTeam != null ? designTeam.empty() : offer == null ? line.manufacturerEmpty() : offer.manufacturerEmpty(),x+8,emptyY);
@@ -2310,7 +2319,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             if (ry < start || ry + entry > listEnd) continue;
             if (graphics != null) IndustryOrganizationRow.draw(graphics, row.icon(), row.size(), row.name(), row.type(), row.equipment(), x + 8, ry, entryWidth);
             if (graphics == null) {
-                var details = IndustryOrganizationList.details(font, row.id(), x + 8, ry);
+                var details = IndustryOrganizationList.choice(font, row.id(), chosen == null ? "" : chosen.id(), x + 8, ry);
                 details.active = pending == 0; addRenderableWidget(details);
                 var select = new UiPanelButton(row.name(), x + 8, ry, entryWidth, entry, () -> selectManufacturer(row.id())) {
                     @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {}
