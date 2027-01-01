@@ -26,6 +26,14 @@ class CommanderCardDragTest {
         assertEquals(new CommanderCardDrag.Drop("",List.of("E","D")),CommanderCardDrag.drop(VIEW,slots(),"D",293));
         assertEquals("A",VIEW.cards().get(1).name());assertEquals("G1",VIEW.cards().get(1).panel().parent());
     }
+    @Test void cardsBeyondTheScreenWidthStackUpwardWithTheShortRowCentred(){
+        var rows=new CommanderLayout.Rows(5,11,true);assertEquals(3,rows.size());
+        assertArrayEquals(new int[]{0,4,9},new int[]{rows.first(0),rows.first(1),rows.first(2)});assertArrayEquals(new int[]{4,9,11},new int[]{rows.end(0),rows.end(1),rows.end(2)});
+        var offsets=new int[12];for(int i=0;i<offsets.length;i++)offsets[i]=i*40;
+        assertArrayEquals(new int[]{100,100,140},rows.lefts(offsets,45,6,405));
+        assertArrayEquals(new int[]{6},new CommanderLayout.Rows(5,1,true).lefts(offsets,45,6,60));
+        assertEquals(2,new CommanderLayout.Rows(5,4,true).size());assertEquals(1,new CommanderLayout.Rows(5,4,false).size());
+    }
     @Test void groupMovesKeepTheirWholeBlockAndHiddenSiblingsInTheOrder(){
         assertEquals(List.of("G2","G1"),CommanderCardDrag.drop(VIEW,slots(),"G1",200).order());
         var page=slots().subList(0,2);assertEquals(Set.of("A","B"),new HashSet<>(CommanderCardDrag.drop(VIEW,page,"A",70).order()));

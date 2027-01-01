@@ -31,7 +31,7 @@ public record CountryView(String viewer, CountryHud hud, String target, String n
         this(viewer, hud, target, name, shared, countries, diplomacy, focuses, reports, null);
     }
     public record Actions(String session, long revision, String message, List<Action> entries) {
-        public Actions { UUID.fromString(session); if (revision < 0) throw new IllegalArgumentException("Invalid revision"); text(message, 1000); entries = bounded(entries, 64); }
+        public Actions { UUID.fromString(session); if (revision < 0) throw new IllegalArgumentException("Invalid revision"); text(message, 1000); entries = bounded(entries, 2048); }
     }
     public record Item(String value, String detail) {
         public Item { text(value, 128); text(detail, 2000); }

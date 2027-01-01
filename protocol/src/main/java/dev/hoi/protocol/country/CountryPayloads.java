@@ -10,13 +10,14 @@ import net.minecraft.resources.Identifier;
 
 public final class CountryPayloads {
     private static final Gson JSON = new Gson();
+    private static final int MAX_JSON = 2_000_000;
     private static boolean registered;
     private CountryPayloads() {}
     public static synchronized void registerPayloadTypes() {
         if (registered) return;
         PayloadTypeRegistry.serverboundPlay().register(Request.TYPE, Request.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(Action.TYPE, Action.CODEC);
-        PayloadTypeRegistry.clientboundPlay().register(Response.TYPE, Response.CODEC);
+        PayloadTypeRegistry.clientboundPlay().registerLarge(Response.TYPE, Response.CODEC, MAX_JSON * 3 + 64);
         PayloadTypeRegistry.clientboundPlay().register(OpenScreen.TYPE, OpenScreen.CODEC);
         CountryDisplay.registerPayloadTypes();
         registered = true;
@@ -39,10 +40,10 @@ public final class CountryPayloads {
         @Override public Type<Request> type() { return TYPE; }
     }
     public record Response(String token, String json) implements CustomPacketPayload {
-        public Response { CountryPayloads.token(token); CountryView.text(json, 200_000); }
+        public Response { CountryPayloads.token(token); CountryView.text(json, MAX_JSON); }
         public static final Type<Response> TYPE = new Type<>(Identifier.fromNamespaceAndPath("hoi", "country_response_v1"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Response> CODEC = StreamCodec.of(
-                (b,p) -> { b.writeUtf(p.token,36); b.writeUtf(p.json,200_000); }, b -> new Response(b.readUtf(36),b.readUtf(200_000)));
+                (b,p) -> { b.writeUtf(p.token,36); b.writeUtf(p.json,MAX_JSON); }, b -> new Response(b.readUtf(36),b.readUtf(MAX_JSON)));
         public static Response of(String token, CountryView view) { return new Response(token, JSON.toJson(view)); }
         public CountryView view() { return ProtocolJsonCodec.read(JSON, json, CountryView.class); }
         @Override public Type<Response> type() { return TYPE; }

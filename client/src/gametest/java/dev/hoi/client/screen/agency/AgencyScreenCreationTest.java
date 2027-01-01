@@ -92,7 +92,7 @@ public final class AgencyScreenCreationTest {
     private static AgencyView next(AgencyView current, AgencyView value) {
         return new AgencyView(value.session(), current.revision() + 1, value.country(), value.name(), value.status(), value.items(), "", List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), null, value.confirms());
     }
-    private static AgencyView.Item create(String detail, boolean enabled) { return item("create", "agents", "민간공장 5개 · 30일", detail, enabled, -1); }
+    private static AgencyView.Item create(String detail, boolean enabled) { return item("create", "agents", "", detail, enabled, -1); }
     private static AgencyView.Item item(String id, String group, String value, String detail, boolean enabled, double progress) {
         return new AgencyView.Item(id, group, id, value, detail, "agency/recruit", "", enabled, progress, List.of());
     }

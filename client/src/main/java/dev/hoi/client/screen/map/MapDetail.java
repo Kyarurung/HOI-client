@@ -157,7 +157,7 @@ public final class MapDetail extends DialogScreen implements InputSidebarMovemen
         var current=hovers.stream().filter(h->mx>=h.x()&&mx<h.x()+h.w()&&my>=h.y()&&my<h.y()+h.h()).map(MapHover::tile).findFirst().orElse(null);
         if(!Objects.equals(current,hovered))tooltipScroll=0;
         hovered=current;
-        if(current!=null) {
+        if(current!=null&&!(current.detail()+current.name()+current.value()).isBlank()) {
             String detail=current.detail();
             if(detail.isBlank())detail="§e"+current.name()+"§r"+(current.value().isEmpty()?"":"\n"+current.value());
             else if(current.section().equals("features")&&!current.name().isEmpty()&&!detail.split("\\R",2)[0].replaceAll("§.","").equals(current.name()))detail="§e"+current.name()+"§r\n"+detail;

@@ -77,7 +77,7 @@ public final class MapCursor extends Screen implements InputSidebarMovement.Inpu
     }
     @Override public boolean mouseReleased(MouseButtonEvent event) {
         if (MapWindowInput.release(event)) return true;
-        if(dev.hoi.client.map.commander.CommanderHud.releaseAt(event.x(),event.button()))return true;
+        if(dev.hoi.client.map.commander.CommanderHud.releaseAt(event.x(),event.y(),event.button()))return true;
         if(commandGesture.active()&&event.button()==commandButton){
             if(!commandContext.equals(CommanderOrders.gestureContext())){commandGesture.clear();return true;}
             commandGesture.sample(minecraft,Math.clamp(event.x(),0,width),Math.clamp(event.y(),HudMenuBar.height(width),height),width,height,true);var rays=commandGesture.rays(minecraft);

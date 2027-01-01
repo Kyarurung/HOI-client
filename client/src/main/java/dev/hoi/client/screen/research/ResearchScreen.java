@@ -257,11 +257,6 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
         panelH = Math.min(panelH, Math.max(275, detailBody(null, tech, 0) + detailHeader + 12));
         addRenderableWidget(UiMenuStyle.close(panelX + panelW - 21.5f, panelY + 5, () -> { detail = null; rebuildWidgets(); }));
         var activeSlot = view.slots().stream().filter(s -> s.technology().equals(detail)).findFirst();
-        String action = tech.status() == ResearchView.Status.ACTIVE ? "연구 중단"
-                : tech.status() == ResearchView.Status.COMPLETED ? "연구 완료"
-                : tech.status() == ResearchView.Status.LOCKED ? "선행 연구 필요"
-                : view.availableSlot(selectedSlot)>=0 ? "연구" : "빈 슬롯 필요";
-        String status = pending > 0 ? "응답 대기…" : action;
         var start = researchButton("연구", panelX + 179, panelY + 29, 82, 17, () -> {
             if (activeSlot.isPresent()) {
                 pending = 100;
@@ -270,9 +265,7 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
             } else if (dev.hoi.client.ui.UiPriorityControls.shifted() || eligibleTeams().isEmpty()) selectTeam("");
             else { teamPicker = true; teamScroll = 0; rebuildWidgets(); }
         });
-        String startTooltip = status;
-        if (pending == 0 && tech.status() == ResearchView.Status.AVAILABLE && view.availableSlot(selectedSlot) >= 0) startTooltip += "\n" + researchTeamTooltip();
-        if (!startTooltip.isEmpty()) start.setTooltip(Tooltips.createExact(startTooltip));
+        if (pending == 0 && tech.status() == ResearchView.Status.AVAILABLE && view.availableSlot(selectedSlot) >= 0) start.setTooltip(Tooltips.createExact(researchTeamTooltip()));
         if (activeSlot.isPresent() && !eligibleTeams().isEmpty()) {
             var teamControl=addRenderableWidget(new dev.hoi.client.ui.UiMenuButton(Tooltips.officerText(teamText("header")).getString(),panelX+79,panelY+30,100,15,()->{teamPicker=true;teamScroll=0;rebuildWidgets();}).caption("").background("none"));teamControl.active=pending==0;
         }
@@ -548,7 +541,6 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
             g.text(font, treeLabel(label.text()), x, y, label.year() ? 0xFFFFFFFF : MUTED);
         }
         if (reference) drawReferenceCaptions(g);
-        if (layout.nodes().isEmpty()) g.text(font, "이 분야에 표시할 기술이 없습니다.", 28, treeTop + 28, MUTED);
         g.disableScissor();
         if (!hoveredTeams.isEmpty()) {
             Tooltips.drawExact(g, font, hoveredTeams, mx, my);
@@ -630,8 +622,9 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
     }
     private void drawReferenceConnections(GuiGraphicsExtractor g) {
         for (var group : ResearchSourceLayout.groups(layout)) {
-            int x=(int)(group.x()-scrollX), y=(int)(treeTop+group.y()-scrollY);
-            new UiMenuStyle.Frame(x, y, .5f).tile(g, "research/source/gfx_tiled_research_bg/frame_0", 0, 0, group.width() * 2, group.height() * 2, 32, 96);
+            int left = ResearchTreeLabels.clearLeft(group, referenceLabels);
+            int x=(int)(left-scrollX), y=(int)(treeTop+group.y()-scrollY);
+            new UiMenuStyle.Frame(x, y, .5f).tile(g, "research/source/gfx_tiled_research_bg/frame_0", 0, 0, (group.x() + group.width() - left) * 2, group.height() * 2, 32, 96);
         }
         var paths = new ArrayList<ResearchTreeLines.ResearchPath>();
         int depth = (int)Math.ceil(4 * ResearchSourceLayout.scale(layout));
@@ -780,7 +773,7 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
             }
             tech.source().conditions().stream().map(ResearchText::white).forEach(result::add);
         }
-        var effects = tech.effects().stream().filter(text -> !ResearchText.zeroEffect(text) && !text.endsWith(" 해금") && !tech.tooltipOnlyEffects().contains(text)).toList();
+        var effects = tech.effects().stream().filter(text -> !ResearchText.zeroEffect(text) && !tech.tooltipOnlyEffects().contains(text)).toList();
         if (!effects.isEmpty() && tech.upgrades().isEmpty()) {
             effects.stream().map(ResearchText::effect).forEach(result::add); result.add(Component.empty());
         }

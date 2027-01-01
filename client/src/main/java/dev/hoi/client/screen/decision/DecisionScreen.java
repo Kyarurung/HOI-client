@@ -230,15 +230,6 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
             y+=EVENT_ROW;
         }
         var view=snapshot.view();
-        String notice=view==null || snapshot.loading()?"서버 정보 불러오는 중…":"";
-        if(!notice.isEmpty()) {
-            var lines=text.lines(font,notice,frame.len(TEXT_WIDTH));
-            for(var line:lines) {
-                if(g!=null)text.draw(g,font,line,frame.ix(TEXT_X),frame.iy(y+4),UiMenuStyle.MUTED,false);
-                y+=Math.round((font.lineHeight+1)/frame.scale());
-            }
-            y+=8;
-        }
         for(var category:categories()) {
             String id=category.id(),name=category.name();
             var rows=groups.getOrDefault(id,List.of());
@@ -585,7 +576,6 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
                 new DecisionPanel.Area(null,listLeft(),contentTop(),listRight()-listLeft(),contentBottom()-contentTop(),listLeft(),contentTop()));
         g.disableScissor();
         scrollbar().draw(g,scroll);
-        if(view!=null && categories().isEmpty())g.text(font,"선택 가능한 결정 없음",frame.ix(TEXT_X),contentTop()+48,UiMenuStyle.MUTED);
         super.extractRenderState(g,mx,my,delta);
         DecisionHit selected=null;
         if(mx>=listLeft() && mx<frame.ix(SCROLL_X) && my>=contentTop() && my<contentBottom())

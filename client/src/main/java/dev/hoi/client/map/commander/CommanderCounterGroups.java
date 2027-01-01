@@ -100,7 +100,7 @@ final class CommanderCounterGroups {
             action=action<0||action==now?now:0;if(depth>0){dug=true;full&=depth==2;}
         }
         return new Counter(first.stack(),first.country(),first.type(),count,first.x(),first.y(),first.z(),Math.clamp(organization/weight,0,1),Math.clamp(strength/weight,0,1),capitals,training?Status.TRAINING:Status.IDLE,
-                first.allegiance(),dug&&!training&&action==Counter.NO_ACTION?full?2:1:0,action,attrition,members.getFirst().unit()==null?first.color():members.getFirst().unit().color());
+                first.allegiance(),dug&&!training&&action==Counter.NO_ACTION?full?2:1:0,first.navy()&&action==0?Counter.NO_ACTION:action,attrition,members.getFirst().unit()==null?first.color():members.getFirst().unit().color());
     }
     private static List<String> hover(List<Member> members) {
         var rows=new LinkedHashMap<Integer,List<Member>>();for(var member:members)rows.computeIfAbsent(member.index(),key->new ArrayList<>()).add(member);

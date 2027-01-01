@@ -156,7 +156,7 @@ public final class AgencyOperation extends Screen implements HudVisibility.HudWi
                 }
             };
             button.active = !submitted && !parameter.choices().isEmpty();
-            button.setTooltip(Tooltips.create(Component.literal(parameter.label() + "\n" + selected)));
+            if (!selected.isEmpty()) button.setTooltip(Tooltips.create(Component.literal(selected)));
             addRenderableWidget(button);
         }
         var operation = operation();

@@ -17,8 +17,8 @@ final class IndustryProductionIndicators {
         return "production/line/progress_fill"+(line.shortage()>=.8?"_red":line.shortage()>0?"_yellow":"");
     }
     static double filled(IndustryView.Line line) {return line.daily()>1?1:line.progress();}
-    static String targetKey(int target) {
-        return "PROD_LINE_LAND_DEST_"+switch(target) {case 1->"UPGRADING";case 2->"REINFORCEMENT";default->"RESERVES";};
+    static String targetKey(Equipment equipment,int target) {
+        return (equipment.group().equals("air")?"PROD_LINE_PLANE_DEST_":"PROD_LINE_LAND_DEST_")+switch(target) {case 1->"UPGRADING";case 2->"REINFORCEMENT";default->"RESERVES";};
     }
     static String landRole(Equipment equipment) {
         if(equipment.naval()||equipment.group().equals("air")||equipment.id().startsWith("hoi:chassis/"))return "";

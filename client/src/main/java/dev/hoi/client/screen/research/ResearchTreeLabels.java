@@ -15,6 +15,11 @@ public final class ResearchTreeLabels {
         }
     }
     private ResearchTreeLabels() {}
+    static int clearLeft(ResearchSourceLayout.ResearchGroup group, List<ResearchLabel> labels) {
+        return labels.stream().filter(label -> label.year() && label.x() < group.x() + group.width() / 2 && label.x() + label.width() >= group.x()
+                        && label.y() < group.y() + group.height() && label.y() + label.height() > group.y())
+                .mapToInt(label -> label.x() + label.width() + 1).max().orElse(group.x());
+    }
     public static List<ResearchLabel> create(ResearchLayout layout, ToIntFunction<String> textWidth, int lineHeight) {
         var occupied = new ArrayList<ResearchLabelBox>();
         for (var node : layout.nodes()) occupied.add(new ResearchLabelBox(node.x(), node.y(), node.width(), node.height()));

@@ -321,7 +321,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         boolean vacant = vacant(entry);
         boolean advisor = section.equals("high_command") || slot == 0 && java.util.Set.of("army", "navy", "air").contains(section);
         String title = vacant ? entry.name() : entry.value();
-        officerTooltips.put(button, slot < 0 || advisor && vacant ? entry.detail() : "§e" + title + "§r\n" + entry.detail());
+        officerTooltips.put(button, slot < 0 || section.equals("preferred_tactic") || advisor && vacant ? entry.detail() : "§e" + title + "§r\n" + entry.detail());
         addRenderableWidget(button);
     }
     private static boolean vacant(MenuView.Entry entry) { return entry.value().equals("미지정") || entry.value().isBlank(); }
@@ -410,7 +410,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         var government = politicsEntry("정치 체제");
         if (!government.value().equals("정보 없음")) politicsText(g, layout, government.value(), 253, 368.5, 125, TEXT, 0);
         String election = politicsEntry("다음 선거").value();
-        politicsText(g, layout, election.equals("선거 없음") ? election : "다음 선거: " + election, 192, 305, 140, election.equals("선거 없음") ? MUTED : TEXT, -1);
+        politicsText(g, layout, election.equals("선거 없음") ? election : "다음 선거 §e" + election, 192, 305, 140, election.equals("선거 없음") ? MUTED : TEXT, -1);
         if (!selectionPreview && view.balance() != null) {
             var balance = view.balance();
             politicsArt(g, layout, "politics/bop/button", 379, 253, 129, 57);
@@ -439,7 +439,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
     private int partyRight(PoliticsLayout layout) { return parties.size() > visibleParties(layout) ? 687 : 710; }
     private void scrollParties(int rows) { partyScroll = Math.clamp(partyScroll + rows, 0, Math.max(0, parties.size() - visibleParties(politicsLayout()))); }
     private void drawPartyRows(GuiGraphicsExtractor g, PoliticsLayout layout) {
-        if (parties.isEmpty()) { politicsText(g, layout, "정보 없음", 530, 264, 170, MUTED, -1); return; }
+        if (parties.isEmpty()) return;
         scrollParties(0);
         int visible = visibleParties(layout);
         g.enableScissor(Math.round(layout.x(500)), Math.round(layout.y(251)), Math.round(layout.x(710)), Math.round(layout.y(424)));
@@ -576,7 +576,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
             int count = Math.max(1, Math.min(POLITICS_COLUMNS, entries.size())), firstColumn = section.icon().equals("research_production") ? 1 : 0;
             for (int j = 0; j < count; j++) {
                 float left = layout.x(104 + 80 * (j + firstColumn)), upper = y + (float)(44 * scale);
-                var entry = entries.isEmpty() ? new MenuView.Entry(section.title(), "정보 없음", "서버가 이 구역의 상태를 제공하지 않습니다.") : entries.get(j);
+                var entry = entries.isEmpty() ? new MenuView.Entry(section.title(), "", "") : entries.get(j);
                 String icon = entry.icon().isEmpty() ? "menu/politics" : entry.icon();
                 if (g != null) {
                     if (entry.alert()) alertGlow(g, "politics/" + section.icon() + "/" + j, icon, left, upper, (float)scale);

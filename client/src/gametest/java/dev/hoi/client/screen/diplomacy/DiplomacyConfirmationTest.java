@@ -24,7 +24,7 @@ final class DiplomacyConfirmationTest {
             action("air_access", "공군기지 이용권 요청", false, false, ACCEPTED, "공군기지 이용권이 있으면 우리 비행기를 해당 공군기지에 배치할 수 있습니다."),
             action("improve", "관계 개선", false, false, "", "외교 관계를 개선합니다."),
             action("pact", "불가침조약", false, true, "이 국가는 다른 플레이어가 지배하고 있으므로 그 플레이어의 뜻대로 반응할 것입니다.", "서로 간에 선전포고를 하지 않기로 약속합니다."),
-            action("embargo", "금수 조치", false, false, "", "상대가 우리 자원을 수입하지 못하게 합니다. 우리가 상대에게 하는 수출도 취소되며, 양국 관계가 악화됩니다.\n"),
+            action("embargo", "무역 금수 조치", false, false, "", "상대가 우리 자원을 수입하지 못하게 합니다. 우리가 상대에게 하는 수출도 취소되며, 양국 관계가 악화됩니다.\n"),
             action("leave_faction", "세력 탈퇴", false, false, "", "§e서태평양 안보 회의§r 탈퇴"),
             action("invite_faction", "세력에 초대", true, false, REFUSED,
                     "§e조선민주주의인민공화국§r 측을 §e서태평양 안보 회의§r에 초대합니다. 수락한다면 양국은 전쟁에서 서로의 도움을 요청할 수 있습니다. 세력 맹주국은 §e대한민국§r입니다.\n세력 회원국 사이에 오간 의용군은 본국으로 귀환합니다."),
@@ -36,8 +36,8 @@ final class DiplomacyConfirmationTest {
             asked(action("declare", "선전포고", false, false, "", "선전포고할 전쟁 명분을 선택하십시오."),
                     new CountryView.Question(new CountryView.Item("10%", ""), "", List.of(new CountryView.Item("정복", "정복" + ProtocolTooltip.DELAYED + "\n\n§e평양§r 지역을 §e조선민주주의인민공화국§r 측으로부터 빼앗습니다.\n\n이 전쟁 명분을 이용하면 평화 회담에서 더 저렴한 비용에 주를 선택할 수 있습니다.")),
                             SOURCE.countries().stream().limit(14).map(country -> flag(country.tag(), "")).toList())),
-            action("cancel_justify", "전쟁 명분 정당화 취소", false, false, "", "§e정복§r 취소(§e5%§r)"),
-            action("peace:1", "합의 평화 제안", true, false, REFUSED, ""),
+            action("cancel_justify", "정당화 취소", false, false, "", "§e정복§r 취소(§e5%§r)"),
+            action("peace:1", "조건부 항복", true, false, REFUSED, ""),
             action("market_access", "시장 접근권 협상", false, false, ACCEPTED, "시장 접근권이 있으면 서로의 시장에서 장비를 구매할 수 있게 됩니다."));
     private DiplomacyConfirmationTest() {}
     private static CountryView.Action action(String id, String name, boolean declined, boolean human, String prediction, String confirmation) {

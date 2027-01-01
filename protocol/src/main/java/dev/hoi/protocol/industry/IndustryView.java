@@ -151,9 +151,10 @@ public record IndustryView(String session, long revision, String country, Countr
                     ||reinforcementRatio!=null&&(!Double.isFinite(reinforcementRatio)||reinforcementRatio<0||reinforcementRatio>1))throw new IllegalArgumentException("Invalid recruitment policy");
         }
     }
-    public record SpecialForces(int used, int capacity) {
+    public record SpecialForces(int used, int capacity, String tooltip) {
         public SpecialForces {
             if (used < 0 || capacity < 0) throw new IllegalArgumentException("Invalid special forces limit");
+            tooltip = tooltip == null ? "" : tooltip;
         }
     }
     public record NavalRepair(String id, String name, String texture, String port, double hp, double maxHp, String status,

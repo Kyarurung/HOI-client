@@ -126,7 +126,7 @@ public final class UiMenuStyle {
     public static UiMenuButton close(String sprite, float x, float y, float w, float h, Runnable action) { return close("×", sprite, x, y, w, h, action); }
     public static UiMenuButton close(String label, String sprite, float x, float y, float w, float h, Runnable action) {
         int left = (int)Math.floor(x), upper = (int)Math.floor(y);
-        return new UiMenuButton(label, left, upper, (int)Math.ceil(x + w) - left, (int)Math.ceil(y + h) - upper, action).caption("").background(sprite).art(x, y, w, h).sound("ui.close");
+        return new UiMenuButton(label, left, upper, (int)Math.ceil(x + w) - left, (int)Math.ceil(y + h) - upper, action).caption("").background(sprite).art(x, y, w, h).sound("ui.close").closes();
     }
     public static void window(GuiGraphicsExtractor g, Window window, int x, int y, int w, int h) {
         g.enableScissor(x, y, x + w, y + h);

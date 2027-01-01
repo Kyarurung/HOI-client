@@ -1,6 +1,7 @@
 package dev.hoi.client.screen.industry;
 
 import dev.hoi.protocol.industry.IndustryView;
+import dev.hoi.client.ui.UiCommandLabels;
 import dev.hoi.client.ui.industry.IndustryEquipmentDesigns;
 
 public final class IndustryProductionTooltips {
@@ -46,7 +47,7 @@ public final class IndustryProductionTooltips {
         var text=new StringBuilder("§e").append(equipment.name()).append("§r");
         if(equipment.familyName()!=null&&!equipment.familyName().equals(equipment.name()))text.append("\n§e").append(equipment.familyName()).append("§r");
         text.append("\n\n일일 생산량: §e").append(dev.hoi.protocol.ProtocolNumberBounds.fixed(line.daily(), 2)).append("§r");
-        if(shortage!=null)text.append(shortage==0?"\n현재로서는 수요가 §a충족§r된 상태입니다.":"\n충원 수요 부족: §c"+shortage+"§r");
+        if(shortage!=null)text.append(shortage==0?"\n현재로서는 수요가 §a충족§r된 상태입니다.":"\n"+IndustryEquipmentDesigns.sourceText(UiCommandLabels.text("PRODUCTION_EQUIPMENT_NEED","").replace("$AMOUNT|Y$","§Y"+shortage+"§!")));
         text.append(dev.hoi.protocol.ProtocolTooltip.DELAYED);appendStats(text,equipment);
         boolean conversion=line.conversion()!=null&&line.conversion().source()!=null;
         text.append("\n생산 비용: §e").append(dev.hoi.protocol.ProtocolNumberBounds.fixed(conversion?line.conversion().cost():equipment.cost(), 2)).append("§r");

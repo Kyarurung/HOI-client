@@ -45,10 +45,10 @@ public final class CommanderOrderContextTest {
             command.accept("execute in minecraft:overworld run tp @a 0 128 0");game.waitFor(client->client.level!=null&&dimension(client).equals(issued[0].dimension()));game.waitTicks(2);
             game.runOnClient(client->{
                 show(client,source,army,issued[0]);int sent=commands.size();
-                if(CommanderOrders.valid()||!CommanderAvailability.reason("LAND/FRONT").equals("사용 가능 여부를 확인하고 있습니다.")||CommanderOrders.map(List.of(new Ray(0,-1,0)))||commands.size()!=sent)throw new AssertionError("The discarded token keeps every order waiting and drops right-click moves");
+                if(CommanderOrders.valid()||!CommanderAvailability.reason("LAND/FRONT").equals(CommanderAvailability.BLOCKED)||CommanderOrders.map(List.of(new Ray(0,-1,0)))||commands.size()!=sent)throw new AssertionError("The discarded token keeps every order waiting and drops right-click moves");
             });
             game.setScreen(MapCursor::new);game.waitTicks(2);hover(game,tooltip);
-            game.runOnClient(client->{if(!front(tooltip).tip().contains("사용 가능 여부를 확인하고 있습니다."))throw new AssertionError("The front tooltip shows the reported waiting reason");});
+            game.runOnClient(client->{if(front(tooltip).tip().contains(CommanderAvailability.BLOCKED))throw new AssertionError("The front tooltip keeps only the original text while waiting");});
             game.takeScreenshot("hoi-order-context-discarded-token-gui2");
             game.runOnClient(client->{
                 renewed[0]=new Context(UUID.randomUUID().toString(),0,"KOR",dimension(client),"");CommanderOrders.accept(renewed[0]);CommanderOrders.selectionChanged();

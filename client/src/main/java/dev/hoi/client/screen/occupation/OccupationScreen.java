@@ -69,7 +69,7 @@ public final class OccupationScreen extends Screen implements InputSidebarMoveme
                 if(row.hasResistance())add("주둔 사단 편제","occupation/template_button",templateIcon(row.template()),"",s(18),y+s(84),s(76),s(31),()->select(row.state(),true)).setTooltip(Tooltips.createExact(templateTooltip(entry)));
                 var admin=row.administration();boolean returning=admin!=null&&admin.returnTerritory();String caption=returning?"영토 반환":"국가 해방";
                 var release=add(caption,"occupation/release",null,caption,s(190),y+s(84),s(149),s(27),()->openReturn(row.country()));release.active=pending==0&&returning&&admin.enabled();
-                release.setTooltip(Tooltips.createExact(admin==null?"현재 게임 조건에서는 국가를 해방할 수 없습니다.":admin.tooltip()));
+                if(admin!=null)release.setTooltip(Tooltips.createExact(admin.tooltip()));
                 if(row.hasResistance())add(law(row.law()),"occupation/select_law_button",lawIcon(row.law()),law(row.law()),s(346),y+s(84),s(169),s(32),()->select(row.state(),false)).setTooltip(Tooltips.createExact(currentLawTooltip(entry,row.law())));
             }else{
                 if(row.hasResistance())add("주둔 사단 편제","occupation/template_button",templateIcon(row.template()),"",s(18),y+s(28),s(76),s(31),()->select(row.state(),true)).setTooltip(Tooltips.createExact(templateTooltip(entry)));
@@ -211,7 +211,6 @@ public final class OccupationScreen extends Screen implements InputSidebarMoveme
             art(g,showPeaceful?"occupation/checkbox_checked":"occupation/checkbox",17,161,30,30);
             text(g,"저항하지 않는 국가 보기 ("+view.rows().stream().filter(r->r.resistance()==0).map(Row::country).distinct().count()+")",s(53),top+s(167),s(450),UiMenuStyle.TEXT,false);
             for(var entry:entries){int y=rowY(entry);if(visible(entry,y))drawRow(g,entry,y);}
-            if(entries.isEmpty())text(g,"관리 중인 비핵심 점령지가 없습니다.",s(20),top+s(207),pane-s(35),UiMenuStyle.MUTED,false);
             for(var control:controls)drawControl(g,control,mx,my);
             if(target!=null)drawPopup(g);
         }

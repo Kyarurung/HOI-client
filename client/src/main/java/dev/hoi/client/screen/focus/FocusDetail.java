@@ -152,7 +152,7 @@ final class FocusDetail {
         if(rowSource!=nextSource || rowFont!=font || rowWidth!=b.width() || rowLoading!=loading) {
             rowSource=nextSource;rowFont=font;rowWidth=b.width();rowLoading=loading;
             String descriptionText=detail==null?node.description():detail.description();
-            requirementRows=detail==null?textRows(font,loading?"상세 정보를 불러오는 중…":node.status(),requirements.width(),0):detailRows(font,detail.requirements(),requirements.width());
+            requirementRows=detail==null?textRows(font,loading?"":node.status(),requirements.width(),0):detailRows(font,detail.requirements(),requirements.width());
             descriptionRows=textRows(font,descriptionText,description.width(),0);
             rewardRows=detail==null?List.of():detailRows(font,detail.rewards(),rewards.width());
         }

@@ -126,7 +126,7 @@ public final class CommanderRoster extends DialogScreen implements dev.hoi.clien
                 if(!leader.abilityTooltips().isEmpty()&&mx>=left+161&&mx<left+213&&my>=y+3&&my<y+25)hovered=leader.abilityTooltips().get((mx-left-161)/13);
             }
             String background=leader.role().equals("제독")?"navy":leader.role().equals("원수")?"marshal":"army";
-            if(leader.assigned())background+="_assigned";else if(background.equals("army")&&tile.value().equals("사용 불가"))background="army_unavailable";
+            if(leader.assigned())background+="_assigned";else if(background.equals("army")&&view().choices().stream().noneMatch(c->c.id().equals(tile.section())))background="army_unavailable";
             UiAssets.draw(g,"commander/ui/"+background,left+6,y,255,49);
             skill(g,leader.skill(),left+9,y+(choiceButtons.get(leaderChoice("advisor/",tile))==null?14:9));
             UiAssets.draw(g,tile.icon(),left+34,y+3,33,44);
@@ -157,12 +157,12 @@ public final class CommanderRoster extends DialogScreen implements dev.hoi.clien
     }
     @Override public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event,double dx,double dy) {
         if(dragging){dragScroll(event.y());return true;}
-        if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&dev.hoi.client.map.commander.CommanderHud.dragAt(event.x()))return true;
+        if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&dev.hoi.client.map.commander.CommanderHud.dragAt(event.x(),event.y()))return true;
         return super.mouseDragged(event,dx,dy);
     }
     @Override public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
         if(dragging){dragging=false;return true;}
-        if(dev.hoi.client.map.commander.CommanderHud.releaseAt(event.x(),event.button()))return true;
+        if(dev.hoi.client.map.commander.CommanderHud.releaseAt(event.x(),event.y(),event.button()))return true;
         return super.mouseReleased(event);
     }
     @Override public void removed(){dev.hoi.client.map.commander.CommanderHud.cancelDrag();super.removed();}

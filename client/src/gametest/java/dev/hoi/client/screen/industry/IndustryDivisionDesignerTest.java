@@ -100,7 +100,7 @@ public final class IndustryDivisionDesignerTest {
                         if (sent.stream().anyMatch(r -> r.action() != IndustryPayloads.Action.REFRESH)) throw new AssertionError("Opening support choices must not change server state");
                     });
                     game.runOnClient(c -> {
-                        var slot = screen.children().stream().filter(w -> w instanceof AbstractWidget b && b.active && (b.getMessage().getString().equals("지원중대 추가") || b.getMessage().getString().equals("대대 추가"))).map(w -> (AbstractWidget)w).findFirst().orElseThrow();
+                        var slot = screen.children().stream().filter(w -> w instanceof AbstractWidget b && b.active && (IndustryScreenChecks.named(b,"지원중대 추가") || IndustryScreenChecks.named(b,"대대 추가"))).map(w -> (AbstractWidget)w).findFirst().orElseThrow();
                         var click = new MouseButtonEvent(slot.getX()+2, slot.getY()+2, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT,0));
                         screen.mouseClicked(click,false); screen.mouseReleased(click);
                         if (screen.children().stream().noneMatch(w -> w instanceof AbstractWidget b && b.getMessage().getString().equals("대대 목록 닫기"))) throw new AssertionError("Slot must open the unit picker");
@@ -131,7 +131,7 @@ public final class IndustryDivisionDesignerTest {
     }
     private static void occupiedSlotHover(ClientGameTestContext game, IndustryScreen screen, String fixture, int width) throws java.io.IOException {
         var slot = game.computeOnClient(c -> screen.children().stream().filter(w -> w instanceof AbstractWidget b
-                && b.active && b.getWidth() == 44 && b.getHeight() == 21 && !b.getMessage().getString().equals("대대 추가"))
+                && b.active && b.getWidth() == 44 && b.getHeight() == 21 && !IndustryScreenChecks.named(b,"대대 추가"))
                 .map(AbstractWidget.class::cast).findFirst().orElse(null));
         if (slot == null) return;
         game.getInput().setCursorPos(width - 3, 3); game.waitTicks(2);
@@ -149,7 +149,7 @@ public final class IndustryDivisionDesignerTest {
     }
     private static void emptySlotHover(ClientGameTestContext game, IndustryScreen screen, String fixture, int width) throws java.io.IOException {
         var slot = game.computeOnClient(c -> screen.children().stream().filter(w -> w instanceof AbstractWidget b
-                && b.getMessage().getString().equals("대대 추가")).map(AbstractWidget.class::cast).findFirst().orElse(null));
+                && IndustryScreenChecks.named(b,"대대 추가")).map(AbstractWidget.class::cast).findFirst().orElse(null));
         if (slot != null) {
             var before = javax.imageio.ImageIO.read(game.takeScreenshot("hoi-" + fixture + "-empty-idle-" + width + "-gui2").toFile());
             game.getInput().setCursorPos((slot.getX() + slot.getWidth() / 2) * 2, (slot.getBottom() - 1) * 2);
