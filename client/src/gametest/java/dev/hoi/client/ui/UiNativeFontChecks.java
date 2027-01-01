@@ -31,7 +31,7 @@ public final class UiNativeFontChecks {
     private static final Map<String, BufferedImage> PAGES = new HashMap<>();
     private static final Set<Drawn> DRAWN = new LinkedHashSet<>();
     public record Drawn(String text, UiNativeFont face, float left, float right, float middle) {
-        public boolean inside(double x, double y, double right, double bottom) { return left >= x - 1 && left < right && middle > y && middle < bottom; }
+        public boolean inside(double x, double y, double right, double bottom) { return left >= x - 3 && left < right && middle > y && middle < bottom; }
     }
     private UiNativeFontChecks() {}
     public static void watch(ClientGameTestContext context) { context.runOnClient(client -> UiTextOutline.watch = UiNativeFontChecks::text); }

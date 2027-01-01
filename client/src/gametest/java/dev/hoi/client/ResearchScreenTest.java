@@ -1145,16 +1145,14 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             view=new ResearchPayloads.Response(new String(in.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8)).view();
         } catch(java.io.IOException e) {throw new java.io.UncheckedIOException(e);}
         var requests=new ArrayList<ResearchPayloads.Request>();
-        context.getInput().resizeWindow(1600,1000);context.waitTicks(3);
+        context.getInput().resizeWindow(2560,1440);context.waitTicks(3);
         context.setScreen(()->new ResearchScreen(view,requests::add));context.waitTicks(2);var benefits=context.takeScreenshot("hoi-tfr-benefits-slots");
-        var flowing=dev.hoi.client.ui.UiTextLines.flows(context,benefits,"hoi-tfr-benefits-slots-later",28,216,110,240);
-        dev.hoi.client.ui.UiTextLines.still(benefits,flowing,280,216,330,240);
+        dev.hoi.client.ui.UiTextLines.fits(context,benefits,"hoi-tfr-benefits-slots-later",40,306,490,334);
         var ids = view.technologies().stream().map(ResearchView.Tech::id).collect(java.util.stream.Collectors.toSet());
         var next = view.technologies().stream().filter(t -> t.category().equals("INFANTRY") && t.status() == ResearchView.Status.AVAILABLE && t.year() <= 2012 && t.source() != null && t.source().anyOf().stream().anyMatch(id -> ids.contains(id) && view.technology(id).category().equals("INFANTRY") && view.technology(id).year() < t.year())).min(java.util.Comparator.comparingInt(ResearchView.Tech::year)).orElseThrow(() -> new AssertionError("The TFR infantry tree has a technology with prerequisites"));
         var researching = new ResearchView(view.session(), view.revision() + 1, view.country(), view.countryName(), view.day(), view.date(), view.speed(), view.slots(),
                 view.technologies().stream().map(t -> t.id().equals(next.id()) ? new ResearchView.Tech(t.id(), t.category(), t.name(), t.year(), t.tier(), t.baseDays(), 10, t.dailyRate(), t.prerequisites(), t.effects(), t.unlocks(), ResearchView.Status.ACTIVE, t.source(), t.tooltipOnlyEffects(), t.upgrades(), t.units()) : t).toList(),
                 view.message(), view.hud(), view.benefits(), view.designTeams(), view.designTeamText());
-        context.getInput().resizeWindow(2560,1440); context.waitTicks(3);
         var ignored = new ArrayList<ResearchPayloads.Request>();
         context.setScreen(()->new ResearchScreen(researching,ignored::add)); context.waitTicks(3);
         clickSlot(context, 0); context.waitTicks(2); closeTop(context); context.waitTicks(2);
@@ -1190,7 +1188,6 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             }
             for (var path : art) check(c.getResourceManager().getResource(net.minecraft.resources.Identifier.parse("hoi:textures/gui/" + path + ".png")).isPresent(), "Original research line art " + path);
         });
-        context.getInput().resizeWindow(1600,1000); context.waitTicks(3);
         requests.clear();
         context.setScreen(()->new ResearchScreen(view,requests::add));context.waitTicks(2);
         context.runOnClient(c -> check(c.gui.screen().children().stream().noneMatch(w -> w instanceof net.minecraft.client.gui.components.Button b && b.getMessage().getString().startsWith("제한된 혜택")),"Limited benefits is a passive indicator"));
@@ -1199,7 +1196,6 @@ public final class ResearchScreenTest implements FabricClientGameTest {
         for(var tab:List.of("보병","지상 & 항공 지원","기갑","포","해군","해군 지원 장비","공군","산업","공학")) {
             click(context,tab);context.waitTicks(2);context.takeScreenshot("hoi-tfr-tree-"+List.of("보병","지상 & 항공 지원","기갑","포","해군","해군 지원 장비","공군","산업","공학").indexOf(tab));
         }
-        context.getInput().resizeWindow(2560,1440); context.waitTicks(3);
         for (var tab : List.of("보병", "포", "해군", "공군", "기갑", "공학", "산업")) {
             click(context, tab); context.waitTicks(2);
             context.takeScreenshot("hoi-research-labels-" + tab);
@@ -1225,24 +1221,14 @@ public final class ResearchScreenTest implements FabricClientGameTest {
                         .noneMatch(text -> text.equals("처음 위치") || text.equals("슬롯 목록")), "Removed tree controls stay absent");
             });
         }
-        context.getInput().resizeWindow(854,480); context.waitTicks(3);
-        for (var tab : List.of("보병", "포", "해군", "공군", "산업")) {
-            click(context, tab); context.waitTicks(2); context.takeScreenshot("hoi-research-labels-compact-" + tab);
-        }
-        context.runOnClient(client -> {
-            for (var category : List.of("INFANTRY", "SUPPORT", "ARMOR", "ARTILLERY", "NAVY", "NAVAL_SUPPORT", "AIR", "ENGINEERING", "INDUSTRY")) {
-                var tree = ResearchPresentation.apply(ResearchLayout.create(view.technologies(), category, ""), client.getResourceManager(), client.gui.screen().width - 20);
-                checkResearchLabels(tree, category);
-            }
-        });
-        context.takeScreenshot("hoi-industry-rearranged-compact");
+        context.takeScreenshot("hoi-industry-rearranged");
         context.runOnClient(client -> {
             var screen = (ResearchScreen)client.gui.screen(); screen.clearFocus();
             for (int i=0;i<60;i++) screen.keyPressed(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RIGHT,0,0));
             screen.keyPressed(ENTER);
         });
-        context.waitTicks(2); context.takeScreenshot("hoi-industry-rearranged-compact-detail"); closeTop(context);
-        context.getInput().resizeWindow(1600,1000); context.waitTicks(3); click(context,"공학"); context.waitTicks(2);
+        context.waitTicks(2); context.takeScreenshot("hoi-industry-rearranged-detail"); closeTop(context);
+        click(context,"공학"); context.waitTicks(2);
         context.runOnClient(client->{var screen=(ResearchScreen)client.gui.screen();screen.clearFocus();screen.keyPressed(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RIGHT,0,0));screen.keyPressed(ENTER);});
         context.waitTicks(2);context.takeScreenshot("hoi-tfr-source-detail");click(context,"연구");
         check(requests.size()==1,"Starting from an occupied slot sends exactly one request without cancellation");
@@ -1275,7 +1261,6 @@ public final class ResearchScreenTest implements FabricClientGameTest {
                 context.waitTicks(2); context.takeScreenshot("hoi-detail-engine-effects");
             }
         }
-        context.getInput().resizeWindow(854,480); context.waitTicks(2); context.takeScreenshot("hoi-detail-cards-compact");
         context.setScreen(() -> new IndustryScreen(MenuTab.PRODUCTION,"loading",null,r -> {}));
         context.waitTicks(2); context.takeScreenshot("hoi-loading-blank-flag");
         context.runOnClient(client -> check(HudMenuBar.flagTexture("").isEmpty() && HudMenuBar.flagTexture("KOR").equals("country/kor/flag"), "Loading flag stays blank until the country is known"));

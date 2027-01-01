@@ -139,7 +139,7 @@ public final class CommanderTraits extends DialogScreen implements dev.hoi.clien
                     else if(!trait.icon().isEmpty())sourceArt(g,trait.icon(),left+length(11.5),UiText.pixelY(top+length(ownedY+2)),23,33,.45f);
                     ownedLabel(g,trait.name(),25.5,ownedY+3,87.5,0xFF000000,false,UiNativeFont.HOI_20B);
                     double rowY=ownedY-2+textStep;
-                    for(String effect:trait.traitNode().effects()) {ownedLabel(g,effect.replaceAll("§(?:#[0-9a-fA-F]{6}|.)",""),26,rowY+4,105,0xFF000000,false,UiNativeFont.TYPEWRITER16_INVERTED);rowY+=textStep;}
+                    for(String effect:trait.traitNode().effects()) {ownedLabel(g,effect.replaceAll("§(?:#[0-9a-fA-F]{6}|.)",""),26,rowY+4,105,0xFF000000,false,UiNativeFont.TYPEWRITER16);rowY+=textStep;}
                     ownedY=Math.max(ownedY+20,rowY+8);
                 }
                 for(var row:free){int tint=(row.section().equals("add-trait/0")?0xFF:0x80)<<24;sourceArt(g,row.icon(),left+length(8.5),UiText.pixelY(top+length(ownedY-1)),35,43,.45f,tint|0xFFFFFF);ownedLabel(g,row.name(),25.5,ownedY+7,87.5,tint|0xA69470,false,UiNativeFont.HOI_20B);ownedY+=21;}

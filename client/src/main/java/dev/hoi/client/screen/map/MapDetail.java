@@ -198,7 +198,7 @@ public final class MapDetail extends DialogScreen implements InputSidebarMovemen
             if(t.value().replaceAll("§.", "").replaceAll("[^0-9]", "").length()>3)px-=2;
             UiAssets.draw(g,t.icon(),px,py,27,cellHeight);
             int amount=(int)Math.ceil(UiText.width(UiNativeFont.VCR02_14.font(),Tooltips.sentences(Component.literal(t.value())))/scale);
-            label(g,UiNativeFont.VCR02_14,t.value(),px+Math.clamp(45-amount,0,23),py,45,cellHeight,false);
+            label(g,UiNativeFont.VCR02_14,t.value(),px+Math.max(0,Math.min(Math.round(34.5f-amount/2f),46-amount)),py,45,cellHeight,false);
             hovers.add(new MapHover(t,px,py,46,cellHeight));
         }
         label(g,UiNativeFont.VCR02_14,"주 변동치",44,398,200,19,false);

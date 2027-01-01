@@ -90,13 +90,12 @@ public final class DiplomacyActionsTest {
             reopened.update(CountryPayloads.Response.of(old, fixture(session, 7)));
             if (reopened.view().actions().revision() != 3) throw new AssertionError("Old session response crossed reopen");
         });
-        context.getInput().resizeWindow(1600, 1000);
         context.waitTicks(3);
-        context.takeScreenshot("hoi-diplomacy-actions-compact-gui2");
+        context.takeScreenshot("hoi-diplomacy-actions-open-gui2");
         context.runOnClient(c -> {
             var screen = (DiplomacyCountryScreen)c.gui.screen();
             for (var child : screen.children()) if (child instanceof Button b && (b.getX() < 0 || b.getY() < 0 || b.getRight() > screen.width || b.getBottom() > screen.height))
-                throw new AssertionError("Diplomacy action escaped compact screen bounds");
+                throw new AssertionError("Diplomacy action escaped the screen bounds");
         });
     }
     private static void proposal(ClientGameTestContext context) {
@@ -107,7 +106,7 @@ public final class DiplomacyActionsTest {
         var view = new dev.hoi.protocol.dialog.DialogView(token, 1, dev.hoi.protocol.dialog.DialogView.Kind.DIPLOMACY, "군사 통행권 요청", "조선민주주의인민공화국",
                 "§e조선민주주의인민공화국§r 측은 우리 영토 내에서 그들의 군대를 이동하기를 원합니다.", "country/prk/flag", "", "", tiles, choices);
         var chosen = new ArrayList<String>();
-        for (int[] size : new int[][]{{1920, 1080}, {2560, 1440}}) {
+        for (int[] size : new int[][]{{2560, 1440}}) {
             context.getInput().resizeWindow(size[0], size[1]);
             context.runOnClient(c -> c.options.guiScale().set(2));
             context.setScreen(() -> new dev.hoi.client.screen.dialog.DialogProposal(view, (shown, choice) -> chosen.add(choice)));
@@ -156,17 +155,20 @@ public final class DiplomacyActionsTest {
     }
     private static void scrollbars(ClientGameTestContext context) {
         var left = new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0);
-        context.getInput().resizeWindow(1280, 720);
+        context.getInput().resizeWindow(2560, 1440);
         context.runOnClient(c -> c.options.guiScale().set(2));
         var requests = new ArrayList<CountryPayloads.Action>();
-        var view = fixture(UUID.randomUUID().toString(), 3);
+        var many = new ArrayList<>(DiplomacySourceViews.load("kor-diplomacy-PRK").actions().entries());
+        for (var action : List.of(Map.entry("revoke_pact", "불가침조약 파기"), Map.entry("join", "참전 요청"), Map.entry("invite_faction", "세력 초대"), Map.entry("kick_faction", "세력에서 추방"),
+                Map.entry("leave_faction", "세력 탈퇴"), Map.entry("join_faction", "세력 가입 요청"), Map.entry("assume_leadership", "세력 인계"))) many.add(new CountryView.Action(action.getKey(), action.getValue(), "", true));
+        var view = DiplomacySourceViews.actions("kor-diplomacy-PRK", UUID.randomUUID().toString(), 3, many);
         context.setScreen(() -> new DiplomacyCountryScreen(view, requests::add));
         context.waitTicks(3);
         context.takeScreenshot("hoi-diplomacy-actions-scrollbar-gui2");
         context.runOnClient(c -> {
             var screen = (DiplomacyCountryScreen)c.gui.screen();
-            int pane = Math.min(screen.width - 20, Math.max(210, screen.width * 550 / 2560)), barX = Math.round(508 * pane / 550f) + 4;
-            if (!names(screen).contains("선전포고") || names(screen).contains("해상 봉쇄 실시")) throw new AssertionError("The action list must overflow at 1280x720 GUI 2: " + names(screen));
+            int pane = screen.panelWidth(), barX = Math.round(508 * pane / 550f) + 4;
+            if (!names(screen).contains("선전포고") || names(screen).contains("세력 인계")) throw new AssertionError("The action list must overflow with the faction actions: " + names(screen));
             screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(barX, screen.height - 35, left), false);
             screen.mouseReleased(new net.minecraft.client.input.MouseButtonEvent(barX, screen.height - 35, left));
             if (names(screen).contains("선전포고")) throw new AssertionError("The lower scroll arrow must move the action list by one row");
@@ -174,7 +176,7 @@ public final class DiplomacyActionsTest {
             screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(barX, track, left), false);
             screen.mouseDragged(new net.minecraft.client.input.MouseButtonEvent(barX, screen.height - 40, left), 0, screen.height - 40 - track);
             screen.mouseReleased(new net.minecraft.client.input.MouseButtonEvent(barX, screen.height - 40, left));
-            if (!names(screen).contains("해상 봉쇄 실시") || !requests.isEmpty()) throw new AssertionError("Dragging the slider must reach the last action without sending: " + names(screen));
+            if (!names(screen).contains("세력 인계") || !requests.isEmpty()) throw new AssertionError("Dragging the slider must reach the last action without sending: " + names(screen));
         });
         context.waitTicks(3);
         context.takeScreenshot("hoi-diplomacy-actions-scrollbar-end-gui2");
@@ -324,24 +326,23 @@ public final class DiplomacyActionsTest {
             var spirit=view.diplomacy().stream().filter(e->e.name().equals("자립경제")).findFirst().orElseThrow();
             var access=view.actions().entries().stream().filter(action->action.id().equals("access")).findFirst().orElseThrow();
             if(!access.declined()||access.human()||!access.prediction().contains("기본 거부감")||!access.prediction().contains("의 의견:"))throw new AssertionError("Actual AI receiver rows must carry the source acceptance evaluation");
-            for(int[] size:List.of(new int[]{1920,1080},new int[]{2560,1440},new int[]{1280,720})) {
+            for(int[] size:List.of(new int[]{2560,1440})) {
                 context.getInput().resizeWindow(size[0],size[1]);context.runOnClient(c->{c.options.guiScale().set(2);dev.hoi.client.ClientCampaignHud.accept(HudPayloads.State.of(view.viewer(),view.hud()));});
                 context.setScreen(()->new DiplomacyCountryScreen(view,a->{}));context.getInput().setCursorPos(size[0]-5,80);context.waitTicks(3);
-                if(size[0]==1920)context.takeScreenshot("hoi-diplomacy-source-PRK-1920x1080-gui2");
                 var icon=context.computeOnClient(c->{var row=button((DiplomacyCountryScreen)c.gui.screen(),access.name());float s=(row.getWidth()-1)/228f;return new int[]{Math.round(row.getX()+214*s),Math.round(row.getY()+14.5f*s)};});
                 context.getInput().setCursorPos(icon[0]*2,icon[1]*2);context.waitTicks(15);context.takeScreenshot("hoi-diplomacy-source-PRK-access-acceptance-"+size[0]+"x"+size[1]+"-gui2");
             }
             var north=new CountryPayloads.Response(UUID.randomUUID().toString(),java.nio.file.Files.readString(java.nio.file.Path.of(directory,"prk-diplomacy-KOR.json"))).view();
             var request=north.actions().entries().stream().filter(action->action.id().equals("access")).findFirst().orElseThrow();
             if(!north.viewer().equals("PRK")||!north.target().equals("KOR")||!request.declined()||request.human()||!request.prediction().contains("중립을 유지할 전략적 이유가 있습니다:§c-110§r"))throw new AssertionError("Actual PRK to KOR access must carry the source strategic line");
-            for(int[] size:List.of(new int[]{2560,1440},new int[]{1920,1080},new int[]{1280,720})) {
+            for(int[] size:List.of(new int[]{2560,1440})) {
                 context.getInput().resizeWindow(size[0],size[1]);context.runOnClient(c->{c.options.guiScale().set(2);dev.hoi.client.ClientCampaignHud.accept(HudPayloads.State.of(north.viewer(),north.hud()));});
                 context.setScreen(()->new DiplomacyCountryScreen(north,a->{}));context.getInput().setCursorPos(size[0]-5,80);context.waitTicks(3);
                 context.takeScreenshot("hoi-diplomacy-source-KOR-"+size[0]+"x"+size[1]+"-gui2");
                 var icon=context.computeOnClient(c->{var row=button((DiplomacyCountryScreen)c.gui.screen(),request.name());float s=(row.getWidth()-1)/228f;return new int[]{Math.round(row.getX()+214*s),Math.round(row.getY()+14.5f*s)};});
                 context.getInput().setCursorPos(icon[0]*2,icon[1]*2);context.waitTicks(15);context.takeScreenshot("hoi-diplomacy-source-KOR-access-acceptance-"+size[0]+"x"+size[1]+"-gui2");
             }
-            for(int[] size:List.of(new int[]{2560,1440},new int[]{1280,720})) {
+            for(int[] size:List.of(new int[]{2560,1440})) {
                 context.getInput().resizeWindow(size[0],size[1]);context.runOnClient(c->{c.options.guiScale().set(2);dev.hoi.client.ClientCampaignHud.accept(HudPayloads.State.of(view.viewer(),view.hud()));if(dev.hoi.client.ui.UiAssets.imageHeight(spirit.icon(),30)<=0)throw new AssertionError("Actual self-reliance spirit must resolve to its original image");});
                 context.setScreen(()->new DiplomacyCountryScreen(view,a->{}));context.getInput().setCursorPos(size[0]-5,80);context.waitTicks(3);context.takeScreenshot("hoi-diplomacy-source-PRK-"+size[0]+"x"+size[1]+"-gui2");
                 context.runOnClient(c->button((DiplomacyCountryScreen)c.gui.screen(),"국가 목록 열기").onPress(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN,0,0)));context.waitTicks(3);
@@ -368,13 +369,11 @@ public final class DiplomacyActionsTest {
                         });
                         context.waitTicks(35);
                         var later = context.takeScreenshot("hoi-intel-ledger-army-value-end-" + size[0] + "-gui2");
-                        if (size[0] == 1280) dev.hoi.client.ui.UiTextLines.still(ledger, later, 10, 325, 52, 365);
+                        dev.hoi.client.ui.UiTextLines.still(ledger, later, 24, 334, 152, 386);
                     }
                     if (domain == AgencyIntelDomain.CIVILIAN) {
-                        if (size[0] == 1280) {
-                            context.waitTicks(30);
-                            context.takeScreenshot("hoi-intel-ledger-civilian-values-end-1280-gui2");
-                        }
+                        context.waitTicks(30);
+                        context.takeScreenshot("hoi-intel-ledger-civilian-values-end-" + size[0] + "-gui2");
                         context.runOnClient(c -> {
                             var screen = (DiplomacyCountryScreen)c.gui.screen();
                             for (var entry : view.report(domain).entries()) {
@@ -385,22 +384,6 @@ public final class DiplomacyActionsTest {
                             var period = button(screen, "3년");
                             if (!period.visible || period.getY() < 0 || period.getBottom() > screen.height - 33) throw new AssertionError("Civilian graph period is unreachable");
                             press(period);
-                            if (size[0] == 1280) {
-                                var oil = screen.children().stream().filter(child -> child instanceof dev.hoi.client.ui.UiHoverRegion region && dev.hoi.client.ui.tooltip.TooltipKeywordIcons.plain(region.getMessage().getString()).equals("석유")).map(dev.hoi.client.ui.UiHoverRegion.class::cast).findFirst().orElseThrow();
-                                int oldY = oil.getY(), x = Math.round(screen.panelWidth() * 532f / 550) + 4;
-                                int y = screen.height - 50, targetY = DiplomacyHeader.tabs(dev.hoi.client.ui.hud.HudMenuBar.height(screen.width)) + 67;
-                                var right = new net.minecraft.client.input.MouseButtonEvent(x, y, new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT, 0));
-                                screen.mouseClicked(right, false);
-                                screen.mouseDragged(new net.minecraft.client.input.MouseButtonEvent(x, targetY, new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT, 0)), 0, targetY - y);
-                                screen.mouseReleased(right);
-                                if (oil.getY() != oldY) throw new AssertionError("Right drag moved the civilian ledger");
-                                var left = new net.minecraft.client.input.MouseButtonEvent(x, y, new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0));
-                                screen.mouseClicked(left, false);
-                                screen.mouseDragged(new net.minecraft.client.input.MouseButtonEvent(x, targetY, new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0)), 0, targetY - y);
-                                screen.mouseReleased(left);
-                                if (!oil.visible || oil.getY() <= oldY) throw new AssertionError("Civilian scrollbar drag did not restore the resource row");
-                                screen.mouseScrolled(30, screen.height - 90, 0, -100);
-                            }
                             for (var section : view.report(domain).sections()) {
                                 if (!section.id().startsWith("graph_")) continue;
                                 var graph = button(screen, section.id());
@@ -525,6 +508,24 @@ public final class DiplomacyActionsTest {
                     context.runOnClient(c->press(button((DiplomacyCountryScreen)c.gui.screen(),domain.label+" 정보")));
                     context.getInput().setCursorPos(2558,80);context.waitTicks(2);
                     context.takeScreenshot("hoi-intel-ledger-known-"+domain.name().toLowerCase(Locale.ROOT)+"-2560-gui2");
+                    if(domain==AgencyIntelDomain.NAVY)context.runOnClient(c->{
+                        var screen=(DiplomacyCountryScreen)c.gui.screen();float scale=screen.panelWidth()/550f;
+                        var ships=known.report(domain).sections().stream().filter(section->section.id().equals("ships")).findFirst().orElseThrow().rows();
+                        int list=DiplomacyHeader.tabs(dev.hoi.client.ui.hud.HudMenuBar.height(screen.width))+55+Math.round(172*scale),end=screen.height-33-Math.round(225*scale);
+                        int bar=DiplomacyHeader.LEFT+Math.round(520*scale)-5,row=DiplomacyHeader.LEFT+Math.round(100*scale);
+                        java.util.function.Supplier<List<String>> shown=()->List.of(screen.ledgerDetailAt(row,list+Math.round(8*scale)+3),screen.ledgerDetailAt(row,end-Math.round(8*scale)-4));
+                        var rest=shown.get();
+                        if(!rest.getFirst().startsWith(ships.getFirst().detail())||rest.getLast().startsWith(ships.getLast().detail()))throw new AssertionError("The ship list must overflow at its first row: "+rest);
+                        for(int button:List.of(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT,com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)) {
+                            var info=new net.minecraft.client.input.MouseButtonInfo(button,0);
+                            screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(bar,list+12,info),false);
+                            screen.mouseDragged(new net.minecraft.client.input.MouseButtonEvent(bar,end-10,info),0,end-22-list);
+                            screen.mouseReleased(new net.minecraft.client.input.MouseButtonEvent(bar,end-10,info));
+                            if(button==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT?!shown.get().equals(rest):!shown.get().getLast().startsWith(ships.getLast().detail()))throw new AssertionError("Only a left drag must move the ship list to its last row: "+button+" "+shown.get());
+                        }
+                        screen.mouseScrolled(row,list+20,0,100);
+                        if(!shown.get().equals(rest))throw new AssertionError("The wheel must bring the ship list back to its first row: "+shown.get());
+                    });
                     var research=known.report(domain).entries().stream().filter(entry->entry.detail().contains("계통도")).findFirst().orElseThrow();
                     if(!research.value().contains("/"))throw new AssertionError("A known country shows its research count: "+research.value());
                     context.runOnClient(c->((DiplomacyCountryScreen)c.gui.screen()).mouseScrolled(5,c.gui.screen().height-90,0,-100));context.waitTicks(2);

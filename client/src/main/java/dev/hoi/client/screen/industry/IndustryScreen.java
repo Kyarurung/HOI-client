@@ -1256,7 +1256,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     private static final String[][] TRADE_SORTS = {{"country", "TRADE_SORT_COUNTRY", "trade/ui/sort_export", "77"}, {"export", "TRADE_SORT_EXPORT", "trade/ui/sort_export", "247"},
             {"request", "TRADE_SORT_REQUEST", "trade/ui/sort_export", "352"}, {"convoys", "TRADE_SORT_CONVOYS", "trade/ui/sort_delivered", "470"}};
     private static final String[] TRADE_ROWS = {"TRADEVIEW_RES_PRODUCED", "TRADEVIEW_RES_IMPORTED", "TRADEVIEW_RES_EXPORTED", "TRADEVIEW_RES_SPECIAL_PROJECT", "TRADEVIEW_RES_PRODUCTION_LINES", "TRADEVIEW_RES_SURPLUS"};
-    private static final int TRADE_ROW = 45, TRADE_LIST_TOP = 529, TRADE_TABLE_TOP = 167, TRADE_TABLE_ROW = 19, TRADE_TABLE_ROWS = 5, TRADE_BODY_TOP = 40, IMPORT_ENTRY = 53, IMPORT_LIST_TOP = 158, ECONOMY_Y = 40, ECONOMY_WIDTH = 624;
+    private static final int TRADE_ROW = 45, TRADE_LIST_TOP = 529, TRADE_TABLE_TOP = 167, TRADE_TABLE_ROW = 19, TRADE_TABLE_ROWS = 5, TRADE_BODY_TOP = 42, IMPORT_ENTRY = 53, IMPORT_LIST_TOP = 158, ECONOMY_Y = 40, ECONOMY_WIDTH = 624;
     UiMenuStyle.Frame tradeFrame() { return frame; }
     int tradeListBottom() { return Math.min(height, frame.iy(windowHeight() - 13)); }
     private double tradeRowPitch() { return Math.max(TRADE_TABLE_ROW, font.lineHeight / (double) frame.scale()); }
@@ -2421,7 +2421,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 var model=types.get(i);String type=model.family();
                 int px=16+i%4*88,py=54+i/4*27,bx=closeFrame.ix(px),by=closeFrame.iy(py);
                 if(graphics==null) {
-                    var filter=new UiPanelButton(familyName(model),bx,by,closeFrame.len(90),closeFrame.len(29),()->{navalFamily=navalFamily.equals(type)?"":type;pickerScroll=0;rebuildWidgets();}) {
+                    var filter=new UiPanelButton(familyName(model),bx,by,closeFrame.ix(px+88)-bx,closeFrame.iy(py+27)-by,()->{navalFamily=navalFamily.equals(type)?"":type;pickerScroll=0;rebuildWidgets();}) {
                         @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float delta) {
                             closeFrame.art(g,"production/picker/filter_bg",px,py);
                             if(navalFamily.equals(type)||isHoveredOrFocused())closeFrame.art(g,"production/picker/filter_highlight",px,py);
@@ -2840,18 +2840,23 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             for(int row=0;row<groups.get(col).size();row++) {
                 String key=groups.get(col).get(row);var stat=statsById.get(key);
                 if(key.equals("carrier_size")&&!d.chassis().contains("carrier"))continue;
-                int by=73+row*20,valueWidth=key.equals("maximum_speed")?82:57;
+                int by=73+row*20;
                 String icon=armor?tankStatIcon(key):"production/design/stats/"+key;
                 if(graphics!=null)UiAssets.drawAlignedContent(graphics,icon,icon,f.x(sx+1),f.y(by),f.size(20),f.size(20));
                 if(stat==null)stat=new IndustryTankDesigner.Stat(key,dev.hoi.client.ui.industry.IndustryEquipmentDesigns.statName(key),0,false);
                 String label=stat.name().replaceAll("£[^ ]+\\s*","").strip();
                 if(key.equals("manpower")||key.equals("naval_range"))label=label.replace(":","");
-                designText(f,UiNativeFont.TYPEWRITER16,label,sx+24,by,column-valueWidth-25,20,TEXT,-1);
                 double change=preview.getOrDefault(key,0.0);
                 double indicatorChange = preview.containsKey(key) ? change : stat.change();
                 var displayed=new IndustryTankDesigner.Stat(stat.id(),stat.name(),stat.value()+change,stat.percent());
-                designText(f,UiNativeFont.TYPEWRITER16,tankValue(displayed),sx+column-valueWidth,by,valueWidth-(indicatorChange==0?0:10),20,GOLD,1);
-                if(indicatorChange!=0)designText(f,UiNativeFont.VCR02_14,indicatorChange>0?"▲":"▼",sx+column-10,by,10,20,dev.hoi.client.ui.industry.IndustryEquipmentDesigns.beneficial(key,indicatorChange)?0xFF009F03:0xFFFF3232,0);
+                String arrow=dev.hoi.client.ui.industry.IndustryEquipmentDesigns.changeArrow(key,indicatorChange);
+                int[] arrowSize=UiAssets.imageSize(arrow);
+                int arrowWidth=indicatorChange==0?0:arrowSize[0]+2;
+                String value=tankValue(displayed);
+                double valueWidth=UiNativeFont.TYPEWRITER16.font().width(value)/f.scale()+2;
+                designText(f,UiNativeFont.TYPEWRITER16,label,sx+24,by,column-24-valueWidth-arrowWidth,20,TEXT,-1);
+                designText(f,UiNativeFont.TYPEWRITER16,value,sx+column-valueWidth-arrowWidth,by,valueWidth,20,GOLD,1);
+                if(graphics!=null&&indicatorChange!=0)f.art(graphics,arrow,sx+column-arrowSize[0],by+(20-arrowSize[1])/2.0);
                 designTip(f,dev.hoi.client.ui.industry.IndustryEquipmentDesigns.statTooltip(stat),sx,by,column,20);
             }
         }

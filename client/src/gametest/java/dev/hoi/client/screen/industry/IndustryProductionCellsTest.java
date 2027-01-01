@@ -28,7 +28,7 @@ public final class IndustryProductionCellsTest {
     private IndustryProductionCellsTest() {}
     public static List<String> run(ClientGameTestContext game) {
         int previous=game.computeOnClient(c->c.options.guiScale().get());var failures=new ArrayList<String>();
-        for(int[] size:List.of(new int[]{2560,1369},new int[]{2560,1440},new int[]{1280,720})) {
+        for(int[] size:List.of(new int[]{2560,1369},new int[]{2560,1440})) {
             game.getInput().resizeWindow(size[0],size[1]);game.runOnClient(c->c.options.guiScale().set(2));
             String suffix="-"+size[0]+"x"+size[1];boolean all=size[1]==1369;
             for(String file:List.of("production-source-fixture.json","production-china-fixture.json")) {

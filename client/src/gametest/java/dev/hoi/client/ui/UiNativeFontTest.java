@@ -20,7 +20,7 @@ public final class UiNativeFontTest {
             UiNativeFont.VCR02_18, List.of(new Sample("닫기", 36), new Sample("OK1", 27)),
             UiNativeFont.VCR02_20, List.of(new Sample("외교 알림", 90), new Sample("A.1", 30)),
             UiNativeFont.HOI_20B, List.of(new Sample("직업장교", 56), new Sample("뒷배경", 42)),
-            UiNativeFont.TYPEWRITER16_INVERTED, List.of(new Sample("진급비용", 52), new Sample("공격", 26)));
+            UiNativeFont.TYPEWRITER16, List.of(new Sample("진급비용", 52), new Sample("공격", 26)));
     private static final String LATIN = "ÁÅÇÉÓÕÖÚÜßàáâãäæçèéêëíîïñóôõöøúûüýÿąčěŁłńňřśŞşšũżžəә’–";
     private static final int ROWS = 18;
     private UiNativeFontTest() {}

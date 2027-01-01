@@ -522,16 +522,17 @@ public final class DecisionScreenSourceTest {
         if (screen.scrollOffset() != 0) throw new AssertionError("Source preview margin scroll was consumed by a tooltip");
     }
     private static void countryOutlinePreview(ClientGameTestContext context,int[] size) throws IOException {
+        var face=dev.hoi.client.ui.UiNativeFont.VCR02_14.font();
         var tags=List.of("pol","tur","raj","aus","egy","chi");
         String multiline=tags.stream().map(tag->"K2 £GFX_KOR_"+tag+"_texticon "+tag).collect(java.util.stream.Collectors.joining("\n"));
         var metrics=context.computeOnClient(client->{
             var result=new LinkedHashMap<String,int[]>();
             for(String value:java.util.stream.Stream.concat(java.util.stream.Stream.of("K2"),tags.stream().map(tag->"£GFX_KOR_"+tag+"_texticon")).toList()) {
                 var text=dev.hoi.client.ui.tooltip.Tooltips.officerText(value);
-                var bounds=client.font.prepareText(text.getVisualOrderText(),0,0,0xFFFFFFFF,false,false,0).bounds();
-                result.put(value,new int[]{client.font.width(text),bounds.left(),bounds.top(),bounds.width(),bounds.height(),client.font.width("K2 ")});
+                var bounds=face.prepareText(text.getVisualOrderText(),0,0,0xFFFFFFFF,false,false,0).bounds();
+                result.put(value,new int[]{face.width(text),bounds.left(),bounds.top(),bounds.width(),bounds.height(),face.width("K2 ")});
             }
-            if(dev.hoi.client.ui.tooltip.Tooltips.sourceLines(client.font,multiline,300).size()!=6)
+            if(dev.hoi.client.ui.tooltip.Tooltips.sourceLines(face,multiline,300).size()!=6)
                 throw new AssertionError("Native country outlines must preserve six source text lines");
             return result;
         });
@@ -540,10 +541,10 @@ public final class DecisionScreenSourceTest {
                 g.fill(0,0,300,230,0xFF101010);
                 for(int index=0;index<tags.size();index++) {
                     String label="K2 £GFX_KOR_"+tags.get(index)+"_texticon "+tags.get(index);
-                    g.text(font,dev.hoi.client.ui.tooltip.Tooltips.officerText(label),10,10+index*20,0xFFFFFFFF,false);
+                    g.text(face,dev.hoi.client.ui.tooltip.Tooltips.officerText(label),10,10+index*20,0xFFFFFFFF,false);
                 }
-                var lines=dev.hoi.client.ui.tooltip.Tooltips.sourceLines(font,multiline,300);
-                for(int index=0;index<lines.size();index++)g.text(font,lines.get(index),10,150+index*(font.lineHeight+1),0xFFFFFFFF,false);
+                var lines=dev.hoi.client.ui.tooltip.Tooltips.sourceLines(face,multiline,300);
+                for(int index=0;index<lines.size();index++)g.text(face,lines.get(index),10,150+index*8,0xFFFFFFFF,false);
             }
         });
         context.waitTicks(3);

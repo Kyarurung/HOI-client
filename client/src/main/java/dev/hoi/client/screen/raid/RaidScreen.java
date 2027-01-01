@@ -304,14 +304,14 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
         tip(g, w.disasterTooltip(), x + 122, y + 165, 37, 18);
         tip(g, w.equipmentTooltip(), x + 164, y + 106, 144, 15);
         int[] columns = {169, 232, 271}, widths = {61, 36, 30};
-        for (int i = 0; i < 3; i++) label(g, UiNativeFont.TYPEWRITER16_INVERTED, w.equipmentColumns().get(i), x + columns[i], y + 123, widths[i], 10, 0xFF202020);
+        for (int i = 0; i < 3; i++) label(g, UiNativeFont.TYPEWRITER16, w.equipmentColumns().get(i), x + columns[i], y + 123, widths[i], 10, 0xFF000000);
         equipmentScroll = Math.clamp(equipmentScroll, 0, Math.max(0, w.equipment().size() - 5));
         for (int i = equipmentScroll; i < Math.min(w.equipment().size(), equipmentScroll + 5); i++) {
             var equipment = w.equipment().get(i); int row = y + 132 + (i - equipmentScroll) * 10;
             if (g != null) {
-                UiText.scrollingCell(g, UiNativeFont.TYPEWRITER16_INVERTED.font(), text.component(equipment.name()), x + 169, row, 61, 10, 0xFF202020, false);
-                UiText.cell(g, UiNativeFont.TYPEWRITER16_INVERTED.font(), equipment.collected(), x + 232, row + 1, 36, 10, 0xFF202020, true, false);
-                UiText.cell(g, UiNativeFont.TYPEWRITER16_INVERTED.font(), equipment.required(), x + 271, row + 1, 30, 10, 0xFF202020, true, false);
+                UiText.scrollingCell(g, UiNativeFont.TYPEWRITER16.font(), text.component(equipment.name()), x + 169, row, 61, 10, 0xFF000000, false);
+                UiText.cell(g, UiNativeFont.TYPEWRITER16.font(), equipment.collected(), x + 232, row + 1, 36, 10, 0xFF000000, true, false);
+                UiText.cell(g, UiNativeFont.TYPEWRITER16.font(), equipment.required(), x + 271, row + 1, 30, 10, 0xFF000000, true, false);
             }
         }
         label(g, UiNativeFont.HOI_24HEADER, w.riskHeader(), x + 12, y + 183, 144, 15, UiMenuStyle.TEXT);

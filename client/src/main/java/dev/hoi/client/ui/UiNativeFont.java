@@ -31,7 +31,7 @@ public enum UiNativeFont {
     VCR02_10("vcr02_10"), VCR02_14("vcr02_14"), VCR02_16("vcr02_16"), VCR02_18("vcr02_18"), VCR02_20("vcr02_20"), VCR02_24("vcr02_24"), VCR02_26("vcr02_26"), VCR02_36("vcr02_36"),
     VCR01_36_GLOW("vcr01_36_glow"), VCR01_72_GLOW("vcr01_72_wt_glow"), ELECTRO("electro_0"), ELECTRO_20("electro_20"), KENYAN_28("kenya28"), PROTOTYPE("prototype"),
     HOI_16MBS("hoi_16mbs"), HOI_18MBS("hoi_18mbs"), HOI_18("hoi_18"), HOI_20B("hoi_20b"), HOI_20BS("hoi_20bs"), HOI_22TECH("hoi_22tech"), HOI_24HEADER("hoi_24header"),
-    HOI_30HEADER("hoi_30header"), HOI_33("hoi_33"), HOI_36HEADER("hoi_36header"), TYPEWRITER16("hoi_16typewriter"), TYPEWRITER16_INVERTED("hoi4_typewriter16_inverted"), TYPEWRITER22("hoi4_typewriter22"),
+    HOI_30HEADER("hoi_30header"), HOI_33("hoi_33"), HOI_36HEADER("hoi_36header"), TYPEWRITER16("hoi4_typewriter16_inverted"), TYPEWRITER22("hoi4_typewriter22"),
     MAIN_14("garamond_14"), ARIAL12("arial12");
     public static final UiNativeFont TOOLTIP = VCR02_14;
     private static final List<List<UiNativeFont>> FAMILIES = List.of(List.of(VCR02_10, VCR02_14, VCR02_16, VCR02_18, VCR02_20, VCR02_24, VCR02_26, VCR02_36),

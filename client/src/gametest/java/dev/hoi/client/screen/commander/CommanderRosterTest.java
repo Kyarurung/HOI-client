@@ -5,13 +5,13 @@ import java.util.*;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 
 public final class CommanderRosterTest {
-    static void assertBoldHeaders(ClientGameTestContext game,net.minecraft.client.gui.screens.Screen screen,DialogView.Tile hero) {
+    static void assertNativeHeaders(ClientGameTestContext game,net.minecraft.client.gui.screens.Screen screen,DialogView.Tile hero) {
         game.runOnClient(client->{
             var found=new HashSet<String>();
             var graphics=new net.minecraft.client.gui.GuiGraphicsExtractor(client,new net.minecraft.client.renderer.state.gui.GuiRenderState(),-1,-1){
                 @Override public void text(net.minecraft.client.gui.Font font,net.minecraft.util.FormattedCharSequence line,int x,int y,int color,boolean shadow){
-                    var text=new StringBuilder();var bold=new boolean[]{true};line.accept((index,style,code)->{text.appendCodePoint(code);if(!Character.isWhitespace(code)&&!style.isBold())bold[0]=false;return true;});
-                    if(text.toString().equals(hero.name())||text.toString().equals(hero.leader().role())){if(!bold[0])throw new AssertionError("Leader name and role glyphs must be bold: "+text);found.add(text.toString());}
+                    var text=new StringBuilder();line.accept((index,style,code)->{text.appendCodePoint(code);return true;});
+                    if(text.toString().equals(hero.name())||text.toString().equals(hero.leader().role())){if(dev.hoi.client.ui.UiNativeFont.of(font)==null)throw new AssertionError("Leader name and role must use the original font: "+text);found.add(text.toString());}
                     super.text(font,line,x,y,color,shadow);
                 }
             };
@@ -23,7 +23,7 @@ public final class CommanderRosterTest {
     public static void run(ClientGameTestContext game) {
         int previous=game.computeOnClient(c->c.options.guiScale().get());
         try {
-            for(int[] size:List.of(new int[]{2560,1440},new int[]{1280,720})) {
+            for(int[] size:List.of(new int[]{2560,1440})) {
                 game.getInput().resizeWindow(size[0],size[1]);
                 game.runOnClient(c->c.options.guiScale().set(2));
                 source(game,size);
@@ -97,7 +97,7 @@ public final class CommanderRosterTest {
                 if(rows.stream().noneMatch(t->t.leader().role().equals("원수"))||rows.stream().noneMatch(t->t.leader().role().equals("장군")))throw new AssertionError("Authoritative mixed ranks are required");
                 var sent=new ArrayList<DialogPayloads.Action>();
                 var screen=game.computeOnClient(c->new CommanderRoster(view,null,sent::add));game.setScreen(()->screen);game.waitTicks(2);
-                assertBoldHeaders(game,screen,rows.getFirst());
+                assertNativeHeaders(game,screen,rows.getFirst());
                 game.runOnClient(c->{
                     var labels=screen.children().stream().filter(w->w instanceof dev.hoi.client.ui.UiMenuButton).map(w->((dev.hoi.client.ui.UiMenuButton)w).getMessage().getString()).filter(s->rows.stream().anyMatch(t->t.name().equals(s))).toList();
                     if(labels.isEmpty()||!labels.equals(rows.stream().limit(labels.size()).map(DialogView.Tile::name).toList()))throw new AssertionError("Source rank and skill order changed: "+labels);

@@ -25,6 +25,12 @@ public final class UiTextLines {
         if(!differs(rest,later,left,top,right,bottom))throw new AssertionError("Text wider than its cell must flow inside it: "+name);
         return later;
     }
+    public static void fits(ClientGameTestContext context,Path rest,String name,double left,double top,double right,double bottom) {
+        context.runOnClient(client->UiText.holdMarquee(false));context.waitTicks(30);
+        var later=context.takeScreenshot(name);
+        context.runOnClient(client->UiText.holdMarquee(true));
+        still(rest,later,left,top,right,bottom);
+    }
     public static void still(Path rest,Path later,double left,double top,double right,double bottom) {
         if(differs(rest,later,left,top,right,bottom))throw new AssertionError("Nothing may move beside the flowing text: "+later.getFileName());
     }

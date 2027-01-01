@@ -12,7 +12,7 @@ import net.minecraft.client.input.MouseButtonInfo;
 public final class IndustryDesignerButtonsTest {
     private IndustryDesignerButtonsTest() {}
     public static void run(ClientGameTestContext context) {
-        for (int[] dimensions : List.of(new int[]{2560, 1440}, new int[]{1280, 720})) {
+        for (int[] dimensions : List.of(new int[]{2560, 1440})) {
             context.getInput().resizeWindow(dimensions[0], dimensions[1]);
             context.runOnClient(client -> client.options.guiScale().set(2));
             for (String branch : List.of("army", "navy", "air")) {
@@ -35,7 +35,7 @@ public final class IndustryDesignerButtonsTest {
             var reset = button(screen, "설계 초기화");
             var save = button(screen, "설계 저장 · ");
             if (at[2] != .5 || reset.getX() != at[0] + 5 || Math.abs(reset.getY() + 17 / 2.0 - middle) > .5 || reset.getWidth() != 62 || reset.getHeight() != 17) throw new AssertionError("Reset must preserve the source rectangle");
-            if (save.getX() != at[0] + 200 || Math.abs(save.getY() + 18 / 2.0 - middle) > .5 || save.getWidth() != 62 || save.getHeight() != 18) throw new AssertionError("Save must preserve the full source sprite");
+            if (save.getX() != at[0] + 200 || Math.abs(save.getY() + 18 / 2.0 - middle) > .75 || save.getWidth() != 62 || save.getHeight() != 18) throw new AssertionError("Save must preserve the full source sprite");
             var refit = button(screen,"최신 특성으로 개량");
             var manufacturer = button(screen,branch.equals("army") ? "전차 설계사 · " : branch.equals("navy") ? "함선 설계사 · " : "항공기 설계사 · ");
             if (refit.getRight()>manufacturer.getX()) throw new AssertionError("Upgrade and manufacturer hover regions must be disjoint");

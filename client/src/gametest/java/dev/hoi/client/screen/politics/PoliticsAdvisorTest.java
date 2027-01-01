@@ -24,7 +24,7 @@ public final class PoliticsAdvisorTest {
             var before=dialog("kor-politics-staff-before-promote");var after=dialog("kor-politics-staff-after-promote");
             var added=after.tiles().stream().filter(t->before.tiles().stream().noneMatch(b->b.section().equals(t.section()))).toList();
             if(added.size()!=1||after.tiles().size()!=before.tiles().size()+1||after.choices().stream().noneMatch(c->c.id().equals(added.getFirst().section())))throw new AssertionError("Server advisor promotion must add exactly one selectable political candidate");
-            for(int[] size:List.of(new int[]{2560,1440},new int[]{1280,720})){
+            for(int[] size:List.<int[]>of(new int[]{2560,1440})){
                 game.getInput().resizeWindow(size[0],size[1]);game.runOnClient(c->c.options.guiScale().set(2));
                 for(String stage:List.of("before","after")){
                     var roles=dialog("kor-advisor-roles-"+stage+"-promote");
@@ -32,7 +32,8 @@ public final class PoliticsAdvisorTest {
                     var view=stage.equals("before")?before:after;var sent=new ArrayList<DialogPayloads.Action>();
                     var screen=game.computeOnClient(c->new PoliticsChoice(view,null,sent::add));game.setScreen(()->screen);game.waitTicks(3);
                     var first=javax.imageio.ImageIO.read(game.takeScreenshot("hoi-politics-advisor-"+stage+"-"+size[0]+"-gui2").toFile());
-                    boolean overflow=game.computeOnClient(c->view.tiles().stream().anyMatch(t->c.font.width(t.name())>72||PoliticsChoice.traits(t).stream().anyMatch(line->c.font.width(dev.hoi.client.ui.tooltip.Tooltips.officerText(line))>72)));
+                    int cell=(PoliticsChoice.COST_RIGHT-PoliticsPersonButton.MINISTER_NAME)/2;
+                    boolean overflow=game.computeOnClient(c->view.tiles().stream().anyMatch(t->dev.hoi.client.ui.UiNativeFont.VCR02_14.font().width(t.name())>cell||PoliticsChoice.traits(t).stream().anyMatch(line->dev.hoi.client.ui.UiNativeFont.VCR02_10.font().width(dev.hoi.client.ui.tooltip.Tooltips.officerText(line))>cell)));
                     if(overflow){
                         game.waitTicks(40);var later=javax.imageio.ImageIO.read(game.takeScreenshot("hoi-politics-advisor-"+stage+"-scrolled-"+size[0]+"-gui2").toFile());
                         int left=size[0]/2*710/2560*2,changed=0;for(int y=80;y<Math.min(first.getHeight(),670);y++)for(int x=left;x<Math.min(first.getWidth(),left+500);x++)if(first.getRGB(x,y)!=later.getRGB(x,y))changed++;

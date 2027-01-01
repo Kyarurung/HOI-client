@@ -62,7 +62,7 @@ final class IndustryProductionPresentationTest {
             context.waitTicks(3);
             var airRows=context.takeScreenshot("hoi-production-air-missions-"+source.country().toLowerCase(java.util.Locale.ROOT)+"-gui2");
             var tailed=context.computeOnClient(client->client.gui.screen().children().stream().filter(w->w instanceof net.minecraft.client.gui.components.Button b&&b.getMessage().getString().matches("생산: .*[gjpqy].*")).map(w->(net.minecraft.client.gui.components.Button)w).findFirst().map(b->{double unit=(b.getWidth()+25)/458.0,gui=client.getWindow().getGuiScale();return new double[]{(b.getX()+unit*206)*gui,b.getY()*gui,(b.getX()+unit*280)*gui,(b.getY()+unit*58)*gui};}).orElse(null));
-            if(tailed!=null)dev.hoi.client.ui.UiTextLines.separated(airRows,tailed[0],tailed[1],tailed[2],tailed[3],210,2);
+            if(tailed!=null)dev.hoi.client.ui.UiTextLines.separated(airRows,tailed[0],tailed[1],tailed[2],tailed[3],180,2);
             else if(source.country().equals("PRC"))throw new AssertionError("The Chinese aircraft list must show a name with a letter that hangs below the line");
             researchedEquipment(context, source);
             for (String category : List.of("보병 및 포병 장비 제작", "기갑 차량 제작", "함선 건조")) {

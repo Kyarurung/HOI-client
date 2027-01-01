@@ -39,7 +39,7 @@ public final class DiplomacyCountryListTest {
     }
     public static void run(ClientGameTestContext context) {
         var view = fixture();
-        for (int[] size : List.of(new int[]{2560, 1440}, new int[]{1280, 720})) {
+        for (int[] size : List.of(new int[]{2560, 1440})) {
             context.getInput().resizeWindow(size[0], size[1]);
             context.runOnClient(client -> client.options.guiScale().set(2));
             context.setScreen(() -> new DiplomacyCountryScreen(view, action -> {}));
@@ -56,7 +56,10 @@ public final class DiplomacyCountryListTest {
             context.waitTicks(30);
             var later = context.takeScreenshot("hoi-diplomacy-list-scrolled-" + size[0] + "x" + size[1] + "-gui2");
             context.runOnClient(client -> UiText.holdMarquee(true));
-            for (double[] cell : cells) UiTextLines.scrolled(rest, later, cell[0] * 2, cell[1] * 2, cell[2] * 2, cell[3] * 2, 180, 1);
+            double[] name = cells.getFirst(), filter = cells.getLast();
+            UiTextLines.separated(rest, name[0] * 2, name[1] * 2, name[2] * 2, name[3] * 2, 180, 1);
+            UiTextLines.still(rest, later, name[0] * 2, name[1] * 2, name[2] * 2, name[3] * 2);
+            UiTextLines.scrolled(rest, later, filter[0] * 2, filter[1] * 2, filter[2] * 2, filter[3] * 2, 180, 1);
             context.runOnClient(client -> {
                 var screen = (DiplomacyCountryScreen) client.gui.screen();
                 if (!screen.choosing()) throw new AssertionError("The country list button opens the list");

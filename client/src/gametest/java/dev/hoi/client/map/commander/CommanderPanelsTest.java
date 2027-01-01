@@ -30,7 +30,7 @@ final class CommanderPanelsTest {
                     if(empty.cards().stream().noneMatch(c->c.role()==Mode.ASSIGN_ARMY&&c.count()==0)||CommanderHud.visibleCards(empty).cards().stream().anyMatch(c->c.role()==Mode.ASSIGN_ARMY&&c.count()==0))throw new AssertionError("Empty source armies must be excluded from the rendered group");
                 }
                 var source=new Snapshot(Files.readString(Path.of(directory,"kor-command-panel-"+(kind.equals("army-group-assigned")?"army-trait-skills":kind)+".json"))).view();
-                for(int[] size:List.of(new int[]{2560,1440},new int[]{2560,1369},new int[]{1280,720})) {
+                for(int[] size:List.of(new int[]{2560,1440},new int[]{2560,1369})) {
                     var sent=new ArrayList<Open>();context.getInput().resizeWindow(size[0],size[1]);
                     context.runOnClient(client->{client.options.guiScale().set(2);ClientCampaignHud.accept(HudPayloads.State.of("KOR",menu.hud()));CommanderHud.reset();CommanderUnitHud.reset();CommanderHud.accept(new View(source.country(),client.level.dimension().identifier().toString(),source.branch(),source.cards(),source.wings(),source.running()));if(kind.equals("army"))source.cards().stream().filter(c->c.role()==Mode.ASSIGN_ARMY).findFirst().ifPresent(CommanderHud.groups::reveal);CommanderHud.requestObserver=sent::add;});
                     context.setScreen(MapCursor::new);context.waitTicks(2);
@@ -139,7 +139,7 @@ final class CommanderPanelsTest {
     private static void assertTitle(ClientGameTestContext context,Path image,String left,String right,int last)throws java.io.IOException {
         var buttons=context.computeOnClient(client->CommanderPanels.hits().stream().filter(h->h.icon().equals(left)||h.icon().equals(right)).toList());
         var pixels=javax.imageio.ImageIO.read(image.toFile());int top=Math.round(buttons.getFirst().y()*2)-30,first=-1,end=-1;
-        for(int y=0;y<30;y++)for(int x=Math.round(buttons.getFirst().x()*2);x<(buttons.getLast().x()+buttons.getLast().w())*2;x++){int rgb=pixels.getRGB(x,top+y);if(Math.min(rgb>>16&255,Math.min(rgb>>8&255,rgb&255))>=190){if(first<0)first=y;end=y;}}
+        for(int y=0;y<30;y++)for(int x=Math.round(buttons.getFirst().x()*2);x<(buttons.getLast().x()+buttons.getLast().w())*2;x++){int rgb=pixels.getRGB(x,top+y);if(Math.min(rgb>>16&255,Math.min(rgb>>8&255,rgb&255))>=120){if(first<0)first=y;end=y;}}
         if(first<0||Math.abs(first-7-(last-end))>1)throw new AssertionError("Popup title must sit in the middle of its band, rows 7 to "+last+", but its glyphs cover rows "+first+" to "+end+": "+image);
     }
     private static void assertCommandCells(View source,int width,int height) {

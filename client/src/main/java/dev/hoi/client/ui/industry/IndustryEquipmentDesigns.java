@@ -186,6 +186,10 @@ public final class IndustryEquipmentDesigns {
         var descriptions=object(details(),"statDescriptions");
         return descriptions.has(id)?sourceText(descriptions.get(id).getAsString()):"";
     }
+    public static String changeArrow(String id, double change) {
+        boolean beneficial = beneficial(id, change);
+        return change > 0 ? beneficial ? "production/design/controls/stat_increase" : "keywords/source/decrease_reversed_texticon" : "keywords/source/" + (beneficial ? "increase_reversed" : "decrease") + "_texticon";
+    }
     public static boolean beneficial(String id,double change) {
         var formats=object(details(),"statDiffFormats");
         return formats.has(id)&&formats.get(id).getAsString().contains("|=-")?change<0:change>=0;

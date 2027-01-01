@@ -210,8 +210,7 @@ final class IndustryVariantWindow {
             var stat = stats.get(i);
             double left = i % 2 == 0 ? 20 : 278, edge = i % 2 == 0 ? 266 : bar.maximum() > 0 ? 508 : 524, center = ROW_CENTER + ROW_STEP * (i / 2 - scroll), right = edge;
             if (Math.abs(stat.change()) > .001) {
-                boolean beneficial = IndustryEquipmentDesigns.beneficial(stat.id(), stat.change());
-                String arrow = stat.change() > 0 ? beneficial ? CONTROLS + "stat_increase" : "keywords/source/decrease_reversed_texticon" : "keywords/source/" + (beneficial ? "increase_reversed" : "decrease") + "_texticon";
+                String arrow = IndustryEquipmentDesigns.changeArrow(stat.id(), stat.change());
                 int[] size = UiAssets.imageSize(arrow);
                 right -= size[0];
                 at.art(g, arrow, right, center - size[1] / 2.0);

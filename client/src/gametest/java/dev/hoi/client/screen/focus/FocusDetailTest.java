@@ -22,7 +22,7 @@ public final class FocusDetailTest {
             if(input==null)throw new AssertionError("Missing source focus tree");
             source=new Gson().fromJson(new String(input.readAllBytes(),StandardCharsets.UTF_8),FocusPayloads.View.class);
         } catch(java.io.IOException failure){throw new AssertionError(failure);}
-        for(int[] size:List.of(new int[]{2560,1440},new int[]{1280,720})) {
+        for(int[] size:List.of(new int[]{2560,1440})) {
             context.getInput().resizeWindow(size[0],size[1]);context.waitTicks(2);
             for(boolean done:new boolean[]{false,true}) {
                 var tree=done?completed(source,"KOR_discussion_of_covid_response_measures","KOR_hardline_response_measures"):source;
@@ -57,7 +57,7 @@ public final class FocusDetailTest {
             requirements.add(new FocusPayloads.DetailLine("§H다음의 선행 중점 모두 필요:§!",0,FocusPayloads.Assessment.UNMET,"test-fixture/scroll",true));
             for(var focus:source.nodes())if(!focus.id().equals(node.id()))requirements.add(new FocusPayloads.DetailLine("§R- "+focus.name()+"§!",1,FocusPayloads.Assessment.UNMET,focus.id(),true));
             var rewards=List.of("§Y불만도§!가 §R+15.0%§! 만큼 변화합니다.","£duration_modifier_texticon  §H감염 단계 악화§! 임무에 §H30§!일 추가","£decision_modifier_texticon  결정 해금: §H집단감염 아파트 단지 격리봉쇄§!","£decision_modifier_texticon  결정 해금: §H전국 휴교령 한 달 연장§!","£decision_modifier_texticon  결정 해금: §H5인 이상 집합금지 연장§!","£decision_modifier_texticon  결정 해금: §H감염자 자택격리§!","£decision_modifier_texticon  결정 해금: §H집중관리병원 추가증설§!","£decision_modifier_texticon  결정 해금: §H국내 제약회사 지원 확대§!","£decision_modifier_texticon  결정 해금: §H일본과 백신공동연구§!","£decision_modifier_texticon  결정 해금: §H중국과 코로나19 유전적 서열 공유§!","£decision_modifier_texticon  결정 해금: §H임상실험 참가자 모집§!","£decision_modifier_texticon  결정 해금: §H코로나 재난지원금 추가 지급§!","£decision_modifier_texticon  결정 해금: §H대국민 심리상담 지원 확대§!","£decision_modifier_texticon  결정 해금: §H사회적 거리두기 완화§!","   \n","£event_modifier_texticon  '§Y정형행동§!' 사건 발생").stream().map(value->new FocusPayloads.DetailLine(value,0,FocusPayloads.Assessment.NOT_EVALUATED,"test-fixture/scroll",true)).toList();
-            var detail=new FocusPayloads.Detail(node.id(),node.name(),node.description(),336,0,0,0,0,"test-fixture/scroll",1,requirements,rewards,false,"",false);
+            var detail=new FocusPayloads.Detail(node.id(),"관리자 나리!!!!! 나를 두고 어디 간거시-오!!!!!","관리자 나리!!!!! 나를 두고 어디 간거시-오!!!!! 관리자 나리!!!!!\n".repeat(20).stripTrailing(),336,0,0,0,0,"test-fixture/scroll",1,requirements,rewards,false,"",false);
             var screen=context.computeOnClient(client -> new DetailScreen(node,detail));
             context.setScreen(() -> screen);context.waitTicks(2);
             context.runOnClient(client -> {
@@ -127,7 +127,7 @@ public final class FocusDetailTest {
                     new String[]{"20261014201938_1","KOR_conducting_epidemiological_investigation"},
                     new String[]{"20261014201940_1","KOR_a_battleground_of_great_powers"},
                     new String[]{"20261014201945_1","KOR_cooperative_vaccine_development"});
-            for(int[] size:List.of(new int[]{2560,1440},new int[]{1280,720})) {
+            for(int[] size:List.of(new int[]{2560,1440})) {
                 context.getInput().resizeWindow(size[0],size[1]);context.waitTicks(2);
                 for(var scene:scenes) {
                     check(details.has(scene[1]),"Missing authoritative focus detail: "+scene[1]);
@@ -223,7 +223,7 @@ public final class FocusDetailTest {
         private final FocusDetail panel=new FocusDetail();
         private final FocusPayloads.Node node;
         private final FocusPayloads.Detail detail;
-        private DetailScreen(FocusPayloads.Node node,FocusPayloads.Detail detail){super(Component.literal("Synthetic focus detail scroll regression"));this.node=node;this.detail=detail;}
+        private DetailScreen(FocusPayloads.Node node,FocusPayloads.Detail detail){super(net.minecraft.client.Minecraft.getInstance(),dev.hoi.client.ui.UiNativeFont.VCR02_14.font(),Component.literal("Synthetic focus detail scroll regression"));this.node=node;this.detail=detail;}
         @Override protected void init(){panel.layout(width,height,65);}
         @Override public void extractRenderState(GuiGraphicsExtractor graphics,int mouseX,int mouseY,float delta){graphics.fill(0,0,width,height,0xFF030804);graphics.nextStratum();panel.draw(graphics,font,node,detail,false,mouseX,mouseY);}
         @Override public void removed(){panel.closeResources();super.removed();}

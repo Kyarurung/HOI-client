@@ -117,7 +117,7 @@ public final class FocusNamePlateTest {
             var text=ImageIO.read(named.toFile());var empty=ImageIO.read(blank.toFile());var lit=new TreeSet<Integer>();var columns=new TreeSet<Integer>();var rows=new TreeSet<Integer>();
             for(int y=(int)top;y<top+height;y++)for(int x=(int)Math.ceil(left);x<right;x++) {
                 int color=text.getRGB(x,y);
-                if(color!=empty.getRGB(x,y)&&Math.max(color>>16&255,Math.max(color>>8&255,color&255))>150) {lit.add(y*10000+x);columns.add(x);rows.add(y);}
+                if(color!=empty.getRGB(x,y)&&Math.max(color>>16&255,Math.max(color>>8&255,color&255))>200) {lit.add(y*10000+x);columns.add(x);rows.add(y);}
             }
             check(!lit.isEmpty(),"The focus name must be drawn: "+named.getFileName());
             var mask=new boolean[rows.last()-rows.first()+1][columns.last()-columns.first()+1];
