@@ -60,10 +60,10 @@ public final class IndustryNavalDeploymentTest {
             if(requests.size()!=1||requests.getFirst().action()!=IndustryPayloads.Action.NAVAL_LOCATE||!requests.getFirst().item().equals("busan"))throw new AssertionError("Right click on the line's place shows the port that automatic deployment uses: "+requests);
             var deployment=gson.fromJson(json,IndustryView.class).navalDeployment();
             String automatic=IndustryNavalDeployment.lineTooltip(deployment,IndustryNavalDeployment.target(deployment,"")),fleet=IndustryNavalDeployment.lineTooltip(deployment,IndustryNavalDeployment.target(deployment,"fleet/test"));
-            if(!dev.hoi.client.ui.tooltip.TooltipDelay.summary(automatic).equals("배치 대상 기지는 §e부산§r에 있음.")||!automatic.contains("우클릭"))throw new AssertionError("Automatic deployment names its port: "+automatic);
+            if(!dev.hoi.client.ui.tooltip.TooltipDelay.summary(automatic).equals("배치 대상 기지는 §e부산§r에 있음")||!automatic.contains("우클릭"))throw new AssertionError("Automatic deployment names its port: "+automatic);
             if(!fleet.equals("§e부산§r의 기지에 위치한 §e제1함대§r에 태스크 포스를 배치합니다."))throw new AssertionError("A fleet destination names the fleet and its base: "+fleet);
             String homeless=IndustryNavalDeployment.lineTooltip(deployment,new IndustryView.NavalTarget("fleet/lost","제3함대","",0,3,0));
-            if(!homeless.equals("배치 대상인 §e제3함대§r(은)는 기지가 없음."))throw new AssertionError("A fleet without a base is reported: "+homeless);
+            if(!homeless.equals("배치 대상인 §e제3함대§r(은)는 기지가 없음"))throw new AssertionError("A fleet without a base is reported: "+homeless);
             if(!IndustryNavalDeployment.lineTooltip(deployment,IndustryNavalDeployment.target(deployment,"lost")).equals("배치할 수 없음"))throw new AssertionError("A lost port cannot take ships");
         });
         context.setScreen(()->new IndustryScreen(MenuTab.PRODUCTION,fixture.session(),gson.fromJson(json,IndustryView.class),requests::add));

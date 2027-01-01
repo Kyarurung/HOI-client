@@ -51,7 +51,7 @@ public final class AgencyOperations {
             UiText.centered(g, client.font, operation.stage().equals("COMPLETED") ? item.button() : (operation.total() - operation.days()) + "일", x - 7, y + 22, 40, 10, 0xFFE7C779);
             String detail = "§Y" + operation.name() + "§!";
             if (!operation.completes().isBlank()) detail += "\n작전이 §H" + operation.completes() + "§!에 완료될 것입니다";
-            detail += dev.hoi.protocol.ProtocolTooltip.DELAYED + "\n\n세부사항을 보려면 §G클릭§!.";
+            detail += dev.hoi.protocol.ProtocolTooltip.DELAYED + "\n\n세부사항을 보려면 §G클릭§!";
             if (!operation.detail().isEmpty()) detail = operation.detail();
             result.add(new Hit(x, y, item.id(), detail));
         }
