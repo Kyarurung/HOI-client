@@ -96,6 +96,10 @@ public record SceneMesh(String dimension, List<SceneMesh.SceneTile> tiles, Map<L
         float y=box.y()+box.sy(),endX=box.x()+box.sx(),endZ=box.z()+box.sz();
         for(var corner:new float[][]{{box.x(),box.z()},{box.x(),endZ},{endX,endZ},{endX,box.z()}}){output.add(corner[0]);output.add(y);output.add(corner[1]);output.add(ruinPhase(corner[0],corner[1]));output.add(.5f);output.add(0);output.add(1);output.add(0);}
     }
+    private static void ribbon(FloatArrayList output,Box box) {
+        float y=box.y()+box.sy(),endX=box.x()+box.sx(),endZ=box.z()+box.sz();
+        for(var corner:new float[][]{{box.x(),box.z()},{box.x(),endZ},{endX,endZ},{endX,box.z()}}){output.add(corner[0]);output.add(y);output.add(corner[1]);output.add(0);output.add(0);output.add(0);output.add(1);output.add(0);}
+    }
     private static void area(FloatArrayList output,Box box) {
         float y=box.y()+box.sy(),endX=box.x()+box.sx(),endZ=box.z()+box.sz();
         for(float x0=box.x();x0<endX;) {
@@ -111,6 +115,7 @@ public record SceneMesh(String dimension, List<SceneMesh.SceneTile> tiles, Map<L
     private static void append(FloatArrayList output, Box box) {
         if (box.material() == Material.STRIPES) {area(output, box);return;}
         if (box.material() == Material.RUINS) {ruins(output, box);return;}
+        if (box.material() == Material.RIBBON) {ribbon(output, box);return;}
         float sin = (float)Math.sin(box.yaw()), cos = (float)Math.cos(box.yaw());
         if (box.material() == Material.FOREST || box.material() == Material.JUNGLE) {
             face(output, box, FACES[0], 0,0,1, sin, cos);

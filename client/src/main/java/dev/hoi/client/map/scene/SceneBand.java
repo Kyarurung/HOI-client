@@ -65,7 +65,7 @@ final class SceneBand {
     static void emit(SceneMesh.SceneTile tile, Vec3 camera, long millis, PoseStack.Pose pose, VertexConsumer consumer) {
         var v = tile.vertices(); double opacity = opacity(tile.color(), millis); int color = MapNight.shade(tile.color(), MapNight.MODEL);
         for (int i = 0; i < v.length; i += QUAD) {
-            if ((camera.x - v[i]) * v[i + 5] + (camera.z - v[i + 2]) * v[i + 7] <= 0) continue;
+            if (v[i + 6] == 0 && (camera.x - v[i]) * v[i + 5] + (camera.z - v[i + 2]) * v[i + 7] <= 0) continue;
             for (int j = i; j < i + QUAD; j += VERTEX) consumer.addVertex(pose, v[j], v[j + 1], v[j + 2]).setColor(color(color, opacity, v[j + 4]));
         }
     }

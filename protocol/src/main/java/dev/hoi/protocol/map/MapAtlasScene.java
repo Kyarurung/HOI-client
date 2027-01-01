@@ -11,9 +11,9 @@ public final class MapAtlasScene {
     public static final int PAGE_SIZE = 1024;
     public static final int MAX_PAGES = 256;
     public enum Material {
-        BLACK, RED, WATER, FOREST, JUNGLE, MARSH, DESERT, CITY, NAVY_RIVER, AIR_RIVER, GRAY, BAND, STRIPES, RUINS;
+        BLACK, RED, WATER, FOREST, JUNGLE, MARSH, DESERT, CITY, NAVY_RIVER, AIR_RIVER, GRAY, BAND, STRIPES, RUINS, RIBBON;
         public boolean striped() { return this == STRIPES || this == RUINS; }
-        public boolean colored() { return this == BAND || striped(); }
+        public boolean colored() { return this == BAND || this == RIBBON || striped(); }
     }
     public record Box(float x, float y, float z, float sx, float sy, float sz, float yaw, Material material, int color) {
         public Box(float x, float y, float z, float sx, float sy, float sz, float yaw, Material material) { this(x, y, z, sx, sy, sz, yaw, material, 0); }

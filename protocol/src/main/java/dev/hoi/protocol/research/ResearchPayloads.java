@@ -5,6 +5,7 @@ import dev.hoi.protocol.agency.AgencyPayloads;
 import dev.hoi.protocol.decision.DecisionPayloads;
 import dev.hoi.protocol.doctrine.DoctrinePayloads;
 import dev.hoi.protocol.focus.FocusPayloads;
+import dev.hoi.protocol.lobby.LobbyPayloads;
 import dev.hoi.protocol.menu.MenuPayloads;
 import dev.hoi.protocol.raid.RaidPayloads;
 import dev.hoi.protocol.unit.UnitHud;
@@ -56,6 +57,7 @@ public final class ResearchPayloads {
         UnitHud.registerPayloadTypes();
         DoctrinePayloads.registerPayloadTypes();
         RaidPayloads.registerPayloadTypes();
+        LobbyPayloads.registerPayloadTypes();
         PayloadTypeRegistry.serverboundPlay().register(Request.TYPE, Request.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Response.TYPE, Response.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(OpenScreen.TYPE, OpenScreen.CODEC);
