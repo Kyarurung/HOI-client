@@ -161,33 +161,33 @@
     },
     {
       "name": "national-three",
-      "id": "algeria.7",
-      "titleKey": "algeria.7.t",
-      "bodyKey": "algeria.7.d",
+      "id": "korea.92",
+      "titleKey": "korea.92.t",
+      "bodyKey": "korea.92.desc",
       "choiceScope": "Full source catalog options",
       "view": {
         "token": "",
         "revision": 0,
         "kind": "EVENT",
-        "title": "algeria.7.t",
+        "title": "하늘의 기사",
         "subtitle": "",
-        "body": "algeria.7.d",
+        "body": "우리는 KF-21 보라매를 개발 중에 있지만 세계가 급변하고 있습니다. 우리는 전력공백을 메우기 위해서 새로운 기종을 도입해야 합니다. 현재까지 제시된 안건은 총 3가지입니다.\n\n첫 번째는 라팔입니다. 돌풍이라는 의미처럼 지금까지 살아남은 자유세계에서 구할 수 있는 4.5세대 다목적 전투기 중 매우 우수한 성능을 가지고 있습니다. 비록 2차 FX사업에서 탈락한 비운의 기종이지만 그때와 지금의 라팔은 다릅니다.\n\n두 번째는 F-35 라이센스 사업입니다. 4.5세대 전투기는 더 이상 우리공군의 요구사항이 아닙니다. 우리는 더 많은 스텔스기가 필요하고 이를 만족하는 유일한 대상이 F-35입니다. 미국이 없어진 지금, 공동 개발국과 기존 라이센스 생산국을 통하여 기술 전수와 라이센스 생산 권리를 얻어내어 이를 생산하는 방법입니다.\n\n세 번째는 미쓰비시에서 만든 F-2입니다. 비록 다른 후보들보다 비싼 획득 가격이 문제이지만 아시아 자유세계 동맹국 간의 군수생산 능력 확보를 위해서 충분히 감내할 수 있는 가격입니다. 우리는 어쩌면 일본과 협치하여 F-2 완기체 생산 라이센스를 얻어내어 우리 공군의 전력공백을 메꿀 수 있을 것입니다.",
         "flag": "",
-        "image": "events/b29a07fb9ca6167f5bbf",
+        "image": "events/a691462e3a343e25e23e",
         "sound": "",
         "tiles": [],
         "choices": [
           {
-            "id": "algeria.7.a",
-            "label": "algeria.7.a"
+            "id": "korea.92.a",
+            "label": "다쏘의 돌풍"
           },
           {
-            "id": "algeria.7.b",
-            "label": "algeria.7.b"
+            "id": "korea.92.b",
+            "label": "F-35 라이센스 사업"
           },
           {
-            "id": "algeria.7.c",
-            "label": "algeria.7.c"
+            "id": "korea.92.c",
+            "label": "헤이세이의 제로센"
           }
         ],
         "presentation": ""
