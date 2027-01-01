@@ -6,7 +6,6 @@ import dev.hoi.client.screen.map.MapCursor;
 import dev.hoi.client.ui.UiCommandLabels;
 import dev.hoi.client.ui.UiMenuStyle;
 import dev.hoi.client.ui.UiText;
-import dev.hoi.client.ui.UiUnits;
 import dev.hoi.client.ui.hud.HudMenuBar;
 import dev.hoi.client.ui.hud.HudVisibility;
 import dev.hoi.client.ui.tooltip.TooltipDelay;
@@ -49,7 +48,7 @@ public final class AgencyIdeologyWindow {
     private static void layout() {
         var screen = Minecraft.getInstance().getWindow();
         int width = screen.getGuiScaledWidth(), height = screen.getGuiScaledHeight(), menu = HudMenuBar.height(width), start = HudVisibility.left();
-        float scale = Math.min(new UiUnits(width, height, 1).scale() * .5f, Math.min((width - start - 8f) / WIDTH, (height - menu - 8f) / HEIGHT));
+        float scale = Math.min(.5f, Math.min((width - start - 8f) / WIDTH, (height - menu - 8f) / HEIGHT));
         if (Float.isNaN(left)) { left = width / 2f - 263 * scale; top = height / 2f - 181 * scale; }
         left = Math.clamp(left, start, Math.max(start, width - WIDTH * scale));
         top = Math.clamp(top, menu, Math.max(menu, height - HEIGHT * scale));

@@ -48,9 +48,8 @@ final class DialogLeaderEvent extends DialogScreen {
     }
     @Override protected void init() {
         resetChoiceTooltips();
-        double screenScale = Math.min(width / 1280.0, height / 720.0);
-        pane = Math.min(width - 16, Math.max(240, (int)Math.round(605 * .5 * screenScale)));
-        scale = pane / 605.0;
+        scale = Math.min(.5, (width - 16) / 605.0);
+        pane = (int)Math.ceil(605 * scale);
         titleHeight = Math.max(units(32), eventTitleHeight(units(489)));
         shift = Math.max(0, units(70) + titleHeight + pitch() - units(121));
         total = dev.hoi.client.ui.tooltip.Tooltips.split(font, bodyText(), Math.max(1, units(350))).size() * pitch();

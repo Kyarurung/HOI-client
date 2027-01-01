@@ -16,7 +16,7 @@ import net.minecraft.network.chat.Component;
 import java.util.*;
 
 public final class MapDetail extends DialogScreen implements InputSidebarMovement.InputMovementScreen {
-    private int left, top, pane, tall, sharedScroll;
+    private int pane, tall, sharedScroll;
     private double scale;
     private final CountryFlagStack ownerFlags = new CountryFlagStack(), claimFlags = new CountryFlagStack();
     private int tooltipScroll;
@@ -31,16 +31,14 @@ public final class MapDetail extends DialogScreen implements InputSidebarMovemen
         super.update(next);
     }
     private boolean sea() { return view().image().equals("map_detail/sea"); }
-    @Override public int panelLeft() { return left; }
-    @Override public int panelTop() { return top; }
+    @Override public int panelLeft() { return 0; }
+    @Override public int panelTop() { return height - tall; }
     @Override public int panelWidth() { return pane; }
     @Override public int panelHeight() { return tall; }
     @Override protected void init() {
         int sourceWidth = sea() ? 433 : 463, sourceHeight = sea() ? 300 : 683;
-        pane = Math.min(width - 8, (int)Math.round((sea()?1.20:1.35) * Math.max(sourceWidth / 2.0, width * sourceWidth / 2560.0)));
-        scale = Math.min(pane / (double)sourceWidth, (height - HudMenuBar.height(width) - 4) / (double)sourceHeight);
-        pane = (int)Math.round(sourceWidth * scale); tall = (int)Math.round(sourceHeight * scale);
-        left = 0; top = height - tall;
+        scale = Math.min(.5, Math.min((width - 8) / (double)sourceWidth, (height - HudMenuBar.height(width) - 4) / (double)sourceHeight));
+        pane = (int)Math.ceil(sourceWidth * scale); tall = (int)Math.ceil(sourceHeight * scale);
         if (sea()) {
             var access = tiles("access");
             var levels = List.of("ALLOWED", "AVOID", "BLOCKED");
@@ -49,16 +47,19 @@ public final class MapDetail extends DialogScreen implements InputSidebarMovemen
                 String choice = "naval_access/" + levels.get(i), texture = "map_detail/access_" + i;
                 boolean authorized = view().choices().stream().anyMatch(c -> c.id().equals(choice));
                 String label = view().choices().stream().filter(c -> c.id().equals(choice)).map(DialogView.Choice::label).findFirst().orElse(tile.detail().split("\\R", 2)[0]);
-                var button = new UiPanelButton(label, x(21+i*35), y(248), n(31), n(33), () -> {
+                int column = 21 + i * 35;
+                var button = new UiPanelButton(label, x(column), y(248), n(31), n(33), () -> {
                     if (accessPendingRevision >= 0 || view().choices().stream().noneMatch(c -> c.id().equals(choice))) return;
                     accessPendingRevision = view().revision();
                     choose(choice);
                     rebuildWidgets();
                 }) {
                     @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
-                        if (authorized) UiAssets.draw(g, texture, getX(), getY(), getWidth(), getHeight());
-                        else UiAssets.drawGrayscale(g, texture, getX(), getY(), getWidth(), getHeight());
-                        if (tile.value().equals("selected")) UiAssets.draw(g, "map_detail/access_highlight", getX(), getY(), getWidth(), getHeight());
+                        source(g);
+                        if (authorized) UiAssets.draw(g, texture, column, 248, 31, 33);
+                        else UiAssets.drawGrayscale(g, texture, column, 248, 31, 33);
+                        if (tile.value().equals("selected")) UiAssets.draw(g, "map_detail/access_highlight", column, 248, 32, 32);
+                        g.pose().popMatrix();
                     }
                 };
                 button.active = authorized && accessPendingRevision < 0;
@@ -66,65 +67,48 @@ public final class MapDetail extends DialogScreen implements InputSidebarMovemen
             }
             var losses = tiles("losses");
             if (!losses.isEmpty()) addRenderableWidget(new UiPanelButton(losses.getFirst().name(), x(378), y(245), n(37), n(36), () -> { choose(""); dev.hoi.client.map.commander.CommanderHud.openNavalLosses(); }) {
-                @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) { UiAssets.draw(g, losses.getFirst().icon(), getX(), getY(), getWidth(), getHeight()); }
+                @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) { source(g); UiAssets.draw(g, losses.getFirst().icon(), 378, 245, 37, 36); g.pose().popMatrix(); }
             });
         }
-        addRenderableWidget(dev.hoi.client.ui.UiMenuStyle.close("raids/gfx_closebutton_small/frame_0", (float)(left + (sea() ? 398 : 425) * scale), (float)(top + (sea() ? 5 : 9) * scale), (float)(26 * scale), (float)(26 * scale), this::onClose));
+        addRenderableWidget(dev.hoi.client.ui.UiMenuStyle.close("raids/gfx_closebutton_small/frame_0", (float)((sea() ? 398 : 425) * scale), (float)(bottom() + (sea() ? 5 : 9) * scale), (float)(26 * scale), (float)(26 * scale), this::onClose));
         if(dev.hoi.client.ClientCampaignHud.visible())HudMenuBar.buttons(width,dev.hoi.client.ClientCampaignHud.country(),null,dev.hoi.client.HoiClient::openMenu).forEach(this::addRenderableWidget);
     }
-    private int x(double n) { return left + (int)Math.round(n * scale); }
-    private int y(double n) { return top + (int)Math.round(n * scale); }
+    private double bottom() { return height - (sea() ? 300 : 683) * scale; }
+    private int x(double n) { return (int)Math.round(n * scale); }
+    private int y(double n) { return (int)Math.round(bottom() + n * scale); }
     private int n(double n) { return (int)Math.round(n * scale); }
+    private void source(GuiGraphicsExtractor g) {
+        g.pose().pushMatrix();
+        g.pose().translate(0, (float)bottom());
+        g.pose().scale((float)scale);
+    }
     private List<DialogView.Tile> tiles(String section) { return view().tiles().stream().filter(t -> t.section().equals(section)).toList(); }
-    private void art(GuiGraphicsExtractor g, String path, int x, int y, int w, int h) { UiAssets.draw(g,path,x(x),y(y),n(w),n(h)); }
     private void label(GuiGraphicsExtractor g,String value,int px,int py,int w,int h) {
         label(g,UiNativeFont.VCR02_14,value,px,py,w,h,true);
     }
     private void label(GuiGraphicsExtractor g,UiNativeFont face,String value,int px,int py,int w,int h,boolean centered) {
-        UiText.marqueeCell(g,face.scaled(2*scale).font(),Tooltips.sentences(Component.literal(value)),x(px),y(py),n(w),n(h),UiMenuStyle.TEXT,false,centered?0:-1);
+        UiText.marqueeCell(g,face.font(),Tooltips.sentences(Component.literal(value)),px,py,w,h,UiMenuStyle.TEXT,false,centered?0:-1);
     }
     private void cell(GuiGraphicsExtractor g,DialogView.Tile tile,int x,int y,int w,int h,boolean standing) {
-        art(g,standing?"map_detail/standing":"map_detail/shared",x,y,w,h);
-        double cellScale=Math.min(n(w)/(double)w,n(h)/(double)h);
-        int cellWidth=(int)Math.round(w*cellScale),cellHeight=(int)Math.round(h*cellScale);
-        int cellLeft=x(x)+(n(w)-cellWidth)/2,cellTop=y(y)+(n(h)-cellHeight)/2;
-        int slotSourceX=standing?4:2,slotSourceY=standing?9:3,slotExtension=standing?-1:1;
-        int slotX=cellLeft+(int)Math.round(slotSourceX*cellWidth/(double)w);
-        int slotY=cellTop+(int)Math.round(slotSourceY*cellHeight/(double)h);
-        int slotRight=cellLeft+(int)Math.round((slotSourceX+7)*cellWidth/(double)w);
-        int slotBottom=cellTop+(int)Math.round((slotSourceY+40)*cellHeight/(double)h);
-        float slotLeft=standing?slotX-.5f:slotX,slotEnd=standing?slotRight+.5f:slotRight+slotExtension;
-        var frame=net.minecraft.resources.Identifier.parse("hoi:textures/gui/map_detail/"+(standing?"standing":"shared")+".png");
-        g.pose().pushMatrix();
-        g.pose().translate(slotLeft,slotY);
-        g.blit(frame,0,0,(int)(slotEnd-slotLeft),slotBottom-slotY,slotSourceX/(float)w,(slotSourceX+7f)/w,slotSourceY/(float)h,(slotSourceY+40f)/h);
-        g.pose().popMatrix();
-        if(!tile.icon().isEmpty())art(g,tile.icon(),x+(standing?12:10),y+(standing?7:2),45,45);
-        if(!tile.overlay().isEmpty())art(g,tile.overlay(),x+(standing?12:10),y+(standing?7:2),45,45);
+        UiAssets.draw(g,standing?"map_detail/standing":"map_detail/shared",x,y,w,h);
+        if(!tile.icon().isEmpty())UiAssets.draw(g,tile.icon(),x+(standing?12:10),y+(standing?7:2),45,45);
+        if(!tile.overlay().isEmpty())UiAssets.draw(g,tile.overlay(),x+(standing?12:10),y+(standing?7:2),45,45);
         if(standing){
-            art(g,"map_detail/level_bg",x+(w-50)/2,y+50,50,28);
-            g.pose().pushMatrix();
-            g.pose().translate(tile.section().equals("province")&&tile.icon().endsWith("/port")?1:0,0);
-            var face=UiNativeFont.VCR02_14.scaled(2*scale);
-            UiText.marquee(g,face.font(),level(tile.value()),x(x+(w-50)/2),(float)(top+(y+61.5)*scale)-face.digits(),n(50),1,UiMenuStyle.TEXT,false,0);
-            g.pose().popMatrix();
+            UiAssets.draw(g,"map_detail/level_bg",x+6,y+50,50,28);
+            var value=Component.literal(level(tile.value()));var font=UiNativeFont.VCR02_14.font();
+            UiText.marquee(g,font,value,x+6,y+61.5f-UiText.inkMiddle(font,value.getVisualOrderText()),50,1,UiMenuStyle.TEXT,false,0);
         }
-        hovers.add(new MapHover(tile,x(x),y(y),n(w),n(h)));
+        hovers.add(new MapHover(tile,x,y,w,h));
         if(tile.gauge()!=null) {
-            int gaugeWidth=Math.max(1,(int)Math.round(5*cellScale)),gaugeHeight=Math.max(1,(int)Math.round(38*cellScale));
-            float gaugeX=(slotLeft+slotEnd-gaugeWidth)/2f;
-            float gaugeY=(slotY+slotBottom-gaugeHeight)/2f;
-            g.enableScissor((int)Math.floor(gaugeX),(int)Math.floor(gaugeY),(int)Math.ceil(gaugeX+gaugeWidth),(int)Math.ceil(gaugeY+gaugeHeight));
-            g.pose().pushMatrix();
-            g.pose().translate(gaugeX,gaugeY+gaugeHeight);
-            g.pose().rotate((float)(-Math.PI/2));
-            g.blit(net.minecraft.resources.Identifier.parse("hoi:textures/gui/map_detail/damage_bg.png"),0,0,gaugeHeight,gaugeWidth,0,1,0,1);
+            int slotX=x+(standing?4:2),slotY=y+(standing?9:3);
             float fraction=(float)tile.gauge().fraction();
-            if(fraction>0)g.blit(net.minecraft.resources.Identifier.parse("hoi:textures/gui/map_detail/damage_bar.png"),0,0,Math.round(gaugeHeight*fraction),gaugeWidth,0,fraction,0,1);
+            g.pose().pushMatrix();
+            g.pose().translate(slotX+1,slotY+39);
+            g.pose().rotate((float)(-Math.PI/2));
+            g.blit(net.minecraft.resources.Identifier.parse("hoi:textures/gui/map_detail/damage_bg.png"),0,0,38,5,0,1,0,1);
+            if(fraction>0)g.blit(net.minecraft.resources.Identifier.parse("hoi:textures/gui/map_detail/damage_bar.png"),0,0,Math.round(38*fraction),5,0,fraction,0,1);
             g.pose().popMatrix();
-            g.disableScissor();
-            var gauge=new DialogView.Tile(tile.section(),tile.name(),"","",tile.gauge().tooltip());
-            hovers.addFirst(new MapHover(gauge,(int)Math.floor(slotLeft),slotY,(int)Math.ceil(slotEnd)-(int)Math.floor(slotLeft),slotBottom-slotY));
+            hovers.addFirst(new MapHover(new DialogView.Tile(tile.section(),tile.name(),"","",tile.gauge().tooltip()),slotX,slotY,7,40));
         }
     }
     private static String level(String value) {
@@ -138,19 +122,21 @@ public final class MapDetail extends DialogScreen implements InputSidebarMovemen
         for(int i=0;i<order.size();i++) {
             String id=order.get(i);
             var tile=values.stream().filter(t->id.equals(t.section()+":"+t.icon())).findFirst().orElseThrow();
-            int px=CountryFlagStack.left(i,order.size(),x(20),n(120),n(52));
-            CountryFlagStack.draw(g,tile.icon(),px,y(py),n(52),n(38));
-            hovers.add(new MapHover(tile,px,y(py),CountryFlagStack.visibleWidth(i,order.size(),x(20),n(120),n(52)),n(38)));
+            int px=CountryFlagStack.left(i,order.size(),20,120,52);
+            CountryFlagStack.draw(g,tile.icon(),px,py,52,38);
+            hovers.add(new MapHover(tile,px,py,CountryFlagStack.visibleWidth(i,order.size(),20,120,52),38));
         }
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta) {
         hovers.clear();
         if(!DialogCoordinator.renderingContent()&&dev.hoi.client.ClientCampaignHud.visible())HudMenuBar.draw(g,width,dev.hoi.client.ClientCampaignHud.hud(),mx,my,0);
-        art(g,sea()?"map_detail/sea":"map_detail/state",0,0,sea()?433:463,sea()?300:683);
+        source(g);
+        UiAssets.draw(g,sea()?"map_detail/sea":"map_detail/state",0,0,sea()?433:463,sea()?300:683);
         if(!sea())label(g,UiNativeFont.VCR02_24,view().title(),13,5,436,30,true);
         if(sea())sea(g);else land(g);
+        g.pose().popMatrix();
         for(var child:children())if(child instanceof net.minecraft.client.gui.components.Renderable r)r.extractRenderState(g,mx,my,delta);
-        var current=hovers.stream().filter(h->mx>=h.x()&&mx<h.x()+h.w()&&my>=h.y()&&my<h.y()+h.h()).map(MapHover::tile).findFirst().orElse(null);
+        var current=hovered(mx,my).findFirst().orElse(null);
         if(!Objects.equals(current,hovered))tooltipScroll=0;
         hovered=current;
         if(current!=null&&!(current.detail()+current.name()+current.value()).isBlank()) {
@@ -167,41 +153,35 @@ public final class MapDetail extends DialogScreen implements InputSidebarMovemen
         label(g,"타국의 주장",10,97,140,20);
         flags(g,tiles("claims"),claimFlags,109);
         var population=tiles("population");
-        if(!population.isEmpty()){art(g,"map_detail/population",15,154,38,35);label(g,"§e"+population.getFirst().value(),54,161,82,21);hovers.add(new MapHover(population.getFirst(),x(15),y(154),n(124),n(38)));}
+        if(!population.isEmpty()){UiAssets.draw(g,"map_detail/population",15,154,38,35);label(g,"§e"+population.getFirst().value(),54,161,82,21);hovers.add(new MapHover(population.getFirst(),15,154,124,38));}
         for(String section:List.of("resistance","compliance")) {
             var values=tiles(section);if(values.isEmpty())continue;
-            var tile=values.getFirst();int py=section.equals("resistance")?198:233;
-            art(g,tile.icon(),14,py-5,30,32);
-            g.pose().pushMatrix();g.pose().translate(-1,1);
-            art(g,"map_detail/"+section+"_bg",50,py,86,22);
+            var tile=values.getFirst();int py=section.equals("resistance")?201:236;
+            UiAssets.draw(g,tile.icon(),14,py-7,29,30);
+            UiAssets.draw(g,"map_detail/"+section+"_bg",49,py,87,19);
             double fraction=0;
             try{fraction=Math.clamp(Double.parseDouble(tile.value().replace("%",""))/100,0,1);}catch(NumberFormatException ignored){}
             if(tile.gauge()!=null)fraction=tile.gauge().fraction();
-            int barLeft=x(50)+Math.round(n(86)*3f/87),barTop=y(py)+Math.round(n(22)*2f/19);
-            int barRight=x(50)+Math.round(n(86)*84f/87),barBottom=y(py)+Math.round(n(22)*16f/19);
             if(fraction>0) {
-                g.enableScissor(barLeft,barTop,barLeft+(int)Math.round((barRight-barLeft)*fraction),barBottom);
-                UiAssets.draw(g,"map_detail/"+section+"_bar",barLeft,barTop,barRight-barLeft,barBottom-barTop);
+                g.enableScissor(52,py+2,52+(int)Math.round(81*fraction),py+16);
+                UiAssets.draw(g,"map_detail/"+section+"_bar",52,py+2,81,14);
                 g.disableScissor();
             }
             var targets=tiles("resistance_target");
             if(section.equals("resistance")&&!targets.isEmpty()&&targets.getFirst().gauge()!=null) {
                 var target=targets.getFirst();
-                int markerWidth=Math.round(n(86)*10f/87),markerHeight=Math.round(n(22)*24f/19);
-                int markerLeft=barLeft+(int)Math.round((barRight-barLeft)*target.gauge().fraction())-markerWidth/2;
-                int markerTop=y(py)-Math.round(n(22)*3f/19);
-                UiAssets.draw(g,target.icon(),markerLeft,markerTop,markerWidth,markerHeight);
-                hovers.add(new MapHover(target,markerLeft-1,markerTop+1,markerWidth,markerHeight));
+                int markerLeft=47+(int)Math.round(81*target.gauge().fraction());
+                UiAssets.draw(g,target.icon(),markerLeft,py-3,10,24);
+                hovers.add(new MapHover(target,markerLeft,py-3,10,24));
             }
-            label(g,UiNativeFont.HOI_18MBS,tile.value(),50,py,86,22,true);
-            g.pose().popMatrix();
-            hovers.add(new MapHover(tile,x(14),y(py-5),n(122),n(32)));
+            label(g,UiNativeFont.HOI_18MBS,tile.value(),49,py,87,19,true);
+            hovers.add(new MapHover(tile,14,py-7,122,32));
         }
         var buildings=tiles("state");for(int i=0;i<buildings.size();i++)cell(g,buildings.get(i),153+i*59,47,62,84,true);
         var slots=tiles("slots");
         String slotValue=slots.isEmpty()?"0":"§6"+slots.getFirst().value().replace("/","§f/§6");
         label(g,UiNativeFont.VCR02_14,"열린 슬롯 "+slotValue+"§r개",165,143,265,20,false);
-        if(!slots.isEmpty())hovers.add(new MapHover(slots.getFirst(),x(149),y(137),n(289),n(25)));
+        if(!slots.isEmpty())hovers.add(new MapHover(slots.getFirst(),149,137,289,25));
         var shared=tiles("shared");
         boolean unknown=shared.isEmpty();
         sharedScroll=Math.clamp(sharedScroll,0,Math.max(0,(shared.size()+4)/5-5));
@@ -215,115 +195,109 @@ public final class MapDetail extends DialogScreen implements InputSidebarMovemen
         for(int i=0;i<resources.size();i++) {
             int step=resources.size()>6?24:31,cellHeight=step-2;
             var t=resources.get(i);int px=32+i%2*50,py=302+i/2*step;
-            int offset=t.value().replaceAll("§.", "").replaceAll("[^0-9]", "").length()>3?-1:0;
-            g.pose().pushMatrix();g.pose().translate(offset,0);
-            art(g,t.icon(),px,py,14,cellHeight);label(g,UiNativeFont.VCR02_14,t.value(),px+16,py,34,cellHeight,false);
-            g.pose().popMatrix();
-            hovers.add(new MapHover(t,x(px)+offset,y(py),n(46),n(cellHeight)));
+            if(t.value().replaceAll("§.", "").replaceAll("[^0-9]", "").length()>3)px-=2;
+            UiAssets.draw(g,t.icon(),px,py,27,cellHeight);
+            int amount=(int)Math.ceil(UiText.width(UiNativeFont.VCR02_14.font(),Tooltips.sentences(Component.literal(t.value())))/scale);
+            label(g,UiNativeFont.VCR02_14,t.value(),px+Math.clamp(45-amount,0,23),py,45,cellHeight,false);
+            hovers.add(new MapHover(t,px,py,46,cellHeight));
         }
         label(g,UiNativeFont.VCR02_14,"주 변동치",44,398,200,19,false);
         var features=tiles("features");
         for(int i=0;i<features.size()&&i<6;i++) {
             var t=features.get(i);int px=5+i*64;
-            art(g,t.icon(),px,419,64,64);
-            hovers.add(new MapHover(t,x(px),y(419),n(64),n(65)));
+            UiAssets.draw(g,t.icon(),px,419,64,64);
+            hovers.add(new MapHover(t,px,419,64,65));
         }
         for(String section:List.of("energy","building_modifiers")) {
             var values=tiles(section);if(values.isEmpty())continue;
             var t=values.getFirst();int px=section.equals("energy")?432:421,py=section.equals("energy")?392:450;
-            if(section.equals("energy"))art(g,"map_detail/energy_bg",416,395,44,26);
-            art(g,t.icon(),px,py,section.equals("energy")?32:36,section.equals("energy")?32:36);
+            if(section.equals("energy"))UiAssets.draw(g,"map_detail/energy_bg",416,395,44,26);
+            UiAssets.draw(g,t.icon(),px,py,section.equals("energy")?32:36,section.equals("energy")?32:36);
             if(section.equals("energy"))label(g,t.value(),416,395,22,26);
-            hovers.add(new MapHover(t,x(section.equals("energy")?416:px),y(py),n(section.equals("energy")?48:36),n(36)));
+            hovers.add(new MapHover(t,section.equals("energy")?416:px,py,section.equals("energy")?48:36,36));
         }
         var terrain=tiles("terrain");label(g,UiNativeFont.VCR02_14,"지역: §e"+(terrain.isEmpty()?view().subtitle():terrain.getFirst().value()),26,487,300,25,false);
-        art(g,view().image(),26,510,413,70);
-        int statusX=402;
+        UiAssets.draw(g,view().image(),26,510,413,70);
+        int statusX=399;
         for(String section:List.of("province_status","province_weather","province_surface")) {
             var status=tiles(section);if(status.isEmpty())continue;
-            UiAssets.draw(g,status.getFirst().icon(),x(statusX)-2,y(529)+2,n(37),n(47));
-            hovers.add(new MapHover(status.getFirst(),x(statusX)-2,y(529)+2,n(37),n(47)));
+            UiAssets.draw(g,status.getFirst().icon(),statusX,532,37,47);
+            hovers.add(new MapHover(status.getFirst(),statusX,532,37,47));
             statusX-=37;
         }
-        if(!terrain.isEmpty())hovers.add(new MapHover(terrain.getFirst(),x(20),y(487),n(419),n(94)));
+        if(!terrain.isEmpty())hovers.add(new MapHover(terrain.getFirst(),20,487,419,94));
         var province=tiles("province").stream().sorted(Comparator.comparingInt(t->List.of("construction/hub","construction/port","construction/fort","construction/coastal_fort").indexOf(t.icon().replace("map_detail/disabled/","construction/")))).toList();for(int i=0;i<province.size();i++)cell(g,province.get(i),17+i*61,588,62,84,true);
     }
     private void sea(GuiGraphicsExtractor g) {
         var weather=tiles("weather");
-        art(g,weather.isEmpty()||weather.getFirst().icon().isEmpty()?"map_detail/ocean":weather.getFirst().icon(),10,36,413,70);
-        art(g,"map_detail/sea_header",0,-2,435,62);
+        UiAssets.draw(g,weather.isEmpty()||weather.getFirst().icon().isEmpty()?"map_detail/ocean":weather.getFirst().icon(),10,36,413,70);
+        UiAssets.draw(g,"map_detail/sea_header",0,-2,435,62);
         label(g,UiNativeFont.HOI_24HEADER,view().title(),42,6,356,28,true);
-        art(g,"map_detail/sea_dominance_header_bg",10,106,414,37);
-        art(g,"map_detail/dominance",90,114,28,16);
-        int frameWidth=n(191),frameHeight=n(20);
-        int frameLeft=(x(10)+x(424)-frameWidth)/2,frameTop=(y(106)+y(143)-n(19))/2;
-        int barWidth=n(183),barHeight=n(11),barLeft=frameLeft+(frameWidth-barWidth)/2,barTop=frameTop+(n(19)-barHeight)/2;
-        g.blit(net.minecraft.resources.Identifier.parse("hoi:textures/gui/map_detail/progress_disabled.png"),barLeft,barTop,barLeft+barWidth,barTop+barHeight,0,1,0,1);
+        UiAssets.draw(g,"map_detail/sea_dominance_header_bg",10,106,414,37);
+        UiAssets.draw(g,"map_detail/dominance",90,114,28,16);
+        UiAssets.draw(g,"map_detail/progress_disabled",124,119,183,11);
         var supremacy=tiles("supremacy");
         var dominance=tiles("dominance");
         if(!dominance.isEmpty()&&dominance.getFirst().gauge()!=null) {
             var bar=dominance.getFirst();
-            g.blit(net.minecraft.resources.Identifier.parse("hoi:textures/gui/"+bar.overlay()+".png"),barLeft,barTop,barLeft+barWidth,barTop+barHeight,0,1,0,1);
-            g.enableScissor(barLeft,barTop,barLeft+(int)Math.round(barWidth*bar.gauge().fraction()),barTop+barHeight);
-            g.blit(net.minecraft.resources.Identifier.parse("hoi:textures/gui/"+bar.icon()+".png"),barLeft,barTop,barLeft+barWidth,barTop+barHeight,0,1,0,1);g.disableScissor();
+            g.blit(net.minecraft.resources.Identifier.parse("hoi:textures/gui/"+bar.overlay()+".png"),124,119,307,130,0,1,0,1);
+            g.enableScissor(124,119,124+(int)Math.round(183*bar.gauge().fraction()),130);
+            g.blit(net.minecraft.resources.Identifier.parse("hoi:textures/gui/"+bar.icon()+".png"),124,119,307,130,0,1,0,1);g.disableScissor();
         }
-        UiAssets.draw(g,"map_detail/progress_frame",frameLeft,frameTop,frameWidth,frameHeight);
-        int markerWidth=n(16),markerHeight=n(12),markerLeft=frameLeft+n(116),markerY=barTop+(barHeight-markerHeight)/2;
-        g.blit(net.minecraft.resources.Identifier.parse("hoi:textures/gui/map_detail/marker.png"),markerLeft,markerY,markerLeft+markerWidth,markerY+markerHeight,0,1,0,1);
+        UiAssets.draw(g,"map_detail/progress_frame",120,115,191,20);
+        UiAssets.draw(g,"map_detail/marker",236,118,16,12);
         var marker=tiles("marker");
-        if(!marker.isEmpty())hovers.add(new MapHover(marker.getFirst(),markerLeft,markerY,markerWidth,markerHeight));
-        if(!supremacy.isEmpty())hovers.add(new MapHover(supremacy.getFirst(),x(90),y(106),n(221),n(37)));
+        if(!marker.isEmpty())hovers.add(new MapHover(marker.getFirst(),236,118,16,12));
+        if(!supremacy.isEmpty())hovers.add(new MapHover(supremacy.getFirst(),90,106,221,37));
         var dominant=tiles("dominant");
         if(!dominant.isEmpty()) {
-            CountryFlags.draw(g,dominant.getFirst().icon(),"small",x(362),y(115),n(22),n(17));
-            hovers.add(new MapHover(dominant.getFirst(),x(360),y(112),n(26),n(23)));
+            CountryFlags.draw(g,dominant.getFirst().icon(),"small",362,115,22,17);
+            hovers.add(new MapHover(dominant.getFirst(),360,112,26,23));
         }
         var environmentIcons=new ArrayList<>(tiles("weather_icon"));
         environmentIcons.addAll(tiles("sea_condition"));
         for(int i=0;i<environmentIcons.size();i++) {
             var icon=environmentIcons.get(i);int left=384-i*37;
-            art(g,icon.icon(),left,62,37,47);
-            hovers.add(new MapHover(icon,x(left),y(62),n(37),n(47)));
+            UiAssets.draw(g,icon.icon(),left,62,37,47);
+            hovers.add(new MapHover(icon,left,62,37,47));
         }
         var terrain=tiles("sea_terrain");
-        if(!terrain.isEmpty())hovers.add(new MapHover(terrain.getFirst(),x(10),y(36),n(413),n(70)));
-        int[] px={16,128,218,307},tx={47,138,193,304},tw={80,100,100,80};
+        if(!terrain.isEmpty())hovers.add(new MapHover(terrain.getFirst(),10,36,413,70));
+        int[] px={16,128,218,307},tx={50,138,193,304},tw={80,100,100,80};
         String[][] icons={{"sea_convoys_icon","sea_mine_icon","sea_enemy_mine_icon","sea_enemy_convoys_icon"},{"sea_ship_icon","sea_plane_icon","sea_enemy_plane_icon","sea_enemy_ship_icon"}};
         for(int row=0;row<2;row++) {
             var items=tiles(row==0?"naval":"air");
             for(int i=0;i<4;i++) {
                 int py=148+row*38;
-                art(g,"map_detail/"+icons[row][i],px[i],py,i==0||i==3?109:86,33);
+                UiAssets.draw(g,"map_detail/"+icons[row][i],px[i],py,i==0||i==3?109:86,33);
                 if(i>=items.size())continue;
                 var t=items.get(i);
                 String statistic=t.value().isBlank()||t.value().equals("—")?(i==1||i==2?"0%":"0"):t.value();
-                g.pose().pushMatrix();
-                g.pose().translate(i==0?2:0,row);
-                label(g,statistic,tx[i],py+8,tw[i],18);
-                g.pose().popMatrix();
-                hovers.add(new MapHover(t,x(px[i]),y(py),n(i==0||i==3?109:88),n(33)));
+                label(g,statistic,tx[i],py+8+row*2,tw[i],18);
+                hovers.add(new MapHover(t,px[i],py,i==0||i==3?109:88,33));
             }
         }
         var losses=tiles("losses");
-        if(!losses.isEmpty())hovers.add(new MapHover(losses.getFirst(),x(378),y(245),n(37),n(36)));
+        if(!losses.isEmpty())hovers.add(new MapHover(losses.getFirst(),378,245,37,36));
         label(g,UiNativeFont.VCR02_14,"접근",21,223,70,23,false);
         var access=tiles("access");
         for(int i=0;i<3;i++) {
-            if(i<access.size())hovers.add(new MapHover(access.get(i),x(21+i*35),y(248),n(31),n(33)));
+            if(i<access.size())hovers.add(new MapHover(access.get(i),21+i*35,248,31,33));
         }
     }
-    String flagAt(double px,double py) {
-        for(var hover:hovers)if(px>=hover.x()&&px<hover.x()+hover.w()&&py>=hover.y()&&py<hover.y()+hover.h()
-                &&hover.tile().icon().matches("country/[a-z0-9]{3}/flag"))
-            return hover.tile().icon().substring(8,11).toUpperCase(Locale.ROOT);
-        return "";
+    private java.util.stream.Stream<DialogView.Tile> hovered(double mx,double my) {
+        double px=mx/scale,py=(my-bottom())/scale;
+        return hovers.stream().filter(h->px>=h.x()&&px<h.x()+h.w()&&py>=h.y()&&py<h.y()+h.h()).map(MapHover::tile);
+    }
+    String flagAt(double mx,double my) {
+        return hovered(mx,my).map(DialogView.Tile::icon).filter(icon->icon.matches("country/[a-z0-9]{3}/flag")).findFirst().map(icon->icon.substring(8,11).toUpperCase(Locale.ROOT)).orElse("");
     }
     @Override public boolean mouseClicked(MouseButtonEvent event,boolean twice) {
         if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) {
             String country=flagAt(event.x(),event.y());
             if(!country.isEmpty()){dev.hoi.client.HoiClient.openCountry(country);return true;}
         }
-        if(event.y()<top||event.x()>=pane) {
+        if(event.y()<panelTop()||event.x()>=pane) {
             if(event.y()<HudMenuBar.height(width))return super.mouseClicked(event,twice);
             if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)return dev.hoi.client.input.InputMapInfo.clickAt(minecraft,event.x(),event.y(),width,height);
         }

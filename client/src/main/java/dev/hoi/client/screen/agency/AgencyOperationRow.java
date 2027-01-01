@@ -86,7 +86,7 @@ final class AgencyOperationRow {
             UiText.marquee(g, font, countdown(), frame.x(COUNTDOWN_X + COUNTDOWN_WIDTH), UiText.middleY(frame.y(COUNTDOWN_Y + COUNTDOWN_HEIGHT / 2.0), scale), flagX - 3 - frame.x(COUNTDOWN_X + COUNTDOWN_WIDTH), scale, TEXT, true, -1);
         }
         String target = operation != null ? operation.country() : item.parameters().isEmpty() ? "" : item.parameters().getFirst().choices().stream().findFirst().map(AgencyView.Choice::value).orElse("");
-        if (!target.isEmpty()) CountryFlags.draw(g, "country/" + target.toLowerCase(Locale.ROOT) + "/flag", "small", flagX, Math.round(frame.y()) + 7, 16, 11);
+        if (!target.isEmpty()) CountryFlags.draw(g, "country/" + target.toLowerCase(Locale.ROOT) + "/flag", "small", flagX + 3, Math.round(frame.y()) + 8, 10, 8.5f);
         frame.art(g, AgencyOperation.texture(item.texture()), 10, 1, offered);
         if (completed()) {
             frame.art(g, PICTURES + "gfx_operation_complete_list/frame_" + (operation.risked() ? 1 : 0), 10, 2.2, 408 * .94, 87 * .94);

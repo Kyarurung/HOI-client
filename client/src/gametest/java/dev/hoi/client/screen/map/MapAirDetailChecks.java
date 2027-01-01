@@ -61,7 +61,7 @@ public final class MapAirDetailChecks {
                 int last = screen.children().stream().filter(child -> child instanceof Button button && button.getX() >= screen.details().ix(0)).mapToInt(child -> ((Button)child).getBottom()).max().orElseThrow();
                 check(last > screen.details().iy(490) && last <= screen.details().iy(507), "The last row of the air details must end inside the window: " + last + " of " + screen.details().iy(515));
             } else check(Math.abs(screen.panelLeft() * 2 + screen.panelWidth() - screen.width) <= 1, "Air detail must be centered");
-            if (size[0] == 2560) check(screen.panelWidth() == 414, "Air panel must keep 1.5 times the original size at GUI2: " + screen.panelWidth());
+            if (size[0] == 2560) check(screen.panelWidth() == 276, "Air panel must keep the original size at GUI2: " + screen.panelWidth());
             for (var tile : view.tiles()) if (!tile.icon().isBlank()) check(client.getResourceManager().getResource(Identifier.parse("hoi:textures/gui/" + tile.icon() + ".png")).isPresent(), "Missing air asset: " + tile.icon());
         });
         away(game);

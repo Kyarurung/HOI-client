@@ -321,8 +321,8 @@ public final class IndustryEquipmentDesigns {
     public static void overlays(GuiGraphicsExtractor g,IndustryTankDesigner design,String hovered,int x,int y,int width,int height) {
         var slots=object(object(object(details(),"chassis"),design.chassis()),"slots");
         var modules=object(details(),"modules");
-        float scale=Math.min(width/512f,height/260f);
-        int left=x+Math.round((width-512*scale)/2),top=y+Math.round((height-260*scale)/2);
+        float scale=Math.min(width/508f,height/248f);
+        int left=x+Math.round((width-508*scale)/2),top=y+Math.round((height-248*scale)/2);
         g.enableScissor(x,y,x+width,y+height);
         for(var slot:design.slots()) {
             var choices=object(slots,slot.id());var module=object(modules,slot.selected());

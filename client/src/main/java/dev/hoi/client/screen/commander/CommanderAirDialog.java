@@ -88,7 +88,7 @@ abstract class CommanderAirDialog extends DialogScreen {
     }
     @Override protected void init() {
         int menu = HudMenuBar.height(width);
-        float scale = Math.min(new UiUnits(width, height, 1).scale() * .5f, Math.min((width - 8f) / sheet.width(), (height - menu - 8f) / sheet.height()));
+        float scale = Math.min(.5f, Math.min((width - 8f) / sheet.width(), (height - menu - 8f) / sheet.height()));
         frame = new UiMenuStyle.Frame(Math.clamp(width / 2f + sheet.x() * scale, 0, width - sheet.width() * scale), Math.clamp(height / 2f + sheet.y() * scale, menu, height - sheet.height() * scale), scale);
         buttons.clear();
         tooltipBounds = null;

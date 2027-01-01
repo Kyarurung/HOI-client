@@ -174,10 +174,7 @@ public class DialogScreen extends Screen implements HudVisibility.HudWindow {
         boolean wide = view.kind() == DialogView.Kind.SUPER_EVENT;
         int nativeWidth = wide ? 1001 : news ? 713 : 605;
         int nativeHeight = wide ? 639 : news ? 935 : 673;
-        double screenScale = Math.min(width / 1280.0, height / 720.0);
-        frameScale = Math.min(Math.min(width - 16, Math.max(wide ? 320 : 240, nativeWidth * .5 * screenScale)) / nativeWidth,
-                (height - 16.0 - (wide || news ? 0 : 48)) / nativeHeight);
-        frameScale = Math.max(.05, frameScale);
+        frameScale = Math.clamp(Math.min((width - 16.0) / nativeWidth, (height - 16.0 - (wide || news ? 0 : 48)) / nativeHeight), .05, .5);
         pane = units(nativeWidth);
         int choiceWidth = units(wide ? 300 : 352);
         int choiceHeight = wide ? units(35) : Math.max(units(48), view.choices().stream()

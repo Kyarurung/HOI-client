@@ -131,7 +131,7 @@ public final class IndustryOrganization extends DialogScreen {
         for(var t:traits){if(t.traitNode()==null)continue;String token=t.section().substring(6);nodes.put(token,t);clipped(t.section(),t.name(),nodeX(t),nodeY(t),32,40,treeTop(),treeBottom(),false,()->{});if(buttons.containsKey(t.section()))buttons.get(t.section()).setTooltip(Tooltips.createOfficer(t.detail()));}
     }
     private void funds(GuiGraphicsExtractor g,DialogView.Tile summary){
-        g.pose().pushMatrix();g.pose().translate(left+68,top+53);g.pose().scale(.5f);
+        g.pose().pushMatrix();g.pose().translate(left+64.5f,top+53);g.pose().scale(.5f);
         UiAssets.draw(g,art("leader_exp_bg"),0,0,171,11);
         UiAssets.draw(g,art("leader_exp_fg_mid_background"),0,-1,171,11);
         if(summary.gauge()!=null){
@@ -175,7 +175,7 @@ public final class IndustryOrganization extends DialogScreen {
             g.disableScissor();scrollbar(0).draw(g,scroll);
         }else{
             frame.tile(g,art("tiled_plain_bg"),5,50,310,100,64,UiMenuStyle.TILE);
-            frame.tile(g,art("tiled_window2_1b_border"),5,150,310,panelHeight*2-160,64,UiMenuStyle.TILE);var summary=tile("summary");if(summary!=null){UiAssets.draw(g,summary.icon(),left+10,top+33,32,30);UiAssets.draw(g,art("land_battle_leader_skill_bg"),left+43,top+38,21,30);UiText.level(g,UiNativeFont.VCR02_18,Tooltips.officerText(summary.value()),left+43,top+41,21,UiMenuStyle.TEXT);var points=tile("points");if(points!=null)text(g,points.name(),left+68,top+38,86,10,UiMenuStyle.TEXT);funds(g,summary);if(summary.gauge()!=null&&mx>=left+68&&mx<left+154&&my>=top+50&&my<top+63)hovered=summary.gauge().tooltip();else if(points!=null&&mx>=left+68&&mx<left+154&&my>=top+38&&my<top+48)hovered=points.detail();else if(mx>=left+43&&mx<left+64&&my>=top+38&&my<top+68)hovered=summary.detail();}
+            frame.tile(g,art("tiled_window2_1b_border"),5,150,310,panelHeight*2-160,64,UiMenuStyle.TILE);var summary=tile("summary");if(summary!=null){UiAssets.draw(g,summary.icon(),left+10,top+33,32,30);UiAssets.drawExact(g,art("land_battle_leader_skill_bg"),left+43,top+38,17.5f,25);UiText.level(g,UiNativeFont.VCR02_18,Tooltips.officerText(summary.value()),left+43,top+41,17,UiMenuStyle.TEXT);var points=tile("points");if(points!=null)text(g,points.name(),left+65,top+38,86,10,UiMenuStyle.TEXT);funds(g,summary);if(summary.gauge()!=null&&mx>=left+64&&mx<left+150&&my>=top+50&&my<top+63)hovered=summary.gauge().tooltip();else if(points!=null&&mx>=left+64&&mx<left+150&&my>=top+38&&my<top+48)hovered=points.detail();else if(mx>=left+43&&mx<left+61&&my>=top+38&&my<top+63)hovered=summary.detail();}
             int sideTop=top+108,sideBottom=top+panelHeight-50;
             int content=sideContentHeight(),visible=sideBottom-sideTop;
             sideScroll=Math.clamp(sideScroll,0,Math.max(0,content-visible));

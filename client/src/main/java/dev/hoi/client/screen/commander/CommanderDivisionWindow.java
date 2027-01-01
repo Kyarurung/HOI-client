@@ -343,7 +343,7 @@ public final class CommanderDivisionWindow {
                     frame.art(g, "commander/commands/transparent_equipment_bg/frame_0", LIST_X + 2, y, 270, 50);
                     int[] size = UiAssets.contentSize(line.icon());
                     if (size[0] > 0 && size[1] > 0) {
-                        double scale = Math.min(110.0 / size[0], 46.0 / size[1]);
+                        double scale = Math.min(.65, Math.min(110.0 / size[0], 46.0 / size[1]));
                         UiAssets.drawContent(g, line.icon(), Math.round(frame.x(LIST_X + 2 + 50 - size[0] * scale / 2)), Math.round(frame.y(y + 25 - size[1] * scale / 2)), Math.round(frame.size(size[0] * scale)), Math.round(frame.size(size[1] * scale)));
                     }
                     double amount = Math.max(30, UiNativeFont.VCR02_16.font().width(line.amount()) * UiText.scale(font) / frame.scale() + 4);

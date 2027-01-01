@@ -178,15 +178,15 @@ public final class MapDetailChecks {
                         var law=dev.hoi.client.ui.tooltip.TooltipKeywordIcons.decorateLines(dev.hoi.client.ui.tooltip.Tooltips.sentences(net.minecraft.network.chat.Component.literal("£pol_idea 광범위한 징병: §e2.00%§r")));
                         if(law.getString().charAt(0)<0xe000||law.getString().contains("£"))throw new AssertionError("Population laws retain the original political idea icon");
                     });
-                    for(int[] cell:new int[][]{{80,172},{35,302},{35,445},{443,410},{230,530},{419,550},{434,468},{409,185}}) {
+                    for(int[] cell:new int[][]{{80,172},{35,306},{35,445},{443,410},{230,530},{419,550},{434,468},{409,185}}) {
                         var point=context.computeOnClient(client -> {
                             var screen=(MapDetail)client.gui.screen();
                             double ratio=screen.panelWidth()/463.0,gui=client.getWindow().getGuiScale();
                             return new double[]{cell[0]*ratio*gui,(screen.panelTop()+cell[1]*ratio)*gui};
                         });
                         context.getInput().setCursorPos(point[0],point[1]);context.waitTicks(3);
-                        context.takeScreenshot("hoi-state-tooltip-"+cell[0]+(cell[1]==302?"-resource":"")+"-gui2");
-                        if(cell[0]==35)late(context,cell[1]==302?"resources":"features",cell[1]==302?"석유":"부산광역시");
+                        context.takeScreenshot("hoi-state-tooltip-"+cell[0]+(cell[1]==306?"-resource":"")+"-gui2");
+                        if(cell[0]==35)late(context,cell[1]==306?"resources":"features",cell[1]==306?"석유":"부산광역시");
                     }
                     context.getInput().setCursorPos(1800,600);context.waitTicks(2);
                 }
@@ -281,7 +281,7 @@ public final class MapDetailChecks {
                 var start=dev.hoi.client.ui.UiTextLines.columns(resting,cell[0]*2,cell[1]*2,(cell[0]+cell[2])*2,(cell[1]+cell[3])*2,180);
                 var end=dev.hoi.client.ui.UiTextLines.columns(later,cell[0]*2,cell[1]*2,(cell[0]+cell[2])*2,(cell[1]+cell[3])*2,180);
                 int first=0,last=end.length-1;while(first<start.length&&start[first])first++;while(last>=0&&!end[last])last--;int digit=last;while(last>=0&&end[last])last--;
-                if(!start[0]||first<5||first>=start.length||digit>=end.length-1||digit-last<5||last<0)throw new AssertionError("The first and last digits of the energy use must both show whole while the number flows: "+first+" "+last+" "+digit);
+                if(!start[0]||first<3||first>=start.length||digit>=end.length-1||digit-last<5||last<0)throw new AssertionError("The first and last digits of the energy use must both show whole while the number flows: "+first+" "+last+" "+digit);
             }
             if(terrain.equals("seoul")) {
                 context.runOnClient(client -> {

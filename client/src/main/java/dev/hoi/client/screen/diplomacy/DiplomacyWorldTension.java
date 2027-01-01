@@ -86,7 +86,7 @@ public final class DiplomacyWorldTension extends Screen implements HudVisibility
     }
     @Override protected void init() {
         boolean detail = war() != null;
-        scale = Math.min(Math.max(.5f, width / 2560f), Math.min((width-12f)/(detail?1167:527),(height-HudMenuBar.height(width)-12f)/(detail?780:534)));
+        scale = Math.min(.5f, Math.min((width-12f)/(detail?1167:527),(height-HudMenuBar.height(width)-12f)/(detail?780:534)));
         panelWidth = detail ? 1167 : 527; panelHeight = detail ? 780 : 534;
         x = (width - s(panelWidth))/2; y = Math.max(HudMenuBar.height(width)+5,(height-s(panelHeight))/2);
         HudMenuBar.buttons(width,view==null?"":view.viewer(),null,tab -> { if (tab==MenuTab.RESEARCH) HoiClient.open(); else HoiClient.openMenu(tab); }).forEach(this::addRenderableWidget);

@@ -39,6 +39,7 @@ public final class PoliticsTooltip {
         return draw(g, new MenuView.Entry("", "", detail, -1, ""), "", "",
                 mouseX, mouseY, viewportWidth, viewportHeight, scroll, true, false);
     }
+    private static float imageWidth(String image, int limit) { return Math.min(limit, UiAssets.imageSize(image)[0] / 2f); }
     private static int draw(GuiGraphicsExtractor g, MenuView.Entry entry, String flag, String countryName,
             int mouseX, int mouseY, int viewportWidth, int viewportHeight, int scroll) {
         return draw(g, entry, flag, countryName, mouseX, mouseY, viewportWidth, viewportHeight, scroll, false, true);
@@ -54,7 +55,7 @@ public final class PoliticsTooltip {
             for (String source : entry.detail().split("\\R")) {
                 if(source.startsWith("[caption:"))continue;
                 var value = Tooltips.sentences(Component.literal(source));
-                measured = Math.max(measured, source.startsWith("[image:") ? 170
+                measured = Math.max(measured, source.startsWith("[image:") ? (int)Math.ceil(imageWidth(source.substring(7, source.length() - 1), width))
                         : font.width(icons ? TooltipKeywordIcons.decorateLines(value) : value));
             }
             width = Math.min(width, measured + (flag.isEmpty() ? 0 : 15));
@@ -81,16 +82,16 @@ public final class PoliticsTooltip {
                 rows.add(new PoliticsTooltipRow(caption,previous.image(),previous.height(),true));
             } else if (source.matches("\\[image:[a-z0-9_/]+\\]")) {
                 String image = source.substring(7, source.length() - 1);
-                int imageHeight = UiAssets.imageHeight(image, width);
-                if (imageHeight > 0) rows.add(new PoliticsTooltipRow(null, image, imageHeight));
+                int[] size = UiAssets.imageSize(image);
+                if (size[0] > 0) rows.add(new PoliticsTooltipRow(null, image, imageWidth(image, width) * size[1] / size[0]));
             } else if(TooltipText.blank(source))rows.add(new PoliticsTooltipRow(net.minecraft.util.FormattedCharSequence.EMPTY,"",line));
             else for (var text : Tooltips.formattedLines(font, source, width + 24, icons))
                 rows.add(new PoliticsTooltipRow(text, "", line));
         }
         rows=new ArrayList<>(Tooltips.collapseBlankLines(rows,row->row.image().isEmpty()&&row.text()!=null&&Tooltips.blank(row.text())));
-        int imageWidth = width;
+        int limit = width;
         width = Math.min(width, Math.max(1, rows.stream().mapToInt(row -> row.image().isEmpty() ? font.width(row.text())
-                : row.text() != null && !row.caption() ? 15 + font.width(row.text()) : imageWidth).max().orElse(1)));
+                : row.text() != null && !row.caption() ? 15 + font.width(row.text()) : (int)Math.ceil(imageWidth(row.image(), limit))).max().orElse(1)));
         int total = (int)Math.ceil(rows.stream().mapToDouble(PoliticsTooltipRow::height).sum());
         int height = Math.min(total, viewportHeight - 30);
         scroll = Math.clamp(scroll, 0, Math.max(0, (total - height + 9) / 10));
@@ -107,14 +108,15 @@ public final class PoliticsTooltip {
             if (top + row.height() > y && top < y + height) {
                 if (row.image().isEmpty()) UiText.text(g, font, row.text(), x, UiNativeFont.TOOLTIP.cursor(top), 0xFFE0E0E0, false);
                 else if(row.caption()) {
-                    UiAssets.drawExact(g,row.image(),x,top,width,row.height());
-                    float nameplateLeft=x+width*11f/172f, nameplateRight=x+width*161f/172f;
+                    float shown=imageWidth(row.image(),limit);
+                    UiAssets.drawExact(g,row.image(),x,top,shown,row.height());
+                    float nameplateLeft=x+shown*11f/172f, nameplateRight=x+shown*161f/172f;
                     float nameplateTop=top+row.height()*224f/258f, nameplateBottom=top+row.height()*247f/258f;
-                    UiText.marquee(g,font,row.text(),nameplateLeft+4,UiText.middleY((nameplateTop+nameplateBottom)/2,1),nameplateRight-nameplateLeft-8,1,0xFFFFFFFF,true,0);
+                    UiText.marquee(g,font,row.text(),nameplateLeft+1,UiText.middleY((nameplateTop+nameplateBottom)/2,1),nameplateRight-nameplateLeft-2,1,0xFFFFFFFF,true,0);
                 } else if (row.text() != null) {
                     UiAssets.drawExact(g, row.image(), x, top, 12, line);
                     UiText.text(g, font, row.text(), x + 15, UiNativeFont.TOOLTIP.cursor(top), 0xFFE0E0E0, false);
-                } else UiAssets.drawExact(g, row.image(), x, top, width, row.height());
+                } else UiAssets.drawExact(g, row.image(), x, top, imageWidth(row.image(), limit), row.height());
             }
             top += row.height();
         }

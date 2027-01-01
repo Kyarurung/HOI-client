@@ -44,8 +44,7 @@ public final class MapAirDetail extends DialogScreen implements InputSidebarMove
     @Override protected void init() {
         boolean open = detailsOpen();
         int header = HudMenuBar.height(width) + 2;
-        scale = Math.min(Math.max(.75, width * 1.5 / 2560), (height - header - 6) / (double)(open ? DETAILS_HEIGHT + 2 : HEIGHT));
-        scale = Math.min(scale, (width - 8) / (double)WIDTH);
+        scale = Math.min(.5, Math.min((height - header - 6) / (double)(open ? DETAILS_HEIGHT + 2 : HEIGHT), (width - 8) / (double)WIDTH));
         pane = size(WIDTH); tall = size(HEIGHT);
         int wide = open ? size(ORIGIN_X + DETAILS_X + DETAILS_WIDTH) : pane, high = open ? size(ORIGIN_Y + DETAILS_Y + DETAILS_HEIGHT) : tall;
         left = Math.clamp((width - pane) / 2 + dragX, 0, Math.max(0, width - Math.min(width, wide)));
@@ -94,14 +93,14 @@ public final class MapAirDetail extends DialogScreen implements InputSidebarMove
     private void text(GuiGraphicsExtractor g, UiMenuStyle.Frame area, String value, double cx, double cy) { text(g, area, UiNativeFont.VCR02_14, value, cx, cy, 0, UiMenuStyle.TEXT); }
     private void text(GuiGraphicsExtractor g, UiMenuStyle.Frame area, UiNativeFont face, String value, double cx, double cy, double limit, int color) {
         if (value == null || value.isEmpty()) return;
-        var drawn = face.scaled(2 * scale).font();
+        var drawn = face.font();
         var line = Tooltips.sentences(Component.literal(value)).getVisualOrderText();
         float y = area.y(cy) - UiText.inkMiddle(drawn, line);
         if (limit > 0) UiText.marquee(g, drawn, line, area.x(cx - limit / 2), y, area.size(limit), 1, color, false, 0);
         else UiText.centeredInk(g, drawn, line, area.x(cx), y, color, false);
     }
     private void edge(GuiGraphicsExtractor g, String value, double px, double cy, boolean right) {
-        var face = UiNativeFont.HOI_18MBS.scaled(2 * scale);
+        var face = UiNativeFont.HOI_18MBS;
         var line = Tooltips.sentences(Component.literal(value)).getVisualOrderText();
         UiText.text(g, face.font(), line, details.x(px) - (right ? UiNativeFont.ink(face.font(), line).right() : 0), details.y(cy) - face.digits(), UiMenuStyle.TEXT, false);
     }
@@ -168,9 +167,13 @@ public final class MapAirDetail extends DialogScreen implements InputSidebarMove
             boolean disabled = balance.icon().endsWith("disabled");
             frame.art(g, disabled ? balance.icon() : "air_detail/progress_bad", 147, 80);
             if (!disabled && balance.gauge() != null && balance.gauge().fraction() > 0) {
-                g.enableScissor(frame.ix(147), frame.iy(80), frame.ix(147 + 250 * balance.gauge().fraction()), frame.iy(94));
-                frame.art(g, "air_detail/progress_good", 147, 80);
+                g.pose().pushMatrix();
+                g.pose().translate(frame.x(147), frame.y(80));
+                g.pose().scale(frame.scale());
+                g.enableScissor(0, 0, (int)Math.round(250 * balance.gauge().fraction()), 14);
+                UiAssets.draw(g, "air_detail/progress_good", 0, 0, 250, 14);
                 g.disableScissor();
+                g.pose().popMatrix();
             }
             hover(balance, frame, 144, 78, 256, 20);
         }
@@ -225,7 +228,7 @@ public final class MapAirDetail extends DialogScreen implements InputSidebarMove
     private void chart(GuiGraphicsExtractor g) {
         details.tile(g, ART + "tiled_bg/frame_0", 0, 0, DETAILS_WIDTH, DETAILS_HEIGHT, 64, UiMenuStyle.TILE);
         details.tile(g, ART + "tiled_plain_bg/frame_0", 12, 13, 489, 225, 64, UiMenuStyle.TILE);
-        details.art(g, ART + "intel_ledger_chart_grid_bg/frame_0", CHART_X, CHART_Y, CHART_WIDTH, CHART_HEIGHT);
+        details.art(g, ART + "intel_ledger_chart_grid_bg/frame_0", CHART_X, CHART_Y);
         var entries = tiles("chart_channel");
         double max = 0;
         for (int i = 0; i < entries.size(); i++) if (channels.contains(i)) max = Math.max(max, Arrays.stream(values(entries.get(i))).max().orElse(0));
@@ -254,15 +257,19 @@ public final class MapAirDetail extends DialogScreen implements InputSidebarMove
     }
     private static String decimal(double value) { return new java.math.BigDecimal(value).setScale(5, java.math.RoundingMode.HALF_UP).setScale(1, java.math.RoundingMode.DOWN).toPlainString(); }
     private void line(GuiGraphicsExtractor g, double[] points, double top, int color) {
-        int x = details.ix(CHART_X), y = details.iy(CHART_Y), w = details.len(CHART_WIDTH), h = details.len(CHART_HEIGHT), before = -1;
-        for (int column = 0; column < w; column++) {
-            double at = points.length < 2 ? 0 : (points.length - 1.0) * column / Math.max(1, w - 1);
+        int before = -1;
+        g.pose().pushMatrix();
+        g.pose().translate(details.x(CHART_X), details.y(CHART_Y));
+        g.pose().scale(details.scale());
+        for (int column = 0; column < CHART_WIDTH; column++) {
+            double at = points.length < 2 ? 0 : (points.length - 1.0) * column / (CHART_WIDTH - 1);
             int index = (int)Math.min(at, points.length - 1);
             double value = points[index] + (index + 1 < points.length ? (points[index + 1] - points[index]) * (at - index) : 0);
-            int row = y + (int)Math.round((h - 1) * (1 - Math.clamp(value / top, 0, 1)));
-            g.fill(x + column, before < 0 ? row : Math.min(row, before), x + column + 1, (before < 0 ? row : Math.max(row, before)) + 1, color);
+            int row = (int)Math.round((CHART_HEIGHT - 2) * (1 - Math.clamp(value / top, 0, 1)));
+            g.fill(column, before < 0 ? row : Math.min(row, before), column + 1, (before < 0 ? row : Math.max(row, before)) + 2, color);
             before = row;
         }
+        g.pose().popMatrix();
     }
     private void tooltip(GuiGraphicsExtractor g, int mx, int my) {
         String current = hovers.reversed().stream().filter(area -> mx >= area.x() && mx < area.x() + area.w() && my >= area.y() && my < area.y() + area.h()).map(Hover::tooltip).findFirst().orElse("");

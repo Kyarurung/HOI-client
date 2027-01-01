@@ -106,7 +106,7 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
         rebuildWidgets();
     }
     @Override protected void init() {
-        pane = Math.min(width - 20, Math.max(210, width * 550 / 2560)); top = HudMenuBar.height(width);
+        pane = Math.min(width - 20, 275); top = HudMenuBar.height(width);
         HudMenuBar.buttons(width, view == null ? "" : view.viewer(), null, tab -> {
             if (tab == MenuTab.RESEARCH) HoiClient.open(); else HoiClient.openMenu(tab);
         }).forEach(this::addRenderableWidget);

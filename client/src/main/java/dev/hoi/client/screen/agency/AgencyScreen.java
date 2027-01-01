@@ -237,26 +237,24 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
                         String country = item.id().contains(":") ? item.id().split(":", 2)[1] : "";
                         CountryFlags.draw(g, "country/" + country.toLowerCase(Locale.ROOT) + "/flag", "small2", 14, 13, 41, 26);
                         UiAssets.draw(g, AgencyOperation.sprite("GFX_small_flag_frame_thin"), 11, 11, 47, 32);
-                        UiAssets.nineSlice(g, AgencyOperation.sprite("GFX_decrypt_button_bg"), 320, 15, 151, 53, 4, 1);
-                        var barBackground = net.minecraft.resources.Identifier.parse("hoi:textures/gui/" + AgencyOperation.sprite("GFX_crypto_bar_bg") + ".png");
-                        g.blit(barBackground, 10, 38, 205, 75, 0, 195 / 271f, 0, 1);
-                        g.blit(barBackground, 205, 38, 241, 75, 235 / 271f, 1, 0, 1);
-                        UiAssets.draw(g, AgencyOperation.sprite("GFX_crypto_bar_background"), 16, 50, 188, 14);
-                        int filled = Math.round(188 * (float)Math.clamp(item.progress(), 0, 1));
+                        UiAssets.draw(g, AgencyOperation.sprite("GFX_decrypt_button_bg"), 360, 15, 111, 53);
+                        UiAssets.draw(g, AgencyOperation.sprite("GFX_crypto_bar_bg"), 10, 38, 271, 37);
+                        UiAssets.draw(g, AgencyOperation.sprite("GFX_crypto_bar_background"), 16, 50, 228, 14);
+                        int filled = Math.round(228 * (float)Math.clamp(item.progress(), 0, 1));
                         if (filled > 0) g.blit(net.minecraft.resources.Identifier.parse("hoi:textures/gui/" + AgencyOperation.sprite(item.progress() >= 1 ? "GFX_crypto_bar_done" : "GFX_crypto_bar_fill") + ".png"),
-                                16, 50, 16 + filled, 64, 0, filled / 188f, 0, 1);
-                        if (item.progress() >= 1) UiAssets.draw(g, AgencyOperation.sprite("GFX_crypto_decryption_done_icon"), 232, 38, 39, 36);
-                        else UiAssets.drawGrayscale(g, AgencyOperation.sprite("GFX_crypto_decryption_done_icon"), 232, 38, 39, 36);
+                                16, 50, 16 + filled, 64, 0, filled / 228f, 0, 1);
+                        if (item.progress() >= 1) UiAssets.draw(g, AgencyOperation.sprite("GFX_crypto_decryption_done_icon"), 272, 38, 39, 36);
+                        else UiAssets.drawGrayscale(g, AgencyOperation.sprite("GFX_crypto_decryption_done_icon"), 272, 38, 39, 36);
                         g.pose().popMatrix();
                         UiText.marquee(g, font, Tooltips.officerText(item.title()), bx + Math.round(60 * scale), by + Math.round(11 * scale), Math.round(200 * scale), UiText.scale(font), TEXT, true, -1);
-                        UiText.centered(g, font, item.value(), bx + Math.round(15 * scale), by + Math.round(49 * scale), Math.round(190 * scale), Math.round(18 * scale), TEXT);
+                        UiText.centered(g, font, item.value(), bx + Math.round(15 * scale), by + Math.round(49 * scale), Math.round(230 * scale), Math.round(18 * scale), TEXT);
                         var cipher = view.ciphers().stream().filter(value -> value.country().equals(country)).findFirst().orElse(null);
                         if (cipher != null) {
                             String[] lines = cipher.activateText().split("\n", -1);
-                            for (int line = 0; line < lines.length; line++) UiText.centered(g, font, lines[line], bx + Math.round(328 * scale), by + Math.round((26 + line * 16) * scale), Math.round(135 * scale), Math.round(16 * scale), UiMenuStyle.BUTTON);
+                            for (int line = 0; line < lines.length; line++) UiText.centered(g, font, lines[line], bx + Math.round(340 * scale), by + Math.round((26 + line * 16) * scale), Math.round(146 * scale), Math.round(16 * scale), UiMenuStyle.BUTTON);
                         }
                         var reveal = view.items().stream().filter(v -> v.id().equals("reveal:" + country)).findFirst().orElse(null);
-                        if (cipher == null && reveal != null) UiText.centered(g, font, reveal.button() + "\n" + reveal.value(), bx + Math.round(328 * scale), by + Math.round(17 * scale), Math.round(135 * scale), Math.round(48 * scale), UiMenuStyle.BUTTON);
+                        if (cipher == null && reveal != null) UiText.centered(g, font, reveal.button() + "\n" + reveal.value(), bx + Math.round(340 * scale), by + Math.round(17 * scale), Math.round(146 * scale), Math.round(48 * scale), UiMenuStyle.BUTTON);
                         g.disableScissor();return;
                     }
                 }
@@ -271,20 +269,20 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
             if (countdown != null) addRenderableWidget(countdown);
             if (item.id().startsWith("cipher:")) {
                 var cipher = view.ciphers().stream().filter(value -> item.id().equals("cipher:" + value.country())).findFirst().orElseThrow();
-                cipherButton(cipher.toggle(), cipher.toggleTooltip(), !cipher.toggle().isEmpty(), "GFX_crypto_decryption_start_stop_button", cipher.state().equals("paused") ? 1 : 0, bx, by, 205, 38, 36, 36, y, listBottom);
-                cipherButton(cipher.activate(), cipher.activateTooltip(), cipher.activateEnabled(), "GFX_crypto_decryption_activate_button_animated", 0, bx, by, 280, 18, 48, 48, y, listBottom);
+                cipherButton(cipher.toggle(), cipher.toggleTooltip(), !cipher.toggle().isEmpty(), "GFX_crypto_decryption_start_stop_button", cipher.state().equals("paused") ? 1 : 0, bx, by, 245, 38, 36, 36, y, listBottom);
+                cipherButton(cipher.activate(), cipher.activateTooltip(), cipher.activateEnabled(), "GFX_crypto_decryption_activate_button_animated", 0, bx, by, 320, 18, 48, 48, y, listBottom);
                 cipherButton(cipher.delete(), cipher.deleteTooltip(), cipher.deleteEnabled(), "GFX_NV_btn_delete", 0, bx, by, 474, 24, 32, 32, y, listBottom);
-                var status = new UiHoverRegion(cipher.status(), bx + Math.round(15 * cryptoScale()), Math.max(y, by + Math.round(49 * cryptoScale())), Math.round(190 * cryptoScale()), Math.max(1, Math.min(listBottom, by + Math.round(67 * cryptoScale())) - Math.max(y, by + Math.round(49 * cryptoScale()))));
+                var status = new UiHoverRegion(cipher.status(), bx + Math.round(15 * cryptoScale()), Math.max(y, by + Math.round(49 * cryptoScale())), Math.round(230 * cryptoScale()), Math.max(1, Math.min(listBottom, by + Math.round(67 * cryptoScale())) - Math.max(y, by + Math.round(49 * cryptoScale()))));
                 status.setTooltip(Tooltips.createExact(cipher.statusTooltip())); addRenderableWidget(status);
             }
             if ((item.id().startsWith("decrypt:") || item.id().startsWith("pause:")) && by + Math.round(38 * cryptoScale()) >= y && by + Math.round(74 * cryptoScale()) <= listBottom) {
-                var toggle = new UiMenuButton(item.button(), bx + Math.round(205 * cryptoScale()), by + Math.round(38 * cryptoScale()), Math.round(36 * cryptoScale()), Math.round(36 * cryptoScale()), () -> selectItem(item));
+                var toggle = new UiMenuButton(item.button(), bx + Math.round(245 * cryptoScale()), by + Math.round(38 * cryptoScale()), Math.round(36 * cryptoScale()), Math.round(36 * cryptoScale()), () -> selectItem(item));
                 toggle.caption("").background("agency/operations/gfx_crypto_decryption_start_stop_button/frame_" + (item.id().startsWith("pause:") ? 1 : 0));
                 toggle.setTooltip(Tooltips.create(Component.literal(item.detail())));
                 toggle.active = item.enabled() && pendingTicks == 0; addRenderableWidget(toggle);
                 var reveal = view.items().stream().filter(v -> v.id().equals("reveal:" + item.id().split(":", 2)[1])).findFirst().orElse(null);
                 if (reveal != null) {
-                    var action = new UiMenuButton("암호 공개", bx + Math.round(280 * cryptoScale()), by + Math.round(18 * cryptoScale()), Math.round(48 * cryptoScale()), Math.round(48 * cryptoScale()), () -> selectItem(reveal));
+                    var action = new UiMenuButton("암호 공개", bx + Math.round(320 * cryptoScale()), by + Math.round(18 * cryptoScale()), Math.round(48 * cryptoScale()), Math.round(48 * cryptoScale()), () -> selectItem(reveal));
                     action.caption("").background(AgencyOperation.sprite("GFX_crypto_decryption_activate_button_animated"));
                     action.setTooltip(Tooltips.create(Component.literal(reveal.detail())));
                     action.active = reveal.enabled() && pendingTicks == 0; addRenderableWidget(action);
@@ -394,7 +392,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         int[] logo = UiAssets.imageSize(flag);
         if (logo[0] == 116 && logo[1] == 119) frame.art(g, flag, 16, 48, 104.4, 107.1);
         else UiAssets.drawContent(g, flag, frame.ix(16 + 16), frame.iy(48 + 16), frame.len(72), frame.len(75));
-        var agencyName = Component.literal(view == null ? "" : view.name()).withStyle(net.minecraft.ChatFormatting.BOLD);
+        var agencyName = Component.literal(view == null ? "" : view.name());
         UiNativeFont.VCR02_20.draw(g, agencyName, frame.x(125), frame.y(69.5), frame.size(340), TEXT, -1);
         frame.art(g, "agency/ui/counter_intelligence", 123, 106);
         String defense = view == null ? "—" : view.items().stream().filter(i -> i.id().equals("counter_intelligence"))

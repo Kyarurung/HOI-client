@@ -44,7 +44,7 @@ public final class OccupationScreen extends Screen implements InputSidebarMoveme
     private float textScale(){return Math.max(1f,pane/550f*2);}
     private int headerLabelY(){return top+s(48)+(s(74)-Math.round(font.lineHeight*textScale())-s(4)-s(32))/2;}
     private float countryLineY(int y,int line){
-        float unit=pane/550f,scale=textScale(),pixel=minecraft.getWindow().getGuiScale(),pitch=Math.max(15*unit,(font.lineHeight-1)*scale);
+        float unit=pane/550f,scale=textScale(),pixel=minecraft.getWindow().getGuiScale(),pitch=Math.max(15*unit,7.5f*scale);
         return Math.round((y+1+18*unit+(line-.5f)*pitch-font.lineHeight*scale/2)*pixel)/pixel;
     }
     private int headerControlsY(){return headerLabelY()+Math.round(font.lineHeight*textScale())+s(4);}

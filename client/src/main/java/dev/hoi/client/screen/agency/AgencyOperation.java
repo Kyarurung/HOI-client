@@ -393,7 +393,8 @@ public final class AgencyOperation extends Screen implements HudVisibility.HudWi
             }
             if (completed) cy = text(g, operation.description(), right() + 3, cy + 15, area() - 12) + 8;
             else for (var phase : phases) {
-                UiAssets.draw(g, sprite(phase.icon()), right() - 3, cy - 3, 36, 36);
+                int[] size = UiAssets.imageSize(sprite(phase.icon()));
+                UiAssets.drawExact(g, sprite(phase.icon()), right(), cy, size[0] / 2f, size[1] / 2f);
                 cy = Math.max(cy + 35, text(g, phase.description(), right() + 35, cy + 2, area() - 43) + 6);
             }
         } else {

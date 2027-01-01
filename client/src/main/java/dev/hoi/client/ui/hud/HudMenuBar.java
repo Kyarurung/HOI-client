@@ -240,7 +240,10 @@ public final class HudMenuBar {
     private static void stat(GuiGraphicsExtractor g, HudIndicator item, int x) {
         int w = item.width(), h = STATS_HEIGHT - STATS_TOP;
         UiAssets.nineSlice(g, "commander/commands/generic_box_smallest/frame_0", x, STATS_TOP, w - 1, h, 6, .5);
-        UiAssets.draw(g, "hud/" + icon(item), x + 2, STATS_TOP + (h - 10) / 2, 11, 10);
+        String picture = "hud/" + icon(item);
+        int[] size = UiAssets.imageSize(picture);
+        int pw = Math.min(11, size[0] / 2), ph = Math.min(10, size[1] / 2);
+        UiAssets.draw(g, picture, x + 2 + (11 - pw) / 2, STATS_TOP + (h - ph) / 2, pw, ph);
         var font = UiNativeFont.VCR02_14.font();
         String value = item.value();
         int color = indicatorColor(item);
@@ -401,8 +404,8 @@ public final class HudMenuBar {
         var alerts = hud.decisionAlerts();
         int timeouts = alerts == null ? 0 : alerts.timeouts().size();
         Integer count = alerts == null ? hud.availableDecisions() : (Integer) trackedDecisions(alerts, country).size();
-        int x = Math.round(57 * s), size = Math.round(10 * s);
-        if (timeouts > 0) badge(g, font, 1, timeouts, x, Math.round(18 * s), size, 0xFF000000 | Tooltips.BAD);
+        int x = Math.round(59 * s), size = Math.round(8 * s);
+        if (timeouts > 0) badge(g, font, 1, timeouts, x, Math.round(20 * s), size, 0xFF000000 | Tooltips.BAD);
         if (count != null && count > 0) badge(g, font, 0, count, x, Math.round(28 * s), size, 0xFFFFFFFF);
     }
     private static void badge(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font, int frame, int amount, int x, int y, int size, int color) {

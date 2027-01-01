@@ -136,7 +136,7 @@ public final class CommanderUnitHud {
         var forward=camera.forwardVector();
         Function<Vec3,float[]> project=point->CommanderBattleMarkers.project(g,matrix,camera.position(),forward,point);
         var result=new ArrayList<MapHit>();
-        var units=new UiUnits(g.guiWidth(),g.guiHeight());
+        var units=new UiUnits(g.guiWidth(),g.guiHeight(),Math.min(g.guiWidth()/1280f,g.guiHeight()/720f));
         int top=HudMenuBar.height(g.guiWidth())+4;
         g.enableScissor(0,top-4,g.guiWidth(),g.guiHeight());
         float scale=units.scale()*SIZE;if(snapshot!=null)group(client,camera.position().y,units.size(33*SIZE)/(double)g.guiHeight());

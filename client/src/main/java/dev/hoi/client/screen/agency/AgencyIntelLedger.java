@@ -436,7 +436,7 @@ public final class AgencyIntelLedger {
                     int part = total == 0 ? 2 : angle < values[0] / total ? 0 : angle < (values[0] + values[1]) / total ? 1 : 2;
                     g.fill(at(x + col), top + at(58 + row), at(x + col + 1), top + at(59 + row), colors[part]);
                 }
-                UiAssets.draw(g, source("mini_piechart_overlay", 0), at(47 + index * 69), top + at(56), at(25), at(25));
+                UiAssets.drawExact(g, source("mini_piechart_overlay", 0), (47 + index * 69) * scale, top + 56 * scale, 25 * scale, 25 * scale);
             }
             index++;
         }
@@ -469,8 +469,10 @@ public final class AgencyIntelLedger {
         drawFooter(g);
         UiAssets.draw(g, source("intel_ledger_tech", 0), at(26), bottom - at(70), at(490), at(69));
         for (var image : art) {
-            if (image.disabled()) UiAssets.drawGrayscale(g, image.icon(), at(image.x()), top + at(image.y()), at(image.width()), at(image.height()));
-            else UiAssets.draw(g, image.icon(), at(image.x()), top + at(image.y()), at(image.width()), at(image.height()));
+            int[] size = UiAssets.imageSize(image.icon());
+            if (size[0] <= 0) continue;
+            float fit = Math.min(1, Math.min(image.width() / (float)size[0], image.height() / (float)size[1])), w = size[0] * fit, h = size[1] * fit;
+            UiAssets.drawExact(g, image.icon(), (image.x() + (int)((image.width() - w) / 2)) * scale, top + (image.y() + (int)((image.height() - h) / 2)) * scale, w * scale, h * scale, !image.disabled());
         }
         for (var cell : cells) {
             int x = at(cell.x()), y = top + at(cell.y()), w = at(cell.width()), h = at(cell.height());

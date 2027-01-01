@@ -123,8 +123,8 @@ final class RaidMap {
             int x = Math.round(point.x), y = Math.round(point.y);
             String asset = RaidScreen.asset(target.icon(), 0);
             UiAssets.draw(g, RaidScreen.asset("GFX_raid_target_icon_generic", 0), x - 12, y - 12, 24, 24);
-            if (target.allowed()) UiAssets.draw(g, asset, x - 9, y - 9, 18, 18);
-            else UiAssets.drawGrayscale(g, asset, x - 9, y - 9, 18, 18);
+            if (target.allowed()) UiAssets.draw(g, asset, x - 8, y - 8, 16, 16);
+            else UiAssets.drawGrayscale(g, asset, x - 8, y - 8, 16, 16);
             visible.add(new Hit(x, y, target));
             if (Math.abs(mouseX - x) < 12 && Math.abs(mouseY - y) < 12) hoveredPlan = view.plans().stream()
                 .filter(plan -> plan.rows().stream().anyMatch(row -> row.targets().contains(target.id()))).map(RaidView.Plan::id).findFirst().orElse("");
@@ -153,8 +153,8 @@ final class RaidMap {
                         String id = row.targets().get(i);
                         var target = view.targets().stream().filter(value -> value.id().equals(id)).findFirst().orElseThrow();
                         int x = planX + 14 + i % 5 * 19, y = rowY + 20 + i / 5 * 19;
-                        if (target.allowed()) UiAssets.draw(g, RaidScreen.asset(target.icon(), 0), x - 9, y - 9, 18, 18);
-                        else UiAssets.drawGrayscale(g, RaidScreen.asset(target.icon(), 0), x - 9, y - 9, 18, 18);
+                        if (target.allowed()) UiAssets.draw(g, RaidScreen.asset(target.icon(), 0), x - 8, y - 8, 16, 16);
+                        else UiAssets.drawGrayscale(g, RaidScreen.asset(target.icon(), 0), x - 8, y - 8, 16, 16);
                         visible.add(new Hit(x, y, target));
                     }
                     rowY += 12 + ((row.targets().size() + 4) / 5) * 19;

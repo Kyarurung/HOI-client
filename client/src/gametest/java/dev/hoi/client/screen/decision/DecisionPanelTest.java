@@ -34,6 +34,7 @@ public final class DecisionPanelTest {
             "ldp", "자유민주당", "riot_suppression", "혁명에 대한 혁명 진압");
     private record Fixture(String id, String country, DecisionPanelView panel) {}
     private record Assets(JsonObject root, Map<String, String> sprites) {}
+    private static final int LEFT = 4;
     private record Probe(int top, int width, DecisionPanel.Result result) {}
     private record Evidence(String id, int width, int height, String fixtureSha256, int panelHeight,
             List<DecisionPanel.Hit> hits, Map<String, String> screenshots) {}
@@ -329,7 +330,10 @@ public final class DecisionPanelTest {
                 context.setScreen(()->new net.minecraft.client.gui.screens.Screen(net.minecraft.network.chat.Component.literal("Synthetic progress pixel regression")) {
                     @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor graphics,int mouseX,int mouseY,float delta) {
                         graphics.fill(0,0,width,height,0xFF101010);
-                        renderer.render(graphics,panel,assets.sprites(),new DecisionText(),20,80,404);
+                        graphics.pose().pushMatrix();
+                        graphics.pose().scale(2);
+                        renderer.render(graphics,panel,assets.sprites(),new DecisionText(),10,40,202);
+                        graphics.pose().popMatrix();
                     }
                 });
                 context.waitTicks(3);
@@ -400,25 +404,25 @@ public final class DecisionPanelTest {
         var screen = (DecisionScreen)client.gui.screen();
         var button = screen.children().stream().filter(child -> child instanceof Button value && value.getMessage().getString().equals(TITLES.get(fixture.id())))
                 .map(child -> (Button)child).findFirst().orElseThrow();
-        int top = button.getY() + 26, width = screen.unitHudLeft() - 32;
+        int top = button.getY() + 26, width = screen.unitHudLeft() - 19;
         var renderer = new DecisionPanel();
         var text = new DecisionText();
         renderer.assets(assets.root());
         text.assets(assets.root());
         try {
-            return new Probe(top, width, renderer.render(null, fixture.panel(), assets.sprites(), text, 11, top, width));
+            return new Probe(top, width, renderer.render(null, fixture.panel(), assets.sprites(), text, LEFT, top, width));
         } finally {
             renderer.close();
         }
     }
     private static void sourceGeometry(Fixture fixture, Probe probe) {
         require(probe.result().height() > 0 && !probe.result().hits().isEmpty(), "Original panel is empty: " + fixture.id());
-        for (var hit : probe.result().hits()) require(hit.width() > 0 && hit.height() > 0 && hit.x() >= 11 && hit.x() + hit.width() <= 12 + probe.width()
+        for (var hit : probe.result().hits()) require(hit.width() > 0 && hit.height() > 0 && hit.x() >= LEFT && hit.x() + hit.width() <= LEFT + 1 + probe.width()
                 && hit.y() >= probe.top() && hit.y() + hit.height() <= probe.top() + probe.result().height() + 1, "Source hover bounds exceed the panel: " + hit.id());
         switch (fixture.id()) {
             case "ldp" -> {
                 require(fixture.panel().elements().getFirst().layout().width() == null, "LDP fixture must retain its absent root width");
-                require(probe.result().height() == (int)Math.ceil(190.0 * probe.width() / 400), "Negative LDP offsets must form the original 400 by 190 canvas");
+                require(probe.result().height() == (int)Math.ceil(190 * scale(probe, 400)), "Negative LDP offsets must form the original 400 by 190 canvas");
                 for (var hit : probe.result().hits()) {
                     var element = elements(fixture.panel()).filter(value -> value.name().equals(hit.id())).findFirst().orElseThrow();
                     assertHit(hit, probe, 400, 5, element.layout().y() + 190, element.layout().width().value(), element.layout().height().value());
@@ -427,7 +431,7 @@ public final class DecisionPanelTest {
             }
             case "inner_circle" -> {
                 require(fixture.panel().elements().getFirst().layout().width().value() == 480, "Inner circle source width must remain 480");
-                require(probe.result().height() >= probe.width(), "Inner circle declared 480 by 480 canvas must survive");
+                require(probe.result().height() >= 480 * scale(probe, 480), "Inner circle declared 480 by 480 canvas must survive");
                 require(probe.result().hits().size() == 1, "Only the nonempty original advisor trait tooltip may create a hover target");
                 for (int index = 1; index <= 3; index++) {
                     String name="TFR_KOR_ascended_advisor_"+index+"_trait";
@@ -439,13 +443,13 @@ public final class DecisionPanelTest {
                         continue;
                     }
                     var hit = hit(probe, name);
-                    require(hit.x() == 11 + (int)Math.floor((6 + (index - 1) * 160) * probe.width() / 480.0), "Nested advisor anchor shifted: " + index);
-                    require(hit.y() == probe.top() + (int)Math.floor(462 * probe.width() / 480.0), "Nested advisor vertical anchor shifted: " + index);
+                    require(hit.x() == LEFT + (int)Math.floor((6 + (index - 1) * 160) * scale(probe, 480)), "Nested advisor anchor shifted: " + index);
+                    require(hit.y() == probe.top() + (int)Math.floor(462 * scale(probe, 480)), "Nested advisor vertical anchor shifted: " + index);
                 }
             }
             case "national_assembly" -> {
                 require(fixture.panel().elements().getFirst().layout().width().value() == 0, "Assembly fixture must retain its zero root width");
-                require(probe.result().height() == (int)Math.ceil(431.0 * probe.width() / 490), "Assembly canvas must exclude the transparent upper radial half");
+                require(probe.result().height() == (int)Math.ceil(431 * scale(probe, 490)), "Assembly canvas must exclude the transparent upper radial half");
                 assertHit(hit(probe, "NatAsm_overlay"), probe, 490, 6, 0, 484, 257);
                 assertHit(hit(probe, "NatAsm_logo"), probe, 490, 201, 159, 91, 91);
                 require(elements(fixture.panel()).filter(value -> value.kind().equals("radial") && value.frame() != null).count() == 5, "Known source frame fixture must exercise all five original shaders");
@@ -455,16 +459,19 @@ public final class DecisionPanelTest {
                 require(reds.button().equals("KOR_riot_busan_button_reds") && reds.enabled(), "Visible enabled source button must be clickable");
                 require(probe.result().hits().stream().noneMatch(hit -> hit.id().equals("KOR_riot_busan_button_army")), "Hidden source button must not create a hit");
                 var element = elements(fixture.panel()).filter(value -> value.name().equals("KOR_riot_busan_button_reds")).findFirst().orElseThrow();
-                double scale = probe.width() / 500.0;
+                double scale = scale(probe, 500);
                 require(fixture.panel().elements().getFirst().layout().width().value() == 500, "Riot suppression source width must remain 500");
-                require(reds.x() == 11 + (int)Math.floor(element.layout().x() * scale) && reds.y() == probe.top() + (int)Math.floor(element.layout().y() * scale), "Source button anchor shifted: " + reds);
+                require(reds.x() == LEFT + (int)Math.floor(element.layout().x() * scale) && reds.y() == probe.top() + (int)Math.floor(element.layout().y() * scale), "Source button anchor shifted: " + reds);
             }
             default -> throw new AssertionError("Unknown panel fixture " + fixture.id());
         }
     }
+    private static double scale(Probe probe, double sourceWidth) {
+        return Math.min(.5, probe.width() / sourceWidth);
+    }
     private static void assertHit(DecisionPanel.Hit hit, Probe probe, double sourceWidth, double x, double y, double width, double height) {
-        double scale = probe.width() / sourceWidth;
-        require(hit.x() == 11 + (int)Math.floor(x * scale) && hit.y() == probe.top() + (int)Math.floor(y * scale)
+        double scale = scale(probe, sourceWidth);
+        require(hit.x() == LEFT + (int)Math.floor(x * scale) && hit.y() == probe.top() + (int)Math.floor(y * scale)
                 && hit.width() == (int)Math.ceil(width * scale) && hit.height() == (int)Math.ceil(height * scale), "Original source hover rectangle changed: " + hit.id() + " " + List.of(hit.x(), hit.y(), hit.width(), hit.height()) + " source " + List.of(x, y, width, height) + " top " + probe.top() + " width " + probe.width());
     }
     private static DecisionPanel.Hit hit(Probe probe, String name) {
@@ -582,9 +589,9 @@ public final class DecisionPanelTest {
     private static int changedPixels(Path before, Path after, Probe probe) throws IOException {
         var one = javax.imageio.ImageIO.read(before.toFile());
         var two = javax.imageio.ImageIO.read(after.toFile());
-        int changed = 0, right = Math.min(one.getWidth(), (11 + probe.width()) * 2);
+        int changed = 0, right = Math.min(one.getWidth(), (LEFT + probe.width()) * 2);
         int bottom = Math.min(one.getHeight() - 22, (probe.top() + probe.result().height()) * 2);
-        for (int y = probe.top() * 2; y < bottom; y++) for (int x = 22; x < right; x++) if (one.getRGB(x, y) != two.getRGB(x, y)) changed++;
+        for (int y = probe.top() * 2; y < bottom; y++) for (int x = LEFT * 2; x < right; x++) if (one.getRGB(x, y) != two.getRGB(x, y)) changed++;
         return changed;
     }
     private static String hash(byte[] bytes) {

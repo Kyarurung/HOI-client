@@ -1,7 +1,6 @@
 package dev.hoi.client.screen.industry;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import dev.hoi.client.ui.hud.HudMenuBar;
 import dev.hoi.protocol.industry.*;
 import dev.hoi.protocol.menu.*;
 import java.util.*;
@@ -31,14 +30,12 @@ public final class IndustryDesignerButtonsTest {
     private static void validate(ClientGameTestContext context, IndustryView fixture, List<IndustryPayloads.Request> requests, String branch) {
         context.runOnClient(client -> {
             var screen = (IndustryScreen)client.gui.screen();
-            int minY = HudMenuBar.height(screen.width) + client.font.lineHeight + 8;
-            int width = Math.min(Math.min(screen.width - 24, Math.max(780, screen.width * 5 / 8)), (screen.height - minY - 12) * 1092 / 553);
-            int x = (screen.width - width) / 2, y = Math.max(minY, (screen.height - width * 553 / 1092) / 2);
-            int footerCenter = Math.round(y + (branch.equals("navy") ? 520.5f : 517) * width / 1092);
+            var at = IndustryScreenChecks.designer(screen);
+            double middle = at[1] + (branch.equals("navy") ? 520.5 : 517) * at[2];
             var reset = button(screen, "설계 초기화");
             var save = button(screen, "설계 저장 · ");
-            if (reset.getX() != x + 10 * width / 1092 || reset.getY() != footerCenter - reset.getHeight() / 2 || reset.getWidth() != 123 * width / 1092 || reset.getHeight() != 34 * width / 1092) throw new AssertionError("Reset must preserve the source rectangle");
-            if (save.getX() != x + 400 * width / 1092 || save.getY() != footerCenter - save.getHeight() / 2 || save.getWidth() != 123 * width / 1092 || save.getHeight() != 36 * width / 1092) throw new AssertionError("Save must preserve the full source sprite");
+            if (at[2] != .5 || reset.getX() != at[0] + 5 || Math.abs(reset.getY() + 17 / 2.0 - middle) > .5 || reset.getWidth() != 62 || reset.getHeight() != 17) throw new AssertionError("Reset must preserve the source rectangle");
+            if (save.getX() != at[0] + 200 || Math.abs(save.getY() + 18 / 2.0 - middle) > .5 || save.getWidth() != 62 || save.getHeight() != 18) throw new AssertionError("Save must preserve the full source sprite");
             var refit = button(screen,"최신 특성으로 개량");
             var manufacturer = button(screen,branch.equals("army") ? "전차 설계사 · " : branch.equals("navy") ? "함선 설계사 · " : "항공기 설계사 · ");
             if (refit.getRight()>manufacturer.getX()) throw new AssertionError("Upgrade and manufacturer hover regions must be disjoint");

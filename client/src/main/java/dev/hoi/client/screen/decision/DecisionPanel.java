@@ -135,7 +135,7 @@ public final class DecisionPanel {
     private Result render(GuiGraphicsExtractor graphics,DecisionPanelView.Element root,boolean coronavirus,Map<String,String> assets,
             DecisionText text,double x,double y,int width,double fixed,boolean embedded) {
         boolean window=fixed>0;
-        double sourceWidth=measure(root.layout().width(),width,0),sourceHeight=measure(root.layout().height(),width,0);
+        double sourceWidth=measure(root.layout().width(),width*SOURCE,0),sourceHeight=measure(root.layout().height(),width*SOURCE,0);
         boolean sized=window && !embedded && sourceWidth>0 && sourceHeight>0;
         var bounds=new Rect(0,0,sourceWidth,sourceHeight);
         var draws=new ArrayList<Draw>();
@@ -143,7 +143,8 @@ public final class DecisionPanel {
         layout(root,bounds,new Rect(-1048576,-1048576,2097152,2097152),true,window,assets,text,draws,coronavirus);
         var canvas=sized?bounds:canvas(draws,bounds,text,coronavirus);
         if(canvas.width()<=0 || canvas.height()<=0)return new Result(0,List.of(),List.of());
-        double scale=window?fixed:width/canvas.width();
+        double scale=window?fixed:Math.min(1/SOURCE,width/canvas.width());
+        if(!window)x+=Math.floor(Math.clamp((Objects.requireNonNullElse(root.layout().x(),0.)+canvas.x())*scale,0,Math.max(0,width-canvas.width()*scale)));
         var flowed=reflow(draws,draw->ink(draw,text,scale,window?draws:null));
         var rows=new IdentityHashMap<Draw,Lines>();
         if(window)for(var draw:flowed)if(Set.of("text","button").contains(draw.element().kind()) && draw.element().text()!=null && !draw.element().text().value().isEmpty())

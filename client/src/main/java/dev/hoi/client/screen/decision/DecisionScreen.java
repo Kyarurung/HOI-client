@@ -184,7 +184,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
             return DecisionPanel.sprites(root);
         } catch(Exception invalid) {return Map.of();}
     }
-    private static final int LIST_X=5,LIST_Y=45,LIST_WIDTH=544,GRID_X=14,SCROLL_X=526,EVENT_HEADER=65,EVENT_ROW=33,CATEGORY_HEADER=60,CATEGORY_END=20,DESC_WIDTH=510,TEXT_X=28,TEXT_WIDTH=470,PANEL_WIDTH=486,WHEEL=40,
+    private static final int LIST_X=5,LIST_Y=45,LIST_WIDTH=544,GRID_X=14,SCROLL_X=526,EVENT_HEADER=65,EVENT_ROW=33,CATEGORY_HEADER=60,CATEGORY_END=20,DESC_WIDTH=510,TEXT_X=28,TEXT_WIDTH=470,WHEEL=40,
             PICTURED_TEXT_X=125,PICTURED_TEXT_Y=9,PICTURED_TEXT_WIDTH=380,PICTURED_LINE=15,PICTURED_END=15;
     private int listBottom() { return (int)Math.ceil((height-frame.y())/frame.scale())+2; }
     int contentTop() { return frame.iy(LIST_Y); }
@@ -378,7 +378,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
                 else if(mark>=0 && index>=0)reserved+=lineHeight;
             }
             y-=reserved;
-            var result=panels.render(g,category.panel(),assets,text,frame.ix(TEXT_X),frame.iy(y),frame.len(PANEL_WIDTH));
+            var result=panels.render(g,category.panel(),assets,text,frame.ix(GRID_X),frame.iy(y),frame.len(SCROLL_X-GRID_X));
             if(widgets)controls(category,result);
             y+=Math.round(result.height()/scale);
         }

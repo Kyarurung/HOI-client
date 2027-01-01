@@ -108,7 +108,7 @@ public final class DoctrineScreen extends Screen implements InputSidebarMovement
             if (x + SLOT < 0 || x > width) continue;
             button(track.name(), x + 47, tracksTop + 80, 74, 55,
                 () -> openPicker(track.id()), selectedDetail(track), (picking == null || grandPreview()) && pendingTicks == 0);
-            var counter=new dev.hoi.client.ui.UiHoverRegion(track.name()+" mastery",x+121,tracksTop+89,37,14);
+            var counter=new dev.hoi.client.ui.UiHoverRegion(track.name()+" mastery",x+123,tracksTop+88,34,16);
             counter.active=picking==null;
             String masteryDetail=grandPreview() ? "" : view.uiText().getOrDefault("mastery/"+i,"");
             if(!masteryDetail.isBlank())scrollableTooltips.put(counter,masteryDetail);
@@ -330,14 +330,14 @@ public final class DoctrineScreen extends Screen implements InputSidebarMovement
             track.candidates().stream().filter(choice -> choice.id().equals(visibleChoice)).findFirst()
                 .ifPresent(choice -> drawTrackAsset(g, choice.texture(), x + 91, tracksTop + 82, 31, 31));
             UiText.centered(g, UiNativeFont.VCR02_18.font(), track.nameplate(), x + 53, tracksTop + 112, 106, 15, TEXT);
-            drawTrackAsset(g, "doctrine/gfx_mastery_amount_frame_big", x + 121, tracksTop + 89, 37, 14);
+            drawTrackAsset(g, "doctrine/gfx_mastery_amount_frame_big", x + 123, tracksTop + 88, 34, 16);
             boolean banking=track.selected().isEmpty()||!track.rewards().isEmpty()&&track.rewards().stream().allMatch(DoctrineView.Reward::unlocked);
             var masteryIcon=TooltipKeywordIcons.decorateLines(Component.literal("£doctrine_mastery"),false);
             var masteryIconLine=firstLine(masteryIcon,10);
             String masteryLine=banking?track.bank():track.mastery();
             var mastery=Tooltips.officerText(masteryLine).getVisualOrderText();
             float masteryIconWidth=UiText.width(font,masteryIconLine),masteryWidth=Math.min(32-masteryIconWidth,UiNativeFont.ink(font,mastery).width());
-            float masteryLeft=x+139.5f-(masteryIconWidth+1+masteryWidth)/2,masteryY=UiNativeFont.cursor(font,tracksTop+92),masteryIconY=masteryY+UiText.inkMiddle(font,mastery)-3.5f;
+            float masteryLeft=x+140f-(masteryIconWidth+1+masteryWidth)/2,masteryY=UiNativeFont.cursor(font,tracksTop+92),masteryIconY=masteryY+UiText.inkMiddle(font,mastery)-3.5f;
             if (grandPreview()) UiAssets.drawGrayscale(g, "keywords/doctrine_mastery", Math.round(masteryLeft), Math.round(masteryIconY), Math.round(masteryIconWidth), 8);
             else UiText.text(g,font,masteryIconLine,masteryLeft,masteryIconY,GOLD,false);
             UiText.marquee(g,font,mastery,masteryLeft+masteryIconWidth+1,masteryY,masteryWidth,1,grandPreview() ? TEXT : GOLD,false,0);

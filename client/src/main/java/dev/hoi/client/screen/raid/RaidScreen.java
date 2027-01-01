@@ -204,7 +204,7 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
         int x = width - 160, y = HudMenuBar.height(width) + 14;
         long expanded = view.categories().stream().filter(category -> !collapsed.contains(category.id())
             && view.raids().stream().anyMatch(raid -> raid.category().equals(category.id()))).count();
-        int available = Math.max(20, (height - y - 10 - view.categories().size() * 26) / (int)Math.max(1, expanded));
+        int available = Math.max(17, (height - y - 10 - view.categories().size() * 26) / (int)Math.max(1, expanded));
         for (var category : view.categories()) {
             var raids = view.raids().stream().filter(raid -> raid.category().equals(category.id())).toList();
             boolean folded = collapsed.contains(category.id());
@@ -220,7 +220,7 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
             int top = y + 26;
             y += 26;
             if (folded || raids.isEmpty()) continue;
-            int total = raids.size() * 20, visible = Math.min(total, Math.min(175, available));
+            int total = (raids.size() * 33 + 1) / 2, visible = Math.min(total, Math.min(175, available));
             var bar = new UiScrollBar(x + 151, top, top + visible, visible, total);
             categoryBars.put(category.id(), bar);
             int offset = Math.clamp(categoryOffsets.getOrDefault(category.id(), 0), 0, bar.maximum());
@@ -228,18 +228,17 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
             if (g != null) g.enableScissor(x + 1, top, x + 151, top + visible);
             for (int i = 0; i < raids.size(); i++) {
                 var raid = raids.get(i);
-                int row = top + i * 20 - offset;
-                int rowHeight = 20;
+                int row = top + i * 33 / 2 - offset, rowHeight = (i + 1) * 33 / 2 - i * 33 / 2;
                 if (row < top || row + rowHeight > top + visible) continue;
                 int rowWidth = 149;
                 button(g, raid.open(), "", raid.tooltip(), "GFX_theatre_dropdown_middle", 0, x + 2, row, rowWidth, rowHeight, pending == 0, () -> call(raid.open(), List.of()));
                 original(g, raid.icon(), 0, x + 4, row + 2, .5);
                 if (g != null) {
-                    UiText.scrollingCell(g, font, text.component(raid.description()), x + 19, row + 2, 96, 9, UiMenuStyle.TEXT, false);
-                    UiText.scrollingCell(g, font, text.component(raid.status()), x + 19, row + 11, 96, 9, UiMenuStyle.TEXT, false);
+                    UiText.scrollingCell(g, font, text.component(raid.description()), x + 19, row, 96, 9, UiMenuStyle.TEXT, false);
+                    UiText.scrollingCell(g, font, text.component(raid.status()), x + 19, row + 7, 96, 9, UiMenuStyle.TEXT, false);
                 }
-                original(g, "GFX_raid_outcome_success", 0, x + 117, row + 5, .25);
-                label(g, raid.chance(), x + 132, row + 6, 15, 10, UiMenuStyle.TEXT);
+                original(g, "GFX_raid_outcome_success", 0, x + 117, row + 3, .25);
+                label(g, raid.chance(), x + 132, row + 3, 15, 10, UiMenuStyle.TEXT);
             }
             if (g != null) { g.disableScissor(); bar.draw(g, offset); }
             y += visible;

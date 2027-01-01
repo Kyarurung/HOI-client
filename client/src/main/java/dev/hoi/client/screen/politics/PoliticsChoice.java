@@ -95,7 +95,7 @@ public final class PoliticsChoice extends DialogScreen {
             frame = new UiMenuStyle.Frame(Math.min(540 * unit, width - 500 * unit), HudMenuBar.windowTop(width) + 2 * unit, unit);
             bottom = Math.min(frame.iy(658), height - 3);
         } else {
-            left = width * 710 / 2560;
+            left = 355;
             pane = Math.min(250, width - left - 6);
             if (pane < 170) { pane = Math.min(250, width - 12); left = width - pane - 6; }
             frame = new UiMenuStyle.Frame(left, 40, pane / 500f);
