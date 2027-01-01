@@ -12,7 +12,7 @@ public final class TooltipLayer {
     public static boolean defer(GuiGraphicsExtractor target,Runnable draw) {
         if(flushing)return false;
         if(graphics!=target){queued.clear();vanilla=null;graphics=target;}
-        var pose=new org.joml.Matrix3x2f(target.pose());
+        var pose=dev.hoi.client.ui.UiPanelSlide.hovered(target.pose());
         queued.add(()->{target.pose().pushMatrix();target.pose().set(pose);try{draw.run();}finally{target.pose().popMatrix();}});
         return true;
     }

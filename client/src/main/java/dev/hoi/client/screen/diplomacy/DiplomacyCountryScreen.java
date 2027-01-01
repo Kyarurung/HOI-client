@@ -24,7 +24,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import java.util.*;
 
-public final class DiplomacyCountryScreen extends Screen implements InputSidebarMovement.InputMovementScreen {
+public final class DiplomacyCountryScreen extends Screen implements InputSidebarMovement.InputMovementScreen, dev.hoi.client.ui.UiPanelSlide.SlidePanel {
     private CountryView view;
     private java.util.function.Consumer<CountryPayloads.Action> actionTransport = ClientPlayNetworking::send;
     private java.util.function.BooleanSupplier actionAvailable = () -> ClientPlayNetworking.canSend(CountryPayloads.Action.TYPE);
@@ -437,6 +437,9 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
     }
     @Override public boolean keyReleased(KeyEvent event) { return InputSidebarMovement.consumes(minecraft, event) || super.keyReleased(event); }
     @Override public int unitHudLeft(){return pane;}
+    @Override public java.util.List<dev.hoi.client.ui.UiSlideWindow> slideWindows() {
+        return List.of(dev.hoi.client.ui.UiSlideWindow.panel(dev.hoi.client.ui.UiSlideSource.DIPLOMACY, new UiMenuStyle.Frame(DiplomacyHeader.LEFT, top - 2, pane / 550f), pane, height));
+    }
     @Override public boolean allowsMovement() { return true; }
     @Override public void removed() { assets.close(); InputSidebarMovement.release(minecraft); }
     @Override public boolean isPauseScreen() { return false; }

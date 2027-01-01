@@ -31,7 +31,7 @@ import java.util.*;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
-public final class IndustryConstruction extends Screen implements InputSidebarMovement.InputMovementScreen {
+public final class IndustryConstruction extends Screen implements InputSidebarMovement.InputMovementScreen, dev.hoi.client.ui.UiPanelSlide.SlidePanel {
     private static final List<List<String>> BUILDING_GROUPS=List.of(
             List.of("infrastructure","air_base","anti_air","radar"),
             List.of("military_factory","civilian_factory","dockyard","office_park","refinery","fuel_silo","rocket_site","nuclear_reactor","power_plant","energy_farm","conversion"),
@@ -702,6 +702,9 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
     @Override public boolean keyReleased(KeyEvent e){return InputSidebarMovement.consumes(minecraft,e)||super.keyReleased(e);}
     @Override public void removed(){draggedProject="";InputSidebarMovement.release(minecraft);if(DialogCoordinator.suspending())return;transport.accept(new IndustryConstructionPayloads.Request(IndustryConstructionPayloads.Action.CLOSE,token,view==null?0:view.revision(),"",0,0,0,0));}
     @Override public int unitHudLeft(){return panelRight();}
+    @Override public java.util.List<dev.hoi.client.ui.UiSlideWindow> slideWindows() {
+        return frame == null ? List.of() : List.of(dev.hoi.client.ui.UiSlideWindow.panel(dev.hoi.client.ui.UiSlideSource.CONSTRUCTION, frame, panelRight(), height));
+    }
     @Override public boolean allowsMovement(){return true;}
     @Override public boolean isPauseScreen(){return false;}
     @Override public boolean isInGameUi(){return true;}

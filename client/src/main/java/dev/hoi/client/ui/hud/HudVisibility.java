@@ -5,6 +5,7 @@ import dev.hoi.client.input.InputSidebarMovement;
 import dev.hoi.client.map.MapModeHud;
 import dev.hoi.client.screen.dialog.DialogCoordinator;
 import dev.hoi.client.screen.dialog.DialogStack;
+import dev.hoi.client.ui.UiPanelSlide;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -80,7 +81,7 @@ public final class HudVisibility {
         if (screen == null) return;
         if (screen.width != g.guiWidth() || screen.height != g.guiHeight()) screen.resize(g.guiWidth(), g.guiHeight());
         boolean covered = window.covers(mx, my);
-        screen.extractRenderState(g, covered ? -1 : mx, covered ? -1 : my, delta);
+        UiPanelSlide.render(screen, g, () -> screen.extractRenderState(g, covered ? -1 : mx, covered ? -1 : my, delta));
         g.nextStratum();
     }
     public static boolean text() {
@@ -123,7 +124,7 @@ public final class HudVisibility {
         g.nextStratum();
         draw(() -> {
             if (world() && !client.gui.hud.isHidden()) for (var layer : LAYERS) if (layer.loading()) layer.content().draw(g, -1, -1);
-            if (screen != null) screen.extractRenderState(g, -1, -1, delta);
+            if (screen != null) UiPanelSlide.render(screen, g, () -> screen.extractRenderState(g, -1, -1, delta));
         });
     }
 }

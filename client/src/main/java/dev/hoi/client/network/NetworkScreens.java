@@ -220,6 +220,9 @@ public final class NetworkScreens {
         if (!ClientPlayNetworking.canSend(dev.hoi.protocol.focus.FocusPayloads.Request.TYPE)) return;
         cancelOpen(); DialogCoordinator.setContent(new dev.hoi.client.screen.focus.FocusScreen());
     }
+    public static dev.hoi.protocol.menu.MenuTab awaited() {
+        return pendingMenu.waiting() ? pendingTab : pendingResearch.waiting() ? dev.hoi.protocol.menu.MenuTab.RESEARCH : null;
+    }
     public static void cancelOpen() {
         pendingResearch.clear(); pendingMenu.clear(); pendingTab = null; menuOrigin = null; researchOrigin = null; researchCountry = "";
         menuCountry = ""; menuToken = ""; menuRetryTicks = 0;

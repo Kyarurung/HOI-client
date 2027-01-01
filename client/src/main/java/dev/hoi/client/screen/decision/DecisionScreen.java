@@ -20,7 +20,7 @@ import java.util.*;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
-public final class DecisionScreen extends Screen implements InputSidebarMovement.InputMovementScreen {
+public final class DecisionScreen extends Screen implements InputSidebarMovement.InputMovementScreen, dev.hoi.client.ui.UiPanelSlide.SlidePanel {
     private static net.minecraft.client.resources.sounds.SoundInstance tabSound;
     private static final Pattern BODY_IMAGE = Pattern.compile("£([A-Za-z0-9_]+)£?");
     private String token = UUID.randomUUID().toString();
@@ -560,7 +560,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta) {
         drawPanel(g,mx,my,delta);
         g.nextStratum();
-        drawOver(g,mx,my);
+        dev.hoi.client.ui.UiPanelSlide.still(g,()->drawOver(g,mx,my));
     }
     private void drawPanel(GuiGraphicsExtractor g,int mx,int my,float delta) {
         var events = dialogs() == null ? List.<DialogView>of() : dialogs().events();
@@ -674,5 +674,8 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
     @Override public void removed() { draggingScroll=false;clearMap();panels.close();super.removed(); }
     @Override public boolean isPauseScreen() { return false; }
     @Override public int unitHudLeft() { return pane; }
+    @Override public java.util.List<dev.hoi.client.ui.UiSlideWindow> slideWindows() {
+        return frame == null ? List.of() : List.of(dev.hoi.client.ui.UiSlideWindow.panel(dev.hoi.client.ui.UiSlideSource.DECISIONS, frame, pane, height));
+    }
     @Override public boolean allowsMovement() { return true; }
 }

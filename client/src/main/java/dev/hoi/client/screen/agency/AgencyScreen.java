@@ -30,7 +30,7 @@ import net.minecraft.network.chat.Component;
 import java.util.*;
 import java.util.function.Consumer;
 
-public final class AgencyScreen extends Screen implements InputSidebarMovement.InputMovementScreen {
+public final class AgencyScreen extends Screen implements InputSidebarMovement.InputMovementScreen, dev.hoi.client.ui.UiPanelSlide.SlidePanel {
     private static final int TEXT = 0xFFE0E3DD, GOLD = 0xFFFFAA00;
     public static final List<String> UPGRADE_ORDER = List.of("foreign_intelligence", "domestic_intelligence", "military_intelligence", "hidden_front", "planning_and_direction", "collection", "processing_and_exploitation", "analysis", "dissemination", "humint", "sigint", "masint", "osint", "geoint", "cell_system", "communication_security", "support_services", "enhanced_interrogation_techniques", "termination", "elint", "comint", "advanced_cryptoanalytical_attack_models", "cryptosystem_algorithm_upgrade", "quantum_cryptography");
     private static final String[] UPGRADE_GROUPS = {"정보공동체", "정보 순환", "정보 수집 분야", "휴민트", "신호 정보"};
@@ -423,14 +423,15 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
                 widget.extractRenderState(g, mx, my, delta);
             g.nextStratum();
         }
-        if (overlay) drawUpgrades(g);
-        if (overlay) {
+        if (overlay) dev.hoi.client.ui.UiPanelSlide.still(g, () -> {
+            drawUpgrades(g);
             g.enableScissor(0, bar().top(), width, bar().bottom());
             for (int i = overlayStart; i < children().size(); i++) if (children().get(i) instanceof net.minecraft.client.gui.components.Renderable widget) {
                 if (i == children().size() - 1) g.disableScissor();
                 widget.extractRenderState(g, mx, my, delta);
             }
-        } else super.extractRenderState(g, mx, my, delta);
+        });
+        else super.extractRenderState(g, mx, my, delta);
         if (scrollable()) bar().draw(g, scroll);
         drawHover(g, mx, my);
         capitalMap.tooltip(g, mx, my);
@@ -672,6 +673,9 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
     }
     @Override public void removed() { InputSidebarMovement.release(minecraft); }
     @Override public int unitHudLeft(){return pane;}
+    @Override public java.util.List<dev.hoi.client.ui.UiSlideWindow> slideWindows() {
+        return frame == null ? List.of() : List.of(dev.hoi.client.ui.UiSlideWindow.panel(dev.hoi.client.ui.UiSlideSource.INTELLIGENCE, frame, pane, height));
+    }
     @Override public boolean covers(double x,double y){
         return group.equals("upgrades")&&x>=upgradeFrame().x(0)&&x<upgradeFrame().x(1092)&&y>=upgradeFrame().y(0)&&y<upgradeFrame().y(upgradeHeight());
     }

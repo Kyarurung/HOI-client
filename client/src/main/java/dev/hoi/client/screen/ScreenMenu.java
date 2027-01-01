@@ -36,7 +36,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import java.util.*;
 
-public final class ScreenMenu extends Screen implements InputSidebarMovement.InputMovementScreen {
+public final class ScreenMenu extends Screen implements InputSidebarMovement.InputMovementScreen, dev.hoi.client.ui.UiPanelSlide.SlidePanel {
     private static final int TEXT = UiMenuStyle.TEXT, GOLD = 0xFFFFAA00, MUTED = UiMenuStyle.MUTED;
     private static final List<String> VACANT_ADVISORS = List.of("politics/high_command", "politics/navy_chief", "politics/army_chief", "politics/air_chief");
     private final Map<net.minecraft.client.gui.components.AbstractWidget, String> officerTooltips = new IdentityHashMap<>();
@@ -115,6 +115,13 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
     public MenuTab selectedTab() { return selected; }
     public int panelWidth() { return pane; }
     @Override public int unitHudLeft(){return pane;}
+    @Override public java.util.List<dev.hoi.client.ui.UiSlideWindow> slideWindows() {
+        if (selectionPreview || frame == null) return java.util.List.of();
+        var main = dev.hoi.client.ui.UiSlideWindow.panel(dev.hoi.client.ui.UiSlideSource.of(selected), frame, manufacturerGroup == null ? pane : manufacturerX() + manufacturerWidth(), height);
+        if (!balanceOpen || selected != MenuTab.POLITICS || view.balance() == null) return java.util.List.of(main);
+        var at = balanceFrame();
+        return java.util.List.of(main, dev.hoi.client.ui.UiSlideWindow.at(dev.hoi.client.ui.UiSlideSource.POWER_BALANCE, at, at.ix(0), at.iy(0), at.len(dev.hoi.client.screen.decision.DecisionBalanceWindow.WIDTH), at.iy(dev.hoi.client.screen.decision.DecisionBalanceWindow.HEIGHT)));
+    }
     @Override public boolean allowsMovement() { return !selectionPreview && manufacturerGroup == null; }
     @Override protected void init() {
         officerTooltips.clear();capturedButton=null;
@@ -613,7 +620,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         drawPanel(g, mouseX, mouseY, delta);
         g.nextStratum();
-        drawOver(g, mouseX, mouseY);
+        dev.hoi.client.ui.UiPanelSlide.still(g, () -> drawOver(g, mouseX, mouseY));
     }
     private void drawPanel(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         boolean covered = politicsWindows() && balanceWindow.covers(mouseX, mouseY) || overArt(mouseX, mouseY);

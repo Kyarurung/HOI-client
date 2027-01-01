@@ -50,7 +50,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
     private static final KeyEvent ENTER = new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, 0, 0);
     private static final KeyEvent ESCAPE = new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE, 0, 0);
     @Override public void runTest(ClientGameTestContext context) {
-        context.runOnClient(client -> { dev.hoi.client.ui.UiText.holdMarquee(true); dev.hoi.client.ui.UiGlow.hold(0); });
+        context.runOnClient(client -> { dev.hoi.client.ui.UiText.holdMarquee(true); dev.hoi.client.ui.UiPanelSlideTest.settle(); dev.hoi.client.ui.UiGlow.hold(0); });
         dev.hoi.client.ui.hud.HudFrameChecks.server(true);
         context.runOnClient(client -> {
             var dispatcher = new com.mojang.brigadier.CommandDispatcher<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource>();
@@ -131,6 +131,10 @@ public final class ResearchScreenTest implements FabricClientGameTest {
         if (Set.of("all", "window-behind").contains(System.getProperty("hoi.testSuite", "all"))) {
             try (var world = context.worldBuilder().create()) { dev.hoi.client.ui.hud.HudBehindScreenTest.run(context, fixtureMenu()); }
             if (System.getProperty("hoi.testSuite", "all").equals("window-behind")) return;
+        }
+        if (Set.of("all", "panel-slide").contains(System.getProperty("hoi.testSuite", "all"))) {
+            try (var world = context.worldBuilder().create()) { dev.hoi.client.ui.UiPanelSlideTest.run(context); }
+            if (System.getProperty("hoi.testSuite", "all").equals("panel-slide")) return;
         }
         if (Set.of("all", "session").contains(System.getProperty("hoi.testSuite", "all"))) {
             ClientSessionResetTest.run(context, fixtureMenu().hud());

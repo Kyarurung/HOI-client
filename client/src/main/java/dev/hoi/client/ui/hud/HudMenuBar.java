@@ -135,8 +135,11 @@ public final class HudMenuBar {
     }
     public static void drawBackground(GuiGraphicsExtractor g, int width, CountryHud hud, int offset) {
         if (dev.hoi.client.screen.dialog.DialogCoordinator.renderingContent()) return;
+        UiPanelSlide.still(g, () -> background(g, width, hud, offset));
+    }
+    private static void background(GuiGraphicsExtractor g, int width, CountryHud supplied, int offset) {
         if (!HudVisibility.own(Minecraft.getInstance().gui.screen())) { pressedControl = ""; hoveredControl = ""; }
-        hud = snapshot(hud);
+        var hud = snapshot(supplied);
         topbar(g, width);
         var items = indicators(hud);
         int maxScroll = maximumScroll(width, hud), left = statsLeft(width) - Math.clamp(offset, 0, maxScroll);
@@ -277,7 +280,7 @@ public final class HudMenuBar {
         return buttons(width, country, selected, select, Integer.MAX_VALUE);
     }
     public static List<Button> buttons(int width, String country, MenuTab selected, Consumer<MenuTab> select, int bottom) {
-        var buttons = new ArrayList<Button>(MenuTab.ORDER.stream().map(tab -> new HudTabButton(tab, country, selected == tab, width, () -> select.accept(tab))).toList());
+        var buttons = new ArrayList<Button>(MenuTab.ORDER.stream().map(tab -> new HudTabButton(tab, country, selected == tab, width, () -> { if (!UiPanelSlide.toggle(tab)) select.accept(tab); })).toList());
         float s = scale(width), left = tensionLeft(width);
         for (int part = 0; part < 2; part++) {
             boolean defcon = part == 0;

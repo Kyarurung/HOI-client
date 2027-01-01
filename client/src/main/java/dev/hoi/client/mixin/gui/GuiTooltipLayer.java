@@ -9,6 +9,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Gui.class)
 public abstract class GuiTooltipLayer {
+    @Inject(method="extractRenderState",at=@At("HEAD"))
+    private void hoiPanelSlide(DeltaTracker delta,boolean renderLevel,boolean renderHud,CallbackInfo callback) {
+        dev.hoi.client.ui.UiPanelSlide.frame();
+    }
     @Inject(method="extractRenderState",at=@At("TAIL"))
     private void hoiTooltipLayer(DeltaTracker delta,boolean renderLevel,boolean renderHud,CallbackInfo callback) {
         dev.hoi.client.ui.tooltip.TooltipLayer.flush();

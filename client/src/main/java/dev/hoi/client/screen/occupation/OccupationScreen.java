@@ -16,7 +16,7 @@ import net.minecraft.network.chat.Component;
 import java.util.*;
 import java.util.function.Consumer;
 
-public final class OccupationScreen extends Screen implements InputSidebarMovement.InputMovementScreen {
+public final class OccupationScreen extends Screen implements InputSidebarMovement.InputMovementScreen, dev.hoi.client.ui.UiPanelSlide.SlidePanel {
     private record Entry(Row row,boolean country,int count,int offset) {}
     private record Control(UiMenuButton button,String texture,String icon,String caption) {}
     private final String token;
@@ -374,6 +374,11 @@ public final class OccupationScreen extends Screen implements InputSidebarMoveme
     @Override public void removed(){InputSidebarMovement.release(minecraft);transport.accept(new Request(Action.CLOSE,token,view==null?0:view.revision(),"",""));}
     @Override public boolean allowsMovement(){return true;}
     @Override public int unitHudLeft(){return target==null?pane:popup().ix(540);}
+    @Override public java.util.List<dev.hoi.client.ui.UiSlideWindow> slideWindows() {
+        var main=dev.hoi.client.ui.UiSlideWindow.panel(dev.hoi.client.ui.UiSlideSource.OCCUPATION,new UiMenuStyle.Frame(0,top,pane/550f),pane,height);
+        if(target==null)return java.util.List.of(main);
+        var at=popup();return java.util.List.of(main,dev.hoi.client.ui.UiSlideWindow.at(dev.hoi.client.ui.UiSlideSource.OCCUPATION_SETTING,at,at.ix(0),at.iy(0),at.len(540),at.iy(popupHeight())));
+    }
     @Override public boolean isPauseScreen(){return false;}
     @Override public boolean isInGameUi(){return true;}
 }

@@ -50,6 +50,7 @@ import dev.hoi.protocol.commander.CommanderOrderPayloads;
 import dev.hoi.protocol.commander.CommanderOverviewPayloads;
 import dev.hoi.protocol.commander.CommanderRecordPayloads;
 import dev.hoi.protocol.commander.CommanderShipPayloads;
+import dev.hoi.protocol.country.CountryHud;
 import dev.hoi.protocol.country.CountryPayloads;
 import dev.hoi.protocol.country.CountryView;
 import dev.hoi.protocol.decision.DecisionPayloads;
@@ -208,13 +209,14 @@ public final class HudBehindScreenTest {
     private static DecisionScreen decisions() {
         return new DecisionScreen(new DecisionPayloads.View("KOR", UUID.randomUUID().toString(), 1, "", 0, 0, menu.hud(), List.of()), request -> {});
     }
-    private static void overview() {
+    private static void overview() { overview(CommanderOverviewPayloads.Tab.ARMY); }
+    private static void overview(CommanderOverviewPayloads.Tab tab) {
         var tokens = new ArrayList<String>();
         CommanderOverview.requestObserver = request -> tokens.add(request.token());
-        var screen = new CommanderOverview(CommanderOverviewPayloads.Tab.ARMY);
+        var screen = new CommanderOverview(tab);
         show(screen);
         screen.open();
-        var view = gson("kor-overview-army", CommanderOverviewPayloads.View.class);
+        var view = gson("kor-overview-" + tab.name().toLowerCase(java.util.Locale.ROOT), CommanderOverviewPayloads.View.class);
         call(screen, "accept", new CommanderOverviewPayloads.View(tokens.getLast(), view.tab(), view.country(), view.total(), view.secondary(), view.special(), view.specialTooltip(), view.modifiers(), view.types(), view.rows(), view.footer(), view.labels(), view.error()));
     }
     private static void volunteers() {
@@ -382,6 +384,19 @@ public final class HudBehindScreenTest {
         result.add(new Scene("정치 패널 + 교리 알림", politics, () -> dialog("kor-doctrine-reward-notification"), false));
         return result;
     }
+    public static java.util.LinkedHashMap<String, Runnable> panels() {
+        folder = Path.of(java.util.Objects.requireNonNull(System.getenv("HOI_COMMANDER_PREVIEW"), "HOI_COMMANDER_PREVIEW"));
+        menu = new MenuPayloads.OpenScreen(read("kor-selected-menu")).view();
+        var result = new java.util.LinkedHashMap<String, Runnable>();
+        var names = new java.util.LinkedHashMap<String, String>();
+        names.put("정치 패널", "politics"); names.put("외교 일본국", "diplomacy"); names.put("결정 패널", "decisions"); names.put("연구 패널", "research"); names.put("무역 패널", "trade"); names.put("건설 패널", "construction"); names.put("생산 패널", "production");
+        names.put("모병 패널", "recruitment"); names.put("군수 패널", "logistics"); names.put("장교단 패널", "officers"); names.put("정보기관 패널", "agency"); names.put("점령지 패널", "occupation");
+        for (var scene : scenes()) if (names.containsKey(scene.name())) result.put(names.get(scene.name()), scene.open());
+        for (var tab : CommanderOverviewPayloads.Tab.values()) result.put("overview-" + tab.name().toLowerCase(java.util.Locale.ROOT), () -> overview(tab));
+        return result;
+    }
+    public static CountryHud hud() { return menu.hud(); }
+    public static void equipmentList() { over(() -> industry(MenuTab.PRODUCTION, "kor-production-mio-offer")).run(); picker(); }
     private static Vec3 at(double x, double y) {
         var camera = client().gameRenderer.mainCamera();
         var window = client().getWindow();
