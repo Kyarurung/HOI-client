@@ -113,7 +113,7 @@ public final class CommanderRosterTest {
                 });
                 game.getInput().setCursorPos(size[0]-10,size[1]-10);game.waitTicks(2);game.takeScreenshot("hoi-commander-source-appointment-"+kind+"-"+size[0]+"x"+size[1]+"-gui2");
                 var candidate=rows.stream().filter(t->t.leader().role().equals("장군")&&view.choices().stream().anyMatch(c->c.id().equals(t.section()))).findFirst().orElseThrow();
-                if(group&&(!candidate.value().startsWith("지휘력 ")||!candidate.detail().contains("진급")))throw new AssertionError("Source general promotion cost and explanation are required");
+                if(group&&(!candidate.value().isEmpty()||!candidate.detail().contains("이 지휘관을 진급시키려면 §c")))throw new AssertionError("Source general promotion cost and explanation are required");
                 game.runOnClient(c->{var search=screen.children().stream().filter(w->w instanceof net.minecraft.client.gui.components.EditBox).map(w->(net.minecraft.client.gui.components.EditBox)w).findFirst().orElseThrow();search.setValue(candidate.name());});game.waitTicks(2);
                 var position=game.computeOnClient(c->{var button=screen.choiceButton(candidate.section());if(button==null)throw new AssertionError("Source candidate choice disappeared");return new int[]{button.getX()+button.getWidth()/2,button.getY()+button.getHeight()/2};});
                 game.getInput().setCursorPos(position[0]*2,position[1]*2);game.waitTicks(16);game.takeScreenshot("hoi-commander-source-candidate-"+kind+"-"+size[0]+"x"+size[1]+"-gui2");

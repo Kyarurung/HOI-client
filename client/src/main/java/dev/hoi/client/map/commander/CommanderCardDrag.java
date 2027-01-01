@@ -9,8 +9,9 @@ final class CommanderCardDrag {
     private static View source;
     private static List<Slot> slots=List.of();
     private static String id="",gesture="";
+    private static final int ROW=1<<16;
     private static double start,position,destination;
-    private static int creationX,rightLimit,leftLimit;
+    private static int creationX,rightLimit,leftLimit,screenLeft,screenRight,startRow,row;
     private static boolean dragging;
     private static Drop queued;
     private static String queuedId="",queuedToken="";
@@ -45,23 +46,26 @@ final class CommanderCardDrag {
         }
         return new Drop(parent,order);
     }
+    private static int line(CommanderHud.Box box){return CommanderHud.rowAt(box.y()+box.height()/2.)*ROW+box.x();}
     static boolean begin(View view,List<CommanderHud.Box> boxes,double x,double y){
         if(!CommanderOrders.currentHud(view)||queued!=null||!CommanderOrders.pending().isEmpty())return false;
         var box=boxes.stream().filter(b->b.contains(x,y)).findFirst().orElse(null);
         if(box==null||box.request()==null||!Set.of(Mode.ASSIGN_ARMY,Mode.ASSIGN_GROUP_MARSHAL,Mode.NAVY_FLEET).contains(box.request().mode()))return false;
         var card=view.cards().stream().filter(c->c.id().equals(box.request().target())&&movable(view,c)).findFirst().orElse(null);if(card==null)return false;
-        var visible=new ArrayList<Slot>();var seen=new HashSet<String>();for(var b:boxes)if(b.request()!=null&&Set.of(Mode.ASSIGN_ARMY,Mode.ASSIGN_GROUP_MARSHAL,Mode.NAVY_FLEET).contains(b.request().mode())&&seen.add(b.request().target()))view.cards().stream().filter(c->c.id().equals(b.request().target())&&movable(view,c)).findFirst().ifPresent(c->visible.add(new Slot(c,b.x(),b.width())));
+        var visible=new ArrayList<Slot>();var seen=new HashSet<String>();for(var b:boxes)if(b.request()!=null&&Set.of(Mode.ASSIGN_ARMY,Mode.ASSIGN_GROUP_MARSHAL,Mode.NAVY_FLEET).contains(b.request().mode())&&seen.add(b.request().target()))view.cards().stream().filter(c->c.id().equals(b.request().target())&&movable(view,c)).findFirst().ifPresent(c->visible.add(new Slot(c,line(b),b.width())));
         visible.sort(Comparator.comparingInt(Slot::x));
-        creationX=boxes.stream().filter(b->b.request()!=null&&b.request().mode()==Mode.CREATE_ARMY).mapToInt(CommanderHud.Box::x).findFirst().orElse(Integer.MAX_VALUE);
-        rightLimit=boxes.stream().filter(b->b.request()!=null&&b.request().mode()==Mode.CREATE_ARMY).mapToInt(b->b.x()+b.width()).findFirst().orElse(visible.getLast().x()+visible.getLast().width());
-        leftLimit=Math.min(visible.getFirst().x(),boxes.stream().filter(b->b.request()!=null&&b.request().mode()==Mode.ARMY_GROUPS).mapToInt(CommanderHud.Box::x).findFirst().orElse(Integer.MAX_VALUE));
-        source=view;slots=List.copyOf(visible);id=card.id();start=position=destination=x;dragging=false;gesture=CommanderOrders.gestureContext();return true;
+        creationX=boxes.stream().filter(b->b.request()!=null&&b.request().mode()==Mode.CREATE_ARMY).mapToInt(CommanderCardDrag::line).findFirst().orElse(Integer.MAX_VALUE);
+        rightLimit=boxes.stream().filter(b->b.request()!=null&&b.request().mode()==Mode.CREATE_ARMY).mapToInt(b->line(b)+b.width()).findFirst().orElse(visible.getLast().x()+visible.getLast().width());
+        leftLimit=Math.min(visible.getFirst().x(),boxes.stream().filter(b->b.request()!=null&&b.request().mode()==Mode.ARMY_GROUPS).mapToInt(CommanderCardDrag::line).findFirst().orElse(Integer.MAX_VALUE));
+        var edges=new ArrayList<int[]>();visible.forEach(slot->edges.add(new int[]{slot.x()%ROW,slot.x()%ROW+slot.width()}));boxes.stream().filter(b->b.request()!=null&&(b.request().mode()==Mode.CREATE_ARMY||b.request().mode()==Mode.ARMY_GROUPS)).forEach(b->edges.add(new int[]{b.x(),b.x()+b.width()}));
+        screenLeft=edges.stream().mapToInt(edge->edge[0]).min().orElseThrow();screenRight=edges.stream().mapToInt(edge->edge[1]).max().orElseThrow();startRow=row=CommanderHud.rowAt(y);
+        source=view;slots=List.copyOf(visible);id=card.id();start=position=x;destination=row*ROW+x;dragging=false;gesture=CommanderOrders.gestureContext();return true;
     }
-    static boolean move(double x){
+    static boolean move(double x,double y){
         if(id.isEmpty())return false;if(!gesture.equals(CommanderOrders.gestureContext())){cancel();return true;}
-        dragging|=Math.abs(x-start)>=3;
-        var block=slots.stream().filter(s->moves(s.card())).toList();int left=block.getFirst().x(),right=block.getLast().x()+block.getLast().width();
-        destination=Math.clamp(x,leftLimit,rightLimit);position=start+Math.clamp(x-start,leftLimit-left,rightLimit-right);return true;
+        row=CommanderHud.rowAt(y);dragging|=Math.abs(x-start)>=3||row!=startRow;
+        var block=slots.stream().filter(s->moves(s.card())).toList();int left=block.stream().mapToInt(s->s.x()%ROW).min().orElseThrow(),right=block.stream().mapToInt(s->s.x()%ROW+s.width()).max().orElseThrow();
+        destination=Math.clamp(row*ROW+x,leftLimit,rightLimit);position=start+Math.clamp(x-start,screenLeft-left,screenRight-right);return true;
     }
     private static Drop destinationDrop(){
         if(destination<=slots.getFirst().x())return edgeDrop(source,slots,id,true);
@@ -86,12 +90,15 @@ final class CommanderCardDrag {
         result.addAll(index,block);return result;
     }
     static int x(Card card,int normal){
-        if(!dragging||!moves(card))return normal;return slots.stream().filter(s->s.card().id().equals(card.id())).map(s->s.x()+(int)Math.round(position-start)).findFirst().orElse(normal);
+        if(!dragging||!moves(card))return normal;return slots.stream().filter(s->s.card().id().equals(card.id())).map(s->s.x()%ROW+(int)Math.round(position-start)).findFirst().orElse(normal);
+    }
+    static int y(Card card,int normal,int bottom){
+        if(!dragging||!moves(card))return normal;return slots.stream().filter(s->s.card().id().equals(card.id())).map(s->CommanderHud.rowBottom(Math.max(0,s.x()/ROW+row-startRow),bottom)).findFirst().orElse(normal);
     }
     static List<Integer> drawOrder(List<Card> cards){var indices=new ArrayList<Integer>();for(int i=0;i<cards.size();i++)indices.add(i);if(dragging)indices.sort(Comparator.comparing(i->moves(cards.get(i))));return indices;}
     static void accept(View next){if(source!=null&&(!source.country().equals(next.country())||!source.dimension().equals(next.dimension())||source.branch()!=next.branch()||!source.cards().stream().map(c->c.id()+"/"+parent(c)).toList().equals(next.cards().stream().map(c->c.id()+"/"+parent(c)).toList())))cancel();reconcile(next);}
-    static boolean release(double x){
-        if(id.isEmpty())return false;move(x);if(id.isEmpty())return true;
+    static boolean release(double x,double y){
+        if(id.isEmpty())return false;move(x,y);if(id.isEmpty())return true;
         String moved=id;var view=source;boolean dragged=dragging;Drop drop=dragged?destinationDrop():null;cancel();
         if(!dragged){dev.hoi.client.audio.AudioUiSounds.play(dev.hoi.client.audio.AudioUiSounds.selection(view.cards().stream().filter(c->c.id().equals(moved)).findFirst().orElseThrow().role()));CommanderPanels.select(moved);return true;}
         var card=view.cards().stream().filter(c->c.id().equals(moved)).findFirst().orElseThrow();

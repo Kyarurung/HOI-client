@@ -47,6 +47,11 @@ class UnitHudTest {
         for(int invalid:new int[]{-1,3}) {int entrenchment=invalid;assertThrows(IllegalArgumentException.class,()->row("infantry",1,0,Status.IDLE,entrenchment,1,false));}
         assertEquals(1,row("navy_carrier",3,1,Status.TRAINING,0,1,false).capitals());
         assertThrows(IllegalArgumentException.class,()->row("navy_carrier",3,1,Status.IDLE,1,1,false));
+        assertEquals(8,own("navy_carrier",3).withMission(8).action());
+        assertThrows(IllegalArgumentException.class,()->row("navy_carrier",3,1,Status.IDLE,0,1,false).withAllegiance(Allegiance.ENEMY).withMission(8));
+        assertThrows(IllegalArgumentException.class,()->own("navy_carrier",3).withMission(8).withAllegiance(Allegiance.OTHER));
+        for(int mission:new int[]{0,11})assertThrows(IllegalArgumentException.class,()->own("navy_carrier",3).withMission(mission));
+        assertThrows(IllegalArgumentException.class,()->own("air_fighter",3).withMission(8));
         assertThrows(IllegalArgumentException.class,()->row("air_fighter",3,0,Status.IDLE,0,4,false));
         assertThrows(IllegalArgumentException.class,()->row("infantry",3,1,Status.IDLE,0,1,false));
     }

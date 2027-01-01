@@ -78,7 +78,6 @@ public final class HudTooltip {
         } else {
             if (item.barLabel() != null && item.ratio() != null && item.ratio() != 0) lines.addAll(Tooltips.split(font,Component.literal(item.barLabel() + ": "
                     + (item.ratio() == null ? "0" : HudMenuBar.rawNumber(item.ratio() * 100) + "%")), wrap));
-            lines.addAll(Tooltips.split(font,Component.literal("세부 내역 없음").withStyle(s -> s.withColor(0x9BABB4)), wrap));
         }
         cachedFont = font; cachedHud = hud; cachedItem = item; cachedWidth = width;
         cachedBody = Tooltips.collapseBlankLines(lines); return cachedBody;

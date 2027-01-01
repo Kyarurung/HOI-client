@@ -56,9 +56,9 @@ public record IndustryConstructionView(String session, long revision, String cou
             for (double n : new double[]{speed,energy,demand}) if(!Double.isFinite(n)||n<0) throw new IllegalArgumentException("Invalid economy");
         }
     }
-    public record Building(String id, String name, String texture, boolean enabled, String reason, String tooltip) {
-        public Building(String id,String name,String texture,boolean enabled,String reason) {this(id,name,texture,enabled,reason,null);}
-        public Building { text(id,64);text(name,80);text(texture,128);text(reason,256);if(tooltip!=null)text(tooltip,4096); }
+    public record Building(String id, String name, String texture, boolean enabled, String tooltip) {
+        public Building(String id,String name,String texture,boolean enabled) {this(id,name,texture,enabled,null);}
+        public Building { text(id,64);text(name,80);text(texture,128);if(tooltip!=null)text(tooltip,4096); }
     }
     public record Project(String id, String state, String building, String name, int levels, int factories,
             double progress, double daily, double cost, String tooltip, String taskTooltip) {

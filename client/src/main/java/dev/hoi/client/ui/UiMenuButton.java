@@ -38,14 +38,15 @@ public final class UiMenuButton extends Button {
     public UiMenuButton textShadow(boolean value) { textShadow = value; return this; }
     public UiMenuButton sound(String value) { sound = value; return this; }
     public void textScale(float scale) { textScale = scale; }
-    public UiMenuButton caption(String value) { caption = value; if (isClose(value)) setTooltip(dev.hoi.client.ui.tooltip.Tooltips.create(Component.literal("닫기"))); return this; }
+    public UiMenuButton caption(String value) { caption = value; if (isClose(value)) closes(); return this; }
+    public UiMenuButton closes() { setTooltip(Tooltips.create(Component.literal(UiCommandLabels.text("CLOSE", "닫기")))); return this; }
     private static boolean isClose(String value) { return value.equals("×") || value.equals("x") || value.equals("X"); }
     public UiMenuButton background(String value) { background = value; return this; }
     private float[] art;
     public UiMenuButton art(float x, float y, float w, float h) { art = new float[]{x, y, w, h}; return this; }
     public UiMenuButton(String label, int x, int y, int w, int h, Runnable action) {
         super(x, y, w, h, Component.literal(label), b -> action.run(), DEFAULT_NARRATION);
-        setTooltip(dev.hoi.client.ui.tooltip.Tooltips.create(Component.literal(isClose(label) ? "닫기" : label)));
+        if (isClose(label)) closes();
     }
     @Override protected net.minecraft.network.chat.MutableComponent createNarrationMessage() { return wrapDefaultNarrationMessage(Component.literal(dev.hoi.client.ui.tooltip.TooltipKeywordIcons.plain(dev.hoi.client.ui.tooltip.TooltipText.uncolored(getMessage().getString())))); }
     @Override public void playDownSound(net.minecraft.client.sounds.SoundManager manager) { AudioUiSounds.play(isClose(caption == null ? getMessage().getString() : caption) ? "ui.close" : sound); }

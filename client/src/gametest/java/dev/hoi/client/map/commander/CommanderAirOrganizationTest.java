@@ -135,7 +135,7 @@ public final class CommanderAirOrganizationTest {
         }
     }
     private static void aces(ClientGameTestContext game, MenuView menu, int[] size) {
-        var led = wing("1", "", "ANY", Map.of("ace", "§H에이스 조종사 이름 미상§!", "ace_pilot", "a-own"));
+        var led = wing("1", "", "ANY", Map.of("ace", "§H에이스 조종사 김영환§!", "ace_pilot", "a-own"));
         var probe = show(game, menu, size, List.of(led));
         game.takeScreenshot("hoi-air-ace-cell-" + size[0] + "x" + size[1] + "-gui2");
         game.runOnClient(client -> HEARD.clear());
