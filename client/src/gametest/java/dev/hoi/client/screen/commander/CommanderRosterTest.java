@@ -44,19 +44,19 @@ public final class CommanderRosterTest {
                     choices.add(new DialogView.Choice("traits/general-high","세부 사항"));
                     choices.add(new DialogView.Choice("promote/general-high","진급"));
                     choices.add(new DialogView.Choice("advisor/general-high","장교단 역할"));
-                    var view=new DialogView(UUID.randomUUID().toString(),7,DialogView.Kind.COMMANDER,group?"집단군 임명 순서 합성 검증":"군 임명 순서 합성 검증","","","",group?"commander/group":"commander/view","",tiles,choices);
+                    var view=new DialogView(UUID.randomUUID().toString(),7,DialogView.Kind.COMMANDER,group?"§e1 집단군§r의 지휘관을 선택하십시오.":"§e1 군§r의 지휘관을 선택하십시오.","","","",group?"commander/group":"commander/view","",tiles,choices);
                     var sent=new ArrayList<DialogPayloads.Action>();
                     var screen=game.computeOnClient(c->new CommanderRoster(view,null,sent::add));
                     game.setScreen(()->screen);game.waitTicks(2);
                     game.runOnClient(c->{
-                        var order=screen.children().stream().filter(w->w instanceof dev.hoi.client.ui.UiMenuButton).map(w->(dev.hoi.client.ui.UiMenuButton)w).map(w->w.getMessage().getString()).filter(s->s.contains("-")).toList();
+                        var order=screen.children().stream().filter(w->w instanceof dev.hoi.client.ui.UiMenuButton).map(w->(dev.hoi.client.ui.UiMenuButton)w).map(w->w.getMessage().getString()).filter(NAMES::containsValue).toList();
                         var expected=group?List.of("marshal-high","general-high","marshal-low","general-low"):List.of("general-high","general-low","marshal-high","marshal-low");
                         if(screen.children().stream().filter(w->w instanceof dev.hoi.client.ui.UiMenuButton).map(w->((dev.hoi.client.ui.UiMenuButton)w).getMessage().getString()).noneMatch(label->label.contains("임명된 지휘관")))throw new AssertionError("Assigned filter must be present");
-                        if(!order.equals(expected))throw new AssertionError("Roster rank/skill order changed: "+order);
+                        if(!order.equals(expected.stream().map(NAMES::get).toList()))throw new AssertionError("Roster rank/skill order changed: "+order);
                         for(int toggle=0;toggle<2;toggle++){
                             var filter=screen.children().stream().filter(w->w instanceof net.minecraft.client.gui.components.AbstractWidget b&&b.getMessage().getString().equals("임명된 지휘관 보기")).map(w->(net.minecraft.client.gui.components.AbstractWidget)w).findFirst().orElseThrow();
                             var event=new net.minecraft.client.input.MouseButtonEvent(filter.getX()+2,filter.getY()+2,new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0));screen.mouseClicked(event,false);screen.mouseReleased(event);
-                            boolean visible=screen.children().stream().anyMatch(w->w instanceof net.minecraft.client.gui.components.AbstractWidget b&&b.getMessage().getString().equals("marshal-low"));
+                            boolean visible=screen.children().stream().anyMatch(w->w instanceof net.minecraft.client.gui.components.AbstractWidget b&&b.getMessage().getString().equals(NAMES.get("marshal-low")));
                             if(visible!=(toggle==1)||!sent.isEmpty())throw new AssertionError("Assigned filter must only hide/reveal assigned rows locally");
                         }
                         var remove=screen.choiceButton("remove");if(remove==null||!remove.active)throw new AssertionError("Empty assignment must retain the source's bright remove control");
@@ -69,11 +69,11 @@ public final class CommanderRosterTest {
                     game.getInput().setCursorPos(size[0]-10,size[1]-10);game.waitTicks(2);
                     game.takeScreenshot("hoi-commander-rank-order-"+(group?"group":"army")+"-synthetic-"+size[0]+"x"+size[1]+"-gui2");
                     game.runOnClient(c->{
-                        java.util.function.Supplier<List<String>> names=()->screen.children().stream().filter(w->w instanceof dev.hoi.client.ui.UiMenuButton).map(w->((dev.hoi.client.ui.UiMenuButton)w).getMessage().getString()).filter(s->s.contains("-")).toList();
+                        java.util.function.Supplier<List<String>> names=()->screen.children().stream().filter(w->w instanceof dev.hoi.client.ui.UiMenuButton).map(w->((dev.hoi.client.ui.UiMenuButton)w).getMessage().getString()).filter(NAMES::containsValue).toList();
                         dev.hoi.client.ui.UiSortHeaders.check(screen,"기술 정렬",1);
                         dev.hoi.client.ui.UiSortHeaders.press(screen,"이름",1);var falling=names.get();
                         dev.hoi.client.ui.UiSortHeaders.press(screen,"이름",2);var rising=names.get();
-                        if(!falling.equals(group?List.of("marshal-low","marshal-high","general-low","general-high"):List.of("general-low","general-high","marshal-low","marshal-high"))||!rising.equals(group?List.of("general-high","general-low","marshal-high","marshal-low"):List.of("general-high","general-low","marshal-high","marshal-low")))throw new AssertionError("First header click lists the greatest first: "+falling+" "+rising);
+                        if(!falling.equals((group?List.of("marshal-low","marshal-high","general-low","general-high"):List.of("general-low","general-high","marshal-low","marshal-high")).stream().map(NAMES::get).toList())||!rising.equals((group?List.of("general-high","general-low","marshal-high","marshal-low"):List.of("general-high","general-low","marshal-high","marshal-low")).stream().map(NAMES::get).toList()))throw new AssertionError("First header click lists the greatest first: "+falling+" "+rising);
                         for(String header:List.of("고문 역할 정렬","공격 정렬","방어 정렬","계획 정렬","군수 정렬","수용량","기술 정렬"))dev.hoi.client.ui.UiSortHeaders.press(screen,header,1);
                         if(!sent.isEmpty())throw new AssertionError("Sorting must stay local");
                     });
@@ -164,7 +164,7 @@ public final class CommanderRosterTest {
                     var leader=candidate.leader();var traits=new ArrayList<>(leader.traitDetails());
                     if(dense){while(traits.size()<12)traits.add(traits.get(traits.size()%leader.traitDetails().size()));leader=new DialogView.Leader(leader.role(),leader.skill(),leader.abilities(),leader.capacity(),leader.assigned(),leader.traits(),leader.abilityTooltips(),traits,leader.promotion(),leader.advisor(),leader.advisorIcon());}
                     var tile=new DialogView.Tile(candidate.section(),candidate.name(),candidate.value(),candidate.icon(),candidate.detail(),candidate.gauge(),candidate.overlay(),leader);
-                    var view=new DialogView(UUID.randomUUID().toString(),1,source.kind(),dense?"합성 배치(실제 서버 상태 아님)":source.title(),source.subtitle(),source.body(),source.flag(),source.image(),source.sound(),List.of(tile),source.choices());
+                    var view=new DialogView(UUID.randomUUID().toString(),1,source.kind(),source.title(),source.subtitle(),source.body(),source.flag(),source.image(),source.sound(),List.of(tile),source.choices());
                     var screen=game.computeOnClient(c->new CommanderRoster(view,null,a->{}));game.setScreen(()->screen);game.getInput().setCursorPos(size[0]-5,80);game.waitTicks(2);game.takeScreenshot("hoi-roster-traits-"+file+(dense?"-dense-synthetic":"-source")+"-"+size[0]+"x"+size[1]+"-gui2");
                     for(int index:List.of(0,traits.size()-1)) {
                         int n=index;var expected=traits.get(n).tooltip();int count=traits.size();
@@ -176,8 +176,10 @@ public final class CommanderRosterTest {
             }
         }catch(java.io.IOException error){throw new AssertionError(error);}
     }
+    private static final Map<String,String> NAMES=Map.of("general-high","손식","general-low","신희현","marshal-high","안병석","marshal-low","안준석");
+    private static final Map<String,String> PORTRAITS=Map.of("general-high","kor_son_sik_char","general-low","kor_sin_hee_heun_char","marshal-high","kor_ahn_byung_seok_char","marshal-low","kor_an_jun_suck_char");
     private static DialogView.Tile tile(String id,String role,int skill) {
         var leader=new DialogView.Leader(role,skill,List.of(1,2,3,4),24,id.equals("marshal-low"),List.of(),List.of(),List.of(),role.equals("장군")?"진급 £command_power §c40.00§r":"","장교단 역할\n지정할 수 있는 역할이 없습니다.",id.equals("general-high")?"commander/commands/idea_traits_strip/frame_6":"");
-        return new DialogView.Tile(id,id,role+" · "+skill,"politics/empty/leader","",null,"",leader);
+        return new DialogView.Tile(id,NAMES.get(id),role+" · "+skill,"commander/tfrkp/"+PORTRAITS.get(id)+"/army","",null,"",leader);
     }
 }

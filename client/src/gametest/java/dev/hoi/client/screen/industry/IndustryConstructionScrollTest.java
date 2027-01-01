@@ -11,24 +11,29 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 
 public final class IndustryConstructionScrollTest {
+    static final List<String> STATES=List.of("경기도","충청도","전라도","경상북도","강원도","부산","울산","대구","경상남도");
     private IndustryConstructionScrollTest() {}
     private static Object field(Object target,String name) {
         try {var f=target.getClass().getDeclaredField(name);f.setAccessible(true);return f.get(target);}
         catch(ReflectiveOperationException e){throw new RuntimeException(e);}
     }
     private static MouseButtonEvent mouse(double x,double y) {return new MouseButtonEvent(x,y,new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT,0));}
-    public static void run(ClientGameTestContext game,CountryHud hud) {
-        int previous=game.computeOnClient(c->c.options.guiScale().get());
+    static List<IndustryConstructionView.Building> buildings() {
         var buildings=new ArrayList<IndustryConstructionView.Building>();
         for(String id:List.of("infrastructure","air_base","anti_air","radar","military_factory","civilian_factory","dockyard","office_park","refinery","fuel_silo","rocket_site","nuclear_reactor","power_plant","energy_farm","conversion","hub","railway","port","fort","coastal_fort"))
-            buildings.add(new IndustryConstructionView.Building(id,id,"construction/"+id,true,""));
-        var summary=new IndustryConstructionView.Summary(43,7,7,25,4,0,4,1.31,10,21.86);
+            buildings.add(new IndustryConstructionView.Building(id,IndustryConstructionTest.buildingName(id),"construction/"+id,true,""));
+        return buildings;
+    }
+    public static void run(ClientGameTestContext game,CountryHud hud) {
+        int previous=game.computeOnClient(c->c.options.guiScale().get());
+        var buildings=buildings();
+        var summary=new IndustryConstructionView.Summary(43,7,7,25,4,0,4,1.31,10,21.86,null,null,null,null,null,null,null,null,43,0);
         try {
             for(int[] size:List.of(new int[]{2560,1440},new int[]{1280,720})) {
                 game.getInput().resizeWindow(size[0],size[1]);game.runOnClient(c->c.options.guiScale().set(2));
                 for(int count:new int[]{0,1,24}) {
                     var projects=new ArrayList<IndustryConstructionView.Project>();
-                    for(int i=0;i<count;i++)projects.add(new IndustryConstructionView.Project("scroll-project-"+i,"state-"+i,"civilian_factory","건설 스크롤 입력 "+(i+1),1,0,0,0,10800));
+                    for(int i=0;i<count;i++)projects.add(new IndustryConstructionView.Project("scroll-project-"+i,"state-"+i,List.of("civilian_factory","military_factory","infrastructure").get(i/9),STATES.get(i%9),1,0,0,0,10800));
                     String token=UUID.randomUUID().toString();
                     var view=new IndustryConstructionView(token,1,"KOR",hud,"",summary,buildings,projects,"");
                     var sent=new ArrayList<IndustryConstructionPayloads.Request>();

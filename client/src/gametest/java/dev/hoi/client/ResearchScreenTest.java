@@ -920,7 +920,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             var texts = java.util.Map.of("TOPBAR_DECISIONVIEW", "결정", "TOPBAR_DECISIONVIEW_DESC", "결정을 내리고 국가에 일어나는 사건에 대응합니다.\n",
                     "TOPBAR_DECISIONS_TIMEOUT_DESC", "§Y사건 혹은 결정의 시간제한§! ($AMOUNT|R$)\n$LIST$\n", "TOPBAR_DECISIONS_CAN_TAKE_DESC", "§Y내릴 수 있는 결정§! ($AMOUNT|G$)\n$LIST$\n",
                     "TOPBAR_TIMEOUT_ITEM_LOC", "$NAME$ ($DAYS|R0$일 남음)", "TOPBAR_DECISIONS_DESC", "§G우클릭§!하여 현재 내릴 수 있는 모든 결정의 알림을 끕니다");
-            var alerts = new CountryHud.DecisionAlerts(List.of(new CountryHud.DecisionAlerts.Item("hoi-test-alert-a", "가 결정", 0), new CountryHud.DecisionAlerts.Item("hoi-test-alert-b", "나 결정", 0)),
+            var alerts = new CountryHud.DecisionAlerts(List.of(new CountryHud.DecisionAlerts.Item("hoi-test-alert-a", "감염자 자택격리", 0), new CountryHud.DecisionAlerts.Item("hoi-test-alert-b", "민주당과 협치", 0)),
                     List.of(new CountryHud.DecisionAlerts.Item("hoi-test-mission", "공적들의 움직임", 20)), texts);
             var alerted = stocked.withDecisionAlerts(2, alerts).withUnlockedEquipment(10);
             var previousHud = new dev.hoi.protocol.hud.HudPayloads.State[1];
@@ -933,7 +933,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             context.runOnClient(client -> {
                 ClientCampaignHud.accept(dev.hoi.protocol.hud.HudPayloads.State.of(menu.country(), alerted));
                 HudMenuBar.clear();
-                check(HudMenuBar.decisionTooltip(alerted, menu.country()).equals("§Y결정§!\n\n§Y사건 혹은 결정의 시간제한§! (§R1§!)\n공적들의 움직임 (§R20§!일 남음)\n§Y내릴 수 있는 결정§! (§G2§!)\n가 결정\n나 결정\n" + dev.hoi.protocol.ProtocolTooltip.DELAYED + "\n결정을 내리고 국가에 일어나는 사건에 대응합니다.\n\n§G우클릭§!하여 현재 내릴 수 있는 모든 결정의 알림을 끕니다"),
+                check(HudMenuBar.decisionTooltip(alerted, menu.country()).equals("§Y결정§!\n\n§Y사건 혹은 결정의 시간제한§! (§R1§!)\n공적들의 움직임 (§R20§!일 남음)\n§Y내릴 수 있는 결정§! (§G2§!)\n감염자 자택격리\n민주당과 협치\n" + dev.hoi.protocol.ProtocolTooltip.DELAYED + "\n결정을 내리고 국가에 일어나는 사건에 대응합니다.\n\n§G우클릭§!하여 현재 내릴 수 있는 모든 결정의 알림을 끕니다"),
                         "Decisions tooltip shows the name and the lists first and delays the description and the click hint");
                 check(HudMenuBar.decisionTooltip(alerted.withDecisionAlerts(0, new CountryHud.DecisionAlerts(List.of(), List.of(), texts)), menu.country()).equals("§Y결정§!" + dev.hoi.protocol.ProtocolTooltip.DELAYED + "\n결정을 내리고 국가에 일어나는 사건에 대응합니다.\n\n§G우클릭§!하여 현재 내릴 수 있는 모든 결정의 알림을 끕니다"),
                         "Without any listed decision the name stands alone before the delayed description");
@@ -1425,7 +1425,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
     }
     private static long manufacturers(MenuView menu, String group) { return menu.manufacturers().stream().filter(m -> m.groups().contains(group)).count(); }
     private static MenuView fixtureMenu() {
-        return DiplomacyCountryScreenChecks.menu(new CountryHud(150.0, 119.0, 209.0, 1707.0, 704.314, .36, false, null, fixtureNational()));
+        return DiplomacyCountryScreenChecks.menu(new CountryHud(150.0, 119.0, 209.0, 1707.0, 704.314, .36, false, null, fixtureNational(), Map.of("world_tension", new dev.hoi.protocol.hud.HudDetail(List.of(), dev.hoi.client.ui.hud.HudMenuTooltipTest.TENSION_WITHOUT_SOURCE))));
     }
     private static void convoyGauge(ClientGameTestContext context, MenuView menu) {
         context.getInput().resizeWindow(2560,1440);
@@ -1616,33 +1616,37 @@ public final class ResearchScreenTest implements FabricClientGameTest {
     private static CountryHud.NationalIndicators fixtureNational() {
         return new CountryHud.NationalIndicators(1350.75, .62, .48, 45L, .85, 894_920.0, 580.0, .72, 10000L, .95, 150.75, .36, 280_900L, .27);
     }
+    private static final List<String> ARMOR = List.of("2세대 주력전차", "기초 경전차 차체", "3세대 주력전차", "개선된 경전차 차체", "4세대 주력전차", "미래식 보호장갑", "5세대 주력전차", "구버전 기갑 설계",
+            "기초 엔진", "개선된 엔진", "날개안정분리철갑탄", "발전된 엔진", "전자전 체계", "현대식 엔진", "기초 보호장갑", "수륙양용 장치");
     private static ResearchView fixtureResearch() {
         var technologies = new ArrayList<ResearchView.Tech>();
-        technologies.add(new ResearchView.Tech("hoi:infantry/modern_small_arms_1", "INFANTRY", "보병 장비", 2000, 1, 100, 0, 1,
-                List.of(), List.of("시험 효과 +5%"), List.of("시험 장비"), ResearchView.Status.AVAILABLE));
-        technologies.add(new ResearchView.Tech("hoi:test/active", "INFANTRY", "진행 연구", 2006, 2, 160, 63, 1.25,
+        technologies.add(new ResearchView.Tech("hoi:infantry/modern_small_arms_1", "INFANTRY", "냉전 이후 보병장비", 2000, 1, 100, 0, 1,
+                List.of(), List.of("일반 보병 / 대인 공격: +5%"), List.of("K1 기관단총"), ResearchView.Status.AVAILABLE));
+        technologies.add(new ResearchView.Tech("hoi:test/active", "INFANTRY", "분대자동화기", 2006, 2, 160, 63, 1.25,
                 List.of("hoi:infantry/modern_small_arms_1"), List.of(), List.of(), ResearchView.Status.ACTIVE));
-        for (int i = 0; i < 16; i++) technologies.add(new ResearchView.Tech("hoi:test/armor_" + i, "ARMOR", "기갑 연구 " + i,
+        for (int i = 0; i < 16; i++) technologies.add(new ResearchView.Tech("hoi:test/armor_" + i, "ARMOR", ARMOR.get(i),
                 new int[]{1980,2018,2020,2022,2024,2028,2032}[i % 7], 1, 180, 0, 1,
                 List.of(), List.of(), List.of(), ResearchView.Status.LOCKED));
         return new ResearchView("ui-test", 17, "KOR", "대한민국", 72, "2020년 1월 1일 00시", "PAUSED",
-                java.util.stream.IntStream.range(0, 5).mapToObj(i -> new ResearchView.Slot(i, i == 1 ? "hoi:test/active" : "", i == 0 ? 12 : 0)).toList(), technologies, "UI 검증용 데이터",
+                java.util.stream.IntStream.range(0, 5).mapToObj(i -> new ResearchView.Slot(i, i == 1 ? "hoi:test/active" : "", i == 0 ? 12 : 0)).toList(), technologies, "",
                 new CountryHud(150.0, 119.0, 209.0, 1707.0, 704.314, .36, true, 0L, fixtureNational()));
     }
     private static void check(boolean condition, String message) { if (!condition) throw new AssertionError(message); }
     static void powerBalance(ClientGameTestContext context, MenuView menu) {
-        var balance = new MenuView.Balance("PRC_Liberal_Conservative_power_balance", "민주주의의 바람", "보수파", "개혁파", "bop/prc_conservate_side", "bop/prc_liberal_side", .33,
-                List.of(new MenuView.Entry("보수파의 통제", "-100% ~ -15%", "", -1), new MenuView.Entry("균형", "-15% ~ 15%", "", -.15), new MenuView.Entry("§R개혁§!파 우세", "15% ~ 100%", "", .15)),
-                "PRC_balance_of_power_category");
+        var balance = new MenuView.Balance("KOR_bop_lee_victory_balance", "§P이재명§!의 자아", "§s이재명의 신념성§!", "§P이재명의 실용성§!", "bop/kor_bop_lee_leftwing", "bop/kor_bop_lee_rightwing", .33,
+                List.of(new MenuView.Entry("§s이재명의 신념성§! 절대적", "-100% ~ -90%", "", -1), new MenuView.Entry("§s이재명의 신념성§! 강세", "-90% ~ -60%", "", -.9), new MenuView.Entry("§s이재명의 신념성§! 우세", "-60% ~ -30%", "", -.6),
+                        new MenuView.Entry("§s이재명의 신념성§! 약우세", "-30% ~ -10%", "", -.3), new MenuView.Entry("균형적", "-10% ~ 10%", "", -.1), new MenuView.Entry("§P이재명의 실용성§! 약우세", "10% ~ 30%", "", .1),
+                        new MenuView.Entry("§P이재명의 실용성§! 우세", "30% ~ 60%", "", .3), new MenuView.Entry("§P이재명의 실용성§! 강세", "60% ~ 90%", "", .6), new MenuView.Entry("§P이재명의 실용성§! 절대적", "90% ~ 100%", "", .9)),
+                "KOR_lee_victory_bop_category");
         var balanceRequests = new ArrayList<dev.hoi.protocol.decision.DecisionPayloads.Request>();
         dev.hoi.client.screen.decision.DecisionBalanceWindow.requestObserver = balanceRequests::add;
         context.setScreen(() -> new ScreenMenu(new MenuView(menu.country(), menu.countryName(), menu.date(), menu.speed(), menu.pages(), menu.hud(), menu.manufacturers(), balance)));
         click(context, "권력의 균형"); context.waitTicks(2);
         check(balanceRequests.size() == 1 && balanceRequests.getFirst().action() == dev.hoi.protocol.decision.DecisionPayloads.Action.OPEN
-                && balanceRequests.getFirst().id().equals("politics:PRC_balance_of_power_category"), "The politics tab asks once for its balance category and its windows");
+                && balanceRequests.getFirst().id().equals("politics:KOR_lee_victory_bop_category"), "The politics tab asks once for its balance category and its windows");
         var balanceRows = new ArrayList<dev.hoi.protocol.decision.DecisionPayloads.Row>();
-        String[][] decisions = {{"사교육 금지","50"},{"특허학교 확대","50"},{"CEO 통제","75"},{"정부 고용 계획","100"},{"금융 투기 규제","75"},{"알타이 석유 계약","90"},{"호탄 석유 계약","90"},{"카슈가르 석유 계약","50"},{"신장 석유 계약","40"}};
-        for (int i = 0; i < decisions.length; i++) balanceRows.add(new dev.hoi.protocol.decision.DecisionPayloads.Row("PRC_bop_decision_" + i, "PRC_balance_of_power_category", "", "",
+        String[][] decisions = {{"§P실용§! 민생 현안 우선","40"},{"§P실용§! 개혁 속도 조절","0"},{"§P실용§! 재계와 실무 협의","0"},{"§s신념§! 기본사회 원칙 재확인","40"},{"§s신념§! 기득권과 정면충돌","0"},{"§s신념§! 개혁 재원 선투입","0"}};
+        for (int i = 0; i < decisions.length; i++) balanceRows.add(new dev.hoi.protocol.decision.DecisionPayloads.Row("KOR_bop_decision_" + i, "KOR_lee_victory_bop_category", "", "",
                 decisions[i][0], "", "GFX_decision_unknown", Double.parseDouble(decisions[i][1]), 0, "", true, "", "", "", null));
         var balanceView = new dev.hoi.protocol.decision.DecisionPayloads.View(menu.country(), java.util.UUID.randomUUID().toString(), 1, "", 0, balanceRows.size(), menu.hud(), balanceRows, List.of(), 1);
         context.runOnClient(c -> check(((ScreenMenu)c.gui.screen()).decisionResponse(dev.hoi.protocol.decision.DecisionPayloads.Response.of(balanceRequests.getFirst().token(), balanceView)), "The balance window accepts its category response"));
@@ -1651,10 +1655,10 @@ public final class ResearchScreenTest implements FabricClientGameTest {
         context.runOnClient(c -> {
             var screen = (ScreenMenu)c.gui.screen(); var at = screen.balanceFrame(); var window = screen.balanceWindow();
             check(window.rows().size() == decisions.length, "Every category decision is listed");
-            check(window.tooltip(at.x(13 + 200), at.y(215 + 20)).contains("사교육 금지"), "Decision rows show their tooltip");
-            check(window.tooltip(at.x(95 + 180), at.y(125 + 8)).contains("민주주의의 바람"), "The bar keeps the BOP_TOOLTIP text");
+            check(window.tooltip(at.x(13 + 200), at.y(215 + 20)).contains("민생 현안 우선"), "Decision rows show their tooltip");
+            check(window.tooltip(at.x(95 + 180), at.y(125 + 8)).contains("의 자아"), "The bar keeps the BOP_TOOLTIP text");
             screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(at.x(13 + 485), at.y(215 + 20), new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0)), false);
-            check(balanceRequests.getLast().action() == dev.hoi.protocol.decision.DecisionPayloads.Action.TAKE && balanceRequests.getLast().id().equals("PRC_bop_decision_0"), "The select button takes the decision");
+            check(balanceRequests.getLast().action() == dev.hoi.protocol.decision.DecisionPayloads.Action.TAKE && balanceRequests.getLast().id().equals("KOR_bop_decision_0"), "The select button takes the decision");
             screen.mouseScrolled(at.x(200), at.y(400), 0, -1);
         });
         context.waitTicks(1); gui2Screenshot(context, "hoi-politics-power-balance-scrolled");

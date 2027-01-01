@@ -27,16 +27,17 @@ final class CommanderUnitHudPicturesTest {
     static void answers(){REQUESTS.clear();}
     static void answer(Request request) {
         REQUESTS.add(request);String key=request.keys().getFirst(),type=key.substring(key.lastIndexOf('|')+1);
-        String fleet="§e제1 전대§r(§e대한민국§r): 함선 §e24§r척(주력함 §e5§r척)",wing="§e제11전투비행단§r\n£wing_types_map|1§a75§r/100 (§a75%§r)";
+        String fleet="§e제1 전대§r(§e대한민국§r): 함선 §e24§r척(주력함 §e5§r척)",wing="§e제11전투비행단§r\n£wing_types_map|1§a100§r/100 (§a100%§r)";
+        int shown=CommanderUnitHud.boxes().stream().map(CommanderHudBox::counter).filter(row->request.keys().contains(row.key())).mapToInt(Counter::count).sum(),count=shown<1?20:shown,mechanized=count/10;
         CommanderUnitHover.accept(switch(request.part()) {
             case ENTRENCHMENT -> new Tooltip(request.sequence(),"이 부대들은 §e참호 방어§r 중입니다. 평균 방어전 혜택은 §a24%§r입니다.","");
-            case ACTION -> new Tooltip(request.sequence(),"부대 행동이 합산된 수치:\n§e1§r - 대기\n§e3§r - 이동","");
+            case ACTION -> new Tooltip(request.sequence(),"부대 행동이 합산된 수치:\n§e1§r - 대기\n§e"+Math.max(1,count-1)+"§r - 이동","");
             case ATTRITION -> new Tooltip(request.sequence(),"§c§e2§r§c개 부대가 손실의 영향을 받고 있습니다!\n현재 최대 손실율: §e20%§r§r","");
             case MISSION -> new Tooltip(request.sequence(),"§c부여된 임무가 없는 비행단§r","");
             case LIST -> type.startsWith("unknown_")?new Tooltip(request.sequence(),"정보가 부족하여 부대의 세부 사항을 알 수 없습니다.","")
-                    :type.startsWith("navy_")?new Tooltip(request.sequence(),fleet,"평균 조직력: §e77%§r\n평균 내구도: §e94%§r\n1 £ship_carrier_icon_small|1    4 £ship_destroyer_icon_small|1 ")
+                    :type.startsWith("navy_")?new Tooltip(request.sequence(),fleet,"평균 조직력: §e77%§r\n평균 내구도: §e94%§r\n5 £ship_heavy_cruiser_icon_small|1    19 £ship_destroyer_icon_small|1 ")
                     :type.startsWith("air_")?new Tooltip(request.sequence(),wing,"")
-                    :new Tooltip(request.sequence(),"§e대한민국§r의 §e보병사단§r §e18§r개\n§e대한민국§r의 §e제1기계화보병사단§r §e2§r개","평균 조직력: §e77%§r\n평균 내구도: §e94%§r\n140 £unit_infantry_icon_small   14 £unit_recon_icon_small");
+                    :new Tooltip(request.sequence(),"§e대한민국§r의 §e보병사단§r §e"+(count-mechanized)+"§r개"+(mechanized<1?"":"\n§e대한민국§r의 §e제1기계화보병사단§r §e"+mechanized+"§r개"),"평균 조직력: §e77%§r\n평균 내구도: §e94%§r\n"+count*7+" £unit_infantry_icon_small   "+count*7/10+" £unit_recon_icon_small");
         });
     }
     private static Counter army(String stack,int count,Status status,int entrenchment,int action,boolean attrition) {

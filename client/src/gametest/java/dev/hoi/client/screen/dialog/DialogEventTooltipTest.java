@@ -84,7 +84,7 @@ public final class DialogEventTooltipTest {
                 var news = new DialogPayloads.Show(Files.readString(directory.resolve("news-turkey-2.json")), true).view();
                 if (news.kind() != DialogView.Kind.GLOBAL_EVENT || !news.choices().equals(List.of(new DialogView.Choice("ack", "에르도안 저 자식, 진심이야?", "")))) throw new AssertionError("Actual turkey.2 fixture must supply the authoritative acknowledgement");
                 lifecycle(context, news, source, size[0], true);
-                boundaries(context, source, size[0]);
+                boundaries(context, new DialogPayloads.Show(Files.readString(directory.resolve("event-korea-106.json")), true).view(), size[0]);
                 leaderTitle(context, new DialogPayloads.Show(Files.readString(directory.resolve("china-705.json")), true).view(), size[0]);
                 coordinator(context, source);
             }
@@ -218,7 +218,7 @@ public final class DialogEventTooltipTest {
         context.runOnClient(c -> { if (((DecisionScreen)((DialogStack)c.gui.screen()).backdrop()).eventCount() != 0) throw new AssertionError("Closed rows remained visible"); });
     }
     private static void leaderTitle(ClientGameTestContext context, DialogView source, int width) {
-        var view = new DialogView(UUID.randomUUID().toString(), 1, source.kind(), "크리스토퍼 헤벤 §R작전 중 사망§!", "", "§Y본문 색 검사§!", source.flag(), source.image(), "", source.tiles(), source.choices(), source.presentation());
+        var view = new DialogView(UUID.randomUUID().toString(), 1, source.kind(), "크리스토퍼 헤벤 §R작전 중 사망§!", "", "지역사령부는 §Y크리스토퍼 헤벤§! 원수가 표적 자살 특공 임무로 보이는 공격으로 사망했다는 보고를 확인했습니다. 이 전투에서 공격자들은 모두 사망한 것으로 확인되었으며, 이들은 대부분 ELF 대원들로 구성되었고 사망자 중에는 수배 중인 테러리스트도 다수 포함되어 있었습니다.", source.flag(), "commander/tfr/gma_christopher_heben_char/army", "", source.tiles(), List.of(new DialogView.Choice("ptf_unit_leader.1.a", "지불수표를 위한 삶, 대의를 위한 죽음")), source.presentation());
         context.setScreen(() -> { var stack = new DialogStack(null, (v, id) -> {}); stack.add(view); return stack; });
         context.runOnClient(c -> {
             var screen = ((DialogStack)c.gui.screen()).find(view.token());
@@ -239,7 +239,7 @@ public final class DialogEventTooltipTest {
         return text.visit((style, part) -> style.getColor() != null && part.codePoints().anyMatch(point -> point < 0xE000 && !Character.isWhitespace(point)) ? Optional.of(true) : Optional.empty(), net.minecraft.network.chat.Style.EMPTY).isPresent();
     }
     private static void boundaries(ClientGameTestContext context, DialogView source, int width) {
-        var choice = new DialogView.Choice("long", "화면 경계 검사", ("§R첫 줄§!\n  £pol_power §G+60§!\n").repeat(16));
+        var choice = source.choices().getFirst();
         var view = new DialogView(UUID.randomUUID().toString(), 1, source.kind(), source.title(), "", source.body(), source.flag(), source.image(), "", source.tiles(), List.of(choice));
         context.setScreen(() -> new DialogScreen(view));
         int[] cursor = context.computeOnClient(c -> { var b = choice((DialogScreen)c.gui.screen(), choice); return new int[]{b.getX() * 2 + b.getWidth(), b.getY() * 2 + b.getHeight()}; });

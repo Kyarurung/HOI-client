@@ -24,7 +24,7 @@ public final class IndustryNavalDeploymentTest {
         json.getAsJsonArray("lines").add(gson.toJsonTree(new IndustryView.Line(navalLine,ship.id(),1,10,.5,0,1,0)));
         destinations.put(navalLine,"");
         json.add("navalDeployment",gson.toJsonTree(new IndustryView.NavalDeployment(List.of(
-                new IndustryView.Choice("busan","부산",""),new IndustryView.Choice("jinhae","진해","")),Map.of(navalLine,"PRODUCTION_CAN_NOT_DEPLOY_MANPOWER"),destinations,List.of(new IndustryView.NavalTarget("fleet/test","대한민국 함대","busan",0,14,0x3f78c0),new IndustryView.NavalTarget("busan","부산","busan",5,null,null),new IndustryView.NavalTarget("jinhae","진해","jinhae",3,null,null)))));
+                new IndustryView.Choice("busan","부산",""),new IndustryView.Choice("jinhae","경상남도","")),Map.of(navalLine,"PRODUCTION_CAN_NOT_DEPLOY_MANPOWER"),destinations,List.of(new IndustryView.NavalTarget("fleet/test","제1함대","busan",0,14,0x3f78c0),new IndustryView.NavalTarget("busan","부산","busan",5,null,null),new IndustryView.NavalTarget("jinhae","경상남도","jinhae",3,null,null)))));
         json.getAsJsonObject("economy").addProperty("manpower",99);
         json.getAsJsonObject("hud").getAsJsonObject("national").addProperty("manpower",99);
         var requests=new ArrayList<IndustryPayloads.Request>();
@@ -61,9 +61,9 @@ public final class IndustryNavalDeploymentTest {
             var deployment=gson.fromJson(json,IndustryView.class).navalDeployment();
             String automatic=IndustryNavalDeployment.lineTooltip(deployment,IndustryNavalDeployment.target(deployment,"")),fleet=IndustryNavalDeployment.lineTooltip(deployment,IndustryNavalDeployment.target(deployment,"fleet/test"));
             if(!dev.hoi.client.ui.tooltip.TooltipDelay.summary(automatic).equals("배치 대상 기지는 §e부산§r에 있음")||!automatic.contains("우클릭"))throw new AssertionError("Automatic deployment names its port: "+automatic);
-            if(!fleet.equals("§e부산§r의 기지에 위치한 §e대한민국 함대§r에 태스크 포스를 배치합니다."))throw new AssertionError("A fleet destination names the fleet and its base: "+fleet);
-            String homeless=IndustryNavalDeployment.lineTooltip(deployment,new IndustryView.NavalTarget("fleet/lost","남은 함대","",0,3,0));
-            if(!homeless.equals("배치 대상인 §e남은 함대§r(은)는 기지가 없음"))throw new AssertionError("A fleet without a base is reported: "+homeless);
+            if(!fleet.equals("§e부산§r의 기지에 위치한 §e제1함대§r에 태스크 포스를 배치합니다."))throw new AssertionError("A fleet destination names the fleet and its base: "+fleet);
+            String homeless=IndustryNavalDeployment.lineTooltip(deployment,new IndustryView.NavalTarget("fleet/lost","제3함대","",0,3,0));
+            if(!homeless.equals("배치 대상인 §e제3함대§r(은)는 기지가 없음"))throw new AssertionError("A fleet without a base is reported: "+homeless);
             if(!IndustryNavalDeployment.lineTooltip(deployment,IndustryNavalDeployment.target(deployment,"lost")).equals("배치할 수 없음"))throw new AssertionError("A lost port cannot take ships");
         });
         context.setScreen(()->new IndustryScreen(MenuTab.PRODUCTION,fixture.session(),gson.fromJson(json,IndustryView.class),requests::add));
@@ -77,7 +77,7 @@ public final class IndustryNavalDeploymentTest {
         context.setScreen(()->new IndustryScreen(MenuTab.PRODUCTION,fixture.session(),gson.fromJson(json,IndustryView.class),requests::add));
         context.getInput().setCursorPos(1500,900);
         ResearchScreenTest.gui2Screenshot(context,"hoi-navy-production-date-auto");
-        String longName="대한민국 태평양 원정 함대의 아주 긴 배치 대상 이름";
+        String longName="제7기동전단 소말리아 해역 호송전대 청해부대";
         var target=json.getAsJsonObject("navalDeployment").getAsJsonArray("targets").get(0).getAsJsonObject();
         target.addProperty("name",longName);
         json.getAsJsonObject("navalDeployment").getAsJsonObject("destinations").addProperty(navalLine,"fleet/test");

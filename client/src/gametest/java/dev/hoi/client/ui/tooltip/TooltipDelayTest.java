@@ -18,7 +18,7 @@ public final class TooltipDelayTest extends Screen {
     private String text = TEXT;
     private TooltipDelayTest() {super(Component.literal("Tooltip delay regression"));}
     @Override protected void init() {
-        var button = new UiMenuButton("Delay", 40, 60, 180, 70, () -> {}).background("none");
+        var button = new UiMenuButton("연구", 40, 60, 180, 70, () -> {}).background("none");
         button.setTooltip(Tooltips.createExact(text));
         addRenderableWidget(button);
     }

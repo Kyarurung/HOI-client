@@ -102,7 +102,8 @@ public final class PeaceScreenTest {
         var lists = new BufferedImage[2];
         var contests = new BufferedImage[2];
         for (int i = 0; i < 2; i++) {
-            var tags = i == 0 ? Map.<String, String>of() : Map.of("KOR", "GER", "JAP", "TUR", "PRC", "EST");
+            var tags = i == 0 ? Map.<String, String>of() : Map.of("KOR", "GER", "JAP", "TUR", "PRC", "EST",
+                    "대한민국", "독일 연방공화국", "일본국", "터키 공화국", "중화인민공화국", "에스토니아 공화국");
             String country = tags.getOrDefault("KOR", "KOR");
             context.runOnClient(client -> PeaceScreen.reset());
             context.waitTicks(2);
@@ -115,14 +116,14 @@ public final class PeaceScreenTest {
             contests[i] = photo(context, "hoi-peace-flags-contest-" + country);
         }
         var opening = opening(context);
-        var giver = flag(lists, 12, 383, 72, 54);
-        for (var framed : List.of(giver, flag(lists, 2236, 213, 54, 84), flag(lists, 2236, 414, 54, 84)))
+        var giver = flag(lists, 12, 383, 66, 54);
+        for (var framed : List.of(giver, flag(lists, 2236, 213, 52, 84), flag(lists, 2236, 414, 52, 84)))
             check(Math.abs(framed[2] - framed[0] - opening[0]) <= 1 && Math.abs(framed[3] - framed[1] - opening[1]) <= 1,
                     "The flag fills the opening " + Arrays.toString(opening) + " of its frame: " + Arrays.toString(framed));
         centred(giver, 383, 54);
         centred(flag(lists, 28, 468, 30, 29), 468, 29);
-        centred(flag(lists, 2250, 356, 32, 29), 356, 29);
-        centred(flag(lists, 2250, 385, 32, 29), 385, 29);
+        centred(flag(lists, 2250, 356, 29, 29), 356, 29);
+        centred(flag(lists, 2250, 385, 29, 29), 385, 29);
         centred(flag(contests, 1180, 554, 90, 44), 554, 44);
         centred(flag(contests, 1466, 554, 26, 44), 554, 44);
         centred(flag(contests, 1493, 554, 26, 44), 554, 44);
@@ -281,8 +282,8 @@ public final class PeaceScreenTest {
                 List.of(new DialogView.Choice("ack", "닫기")), "peace_popup");
         context.setScreen(() -> new DialogPeacePopup(notice, (opened, answer) -> {}));
         shot(context, "hoi-peace-notice");
-        var letters = new DialogView("", 0, notice.kind(), notice.title(), notice.subtitle(), notice.body().replace("대한민국", "BSL (AFL–CIO)").replace("조선민주주의인민공화국", "세케이푈드 연방공화국"), "", "", "",
-                notice.tiles(), notice.choices(), "peace_popup");
+        var letters = new DialogView("", 0, notice.kind(), notice.title(), notice.subtitle(), notice.body().replace("대한민국", "BSL (AFL–CIO)").replace("조선민주주의인민공화국", "세케이푈드 연방공화국").replace("KOR", "GMA").replace("PRK", "TRA"), "", "", "",
+                List.of(new DialogView.Tile("flag_1", "BSL (AFL–CIO)", "GMA", "country/gma/flag", ""), new DialogView.Tile("flag_2", "세케이푈드 연방공화국", "TRA", "country/tra/flag", "")), notice.choices(), "peace_popup");
         context.setScreen(() -> new DialogPeacePopup(letters, (opened, answer) -> {}));
         shot(context, "hoi-peace-letters");
         context.runOnClient(client -> client.gui.setScreen(null));

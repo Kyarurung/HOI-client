@@ -42,9 +42,11 @@ public final class HudMenuGlowTest {
                 "TOPBAR_DECISIONS_TIMEOUT_DESC", "§Y사건 혹은 결정의 시간제한§! ($AMOUNT|R$)\n$LIST$\n", "TOPBAR_DECISIONS_CAN_TAKE_DESC", "§Y내릴 수 있는 결정§! ($AMOUNT|G$)\n$LIST$\n",
                 "TOPBAR_TIMEOUT_ITEM_LOC", "$NAME$ ($DAYS|R0$일 남음)", "TOPBAR_DECISIONS_DESC", "§G우클릭§!하여 현재 내릴 수 있는 모든 결정의 알림을 끕니다");
     }
+    static final List<String> DECISIONS = List.of("감염자 자택격리", "민주당과 협치", "한일관계 개선 시도", "K2C1 교체사업", "돌봄 서비스 제공", "개인화기 현대화", "합동성 강화 훈련",
+            "국내 게임사 지원", "전자전 능력 개선", "동남아 무역망 확대", "금융업 정부 지원", "LCC 고속철 도입", "데이터특구 특별법 제정", "국내 제약회사 지원 확대");
     static List<CountryHud.DecisionAlerts.Item> available(int count) {
         var items = new ArrayList<CountryHud.DecisionAlerts.Item>();
-        for (int i = 1; i <= count; i++) items.add(new CountryHud.DecisionAlerts.Item("hoi-test-available-" + i, "검증용 결정 " + i, 0));
+        for (int i = 1; i <= count; i++) items.add(new CountryHud.DecisionAlerts.Item("hoi-test-available-" + i, DECISIONS.get(i - 1), 0));
         return items;
     }
     static final CountryHud.DecisionAlerts.Item MISSION = new CountryHud.DecisionAlerts.Item("hoi-test-mission@0", "공적들의 움직임", 20, false);
@@ -105,7 +107,7 @@ public final class HudMenuGlowTest {
         game.waitFor(c -> Util.getMillis() - paused[2] > 700);
         game.runOnClient(c -> check(UiGlow.shown("menu/decisions") == paused[0] && UiGlow.shown("menu/production") > paused[1] + 300, "Only a shown glow moves on"));
         game.setScreen(() -> null); game.waitTicks(2);
-        var next = hud.withDecisionAlerts(14, new CountryHud.DecisionAlerts(available(14), List.of(EVENT, new CountryHud.DecisionAlerts.Item("event/8", "검증용 사건", 13, true), MISSION), texts())).withUnlockedEquipment(12);
+        var next = hud.withDecisionAlerts(14, new CountryHud.DecisionAlerts(available(14), List.of(EVENT, new CountryHud.DecisionAlerts.Item("event/8", "국내 첫 코로나 확진", 13, true), MISSION), texts())).withUnlockedEquipment(12);
         game.runOnClient(c -> {
             check(!HudMenuBar.added(MenuTab.DECISIONS, alerted(hud)), "Seen events stay seen after the decisions screen closes");
             ClientCampaignHud.accept(HudPayloads.State.of(country, next));

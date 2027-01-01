@@ -14,7 +14,7 @@ public final class DialogScreenVolumeTest {
     public static void run(ClientGameTestContext context) {
         for (double volume : new double[]{0, .35, 1}) {
             var view = new DialogView(UUID.randomUUID().toString(), 1, DialogView.Kind.DIPLOMACY,
-                    "국가 중점 완료", "", "", "", "menu/focus", "", List.of(),
+                    "국가 중점 완료", "", "", "", "politics/art/gfx_kor_discussion_of_covid_response", "", List.of(),
                     List.of(new DialogView.Choice("ack", "확인")), "focus_complete");
             context.runOnClient(client -> {
                 DialogCoordinator.reset();

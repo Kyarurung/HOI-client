@@ -17,6 +17,7 @@ public final class IndustryProductionScrollTest {
         try {var f=target.getClass().getDeclaredField(name);f.setAccessible(true);return f.get(target);}
         catch(ReflectiveOperationException e){throw new RuntimeException(e);}
     }
+    private static final List<String> PORTS=List.of("부산","경기도","강원도","경상북도","경상남도","전라도","평안북도","함경남도","함경북도","황해남도","평안남도","오키나와","규슈","주고쿠","간사이","보닌 제도","센카쿠 열도","도쿄","센다이","도호쿠 북부","후쿠오카","오사카","요코하마","타이베이","타이중","타이난","펑후","화롄","톈진","상하이","취안저우","다롄","선전","칭다오","샤먼","홍콩","하이난","광저우","블라디보스토크","사할린");
     private static MouseButtonEvent mouse(double x,double y) {return new MouseButtonEvent(x,y,new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT,0));}
     private static java.awt.image.BufferedImage read(java.nio.file.Path path) {try{return javax.imageio.ImageIO.read(path.toFile());}catch(java.io.IOException failure){throw new AssertionError(failure);}}
     private static void press(IndustryScreen screen,String name) {
@@ -38,21 +39,24 @@ public final class IndustryProductionScrollTest {
                     var equipment=new JsonArray();
                     for(String group:List.of("infantry","armor","air","navy")) {
                         var model=source.equipment().stream().filter(e->e.group().equals(group)&&e.unlocked()&&!e.outdated()&&(!e.naval()||!e.family().equals("convoy"))).findFirst().orElseThrow();
+                        var named=new LinkedHashMap<String,IndustryView.Equipment>();
+                        source.equipment().stream().filter(e->e.group().equals(group)&&(!e.naval()||e.family().equals(model.family()))).forEach(e->named.putIfAbsent(e.name(),e));
+                        var rows=overflow?List.copyOf(named.values()):List.of(model);
                         for(int i=0;i<(overflow?28:1);i++) {
-                            var item=gson.toJsonTree(model).getAsJsonObject();item.addProperty("id",model.id()+"/scroll/"+i);item.addProperty("name",model.name()+" "+(i+1));equipment.add(item);
+                            var row=rows.get(i%rows.size());var item=gson.toJsonTree(row).getAsJsonObject();item.addProperty("id",model.id()+"/scroll/"+i);item.addProperty("name",row.name()+(i<rows.size()?"":" Mk. "+(i/rows.size()+1)));item.addProperty("unlocked",true);item.addProperty("obsolete",false);item.remove("replacement");equipment.add(item);
                         }
                     }
                     json.add("equipment",equipment);
                     var lines=new JsonArray();
                     String ship=equipment.get((overflow?28:1)*3).getAsJsonObject().get("id").getAsString();
-                    for(int i=0;i<(overflow?28:1);i++)lines.add(gson.toJsonTree(new IndustryView.Line("scroll-line-"+i,ship,1,1,.5,1,.1,0)));
+                    for(int i=0;i<(overflow?28:1);i++)lines.add(gson.toJsonTree(new IndustryView.Line("scroll-line-"+i,ship,i<source.economy().dockyards()?1:0,1,.5,1,.1,0)));
                     json.add("lines",lines);
                     var targets=new ArrayList<IndustryView.NavalTarget>();
-                    for(int i=0;i<(overflow?40:1);i++)targets.add(new IndustryView.NavalTarget("port-"+i,"항구 "+(i+1),"port-"+i,5,null,null));
+                    for(int i=0;i<(overflow?40:1);i++)targets.add(new IndustryView.NavalTarget("port-"+i,PORTS.get(i),"port-"+i,5,null,null));
                     json.add("navalDeployment",gson.toJsonTree(new IndustryView.NavalDeployment(List.of(),Map.of(),Map.of("scroll-line-0",""),targets)));
                     var repairs=gson.toJsonTree(industry.navalRepairs()).getAsJsonObject();
                     var ports=new JsonArray();
-                    for(int i=0;i<(overflow?40:1);i++)ports.add(gson.toJsonTree(new IndustryView.RepairPort("port-"+i,"항구 "+(i+1),5,0,List.of())));
+                    for(int i=0;i<(overflow?40:1);i++)ports.add(gson.toJsonTree(new IndustryView.RepairPort("port-"+i,PORTS.get(i),5,0,List.of())));
                     repairs.add("ports",ports);repairs.add("ships",new JsonArray());json.add("navalRepairs",repairs);
                     var view=gson.fromJson(json,IndustryView.class);
                     var sent=new ArrayList<IndustryPayloads.Request>();
@@ -99,12 +103,12 @@ public final class IndustryProductionScrollTest {
                             if((int)field(screen,offsetField)!=maximum)throw new AssertionError("Drag to last row: "+name);
                             String last=switch(page) {
                                 case "lines"->"군수산업체 · scroll-line-27";
-                                case "repairs"->"수리 항구: 항구 40";
-                                case "ports"->"항구 40";
+                                case "repairs"->"수리 항구: 사할린";
+                                case "ports"->"사할린";
                                 default->"생산: "+view.equipment().stream().filter(e->e.group().equals(page.equals("hull")?"navy":page)).reduce((a,b)->b).orElseThrow().name();
                             };
                             if(screen.children().stream().noneMatch(w->w instanceof Button b&&b.getMessage().getString().equals(last)&&b.getBottom()<=bar.bottom()))throw new AssertionError("Last row is unreachable: "+name+" / "+last);
-                            if(page.equals("ports")&&screen.children().stream().anyMatch(w->w instanceof Button b&&b.getMessage().getString().startsWith("항구 ")&&(b.getRight()>bar.x()||b.getY()<bar.top()||b.getBottom()>bar.bottom())))throw new AssertionError("Port rows stay beside the scroll bar and inside the list: "+name);
+                            if(page.equals("ports")&&screen.children().stream().anyMatch(w->w instanceof Button b&&PORTS.contains(b.getMessage().getString())&&(b.getRight()>bar.x()||b.getY()<bar.top()||b.getBottom()>bar.bottom())))throw new AssertionError("Port rows stay beside the scroll bar and inside the list: "+name);
                             if(!page.equals("lines")&&(int)field(screen,"scroll")!=0)throw new AssertionError("Picker scroll changed production list: "+name);
                         }
                         if(sent.stream().anyMatch(r->r.action()!=IndustryPayloads.Action.REFRESH))throw new AssertionError("Scrolling mutated gameplay: "+sent);

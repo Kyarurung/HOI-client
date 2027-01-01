@@ -178,19 +178,19 @@ public final class ClientSessionResetTest {
     private static List<CustomPacketPayload> payloads(ServerPlayer player, String country, CountryHud hud, boolean open) {
         String dimension = player.level().dimension().identifier().toString(), token = UUID.randomUUID().toString();
         double x = player.getX(), y = player.getY(), z = player.getZ() + 12;
-        return List.of(new CountryDisplay.Table(List.of(new CountryDisplay.Entry(country, "시험국", country, 0x4d64af))), HudPayloads.State.of(country, hud), new MapModePayloads.State(true),
+        return List.of(new CountryDisplay.Table(List.of(new CountryDisplay.Entry(country, "대한민국", country, 0x4d64af))), HudPayloads.State.of(country, hud), new MapModePayloads.State(true),
                 new UnitHud.Snapshot(dimension, List.of(new UnitHud.Counter("stack", country, "infantry", 1, x, y, z, 1, 1, 0, UnitHud.Status.IDLE))),
                 new CommanderBattlePayloads.Markers(dimension, List.of(new CommanderBattlePayloads.Marker("battle", CommanderBattlePayloads.Kind.LAND, x, y, z, 1, 0, "50", CommanderBattlePayloads.Tone.WINNING, false, 0, "전투"))),
-                CommanderHudPayloads.Snapshot.of(new CommanderHudPayloads.View(country, dimension, CommanderHudPayloads.Mode.ARMY, List.of(new CommanderHudPayloads.Card("army/1", "제1군", "", "", "", "", 1, 24, "")))),
+                CommanderHudPayloads.Snapshot.of(new CommanderHudPayloads.View(country, dimension, CommanderHudPayloads.Mode.ARMY, List.of(new CommanderHudPayloads.Card("army/1", "1 군", "", "", "", "", 1, 24, "")))),
                 new CommanderOrderPayloads.Context(token, 1, country, dimension, ""),
-                OccupationPayloads.MapResponse.of(new OccupationPayloads.MapView(dimension, false, List.of(new OccupationPayloads.Row("state/1", "점령지", country, "시험국", .5, .25, 0, 0, "", "", "저항도", "순응도", List.of(), List.of(), x, y, z)))),
+                OccupationPayloads.MapResponse.of(new OccupationPayloads.MapView(dimension, false, List.of(new OccupationPayloads.Row("state/1", "평양", country, "대한민국", .5, .25, 0, 0, "", "", "저항도", "순응도", List.of(), List.of(), x, y, z)))),
                 new MapAtlasScene.Page(UUID.randomUUID(), dimension, 0, 1, List.of(new MapAtlasScene.Box((float) x, (float) y, (float) z, 1, 1, 1, 0, MapAtlasScene.Material.RED))),
                 new MapRadarPayloads.Stations(dimension, List.of(new MapRadarPayloads.Station(1, (float) x, (float) y, (float) z, (float) x, (float) z, 8, true))),
                 new AudioPayloads.Music("music.story.one_minute_of_silence"),
                 new PeacePayloads.Area("conference", 1, List.of()),
-                PeacePayloads.Response.of(new PeaceView("conference", PeaceView.Role.LOSER, country, 2, 7, 0, "", 0, 0, List.of(new PeaceView.Winner("USA", "", false, false, 0, 1)), Map.of("USA", "승전국"),
+                PeacePayloads.Response.of(new PeaceView("conference", PeaceView.Role.LOSER, country, 2, 7, 0, "", 0, 0, List.of(new PeaceView.Winner("USA", "", false, false, 0, 1)), Map.of("USA", "미합중국"),
                         new PeaceView.Focus("", PeaceView.Kind.TAKE_STATES, ""), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), "", Map.of())),
-                DialogPayloads.Show.of(new DialogView(token, 1, DialogView.Kind.EVENT, "이전 서버의 사건", "", "본문", "", "", "", List.of(), List.of(new DialogView.Choice("ok", "확인"))), open),
+                DialogPayloads.Show.of(new DialogView(token, 1, DialogView.Kind.EVENT, "국내 첫 코로나 확진", "", "중국 우한시에서 입국한 35세 중국 국적 여성이 인천국제공항 검역 과정에서 코로나19 양성 판정을 받았습니다.", "", "", "", List.of(), List.of(new DialogView.Choice("ok", "대비책을 강구하라."))), open),
                 new HudPayloads.Clock("2020년 1월 1일 00시", "X3", true));
     }
     private static ServerPlayer player(MinecraftServer server) { return server.getPlayerList().getPlayers().getFirst(); }

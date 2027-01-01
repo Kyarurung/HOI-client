@@ -50,7 +50,7 @@ public final class MapDetailChecks {
         own.set(power,new DialogView.Tile("shared","발전소","","construction/power_plant",
                 "§e발전소§r (주 등급: §e3§r)\n발전소의 잠재 최대 레벨: §e4§r\n\n이 건물은 국가에 §a+6§r£resources_strip|7 을 제공하며, §c-4§r£resources_strip|1 및 §c-1§r£resources_strip|5 을(를) 소비합니다.\n\n§c이 주는 §e원자로§r나 §e에너지 농장§r을 건설할 수 없는 주입니다!§r"));
         for (String id : List.of("civilian_factory", "military_factory", "dockyard", "office_park", "refinery", "fuel_silo", "rocket_site", "nuclear_reactor", "power_plant", "energy_farm")) own.add(tile("limits", id, "1/4", "construction/" + id));
-        for (String id : List.of("oil", "aluminum", "rubber", "tungsten", "iron", "chromium")) own.add(tile("resources", id, id.equals("oil") ? "-12" : id.equals("iron") ? "1379" : "123456", "production/resources/" + id));
+        for (String id : List.of("oil", "aluminum", "rubber", "tungsten", "iron", "chromium")) own.add(tile("resources", id, Map.of("oil", "-12", "aluminum", "2", "rubber", "10", "tungsten", "25", "iron", "-18", "chromium", "5").get(id), "production/resources/" + id));
         int oilCell=java.util.stream.IntStream.range(0,own.size()).filter(i->own.get(i).icon().equals("production/resources/oil")).findFirst().orElseThrow();
         own.set(oilCell,new DialogView.Tile("resources","석유","-12","production/resources/oil","§e석유§r\n기본: §e0§r £resources_strip|1\n건물: §e-12§r £resources_strip|1\n   기반시설: §ex2.00§r\n   보급 경로: §ex1.10§r"+dev.hoi.protocol.ProtocolTooltip.DELAYED+"\n\n석유는 연료, 윤활유, 화학 제품 등으로 정제되는 주요 자원입니다. 이는 수송망에 동력을 공급하고 산업 활동을 지원하며, 차량, 항공기, 해상 운송 운영에 필수적입니다."));
         own.add(new DialogView.Tile("energy", "에너지 효율", "158", "map_detail/energy", "에너지 효율: §e1.67§r\n  사무단지: §c-2%§r\n  사무단지: §c-2%§r\n공장 에너지 소비량: §c-15%§r\n공장 에너지 사용량: §e157.67§r\n군수공장 에너지 사용량: §e67.57§r\n해군 조선소 에너지 사용량: §e7.50§r\n민간공장 에너지 사용량: §e82.59§r"));
@@ -77,7 +77,7 @@ public final class MapDetailChecks {
         sea.add(tile("weather", "날씨", "비", "map_detail/ocean_rain"));
         for (String section : List.of("naval", "air")) for (int i = 0; i < 4; i++) sea.add(tile(section, i == 0 ? "아군" : "정보 부족", i == 1 || i == 2 ? "0%" : "0", i == 0 ? "production/equipment/" + (section.equals("naval") ? "destroyer" : "fighter") : ""));
         sea.add(new DialogView.Tile("marker","해상 지배","","","§e해상 지배§r\n한 지역이 완전히 아군 통제하에 있다고 간주되려면 지배율이 §e60%§r 이상이어야 합니다."));
-        sea.add(new DialogView.Tile("weather_icon","날씨","","map_detail/weather_rain","§e비§r\n\n임무 효율: §e80%§r\n공군 임무 효율: §e80%§r"));
+        sea.add(new DialogView.Tile("weather_icon","날씨","","map_detail/weather_rain",weather("rain")));
         sea.add(new DialogView.Tile("sea_terrain","바다","","","§e바다§r\n\n§e해상 지배: 48%§r"));
         sea.add(new DialogView.Tile("access","접근","","","이용 단계: §a허용§r\n - 평소처럼 이 지역을 우리 §e함대§r와 §e상선§r의 경로로 사용할 것입니다."));
         sea.add(new DialogView.Tile("access","접근","","","이용 단계: §e회피§r\n - 다른 경로가 있다면, 이 전역을 우리 §e함대§r와 §e상선§r의 경로로 사용하는 것을 §e피할§r 것입니다."));
@@ -103,8 +103,8 @@ public final class MapDetailChecks {
         var factory=own.get(firstFactory);
         own.set(firstFactory,new DialogView.Tile(factory.section(),factory.name(),factory.value(),factory.icon(),factory.detail(),new DialogView.Gauge(.35,"레벨 내구도: 65.00%"),"map_detail/repairing"));
         var occupied=new ArrayList<>(own);
-        occupied.add(tile("controller","지배국","일본","country/jap/flag"));
-        occupied.add(tile("claims","타국의 주장","일본","country/jap/flag"));
+        occupied.add(tile("controller","지배국","일본국","country/jap/flag"));
+        occupied.add(tile("claims","타국의 주장","일본국","country/jap/flag"));
         occupied.add(tile("claims","타국의 주장","대한민국","country/kor/flag"));
         try(var input=MapDetailChecks.class.getResourceAsStream("/occupation-tiles-fixture.json")) {
             java.lang.reflect.Type type=new com.google.gson.reflect.TypeToken<List<DialogView.Tile>>(){}.getType();
@@ -126,7 +126,7 @@ public final class MapDetailChecks {
         }
         for(int i=0;i<own.size();i++)if(own.get(i).section().equals("terrain"))own.set(i,new DialogView.Tile("terrain","지역","부산","","§e부산§r\n§e부대 효과:§r\n이동: §e95.0%§r\n공격: §e30.0%§r\n방어: §e106.0%§r\n전투 너비: §e96§r (추가 공격: §e32§r)\n적 공중 지원: §a-50%§r\n보급 물류 감소: §e0.0%§r\n£movement_texticon 이 지형 유형에서의 이동 비용 x§e3.20§r\n\n----\n§#FCA97D대한민국 제2의 도시이자 최대 항구 도시인 부산은 남동쪽 해안에서 바다와 함께 숨 쉬는 역동적인 도시입니다. 한국 전쟁 당시 임시 수도로서 수많은 피난민을 끌어안으며 국가의 마지막 보루 역할을 했던 이곳은 강인한 생명력과 포용의 정신을 간직하고 있습니다.\n\n오늘날 부산은 세계적인 물류 허브이자 아시아 최대 영화 축제인 부산국제영화제(BIFF)가 열리는 '영화의 도시'로 국제적인 명성을 떨치고 있습니다. 해운대의 눈부신 해변과 광안대교의 야경, 자갈치 시장의 활기, 그리고 감천문화마을의 예술적인 풍경은 부산만의 다채로운 매력을 선사합니다. 거친 파도와 같은 열정과 드넓은 바다 같은 포용력을 지닌 부산은 사람과 문화, 산업이 어우러져 끊임없이 새로운 이야기를 만들어가는 곳입니다.§r\n\n§#FB607F돌아와요 부산항에..§r"));
         for(int i=0;i<seoul.size();i++)if(seoul.get(i).section().equals("terrain"))seoul.set(i,new DialogView.Tile("terrain","지역","서울","","§e서울§r\n§e부대 효과:§r\n이동: §e95.0%§r\n공격: §e30.0%§r\n방어: §e106.0%§r\n전투 너비: §e96§r (추가 공격: §e32§r)\n적 공중 지원: §a-50%§r\n보급 물류 감소: §e0.0%§r\n£movement_texticon 이 지형 유형에서의 이동 비용 x§e3.20§r\n\n----\n§#FCA97D600년 넘게 한 민족의 심장 역할을 해온 수도 서울은 유구한 역사와 눈부신 현대성이 공존하는 역동적인 대도시입니다. 조선 왕조의 수도였던 한양에서 시작하여 한국 전쟁의 폐허를 딛고 '한강의 기적'을 이뤄낸 서울은 불굴의 의지와 끊임없는 혁신의 상징이 되었습니다.\n\n오늘날 서울은 대한민국 정부와 삼성, 현대 등 세계적인 기업들의 본사가 자리한 정치, 경제의 중심지이자, K팝과 영화를 필두로 한 한류 문화를 통해 전 세계에 막대한 영향력을 미치는 문화 도시입니다. 경복궁과 같은 고궁의 장엄함과 미래지향적인 동대문디자인플라자(DDP)가 어우러져 있으며, 세계적인 수준의 대중교통 시스템은 도시의 활기 넘치는 리듬을 뒷받침합니다. 서울은 24시간 잠들지 않는 에너지와 무한한 가능성으로 가득 찬, 과거와 미래가 만나는 도시입니다.§r\n\n§#FB607FSeoul, my soul§r"));
-        var fixtures = List.of(view("부산", "map_detail/terrain/urban", own), view("평안남도", "map_detail/terrain/plains", hidden), view("동해", "map_detail/sea", sea), view("도쿄", "map_detail/terrain/toyko", occupied), view("서울", "map_detail/terrain/seoul", seoul));
+        var fixtures = List.of(view("부산", "map_detail/terrain/urban", own), view("평안남도", "map_detail/terrain/plains", hidden), view("동해", "map_detail/sea", sea), view("도쿄", "map_detail/terrain/toyko", occupied), view("경기도", "map_detail/terrain/seoul", seoul));
         int index = 0;
         for (var view : fixtures) {
             context.runOnClient(client -> {
@@ -231,7 +231,7 @@ public final class MapDetailChecks {
                     context.getInput().setCursorPos(gaugePoint[0],gaugePoint[1]);context.waitTicks(3);
                     context.takeScreenshot("hoi-map-detail-durability-tooltip-gui2");
                     context.getInput().setCursorPos(1800,600);context.waitTicks(2);
-                    var fullDamage=view.tiles().stream().map(t->t.gauge()==null?t:new DialogView.Tile(t.section(),t.name(),t.value(),t.icon(),t.detail(),new DialogView.Gauge(1,"손상 100% 정렬 확인"))).toList();
+                    var fullDamage=view.tiles().stream().map(t->t.gauge()==null?t:new DialogView.Tile(t.section(),t.name(),t.value(),t.icon(),t.detail(),new DialogView.Gauge(1,t.gauge().tooltip()))).toList();
                     open(context, view(view.title(),view.image(),fullDamage));
                     context.takeScreenshot("hoi-map-detail-full-damage-gui2");
                     int damageStep=0;
@@ -258,17 +258,20 @@ public final class MapDetailChecks {
             });
             var variant=new ArrayList<>(sea);
             variant.removeIf(t->Set.of("weather","weather_icon").contains(t.section()));
-            variant.add(tile("weather","날씨",weather,art));
-            if(!weather.equals("clear"))variant.add(new DialogView.Tile("weather_icon","날씨","","map_detail/weather_"+weather,"날씨 아이콘 툴팁"));
-            open(context,view(terrain+" · "+weather,"map_detail/sea",variant));
+            String weatherName=Map.of("clear","맑음","rain","비","storm","폭풍","snow","눈","blizzard","눈보라").get(weather);
+            variant.add(tile("weather","날씨",weatherName,art));
+            if(!weather.equals("clear"))variant.add(new DialogView.Tile("weather_icon","날씨","","map_detail/weather_"+weather,weather(weather)));
+            open(context,view(Map.of("ocean","홍해","shallow","황해","deep","북태평양","fjords","아드리아해").get(terrain),"map_detail/sea",variant));
             context.takeScreenshot("hoi-sea-"+terrain+"-"+weather+"-gui2");
         }
         for(String terrain:List.of("plains","hills","mountain","forest","seoul","pyongyang")) {
-            var variant=new ArrayList<>(own);
-            variant.removeIf(t->t.section().equals("terrain"));
-            variant.add(new DialogView.Tile("terrain","지역",terrain,"",terrain.equals("seoul")?"§e서울§r\n§e부대 효과:§r\n이동: §e95.0%§r\n공격: §e30.0%§r\n방어: §e106.0%§r\n전투 너비: §e96§r (추가 공격: §e32§r)\n적 공중 지원: §a-50%§r\n보급 물류 감소: §e0.0%§r\n£movement_texticon 이 지형 유형에서의 이동 비용 x§e3.20§r\n\n§e지역 주 효과:§r\n사단 공격: §c-10%§r\n돌파: §c-15%§r\n참호 부설 속도: §c-30%§r\n추위로 인한 손실: §c+25%§r":terrain));
-            variant.add(new DialogView.Tile("features","주한미군기지","","map_detail/art/gfx_modifiers_kor_usfk","핵심 영토에서 사단 방어: §a+10%§r\n사단 조직력: §a+10%§r\n\n§e주한미군사령관:§r\n[image:map_detail/art/gfx_robert_abrams_portrait]\n[caption:§f로버트 B. 에이브럼스§r]\n\n§e주둔군: §b미합중국군§r"));
-            open(context,view(terrain,"map_detail/terrain/"+terrain,variant));
+            boolean capital=terrain.equals("seoul");
+            String terrainName=Map.of("plains","평원","hills","언덕","mountain","산","forest","숲","seoul","서울","pyongyang","평양").get(terrain);
+            var variant=new ArrayList<>(capital?seoul:own);
+            variant.removeIf(t->t.section().equals("terrain")||!capital&&t.section().equals("features"));
+            variant.add(new DialogView.Tile("terrain","지역",terrainName,"",capital?"§e서울§r\n§e부대 효과:§r\n이동: §e95.0%§r\n공격: §e30.0%§r\n방어: §e106.0%§r\n전투 너비: §e96§r (추가 공격: §e32§r)\n적 공중 지원: §a-50%§r\n보급 물류 감소: §e0.0%§r\n£movement_texticon 이 지형 유형에서의 이동 비용 x§e3.20§r\n\n§e지역 주 효과:§r\n사단 공격: §c-10%§r\n돌파: §c-15%§r\n참호 부설 속도: §c-30%§r\n추위로 인한 손실: §c+25%§r":"§e"+terrainName+"§r"));
+            if(capital)variant.add(new DialogView.Tile("features","주한미군기지","","map_detail/art/gfx_modifiers_kor_usfk","핵심 영토에서 사단 방어: §a+10%§r\n사단 조직력: §a+10%§r\n\n§e주한미군사령관:§r\n[image:map_detail/art/gfx_robert_abrams_portrait]\n[caption:§f로버트 B. 에이브럼스§r]\n\n§e주둔군: §b미합중국군§r"));
+            open(context,view(Map.of("plains","전라도","hills","충청도","mountain","강원도","forest","량강도","seoul","경기도","pyongyang","평양").get(terrain),"map_detail/terrain/"+terrain,variant));
             context.getInput().setCursorPos(1800,600);context.waitTicks(2);
             context.takeScreenshot("hoi-terrain-"+terrain+"-gui2");
             if(terrain.equals("seoul")) {
@@ -308,5 +311,18 @@ public final class MapDetailChecks {
         context.waitTicks(3);
     }
     private static DialogView.Tile tile(String section, String name, String value, String icon) { return new DialogView.Tile(section, name, value, icon, ""); }
-    private static DialogView view(String title, String image, List<DialogView.Tile> tiles) { return new DialogView(UUID.randomUUID().toString(), 1, DialogView.Kind.STATE, title, "", "", "", image, "", tiles, List.of()); }
+    private static String weather(String id) {
+        return "§e"+switch(id){case "rain"->"비";case "storm"->"폭풍";case "snow"->"눈";default->"눈보라";}+"§r\n\n£damage_control_texticon  해군 타격 확률: §e"+switch(id){case "storm"->"-20%";case "blizzard"->"-10%";default->"-5%";}
+                +"§r\n£spotting 해군 탐지: §e"+switch(id){case "rain"->"-10%";case "storm"->"-20%";case "snow"->"-15%";default->"-30%";}+"§r\n£speed_destroyer_texticon 해군 속도: §e"+(Set.of("storm","blizzard").contains(id)?"-10%":"-5%")
+                +"§r\n£air_efficiency_texticon  공군 작전 효율: §e"+(Set.of("storm","blizzard").contains(id)?"70%":"90%")+"§r";
+    }
+    private static final Map<String,Integer> POPULATION=Map.of("도쿄",13988129,"경기도",25925799,"전라도",5142427,"충청도",5593295,"강원도",1540942,"량강도",719269,"평양",3060900);
+    private static String amount(double value) { return value>=1_000_000?String.format(Locale.ROOT,"%.2fM",value/1_000_000):String.format(Locale.ROOT,"%.2fK",value/1_000); }
+    private static DialogView.Tile population(String title, DialogView.Tile tile) {
+        Integer people=POPULATION.get(title);
+        if(people==null||!tile.section().equals("population"))return tile;
+        String recruits=amount(Math.floor(people*.01)),civilians=amount(people-Math.floor(people*.01));
+        return new DialogView.Tile(tile.section(),tile.name(),amount(people),tile.icon(),tile.detail().replace("34.10K",recruits).replace("31.00K",recruits).replace("3.38M",civilians).replace("3.07M",civilians));
+    }
+    private static DialogView view(String title, String image, List<DialogView.Tile> tiles) { return new DialogView(UUID.randomUUID().toString(), 1, DialogView.Kind.STATE, title, "", "", "", image, "", tiles.stream().map(tile->population(title,tile)).toList(), List.of()); }
 }

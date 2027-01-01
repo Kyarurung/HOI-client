@@ -89,8 +89,8 @@ public final class FocusScreenTest {
         } catch (IOException error) { throw new java.io.UncheckedIOException(error); }
     }
     private static void cancelSelectedFocus(ClientGameTestContext context, FocusPayloads.View source) {
-        var original=source.nodes().getFirst();
-        var running=new FocusPayloads.Node(original.id(),original.name(),original.description(),original.icon(),0,0,List.of(),List.of(),"진행 중",24,false);
+        var original=source.nodes().get(1);
+        var running=new FocusPayloads.Node(original.id(),original.name(),original.description(),original.icon(),0,0,List.of(),List.of(),"진행 중",504,false);
         var initial=view(source,source.tree(),7,List.of(running),true);
         var requests=new ArrayList<FocusPayloads.Request>();
         context.setScreen(()->new FocusScreen(initial,requests::add));
@@ -399,13 +399,14 @@ public final class FocusScreenTest {
         });
     }
     private static void exactDetailText(ClientGameTestContext context, FocusPayloads.View source, int pixelWidth) {
-        var base = view(source, source.tree(), 7, nodes(source, false), false);
+        var order = source.nodes().stream().filter(value -> value.id().equals("KOR_declaration_of_emergency_quarantine_order")).findFirst().orElseThrow();
+        var base = view(source, source.tree(), 7, List.of(node(order, 0, 0, false), node(source.nodes().get(1), 3, 1, false)), false);
         var initial = extended(base, base.session(), 7, null, new FocusPayloads.Ack(FocusPayloads.Action.OPEN, "", 0, ""));
         var node = initial.nodes().getFirst();
-        String exact = "§G조건 문장 0.00%§!\n\n§Y두 번째 문장 +0.01§!";
+        String exact = "§Y감염 단계§!가 §G-5%§! 만큼 변화합니다.\n\n§Y불만도§!가 §R+15.0%§! 만큼 변화합니다.";
         var requirement = new FocusPayloads.DetailLine(exact, 1, FocusPayloads.Assessment.UNMET, node.id(), true);
-        String description = (node.description() + "\n\n").repeat(96);
-        var detail = detail(node, description, List.of(requirement));
+        String description = node.description();
+        var detail = new FocusPayloads.Detail(node.id(), node.name(), description, 336, 0, 0, 0, 0, "test-fixture/" + node.id(), 1, List.of(requirement), List.of(), true, "", true);
         int[] preservedScroll = new int[1];
         context.setScreen(() -> new FocusScreen(initial, request -> {}));
         context.runOnClient(client -> {
@@ -440,33 +441,33 @@ public final class FocusScreenTest {
         context.takeScreenshot("hoi-focus-exact-detail-scrolled-" + pixelWidth + "-gui2");
     }
     private static void progressStates(ClientGameTestContext context, FocusPayloads.View source, int pixelWidth) {
-        var original = source.nodes().getFirst();
-        var first = new FocusPayloads.Node(original.id(), original.name(), original.description(), original.icon(), 0, 0, List.of(), List.of(), "진행 중", 24, false);
+        var original = source.nodes().get(1);
+        var first = new FocusPayloads.Node(original.id(), original.name(), original.description(), original.icon(), 0, 0, List.of(), List.of(), "진행 중", 504, false);
         var base = view(source, source.tree(), 7, List.of(first), true);
         var initial = extended(base, base.session(), 7, null, new FocusPayloads.Ack(FocusPayloads.Action.OPEN, "", 0, ""));
         var requests = new ArrayList<FocusPayloads.Request>();
         context.setScreen(() -> new FocusScreen(initial, requests::add));
         context.runOnClient(client -> clickNode((FocusScreen) client.gui.screen(), original.id()));
-        for (int elapsed : List.of(0, 12, 24)) {
-            var node = new FocusPayloads.Node(original.id(), original.name(), original.description(), original.icon(), 0, 0, List.of(), List.of(), elapsed < 24 ? "진행 중" : "완료", 24 - elapsed, false);
-            var detail = new FocusPayloads.Detail(original.id(), original.name(), original.description(), 24, elapsed, 0, 0, 0, "test-fixture/progress/" + original.id(), 1, List.of(), List.of(), true, "", true);
-            var stage = view(initial, initial.tree(), 8 + elapsed / 12, List.of(node), elapsed < 24);
+        for (int elapsed : List.of(0, 252, 504)) {
+            var node = new FocusPayloads.Node(original.id(), original.name(), original.description(), original.icon(), 0, 0, List.of(), List.of(), elapsed < 504 ? "진행 중" : "완료", 504 - elapsed, false);
+            var detail = new FocusPayloads.Detail(original.id(), original.name(), original.description(), 504, elapsed, 0, 0, 0, "test-fixture/progress/" + original.id(), 1, List.of(), List.of(), true, "", true);
+            var stage = view(initial, initial.tree(), 8 + elapsed / 252, List.of(node), elapsed < 504);
             context.runOnClient(client -> {
                 var screen = (FocusScreen) client.gui.screen();
                 check(client.getWindow().getGuiScale() == 2, "Progress captures require the actual GUI scale to remain two");
                 var query = requests.stream().filter(request -> request.action() == FocusPayloads.Action.REFRESH).findFirst().orElseThrow();
                 screen.update(FocusPayloads.Response.of(screen.token(), extended(stage, stage.session(), stage.revision(), detail, FocusPayloads.Ack.of(query))));
                 check(screen.selectedId().equals(original.id()) && screen.detailId().equals(original.id()), "Progress updates must preserve the selected source focus");
-                check(elapsed < 24 ? button(screen, "중점 취소").active : !button(screen, "중점 시작").active, "Running focus cancels in place; completed focus cannot start");
+                check(elapsed < 504 ? button(screen, "중점 취소").active : !button(screen, "중점 시작").active, "Running focus cancels in place; completed focus cannot start");
                 boolean cancelPresent = screen.children().stream().anyMatch(child -> child instanceof Button button && button.getMessage().getString().equals("중점 취소"));
-                check(cancelPresent == (elapsed < 24), "Only an incomplete progress snapshot may expose the cancel action");
+                check(cancelPresent == (elapsed < 504), "Only an incomplete progress snapshot may expose the cancel action");
                 check(count(requests, FocusPayloads.Action.START) == 0 && count(requests, FocusPayloads.Action.CANCEL) == 0, "Rendering progress snapshots must not mutate focus state");
                 checkBounds(screen, screen.detailBounds(), "Progress detail");
                 observeProgressTooltip(client, screen, elapsed);
             });
             context.getInput().setCursorPos(0, 0);
             context.waitTicks(2);
-            context.takeScreenshot("hoi-focus-progress-" + elapsed * 100 / 24 + "-" + pixelWidth + "-gui2");
+            context.takeScreenshot("hoi-focus-progress-" + elapsed * 100 / 504 + "-" + pixelWidth + "-gui2");
         }
     }
     private static void observeProgressTooltip(net.minecraft.client.Minecraft client, FocusScreen screen, int elapsed) {
@@ -518,13 +519,13 @@ public final class FocusScreenTest {
         graphics.extractDeferredElements(mouseX, mouseY, 0);
         dev.hoi.client.ui.tooltip.TooltipLayer.flush();
         String text = String.join("\n", lines);
-        check(text.contains(elapsed == 24 ? "완료됨" : elapsed == 0 ? "완료 시간: 1일" : "완료 시간: 1일 (1일 남음)"), "The rendered tooltip must use the original focus status text for progress " + elapsed);
+        check(text.contains(elapsed == 504 ? "완료됨" : elapsed == 0 ? "완료 시간: 21일" : "완료 시간: 21일 (11일 남음)"), "The rendered tooltip must use the original focus status text for progress " + elapsed);
         check(tooltipBounds.size() == 1, "Hovering the progress strip must render exactly one deferred tooltip");
         int[] outer = tooltipBounds.getFirst();
         checkBounds(screen, outer, "Progress tooltip background");
     }
     private static FocusPayloads.Detail detail(FocusPayloads.Node node, String description, List<FocusPayloads.DetailLine> requirements) {
-        return new FocusPayloads.Detail(node.id(), node.name(), description, 24, 0, 0, 0, 0, "test-fixture/" + node.id(), 1, requirements, List.of(), true, "", true);
+        return new FocusPayloads.Detail(node.id(), node.name(), description, 168, 0, 0, 0, 0, "test-fixture/" + node.id(), 1, requirements, List.of(), true, "", true);
     }
     private static FocusPayloads.View extended(FocusPayloads.View source, String session, long revision, FocusPayloads.Detail detail, FocusPayloads.Ack ack) {
         return new FocusPayloads.View(source.country(), source.name(), source.tree(), session, revision, source.message(), source.hud(), source.nodes(), source.cancelable(), detail, ack);

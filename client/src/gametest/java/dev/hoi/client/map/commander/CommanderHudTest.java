@@ -153,7 +153,7 @@ public final class CommanderHudTest {
         context.takeScreenshot("hoi-commander-map-selected-move-gui2");
         context.runOnClient(client->{
             CommanderUnitHud.reset();
-            CommanderHud.accept(new View("KOR",client.level.dimension().identifier().toString(),Mode.NAVY_HQ,List.of(new Card("hoi:fleet/mission-test","함대","","politics/empty/leader","","",12,0,"임무 선택"))));
+            CommanderHud.accept(new View("KOR",client.level.dimension().identifier().toString(),Mode.NAVY_HQ,List.of(new Card("hoi:fleet/mission-test","제1함대","","politics/empty/leader","","",12,0,"임무 선택"))));
             for(int frame=0;frame<2;frame++)if(dev.hoi.client.ui.UiAssets.imageHeight("commander/hud/navy_frame/frame_"+frame,44)<=0)throw new AssertionError("Original naval normal/highlight frames are missing");
         });
         context.getInput().setCursorPos(2400,300);context.waitTicks(2);context.takeScreenshot("hoi-native-navy-bottom-unselected-gui2");

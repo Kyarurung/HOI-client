@@ -30,6 +30,11 @@ import static dev.hoi.protocol.diplomacy.DiplomacyPayloads.Status.*;
 import static dev.hoi.protocol.diplomacy.DiplomacyView.*;
 
 public final class DiplomacyLeaseTest {
+    private static final List<String> CATALOG = List.of("K200A1", "K1 기관단총", "K2 돌격소총", "K2C1", "K7 소음기관단총", "DSAR-15PC", "K11 복합소총", "지휘 장비", "9K115-2 메티스-M", "AT-1K 현궁", "KH179 155mm 견인곡사포", "K105A1 풍익", "K-711", "K-511", "K-551", "KP-SAM 신궁", "KM-SAM 천궁", "K-239 천무");
+    private static final List<String> ICONS = List.of("production/source/9068733ec7771806", "country/kor/infantry", "production/source/90a2f1b931f3d1af", "production/source/9942c918c83866d2", "production/source/158ff8c53572816f",
+            "production/source/76d5a014c5a790cb", "production/source/68f6a450bb30ad2e", "production/equipment/support_gear", "production/source/bb55c2dd929f65ed", "production/source/1435cac822f62bb0",
+            "production/source/76cdd9947d6f1ea8", "production/source/ad103506c3938d2c", "research_detail/motorized_equipment_1", "research_detail/motorized_equipment_2", "research_detail/motorized_equipment_3",
+            "production/source/992019afb91d065a", "technology/tfr/technology/antiair4", "production/source/bc4da4a59538f0ae");
     private DiplomacyLeaseTest() {}
     public static void run(ClientGameTestContext context) {
         context.getInput().resizeWindow(2560, 1440);
@@ -48,9 +53,9 @@ public final class DiplomacyLeaseTest {
             var screen = (DiplomacyLease)client.gui.screen();
             var infantry = buttonContaining(screen, "보병 및 야포");
             click(screen, infantry, MOUSE_BUTTON_RIGHT);
-            check(screen.children().stream().noneMatch(widget -> widget instanceof Button button && button.getMessage().getString().equals("검증 보병 장비")), "Right click opened equipment catalog");
+            check(screen.children().stream().noneMatch(widget -> widget instanceof Button button && button.getMessage().getString().equals("K2C1")), "Right click opened equipment catalog");
             click(screen, infantry, MOUSE_BUTTON_LEFT);
-            click(screen, button(screen, "검증 보병 장비"), MOUSE_BUTTON_LEFT);
+            click(screen, button(screen, "K2C1"), MOUSE_BUTTON_LEFT);
             check(screen.draft().equals(List.of(new LeaseLine("infantry", Mode.MONTHLY, 1))), "Equipment choice lost its server default");
             check(requests.isEmpty() && !screen.canSubmit(), "Local draft was submitted without preview");
             var amount = input(screen);
@@ -290,7 +295,7 @@ public final class DiplomacyLeaseTest {
             screen.update(DiplomacyPayloads.Response.of(second.token(), UPDATED, rejected));
             for (int i = 0; i < 12; i++) screen.tick();
             check(requests.size() == 2 && screen.view().submitReason().equals(reason), "Rejected unchanged draft repeatedly requested preview");
-            click(screen, button(screen, "취소 검증 항공기"), MOUSE_BUTTON_LEFT);
+            click(screen, button(screen, "취소 FA-50"), MOUSE_BUTTON_LEFT);
             check(screen.draft().isEmpty(), "Remaining invalid draft cannot be removed");
         });
     }
@@ -317,7 +322,7 @@ public final class DiplomacyLeaseTest {
         context.runOnClient(client -> {
             var screen = (DiplomacyLease)client.gui.screen();
             click(screen, buttonContaining(screen, "항공기 지원"), MOUSE_BUTTON_LEFT);
-            click(screen, button(screen, "검증 항공기"), MOUSE_BUTTON_LEFT);
+            click(screen, button(screen, "FA-50"), MOUSE_BUTTON_LEFT);
             for (var child : screen.children()) if (child instanceof AbstractWidget widget)
                 check(widget.getX() >= 0 && widget.getY() >= 0 && widget.getRight() <= screen.width && widget.getBottom() <= screen.height, "Editor widget exceeds compact GUI2 bounds");
             check(!screen.allowsMovement(), "Modal editor allowed map movement");
@@ -328,8 +333,8 @@ public final class DiplomacyLeaseTest {
         context.getInput().resizeWindow(2560, 1440);
         var base = fixture(UUID.randomUUID().toString(), 1, List.of(), false);
         var catalog = new ArrayList<EquipmentChoice>();
-        for (int index = 0; index < 18; index++) catalog.add(new EquipmentChoice("row_" + index, "검증 장비 " + index, "", Category.INFANTRY,
-                Integer.toString(index + 1), "생산량 없음", "검증 장비 설명", true, "", base.equipment().getFirst().modes()));
+        for (int index = 0; index < 18; index++) catalog.add(new EquipmentChoice("row_" + index, CATALOG.get(index), ICONS.get(index), Category.INFANTRY,
+                Integer.toString(index + 1), "§R생산량 없음§!", "", true, "", base.equipment().getFirst().modes()));
         var expanded = new DiplomacyView(base.session(), base.revision(), base.viewer(), base.target(), base.title(), base.subtitle(),
                 base.currentStatus(), base.acceptanceText(), base.acceptanceDetail(), false, base.submitReason(), catalog, List.of());
         var requests = new ArrayList<DiplomacyPayloads.Request>();
@@ -339,16 +344,16 @@ public final class DiplomacyLeaseTest {
             var screen = (DiplomacyLease)client.gui.screen();
             click(screen, buttonContaining(screen, "보병 및 야포"), MOUSE_BUTTON_LEFT);
             var close = button(screen, "닫기");
-            var first = button(screen, "검증 장비 0");
+            var first = button(screen, "K200A1");
             double x = close.getX() + 16, upper = first.getY() + 15, lower = close.getY() + 263;
             screen.mouseClicked(new MouseButtonEvent(x, upper, new MouseButtonInfo(MOUSE_BUTTON_RIGHT, 0)), false);
-            check(button(screen, "검증 장비 0") != null && screen.draft().isEmpty(), "Right scrollbar click changed catalog or draft");
+            check(button(screen, "K200A1") != null && screen.draft().isEmpty(), "Right scrollbar click changed catalog or draft");
             screen.mouseClicked(new MouseButtonEvent(x, upper, new MouseButtonInfo(MOUSE_BUTTON_LEFT, 0)), false);
             screen.mouseDragged(new MouseButtonEvent(x, lower, new MouseButtonInfo(MOUSE_BUTTON_LEFT, 0)), 0, lower - upper);
             screen.mouseReleased(new MouseButtonEvent(x, lower, new MouseButtonInfo(MOUSE_BUTTON_LEFT, 0)));
-            check(screen.children().stream().anyMatch(widget -> widget instanceof Button button && button.getMessage().getString().equals("검증 장비 17")), "Catalog scrollbar cannot reach last issued equipment");
+            check(screen.children().stream().anyMatch(widget -> widget instanceof Button button && button.getMessage().getString().equals("K-239 천무")), "Catalog scrollbar cannot reach last issued equipment");
             check(requests.isEmpty() && screen.draft().isEmpty(), "Catalog navigation sent a mutation");
-            click(screen, button(screen, "검증 장비 17"), MOUSE_BUTTON_LEFT);
+            click(screen, button(screen, "K-239 천무"), MOUSE_BUTTON_LEFT);
             check(screen.draft().size() == 1 && screen.draft().getFirst().key().equals("row_17"), "Scrolled catalog row selected another equipment key");
         });
         context.takeScreenshot("hoi-diplomacy-lease-synthetic-catalog-scrolled-gui2");
@@ -367,10 +372,10 @@ public final class DiplomacyLeaseTest {
             for (String path : List.of("hoi:textures/gui/diplomacy/dialog/remove/frame_0.png", "hoi:textures/gui/diplomacy/dialog/remove/frame_1.png"))
                 check(client.getResourceManager().getResource(Identifier.parse(path)).isPresent(), "Missing source asset: " + path);
             var screen = (DiplomacyLease)client.gui.screen();
-            check(button(screen, "취소 검증 보병 계약").active && button(screen, "취소 검증 항공 계약").active && !screen.canSubmit(), "Existing contracts must offer an enabled cancel mark without enabling execution");
-            click(screen, button(screen, "취소 검증 보병 계약"), MOUSE_BUTTON_RIGHT);
+            check(button(screen, "취소 K2 돌격소총").active && button(screen, "취소 F-15K Slam Eagle").active && !screen.canSubmit(), "Existing contracts must offer an enabled cancel mark without enabling execution");
+            click(screen, button(screen, "취소 K2 돌격소총"), MOUSE_BUTTON_RIGHT);
             check(screen.cancellations().isEmpty() && requests.isEmpty(), "Right click marked a contract");
-            click(screen, button(screen, "취소 검증 보병 계약"), MOUSE_BUTTON_LEFT);
+            click(screen, button(screen, "취소 K2 돌격소총"), MOUSE_BUTTON_LEFT);
             check(screen.cancellations().equals(List.of("lease_1")) && !screen.canSubmit() && requests.isEmpty(), "Mark must wait for its authoritative preview");
             for (int i = 0; i < 6; i++) screen.tick();
             var first = requests.getFirst();
@@ -381,7 +386,7 @@ public final class DiplomacyLeaseTest {
         context.waitTicks(2);
         context.takeScreenshot("hoi-diplomacy-lease-active-marked-gui2");
         int[] point = context.computeOnClient(client -> {
-            var target = button((DiplomacyLease)client.gui.screen(), "취소 검증 항공 계약");
+            var target = button((DiplomacyLease)client.gui.screen(), "취소 F-15K Slam Eagle");
             double scale = client.getWindow().getGuiScale();
             return new int[]{(int)Math.round((target.getX() + target.getWidth() / 2.0) * scale), (int)Math.round((target.getY() + target.getHeight() / 2.0) * scale)};
         });
@@ -391,9 +396,9 @@ public final class DiplomacyLeaseTest {
         context.getInput().setCursorPos(2558, 1438);
         context.runOnClient(client -> {
             var screen = (DiplomacyLease)client.gui.screen();
-            click(screen, button(screen, "취소 검증 보병 계약"), MOUSE_BUTTON_LEFT);
+            click(screen, button(screen, "취소 K2 돌격소총"), MOUSE_BUTTON_LEFT);
             check(screen.cancellations().isEmpty() && !screen.canSubmit(), "Unmarking kept the cancellation");
-            click(screen, button(screen, "취소 검증 보병 계약"), MOUSE_BUTTON_LEFT);
+            click(screen, button(screen, "취소 K2 돌격소총"), MOUSE_BUTTON_LEFT);
             for (int i = 0; i < 6; i++) screen.tick();
             var second = requests.getLast();
             check(requests.size() == 2 && second.cancel().equals(List.of("lease_1")), "Marking again did not request a new preview");
@@ -402,7 +407,7 @@ public final class DiplomacyLeaseTest {
             click(screen, button(screen, "실행"), MOUSE_BUTTON_LEFT);
             var submit = requests.getLast();
             check(requests.size() == 3 && submit.operation() == SUBMIT && submit.lines().isEmpty() && submit.cancel().equals(List.of("lease_1")), "Cancellation submit changed or duplicated");
-            click(screen, button(screen, "취소 검증 항공 계약"), MOUSE_BUTTON_LEFT);
+            click(screen, button(screen, "취소 F-15K Slam Eagle"), MOUSE_BUTTON_LEFT);
             check(screen.cancellations().equals(List.of("lease_1")), "Pending submit accepted another mark");
             screen.update(DiplomacyPayloads.Response.closed(submit.token(), COMPLETED, "무기대여 취소 처리 완료"));
             check(client.gui.screen() == parent, "Completed cancellation did not return to its parent");
@@ -446,20 +451,20 @@ public final class DiplomacyLeaseTest {
     }
     private static DiplomacyView active(String session, long revision, List<String> cancel, boolean submit) {
         var base = fixture(session, revision, List.of(), submit);
-        var leases = List.of(new ActiveLease("lease_1", "검증 보병 계약", "", Category.INFANTRY, Mode.MONTHLY, 100, "개/매월", "우리가 보냄:", "", null),
-                new ActiveLease("lease_2", "검증 항공 계약", "", Category.AIR, Mode.ONCE, 12, "개", "우리가 보냄:", "", false));
+        var leases = List.of(new ActiveLease("lease_1", "K2 돌격소총", "production/source/90a2f1b931f3d1af", Category.INFANTRY, Mode.MONTHLY, 100, "개/매월", "우리가 보냄:", "", null),
+                new ActiveLease("lease_2", "F-15K Slam Eagle", "production/source/1978c32d677f22d7", Category.AIR, Mode.ONCE, 12, "개", "우리가 보냄:", "", false));
         return new DiplomacyView(base.session(), base.revision(), base.viewer(), base.target(), base.title(), base.subtitle(), "현재 무기대여: 2",
                 base.acceptanceText(), base.acceptanceDetail(), submit, submit ? "" : "대여할 장비와 수량을 선택하세요.", base.equipment(), List.of(), leases, cancel, "취소");
     }
     private static DiplomacyView fixture(String session, long revision, List<LeaseLine> lines, boolean submit) {
         var modes = List.of(new ModeChoice(Mode.MONTHLY, "매월", true, "매월 보낼 장비의 수량을 선택하십시오.", 1, "개/매월"),
-                new ModeChoice(Mode.PERCENT, "%", false, "검증용 미지원 사유", 100, "월 생산량의 %"),
+                new ModeChoice(Mode.PERCENT, "%", false, "현재 선택할 수 없는 항목입니다.", 100, "월 생산량의 %"),
                 new ModeChoice(Mode.ONCE, "일회성", true, "일회성으로 제공할 장비의 수량을 선택하십시오.", 12, "개"));
-        var equipment = List.of(new EquipmentChoice("infantry", "검증 보병 장비", "", Category.INFANTRY, "12", "매일 3.20\n생산", "검증 설명\n----\n§Y정밀도 3.20§!", true, "", modes),
-                new EquipmentChoice("air", "검증 항공기", "", Category.AIR, "5", "생산량 없음", "검증 항공기 설명", true, "", modes),
-                new EquipmentChoice("fuel", "검증 연료", "", Category.INFANTRY, "?", "?", "", false, "검증용 연료 미지원 사유", modes));
+        var equipment = List.of(new EquipmentChoice("infantry", "K2C1", "production/source/9942c918c83866d2", Category.INFANTRY, "12", "매일 20.14\n생산", "대인 공격: §Y9.0§!\n----\n신뢰도: §Y90.0%§!", true, "", modes),
+                new EquipmentChoice("air", "FA-50", "production/source/0255ba1e75471aa9", Category.AIR, "5", "§R생산량 없음§!", "기동성: §Y32.0§!", true, "", modes),
+                new EquipmentChoice("fuel", "연료", "", Category.INFANTRY, "17.9K", "매일 767 생산", "", false, "현재 선택할 수 없는 항목입니다.", modes));
         return new DiplomacyView(session, revision, "KOR", "PRK", "무기대여 시작", "매월 보낼 장비를 선택하십시오.",
-                "현재 무기대여 없음", "검증 수락 전망", "검증 문단\n----\n§Y100.00§!", submit, submit ? "" : "검증 초안 대기", equipment, lines);
+                "현재 무기대여 없음", "수락 여부 미상", "상대 국가를 담당하는 플레이어의 수락이 필요합니다.\n----\n§YAI 자동 응답은 지원되지 않습니다.§!", submit, submit ? "" : "대여할 장비와 수량을 선택하세요.", equipment, lines);
     }
     private static EditBox input(DiplomacyLease screen) {
         return (EditBox)screen.children().stream().filter(widget -> widget instanceof EditBox).findFirst().orElseThrow();

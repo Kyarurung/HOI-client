@@ -20,9 +20,9 @@ public final class DialogLeaseNotificationTest {
             context.getInput().resizeWindow(width, width * 9 / 16);
             context.runOnClient(client -> client.options.guiScale().set(2));
             for (String presentation : List.of("lend_lease_request", "lend_lease_reply")) {
-                String body = presentation.equals("lend_lease_request") ? "검증 장비" : "§e검증 국가§r 측이 우리의 무기대여 요청에 응답하였습니다.\n현재 무기대여:\n   매월:\n      §e검증 장비§r의 §e7§r\n   일회성:\n      §e검증 장비§r의 §e1§r";
+                String body = presentation.equals("lend_lease_request") ? "K2C1" : "§e조선민주주의인민공화국§r 측이 우리의 무기대여 요청에 응답하였습니다.\n현재 무기대여:\n   매월:\n      §e88식§r의 §e7§r\n   일회성:\n      §e88식§r의 §e1§r";
                 String choice = presentation.equals("lend_lease_request") ? "answer_lease:fixture" : "confirm";
-                var view = new DialogView(UUID.randomUUID().toString(), 1, DialogView.Kind.DIPLOMACY, presentation.equals("lend_lease_request") ? "무기대여 요청" : "무기대여 요청의 답변", "검증 국가", body, "country/prk/flag", "", "", List.of(), List.of(new DialogView.Choice(choice, "확인")), presentation);
+                var view = new DialogView(UUID.randomUUID().toString(), 1, DialogView.Kind.DIPLOMACY, presentation.equals("lend_lease_request") ? "무기대여 요청" : "무기대여 요청의 답변", "조선민주주의인민공화국", body, "country/prk/flag", "", "", List.of(), List.of(new DialogView.Choice(choice, "확인")), presentation);
                 var sent = new ArrayList<String>();
                 context.setScreen(() -> new DialogLeaseNotification(view, (v, id) -> sent.add(id)));
                 context.waitTicks(3);

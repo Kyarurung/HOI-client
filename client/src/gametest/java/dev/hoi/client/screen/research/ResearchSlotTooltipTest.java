@@ -41,12 +41,12 @@ public final class ResearchSlotTooltipTest {
     public static void run(ClientGameTestContext context, ResearchView base) {
         var technologies = new ArrayList<>(base.technologies());
         var active = technologies.get(1);
-        var source = new ResearchView.Source("tooltip_fixture", "infantry", 0, 0, false, List.of(), List.of(), List.of(), List.of(), "시험 설명 첫 줄\n-----\n시험 설명 둘째 줄", List.of(), java.util.Map.of());
-        technologies.set(1, new ResearchView.Tech(active.id(), active.category(), active.name(), active.year(), active.tier(), active.baseDays(), active.progress(), active.dailyRate(), active.prerequisites(), active.effects(), active.unlocks(), active.status(), source, active.tooltipOnlyEffects(), List.of(), List.of(new ResearchView.UnitCard("infantry", "보병", List.of(new ResearchView.StatLine("대인 공격", "+5.00%")), List.of(), List.of()))));
+        var source = new ResearchView.Source("tooltip_fixture", "infantry", 0, 0, false, List.of(), List.of(), List.of(), List.of(), "공중폭발탄은 공중에서 폭발하는 대인 폭발성 탄약입니다.\n-----\n공중폭발탄을 발사하는 소형 화기는 보병이 엄폐물 뒤에 있거나 일반 화기로는 타격하기 어려운 적군 병사를 더 쉽게 타격할 수 있도록 해줄 것입니다.", List.of(), java.util.Map.of());
+        technologies.set(1, new ResearchView.Tech(active.id(), active.category(), "공중폭발탄 발사기", 2021, active.tier(), active.baseDays(), active.progress(), active.dailyRate(), active.prerequisites(), active.effects(), active.unlocks(), active.status(), source, active.tooltipOnlyEffects(), List.of(), List.of(new ResearchView.UnitCard("infantry", "보병", List.of(new ResearchView.StatLine("대인 공격", "+5.00%")), List.of(), List.of()))));
         var original = technologies.get(2);
         var completed = new ResearchView.Tech(original.id(), original.category(), original.name(),
                 original.year(), original.tier(), original.baseDays(), original.baseDays(), original.dailyRate(),
-                original.prerequisites(), original.effects(), original.unlocks(), ResearchView.Status.COMPLETED,
+                original.prerequisites(), List.of("2세대 주력전차 해금", "주력전차 해금", "전차 중대 해금", "냉전기 연사활강포 해금", "냉전기 강선포 해금", "냉전기 광학조준기 해금", "2인용 포탑 해금", "3인용 포탑 해금"), original.unlocks(), ResearchView.Status.COMPLETED,
                 original.source(), original.tooltipOnlyEffects());
         technologies.set(2, completed);
         var slots = new ArrayList<>(base.slots());
@@ -70,8 +70,8 @@ public final class ResearchSlotTooltipTest {
                 check(technology == null ? text.isEmpty() : text.startsWith("§Y"+technology.name()), "Only occupied slots show the authoritative technology tooltip");
                 check(!text.contains("연구 시간") && !text.contains("앞선 기술") && !text.contains("-----"), "Slot tooltip omits tree timing and text separators");
                 if (slotIndex == 1) {
-                    check(text.contains("£unit_infantry_icon_medium£") && text.contains("+5.00%") && text.indexOf("보병") < text.indexOf("시험 설명"), "Slot preserves unit icon, exact precision and effect/description order");
-                    check(text.contains("\n\n시험 설명") && text.contains("첫 줄\n\n시험 설명 둘째 줄"), "Description and source separators use one blank line");
+                    check(text.contains("£unit_infantry_icon_medium£") && text.contains("+5.00%") && text.indexOf("보병") < text.indexOf("공중폭발탄은"), "Slot preserves unit icon, exact precision and effect/description order");
+                    check(text.contains("\n\n공중폭발탄은") && text.contains("탄약입니다.\n\n공중폭발탄을"), "Description and source separators use one blank line");
                 }
                 check(button.getMessage().getString().equals(technology == null ? dev.hoi.client.ui.UiCommandLabels.text("RESEARCH_NO_RESEARCH", "사용되지 않음") : technology.name()), "Slot accessible name changed");
                 check(button.active && button.visible, "Slot selection remains available");
@@ -95,7 +95,7 @@ public final class ResearchSlotTooltipTest {
                     "Category tooltips remain available");
             var available = view.technologies().getFirst();
             var tooltip = screen.tooltipLines(available).stream().map(line -> line.getString()).toList();
-            check(tooltip.contains(available.name()) && tooltip.stream().anyMatch(line -> line.contains("시험 효과 +5%")),
+            check(tooltip.contains(available.name()) && tooltip.stream().anyMatch(line -> line.contains("일반 보병 / 대인 공격: +5%")),
                     "Technology tooltip keeps its title and original effects");
         });
         var tabPoint = context.computeOnClient(client -> {
@@ -152,7 +152,7 @@ public final class ResearchSlotTooltipTest {
             var first = json.getAsJsonArray("slots").get(0).getAsJsonObject();
             first.addProperty("savedDays", percent * 30 / 100);
             if (assigned) {
-                var team = new ResearchView.DesignTeam("slot_visual", "시험 업체", "mio/country/kor/gfx_idea_kor_hdhyundai/frame_0", 1, "시험 유형", List.of(), 0, 0, 0, "", List.of(), List.of(), List.of(), "시험 업체 툴팁");
+                var team = new ResearchView.DesignTeam("slot_visual", "SNT모티브", "mio/country/kor/gfx_idea_kor_snt_motiv/frame_0", 1, "보병 무기 제조사", List.of(), 0, 0, 0, "", List.of(), List.of(), List.of(), "§eSNT모티브§r\n규모: §e1§r");
                 json.add("designTeams", gson.toJsonTree(List.of(team)));
                 json.getAsJsonArray("slots").get(1).getAsJsonObject().addProperty("designTeam", team.id());
             }
