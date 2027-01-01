@@ -474,7 +474,7 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
         at.tile(g,"commander/commands/tiled_plain_bg/frame_0",0,0,295,640,64,UiMenuStyle.TILE);
         label(g,UiCommandLabels.text("REPAIR_ORDER_HEADER","수리 우선순위"),at.x(0),at.y(19),at.size(295),UiMenuStyle.TEXT,0);
         paragraph(g,Tooltips.officerText(source("REPAIR_ORDER_WINDOW_DESCRIPTION","먼저 수리할 건물의 우선순위를 설정합니다.")),at.ix(10),at.iy(42),Math.round(at.size(260)),UiMenuStyle.TEXT);
-        paragraph(g,Tooltips.officerText(source("REPAIR_ORDER_WINDOW_INSTRUCTION","건설 목록의 건물을 §G클릭§!하여 §Y이 대기열에 추가§!\n§G우클릭§!하여 §Y이 대기열에서 제거§!.")),at.ix(10),at.iy(86),Math.round(at.size(260)),UiMenuStyle.TEXT);
+        paragraph(g,Tooltips.officerText(source("REPAIR_ORDER_WINDOW_INSTRUCTION","건설 목록의 건물을 §G클릭§!하여 §Y이 대기열에 추가§!\n§G우클릭§!하여 §Y이 대기열에서 제거§!")),at.ix(10),at.iy(86),Math.round(at.size(260)),UiMenuStyle.TEXT);
         var order=view.repairOrder();
         int listTop=Math.round(at.y(REPAIR_LIST_TOP)),listBottom=Math.round(at.y(600-12));
         g.enableScissor(at.ix(0),listTop,at.ix(296),listBottom);
