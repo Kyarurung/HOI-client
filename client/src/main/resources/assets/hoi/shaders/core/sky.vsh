@@ -10,5 +10,5 @@ layout(location = 0) out vec3 direction;
 
 void main() {
     gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
-    direction = vec3(Position.x, -Position.yz);
+    direction = Position;
 }

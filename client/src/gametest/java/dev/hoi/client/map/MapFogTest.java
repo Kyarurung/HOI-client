@@ -23,6 +23,7 @@ import java.util.function.IntBinaryOperator;
 import java.util.function.ToDoubleFunction;
 import javax.imageio.ImageIO;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.client.renderer.fog.FogData;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -110,13 +111,13 @@ public final class MapFogTest {
         var data=new MapFogSight(ground());data.accept(new Sight(sight));int[] colors=data.colors();BufferedImage land=picture(game,"land"),noise=picture(game,"noise");
         game.runOnClient(client->{
             var camera=client.gameRenderer.mainCamera();var projection=camera.getViewRotationProjectionMatrix(new Matrix4f());double height=(camera.position().y-FLOOR+2)*4,best=Double.MAX_VALUE;String worst="";int foggiest=0,all=0;
-            var points=points(camera.position());var places=new ArrayList<int[]>();
+            var points=points(camera.position());var places=new ArrayList<int[]>();var hazes=points.stream().map(point->haze(client.gameRenderer.gameRenderState().levelRenderState.cameraRenderState.fogData,point.x()-camera.position().x,point.y()-camera.position().y,point.z()-camera.position().z)).toList();
             for(var point:points){var at=SceneArrowMesh.screen(projection,camera.position(),camera.forwardVector(),point.x(),point.y(),point.z(),foggy.getWidth(),foggy.getHeight());places.add(at==null||at[0]<2||at[1]<2||at[0]>foggy.getWidth()-3||at[1]>foggy.getHeight()-3?null:new int[]{(int)at[0],(int)at[1]});}
             for(double time=from;time<=to+.005;time+=.01) {
                 double off=0;String where="";int covered=0,counted=0;
                 for(int i=0;i<points.size();i++) {
                     var place=places.get(i);if(place==null)continue;var point=points.get(i);counted++;
-                    var clear=rgb(bare.getRGB(place[0],place[1]));var wanted=wanted(point,clear,colors,land,noise,height,time,MapNight.amount());var seen=rgb(foggy.getRGB(place[0],place[1]));
+                    var clear=rgb(bare.getRGB(place[0],place[1]));var wanted=wanted(point,clear,colors,land,noise,height,time,MapNight.amount(),hazes.get(i));var seen=rgb(foggy.getRGB(place[0],place[1]));
                     if(Math.abs(wanted[0]-clear[0])>10)covered++;
                     for(int part=0;part<3;part++)if(Math.abs(seen[part]-wanted[part])>off){off=Math.abs(seen[part]-wanted[part]);where=point+" at "+place[0]+","+place[1]+" shows "+Arrays.toString(seen)+", not "+Arrays.toString(wanted)+", bare "+Arrays.toString(clear);}
                 }
@@ -149,7 +150,7 @@ public final class MapFogTest {
             check(wrong.isEmpty(),"Lines, names and icons look the same with and without the fog, "+name+": "+wrong);
         });
     }
-    private static double[] wanted(Point point,double[] clear,int[] colors,BufferedImage land,BufferedImage noise,double height,double time,double night) {
+    private static double[] wanted(Point point,double[] clear,int[] colors,BufferedImage land,BufferedImage noise,double height,double time,double night,double[] haze) {
         if(point.thing()==Thing.ICON)return clear;
         double x=3744+4*point.x(),z=1664-4*point.z();
         double thick=noise(noise,16,x*.001+time*.0015*.7,z*.001+time*.0015*.7)*2*noise(noise,16,x*.005-time*.0075*.8,z*.005-time*.0075*.2)*1.5*noise(noise,16,x*.01-time*.012*.1,z*.01-time*.012*.9);
@@ -159,8 +160,12 @@ public final class MapFogTest {
         double low=linear((column,row)->land.getRGB(column,row)>>16&255,point.x()*2,point.z()*2,2*WIDTH,2*DEPTH,false),extra=linear((column,row)->land.getRGB(column,row)>>8&255,point.x()*2,point.z()*2,2*WIDTH,2*DEPTH,false);
         double opacity=Math.clamp(Math.pow(Math.clamp(low*depth,0,1),.45)+extra*2-1,0,1)*cover,glow=point.thing()==Thing.MODEL?1:.2;
         double[] fog={.08+.9*tone,.08+.85*tone,.1+.83*tone},cold={.8,.925,1.05},result=new double[3];double grey=.4*fog[0]+.3*fog[1]+.05*fog[2];
-        for(int i=0;i<3;i++){double dark=.5*(fog[i]+(cold[i]*grey-fog[i])*.8*glow*glow*glow),color=fog[i]+(dark-fog[i])*.85*night,scene=Math.pow(clear[i]/255,2.2);result[i]=255*Math.pow(scene+(color-scene)*opacity,1/2.2);}
+        for(int i=0;i<3;i++){double dark=.5*(fog[i]+(cold[i]*grey-fog[i])*.8*glow*glow*glow),color=fog[i]+(dark-fog[i])*.85*night,scene=Math.pow(Math.clamp((clear[i]/255-haze[3]*haze[i])/(1-haze[3]),0,1),2.2);result[i]=255*(Math.pow(scene+(color-scene)*opacity,1/2.2)*(1-haze[3])+haze[3]*haze[i]);}
         return result;
+    }
+    private static double[] haze(FogData fog,double x,double y,double z) {
+        double flat=Math.hypot(x,z),near=(Math.hypot(flat,y)-fog.environmentalStart)/(fog.environmentalEnd-fog.environmentalStart),far=(Math.max(flat,Math.abs(y))-fog.renderDistanceStart)/(fog.renderDistanceEnd-fog.renderDistanceStart);
+        return new double[]{fog.color.x(),fog.color.y(),fog.color.z(),Math.clamp(Math.max(near,far),0,1)*fog.color.w()};
     }
     private static double noise(BufferedImage noise,int shift,double u,double v){int size=noise.getWidth();return linear((column,row)->noise.getRGB(column,row)>>shift&255,u*size,v*size,size,size,true);}
     private static double linear(IntBinaryOperator texel,double x,double y,int width,int height,boolean wrap) {
