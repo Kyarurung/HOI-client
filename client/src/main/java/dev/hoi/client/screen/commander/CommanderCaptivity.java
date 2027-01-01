@@ -98,7 +98,7 @@ public final class CommanderCaptivity extends Screen implements InputSidebarMove
                 UiText.leftSingleLine(g,font,Tooltips.officerText(leader.role(),true),left+70,y+6,75,9,0xFF000000);UiText.leftSingleLine(g,font,Tooltips.officerText(row.name(),true),left+70,y+15,90,9,0xFF000000);
                 if(mx>=left+6&&mx<left+261&&my>=Math.max(top+55,y)&&my<Math.min(bottom-5,y+49))hovered=row.detail();
                 for(int a=0;a<4;a++){int ax=left+6+List.of(155,168,182,195).get(a);UiAssets.draw(g,"commander/ui/"+List.of("attack","defense","planning","logistics").get(a),ax,y+5,14,13);UiText.level(g,UiNativeFont.HOI_16MBS,leader.abilities().get(a),ax-1,y+14.5f,15,0xFF000000);if(mx>=ax&&mx<ax+13&&my>=y+3&&my<y+26&&!leader.abilityTooltips().isEmpty())hovered=leader.abilityTooltips().get(a);}
-                UiText.centered(g,font,Integer.toString(leader.capacity()),left+218,y+8,43,12,0xFF000000);
+                UiText.centeredInk(g,UiNativeFont.HOI_18MBS.font(),Integer.toString(leader.capacity()),left+239.5,y+13.5,0xFFFFFFFF);
                 for(int j=0;j<leader.traitDetails().size();j++){var trait=leader.traitDetails().get(j);int x=CountryFlagStack.left(j,leader.traitDetails().size(),left+69,78,12),visible=CountryFlagStack.visibleWidth(j,leader.traitDetails().size(),left+69,78,12);UiAssets.draw(g,trait.icon(),x,y+30,12,16);if(mx>=x&&mx<x+visible&&my>=y+30&&my<y+46)hovered=trait.tooltip();}
                 CountryFlags.draw(g,"country/"+row.originalCountry().toLowerCase(Locale.ROOT)+"/flag","small2",left+10f,y+31f,20.5f,13f);UiAssets.draw(g,"map_detail/flag_frame",left+7,y+28,26,19);CountryFlags.fill(g,"country/"+row.captor().toLowerCase(Locale.ROOT)+"/flag",left+55.5f,y+35.5f,13,8.5f);
             }

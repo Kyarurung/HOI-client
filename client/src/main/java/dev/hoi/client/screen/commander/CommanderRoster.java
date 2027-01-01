@@ -136,9 +136,8 @@ public final class CommanderRoster extends DialogScreen implements dev.hoi.clien
                 UiAssets.draw(g,"commander/ui/"+List.of("attack","defense",leader.role().equals("제독")?"maneuver":"planning",leader.role().equals("제독")?"coordination":"logistics").get(a),left+161+a*13,y+5,14,13);
                 UiText.level(g,UiNativeFont.VCR02_14,leader.abilities().get(a),left+160+a*13,y+14.5f,15,0xFFFFFFFF);
             }
-            String capacity=Integer.toString(leader.capacity());
-            if(leader.role().equals("제독"))UiText.centered(g,font,capacity,left+224,y+5,34,19,0xFFFFFFFF,false);
-            else {g.text(font,capacity,left+245-font.width(capacity),y+9,0xFFFFFFFF,false);g.pose().pushMatrix();g.pose().translate(left+246,y+7);g.pose().scale(.375f);UiAssets.draw(g,"commander/commands/medal_collection/frame_0",0,0,16,28);g.pose().popMatrix();}
+            UiText.centeredInk(g,font,Integer.toString(leader.capacity()),left+(leader.role().equals("제독")?239.5:240),y+13.5,0xFFFFFFFF);
+            if(!leader.role().equals("제독")){g.pose().pushMatrix();g.pose().translate(left+246,y+7);g.pose().scale(.375f);UiAssets.draw(g,"commander/commands/medal_collection/frame_0",0,0,16,28);g.pose().popMatrix();}
             for(int traitIndex=0;traitIndex<leader.traitDetails().size();traitIndex++) {
                 var trait=leader.traitDetails().get(traitIndex);int traitX=CountryFlagStack.left(traitIndex,leader.traitDetails().size(),left+70,94,12),visibleWidth=CountryFlagStack.visibleWidth(traitIndex,leader.traitDetails().size(),left+70,94,12);
                 if(!trait.icon().isEmpty())UiAssets.draw(g,trait.icon(),traitX,y+28,12,16);

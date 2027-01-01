@@ -17,6 +17,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 
 public final class ScreenOfficerSpiritTest {
     private static final String UI = "officer/spirit/ui/";
+    private interface Layer { void draw(BufferedImage image, Picture picture, double x, double y, double width, double height); }
     private static final List<String> PLATES = List.of("enabled", "disabled", "clicked", "disabled_clicked");
     private record Slot(int emblem, int emblemY, int pictureX, int pictureY) {}
     private static final Map<String, List<Slot>> SLOTS = Map.of(
@@ -75,21 +76,24 @@ public final class ScreenOfficerSpiritTest {
             double tried = error(shot, cell, slot, plates.get(plate), emblems.get(expected), spirit, dx / 2., dy / 2.);
             if (tried < error) { error = tried; at = new double[]{dx / 2., dy / 2.}; }
         }
-        String measured = stage + " " + cell.entry().name() + " emblem " + expected + " on " + PLATES.get(plate) + " at " + Arrays.toString(at) + " error " + error;
+        double sharp = error(UiGlowTest::layer, shot, cell, slot, plates.get(plate), emblems.get(expected), spirit, at[0], at[1]);
+        String measured = stage + " " + cell.entry().name() + " emblem " + expected + " on " + PLATES.get(plate) + " at " + Arrays.toString(at) + " error " + error + " unfiltered " + sharp;
         System.out.println("SPIRIT_SLOT " + measured);
         if (Math.abs(at[0]) > 1 || Math.abs(at[1]) > 1 || error > 2) throw new AssertionError("A spirit slot leaves its original look: " + measured);
+        if (sharp < 2 * error) throw new AssertionError("The pictures of a spirit slot are shrunk smoothly like the original: " + measured);
         for (int i = 0; i < emblems.size(); i++) if (i != expected && error(shot, cell, slot, plates.get(plate), emblems.get(i), spirit, at[0], at[1]) <= error * 1.5)
             throw new AssertionError("Emblem " + i + " fits as well as the original one: " + measured);
         for (int i = 0; i < plates.size(); i++) if (i != plate && error(shot, cell, slot, plates.get(i), emblems.get(expected), spirit, at[0], at[1]) <= error * 1.5)
             throw new AssertionError("Background " + PLATES.get(i) + " fits as well as the original one: " + measured);
     }
-    private static double error(BufferedImage shot, Cell cell, Slot slot, Picture plate, Picture emblem, Picture spirit, double dx, double dy) {
+    private static double error(BufferedImage shot, Cell cell, Slot slot, Picture plate, Picture emblem, Picture spirit, double dx, double dy) { return error(UiGlowTest::smooth, shot, cell, slot, plate, emblem, spirit, dx, dy); }
+    private static double error(Layer layer, BufferedImage shot, Cell cell, Slot slot, Picture plate, Picture emblem, Picture spirit, double dx, double dy) {
         int[] area = {cell.box()[0] + 8, cell.box()[1] + 8, 135, 47};
         double x = dx - 8, y = dy - 8;
         var expected = new BufferedImage(area[2], area[3], BufferedImage.TYPE_INT_RGB);
-        UiGlowTest.layer(expected, plate, x, y, 151.2, 63);
-        UiGlowTest.layer(expected, emblem, x + 75.6 + 1.8 - 39.24, y + 31.5 + slot.emblemY() * .9 - 41.4, 78.48, 82.8);
-        if (spirit != null) UiGlowTest.layer(expected, spirit, x + 75.6 + slot.pictureX() * .9 - spirit.width() * .45, y + 31.5 + slot.pictureY() * .9 - spirit.height() * .45, spirit.width() * .9, spirit.height() * .9);
+        layer.draw(expected, plate, x, y, 151.2, 63);
+        layer.draw(expected, emblem, x + 75.6 + 1.8 - 39.24, y + 31.5 + slot.emblemY() * .9 - 41.4, 78.48, 82.8);
+        if (spirit != null) layer.draw(expected, spirit, x + 75.6 + slot.pictureX() * .9 - spirit.width() * .45, y + 31.5 + slot.pictureY() * .9 - spirit.height() * .45, spirit.width() * .9, spirit.height() * .9);
         return UiGlowTest.error(expected, UiGlowTest.crop(shot, area), List.of());
     }
     private static void hover(ClientGameTestContext context, String directory, List<Picture> plates) {
@@ -116,7 +120,7 @@ public final class ScreenOfficerSpiritTest {
         double best = Double.MAX_VALUE;
         for (int dy = -2; dy <= 2; dy++) for (int dx = -2; dx <= 2; dx++) {
             var expected = new BufferedImage(area[2], area[3], BufferedImage.TYPE_INT_RGB);
-            UiGlowTest.layer(expected, plate, dx / 2. - 8, dy / 2. - 8, 151.2, 63);
+            UiGlowTest.smooth(expected, plate, dx / 2. - 8, dy / 2. - 8, 151.2, 63);
             best = Math.min(best, UiGlowTest.error(expected, UiGlowTest.crop(shot, area), List.of()));
         }
         return best;

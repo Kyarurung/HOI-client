@@ -88,7 +88,7 @@ public final class CommanderOfficerRoster extends DialogScreen {
             label(g,officer.title()+" "+tile.name(),left+70,y+5.5f,122);
             label(g,officer.unit(),left+70,y+14,122);
             if(officer.insignia()!=null)UiAssets.draw(g,ship?dev.hoi.client.map.commander.CommanderInsigniaWindow.fleetShield(officer.insignia()):dev.hoi.client.map.commander.CommanderInsigniaWindow.armyShield(officer.insignia()),left+203,y+8,14,14);
-            UiText.centered(g,font,String.format(Locale.ROOT,"%.0f",officer.experience()),left+222,y+7,33,14,UiMenuStyle.TEXT,false);
+            UiText.centeredInk(g,font,String.format(Locale.ROOT,"%.0f",officer.experience()),left+240,y+13.5,UiMenuStyle.TEXT);
             if(mx>=left+6&&mx<left+261&&my>=y&&my<y+49)tooltip=tile.detail();
             if(officer.insignia()!=null&&mx>=left+203&&mx<left+217&&my>=y+8&&my<y+22)tooltip=officer.type();
             if(mx>=left+220&&mx<left+261&&my>=y+5&&my<y+25)tooltip=officer.experienceTooltip();

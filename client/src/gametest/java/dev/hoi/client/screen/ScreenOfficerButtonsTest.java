@@ -4,7 +4,9 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.hoi.client.map.commander.CommanderHud;
 import dev.hoi.client.screen.commander.CommanderOfficerRoster;
 import dev.hoi.client.screen.commander.CommanderRoster;
+import dev.hoi.client.screen.commander.CommanderRosterNumbersTest;
 import dev.hoi.client.screen.dialog.DialogCoordinator;
+import dev.hoi.client.ui.hud.HudMenuGlowTest;
 import dev.hoi.client.ui.tooltip.TooltipDelay;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.commander.CommanderHudPayloads.Mode;
@@ -39,6 +41,7 @@ public final class ScreenOfficerButtonsTest {
             buttons(game, requests, suffix);
             headquarters(game, suffix);
             rosters(game, suffix);
+            numbers(game, suffix);
         } catch (IOException missing) {
             throw new AssertionError("Officer corps server fixture unavailable", missing);
         } finally {
@@ -137,6 +140,19 @@ public final class ScreenOfficerButtonsTest {
                 press(roster, name.equals("commander") ? centre(roster.choiceButton(officers)) : centre(remove), InputConstants.MOUSE_BUTTON_LEFT);
                 check(sent.size() == 1 && sent.getFirst().choice().equals(name.equals("commander") ? officers : "remove"), "The button sends its issued choice: " + sent);
             });
+        }
+    }
+    private static void numbers(ClientGameTestContext game, String suffix) throws IOException {
+        var menu = menu("kor-officer-corps");
+        var widths = new HashMap<String, Integer>();
+        for (String name : List.of("officer", "admiral", "commander")) for (String number : List.of("5", "24", "200")) {
+            open(game, menu);
+            String source = Files.readString(fixture("kor-" + name + "-roster")), changed = source.replaceAll("\"(capacity|experience)\":[0-9.]+", "\"$1\":" + number);
+            var view = new DialogPayloads.Show(changed, true).view().issued(UUID.randomUUID().toString(), 7);
+            game.runOnClient(client -> { DialogCoordinator.reset(); DialogCoordinator.receive(DialogPayloads.Show.of(view, true)); });
+            away(game);
+            var shot = HudMenuGlowTest.read(game, "hoi-officer-window-" + name + "-" + number + suffix);
+            for (int row = 0; row < 4; row++) widths.put(number, CommanderRosterNumbersTest.centred(shot, number, 552, 156 + row * 98, name.equals("admiral") ? 467 : 468, name.equals("officer") ? 0 : widths.get(number)));
         }
     }
     private static ScreenMenu open(ClientGameTestContext game, MenuView view) {

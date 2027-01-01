@@ -454,7 +454,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
                 if(System.getProperty("hoi.testSuite","all").equals("officer-buttons")){
                     dev.hoi.client.screen.commander.CommanderRosterTest.run(context);dev.hoi.client.screen.commander.CommanderAdmiralSourceTest.run(context);
                     dev.hoi.client.screen.commander.CommanderOfficerContractTest.run(context);dev.hoi.client.screen.commander.CommanderContractTest.run(context);
-                    dev.hoi.client.screen.ScreenOfficerSourceTest.run(context);return;
+                    dev.hoi.client.screen.ScreenOfficerSourceTest.run(context);dev.hoi.client.screen.ScreenOfficerSpiritTest.run(context);return;
                 }
             }
         }

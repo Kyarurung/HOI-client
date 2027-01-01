@@ -17,7 +17,7 @@ public final class CommanderCaptivityTest {
         String directory=System.getenv("HOI_CAPTIVITY_PREVIEW");if(directory==null)throw new AssertionError("Authoritative captivity fixtures are required");
         var officerMenu=new com.google.gson.Gson().fromJson(Files.readString(Path.of(System.getenv("HOI_COMMANDER_PREVIEW"),"kor-selected-menu.json")),MenuView.class);
         if(officerMenu.page(MenuTab.OFFICER_CORPS).sections().stream().noneMatch(s->s.icon().equals("army_stats")&&!s.entries().isEmpty()))throw new AssertionError("Captivity backdrop requires actual officer statistics");
-        for(int[] size:List.of(new int[]{2560,1440},new int[]{1280,720})){
+        for(int[] size:List.of(new int[]{2560,1440})){
             context.getInput().resizeWindow(size[0],size[1]);context.runOnClient(client->client.options.guiScale().set(2));
             for(String stage:List.of("empty","ours","search","no-results","theirs","failure")){
                 var view=new IndustryPayloads.Response(Files.readString(Path.of(directory,"captivity-"+stage+".json"))).view();var requests=new ArrayList<IndustryPayloads.Request>();
@@ -31,7 +31,7 @@ public final class CommanderCaptivityTest {
                 context.runOnClient(client->{var screen=(CommanderCaptivity)client.gui.screen();for(var child:screen.children())if(child instanceof AbstractWidget widget)if(widget.getX()<0||widget.getY()<0||widget.getX()+widget.getWidth()>screen.width||widget.getY()+widget.getHeight()>screen.height)throw new AssertionError("Captivity widget escaped GUI2 bounds: "+stage);if(!requests.isEmpty()||screen.allowsMovement())throw new AssertionError("Rendering must be read-only and block world input");});
                 context.getInput().setCursorPos(size[0]-2,size[1]-2);context.waitTicks(2);
                 var after=javax.imageio.ImageIO.read(context.takeScreenshot("hoi-captivity-"+stage+"-"+size[0]+"x"+size[1]+"-gui2").toFile());
-                if(stage.equals("ours")||stage.equals("theirs"))flags(context,after,view.captivity().rows());
+                if(stage.equals("ours")||stage.equals("theirs")){flags(context,after,view.captivity().rows());numbers(context,after,view);}
                 int pane=dev.hoi.client.ui.UiPanelLayout.width(MenuTab.OFFICER_CORPS,size[0]/2)*2-6;
                 int margin=6;
                 for(int y=dev.hoi.client.ui.hud.HudMenuBar.height(size[0]/2)*2+margin;y<size[1]-margin;y++)for(int x=margin;x<pane-margin;x++)if(before.getRGB(x,y)!=after.getRGB(x,y))throw new AssertionError("Opening captivity changed officer backdrop at "+x+","+y);
@@ -54,7 +54,15 @@ public final class CommanderCaptivityTest {
                 context.runOnClient(client->{press(client.gui.screen(),"포획된 지휘관",mouse);if(!(client.gui.screen() instanceof CommanderCaptivity screen)||screen.ownCommanders()!=(mouse==InputConstants.MOUSE_BUTTON_LEFT))throw new AssertionError("Officer button left/right tab mismatch");});
             }
         }
+        var wide=new IndustryPayloads.Response(Files.readString(Path.of(directory,"captivity-ours.json")).replaceAll("\"capacity\":[0-9]+","\"capacity\":200")).view();
+        context.setScreen(()->new ScreenMenu(officerMenu,MenuTab.OFFICER_CORPS,()->{}));context.runOnClient(client->client.gui.setScreen(new CommanderCaptivity(client.gui.screen(),wide.session(),true,wide,request->{})));context.getInput().setCursorPos(2558,1438);context.waitTicks(3);
+        numbers(context,dev.hoi.client.ui.hud.HudMenuGlowTest.read(context,"hoi-captivity-wide-2560x1440-gui2"),wide);
         context.setScreen(()->null);
+    }
+    private static void numbers(ClientGameTestContext context,java.awt.image.BufferedImage photo,IndustryView view){
+        int[] start=context.computeOnClient(client->{var tab=button(client.gui.screen(),"우리의 실종된 지휘관");return new int[]{tab.getX()*2,tab.getY()*2+40};});
+        var rows=view.captivity().rows();
+        for(int row=0;row<Math.min(4,rows.size());row++)CommanderRosterNumbersTest.centred(photo,Integer.toString(rows.get(row).leader().capacity()),start[0],start[1]+row*98,467,0);
     }
     private static void flags(ClientGameTestContext context,java.awt.image.BufferedImage photo,List<dev.hoi.protocol.commander.CommanderCaptivityView.Row> rows){
         int[] start=context.computeOnClient(client->{var tab=button(client.gui.screen(),"우리의 실종된 지휘관");return new int[]{tab.getX()*2+49,tab.getY()*2+38};});

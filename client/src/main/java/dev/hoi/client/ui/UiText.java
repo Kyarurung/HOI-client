@@ -94,6 +94,10 @@ public final class UiText {
         var ink = UiNativeFont.ink(font, text);
         text(g, font, text, (float)middle - (ink.left() + ink.right()) / 2, y, color, shadow);
     }
+    public static void centeredInk(GuiGraphicsExtractor g, Font font, String text, double middleX, double middleY, int color) {
+        var line = Component.literal(text).getVisualOrderText();
+        centeredInk(g, font, line, middleX, centeredY(font, line, (float)middleY, 0, 1), color, false);
+    }
     public static float scale(Font font) { return Math.max(1f, MIN_HEIGHT / (float)font.lineHeight); }
     public static float pixelY(double y) {
         double gui = Minecraft.getInstance().getWindow().getGuiScale();
