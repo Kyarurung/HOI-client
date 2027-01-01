@@ -168,7 +168,7 @@ public final class HudBehindScreenTest {
     private static void state() {
         var tiles = new ArrayList<>(List.of(new DialogView.Tile("owner", "주 소유국", "대한민국", "country/kor/flag", ""),
                 new DialogView.Tile("population", "인구", "3.41M", "hud/manpower", ""), new DialogView.Tile("terrain", "지역", "도시", "", "")));
-        for (int i = 0; i < 25; i++) tiles.add(new DialogView.Tile("shared", i < 6 ? "민간공장" : "빈 건설 슬롯", "", i < 6 ? "construction/civilian_factory" : "construction/empty_slot", ""));
+        for (int i = 0; i < 25; i++) tiles.add(new DialogView.Tile("shared", i < 6 ? "민간공장" : "", "", i < 6 ? "construction/civilian_factory" : "construction/empty_slot", ""));
         dialog(new DialogView("", 0, DialogView.Kind.STATE, "부산", "", "", "", "map_detail/terrain/urban", "", tiles, List.of()));
     }
     private static void proposal() {

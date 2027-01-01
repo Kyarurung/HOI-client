@@ -1105,7 +1105,7 @@ public final class IndustryScreenChecks {
         context.runOnClient(client -> {
             var s = (IndustryScreen)client.gui.screen();
             check(button(s,"지원중대 추가").active,"Only the next empty support slot is editable");
-            check(!button(s,"앞선 빈 지원중대 칸부터 추가").active,"Locked support slots cannot issue edits");
+            check(s.children().stream().anyMatch(w -> w instanceof Button b && b.getHeight()==16 && b.getMessage().getString().equals(dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("DESIGNER_BLOCKED")) && !b.active),"Locked support slots cannot issue edits");
             checkBounds(s);
         });
         click(context,"지원중대 추가"); context.waitTicks(2); context.takeScreenshot("hoi-industry-support-choices");
@@ -1321,8 +1321,8 @@ public final class IndustryScreenChecks {
         requests.clear();context.setScreen(()->new IndustryScreen(MenuTab.PRODUCTION,issued.session(),issued,requests::add));context.waitTicks(1);
         click(context,"naval · 조선소 15칸");context.runOnClient(client->check(requests.getLast().amount()==15&&requests.getLast().item().equals("naval"),"Dockyard cells reserve one per cell"));
         context.setScreen(()->new IndustryScreen(MenuTab.PRODUCTION,issued.session(),issued,requests::add));context.waitTicks(1);requests.clear();
-        context.runOnClient(client->check(client.gui.screen().children().stream().noneMatch(w->w instanceof Button button&&button.getMessage().getString().equals(ship.name()+" · 재고량 · 군수 보기")),"Dockyard production quantities remain hidden"));
-        click(context,gun.name()+" · 재고량 · 군수 보기");
+        context.runOnClient(client->check(client.gui.screen().children().stream().noneMatch(w->w instanceof Button button&&button.getMessage().getString().startsWith(ship.name()+" ")&&button.getMessage().getString().substring(ship.name().length()+1).matches("\\d+")),"Dockyard production quantities remain hidden"));
+        click(context,context.computeOnClient(client->client.gui.screen().children().stream().filter(w->w instanceof Button).map(w->((Button)w).getMessage().getString()).filter(n->n.startsWith(gun.name()+" ")&&n.substring(gun.name().length()+1).matches("\\d+")).findFirst().orElseThrow()));
         context.runOnClient(client->{
             var screen=(IndustryScreen)client.gui.screen();
             check(screen.getTitle().getString().equals("군수"),"Stockpile opens logistics in the current authenticated session");
@@ -1364,10 +1364,14 @@ public final class IndustryScreenChecks {
                 new IndustryView.NavalRepairs(3, List.of(
                         new IndustryView.NavalRepair("fixture-ship-1", "초계함 · 렌더링 예제", "production/equipment/destroyer", "부산", 30, 50, "수리 중",12.0,40.0,36L),
                         new IndustryView.NavalRepair("fixture-ship-waiting", "수리 대기 함선 · 렌더링 예제", "production/equipment/destroyer", "부산", 20, 50, "조선소 배정 대기",24.0,40.0,null),
-                        new IndustryView.NavalRepair("fixture-ship-2", "잠수함 · 렌더링 예제", "production/equipment/submarine", "진해", 12, 40, "귀항 중",10.0,30.0,null)), 2,List.of(new IndustryView.RepairPort("jeju","제주",6,0,List.of()),new IndustryView.RepairPort("busan","부산",6,1,List.of("fixture-ship-1","fixture-ship-waiting")),new IndustryView.RepairPort("jinhae","진해",3,0,List.of("fixture-ship-2")))), new IndustryView.SpecialForces(3, 6));
+                        new IndustryView.NavalRepair("fixture-ship-2", "잠수함 · 렌더링 예제", "production/equipment/submarine", "진해", 12, 40, "귀항 중",10.0,30.0,null)), 2,List.of(new IndustryView.RepairPort("jeju","제주",6,0,List.of()),new IndustryView.RepairPort("busan","부산",6,1,List.of("fixture-ship-1","fixture-ship-waiting")),new IndustryView.RepairPort("jinhae","진해",3,0,List.of("fixture-ship-2")))), new IndustryView.SpecialForces(3, 6, ""));
+    }
+    static boolean named(net.minecraft.client.gui.components.AbstractWidget widget, String name) {
+        boolean support=name.equals("지원중대 추가");
+        return support||name.equals("대대 추가")?widget.getHeight()==(support?16:21)&&widget.getMessage().getString().equals(dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("DESIGNER_ADD")):widget.getMessage().getString().equals(name);
     }
     private static Button button(IndustryScreen screen, String name) {
-        return (Button)screen.children().stream().filter(w -> w instanceof Button b && b.getMessage().getString().equals(name)).findFirst().orElseThrow(() -> new AssertionError("Missing control: " + name));
+        return (Button)screen.children().stream().filter(w -> w instanceof Button b && named(b,name)).findFirst().orElseThrow(() -> new AssertionError("Missing control: " + name));
     }
     private static void repairPolicies(ClientGameTestContext context,IndustryView fixture) {
         var json=new com.google.gson.Gson().toJsonTree(fixture).getAsJsonObject();
@@ -1413,7 +1417,7 @@ public final class IndustryScreenChecks {
     }
     private static void colonialTemplates(ClientGameTestContext context, IndustryView v, List<IndustryPayloads.Request> requests) {
         var subjectTemplate = new IndustryView.SubjectTemplate("hoi:division/prk/subject-test", "Batalyon Dobrovolchev", "production/units/infantry", 0);
-        var subject = new IndustryView.Subject("PRK", "북한", "autonomy_puppet", .9, new IndustryView.SpecialForces(0, 13), "이 편제는 종속국인 §H북한§!의 것입니다.", List.of(subjectTemplate));
+        var subject = new IndustryView.Subject("PRK", "북한", "autonomy_puppet", .9, new IndustryView.SpecialForces(0, 13, ""), "이 편제는 종속국인 §H북한§!의 것입니다.", List.of(subjectTemplate));
         var texts = Map.of("COPY", "복사", "VIEW", "보기", "DEPLOYMENT_TEMPLATE_ITEM_COPY", "§G클릭§!하여 배치 가능 편제 복사", "DEPLOYMENT_TEMPLATE_ITEM_VIEW", "§G클릭§!하여 사단 편제 보기",
                 "DO_NOT_CONTAINS_TEMPLATE", "§R이 편제는 삭제할 수 없습니다. 국가가 이 편제를 포함하고 있지 않습니다.§!", "COLONIAL_FORCES_GENERAL_DESCRIPTION", "종속국과 망명 정부의 편제를 보려면 §G클릭§!하세요", "COLONIAL_FORCES_NO_SUBJECTS", "§R징병할 수 있는 종속국 또는 망명 정부의 편제가 없음§!");
         var copy = v.templates().getFirst();

@@ -208,9 +208,9 @@ public final class CommanderHudContinuityTest {
             game.runOnClient(c -> spots.forEach(spot -> {
                 CommanderHud.pressAt(spot[0], spot[1], button, false);
                 CommanderHud.dragAt(spot[0] + 30, spot[1]);
-                CommanderHud.releaseAt(spot[0] + 30, button);
+                CommanderHud.releaseAt(spot[0] + 30, spot[1], button);
                 CommanderHud.pressAt(spot[0], spot[1], button, true);
-                CommanderHud.releaseAt(spot[0], button);
+                CommanderHud.releaseAt(spot[0], spot[1], button);
                 CommanderHud.scrollAt(spot[0], spot[1], 1);
             }));
         for (int i = 0; i < spots.size(); i += Math.max(1, spots.size() / 12)) {

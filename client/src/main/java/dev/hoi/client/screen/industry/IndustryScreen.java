@@ -294,7 +294,6 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         } else UiMenuStyle.title(g, font, UiMenuStyle.window(tab), frame, title(tab));
         if (view == null) {
             HudMenuBar.draw(g, width, dev.hoi.client.ClientCampaignHud.hud(), mx, my, hudScroll);
-            text("국가 현황을 불러오는 중…", 9, top + 37, pane - 18, MUTED);
         }
         else {
             HudMenuBar.draw(g, width, view.hud(), mx, my, hudScroll);
@@ -465,8 +464,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 String value = integer(r.available() - r.demand());
                 UiText.marquee(graphics, font, Component.literal(value), frame.x(rx + 35), UiText.centeredY(font, value, frame.y(76) - lift - font.lineHeight / 2f, font.lineHeight, 1), frame.size(33), 1, r.available() < r.demand() ? BAD : GOOD, true, -1);
             }
-            tip(r.name() + "\n점유지 추출 " + decimal(r.extracted()) + "\n수입 " + decimal(r.imported())
-                    + " · 수출 배정 " + decimal(r.exported()) + "\n생산용 " + decimal(r.available()) + " / 수요 " + decimal(r.demand()), frame.ix(rx), frame.iy(61) - offset, frame.len(70), frame.len(30));
+            productionTip(IndustryTradeTexts.surplus(r), frame.ix(rx), frame.iy(61) - offset, frame.len(70), frame.len(30));
         }
         String[][] modifiers = {{"dockyard", "production/line/dockyard_0", "22", "50"}, {"factory", "production/ui/output_icon", "108", "137"}, {"cap", "production/ui/efficiency_cap_icon", "199", "227"},
                 {"retention", "production/ui/efficiency_loss_icon", "281", "309"}, {"growth", "production/line/efficiency", "366", "396"}, {"damage", "production/ui/bombing_defence_icon", "446", "475"}};
@@ -678,22 +676,22 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             return;
         }
         int controlsX = productionEquipment(line, e, x.applyAsInt(3), dy.applyAsInt(30), dy.applyAsInt(104), scale);
-        int infoX = x.applyAsInt(233);
+        int infoX = controlsX + Math.round(22*scale);
         int demandOffset=Math.round(new dev.hoi.client.ui.UiUnits(width,height).length(1));
         int priorityWidth=Math.round(22*scale),priorityUpY=y+Math.max(Math.round((e.naval()?54:49)*scale),(int)Math.ceil((progressTop(e)+21)*scale)+1);
         int priorityHeight=(dy.applyAsInt(e.naval()?105:103)-priorityUpY)/2,priorityDownY=priorityUpY+priorityHeight;
         var priorityUp = originalButton("생산 라인 한 칸 위로", "construction/ui/up", controlsX, priorityUpY, priorityWidth, priorityHeight, index > 0,
                 () -> send(UP, line.id(), "", dev.hoi.client.ui.UiPriorityControls.shifted() ? 1 : 0), "construction/ui/up_disabled");
-        if (priorityUp != null) priorityUp.setTooltip(Tooltips.create(dev.hoi.client.ui.UiPriorityControls.summary(true)));
+        if (priorityUp != null) priorityUp.setTooltip(Tooltips.createExact(dev.hoi.client.ui.UiPriorityControls.tooltip(true,false)));
         var priorityDown = originalButton("생산 라인 한 칸 아래로", "construction/ui/down", controlsX, priorityDownY, priorityWidth, priorityHeight, index < view.lines().size() - 1,
                 () -> send(DOWN, line.id(), "", dev.hoi.client.ui.UiPriorityControls.shifted() ? 1 : 0), "construction/ui/down_disabled");
-        if (priorityDown != null) priorityDown.setTooltip(Tooltips.delayed(dev.hoi.client.ui.UiPriorityControls.summary(false),dev.hoi.client.ui.UiPriorityControls.tooltip(false)));
+        if (priorityDown != null) priorityDown.setTooltip(Tooltips.createExact(dev.hoi.client.ui.UiPriorityControls.tooltip(false,true)));
         if(!e.naval())productionStock(line, e, infoX, dy.applyAsInt(78)+demandOffset, x.applyAsInt(275) - infoX, Math.round(22 * scale));
         if(!e.naval()&&line.needState()!=null) {
             int target=line.needState();
             int offset=2*demandOffset;
             art("production/line/target_"+target,x.applyAsInt(248),dy.applyAsInt(50)+offset,Math.round(27*scale),Math.round(24*scale));
-            productionTip(dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip(IndustryProductionIndicators.targetKey(target)),x.applyAsInt(248),dy.applyAsInt(50)+offset,Math.round(27*scale),Math.round(24*scale));
+            productionTip(dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip(IndustryProductionIndicators.targetKey(e,target)),x.applyAsInt(248),dy.applyAsInt(50)+offset,Math.round(27*scale),Math.round(24*scale));
         }
         var conversion = line.conversion();
         if (!e.naval()) for (int multiplier : new int[]{10, 5}) {
@@ -754,18 +752,19 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     private void productionStock(IndustryView.Line line, Equipment equipment, int x, int y, int w, int h) {
         if(graphics!=null)return;
         int offset=Math.round(new dev.hoi.client.ui.UiUnits(width,height).length(1));
-        var button=new UiPanelButton(equipment.name()+" · 재고량 · 군수 보기",x,y,w,h,()->{
+        String amount=Long.toString(line.needValue()==null?equipment.stockpile():line.needValue());
+        var button=new UiPanelButton(equipment.name()+" "+amount,x,y,w,h,()->{
             tab=MenuTab.LOGISTICS; logisticsEquipment=equipment.id(); scroll=0;
             var rows=IndustryLogisticsRows.create(view.equipment(),view.lines(),"all");
             for(int i=0;i<rows.size();i++)if(rows.get(i).models().stream().anyMatch(e->e.id().equals(logisticsEquipment))) {scroll=frame.len(LOGISTICS_ROW*i);break;}
             rebuildWidgets();
         }) {
             @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float delta) {
-                UiText.cell(g,font,Long.toString(line.needValue()==null?equipment.stockpile():line.needValue()),x-offset,y,w,h,line.needState()!=null&&line.needState()>0?GOLD:GOOD,true);
+                UiText.cell(g,font,amount,x-offset,y,w,h,line.needState()!=null&&line.needState()>0?GOLD:GOOD,true);
             }
         };
         button.active=pending==0;
-        button.setTooltip(Tooltips.create(Component.literal(equipment.name()+" 비축량: "+equipment.stockpile()+"\n클릭하여 군수 현황 보기")));
+        if(line.needState()!=null)button.setTooltip(Tooltips.createOfficer(IndustryEquipmentDesigns.tooltip(IndustryProductionIndicators.targetKey(equipment,line.needState()))));
         addRenderableWidget(button);
     }
     @Override public Component getTitle() { return Component.literal(title(tab)); }
@@ -992,7 +991,6 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         }
         tradeClipTop = 0; tradeClipBottom = Integer.MAX_VALUE;
         if (graphics != null) { graphics.disableScissor(); if (listScrollbar.maximum() > 0) listScrollbar.draw(graphics, scroll); }
-        if (items.isEmpty()) text("연구 완료 또는 비축된 장비가 없습니다.", frame.ix(20), frame.iy(LOGISTICS_ROW_Y + 10), frame.len(500), MUTED);
         double fuelTop = bottom - LOGISTICS_FUEL, boxTop = fuelTop + 33, factoryTop = bottom - 94;
         if (graphics != null) {
             frame.art(graphics, "commander/commands/deployment_binding/frame_0", 7, fuelTop);
@@ -1253,15 +1251,17 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     private static final String[][] TRADE_SORTS = {{"country", "TRADE_SORT_COUNTRY", "trade/ui/sort_export", "77"}, {"export", "TRADE_SORT_EXPORT", "trade/ui/sort_export", "247"},
             {"request", "TRADE_SORT_REQUEST", "trade/ui/sort_export", "352"}, {"convoys", "TRADE_SORT_CONVOYS", "trade/ui/sort_delivered", "470"}};
     private static final String[] TRADE_ROWS = {"TRADEVIEW_RES_PRODUCED", "TRADEVIEW_RES_IMPORTED", "TRADEVIEW_RES_EXPORTED", "TRADEVIEW_RES_SPECIAL_PROJECT", "TRADEVIEW_RES_PRODUCTION_LINES", "TRADEVIEW_RES_SURPLUS"};
-    private static final double[] TRADE_ROW_CENTERS = {176, 195, 214, 233, 252, 282.5};
-    private static final int TRADE_ROW = 45, TRADE_LIST_TOP = 529, TRADE_BODY_TOP = 40, IMPORT_ENTRY = 53, IMPORT_LIST_TOP = 158, ECONOMY_Y = 40, ECONOMY_WIDTH = 624;
+    private static final int TRADE_ROW = 45, TRADE_LIST_TOP = 529, TRADE_TABLE_TOP = 167, TRADE_TABLE_ROW = 19, TRADE_TABLE_ROWS = 5, TRADE_BODY_TOP = 40, IMPORT_ENTRY = 53, IMPORT_LIST_TOP = 158, ECONOMY_Y = 40, ECONOMY_WIDTH = 624;
     UiMenuStyle.Frame tradeFrame() { return frame; }
     int tradeListBottom() { return Math.min(height, frame.iy(windowHeight() - 13)); }
-    boolean tradeCompact() { return tradeListBottom() - frame.iy(TRADE_LIST_TOP) < frame.len(TRADE_ROW * 3); }
-    int tradeListTop() { return tradeCompact() ? frame.iy(TRADE_BODY_TOP) : frame.iy(TRADE_LIST_TOP); }
+    private double tradeRowPitch() { return Math.max(TRADE_TABLE_ROW, font.lineHeight / (double) frame.scale()); }
+    private double tradeGrow() { return (tradeRowPitch() - TRADE_TABLE_ROW) * TRADE_TABLE_ROWS; }
+    private double tradeListStart() { return TRADE_LIST_TOP + tradeGrow(); }
+    boolean tradeCompact() { return tradeListBottom() - frame.iy(tradeListStart()) < frame.len(TRADE_ROW * 3); }
+    int tradeListTop() { return tradeCompact() ? frame.iy(TRADE_BODY_TOP) : frame.iy(tradeListStart()); }
     private UiMenuStyle.Frame tradeBody() { return tradeCompact() ? new UiMenuStyle.Frame(frame.x(), frame.y() - scroll, frame.scale()) : frame; }
     private UiMenuStyle.Frame tradeList() { return tradeCompact() ? tradeBody() : new UiMenuStyle.Frame(frame.x(), frame.y() - scroll, frame.scale()); }
-    int tradeRowTop(int index) { return Math.round(tradeList().y(TRADE_LIST_TOP + TRADE_ROW * index)); }
+    int tradeRowTop(int index) { return Math.round(tradeList().y(tradeListStart() + TRADE_ROW * index)); }
     UiMenuStyle.Frame autoImportFrame() {
         float x = Math.max(0, Math.min(frame.x(768) + (float) autoImportX, width - frame.size(295)));
         float y = Math.max(hudBottom(), frame.y(-3) + (float) autoImportY);
@@ -1318,6 +1318,16 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         if (auto != null && autoImportBudget >= 0 && autoImportBudget != auto.budget()) send(AUTO_IMPORT_BUDGET, "", "", autoImportBudget);
         else { autoImportBudget = -1; rebuildWidgets(); }
     }
+    private static double tradeRowCenter(int row, double pitch) { return TRADE_TABLE_TOP + pitch * (row + .5); }
+    private void tradeTable(UiMenuStyle.Frame at, UiMenuStyle.Frame low, double pitch) {
+        String path = "trade/ui/resource_bg";
+        if (pitch == TRADE_TABLE_ROW) { at.art(graphics, path, 17, 130); return; }
+        int band = TRADE_TABLE_ROW * TRADE_TABLE_ROWS, top = at.iy(TRADE_TABLE_TOP), bottom = low.iy(TRADE_TABLE_TOP + band);
+        double stretch = pitch / TRADE_TABLE_ROW; int[] size = UiAssets.imageSize(path);
+        graphics.enableScissor(0, 0, width, top); at.art(graphics, path, 17, 130); graphics.disableScissor();
+        graphics.enableScissor(0, top, width, bottom); at.art(graphics, path, 17, TRADE_TABLE_TOP - (TRADE_TABLE_TOP - 130) * stretch, size[0], size[1] * stretch); graphics.disableScissor();
+        graphics.enableScissor(0, bottom, width, height); low.art(graphics, path, 17, 130); graphics.disableScissor();
+    }
     private void trade() {
         tradeClipTop = 0; tradeClipBottom = Integer.MAX_VALUE;
         var toggle = sourceButton("경제와 무역 화면 간 전환", frame, 70, 4, 482, 35, () -> { tradeTab = 1 - tradeTab; scroll = 0; autoImportWindow = false; rebuildWidgets(); }, (g, b) -> {});
@@ -1327,10 +1337,12 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         boolean compact = tradeCompact();
         int bodyTop = frame.iy(TRADE_BODY_TOP), listTop = tradeListTop(), listBottom = tradeListBottom();
         var rows = IndustryTradeRows.rows(view, resource, tradeRegions, tradeSort, tradeSortReverse);
-        int content = frame.len(compact ? TRADE_LIST_TOP + TRADE_ROW * rows.size() - TRADE_BODY_TOP : TRADE_ROW * rows.size());
+        int content = frame.len(compact ? tradeListStart() + TRADE_ROW * rows.size() - TRADE_BODY_TOP : TRADE_ROW * rows.size());
         listScrollbar = new UiScrollBar(frame.ix(591), listTop, listBottom, listBottom - listTop, content);
         scroll = Math.clamp(scroll, 0, listScrollbar.maximum());
         final var at = tradeBody();
+        double pitch = tradeRowPitch(), grow = tradeGrow();
+        final var low = new UiMenuStyle.Frame(at.x(), at.y() + at.size(grow), at.scale());
         tradeClipTop = compact ? bodyTop : 0; tradeClipBottom = compact ? listBottom : Integer.MAX_VALUE;
         if (graphics != null && compact) graphics.enableScissor(0, bodyTop, width, listBottom);
         int traded = view.trades().stream().filter(Trade::importing).mapToInt(Trade::factories).sum();
@@ -1389,8 +1401,8 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         if (priority != null) { priority.active &= auto != null; priority.setTooltip(Tooltips.createOfficer(IndustryTradeTexts.text("TRADE_AUTO_IMPORT_PRIORITY_OPEN_TOOLTIP"))); }
         var resources = view.resources();
         if (graphics != null) {
-            at.art(graphics, "trade/ui/resource_bg", 17, 130);
-            for (int k = 0; k < TRADE_ROWS.length; k++) tradeText(graphics, at, Component.literal(IndustryTradeTexts.text(TRADE_ROWS[k])), 22, TRADE_ROW_CENTERS[k], 78, TEXT, 1);
+            tradeTable(at, low, pitch);
+            for (int k = 0; k < TRADE_ROWS.length; k++) tradeText(graphics, k < TRADE_TABLE_ROWS ? at : low, Component.literal(IndustryTradeTexts.text(TRADE_ROWS[k])), 22, k < TRADE_TABLE_ROWS ? tradeRowCenter(k, pitch) : 282.5, 78, TEXT, 1);
         }
         for (int i = 0; i < Math.min(7, resources.size()); i++) {
             var r = resources.get(i); double ex = 108 + 68 * i;
@@ -1400,60 +1412,60 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             if (graphics != null) {
                 at.art(graphics, resourceArt(r.id()), ex + 6, 135.5);
                 tradeText(graphics, at, Component.literal(Long.toString(surplus)), ex + 34, 149, 37, fuel ? TEXT : tradeColor(surplus), 1);
-                for (int k = 0; k < values.length; k++) tradeText(graphics, at, Component.literal(Long.toString(values[k])), ex + 5, 176 + 19 * k, 65, tradeColor(values[k]), 1);
+                for (int k = 0; k < values.length; k++) tradeText(graphics, at, Component.literal(Long.toString(values[k])), ex + 5, tradeRowCenter(k, pitch), 65, tradeColor(values[k]), 1);
                 if (fuel) {
                     String[] labels = IndustryTradeTexts.text("OIL_NEED_TEXT").split("\n", -1);
                     long[] needs = {Math.round(r.available() - r.demand() - r.fuelCurrent()), Math.round(r.available() - r.demand() - r.fuelMaximum())};
-                    double pitch = font.lineHeight / at.scale();
+                    double line = font.lineHeight / at.scale();
                     for (int k = 0; k < needs.length; k++) {
-                        double center = 282.5 + (k - .5) * pitch;
-                        if (k < labels.length) tradeText(graphics, at, Component.literal(labels[k]), ex + 5, center, 20, TEXT, -1);
-                        tradeText(graphics, at, Component.literal(Long.toString(needs[k])), ex + 22, center, 49, needs[k] < 0 ? BAD : TEXT, 1);
+                        double center = 282.5 + (k - .5) * line;
+                        if (k < labels.length) tradeText(graphics, low, Component.literal(labels[k]), ex + 5, center, 20, TEXT, -1);
+                        tradeText(graphics, low, Component.literal(Long.toString(needs[k])), ex + 22, center, 49, needs[k] < 0 ? BAD : TEXT, 1);
                     }
-                } else tradeText(graphics, at, Component.literal(Long.toString(surplus)), ex + 5, 282.5, 65, surplus < 0 ? BAD : TEXT, 1);
+                } else tradeText(graphics, low, Component.literal(Long.toString(surplus)), ex + 5, 282.5, 65, surplus < 0 ? BAD : TEXT, 1);
                 if (mouseX >= at.x(ex + 10) && mouseX < at.x(ex + 78)) {
                     sourceTip(IndustryTradeTexts.balance(r), at.ix(ex + 10), at.iy(131), at.len(68), at.len(33), false);
                     String[] tips = {IndustryTradeTexts.produced(r), IndustryTradeTexts.imported(view, r), IndustryTradeTexts.exported(r), null, IndustryTradeTexts.used(r)};
-                    for (int k = 0; k < tips.length; k++) if (tips[k] != null) sourceTip(tips[k], at.ix(ex + 10), at.iy(167 + 19 * k), at.len(68), at.len(19), false);
-                    sourceTip(IndustryTradeTexts.surplus(r), at.ix(ex + 10), at.iy(264), at.len(68), at.len(36), false);
+                    for (int k = 0; k < tips.length; k++) if (tips[k] != null) sourceTip(tips[k], at.ix(ex + 10), at.iy(TRADE_TABLE_TOP + pitch * k), at.len(68), at.len(pitch), false);
+                    sourceTip(IndustryTradeTexts.surplus(r), low.ix(ex + 10), low.iy(264), at.len(68), at.len(36), false);
                 }
             }
             int imports = view.trades().stream().filter(t -> t.importing() && t.resource().equals(r.id())).mapToInt(Trade::factories).sum();
             boolean cancellable = imports > 0 && !automatic;
-            var cancel = sourceButton(r.name() + " 수입 취소", at, ex + 30, 303, 31, 31, () -> send(CANCEL_IMPORTS, r.id(), "", 0),
-                    (g, b) -> { if (cancellable) at.art(g, "trade/ui/cancel_import", ex + 30, 303); else UiAssets.drawGrayscale(g, "trade/ui/cancel_import", at.ix(ex + 30), at.iy(303), at.len(31), at.len(31)); });
+            var cancel = sourceButton(r.name() + " 수입 취소", low, ex + 30, 303, 31, 31, () -> send(CANCEL_IMPORTS, r.id(), "", 0),
+                    (g, b) -> { if (cancellable) low.art(g, "trade/ui/cancel_import", ex + 30, 303); else UiAssets.drawGrayscale(g, "trade/ui/cancel_import", low.ix(ex + 30), low.iy(303), low.len(31), low.len(31)); });
             if (cancel != null) {
                 cancel.active &= cancellable;
                 cancel.setTooltip(Tooltips.createOfficer(automatic ? IndustryTradeTexts.text("TRADE_AUTO_IMPORT_BLOCKS_CANCEL")
                         : IndustryTradeTexts.fill(imports > 0 ? "CANCEL_RESOURCE_IMPORT" : "NO_IMPORT_TO_CANCEL", Map.of("RESOURCE", r.name()))));
             }
         }
-        if (graphics != null) at.art(graphics, "trade/ui/filter_bg", 13, 373);
+        if (graphics != null) low.art(graphics, "trade/ui/filter_bg", 13, 373);
         for (int i = 0; i < Math.min(7, resources.size()); i++) {
             var r = resources.get(i); double tx = 11 + 85 * i; boolean selected = r.id().equals(resource);
-            var filter = sourceButton(r.name(), at, tx, 334, i < 6 ? 85 : 90, 51, () -> { resource = r.id(); scroll = 0; rebuildWidgets(); },
-                    (g, b) -> { at.art(g, "trade/ui/resource_btn/frame_" + (selected ? 1 : 0), tx, 334); at.art(g, resourceArt(r.id()), tx + 32, 343); });
+            var filter = sourceButton(r.name(), low, tx, 334, i < 6 ? 85 : 90, 51, () -> { resource = r.id(); scroll = 0; rebuildWidgets(); },
+                    (g, b) -> { low.art(g, "trade/ui/resource_btn/frame_" + (selected ? 1 : 0), tx, 334); low.art(g, resourceArt(r.id()), tx + 32, 343); });
             if (filter != null) { filter.sound("ui.checkbox"); filter.setTooltip(Tooltips.createOfficer(IndustryTradeTexts.fill("TRADE_FILTER_BY", Map.of("KEY", r.name())))); }
         }
         for (int k = 0; k < TRADE_REGIONS.length; k++) {
             String id = TRADE_REGIONS[k], name = IndustryTradeTexts.text(id); double fx = 107 + 150 * (k % 3), fy = 385 + 35 * (k / 3); boolean on = tradeRegions.contains(id);
-            var region = sourceButton(name, at, fx, fy, 123, 34, () -> { if (!tradeRegions.remove(id)) tradeRegions.add(id); scroll = 0; rebuildWidgets(); },
-                    (g, b) -> { at.art(g, "trade/ui/region_filter/frame_" + (on ? 0 : 1), fx, fy); tradeText(g, at, Component.literal(name), fx + 2, fy + 16.5, 117, UiMenuStyle.BUTTON, 0); });
+            var region = sourceButton(name, low, fx, fy, 123, 34, () -> { if (!tradeRegions.remove(id)) tradeRegions.add(id); scroll = 0; rebuildWidgets(); },
+                    (g, b) -> { low.art(g, "trade/ui/region_filter/frame_" + (on ? 0 : 1), fx, fy); tradeText(g, low, Component.literal(name), fx + 2, fy + 16.5, 117, UiMenuStyle.BUTTON, 0); });
             if (region != null) region.sound("ui.scroll");
         }
         for (var sort : TRADE_SORTS) {
             double sx = Double.parseDouble(sort[3]); int[] size = UiAssets.imageSize(sort[2]); String label = IndustryTradeTexts.text(sort[1]);
-            sourceButton(label, at, sx, 501, size[0], Math.min(size[1], TRADE_LIST_TOP - 501), () -> {
+            sourceButton(label, low, sx, 501, size[0], Math.min(size[1], TRADE_LIST_TOP - 501), () -> {
                 if (tradeSort.equals(sort[0])) tradeSortReverse = !tradeSortReverse; else { tradeSort = sort[0]; tradeSortReverse = false; }
                 scroll = 0; rebuildWidgets();
-            }, (g, b) -> { at.art(g, sort[2], sx, 501); tradeText(g, at, Component.literal(label), sx, 517, size[0], UiMenuStyle.BUTTON, 0); });
+            }, (g, b) -> { low.art(g, sort[2], sx, 501); tradeText(g, low, Component.literal(label), sx, 517, size[0], UiMenuStyle.BUTTON, 0); });
         }
         var list = tradeList();
         if (graphics != null && !compact) graphics.enableScissor(0, listTop, width, listBottom);
         tradeClipTop = listTop; tradeClipBottom = listBottom;
         String blocked = automatic ? "\n\n" + IndustryEquipmentDesigns.sourceText(IndustryTradeTexts.text("TRADE_AUTO_IMPORT_BLOCKS_PROPOSE")) : "";
         for (int i = 0; i < rows.size(); i++) {
-            var row = rows.get(i); var p = row.partner(); double base = TRADE_LIST_TOP + TRADE_ROW * i;
+            var row = rows.get(i); var p = row.partner(); double base = tradeListStart() + TRADE_ROW * i;
             float y = list.y(base);
             int visibleTop = Math.max(Math.round(y), listTop), visibleBottom = Math.min(Math.round(list.y(base + TRADE_ROW)), listBottom);
             if (visibleBottom <= visibleTop) continue;
@@ -1666,8 +1678,8 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 centeredCompactText(t.name(), groupX + (int)(95 * gs), y + (int)(29 * gs) - 5, (int)(214 * gs), TEXT);
                 int amountSize = Math.max(8, (int)Math.round(26 * gs)), amountY = y + 2 + (int)Math.round(10 * gs);
                 int minusX = groupX + 2 + (int)Math.round(312 * gs), plusX = groupX + 2 + (int)Math.round(383 * gs);
-                textureButton(t.name() + " 연속 훈련 횟수 증가", "", "recruitment/increase", plusX, amountY, amountSize, amountSize, first.seriesLimit() < 999, () -> send(SERIES, first.id(), "", first.seriesLimit() + 1));
-                textureButton(t.name() + " 연속 훈련 횟수 감소 · 0은 무한대", "", "recruitment/decrease", minusX, amountY, amountSize, amountSize, first.seriesLimit() > 0, () -> send(SERIES, first.id(), "", first.seriesLimit() - 1));
+                textureButton(t.name() + " 연속 훈련 횟수 증가", "", "recruitment/increase", plusX, amountY, amountSize, amountSize, first.seriesLimit() < 999, () -> send(SERIES, first.id(), "", first.seriesLimit() + 1), UiCommandLabels.text("CONVEYOR_SERIES_INCREASE_DESC", ""));
+                textureButton(t.name() + " 연속 훈련 횟수 감소", "", "recruitment/decrease", minusX, amountY, amountSize, amountSize, first.seriesLimit() > 0, () -> send(SERIES, first.id(), "", first.seriesLimit() - 1), UiCommandLabels.text("CONVEYOR_SERIES_DECREASE_DESC", ""));
                 String amount = first.seriesLimit() == 0 ? "∞" : first.seriesLimit().toString();
                 cellText(amount, minusX + amountSize, amountY, plusX - minusX - amountSize, amountSize, first.seriesLimit() == 0 ? GOLD : TEXT, false);
                 for (int dot = 0; dot < 3; dot++) {
@@ -1738,7 +1750,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             UiText.cell(graphics, font, special == null ? "—/—" : special.used() + "/" + special.capacity(), head.ix(104), head.iy(63), head.len(80), head.len(23), TEXT, false);
             UiText.cell(graphics, font, UiCommandLabels.text("SHOW_DECOMMISSIONED_TEMPLATES", "§H퇴역된 편제§! 보기"), head.ix(60), head.iy(96), head.len(288), head.len(44), TEXT, false);
         }
-        if (special != null) tip("특수부대 대대 · 사용량 / 한도\n" + special.used() + " / " + special.capacity(), head.ix(74), head.iy(63), head.len(110), head.len(23));
+        if (special != null) productionTip(special.tooltip(), head.ix(74), head.iy(63), head.len(110), head.len(23));
         textureButton("새 사단 편제 설계", UiCommandLabels.text("DEPLOYMENT_DESIGNER", "사단 설계"), "officer/hq/open_designer", head.ix(188), head.iy(56), head.len(166), head.len(33), true,
                 () -> { selectedSlot=-1; designerScroll=0; picker=""; openingDesigner=true; send(NEW_TEMPLATE,"","",0); });
         textureButton("퇴역된 편제 보기", "", "none", head.ix(1), head.iy(96), head.len(373), head.len(44), true,
@@ -1864,7 +1876,6 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     private dev.hoi.client.ui.UiMenuButton textureButton(String name, String label, String background, int x, int y, int w, int h, boolean enabled, Runnable action) {
         if (graphics != null) return null;
         var control = new dev.hoi.client.ui.UiMenuButton(name, x, y, w, h, action).caption(label).background(background);
-        if (name.contains("우선순위") || name.contains("연속 훈련 횟수")) control.setTooltip(null);
         control.textScale(dev.hoi.client.ui.UiText.scale(font)); control.active = enabled && pending == 0; addRenderableWidget(control);
         return control;
     }
@@ -1946,7 +1957,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             if (names != null) names.setTooltip(Tooltips.createExact(IndustryEquipmentDesigns.tooltip("DIVISION_NAMES_GROUP_DESC")));
         }
         var closeDesigner = button("편제 창 닫기", "", x + w - 22, y + 3, 16, 17, true, () -> { designer = false; selectedSlot = -1; rebuildWidgets(); });
-        if (closeDesigner != null) closeDesigner.background("menu/close").sound("ui.close");
+        if (closeDesigner != null) closeDesigner.background("menu/close").sound("ui.close").closes();
         if (selectedSlot < 0 && graphics == null) {
             if (nameBox == null) {
                 nameBox = new EditBox(font, x + 85, y + 31, 92, 13, Component.literal("편제 이름"));
@@ -1994,9 +2005,9 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                     }
                 }
                 if (t.columns() == null ? i > t.line().size() : i % 5 > t.columnSize(i / 5)) {
-                    divisionSlot("이 열의 앞선 빈 대대 칸부터 추가", "production/designer/locked", bx, by, 44, false, () -> {}); continue;
+                    divisionSlot(IndustryEquipmentDesigns.tooltip("DESIGNER_BLOCKED"), "production/designer/locked", bx, by, 44, false, () -> {}); continue;
                 }
-                if (unit.isEmpty()) divisionSlot("대대 추가", "production/designer/add", bx, by, 44, true, () -> selectSlot(slot, false));
+                if (unit.isEmpty()) divisionSlot(IndustryEquipmentDesigns.tooltip("DESIGNER_ADD"), "production/designer/add", bx, by, 44, true, () -> selectSlot(slot, false));
                 else divisionSlot(unitName(unit, false), unitTexture(unit, false), bx, by, 44, true, () -> selectSlot(slot, false));
             }
             int supportTitleY = y + 148 - designerScroll;
@@ -2008,8 +2019,8 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 int slot = i, bx = x + 276, by = y + 160 + Math.round(i * 17.5f) - designerScroll;
                 if (by < y + 113 || by + 16 > y + h - 53) continue;
                 if (design != null && i > t.support().size() + 1) continue;
-                if (i > t.support().size()) divisionSlot("앞선 빈 지원중대 칸부터 추가", "production/designer/locked", bx, by, 32, 16, false, () -> {});
-                else if (i == t.support().size()) divisionSlot("지원중대 추가", "production/designer/add", bx, by, 32, 16, true, () -> selectSlot(slot, true));
+                if (i > t.support().size()) divisionSlot(IndustryEquipmentDesigns.tooltip("DESIGNER_BLOCKED"), "production/designer/locked", bx, by, 32, 16, false, () -> {});
+                else if (i == t.support().size()) divisionSlot(IndustryEquipmentDesigns.tooltip("DESIGNER_ADD"), "production/designer/add", bx, by, 32, 16, true, () -> selectSlot(slot, true));
                 else divisionSlot(unitName(t.support().get(i), true), unitTexture(t.support().get(i), true), bx, by, 32, 16, true, () -> selectSlot(slot, true));
             }
             if (t.columns() != null) {
@@ -2348,7 +2359,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         var deployment = view.navalDeployment();
         if (deployment == null) return;
         var targets = new ArrayList<IndustryView.NavalTarget>();
-        targets.add(new IndustryView.NavalTarget("", IndustryEquipmentDesigns.tooltip("PRODUCTION_NAVAL_DEPLOYMENT_AUTO_DEPLOYMENT"), "", 0, null, null));
+        targets.add(new IndustryView.NavalTarget("", UiCommandLabels.text("RESERVE_NAVY_THEATER_GROUP_NAME", "예비 함대"), "", 0, null, null));
         targets.addAll(deployment.targets());
         int content = at.len(36 * targets.size());
         pickerScroll = Math.clamp(pickerScroll, 0, Math.max(0, content - (to - from)));
@@ -2448,7 +2459,6 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             if (equipment.id().equals(manufacturerEquipment)) { manufacturerAnchorX = x + w + 2; manufacturerAnchorY = by; }
         }
         pickerScrollbar(x+w-11,listTop,listBottom,listBottom-start,items.size()*row,Math.round(w*41f/495));
-        if(items.isEmpty())text("생산 가능한 장비가 없습니다.",x+9,start+8,w-18,MUTED);
         if (!manufacturerEquipment.isEmpty() && !equipment(manufacturerEquipment).manufacturers().isEmpty()) layoutManufacturers();
     }
     private void pickerEquipment(Equipment equipment,int x,int y,int w,int h,boolean selected) {
@@ -2520,7 +2530,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         };
         button.active=pending==0&&!selected&&!blueprint;
         button.setTooltip(Tooltips.createExact(IndustryProductionTooltips.equipment(view,equipment)));
-        if(unfinished)button.setTooltip(Tooltips.create(Component.literal((equipment.designWarning()==null||equipment.designWarning().isEmpty())?"설계를 열어 모듈을 구성하세요.":equipment.designWarning())));
+        if(unfinished&&equipment.designWarning()!=null&&!equipment.designWarning().isEmpty())button.setTooltip(Tooltips.create(Component.literal(equipment.designWarning())));
         if(blueprint)button.setTooltip(Tooltips.create(Component.literal(Objects.toString(equipment.designWarning(),""))));
         addRenderableWidget(button);
         if(tank)originalButton(design.title(),design.icon(),x+w-23,y+h-23,19,19,true,()->openTank(equipment))
@@ -2534,11 +2544,12 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         toggle.setTooltip(Tooltips.createExact(retire));
         addRenderableWidget(toggle);
     }
+    private static final List<String> RESOURCE_FRAMES=List.of("OIL","ALUMINUM","RUBBER","TUNGSTEN","IRON","CHROMIUM","COAL");
     private static String tankErrors(IndustryTankDesigner view) {
         var missing=view.slots().stream().filter(s->s.required()&&s.selected().isEmpty()).map(IndustryTankDesigner.Slot::name).toList();
         var errors=new ArrayList<String>();
         if(!missing.isEmpty())errors.add(dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("REQUIRED_MODULE_EMPTY")+"\n§e"+String.join("\n",missing));
-        view.errors().stream().filter(e->!missing.contains(e)).forEach(e->errors.add("§c"+e));
+        view.errors().stream().filter(e->e.startsWith("§")).forEach(errors::add);
         return String.join("\n\n",errors);
     }
     private boolean tankDesigner() {return view!=null&&view.tankDesigner()!=null;}
@@ -2672,7 +2683,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         int closeWidth=size.applyAsInt(32),closeHeight=size.applyAsInt(33);
         int closeX=px.applyAsInt(1048)-(navy?1:0),closeY=py.applyAsInt(6);
         var closeDesigner=button(title+" 창 닫기","",closeX,closeY,closeWidth,closeHeight,true,()->send(TANK_CLOSE,"","",0));
-        if(closeDesigner!=null)closeDesigner.background("menu/close").sound("ui.close");
+        if(closeDesigner!=null)closeDesigner.background("menu/close").sound("ui.close").closes();
         if(tankSlot.isEmpty()) {
             if(graphics!=null)designerBox(graphics,px.applyAsInt(24),py.applyAsInt(59),size.applyAsInt(305),size.applyAsInt(29));
             art(armor?"production/tank/blueprint_icon":"production/design/controls/"+branch+"_name",px.applyAsInt(25),py.applyAsInt(61),size.applyAsInt(27),size.applyAsInt(26));
@@ -2844,7 +2855,6 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 String tooltip=dev.hoi.client.ui.industry.IndustryEquipmentDesigns.missionTooltip(d,mission.id());
                 designerAdjustment(mission.id(),tooltip,562+i%5*100,adjustmentY+i/5*rowHeight,px,py,adjustmentSize,true,()->{designMission=designMission.equals(mission.id())?"":mission.id();rebuildWidgets();});
             }
-            if(!designMission.isEmpty())tip("선택한 임무의 능력치입니다. 같은 임무를 다시 누르면 기본 능력치로 돌아갑니다.",px.applyAsInt(540),py.applyAsInt(47),size.applyAsInt(520),size.applyAsInt(202));
         }
         int footerHeight=size.applyAsInt(30),footerCenter=Math.round(y+(navy?520.5f:517)*w/1092),footerY=footerCenter-footerHeight/2;
         var reset=button("설계 초기화","초기화",px.applyAsInt(10),footerCenter-size.applyAsInt(34)/2,size.applyAsInt(123),size.applyAsInt(34),true,()->send(TANK_RESET,"","",0));
@@ -2874,11 +2884,9 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         }
         int resourceX=px.applyAsInt(540),resourceWidth=size.applyAsInt(97);
         if(graphics!=null)UiAssets.drawContent(graphics,"production/tank/resources",resourceX,footerY,resourceWidth,footerHeight);
-        var designResources=List.of("OIL","ALUMINUM","RUBBER","TUNGSTEN","IRON","CHROMIUM","COAL").stream().filter(id->d.resources().getOrDefault(id,0.0)>0).toList();
-        int resourceStep=Math.min(26,82/Math.max(1,designResources.size())),resourceIcon=size.applyAsInt(Math.min(22,resourceStep));
-        int resourceLeft=resourceX+(resourceWidth-(Math.max(0,designResources.size()-1)*size.applyAsInt(resourceStep)+resourceIcon))/2;
-        for(int i=0;i<designResources.size();i++)art(resourceArt(designResources.get(i)),resourceLeft+i*size.applyAsInt(resourceStep),footerCenter-resourceIcon/2,resourceIcon,resourceIcon);
-        tip("이 설계를 생산하는 데 사용되는 §e자원",resourceX,footerY,resourceWidth,footerHeight);
+        var designResources=RESOURCE_FRAMES.stream().filter(id->d.resources().getOrDefault(id,0.0)>0).toList();
+        if(graphics!=null)UiText.marqueeCell(graphics,font,Tooltips.officerText(designResources.stream().map(id->integer(d.resources().get(id))+"£resources_strip|"+(RESOURCE_FRAMES.indexOf(id)+1)).collect(java.util.stream.Collectors.joining(" "))),px.applyAsInt(548),footerY,size.applyAsInt(82),footerHeight,TEXT,false,-1);
+        productionTip(dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("EQUIPMENT_DESIGNER_PRODUCTION_RESOURCE_DESC"),resourceX,footerY,resourceWidth,footerHeight);
         if(graphics!=null) {
             String label="생산 비용:",cost=ProtocolNumberBounds.fixed(d.cost()+preview.getOrDefault("build_cost_ic",0.0),navy?0:2);
             float textScale=UiText.scale(font);
@@ -2923,7 +2931,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 }
             };
             entry.active=selected&&pending==0;
-            entry.setTooltip(Tooltips.createExact(selected?"§e"+name:dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip(key+"_role_disallowed")+"\n\n§7현재 전차 설계에서는 이 역할로 저장할 수 없습니다."));
+            entry.setTooltip(Tooltips.createExact(selected?"§e"+name:dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip(key+"_role_disallowed")));
             addRenderableWidget(entry);
         }
     }
@@ -3175,6 +3183,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     static String repairState(NavalRepair ship) {
         return switch(ship.status()) {
             case "항구 수용량 대기", "조선소 배정 대기" -> ship.hp()<ship.maxHp()?"수리 대기":"정박";
+            case "수리 금지" -> "수리하지 않음";
             default -> ship.status();
         };
     }
@@ -3190,7 +3199,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     }
     private void layoutRepairPorts(int x,int y,int w,int end) {
         var repairs=view.navalRepairs();
-        if(repairs==null){text("수리 현황을 확인할 수 없습니다.",x+9,y+36,w-18,MUTED);return;}
+        if(repairs==null)return;
         art("production/summary/dockyard_icon_with_wrench",x+8,y+28,16,16);
         var decrease=originalButton("수리 조선소 배정 감소","recruitment/decrease",x+26,y+29,13,13,repairs.assignedDockyards()>0,
                 ()->send(REPAIR_DOCKYARDS,"","",Math.max(0,repairs.assignedDockyards()-repairAssignmentStep())));
@@ -3229,7 +3238,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                     var listTip=Tooltips.create(Component.literal("§a클릭§r하여 함선 대기열 목록을 전환합니다."));
                     var policyTip=Tooltips.create(Component.literal((port.disabled()?"§c수리하지 않음":port.priority()==0?"§c수리 우선순위 - 낮음":port.priority()==1?"§e수리 우선순위 - 중간":"§a수리 우선순위 - 높음")+"§r\n\n우선순위가 더 높은 해군기지는 수리를 위한 조선소를 먼저 할당받습니다.\n\n§a클릭§r하여 우선순위를 바꾸십시오. §a우클릭§r하여 조선소의 수리 여부를 활성화하거나 비활성화하십시오."));
                     var shipsTip=Tooltips.create(Component.literal("이 해군기지에서 함선 §e"+waiting+"§r척이 수리를 위해 대기 중입니다."));
-                    var capacityTip=Tooltips.create(Component.literal("§e"+waiting+"§r척의 함정이 수리 대기 중입니다.\n현재 수리 중: §e"+port.activeShips()+"§r척\n이 §e해군기지§r는 동시에 최대 §e"+(port.capacity()==0?"—":port.capacity())+"§r척의 수리 작업을 수행할 수 있습니다."));
+                    var capacityTip=Tooltips.create(Component.literal("§e"+waiting+"§r척의 함정이 수리 대기 중입니다.\n이 §e해군기지§r는 동시에 최대 §e"+(port.capacity()==0?"—":port.capacity())+"§r척의 수리 작업을 수행할 수 있습니다."));
                     var button=new UiPanelButton("수리 항구: "+port.name(),x+7,py,w-18,Math.round((w-18)*33f/400),()->{if(!expandedRepairPorts.add(port.id()))expandedRepairPorts.remove(port.id());rebuildWidgets();}) {
                         @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice) {
                             int column=(int)((event.x()-getX())*400/Math.max(1,getWidth()));
@@ -3278,8 +3287,6 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 String organization=ship.organization()==null?"—":decimal(ship.organization())+" / "+decimal(ship.maxOrganization());
                 if(mouseX>=orgX&&mouseX<orgX+gaugeWidth)tip("조직력: "+organization,orgX,gaugeY,gaugeWidth,gaugeHeight);
                 else if(mouseX>=hpX&&mouseX<hpX+gaugeWidth)tip("내구도: "+decimal(ship.hp())+" / "+decimal(ship.maxHp()),hpX,gaugeY,gaugeWidth,gaugeHeight);
-                else tip(ship.name()+"\n"+ship.status()+"\n조직력 "+organization+"\n내구도 "+decimal(ship.hp())+" / "+decimal(ship.maxHp())
-                        +"\n수리 완료 예상: "+repairTime(ship)+"\n현재 수리 배정이 유지될 때의 예상 시간입니다.",sx,sy,sw,shipHeight);
             }
         }
         pickerScrollbar(x+w-11,y+Math.round(w*90f/444),end-4,end-start-4,total,row);
@@ -3410,14 +3417,15 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             slider.active=!background&&pending==0&&limit>0;addRenderableWidget(slider);
         }
         cellText(Tooltips.officerText(UiCommandLabels.text("TRADE_RESET","§g(슬라이더를 0에 두면 거래 취소)§!")).getString(),x,py.applyAsInt(344),w,size.applyAsInt(29),0xFFB0B0B0,false);
-        tradeButton("계약 창 닫기","닫기",px.applyAsInt(70),py.applyAsInt(382),size.applyAsInt(123),size.applyAsInt(34),true,()->{partner="";rebuildWidgets();});
-        tradeButton("수입 계약 체결","보내기",px.applyAsInt(350),py.applyAsInt(382),size.applyAsInt(123),size.applyAsInt(34),tradeAmount==0?current>0:p.route(),()->{
+        tradeButton("계약 창 닫기","닫기","CANCEL",px.applyAsInt(70),py.applyAsInt(382),size.applyAsInt(123),size.applyAsInt(34),true,()->{partner="";rebuildWidgets();});
+        tradeButton("수입 계약 체결","보내기","SEND",px.applyAsInt(350),py.applyAsInt(382),size.applyAsInt(123),size.applyAsInt(34),tradeAmount==0?current>0:p.route(),()->{
             String target=partner;partner="";send(TRADE,target,resource,tradeAmount);
         });
     }
-    private void tradeButton(String accessible,String caption,int x,int y,int width,int height,boolean enabled,Runnable action) {
+    private void tradeButton(String accessible,String caption,String tooltip,int x,int y,int width,int height,boolean enabled,Runnable action) {
         if(graphics!=null)return;
         var button=new UiMenuButton(accessible,x,y,width,height,action).caption(caption).background("completion/button");
+        button.setTooltip(Tooltips.createOfficer(UiCommandLabels.text(tooltip,caption)));
         button.active=enabled&&pending==0;addRenderableWidget(button);
     }
     private void paragraph(Component value,int x,int y,int width,int height) {
@@ -3704,7 +3712,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     }
     private static String familyName(Equipment e) { return e.familyName() == null ? e.name() : e.familyName(); }
     private Template template(String id) { return Objects.requireNonNull(templatesById.get(id)); }
-    private String locationName(String id) { if (id.isEmpty()) return "장소 미지정"; return view.locations().stream().filter(l -> l.id().equals(id)).map(Choice::name).map(n -> n.replace("수도 · ", "").split(" · ", 2)[0]).findFirst().orElse(id); }
+    private String locationName(String id) { if (id.isEmpty()) return ""; return view.locations().stream().filter(l -> l.id().equals(id)).map(Choice::name).findFirst().orElse(id); }
     private String resourceName(String id) { return view.resources().stream().filter(r -> r.id().equals(id)).map(Resource::name).findFirst().orElse(id); }
     private String unitName(String id, boolean support) { return (support ? view.companies() : view.battalions()).stream().filter(c -> c.id().equals(id)).map(Choice::name).findFirst().orElse(id); }
     private String unitTexture(String id, boolean support) { return (support ? view.companies() : view.battalions()).stream().filter(c -> c.id().equals(id)).map(Choice::texture).findFirst().orElse("menu/recruitment"); }
@@ -3780,8 +3788,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     private UiMenuButton button(String accessible, String label, int x, int y, int w, int h, boolean enabled, Runnable action) {
         if (graphics != null) return null;
         var button = new UiMenuButton(accessible, x, y, w, h, action).caption(label);
-        button.active = enabled && pending == 0; button.setTooltip(dev.hoi.client.ui.tooltip.Tooltips.create(Component.literal(label.equals("×") || label.equals("X") ? "닫기" : accessible)));
-        addRenderableWidget(button);return button;
+        button.active = enabled && pending == 0; addRenderableWidget(button);return button;
     }
     private void originalButton(String name, String texture, int x, int y, int w, int h, Runnable action) {
         originalButton(name, texture, x, y, w, h, true, action);

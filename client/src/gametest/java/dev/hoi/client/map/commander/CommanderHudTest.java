@@ -111,39 +111,29 @@ public final class CommanderHudTest {
         context.runOnClient(client->{
             var foot=foot("hoi:army/0");
             if(!foot.request().equals(new Open(Mode.ASSIGN_ARMY,"hoi:army/0"))||!CommanderHud.clickAt(foot.x()+2,foot.y()+2)||!CommanderPanels.selected("hoi:army/0"))throw new AssertionError("The lower part of an army card must select the army like the rest of the card");
-            var next=CommanderHud.boxes().stream().filter(b->b.pageDelta()==1).findFirst().orElseThrow();
-            if(!CommanderHud.clickAt(next.x()+4,next.y()+4))throw new AssertionError("Next page must consume HUD click");
         });
-        context.waitTicks(2);context.runOnClient(client->{
-            var previous=CommanderHud.boxes().stream().filter(b->b.pageDelta()==-1).findFirst().orElseThrow();
-            if(CommanderHud.boxes().stream().filter(b->b.request()!=null).anyMatch(b->b.request().target().equals("hoi:army/0")))throw new AssertionError("Paging must expose different commander cards");
-            if(!CommanderHud.clickAt(previous.x()+4,previous.y()+4))throw new AssertionError("Previous page must consume HUD click");
-        });
-        context.waitTicks(2);
-        context.runOnClient(client->{var card=CommanderHud.boxes().stream().filter(b->b.request()!=null&&b.request().target().equals("hoi:army/0")).findFirst().orElseThrow();if(!CommanderHud.scrollAt(card.x()+card.width()/2.,card.y()+card.height()/2.,-1))throw new AssertionError("Wheel over a card must consume input and page a long strip");});context.waitTicks(2);
-        context.runOnClient(client->{if(CommanderHud.boxes().stream().anyMatch(b->b.request()!=null&&b.request().target().equals("hoi:army/0")))throw new AssertionError("Card wheel did not advance");var card=CommanderHud.boxes().stream().filter(b->b.request()!=null&&!b.request().target().isEmpty()).findFirst().orElseThrow();CommanderHud.scrollAt(card.x()+card.width()/2.,card.y()+card.height()/2.,1);});context.waitTicks(2);
-        for(int[] viewport:List.of(new int[]{2560,1369,2},new int[]{1280,720,2},new int[]{1920,1080,2})) {
+        for(int[] viewport:List.of(new int[]{2560,1440,2},new int[]{2560,1369,2},new int[]{1280,720,2},new int[]{1920,1080,2})) {
             context.getInput().resizeWindow(viewport[0],viewport[1]);
-            context.runOnClient(client->{client.options.guiScale().set(viewport[2]);CommanderHud.accept(new View("KOR",client.level.dimension().identifier().toString(),Mode.ARMY,cards));});
+            context.runOnClient(client->{client.options.guiScale().set(viewport[2]);CommanderHud.reset();CommanderHud.accept(new View("KOR",client.level.dimension().identifier().toString(),Mode.ARMY,cards));});
             context.setScreen(MapCursor::new);context.waitTicks(3);
-            context.runOnClient(client->{
-                for(var box:CommanderHud.boxes())if(box.x()<0||box.y()<0||box.x()+box.width()>client.getWindow().getGuiScaledWidth()||box.y()+box.height()>client.getWindow().getGuiScaledHeight())throw new AssertionError("Scaled pagination escaped viewport");
-                var next=CommanderHud.boxes().stream().filter(b->b.pageDelta()==1).findFirst().orElseThrow();
-                for(var box:CommanderHud.boxes())if(box.request()!=null&&box.x()<next.x()+next.width()&&box.x()+box.width()>next.x()&&box.y()<next.y()+next.height()&&box.y()+box.height()>next.y())throw new AssertionError("Scaled page button overlaps a commander hitbox");
-                if(!CommanderHud.clickAt(next.x()+next.width()/2.0,next.y()+next.height()/2.0))throw new AssertionError("Scaled next-page input failed");
-            });
-            context.waitTicks(2);
-            context.runOnClient(client->{
-                if(CommanderHud.boxes().stream().anyMatch(b->b.request()!=null&&b.request().target().equals("hoi:army/0")))throw new AssertionError("Scaled page input was intercepted by a commander");
-                var previous=CommanderHud.boxes().stream().filter(b->b.pageDelta()==-1).findFirst().orElseThrow();
-                for(var box:CommanderHud.boxes())if(box.request()!=null&&box.x()<previous.x()+previous.width()&&box.x()+box.width()>previous.x()&&box.y()<previous.y()+previous.height()&&box.y()+box.height()>previous.y())throw new AssertionError("Scaled previous-page button overlaps a commander hitbox");
-                if(!CommanderHud.clickAt(previous.x()+previous.width()/2.0,previous.y()+previous.height()/2.0))throw new AssertionError("Scaled previous-page input failed");
-            });context.waitTicks(2);
-            if(viewport[0]==1280)context.takeScreenshot("hoi-commander-paging-1280x720-gui2");
+            var reached=new HashSet<String>();
+            for(int turn=0;turn<20&&reached.size()<cards.size();turn++){
+                context.runOnClient(client->{
+                    int width=client.getWindow().getGuiScaledWidth(),height=client.getWindow().getGuiScaledHeight();
+                    var shown=CommanderHud.boxes().stream().filter(b->b.request()!=null&&b.request().mode()==Mode.ASSIGN_ARMY).toList();
+                    for(var box:CommanderHud.boxes())if(box.x()<0||box.y()<0||box.x()+box.width()>width||box.y()+box.height()>height)throw new AssertionError("Stacked commander cards escaped the viewport: "+box);
+                    for(var box:shown)if(reached.add(box.request().target())){if(!CommanderHud.clickAt(box.x()+box.width()/2.,box.y()+4)||!CommanderPanels.selected(box.request().target()))throw new AssertionError("Every stacked army card must be selectable: "+box);CommanderPanels.closeSelection();}
+                    var card=shown.getFirst();if(!CommanderHud.scrollAt(card.x()+card.width()/2.,card.y()+4,1))throw new AssertionError("The wheel over a card row must not reach the map");
+                    if(CommanderHud.scrollAt(width/2.,height/2.-200,1))throw new AssertionError("The wheel away from the cards must still reach the map");
+                });context.waitTicks(2);
+                if(turn==0)context.takeScreenshot("hoi-commander-rows-"+viewport[0]+"x"+viewport[1]+"-gui2");
+            }
+            if(reached.size()!=cards.size())throw new AssertionError("Cards beyond the screen width must all be reachable: "+reached.size());
         }
-        context.getInput().resizeWindow(2560,1440);context.runOnClient(client->{client.options.guiScale().set(2);CommanderHud.accept(new View("KOR",client.level.dimension().identifier().toString(),Mode.ARMY,cards));});
+        context.runOnClient(client->CommanderHud.reset());
+        context.getInput().resizeWindow(2560,1440);context.runOnClient(client->{client.options.guiScale().set(2);CommanderHud.accept(new View("KOR",client.level.dimension().identifier().toString(),Mode.ARMY,cards.subList(0,12)));});
         context.setScreen(MapCursor::new);context.waitTicks(3);context.runOnClient(client->{
-            if(CommanderHud.boxes().stream().noneMatch(b->b.request()!=null&&b.request().target().equals("hoi:army/0")))throw new AssertionError("Previous page must restore first card");
+            if(CommanderHud.boxes().stream().noneMatch(b->b.request()!=null&&b.request().target().equals("hoi:army/0")))throw new AssertionError("The first card must stay in the bottom row");
             var forward=new net.minecraft.world.phys.Vec3(client.gameRenderer.mainCamera().forwardVector());
             var center=client.gameRenderer.mainCamera().position().add(forward.scale(12));
             var counter=new UnitHud.Counter("commander-test-stack","KOR","infantry",1,center.x,center.y-3.1,center.z,1,1,0,UnitHud.Status.IDLE).withAllegiance(UnitHud.Allegiance.OURS);
@@ -184,6 +174,6 @@ public final class CommanderHudTest {
         context.setScreen(()->null);context.getInput().resizeWindow(1600,1000);
     }
     private static CommanderHud.Box foot(String id){return CommanderHud.boxes().stream().filter(b->b.request()!=null&&b.request().target().equals(id)).reduce((first,last)->last).orElseThrow();}
-    private static List<List<Object>> layout(List<CommanderHud.Box> boxes){return boxes.stream().map(b->Arrays.<Object>asList(b.x(),b.y(),b.width(),b.height(),b.request(),b.pageDelta(),b.tip(),b.action()!=null)).toList();}
+    private static List<List<Object>> layout(List<CommanderHud.Box> boxes){return boxes.stream().map(b->Arrays.<Object>asList(b.x(),b.y(),b.width(),b.height(),b.request(),b.tip(),b.action()!=null)).toList();}
 
 }

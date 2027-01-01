@@ -114,7 +114,7 @@ public final class PoliticsChoice extends DialogScreen {
             if (button.getHeight() == 0) continue;
             button.active = !pending && selectable(choice);
             if (!law()) officerTooltips.put(button, "§e" + tile.name() + "§r\n" + tile.detail());
-            else button.setTooltip(tile.name().equals("공석") || tile.icon().equals("politics/vacant") ? null : choiceTooltip(tile.name(), tile.detail().replace("적용 중\n", "").stripTrailing()));
+            else button.setTooltip(tile.name().equals("공석") || tile.icon().equals("politics/vacant") ? null : choiceTooltip(tile.name(), tile.detail().stripTrailing()));
             addRenderableWidget(button);
         }
     }

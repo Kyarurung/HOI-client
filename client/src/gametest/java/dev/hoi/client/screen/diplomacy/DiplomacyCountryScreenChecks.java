@@ -530,7 +530,7 @@ public final class DiplomacyCountryScreenChecks {
         });
         var reports = Arrays.stream(AgencyIntelDomain.values()).map(d -> new CountryView.Report(d,new double[]{59.6,29.6,56.6,34.3}[d.ordinal()],List.of(
                 new MenuView.Entry(d.label+" 예상 수량","50–99","실제 서버 값을 사용하지 않는 렌더링 검증 데이터"),
-                new MenuView.Entry("정보가 충분하지 않습니다","상세 첩보 필요","공개 기준 확인")))).toList();
+                new MenuView.Entry(d.label+" 상한","120","")))).toList();
         var diplomacy = new ArrayList<MenuView.Entry>(List.of(
                 new MenuView.Entry("관계", "비동맹", ""),
                 new MenuView.Entry("집권 정당", "중국공산당", ""),

@@ -18,8 +18,23 @@ final class CommanderLayout {
     static float iconY(UiUnits units,int index){return units.length(ICON_Y[index]*.5);}
     static Cell armyCell(UiUnits units,int x,int y,int index){int left=x+units.size(ARMY_LEFT[index]),right=x+units.size(ARMY_RIGHT[index]);return new Cell(left,y+units.size(16),right-left,units.size(17));}
     static UiUnits units(int width,int height){return new UiUnits(width,height,1);}
+    record Rows(int perRow,int count,boolean trailing) {
+        int slots(){return count+(trailing?2:1);}
+        int size(){return Math.ceilDiv(slots(),perRow);}
+        int row(int slot){return slot/perRow;}
+        int first(int row){return Math.clamp(row*perRow-1,0,count);}
+        int end(int row){return Math.min(count,(row+1)*perRow-1);}
+        int[] lefts(int[] offsets,int slot,int margin,int screen){
+            int rows=size(),widest=0;var widths=new int[rows];
+            for(int row=0;row<rows;row++){widths[row]=offsets[end(row)]-offsets[first(row)]+(row==0?slot:0)+(trailing&&row==rows-1?slot:0);widest=Math.max(widest,widths[row]);}
+            int left=Math.max(margin,(screen-widest)/2);var lefts=new int[rows];java.util.Arrays.fill(lefts,left);lefts[rows-1]=left+(widest-widths[rows-1])/2;return lefts;
+        }
+    }
+    static Rows rows(UiUnits units,int count,boolean trailing){return new Rows(Math.max(3,(units.width()-units.size(100))/units.size(40)),count,trailing);}
+    private static int raised;
+    static void raise(int height){raised=height;}
     static int cardsBottom(UiUnits units){return units.height();}
     static int commandLeft(UiUnits units,boolean navy){return (units.width()-units.size(navy?266:308))/2;}
-    static int commandTop(UiUnits units,boolean navy){return cardsBottom(units)-units.size(122.5)-(navy?units.size(1):0);}
+    static int commandTop(UiUnits units,boolean navy){return cardsBottom(units)-raised-units.size(122.5)-(navy?units.size(1):0);}
     static int popupBottom(UiUnits units,boolean navy){return commandTop(units,navy)-units.size(navy?4:28);}
 }

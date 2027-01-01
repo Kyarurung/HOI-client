@@ -20,9 +20,11 @@ class IndustryProductionIndicatorsTest {
         assertEquals(40L,IndustryProductionTooltips.shortage(withNeed(line,2,40)));
         assertEquals(0L,IndustryProductionTooltips.shortage(withNeed(line,1,25)));
         assertEquals(0L,IndustryProductionTooltips.shortage(withNeed(line,0,7)));
-        assertEquals("PROD_LINE_LAND_DEST_RESERVES",IndustryProductionIndicators.targetKey(0));
-        assertEquals("PROD_LINE_LAND_DEST_UPGRADING",IndustryProductionIndicators.targetKey(1));
-        assertEquals("PROD_LINE_LAND_DEST_REINFORCEMENT",IndustryProductionIndicators.targetKey(2));
+        var rifle=equipment("infantry_equipment_1",0,0,0,"");
+        var plane=new IndustryView.Equipment("fighter","fighter","","air",false,true,1,10,Map.of(),0,0,0,0,"","fighter","전투기",0L,false,"fighter");
+        assertEquals("PROD_LINE_LAND_DEST_RESERVES",IndustryProductionIndicators.targetKey(rifle,0));assertEquals("PROD_LINE_PLANE_DEST_RESERVES",IndustryProductionIndicators.targetKey(plane,0));
+        assertEquals("PROD_LINE_LAND_DEST_UPGRADING",IndustryProductionIndicators.targetKey(rifle,1));assertEquals("PROD_LINE_PLANE_DEST_UPGRADING",IndustryProductionIndicators.targetKey(plane,1));
+        assertEquals("PROD_LINE_LAND_DEST_REINFORCEMENT",IndustryProductionIndicators.targetKey(rifle,2));assertEquals("PROD_LINE_PLANE_DEST_REINFORCEMENT",IndustryProductionIndicators.targetKey(plane,2));
     }
     @Test void theBarTurnsYellowForMissingResourcesAndRedFromEightyPercentAndIsFullAboveOneUnitADay() {
         for(var expected:Map.of(0.0,"",.05,"_yellow",.79,"_yellow",.8,"_red",1.0,"_red").entrySet())

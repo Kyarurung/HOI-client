@@ -177,9 +177,8 @@ public final class FocusScreen extends Screen {
             for(var n:view.nodes())drawNode(g,n);
             g.nextStratum();
             for(var n:view.nodes())drawLabel(g,n);
-        } else g.centeredText(font,"중점 계통도 불러오는 중…",width/2,top+36,UiMenuStyle.TEXT);
+        }
         g.disableScissor();
-        if(view!=null && view.nodes().isEmpty())g.centeredText(font,"표시할 중점이 없습니다.",width/2,top+36,UiMenuStyle.MUTED);
         boolean overDetail=!selected.isEmpty() && detailPanel.bounds().contains(mx,my);
         for(var child:children())if(child instanceof net.minecraft.client.gui.components.Renderable widget && child!=detailClose && child!=detailStart)widget.extractRenderState(g,overDetail?-1:mx,overDetail?-1:my,delta);
         g.nextStratum();
@@ -243,10 +242,11 @@ public final class FocusScreen extends Screen {
         if(hidden(n))return;
         boolean match=searched(n);
         double guiScale=minecraft.getWindow().getGuiScale();
-        int pixel=(int)Math.max(1,Math.round(zoom*guiScale));
+        boolean small=Math.round(zoom*guiScale)<guiScale;
+        int pixel=(int)Math.max(guiScale,Math.round(zoom*guiScale));
         float textScale=(float)(pixel/guiScale);
         var name=Tooltips.officerText(n.name());
-        var lines=new ArrayList<>(Tooltips.split(font,name,sourceWidth(name.getString())>SOURCE_NAME_W?Math.max(1,(int)(NODE_W*zoom/textScale)):Integer.MAX_VALUE));
+        var lines=new ArrayList<>(small?List.of(name.getVisualOrderText()):Tooltips.split(font,name,sourceWidth(name.getString())>SOURCE_NAME_W?Math.max(1,(int)(NODE_W*zoom/textScale)):Integer.MAX_VALUE));
         if(lines.size()>2) {
             var rest=new ArrayList<net.minecraft.util.FormattedCharSequence>();
             for(var line:lines.subList(1,lines.size())) {if(!rest.isEmpty())rest.add(net.minecraft.util.FormattedCharSequence.forward(" ",net.minecraft.network.chat.Style.EMPTY));rest.add(line);}
