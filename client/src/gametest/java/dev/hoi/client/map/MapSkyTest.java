@@ -96,13 +96,13 @@ public final class MapSkyTest {
         for(int night=0;night<2;night++) {
             int dark=night;game.runOnClient(client->night(dark==1));game.waitFor(client->MapNight.amount()==dark);
             var open=land(game,world,"open-"+night);
-            command.accept("execute in "+ATLAS+" run fill 490 66 505 510 66 595 minecraft:red_concrete");command.accept("execute in "+ATLAS+" run fill 500 67 592 500 78 592 minecraft:red_concrete");
+            command.accept("execute in "+ATLAS+" run fill 490 66 505 510 66 595 minecraft:red_concrete");command.accept("execute in "+ATLAS+" run fill 500 67 590 500 78 590 minecraft:red_concrete");
             var land=land(game,world,"land-"+night);
-            double near=change(open,land,5,13,40),middle=change(open,land,5,13,85.5),far=change(open,land,5,13,94),post=change(open,land,0,4,91.5);
+            double near=change(open,land,5,13,40),middle=change(open,land,5,13,85.5),far=change(open,land,5,13,94),post=change(open,land,0,4,89.5);
             System.out.println("[land] "+night+" near "+near+" middle "+middle+" far "+far+" post "+post);
             check(far<1.5,"Land past the last chunk is the sky behind it: "+far);
             check(near>20&&middle>near*.15&&middle<near*.85,"The last 12 blocks of land turn into the sky: "+near+" "+middle);
-            check(post>20,"What stands above the land stays: "+post);
+            check(post>near*.5,"What stands above the land stays: "+post);
             command.accept("execute in "+ATLAS+" run fill 490 66 505 510 78 595 minecraft:air");
         }
         command.accept("execute in "+ATLAS+" run forceload remove all");game.runOnClient(client->client.options.renderDistance().set(distance));
