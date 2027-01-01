@@ -108,7 +108,7 @@ public final class DecisionRowAlignmentTest {
             var text=new DecisionText();
             text.load(client.getResourceManager());
             var result=new LinkedHashMap<String,Integer>();
-            for(var row:scene.rows())result.put(row.id(),client.font.width(dev.hoi.client.ui.tooltip.TooltipKeywordIcons.decorateLines(text.component(DecisionScreen.rowCost(row)),false))*2);
+            for(var row:scene.rows())result.put(row.id(),dev.hoi.client.ui.UiNativeFont.VCR02_14.font().width(dev.hoi.client.ui.tooltip.TooltipKeywordIcons.decorateLines(text.component(DecisionScreen.rowCost(row)),false))*2);
             return result;
         });
         context.runOnClient(client->hide(client,"DIMENSIONS",new int[]{0,0},path->path.matches("(decision/(icon|reference|timer|ui/(select|track_|event_type))|recruitment/(expand|collapse)).*"),"decision/icon/gfx_decision_unknown"));

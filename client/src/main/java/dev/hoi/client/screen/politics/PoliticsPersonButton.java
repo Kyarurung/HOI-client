@@ -21,7 +21,7 @@ final class PoliticsPersonButton extends UiPanelButton {
         this.tile = tile; this.row = row; this.list = list; this.minister = minister;
     }
     @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
-        var font = Minecraft.getInstance().font;
+        var font = UiNativeFont.VCR02_14.font();
         boolean current = PoliticsChoice.current(tile);
         int x = minister ? MINISTER_NAME : NAME;
         g.enableScissor(row.ix(0), list.top(), row.ix(234), list.bottom());

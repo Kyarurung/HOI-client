@@ -18,16 +18,10 @@ public final class UiMenuHeadingTest {
                 context.setScreen(() -> new Screen(Component.literal("헤더 볼드 래스터 검사")) {
                     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
                         g.fill(0, 0, width, height, 0xFF000000);
-                        UiMenuStyle.heading(g, font, "사단 편제 설계", 10, 21, 200, 0xFFFFFFFF);
-                        UiMenuStyle.heading(g, font, "사단 편제 설계", 240, 21, 40, 0xFFFFFFFF);
-                        for (int row = 0; row < 2; row++) {
-                            boolean bold = row == 1;
-                            g.pose().pushMatrix();
-                            g.pose().translate(10, 60 + row * 40);
-                            g.pose().scale((font.lineHeight + 2f) / font.lineHeight);
-                            g.text(font, Component.literal("사단 편제 설계").withStyle(style -> style.withBold(bold)), 0, 0, 0xFFFFFFFF);
-                            g.pose().popMatrix();
-                        }
+                        var title = UiNativeFont.VCR02_24; var cell = UiNativeFont.VCR02_14.font();
+                        title.draw(g, Component.literal("사단 편제 설계"), 10, 26, 200, 0xFFFFFFFF, 0);
+                        title.draw(g, Component.literal("사단 편제 설계").withStyle(style -> style.withBold(true)), 10, 66, 200, 0xFFFFFFFF, 0);
+                        title.draw(g, Component.literal("사단 편제 설계"), 240, 26, 40, 0xFFFFFFFF, 0);
                         for (int row = 0; row < 3; row++) {
                             boolean weight = row == 1;
                             g.pose().pushMatrix();
@@ -39,21 +33,21 @@ public final class UiMenuHeadingTest {
                             g.text(font, Component.literal("gypq").withStyle(s -> s.withBold(weight)), 170, 0, 0xFFFFFF00, false);
                             g.pose().popMatrix();
                         }
-                        UiText.centered(g, font, "가 나다라마바사아자차", 410, 250, 60, 12, 0xFFFFFFFF);
-                        UiText.left(g, font, "가 나다라마바사아자차", 410, 280, 60, 12, 0xFFFFFFFF);
+                        UiText.centered(g, cell, "가 나다라마바사아자차", 410, 250, 60, 12, 0xFFFFFFFF);
+                        UiText.left(g, cell, "가 나다라마바사아자차", 410, 280, 60, 12, 0xFFFFFFFF);
                         for (int row = 0; row < 3; row++) {
                             int y = 250 + row * 30;
                             g.fill(10, y, 130, y + 20, 0xFF303030);
                             g.fill(140, y, 260, y + 20, 0xFF303030);
                             g.fill(270, y, 390, y + 20, 0xFF303030);
                             if (row == 0) {
-                                UiText.cell(g, font, "0/0", 10, y, 120, 20, 0xFFFF0000, false, false);
-                                UiText.cell(g, font, "17", 140, y, 120, 20, 0xFF00FF00, false, false);
-                                UiText.cell(g, font, "공장 17", 270, y, 120, 20, 0xFF0000FF, false, false);
+                                UiText.cell(g, cell, "0/0", 10, y, 120, 20, 0xFFFF0000, false, false);
+                                UiText.cell(g, cell, "17", 140, y, 120, 20, 0xFF00FF00, false, false);
+                                UiText.cell(g, cell, "공장 17", 270, y, 120, 20, 0xFF0000FF, false, false);
                             } else {
-                                UiText.centered(g, font, Component.literal("0/0").withStyle(s -> s.withBold(true)), 10, y, 120, 20, 0xFFFF0000, false);
-                                UiText.centeredSingleLine(g, font, Component.literal("17"), 140, y, 120, 20, 0xFF00FF00);
-                                UiText.leftSingleLine(g, font, Component.literal("공장 17"), 270, y, 120, 20, 0xFF0000FF);
+                                UiText.centered(g, cell, Component.literal("0/0").withStyle(s -> s.withBold(true)), 10, y, 120, 20, 0xFFFF0000, false);
+                                UiText.centeredSingleLine(g, cell, Component.literal("17"), 140, y, 120, 20, 0xFF00FF00);
+                                UiText.leftSingleLine(g, cell, Component.literal("공장 17"), 270, y, 120, 20, 0xFF0000FF);
                             }
                         }
                     }
@@ -62,9 +56,9 @@ public final class UiMenuHeadingTest {
                 context.waitTicks(3);
                 var file = context.takeScreenshot("hoi-menu-header-bold-diagnostic-synthetic-" + size[0] + "-gui2");
                 var image = javax.imageio.ImageIO.read(file.toFile());
-                int actual = ink(image, 20, 40, 400, 24), plain = ink(image, 20, 120, 400, 24), bold = ink(image, 20, 200, 400, 24);
-                if (actual != bold || actual <= plain) throw new AssertionError("Menu heading must rasterize at its enlarged bold weight: " + actual + "/" + plain + "/" + bold);
-                if (ink(image, 562, 40, 40, 24) != 0) throw new AssertionError("Bold heading must clip using its styled width");
+                int actual = ink(image, 20, 40, 400, 24), bold = ink(image, 20, 120, 400, 24);
+                if (actual == 0 || actual != bold) throw new AssertionError("A window title draws the original glyphs without a second bold pass: " + actual + "/" + bold);
+                if (ink(image, 562, 40, 40, 24) != 0) throw new AssertionError("An overflowing title must stay inside its box");
                 for (int row = 0; row < 3; row++) {
                     for (int color : new int[]{0xFF0000, 0x00FF00}) {
                         int first = -1, last = -1;

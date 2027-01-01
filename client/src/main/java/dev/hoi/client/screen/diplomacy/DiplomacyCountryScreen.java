@@ -43,7 +43,7 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
     private boolean draggingActions;
     private int leaderTooltipScroll, spiritTooltipScroll;
     private MenuView.Entry hoveredSpirit;
-    public DiplomacyCountryScreen(String target) { super(Component.literal("외교")); this.target = target; choosing = target.isEmpty(); }
+    public DiplomacyCountryScreen(String target) { super(net.minecraft.client.Minecraft.getInstance(), dev.hoi.client.ui.UiNativeFont.VCR02_14.font(), Component.literal("외교")); this.target = target; choosing = target.isEmpty(); }
     public String target() { return target; }
     public DiplomacyCountryScreen(CountryView fixture) { this(fixture.target()); view = fixture; }
     public DiplomacyCountryScreen(CountryView fixture, java.util.function.Consumer<CountryPayloads.Action> transport) {
@@ -134,13 +134,13 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
             intelLedger = new AgencyIntelLedger(view.report(domain), view.target(), domain, DiplomacyHeader.LEFT, pane, DiplomacyHeader.tabs(top) + 55, height - 33, ledgerOpenedAt, assets);
             intelLedger.addHoverRegions(this::addRenderableWidget);
         }
-        addRenderableWidget(new UiMenuButton("국가 목록 열기", DiplomacyHeader.scaled(44, pane), height - DiplomacyHeader.scaled(48, pane), DiplomacyHeader.scaled(221, pane), DiplomacyHeader.scaled(36, pane), () -> { choosing = true; list.reset(); sending = null; rebuildWidgets(); }).background("agency/operations/gfx_button_221x34/frame_0").nativeFont(UiNativeFont.VCR_14, 17 / 36f));
+        addRenderableWidget(new UiMenuButton("국가 목록 열기", DiplomacyHeader.scaled(44, pane), height - DiplomacyHeader.scaled(48, pane), DiplomacyHeader.scaled(221, pane), DiplomacyHeader.scaled(36, pane), () -> { choosing = true; list.reset(); sending = null; rebuildWidgets(); }).background("agency/operations/gfx_button_221x34/frame_0").middle(17 / 36f));
         total = entries().size() * relationPitch() + (ledger ? 0 : relationsTop() - bodyTop());
         scroll = Math.clamp(scroll, 0, Math.max(0, total - (height - 33 - bodyTop())));
         if (view.actions() != null && !ledger) {
             view.actions().entries().stream().filter(action -> action.id().equals("open_logistics")).findFirst().ifPresent(action -> {
                 var logistics = new UiMenuButton(action.name(), DiplomacyHeader.scaled(290, pane), height - DiplomacyHeader.scaled(48, pane), DiplomacyHeader.scaled(221, pane), DiplomacyHeader.scaled(36, pane),
-                        () -> dev.hoi.client.network.NetworkScreens.openForeignLogistics(target)).background("agency/operations/gfx_button_221x34/frame_0").sound("ui.close").nativeFont(UiNativeFont.VCR_14, 17 / 36f);
+                        () -> dev.hoi.client.network.NetworkScreens.openForeignLogistics(target)).background("agency/operations/gfx_button_221x34/frame_0").sound("ui.close").middle(17 / 36f);
                 logistics.active = action.enabled() && sending == null;
                 logistics.setTooltip(dev.hoi.client.ui.tooltip.Tooltips.createExact(action.detail()));
                 addRenderableWidget(logistics);
@@ -217,7 +217,7 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
         assets.beginFrame();
         HudMenuBar.draw(g, width, view == null ? CountryHud.UNKNOWN : view.hud(), mx, my, hudScroll);
         UiMenuStyle.window(g, UiMenuStyle.DIPLOMACY, DiplomacyHeader.LEFT, top - 2, pane, height - top + 2);
-        UiMenuStyle.title(g, font, UiMenuStyle.DIPLOMACY, "외교", DiplomacyHeader.LEFT, top - 2, pane);
+        UiMenuStyle.title(g, UiMenuStyle.DIPLOMACY, "외교", DiplomacyHeader.LEFT, top - 2, pane);
         if (view != null && choosing) list.draw(g, font, view, mx, my);
         else if (view != null) {
             MenuView.Entry[] stats = {DiplomacyHeader.entry(view, "안정도"), DiplomacyHeader.entry(view, "전쟁 지지도")};
@@ -252,7 +252,7 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
                 UiAssets.drawExact(g, i == 0 ? "hud/stability" : "hud/war_support", icon, top + 14 * s, (i == 0 ? 27 : 26) * s, (i == 0 ? 25 : 24) * s);
                 headerText(g, statTexts[i], x, top + 26.5f * s, icon - (i == 0 ? s : 2 * s) - x, 0, UiMenuStyle.TEXT);
                 if (!stat.detail().isBlank() && mx + 3 >= (i == 0 ? row.box() + s : row.icon() + 27 * s) && mx + 3 < icon + 27 * s && my + 2 >= top + 10 * s && my + 2 < top + 43 * s)
-                    dev.hoi.client.ui.tooltip.Tooltips.drawExact(g, font, stat.detail(), mx, my);
+                    dev.hoi.client.ui.tooltip.Tooltips.drawExact(g, stat.detail(), mx, my);
             }
             g.pose().popMatrix();
             int headerX = DiplomacyHeader.scaled(133, pane), headerW = DiplomacyHeader.scaled(399, pane), infoTop = top + 23;
@@ -274,7 +274,7 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
             if (factionIcon) {
                 UiAssets.draw(g, factionEntry.icon(), pane - 47, infoTop, 32, 32);
                 if (mx >= pane - 47 && mx < pane - 15 && my >= infoTop && my < infoTop + 32)
-                    dev.hoi.client.ui.tooltip.Tooltips.draw(g, font, factionEntry.detail().isEmpty() ? factionEntry.value() : factionEntry.detail(), mx, my);
+                    dev.hoi.client.ui.tooltip.Tooltips.draw(g, factionEntry.detail().isEmpty() ? factionEntry.value() : factionEntry.detail(), mx, my);
             }
             int half = (pane - 18) / 2;
             UiAssets.nineSlice(g, AgencyIntelLedger.source("tab_intel_ledger", ledger ? 0 : 1), 4, DiplomacyHeader.tabs(top), half, 20, 5, pane / 550.0);
@@ -317,28 +317,27 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
         if (!choosing || view == null) UiAssets.draw(g, AgencyIntelLedger.source("main_screens_bottom", 0), DiplomacyHeader.LEFT, height - DiplomacyHeader.scaled(55, pane), pane, DiplomacyHeader.scaled(55, pane));
         super.extractRenderState(g, mx, my, delta);
         String relationTooltip = relationTooltipAt(mx, my);
-        if (!relationTooltip.isEmpty()) dev.hoi.client.ui.tooltip.Tooltips.drawExact(g, font, relationTooltip, mx, my);
+        if (!relationTooltip.isEmpty()) dev.hoi.client.ui.tooltip.Tooltips.drawExact(g, relationTooltip, mx, my);
         if (intelLedger != null) {
             int cell = (pane - 16) / 4, tabs = DiplomacyHeader.tabs(top) + 25;
             String tooltip = my >= tabs && my < tabs + 30 && mx >= 5 && mx < 5 + 4 * cell ? view.report(AgencyIntelDomain.values()[(int)((mx - 5) / cell)]).tooltip() : intelLedger.detailAt(mx, my);
-            if (!tooltip.isEmpty()) dev.hoi.client.ui.tooltip.Tooltips.drawWide(g, font, tooltip, mx, my);
+            if (!tooltip.isEmpty()) dev.hoi.client.ui.tooltip.Tooltips.drawWide(g, tooltip, mx, my);
         }
         if (view != null && !ledger && !choosing) {
             art.draw(g, view, pane, top);
-            art.tooltip(g, font, view, pane, top, mx, my);
+            art.tooltip(g, view, pane, top, mx, my);
             var focus = header.focusAt(view, mx, my, pane, top);
-            if (focus != null) dev.hoi.client.ui.tooltip.Tooltips.drawExact(g, font, focus.detail(), mx, my);
+            if (focus != null) dev.hoi.client.ui.tooltip.Tooltips.drawExact(g, focus.detail(), mx, my);
             var spirit = header.spiritAt(mx, my, pane, top);
             var party = header.partyAt(view,mx,my,pane,top);
-            if(party!=null) dev.hoi.client.ui.tooltip.Tooltips.drawExact(g,font,party.detail(),mx,my);
+            if(party!=null) dev.hoi.client.ui.tooltip.Tooltips.drawExact(g,party.detail(),mx,my);
             if (header.leaderAt(mx, my, pane, top))
-                leaderTooltipScroll = dev.hoi.client.ui.politics.PoliticsTooltip.drawLeader(g, font, DiplomacyHeader.entry(view, "지도자"),
+                leaderTooltipScroll = dev.hoi.client.ui.politics.PoliticsTooltip.drawLeader(g, DiplomacyHeader.entry(view, "지도자"),
                         view.target(), dev.hoi.client.ui.country.CountryDisplays.name(view.target(), view.name()), mx, my, width, height, leaderTooltipScroll);
             else leaderTooltipScroll = 0;
             if (!java.util.Objects.equals(spirit, hoveredSpirit)) spiritTooltipScroll = 0;
             hoveredSpirit = spirit;
-            if (spirit != null) spiritTooltipScroll = dev.hoi.client.ui.politics.PoliticsTooltip.draw(g, font,
-                    new MenuView.Entry(spirit.name(), "", spirit.detail().substring("국가 정신\n".length()), spirit.progress(), spirit.icon()),
+            if (spirit != null) spiritTooltipScroll = dev.hoi.client.ui.politics.PoliticsTooltip.draw(g, new MenuView.Entry(spirit.name(), "", spirit.detail().substring("국가 정신\n".length()), spirit.progress(), spirit.icon()),
                     mx, my, width, height, spiritTooltipScroll);
         } else art.leave();
     }

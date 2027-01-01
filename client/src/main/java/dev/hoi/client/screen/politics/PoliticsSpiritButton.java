@@ -18,7 +18,7 @@ final class PoliticsSpiritButton extends UiPanelButton {
         this.tile = tile; this.row = row; this.list = list; this.currency = currency;
     }
     @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
-        var font = Minecraft.getInstance().font;
+        var font = UiNativeFont.VCR02_14.font();
         boolean current = PoliticsChoice.current(tile);
         g.enableScissor(row.ix(0), list.top(), row.ix(241), list.bottom());
         row.art(g, "officer/spirit/ui/entry/frame_" + (current ? 1 : 0), current ? CHOSEN_SHIFT : 0, 0);

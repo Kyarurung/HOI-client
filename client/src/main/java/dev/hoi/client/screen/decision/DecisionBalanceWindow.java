@@ -134,7 +134,7 @@ public final class DecisionBalanceWindow {
     }
     public void drawTooltip(GuiGraphicsExtractor g, Font font, int mx, int my) {
         String value = tooltip(mx, my);
-        if (!value.isEmpty()) Tooltips.drawSourceScrollable(g, font, value, mx, my, g.guiWidth(), g.guiHeight(), 0);
+        if (!value.isEmpty()) Tooltips.drawSourceScrollable(g, value, mx, my, g.guiWidth(), g.guiHeight(), 0);
     }
     private void drawRows(GuiGraphicsExtractor g, Font font, UiMenuStyle.Frame at) {
         var rows = snapshot.rows();

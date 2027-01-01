@@ -1,6 +1,8 @@
 package dev.hoi.client.screen.diplomacy;
 
 import dev.hoi.client.ui.UiAssets;
+import dev.hoi.client.ui.UiNativeFont;
+import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.politics.PoliticsLayout;
 import dev.hoi.client.ui.tooltip.TooltipKeywordIcons;
 import dev.hoi.client.ui.tooltip.TooltipText;
@@ -95,14 +97,14 @@ public final class DiplomacyArt {
     static int width(Font font, List<Row> rows) {
         return Math.max(1, rows.stream().mapToInt(row -> row.image().isEmpty() ? font.width(row.text()) : row.imageX() + UiAssets.imageSize(row.image())[0] / 2).max().orElse(1));
     }
-    static int height(List<Row> rows, int lineHeight) {
-        return rows.stream().mapToInt(row -> height(row, lineHeight)).sum() - (rows.isEmpty() || !rows.getLast().image().isEmpty() ? 0 : 1);
+    static int height(List<Row> rows) {
+        return (int)Math.ceil(rows.stream().mapToDouble(DiplomacyArt::height).sum());
     }
-    static int height(Row row, int lineHeight) {
-        return row.image().isEmpty() ? lineHeight : UiAssets.imageSize(row.image())[1] / 2;
+    static float height(Row row) {
+        return row.image().isEmpty() ? UiNativeFont.TOOLTIP.line() : UiAssets.imageSize(row.image())[1] / 2;
     }
-    static int captionY(Font font) {
-        return Math.round(PORTRAIT_HEIGHT * 235f / 258) - font.lineHeight / 2;
+    static float captionY() {
+        return UiText.middleY(PORTRAIT_HEIGHT * 235f / 258, 1);
     }
     private static boolean blank(Row row) {
         return row.image().isEmpty() && Tooltips.blank(row.text());
@@ -110,11 +112,11 @@ public final class DiplomacyArt {
     private static Component styled(String line) {
         return TooltipKeywordIcons.decorateLines(Tooltips.styled(Component.literal(line.replaceAll("(£[A-Za-z0-9_]+) ", "$1£")), false), false);
     }
-    void tooltip(GuiGraphicsExtractor g, Font font, CountryView view, int pane, int top, int mx, int my) {
-        tooltip(g, font, view.art(), art -> bounds(art, pane, top), mx, my);
+    void tooltip(GuiGraphicsExtractor g, CountryView view, int pane, int top, int mx, int my) {
+        tooltip(g, view.art(), art -> bounds(art, pane, top), mx, my);
     }
-    public void tooltip(GuiGraphicsExtractor g, Font font, List<CountryView.Art> shown, Function<CountryView.Art, float[]> bounds, int mx, int my) {
-        if(dev.hoi.client.ui.tooltip.TooltipLayer.defer(g,()->tooltip(g,font,shown,bounds,mx,my)))return;
+    public void tooltip(GuiGraphicsExtractor g, List<CountryView.Art> shown, Function<CountryView.Art, float[]> bounds, int mx, int my) {
+        if(dev.hoi.client.ui.tooltip.TooltipLayer.defer(g,()->tooltip(g,shown,bounds,mx,my)))return;
         var art = at(shown, bounds, mx, my);
         if (!Objects.equals(hovered, art)) {
             hovered = art;
@@ -122,23 +124,24 @@ public final class DiplomacyArt {
             scroll = 0;
         }
         if (art == null || Util.getMillis() - enteredAt < 50) return;
-        int lineHeight = font.lineHeight + 1;
+        var font = UiNativeFont.TOOLTIP.font();
         var rows = rows(font, Tooltips.sentences(text(art, Util.getMillis() - enteredAt >= 1000)), Tooltips.width(g.guiWidth()));
-        int width = width(font, rows), total = height(rows, lineHeight), height = Math.min(total, g.guiHeight() - 20);
+        int width = width(font, rows), total = height(rows), height = Math.min(total, g.guiHeight() - 20);
         scroll = Math.clamp(scroll, 0, total - height);
         var position = Tooltips.position(g.guiWidth(), g.guiHeight(), mx, my, width, height);
-        int x = position.x(), y = position.y(), rowY = y - scroll;
+        int x = position.x(), y = position.y();
+        float rowY = y - scroll;
         g.nextStratum();
         Tooltips.frame(g, x, y, width, height);
         g.enableScissor(x, y, x + width, y + height);
         for (var row : rows) {
-            if (row.image().isEmpty()) g.text(font, row.text(), x, rowY, 0xFFE0E0E0);
+            if (row.image().isEmpty()) UiText.text(g, font, row.text(), x, UiNativeFont.TOOLTIP.cursor(rowY), 0xFFE0E0E0, false);
             else {
                 var size = UiAssets.imageSize(row.image());
-                UiAssets.draw(g, row.image(), x + row.imageX(), rowY, size[0] / 2, size[1] / 2);
-                if (row.caption() != null) g.text(font, row.caption(), x + row.imageX() + (PORTRAIT_WIDTH - font.width(row.caption())) / 2, rowY + captionY(font), 0xFFFFFFFF);
+                UiAssets.drawExact(g, row.image(), x + row.imageX(), rowY, size[0] / 2, size[1] / 2);
+                if (row.caption() != null) UiText.text(g, font, row.caption(), x + row.imageX() + (PORTRAIT_WIDTH - font.width(row.caption())) / 2, rowY + captionY(), 0xFFFFFFFF, false);
             }
-            rowY += height(row, lineHeight);
+            rowY += height(row);
         }
         g.disableScissor();
     }

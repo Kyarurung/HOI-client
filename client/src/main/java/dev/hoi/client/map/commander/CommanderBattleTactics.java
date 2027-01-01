@@ -15,7 +15,6 @@ public final class CommanderBattleTactics extends CommanderBattleWindow {
     private static final String[] ICONS = {"attack", "defend", "width", "speed", "attacker_org", "defender_org"};
     static final double[] ICON_X = {115, 210, 108, 222, 115, 178}, ICON_Y = {33, 33, 61, 61, 61, 61}, VALUE_X = {140, 235, 140, 247, 140, 203};
     static final double LOCK_X = 275, LOCK_OPAQUE_X = 27, CHANCE_RIGHT = 332;
-    public static final int DIGITS = 11;
     private static final int[] UNDER_NAME = {1, 2, 0, 3}, OVER_NAME = {4, 5};
     private static final long CHANCE_SCALE = 100000;
     private final CommanderLandBattleWindow battle;
@@ -35,12 +34,7 @@ public final class CommanderBattleTactics extends CommanderBattleWindow {
         UiMenuStyle.title(g, font, frame, land.label("TACTICS_LIST_VIEW_TITLE"), 14, 18, 340, 0, UiMenuStyle.TEXT);
         text(g, font, land.phase(), 14, 52, 340, 0);
         hit(14, 42, 340, 20, land.label("TACTICS_CURRENT_PHASE_DESC"));
-        float scale = UiText.scale(font);
-        int lineY = frame.iy(66);
-        for (var line : font.split(Tooltips.panelText(land.label("PREFERRED_TACTIC_DESC")), Math.max(1, (int) (frame.size(340) / scale)))) {
-            UiText.marquee(g, font, line, frame.x(20), lineY, frame.size(340), scale, UiMenuStyle.TEXT, false, -1);
-            lineY += Math.round(font.lineHeight * scale);
-        }
+        UiText.rows(g, font, font.split(Tooltips.panelText(land.label("PREFERRED_TACTIC_DESC")), Math.max(1, (int)frame.size(340))), frame.x(20), frame.y(66), frame.size(340), UiMenuStyle.TEXT, -1);
         var rows = land.tactics();
         list.begin(g, new Box(13, TOP, 354, HEIGHT - TOP - 14), ENTRY * rows.size());
         for (int i = 0; i < rows.size(); i++) row(g, font, rows.get(i), TOP + ENTRY * i - list.offset);
@@ -64,7 +58,7 @@ public final class CommanderBattleTactics extends CommanderBattleWindow {
         if (i >= effects.size()) return;
         String icon = "tactic/ui/" + ICONS[i] + "/frame_0";
         frame.art(g, icon, 13 + ICON_X[i], y + ICON_Y[i]);
-        if (shown(effects, i)) UiMenuStyle.number(g, font, frame, Tooltips.panelText(effects.get(i)), 13 + VALUE_X[i], y + ICON_Y[i] + UiAssets.visibleCenter(icon), DIGITS, UiMenuStyle.TEXT);
+        if (shown(effects, i)) UiMenuStyle.number(g, font, frame, Tooltips.panelText(effects.get(i)), 13 + VALUE_X[i], y + ICON_Y[i] + UiAssets.visibleCenter(icon), UiMenuStyle.TEXT);
     }
     static boolean shown(List<String> effects, int i) {
         if (i != 2 && i != 4 || effects.size() <= 4) return true;

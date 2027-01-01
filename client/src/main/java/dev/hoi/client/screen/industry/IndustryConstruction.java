@@ -60,7 +60,7 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
         this(UUID.randomUUID().toString(),null,r->{if(ClientPlayNetworking.canSend(IndustryConstructionPayloads.Request.TYPE))ClientPlayNetworking.send(r);});
     }
     IndustryConstruction(String token,IndustryConstructionView fixture,Consumer<IndustryConstructionPayloads.Request> transport) {
-        super(Component.literal("건설"));this.token=token;this.view=fixture;this.transport=transport;
+        super(net.minecraft.client.Minecraft.getInstance(), dev.hoi.client.ui.UiNativeFont.VCR02_14.font(), Component.literal("건설"));this.token=token;this.view=fixture;this.transport=transport;
     }
     public void open(){send(IndustryConstructionPayloads.Action.OPEN,"",0,null);}
     public void update(IndustryConstructionView next) {
@@ -333,7 +333,7 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
         art(g,frame,"construction/summary/civilian_factory_repair",333,14,27,23,0,0xFFFFFFFF);
         label(g,Integer.toString(s.repairPriority()),frame.x(380),frame.y(26),frame.size(50),UiMenuStyle.TEXT,0);
         if(hover(mx,my,frame,333,13,112,26,0)&&children().stream().noneMatch(c->c instanceof Button b&&Tooltips.contains(b,mx,my)))
-            Tooltips.drawExact(g,font,source("REPAIR_ASSIGNMENT_INFO_FACTORIES","건설보다 건물 수리를 우선하는 §H공장§! 숫자입니다."),mx,my);
+            Tooltips.drawExact(g,source("REPAIR_ASSIGNMENT_INFO_FACTORIES","건설보다 건물 수리를 우선하는 §H공장§! 숫자입니다."),mx,my);
         art(g,frame,"construction/summary/civilian_factory",17,57,27,23,0,0xFFFFFFFF);
         int assigned=s.used()+s.repair()+s.consumer()+s.reserved();
         label(g,assigned+"/"+s.total(),frame.x(38),frame.y(69),frame.size(87),assigned==s.total()?0xFF000000|Tooltips.GOOD:0xFF000000|Tooltips.GOLD,0);
@@ -360,11 +360,11 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
             if(hover(mx,my,frame,14,104,426,20,0)) {
                 double source=(mx-frame.x(0))/frame.scale();
                 String header=source<175?"location":source<255?"task":source<325?"factories":"priority";
-                Tooltips.drawExact(g,font,Component.translatable("hoi.construction.header."+header).getString(),mx,my);
+                Tooltips.drawExact(g,Component.translatable("hoi.construction.header."+header).getString(),mx,my);
             }
-            if(hover(mx,my,frame,17,50,104,30,0))Tooltips.drawExact(g,font,calculation(s.factoryCalculation(),"사용 중인 공장"),mx,my);
-            else if(hover(mx,my,frame,264,56,86,30,0))Tooltips.drawExact(g,font,calculation(s.speedCalculation(),"건설 속도"),mx,my);
-            else if(hover(mx,my,frame,353,56,70,30,0))Tooltips.drawExact(g,font,calculation(s.energyCalculation(),"사용 가능한 에너지"),mx,my);
+            if(hover(mx,my,frame,17,50,104,30,0))Tooltips.drawExact(g,calculation(s.factoryCalculation(),"사용 중인 공장"),mx,my);
+            else if(hover(mx,my,frame,264,56,86,30,0))Tooltips.drawExact(g,calculation(s.speedCalculation(),"건설 속도"),mx,my);
+            else if(hover(mx,my,frame,353,56,70,30,0))Tooltips.drawExact(g,calculation(s.energyCalculation(),"사용 가능한 에너지"),mx,my);
         }
     }
     private boolean hover(int mx,int my,UiMenuStyle.Frame at,double sx,double sy,double sw,double sh,double offset) {
@@ -380,7 +380,7 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
             int[] icon=UiAssets.imageSize("construction/ui/group_"+name);
             art(g,frame,"construction/ui/group_"+name,443,GROUP_ICON_Y[group],icon[0],icon[1],paletteScroll,0xFFFFFFFF);
             if(my>=top&&hover(mx,my,frame,443,GROUP_ICON_Y[group],icon[0],icon[1],paletteScroll))
-                Tooltips.drawExact(g,font,Component.translatable("hoi.construction.group."+name).getString(),mx,my);
+                Tooltips.drawExact(g,Component.translatable("hoi.construction.group."+name).getString(),mx,my);
         }
         g.disableScissor();
         if(paletteScrollbar!=null&&paletteScrollbar.maximum()>0)paletteScrollbar.draw(g,paletteScroll);
@@ -426,7 +426,7 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
                 double centerY=entry.kind().equals("trade")?25:26;
                 UiAssets.drawExact(g,icon,(float)rx.applyAsDouble(210-size[0]/2.0),(float)ry.applyAsDouble(centerY-size[1]/2.0),size[0]*s,size[1]*s,0xFFFFFFFF);
                 label(g,Integer.toString(count),(float)rx.applyAsDouble(254),(float)ry.applyAsDouble(26),50*s,UiMenuStyle.TEXT,0);
-                if(mx>=x&&mx<rx.applyAsDouble(402)&&my>=y&&my<ry.applyAsDouble(ROW))Tooltips.drawExact(g,font,detail==null?name:detail,mx,my);
+                if(mx>=x&&mx<rx.applyAsDouble(402)&&my>=y&&my<ry.applyAsDouble(ROW))Tooltips.drawExact(g,detail==null?name:detail,mx,my);
             }
             case "repair" -> {
                 var r=view.repairs().get(entry.index());
@@ -441,11 +441,11 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
                 UiAssets.drawExact(g,"construction/ui/number_circle",(float)rx.applyAsDouble(372),(float)ry.applyAsDouble(16),22.1f*s,22.1f*s,0xFFFFFFFF);
                 label(g,Integer.toString(r.order()),(float)rx.applyAsDouble(373),(float)ry.applyAsDouble(29),20*s,UiMenuStyle.TEXT,0);
                 if(mx>=rx.applyAsDouble(372)&&mx<rx.applyAsDouble(394)&&my>=ry.applyAsDouble(16)&&my<ry.applyAsDouble(38))
-                    Tooltips.drawExact(g,font,source("REPAIR_ORDER_LINE_NUMBER_TOOLTIP","§Y수리 우선순위 대기열§!에서 이 수리 항목이 차지하는 위치입니다. 해당 위치는 자동으로 관리됩니다. 수동으로 배치하려면 같은 유형의 수리 항목들과 떨어진 위치로 드래그하십시오."),mx,my);
+                    Tooltips.drawExact(g,source("REPAIR_ORDER_LINE_NUMBER_TOOLTIP","§Y수리 우선순위 대기열§!에서 이 수리 항목이 차지하는 위치입니다. 해당 위치는 자동으로 관리됩니다. 수동으로 배치하려면 같은 유형의 수리 항목들과 떨어진 위치로 드래그하십시오."),mx,my);
                 else if(r.pinned()&&mx>=rx.applyAsDouble(360)&&mx<rx.applyAsDouble(372)&&my>=ry.applyAsDouble(14)&&my<ry.applyAsDouble(40))
-                    Tooltips.drawExact(g,font,source("CONSTRUCTION_MANUALLY_PLACED_TOOLTIP","이 수리 항목은 수동으로 배치되어 지정된 우선순위를 유지합니다. 자동 수리 우선순위 규칙에 맡기려면 같은 유형의 수리 항목들 사이로 다시 드래그하십시오."),mx,my);
+                    Tooltips.drawExact(g,source("CONSTRUCTION_MANUALLY_PLACED_TOOLTIP","이 수리 항목은 수동으로 배치되어 지정된 우선순위를 유지합니다. 자동 수리 우선순위 규칙에 맡기려면 같은 유형의 수리 항목들 사이로 다시 드래그하십시오."),mx,my);
                 else if(mx>=x&&mx<rx.applyAsDouble(402)&&my>=y&&my<ry.applyAsDouble(ROW))
-                    Tooltips.drawExact(g,font,source("PRODUCTION_DRAG_N_DROP","§G드래그 앤 드롭§!으로 §Y우선순위§!를 변경할 수 있습니다."),mx,my);
+                    Tooltips.drawExact(g,source("PRODUCTION_DRAG_N_DROP","§G드래그 앤 드롭§!으로 §Y우선순위§!를 변경할 수 있습니다."),mx,my);
             }
             default -> {
                 var p=view.projects().get(entry.index());
@@ -456,10 +456,10 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
                 if(p.factories()>0)UiAssets.drawExact(g,ongoing(),(float)rx.applyAsDouble(254),(float)ry.applyAsDouble(9),54*s,20*s,0xFFFFFFFF);
                 label(g,p.factories()+"/"+LINE_FACTORIES,(float)rx.applyAsDouble(251),(float)ry.applyAsDouble(19),60*s,UiMenuStyle.TEXT,0);
                 progress(g,x,y,p.cost()==0?0:p.progress()/p.cost());
-                if(mx>=rx.applyAsDouble(172)&&mx<rx.applyAsDouble(214)&&my>=ry.applyAsDouble(5)&&my<ry.applyAsDouble(50)&&p.taskTooltip()!=null)Tooltips.drawExact(g,font,p.taskTooltip(),mx,my);
-                else if(mx>=rx.applyAsDouble(249)&&mx<rx.applyAsDouble(311)&&my>=y&&my<ry.applyAsDouble(ROW)&&p.tooltip()!=null)Tooltips.drawExact(g,font,p.tooltip(),mx,my);
+                if(mx>=rx.applyAsDouble(172)&&mx<rx.applyAsDouble(214)&&my>=ry.applyAsDouble(5)&&my<ry.applyAsDouble(50)&&p.taskTooltip()!=null)Tooltips.drawExact(g,p.taskTooltip(),mx,my);
+                else if(mx>=rx.applyAsDouble(249)&&mx<rx.applyAsDouble(311)&&my>=y&&my<ry.applyAsDouble(ROW)&&p.tooltip()!=null)Tooltips.drawExact(g,p.tooltip(),mx,my);
                 else if(mx>=x&&mx<rx.applyAsDouble(402)&&my>=y&&my<ry.applyAsDouble(ROW)&&children().stream().noneMatch(child->child instanceof net.minecraft.client.gui.components.AbstractWidget widget&&Tooltips.contains(widget,mx,my)))
-                    Tooltips.drawExact(g,font,source("PRODUCTION_DRAG_N_DROP","§G드래그 앤 드롭§!으로 §Y우선순위§!를 변경할 수 있습니다."),mx,my);
+                    Tooltips.drawExact(g,source("PRODUCTION_DRAG_N_DROP","§G드래그 앤 드롭§!으로 §Y우선순위§!를 변경할 수 있습니다."),mx,my);
             }
         }
     }
@@ -514,7 +514,7 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
         String name=type.equals("railway_gun")?UiCommandLabels.text("REPAIR_ORDER_RAILWAY_GUN","열차포"):view.buildings().stream().filter(b->b.id().equals(type)).map(Building::name).findFirst().orElse(type);
         label(g,name,at.x(132),at.y(base+27)-repairScroll,at.size(130),UiMenuStyle.TEXT,-1);
         if(mx>=at.x(12)&&mx<at.x(272)&&my>=at.y(base)-repairScroll&&my<at.y(base+REPAIR_ENTRY)-repairScroll&&repairWidgets.stream().noneMatch(widget->Tooltips.contains(widget,mx,my)))
-            Tooltips.drawExact(g,font,source("PRODUCTION_DRAG_N_DROP","§G드래그 앤 드롭§!으로 §Y우선순위§!를 변경할 수 있습니다."),mx,my);
+            Tooltips.drawExact(g,source("PRODUCTION_DRAG_N_DROP","§G드래그 앤 드롭§!으로 §Y우선순위§!를 변경할 수 있습니다."),mx,my);
     }
     @Override public Optional<net.minecraft.client.gui.components.events.GuiEventListener> getChildAt(double x,double y) {
         if(!insideRepairWindow(x,y))return super.getChildAt(x,y);
@@ -542,7 +542,7 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
             UiText.cell(g,font,Integer.toString(state.civilian()),x+26,y+3,18,20,0xFFFFFFFF,false);
             UiText.cell(g,font,Integer.toString(state.military()),x+62,y+3,16,20,0xFFFFFFFF,false);
             UiAssets.draw(g,"construction/conversion_military",x+78,y+3,20,20);
-            if(mx>=x&&mx<x+106&&my>=y&&my<y+26)Tooltips.drawExact(g,font,state.name()+"\n"+conversionTooltip(mx<x+53),mx,my);
+            if(mx>=x&&mx<x+106&&my>=y&&my<y+26)Tooltips.drawExact(g,state.name()+"\n"+conversionTooltip(mx<x+53),mx,my);
         }
         conversionBoxes=List.copyOf(boxes);
     }

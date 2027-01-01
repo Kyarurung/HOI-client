@@ -72,7 +72,7 @@ public final class PeaceScreen extends Screen {
     private GuiGraphicsExtractor g;
     private float k = .5f, wide = 1920, high = 1080, clipTop = Float.NEGATIVE_INFINITY, clipBottom = Float.POSITIVE_INFINITY, popupX = Float.NaN, popupY;
     PeaceScreen() {
-        super(Component.empty());
+        super(net.minecraft.client.Minecraft.getInstance(), dev.hoi.client.ui.UiNativeFont.VCR02_14.font(), Component.empty());
         var view = latest;
         conference = view.conference();
         turn = view.turn();
@@ -271,7 +271,7 @@ public final class PeaceScreen extends Screen {
         hovered = hit == null && popup == Popup.NONE && area != null ? area.placeAt(mx, my, width, height, colors.keySet()) : -1;
         if (area != null) area.paint(colors, hovered);
         String tooltip = hit != null ? hit.tooltip().get() : hovered >= 0 ? placeTooltip(view, hovered) : "";
-        if (!tooltip.isEmpty()) Tooltips.draw(g, font, tooltip, mx, my);
+        if (!tooltip.isEmpty()) Tooltips.draw(g, tooltip, mx, my);
     }
     private Map<Integer, Integer> colors(PeaceView view) {
         var colors = new LinkedHashMap<Integer, Integer>();
@@ -970,16 +970,7 @@ public final class PeaceScreen extends Screen {
     }
     private float column() { return Math.max(122, 64 + span("£victory_points 9999")); }
     private void paragraph(String value, double ox, double oy, double ow, int align, int color) {
-        float scale = UiText.scale(font), y = x(oy);
-        for (var line : Tooltips.split(font, TooltipKeywordIcons.decorateLines(Tooltips.officerText(value), false), Math.round(x(ow) / scale))) {
-            float width = font.width(line) * scale, left = align < 0 ? x(ox) : align == 0 ? x(ox) + (x(ow) - width) / 2 : x(ox) + x(ow) - width;
-            g.pose().pushMatrix();
-            g.pose().translate(left, y);
-            g.pose().scale(scale, scale);
-            UiText.text(g, font, line, 0, 0, color, false);
-            g.pose().popMatrix();
-            y += UiText.MIN_HEIGHT + 1;
-        }
+        UiText.rows(g, font, Tooltips.split(font, TooltipKeywordIcons.decorateLines(Tooltips.officerText(value), false), Math.round(x(ow))), x(ox), x(oy), x(ow), color, align);
     }
     private void flag(String tag, double ox, double oy) { CountryFlags.draw(g, CountryDisplays.flag(tag), "small", x(ox), x(oy), x(20), x(17)); }
     private void blocker(double ox, double oy, double ow, double oh) { hit(ox, oy, ow, oh, "", null, null); }

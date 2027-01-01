@@ -91,25 +91,19 @@ public final class MapAirDetail extends DialogScreen implements InputSidebarMove
         return channel < CHANNELS ? color(1, .05f * step, 0) : color(1 - .05f * step, 1, 0);
     }
     private static int color(float red, float green, float blue) { return BLACK | Math.round(red * 255) << 16 | Math.round(green * 255) << 8 | Math.round(blue * 255); }
-    private void text(GuiGraphicsExtractor g, UiMenuStyle.Frame area, String value, double cx, double cy) { text(g, area, value, cx, cy, 1, 0); }
-    private float label(double source) { return Math.max(1, (float)Math.ceil(source * scale / font.lineHeight * 2 - .01) / 2); }
-    private void text(GuiGraphicsExtractor g, UiMenuStyle.Frame area, String value, double cx, double cy, float factor, double limit) { text(g, area, value, cx, cy, factor, limit, UiMenuStyle.TEXT); }
-    private void text(GuiGraphicsExtractor g, UiMenuStyle.Frame area, String value, double cx, double cy, float factor, double limit, int color) {
+    private void text(GuiGraphicsExtractor g, UiMenuStyle.Frame area, String value, double cx, double cy) { text(g, area, UiNativeFont.VCR02_14, value, cx, cy, 0, UiMenuStyle.TEXT); }
+    private void text(GuiGraphicsExtractor g, UiMenuStyle.Frame area, UiNativeFont face, String value, double cx, double cy, double limit, int color) {
         if (value == null || value.isEmpty()) return;
+        var drawn = face.scaled(2 * scale).font();
         var line = Tooltips.sentences(Component.literal(value)).getVisualOrderText();
-        if (limit > 0 && font.width(line) * factor > area.len(limit)) { UiText.marquee(g, font, line, area.ix(cx - limit / 2), area.y(cy) - 4 * factor, area.len(limit), factor, color, true, -1); return; }
-        g.pose().pushMatrix();
-        g.pose().translate(area.x(cx) - font.width(line) * factor / 2, area.y(cy) - 4 * factor);
-        g.pose().scale(factor);
-        g.text(font, line, 0, 0, color);
-        g.pose().popMatrix();
+        float y = area.y(cy) - UiText.inkMiddle(drawn, line);
+        if (limit > 0) UiText.marquee(g, drawn, line, area.x(cx - limit / 2), y, area.size(limit), 1, color, false, 0);
+        else UiText.centeredInk(g, drawn, line, area.x(cx), y, color, false);
     }
     private void edge(GuiGraphicsExtractor g, String value, double px, double cy, boolean right) {
+        var face = UiNativeFont.HOI_18MBS.scaled(2 * scale);
         var line = Tooltips.sentences(Component.literal(value)).getVisualOrderText();
-        g.pose().pushMatrix();
-        g.pose().translate(details.x(px) - (right ? font.width(line) : 0), details.y(cy) - 4);
-        g.text(font, line, 0, 0, UiMenuStyle.TEXT);
-        g.pose().popMatrix();
+        UiText.text(g, face.font(), line, details.x(px) - (right ? UiNativeFont.ink(face.font(), line).right() : 0), details.y(cy) - face.digits(), UiMenuStyle.TEXT, false);
     }
     private void hover(DialogView.Tile tile, UiMenuStyle.Frame area, double px, double py, double pw, double ph) {
         if (tile != null) hovers.add(new Hover(tile.detail().isBlank() ? tile.name() : tile.detail(), area.x(px), area.y(py), area.size(pw), area.size(ph)));
@@ -127,8 +121,8 @@ public final class MapAirDetail extends DialogScreen implements InputSidebarMove
         indicator(g, "enemy_efficiency", 383, 430, 114, 411);
         indicator(g, "enemy_detection", 459, 499, 112, 483);
         toggle(g, "details", 202, 112, false);
-        text(g, frame, name("own_label"), 31, 161, label(18), 0);
-        text(g, frame, name("enemy_label"), 504, 161, label(18), 0);
+        text(g, frame, UiNativeFont.HOI_18MBS, name("own_label"), 31, 161, 0, UiMenuStyle.TEXT);
+        text(g, frame, UiNativeFont.HOI_18MBS, name("enemy_label"), 504, 161, 0, UiMenuStyle.TEXT);
         fighters(g, "own", 11, 130, 170);
         fighters(g, "enemy", 294, 420, 300);
         toggle(g, "missions_own", 10, 227, true);
@@ -142,7 +136,7 @@ public final class MapAirDetail extends DialogScreen implements InputSidebarMove
         missions(g, "own", 11, 100, 170, false);
         missions(g, "enemy", 352, 445, 300, true);
         g.nextStratum();
-        text(g, frame, view().title(), 267, 14, label(16), 420);
+        text(g, frame, UiNativeFont.VCR02_16, view().title(), 267, 14, 420, UiMenuStyle.TEXT);
         if (detailsOpen()) chart(g);
         for (var child : children()) if (child instanceof net.minecraft.client.gui.components.Renderable renderable) renderable.extractRenderState(g, mx, my, delta);
         tooltip(g, mx, my);
@@ -155,7 +149,7 @@ public final class MapAirDetail extends DialogScreen implements InputSidebarMove
             for (int i = 0; i < Math.min(4, entries.size()); i++) {
                 double middle = (i % 2 == 0 ? 48.5 : 83.5) - (enemy ? 1 : 0), top = middle - UiAssets.visibleCenter(entries.get(i).icon());
                 frame.art(g, entries.get(i).icon(), ix[i], top);
-                text(g, frame, entries.get(i).value(), cx[i], middle - .5 / scale);
+                text(g, frame, entries.get(i).value(), cx[i], middle);
                 hover(entries.get(i), frame, Math.min(ix[i], cx[i] - 16), top, 66, 24);
             }
         }
@@ -194,7 +188,7 @@ public final class MapAirDetail extends DialogScreen implements InputSidebarMove
         var tile = tile(section);
         if (tile == null) return;
         frame.art(g, ART + "sort_button_140x29/frame_" + (selectable && on(section) ? 1 : 0), px, py);
-        text(g, frame, tile.name(), px + 70, py + 14.5, label(14), 136, UiMenuStyle.BUTTON);
+        text(g, frame, UiNativeFont.VCR02_14, tile.name(), px + 70, py + 14.5, 136, UiMenuStyle.BUTTON);
         hover(tile, frame, px, py, 140, 29);
     }
     private void picture(GuiGraphicsExtractor g, DialogView.Tile tile, double px, double py, double pw, double ph) { frame.art(g, tile.icon(), px, py, pw, ph); }
@@ -203,7 +197,7 @@ public final class MapAirDetail extends DialogScreen implements InputSidebarMove
         for (int i = 0; i < rows.size(); i++) {
             int y = py + row * i;
             frame.art(g, rows.get(i).icon(), px + 3, y + 3);
-            text(g, frame, rows.get(i).value(), px + 55, y + 14);
+            text(g, frame, UiNativeFont.HOI_16MBS, rows.get(i).value(), px + 55, y + 14, 0, UiMenuStyle.TEXT);
             hover(rows.get(i), frame, px, y, 75, row);
         }
     }
@@ -242,18 +236,18 @@ public final class MapAirDetail extends DialogScreen implements InputSidebarMove
         if (axis != null) {
             edge(g, "0", 54, 182, false);
             edge(g, axis.value(), 434, 182, true);
-            text(g, details, axis.name(), 245, 182);
+            text(g, details, UiNativeFont.HOI_18MBS, axis.name(), 245, 182, 0, UiMenuStyle.TEXT);
         }
         var spans = tiles("chart_span");
         for (int i = 0; i < Math.min(SPANS.size(), spans.size()); i++) {
             details.art(g, ART + "chart_history_level_button/frame_" + (spans.get(i).value().equals("1") ? 1 : 0), SPAN_X[i], 200);
-            text(g, details, spans.get(i).name(), SPAN_X[i] + 38, 215.5, 1, 0, UiMenuStyle.BUTTON);
+            text(g, details, UiNativeFont.HOI_16MBS, spans.get(i).name(), SPAN_X[i] + 38, 215.5, 72, UiMenuStyle.BUTTON);
         }
         for (int i = 0; i < entries.size(); i++) {
             boolean enemy = i >= CHANNELS, shown = channels.contains(i);
             int px = channelX(i), py = channelY(i);
             details.art(g, ART + "generic_entry_bg_small/frame_" + (shown ? 1 : 0), px + (enemy ? 0 : 25), py);
-            text(g, details, entries.get(i).name(), px + (enemy ? 0 : 25) + 111, py + 12, 1, 214);
+            text(g, details, UiNativeFont.HOI_16MBS, entries.get(i).name(), px + (enemy ? 0 : 25) + 111, py + 12, 214, UiMenuStyle.TEXT);
             details.art(g, ART + "pol_party_colour_bg/frame_0", px + (enemy ? 221 : 5), py + 1);
             UiAssets.drawExact(g, ART + "pol_party_colour/frame_0", details.x(px + (enemy ? 225 : 9)), details.y(py + 5), details.size(13), details.size(13), shown ? channelColor(i) : BLACK);
         }
@@ -276,11 +270,7 @@ public final class MapAirDetail extends DialogScreen implements InputSidebarMove
         if (!current.equals(hovered)) tooltipScroll = 0;
         hovered = current;
         if (current.isEmpty()) return;
-        float factor = (float)Math.max(12, 24 * Math.min(Math.max(.5, width / 2560.0), scale)) / font.lineHeight;
-        g.pose().pushMatrix();
-        g.pose().scale(factor);
-        tooltipScroll = PoliticsTooltip.drawTextDetail(g, font, current, (int)(mx / factor), (int)(my / factor), (int)(width / factor), (int)(height / factor), tooltipScroll);
-        g.pose().popMatrix();
+        tooltipScroll = PoliticsTooltip.drawTextDetail(g, current, mx, my, width, height, tooltipScroll);
     }
     @Override public boolean covers(double x, double y) { return inside(x, y); }
     private boolean inside(double x, double y) {

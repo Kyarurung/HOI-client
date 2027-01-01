@@ -87,17 +87,17 @@ public final class DecisionScreenSourceTest {
                 if(!text.component("£command_power의 지휘력").getString().endsWith("의 지휘력"))
                     throw new AssertionError("Native icon parsing must preserve adjacent Korean particles");
                 String wrappedPadding="§Y제목§!\n\n\n"+" ".repeat(400)+"§G효과: +0.00%§!\n\n§!\n끝\n\n\n";
-                DecisionPanelTest.verifyTooltipSpacing(client.font,text,wrappedPadding);
+                DecisionPanelTest.verifyTooltipSpacing(dev.hoi.client.ui.UiNativeFont.TOOLTIP.font(),text,wrappedPadding);
                 String padded="앞\n\n§r\n---\n[KOR.GetFlag]\n\n\n\n뒤";
                 if(text.sourceRows(padded).size()!=9 || text.rows(padded).size()!=5
                         || !text.sourceRows(padded).get(2).getString().isEmpty())
                     throw new AssertionError("Source layout padding must remain available before paragraph spacing is collapsed");
                 for(String tag:List.of("KOR","PRC","JAP","NEP","BHU","SRL")) {
                     var flag=text.component("["+tag+".GetFlag]");
-                    if(flag.getString().length()!=1 || client.font.width(flag)!=15)
+                    if(flag.getString().length()!=1 || dev.hoi.client.ui.UiNativeFont.VCR02_14.font().width(flag)!=15)
                         throw new AssertionError("Decision flag must match text height and its original 82:52 aspect ratio: "+tag);
-                    var lines=text.lines(client.font,"§Y앞§!["+tag+".GetFlag]§C뒤§!\n\n끝",22);
-                    if(lines.stream().anyMatch(line->client.font.width(line)>22) || lines.stream().noneMatch(line->line==net.minecraft.util.FormattedCharSequence.EMPTY))
+                    var lines=text.lines(dev.hoi.client.ui.UiNativeFont.VCR02_14.font(),"§Y앞§!["+tag+".GetFlag]§C뒤§!\n\n끝",22);
+                    if(lines.stream().anyMatch(line->dev.hoi.client.ui.UiNativeFont.VCR02_14.font().width(line)>22) || lines.stream().noneMatch(line->line==net.minecraft.util.FormattedCharSequence.EMPTY))
                         throw new AssertionError("Flag wrapping must preserve paragraph breaks and bounded width");
                 }
                 if(!text.component("[QQQ.GetFlag]").getString().equals("[QQQ.GetFlag]"))

@@ -2,6 +2,7 @@ package dev.hoi.client.map.commander;
 
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiMenuStyle;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.protocol.commander.CommanderBattlePayloads.*;
 import java.util.List;
 import net.minecraft.client.gui.Font;
@@ -60,7 +61,7 @@ public final class CommanderNavalBattleWindow extends CommanderBattleWindow {
         for (int i = 0; i < fleet.skills().size(); i++) {
             double x = (wide ? attacker ? LEFT_WIDE : RIGHT_WIDE : attacker ? LEFT_SKILL : RIGHT_SKILL)[i];
             frame.art(g, "commander/commands/trait_" + SKILLS[i] + "/frame_0", x, 57);
-            text(g, font, fleet.skills().get(i), x - 2, 90, 30, 0);
+            level(g, UiNativeFont.HOI_16MBS, fleet.skills().get(i), x - 2, 80);
             hit(x, 57, 27, 42, fleet.statTooltips().getOrDefault("skill_" + i, ""));
         }
         traits(g, fleet.traits(), attacker ? 225 : 830, 130, 24, 32, 6, !attacker);

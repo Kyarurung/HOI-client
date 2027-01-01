@@ -51,7 +51,7 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
         boolean contains(double px, double py) { return px >= x && px < x + w && py >= y && py < y + h; }
     }
     public RaidScreen(String token, RaidView fixture, Consumer<RaidPayloads.Request> transport) {
-        super(Component.literal("군사 습격")); this.token = token; this.view = fixture; this.transport = transport;
+        super(net.minecraft.client.Minecraft.getInstance(), dev.hoi.client.ui.UiNativeFont.HOI_18MBS.font(), Component.literal("군사 습격")); this.token = token; this.view = fixture; this.transport = transport;
     }
     public RaidView snapshot() { return view; }
     public void overlay(Set<String> hidden) { overlay = true; this.hidden = hidden; map.clear(); }
@@ -414,15 +414,12 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
     }
     private void reportBody(GuiGraphicsExtractor g, String value, int index, int x, int y) {
         var lines = font.split(text.component(value), 126);
-        var bar = new UiScrollBar(x + 127, y, y + 85, 85, lines.size() * (font.lineHeight + 1));
+        var bar = new UiScrollBar(x + 127, y, y + 85, 85, (int)Math.ceil(lines.size() * UiNativeFont.line(font)));
         reportBars[index] = bar;
         reportScroll[index] = Math.clamp(reportScroll[index], 0, bar.maximum());
         if (g == null) return;
         g.enableScissor(x, y, x + 126, y + 85);
-        for (int i = 0; i < lines.size(); i++) {
-            int top = y + i * (font.lineHeight + 1) - reportScroll[index];
-            if (top + font.lineHeight > y && top < y + 85) g.text(font, lines.get(i), x, top, UiMenuStyle.TEXT, false);
-        }
+        UiText.rows(g, font, lines, x, y - reportScroll[index], 126, UiMenuStyle.TEXT, -1);
         g.disableScissor(); bar.draw(g, reportScroll[index]);
     }
     public void extractMapState(GuiGraphicsExtractor g, int mx, int my) {
@@ -448,7 +445,7 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
         String tooltip = hits.reversed().stream().filter(hit -> hit.contains(mx, my)).map(Hit::tooltip).findFirst().orElse("");
         if (tooltip.isEmpty() && mapX >= 0) tooltip = map.tooltip(mapX, mapY);
         if (!tooltip.equals(tooltipText)) { tooltipText = tooltip; tooltipScroll = 0; }
-        tooltipBounds = tooltip.isEmpty() ? null : text.tooltip(g, font, tooltip, mx, my, width, height, tooltipScroll);
+        tooltipBounds = tooltip.isEmpty() ? null : text.tooltip(g, tooltip, mx, my, width, height, tooltipScroll);
         if (tooltipBounds != null) tooltipScroll = tooltipBounds.scroll();
     }
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {

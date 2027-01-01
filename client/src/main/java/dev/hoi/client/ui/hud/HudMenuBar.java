@@ -197,7 +197,7 @@ public final class HudMenuBar {
     }
     private static void drawTension(GuiGraphicsExtractor g, int width, CountryHud hud) {
         float s = scale(width), k = s / 2, left = tensionLeft(width);
-        var font = Minecraft.getInstance().font;
+        var font = UiNativeFont.VCR02_14.font();
         int frame = defconFrame(hud.worldTension());
         g.pose().pushMatrix();
         g.pose().translate(left, 0);
@@ -241,7 +241,7 @@ public final class HudMenuBar {
         int w = item.width(), h = STATS_HEIGHT - STATS_TOP;
         UiAssets.nineSlice(g, "commander/commands/generic_box_smallest/frame_0", x, STATS_TOP, w - 1, h, 6, .5);
         UiAssets.draw(g, "hud/" + icon(item), x + 2, STATS_TOP + (h - 10) / 2, 11, 10);
-        var font = Minecraft.getInstance().font;
+        var font = UiNativeFont.VCR02_14.font();
         String value = item.value();
         int color = indicatorColor(item);
         UiText.cell(g, font, value, x + 15, STATS_TOP, w - 18, item.ratio() == null ? h : 8, color, false);
@@ -321,9 +321,9 @@ public final class HudMenuBar {
             drawTab(g, tab, country, selected, state("menu/" + tab.id()), screenWidth, snapshot(null));
             if (tab == MenuTab.POLITICS && hovered) {
                 String name = CountryDisplays.name(country, "");
-                if (!name.isBlank()) Tooltips.drawExact(g, Minecraft.getInstance().font, flagTooltip(name), mx, my);
+                if (!name.isBlank()) Tooltips.drawExact(g, flagTooltip(name), mx, my);
             }
-            if (tab == MenuTab.DECISIONS && hovered) Tooltips.drawExact(g, Minecraft.getInstance().font, decisionTooltip(snapshot(null), country), mx, my);
+            if (tab == MenuTab.DECISIONS && hovered) Tooltips.drawExact(g, decisionTooltip(snapshot(null), country), mx, my);
         }
         @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
             boolean right = event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT;
@@ -394,7 +394,7 @@ public final class HudMenuBar {
             }
         }
         g.pose().popMatrix();
-        var font = Minecraft.getInstance().font;
+        var font = UiNativeFont.VCR02_14.font();
         int[] bounds = bounds(tab, s);
         if (!drawn) UiAssets.missingButton(g, tab.label(), "menu/" + tab.id(), bounds[0], bounds[1], bounds[2], bounds[3]);
         if (tab != MenuTab.DECISIONS) return;

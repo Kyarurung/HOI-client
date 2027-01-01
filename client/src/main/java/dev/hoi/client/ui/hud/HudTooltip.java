@@ -2,6 +2,7 @@ package dev.hoi.client.ui.hud;
 
 import dev.hoi.protocol.country.CountryHud;
 import dev.hoi.client.ui.UiCommandLabels;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.tooltip.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -117,7 +118,7 @@ public final class HudTooltip {
         if (item == null) { activeItem = null; bounds = null; scroll = 0; return; }
         if (hud != activeHud || !item.equals(activeItem) || activeScreen != client.gui.screen()) scroll = 0;
         activeHud = hud; activeItem = item; activeScreen = client.gui.screen();
-        var font = client.font;
+        var font = UiNativeFont.TOOLTIP.font();
         var content = body(font, width, hud, item);
         var visible = new ArrayList<FormattedCharSequence>();
         if (!item.icon().equals("supplies") && !sourceTitled(item.icon(), item.label(), hud.details().get(item.icon()))) {
@@ -126,10 +127,10 @@ public final class HudTooltip {
         visible.addAll(content);
         var lines = Tooltips.collapseBlankLines(visible);
         int height = client.getWindow().getGuiScaledHeight();
-        if (Tooltips.textHeight(lines.size(), font.lineHeight) + 2 * Tooltips.MARGIN > height) {
+        if (Tooltips.textHeight(lines.size()) + 2 * Tooltips.MARGIN > height) {
             pendingGraphics = g;
             pendingTooltip = () -> {
-                bounds = Tooltips.drawLinesScrollable(g, font, lines, mx, my, width, height, scroll);
+                bounds = Tooltips.drawLinesScrollable(g, lines, mx, my, width, height, scroll);
                 scroll = bounds.scroll();
             };
         } else {

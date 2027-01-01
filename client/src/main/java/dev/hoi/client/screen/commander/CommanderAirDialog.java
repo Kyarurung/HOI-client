@@ -109,7 +109,7 @@ abstract class CommanderAirDialog extends DialogScreen {
             hovered = tip;
             tooltipScroll = 0;
         }
-        tooltipBounds = tip.isEmpty() ? null : Tooltips.drawSourceScrollable(g, font, tip, mx, my, width, height, tooltipScroll);
+        tooltipBounds = tip.isEmpty() ? null : Tooltips.drawSourceScrollable(g, tip, mx, my, width, height, tooltipScroll);
         if (tooltipBounds != null) tooltipScroll = tooltipBounds.scroll();
     }
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean twice) {

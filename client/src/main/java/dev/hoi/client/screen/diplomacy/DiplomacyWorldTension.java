@@ -41,8 +41,8 @@ public final class DiplomacyWorldTension extends Screen implements HudVisibility
     private final boolean fixture;
     private final List<Hit> hits = new ArrayList<>();
     private final Set<String> collapsed = new HashSet<>();
-    public DiplomacyWorldTension(DiplomacyWorldTensionView.Sort sort) { super(Component.literal(label("THREAT_WINDOW_NAME", "세계 긴장도 이력"))); this.sort = sort; fixture = false; }
-    public DiplomacyWorldTension(DiplomacyWorldTensionView view) { super(Component.literal(label("THREAT_WINDOW_NAME", "세계 긴장도 이력"))); this.view = view; fixture = true; pending = false; }
+    public DiplomacyWorldTension(DiplomacyWorldTensionView.Sort sort) { super(net.minecraft.client.Minecraft.getInstance(), dev.hoi.client.ui.UiNativeFont.HOI_16MBS.font(), Component.literal(label("THREAT_WINDOW_NAME", "세계 긴장도 이력"))); this.sort = sort; fixture = false; }
+    public DiplomacyWorldTension(DiplomacyWorldTensionView view) { super(net.minecraft.client.Minecraft.getInstance(), dev.hoi.client.ui.UiNativeFont.HOI_16MBS.font(), Component.literal(label("THREAT_WINDOW_NAME", "세계 긴장도 이력"))); this.view = view; fixture = true; pending = false; }
     private static String label(String key, String fallback) { return UiCommandLabels.text(key, fallback); }
     String token() { return token; }
     DiplomacyWorldTensionView view() { return view; }
@@ -174,7 +174,7 @@ public final class DiplomacyWorldTension extends Screen implements HudVisibility
         scrollbars(g);
         super.extractRenderState(g,mx,my,delta);
         String tip=tooltip((mx-x)/scale,(my-y)/scale);
-        if(!tip.isEmpty()) Tooltips.drawWide(g,font,tip,mx,my);
+        if(!tip.isEmpty()) Tooltips.drawWide(g,tip,mx,my);
     }
     String tooltip(double px,double py) {
         String header=war()==null?"":headerTooltip(px,py);
@@ -223,8 +223,8 @@ public final class DiplomacyWorldTension extends Screen implements HudVisibility
                     rightText(g,percent(e.current()),px+185,py+20,50,0xFFC5C7BF);
                 } else rightText(g,percent(e.current()),px+185,py+11,50,e.current()>0?0xFFCF4545:e.current()<0?0xFF6DAD64:0xFFC5C7BF);
                 var lines=Tooltips.split(font,Component.literal(e.reason()),(int)(203/fontScale()));
-                int reasons=Math.min(2,lines.size());
-                for(int j=0;j<reasons;j++) { g.pose().pushMatrix();g.pose().translate(px+240,py+20+j*lineHeight()-reasons*lineHeight()/2f);g.pose().scale(fontScale());g.text(font,lines.get(j),0,0,0xFFE0E0DA);g.pose().popMatrix(); }
+                int reasons=Math.min(2,lines.size());float pitch=UiNativeFont.line(font)*fontScale();
+                for(int j=0;j<reasons;j++) { g.pose().pushMatrix();g.pose().translate(px+240,py+20+(j-(reasons-1)/2f)*pitch-UiNativeFont.MIDDLE*fontScale());g.pose().scale(fontScale());g.text(font,lines.get(j),0,0,0xFFE0E0DA);g.pose().popMatrix(); }
             }
         }
     }

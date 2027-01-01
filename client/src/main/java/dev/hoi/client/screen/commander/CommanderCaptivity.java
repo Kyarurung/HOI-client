@@ -36,7 +36,7 @@ public final class CommanderCaptivity extends Screen implements InputSidebarMove
     private boolean ours,descending=true,pending,closed,dirty,dragging,halted;
     private int left,top,pane,bottom,ticks,pendingTicks,editTicks,scroll;
     public CommanderCaptivity(Screen parent,boolean ours){this(parent,UUID.randomUUID().toString(),ours,null,request->{if(!ClientPlayNetworking.canSend(IndustryPayloads.Request.TYPE))throw new IllegalStateException("서버에 연결할 수 없습니다.");ClientPlayNetworking.send(request);});}
-    public CommanderCaptivity(Screen parent,String token,boolean ours,IndustryView fixture,Consumer<IndustryPayloads.Request> transport){super(Component.literal("포획된 지휘관"));this.parent=parent;this.token=token;this.ours=ours;this.view=fixture;this.transport=transport;halted=fixture!=null&&!fixture.message().isEmpty();if(state()!=null){this.ours=state().ours();query=state().query();sort=state().sort();descending=state().descending();}}
+    public CommanderCaptivity(Screen parent,String token,boolean ours,IndustryView fixture,Consumer<IndustryPayloads.Request> transport){super(net.minecraft.client.Minecraft.getInstance(), dev.hoi.client.ui.UiNativeFont.VCR02_14.font(), Component.literal("포획된 지휘관"));this.parent=parent;this.token=token;this.ours=ours;this.view=fixture;this.transport=transport;halted=fixture!=null&&!fixture.message().isEmpty();if(state()!=null){this.ours=state().ours();query=state().query();sort=state().sort();descending=state().descending();}}
     boolean ownCommanders(){return ours;}
     public void open(){send(CAPTIVITY_OPEN,0);}
     private CommanderCaptivityView state(){return view==null?null:view.captivity();}
@@ -71,8 +71,8 @@ public final class CommanderCaptivity extends Screen implements InputSidebarMove
         header(name,name,"up_down_button_83x29",47.5f,"name");header(capacity,capacity,"up_down_button_83x29",220,"capacity");
         search=new EditBox(font,left+100,top+23,57,13,Component.literal("검색"));search.setBordered(false);search.setMaxLength(64);search.setValue(query);search.setHint(Component.literal("검색").withStyle(net.minecraft.ChatFormatting.WHITE));search.setResponder(value->{query=value;dirty=true;editTicks=0;});addRenderableWidget(search);if(focused)setFocused(search);
         for(int i=0;i<4;i++)header(List.of("공격","방어","계획","군수").get(i)+" 정렬","",List.of("attack","defense","planning","supply").get(i)+"_trait",161.5f+i*13,List.of("attack","defense","planning","logistics").get(i));
-        button("우리의 실종된 지휘관",left+6,top+36,129,21,()->tab(true)).bold().background("officer/hq/captured_tab/frame_"+(ours?0:1));
-        button("우리에게 포획된 지휘관",left+133,top+36,129,21,()->tab(false)).bold().background("officer/hq/captured_tab/frame_"+(ours?1:0));
+        button("우리의 실종된 지휘관",left+6,top+36,129,21,()->tab(true)).background("officer/hq/captured_tab/frame_"+(ours?0:1));
+        button("우리에게 포획된 지휘관",left+133,top+36,129,21,()->tab(false)).background("officer/hq/captured_tab/frame_"+(ours?1:0));
         scroll=Math.clamp(scroll,0,Math.max(0,(state()==null?0:state().rows().size()*49)-(bottom-top-60)));
     }
     @Override public void tick(){if(closed)return;ticks++;if(dirty)editTicks++;if(pending&&++pendingTicks>=200){pending=false;halted=true;refreshWidgets();}if(!pending&&!halted){if(dirty&&editTicks>=8)send(state()==null?CAPTIVITY_OPEN:CAPTIVITY_QUERY,0);else if(!dirty&&ticks%80==0)send(state()==null?CAPTIVITY_OPEN:CAPTIVITY_QUERY,state()==null?0:state().page());}}
@@ -94,10 +94,10 @@ public final class CommanderCaptivity extends Screen implements InputSidebarMove
             g.enableScissor(left+3,top+55,left+pane-12,bottom-5);
             for(int i=0;i<state().rows().size();i++){
                 var row=state().rows().get(i);var leader=row.leader();int y=top+56+i*49-scroll;
-                UiAssets.draw(g,"officer/hq/captured_row",left+6,y,255,49);var skill=Component.literal(Integer.toString(leader.skill())).withStyle(net.minecraft.ChatFormatting.BOLD);g.pose().pushMatrix();g.pose().translate(left+7+(25-font.width(skill)*2)/2f,y+9);g.pose().scale(2);g.text(font,skill,0,0,0xFF000000,false);g.pose().popMatrix();UiAssets.draw(g,row.portrait(),left+34,y+2,33,44);UiAssets.drawExact(g,"officer/hq/captured_bars",left+30.5f,y-1,40,52.5f);
+                UiAssets.draw(g,"officer/hq/captured_row",left+6,y,255,49);UiText.level(g,UiNativeFont.HOI_30HEADER,leader.skill(),left+6.5f,y+9.5f,25,0xFF000000);UiAssets.draw(g,row.portrait(),left+34,y+2,33,44);UiAssets.drawExact(g,"officer/hq/captured_bars",left+30.5f,y-1,40,52.5f);
                 UiText.leftSingleLine(g,font,Tooltips.officerText(leader.role(),true),left+70,y+6,75,9,0xFF000000);UiText.leftSingleLine(g,font,Tooltips.officerText(row.name(),true),left+70,y+15,90,9,0xFF000000);
                 if(mx>=left+6&&mx<left+261&&my>=Math.max(top+55,y)&&my<Math.min(bottom-5,y+49))hovered=row.detail();
-                for(int a=0;a<4;a++){int ax=left+6+List.of(155,168,182,195).get(a);UiAssets.draw(g,"commander/ui/"+List.of("attack","defense","planning","logistics").get(a),ax,y+5,14,13);UiText.centered(g,font,Integer.toString(leader.abilities().get(a)),ax-1,y+15,15,11,0xFF000000);if(mx>=ax&&mx<ax+13&&my>=y+3&&my<y+26&&!leader.abilityTooltips().isEmpty())hovered=leader.abilityTooltips().get(a);}
+                for(int a=0;a<4;a++){int ax=left+6+List.of(155,168,182,195).get(a);UiAssets.draw(g,"commander/ui/"+List.of("attack","defense","planning","logistics").get(a),ax,y+5,14,13);UiText.level(g,UiNativeFont.HOI_16MBS,leader.abilities().get(a),ax-1,y+14.5f,15,0xFF000000);if(mx>=ax&&mx<ax+13&&my>=y+3&&my<y+26&&!leader.abilityTooltips().isEmpty())hovered=leader.abilityTooltips().get(a);}
                 UiText.centered(g,font,Integer.toString(leader.capacity()),left+218,y+8,43,12,0xFF000000);
                 for(int j=0;j<leader.traitDetails().size();j++){var trait=leader.traitDetails().get(j);int x=CountryFlagStack.left(j,leader.traitDetails().size(),left+69,78,12),visible=CountryFlagStack.visibleWidth(j,leader.traitDetails().size(),left+69,78,12);UiAssets.draw(g,trait.icon(),x,y+30,12,16);if(mx>=x&&mx<x+visible&&my>=y+30&&my<y+46)hovered=trait.tooltip();}
                 CountryFlags.draw(g,"country/"+row.originalCountry().toLowerCase(Locale.ROOT)+"/flag","small2",left+10f,y+31f,20.5f,13f);UiAssets.draw(g,"map_detail/flag_frame",left+7,y+28,26,19);CountryFlags.fill(g,"country/"+row.captor().toLowerCase(Locale.ROOT)+"/flag",left+55.5f,y+35.5f,13,8.5f);
@@ -109,7 +109,7 @@ public final class CommanderCaptivity extends Screen implements InputSidebarMove
         if(overTooltip(mx,my))hovered=tooltipText;
         if(hovered.isEmpty())clearTooltip();else{
             if(!hovered.equals(tooltipText)){tooltipText=hovered;tooltipScroll=0;}
-            tooltip=Tooltips.drawOfficerScrollable(g,font,tooltipText,mx,my,width,height,tooltipScroll);tooltipScroll=tooltip.scroll();
+            tooltip=Tooltips.drawOfficerScrollable(g,tooltipText,mx,my,width,height,tooltipScroll);tooltipScroll=tooltip.scroll();
         }
     }
 }

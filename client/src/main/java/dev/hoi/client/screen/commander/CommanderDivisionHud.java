@@ -55,10 +55,10 @@ public final class CommanderDivisionHud {
         if (!visible()) return;
         render(g, mx, my);
         String text = window.contains(mx, my) ? window.tooltip(mx, my) : "";
-        if (!text.isEmpty()) { g.nextStratum(); Tooltips.drawSourceScrollable(g, Minecraft.getInstance().font, text, mx, my, g.guiWidth(), g.guiHeight(), 0); }
+        if (!text.isEmpty()) { g.nextStratum(); Tooltips.drawSourceScrollable(g, text, mx, my, g.guiWidth(), g.guiHeight(), 0); }
     }
-    private static void render(GuiGraphicsExtractor g, int mx, int my) { layout(); window.draw(g, Minecraft.getInstance().font, mx, my); }
-    public static boolean click(MouseButtonEvent event, boolean twice) { return visible() && window.mouseClicked(event, twice, Minecraft.getInstance().font, CommanderDivisionHud::close); }
+    private static void render(GuiGraphicsExtractor g, int mx, int my) { layout(); window.draw(g, dev.hoi.client.ui.UiNativeFont.VCR02_14.font(), mx, my); }
+    public static boolean click(MouseButtonEvent event, boolean twice) { return visible() && window.mouseClicked(event, twice, dev.hoi.client.ui.UiNativeFont.VCR02_14.font(), CommanderDivisionHud::close); }
     public static boolean drag(MouseButtonEvent event) { return visible() && window.mouseDragged(event); }
     public static boolean release() { if (window != null) window.mouseReleased(); return false; }
     public static boolean scroll(double x, double y, double vertical) { return visible() && window.mouseScrolled(x, y, vertical); }

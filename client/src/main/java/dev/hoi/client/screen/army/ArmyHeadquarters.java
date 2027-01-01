@@ -44,7 +44,7 @@ public final class ArmyHeadquarters extends Screen implements InputSidebarMoveme
     private void clearTooltip(){tooltip=null;tooltipText="";tooltipScroll=0;}
     private void scrollingTip(net.minecraft.client.gui.components.AbstractWidget widget,String text){widget.setTooltip(null);scrollingTips.put(widget,text);}
     public ArmyHeadquarters(Screen parent){this(parent,UUID.randomUUID().toString(),null,request->{if(ClientPlayNetworking.canSend(IndustryPayloads.Request.TYPE))ClientPlayNetworking.send(request);});}
-    public ArmyHeadquarters(Screen parent,String token,IndustryView fixture,Consumer<IndustryPayloads.Request> transport){super(Component.literal("육군 사령부 편제"));this.parent=parent;this.token=token;this.view=fixture;this.transport=transport;if(fixture!=null&&fixture.headquarters()!=null&&fixture.headquarters().draft()!=null)draftName=fixture.headquarters().draft().name();}
+    public ArmyHeadquarters(Screen parent,String token,IndustryView fixture,Consumer<IndustryPayloads.Request> transport){super(net.minecraft.client.Minecraft.getInstance(), dev.hoi.client.ui.UiNativeFont.VCR02_16.font(), Component.literal("육군 사령부 편제"));this.parent=parent;this.token=token;this.view=fixture;this.transport=transport;if(fixture!=null&&fixture.headquarters()!=null&&fixture.headquarters().draft()!=null)draftName=fixture.headquarters().draft().name();}
     public void open(){send(HQ_OPEN,"","",0);}
     public void update(IndustryView next){
         if(closed||!next.session().equals(token))return;
@@ -101,8 +101,8 @@ public final class ArmyHeadquarters extends Screen implements InputSidebarMoveme
     }
     private void footerWidgets(){
         designerButton("HQ 설계 닫기",1156,6,32,33,()->requestClose(false)).background("menu/close").caption("").sound("ui.close");
-        var reset=designerButton("초기화",20,620,123,34,()->{draftName=draft().name();send(HQ_RESET,"","",0);}).background("production/design/division/reset").textShadow(false);scrollingTip(reset,IndustryEquipmentDesigns.tooltip("DESIGNER_RESET_DESC"));
-        var copy=designerButton("복제",150,620,123,36,()->send(HQ_COPY,draft().id(),"",0)).background("production/design/division/duplicate").textShadow(false);scrollingTip(copy,IndustryEquipmentDesigns.tooltip("DESIGNER_DUPLICATE_DESC"));copy.active&=hq().templates().stream().anyMatch(t->t.id().equals(draft().id()));
+        var reset=designerButton("초기화",20,620,123,34,()->{draftName=draft().name();send(HQ_RESET,"","",0);}).background("production/design/division/reset");scrollingTip(reset,IndustryEquipmentDesigns.tooltip("DESIGNER_RESET_DESC"));
+        var copy=designerButton("복제",150,620,123,36,()->send(HQ_COPY,draft().id(),"",0)).background("production/design/division/duplicate");scrollingTip(copy,IndustryEquipmentDesigns.tooltip("DESIGNER_DUPLICATE_DESC"));copy.active&=hq().templates().stream().anyMatch(t->t.id().equals(draft().id()));
         var save=new UiPanelButton("저장",x(487),y(667),s(221),s(36),()->send(HQ_SAVE,draftName,"",0)){
             @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float delta){
                 double middle=UiMenuStyle.savePlate(g,getX(),getY(),getWidth(),getHeight(),active);
@@ -279,7 +279,7 @@ public final class ArmyHeadquarters extends Screen implements InputSidebarMoveme
         if(templatePicker&&draft()!=null)templateList().draw(g,templateScroll);
         boolean over=overTooltip(mx,my);for(var child:children())if(!listButtons.contains(child)&&child instanceof net.minecraft.client.gui.components.Renderable widget)widget.extractRenderState(g,over?-1:mx,over?-1:my,delta);
         String hovered=over?tooltipText:scrollingTips.entrySet().stream().filter(entry->Tooltips.contains(entry.getKey(),mx,my)).map(Map.Entry::getValue).findFirst().orElse("");
-        if(hovered.isEmpty())clearTooltip();else{if(!hovered.equals(tooltipText)){tooltipText=hovered;tooltipScroll=0;}tooltip=Tooltips.drawOfficerScrollable(g,font,tooltipText,mx,my,width,height,tooltipScroll);tooltipScroll=tooltip.scroll();}
+        if(hovered.isEmpty())clearTooltip();else{if(!hovered.equals(tooltipText)){tooltipText=hovered;tooltipScroll=0;}tooltip=Tooltips.drawOfficerScrollable(g,tooltipText,mx,my,width,height,tooltipScroll);tooltipScroll=tooltip.scroll();}
     }
     private void drawDesigner(GuiGraphicsExtractor g){
         UiAssets.draw(g,"officer/hq/designer",left,designerTop,designerWidth,designerHeight);UiAssets.draw(g,"officer/hq/header",x(12),y(45),s(637),s(110));UiAssets.draw(g,"officer/hq/composition",x(12),y(255),s(386),s(354));UiAssets.draw(g,"officer/hq/modifiers",x(396),y(255),s(252),s(354));
@@ -300,7 +300,7 @@ public final class ArmyHeadquarters extends Screen implements InputSidebarMoveme
         drawAdjustments(g);
     }
     private boolean insideDesigner(double mx,double my){return mx>=left&&mx<left+designerWidth&&my>=designerTop&&my<designerTop+designerHeight;}
-    private void paragraph(GuiGraphicsExtractor g,String text,int x,int y,int w,int h,int color){for(var line:Tooltips.split(font,TooltipKeywordIcons.decorateLines(Tooltips.styled(Component.literal(text),false),false),Math.max(1,w))){if(h<font.lineHeight)break;g.text(font,line,x,y,color,false);y+=font.lineHeight+2;h-=font.lineHeight+2;}}
+    private void paragraph(GuiGraphicsExtractor g,String text,int x,int y,int w,int h,int color){var lines=Tooltips.split(font,TooltipKeywordIcons.decorateLines(Tooltips.styled(Component.literal(text),false),false),Math.max(1,w));UiText.rows(g,font,lines.subList(0,Math.min(lines.size(),(int)(h/UiNativeFont.line(font)))),x,y,w,color,-1);}
     private static String icon(CommanderArmyHeadquarters.Template template){return template.battalions().isEmpty()?"":unitIcon(template.battalions().getFirst());}
     private static String unitIcon(String id){return "officer/hq/units/"+id+"/frame_0";}
     private String label(String id){return hq()==null?id:hq().labels().getOrDefault(id,id);}

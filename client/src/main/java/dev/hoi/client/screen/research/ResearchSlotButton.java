@@ -28,7 +28,7 @@ public final class ResearchSlotButton extends Button {
     int sourceY(int y) { return Math.round(top + y * scale); }
     @Override public void playDownSound(net.minecraft.client.sounds.SoundManager manager) { if (technology == null) AudioUiSounds.play("ui.research.select"); }
     @Override protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-        var font = Minecraft.getInstance().font;
+        var font = dev.hoi.client.ui.UiNativeFont.VCR02_14.font();
         String background = technology != null && !slot.designTeam().isEmpty() ? "mio/ui/gfx_research_line_mio_bg/frame_0" : "panel/research_slot";
         g.pose().pushMatrix();
         g.pose().translate(left, top);

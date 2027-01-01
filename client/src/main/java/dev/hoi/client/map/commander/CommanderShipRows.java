@@ -99,7 +99,7 @@ final class CommanderShipRows {
         out.add(hit(frame, 0, 0, 493, 41, ship.tooltip(), () -> {}, gesture, "ui.fleet.select", "ship_row/" + ship.id()));
     }
     private static void text(GuiGraphicsExtractor g, UiMenuStyle.Frame frame, String value, double y) {
-        var font = Minecraft.getInstance().font;
+        var font = dev.hoi.client.ui.UiNativeFont.VCR02_14.font();
         var line = net.minecraft.locale.Language.getInstance().getVisualOrder(Tooltips.officerText(value));
         float scale = UiText.scale(font) / CommanderPanels.sourceUnit(g);
         UiText.marquee(g, font, line, frame.x(184), UiText.centeredY(font, line, frame.y(y), frame.size(18), scale), frame.size(262), scale, UiMenuStyle.TEXT, false, -1);

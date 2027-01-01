@@ -83,9 +83,9 @@ public final class DecisionPanelTest {
                         require(field(screen, "hover").equals(expected == null ? "" : "panel/" + fixture.id() + "/" + expected.id()), "Source panel hover missing: " + hit.id());
                         if (expected == null || expected != hit) return;
                             require(field(screen, "tooltipBounds") != null, "Source panel tooltip not rendered: " + hit.id());
-                            verifyTooltipSpacing(client.font,(DecisionText)field(screen,"text"),dev.hoi.client.ui.tooltip.TooltipDelay.full(hit.tooltip()));
+                            verifyTooltipSpacing(dev.hoi.client.ui.UiNativeFont.TOOLTIP.font(),(DecisionText)field(screen,"text"),dev.hoi.client.ui.tooltip.TooltipDelay.full(hit.tooltip()));
                             if(fixture.id().equals("ldp")) {
-                                var blocks=((DecisionText)field(screen,"text")).blocks(client.font,dev.hoi.client.ui.tooltip.TooltipDelay.full(hit.tooltip()),150);
+                                var blocks=((DecisionText)field(screen,"text")).blocks(dev.hoi.client.ui.UiNativeFont.TOOLTIP.font(),dev.hoi.client.ui.tooltip.TooltipDelay.full(hit.tooltip()),150);
                                 var banner=blocks.stream().filter(block->block.image()!=null).findFirst().orElseThrow();
                                 require(banner.width()==150&&banner.height()==64,"LDP banner must retain half scale while excluding its 108 transparent source rows");
                             }
@@ -283,8 +283,8 @@ public final class DecisionPanelTest {
     }
     private static void speakerNameplate(ClientGameTestContext context,String screenshot)throws IOException {
         var bounds=context.computeOnClient(client->(dev.hoi.client.ui.tooltip.Tooltips.ScrolledTooltip)field(client.gui.screen(),"tooltipBounds"));
-        int lineHeight=context.computeOnClient(client->client.font.lineHeight);
-        int centerX=(bounds.x()+bounds.width()/2)*2,centerY=(bounds.y()+2*(lineHeight+1)+118-bounds.scroll())*2;
+        int lineHeight=context.computeOnClient(client->Math.round(dev.hoi.client.ui.UiNativeFont.TOOLTIP.line()));
+        int centerX=(bounds.x()+bounds.width()/2)*2,centerY=(bounds.y()+2*lineHeight+118-bounds.scroll())*2;
         var pixels=javax.imageio.ImageIO.read(Path.of(screenshot).toFile());int white=0;
         for(int y=centerY-lineHeight;y<centerY+lineHeight;y++)for(int x=centerX-50;x<centerX+50;x++) {
             int rgb=pixels.getRGB(x,y),r=rgb>>16&255,g=rgb>>8&255,b=rgb&255;
@@ -329,7 +329,7 @@ public final class DecisionPanelTest {
                 context.setScreen(()->new net.minecraft.client.gui.screens.Screen(net.minecraft.network.chat.Component.literal("Synthetic progress pixel regression")) {
                     @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor graphics,int mouseX,int mouseY,float delta) {
                         graphics.fill(0,0,width,height,0xFF101010);
-                        renderer.render(graphics,font,panel,assets.sprites(),new DecisionText(),20,80,404);
+                        renderer.render(graphics,panel,assets.sprites(),new DecisionText(),20,80,404);
                     }
                 });
                 context.waitTicks(3);
@@ -406,7 +406,7 @@ public final class DecisionPanelTest {
         renderer.assets(assets.root());
         text.assets(assets.root());
         try {
-            return new Probe(top, width, renderer.render(null, client.font, fixture.panel(), assets.sprites(), text, 11, top, width));
+            return new Probe(top, width, renderer.render(null, fixture.panel(), assets.sprites(), text, 11, top, width));
         } finally {
             renderer.close();
         }

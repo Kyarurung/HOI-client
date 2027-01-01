@@ -27,7 +27,7 @@ public final class AgencyCandidates extends Screen implements HudVisibility.HudW
         this(parent, view, submit, null, -1);
     }
     AgencyCandidates(AgencyScreen parent, AgencyView view, Consumer<String> submit, AgencyOperation operation, int parameter) {
-        super(Component.literal(operation == null ? view.candidates().getFirst().title() : UiCommandLabels.text("SELECT_OPERATIVE_TITLE", "할당할 요원을 선택")));
+        super(net.minecraft.client.Minecraft.getInstance(), dev.hoi.client.ui.UiNativeFont.VCR02_14.font(), Component.literal(operation == null ? view.candidates().getFirst().title() : UiCommandLabels.text("SELECT_OPERATIVE_TITLE", "할당할 요원을 선택")));
         this.parent = parent; this.view = view; this.submit = submit;
         this.operation = operation; this.parameter = parameter;
     }
@@ -78,12 +78,11 @@ public final class AgencyCandidates extends Screen implements HudVisibility.HudW
             }) {
                 @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float delta) {
                     UiAssets.draw(g,"commander/ui/army",getX(),getY(),getWidth(),getHeight());
-                    var skill=Component.literal(Integer.toString(candidate.level())).withStyle(net.minecraft.ChatFormatting.BOLD);
-                    g.pose().pushMatrix();g.pose().translate(getX()+10,getY()+10);g.pose().scale(2);g.text(font,skill,0,0,UiMenuStyle.TEXT,false);g.pose().popMatrix();
+                    UiText.level(g,UiNativeFont.VCR01_36_GLOW,candidate.level(),getX()+.5f,getY()+9.5f,25,UiMenuStyle.TEXT);
                     UiAssets.draw(g,art(candidate.portrait()),getX()+28,getY()+2,33,44);
                     UiAssets.draw(g,"commander/officers/gfx_clip/frame_0",getX()+27,getY(),8,15);
-                    UiNativeFont.VCR_14.draw(g,font,Component.literal(candidate.rank()),getX()+64,getY()+7.625,50,UiNativeFont.WHITE,-1);
-                    UiNativeFont.VCR_14.draw(g,font,Component.literal(candidate.name()),getX()+64,getY()+17.875,105,UiNativeFont.WHITE,-1);
+                    UiNativeFont.VCR02_14.draw(g,Component.literal(candidate.rank()),getX()+64,getY()+7.625,50,UiNativeFont.WHITE,-1);
+                    UiNativeFont.VCR02_14.draw(g,Component.literal(candidate.name()),getX()+64,getY()+17.875,105,UiNativeFont.WHITE,-1);
                     if (operation != null) {
                         var operative = view.operatives().stream().filter(value -> value.id().equals(candidate.item())).findFirst().orElse(null);
                         int frame = operative == null ? -1 : dev.hoi.client.map.agency.AgencyHud.missionFrame(view, operative);
@@ -128,9 +127,9 @@ public final class AgencyCandidates extends Screen implements HudVisibility.HudW
         var rows=rows();
         for(int i=scroll;i<Math.min(rows.size(),scroll+5);i++) {
             var candidate=rows.get(i);int y=top+38+(i-scroll)*49;
-            for(int j=0;j<candidate.traits().size();j++)if(mx>=left+72+j*12&&mx<left+84+j*12&&my>=y+30&&my<y+46)Tooltips.drawSourceScrollable(g,font,candidate.traits().get(j).tooltip(),mx,my,width,height,0);
+            for(int j=0;j<candidate.traits().size();j++)if(mx>=left+72+j*12&&mx<left+84+j*12&&my>=y+30&&my<y+46)Tooltips.drawSourceScrollable(g,candidate.traits().get(j).tooltip(),mx,my,width,height,0);
             String nationality=AgencyNationalities.tooltip(candidate.nationalities(),mx-left-7,my-y);
-            if(!nationality.isEmpty())Tooltips.drawSourceScrollable(g,font,nationality,mx,my,width,height,0);
+            if(!nationality.isEmpty())Tooltips.drawSourceScrollable(g,nationality,mx,my,width,height,0);
         }
     }
     @Override public boolean mouseScrolled(double x,double y,double horizontal,double vertical) {

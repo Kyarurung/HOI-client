@@ -77,16 +77,11 @@ public final class MapDetail extends DialogScreen implements InputSidebarMovemen
     private int n(double n) { return (int)Math.round(n * scale); }
     private List<DialogView.Tile> tiles(String section) { return view().tiles().stream().filter(t -> t.section().equals(section)).toList(); }
     private void art(GuiGraphicsExtractor g, String path, int x, int y, int w, int h) { UiAssets.draw(g,path,x(x),y(y),n(w),n(h)); }
-    private void label(GuiGraphicsExtractor g,String value,int x,int y,int w,int h,int color) {
-        label(g,value,x,y,w,h,color,12,true);
+    private void label(GuiGraphicsExtractor g,String value,int px,int py,int w,int h) {
+        label(g,UiNativeFont.VCR02_14,value,px,py,w,h,true);
     }
-    private void label(GuiGraphicsExtractor g,String value,int px,int py,int w,int h,int color,int size,boolean centered) {
-        label(g,value,px,py,w,h,color,size,centered,false);
-    }
-    private void label(GuiGraphicsExtractor g,String value,int px,int py,int w,int h,int color,int size,boolean centered,boolean bold) {
-        float textScale=(float)(Math.max(10,size*scale)/font.lineHeight);
-        var text=Tooltips.sentences(Component.literal(value).withStyle(style->style.withBold(bold)));
-        dev.hoi.client.ui.UiText.marquee(g,font,text,x(px),y(py)+(n(h)-font.lineHeight*textScale)/2,n(w),textScale,color,true,centered?0:-1);
+    private void label(GuiGraphicsExtractor g,UiNativeFont face,String value,int px,int py,int w,int h,boolean centered) {
+        UiText.marqueeCell(g,face.scaled(2*scale).font(),Tooltips.sentences(Component.literal(value)),x(px),y(py),n(w),n(h),UiMenuStyle.TEXT,false,centered?0:-1);
     }
     private void cell(GuiGraphicsExtractor g,DialogView.Tile tile,int x,int y,int w,int h,boolean standing) {
         art(g,standing?"map_detail/standing":"map_detail/shared",x,y,w,h);
@@ -110,7 +105,8 @@ public final class MapDetail extends DialogScreen implements InputSidebarMovemen
             art(g,"map_detail/level_bg",x+(w-50)/2,y+50,50,28);
             g.pose().pushMatrix();
             g.pose().translate(tile.section().equals("province")&&tile.icon().endsWith("/port")?1:0,0);
-            label(g,level(tile.value()),x+(w-50)/2,y+50,50,28,UiMenuStyle.TEXT,14,true);
+            var face=UiNativeFont.VCR02_14.scaled(2*scale);
+            UiText.marquee(g,face.font(),level(tile.value()),x(x+(w-50)/2),(float)(top+(y+61.5)*scale)-face.digits(),n(50),1,UiMenuStyle.TEXT,false,0);
             g.pose().popMatrix();
         }
         hovers.add(new MapHover(tile,x(x),y(y),n(w),n(h)));
@@ -151,7 +147,7 @@ public final class MapDetail extends DialogScreen implements InputSidebarMovemen
         hovers.clear();
         if(!DialogCoordinator.renderingContent()&&dev.hoi.client.ClientCampaignHud.visible())HudMenuBar.draw(g,width,dev.hoi.client.ClientCampaignHud.hud(),mx,my,0);
         art(g,sea()?"map_detail/sea":"map_detail/state",0,0,sea()?433:463,sea()?300:683);
-        if(!sea())label(g,view().title(),13,5,436,30,UiMenuStyle.TEXT,24,true,true);
+        if(!sea())label(g,UiNativeFont.VCR02_24,view().title(),13,5,436,30,true);
         if(sea())sea(g);else land(g);
         for(var child:children())if(child instanceof net.minecraft.client.gui.components.Renderable r)r.extractRenderState(g,mx,my,delta);
         var current=hovers.stream().filter(h->mx>=h.x()&&mx<h.x()+h.w()&&my>=h.y()&&my<h.y()+h.h()).map(MapHover::tile).findFirst().orElse(null);
@@ -161,22 +157,17 @@ public final class MapDetail extends DialogScreen implements InputSidebarMovemen
             String detail=current.detail();
             if(detail.isBlank())detail="§e"+current.name()+"§r"+(current.value().isEmpty()?"":"\n"+current.value());
             else if(current.section().equals("features")&&!current.name().isEmpty()&&!detail.split("\\R",2)[0].replaceAll("§.","").equals(current.name()))detail="§e"+current.name()+"§r\n"+detail;
-            float textScale=(float)(Math.max(10,16*scale)/font.lineHeight);
-            g.pose().pushMatrix();
-            g.pose().scale(textScale);
-            tooltipScroll=PoliticsTooltip.drawDetail(g,font,detail,(int)(mx/textScale),(int)(my/textScale),
-                    (int)(width/textScale),(int)(height/textScale),tooltipScroll);
-            g.pose().popMatrix();
+            tooltipScroll=PoliticsTooltip.drawDetail(g,detail,mx,my,width,height,tooltipScroll);
         }
     }
     private void land(GuiGraphicsExtractor g) {
-        label(g,"주 소유국",10,41,140,20,UiMenuStyle.TEXT);
+        label(g,"주 소유국",10,41,140,20);
         var owners=new ArrayList<>(tiles("owner"));owners.addAll(tiles("controller"));
         flags(g,owners,ownerFlags,54);
-        label(g,"타국의 주장",10,97,140,20,UiMenuStyle.TEXT);
+        label(g,"타국의 주장",10,97,140,20);
         flags(g,tiles("claims"),claimFlags,109);
         var population=tiles("population");
-        if(!population.isEmpty()){art(g,"map_detail/population",15,154,38,35);label(g,population.getFirst().value(),54,161,82,21,0xFF000000|Tooltips.GOLD);hovers.add(new MapHover(population.getFirst(),x(15),y(154),n(124),n(38)));}
+        if(!population.isEmpty()){art(g,"map_detail/population",15,154,38,35);label(g,"§e"+population.getFirst().value(),54,161,82,21);hovers.add(new MapHover(population.getFirst(),x(15),y(154),n(124),n(38)));}
         for(String section:List.of("resistance","compliance")) {
             var values=tiles(section);if(values.isEmpty())continue;
             var tile=values.getFirst();int py=section.equals("resistance")?198:233;
@@ -202,23 +193,14 @@ public final class MapDetail extends DialogScreen implements InputSidebarMovemen
                 UiAssets.draw(g,target.icon(),markerLeft,markerTop,markerWidth,markerHeight);
                 hovers.add(new MapHover(target,markerLeft-1,markerTop+1,markerWidth,markerHeight));
             }
-            label(g,tile.value(),50,py,86,22,UiMenuStyle.TEXT);
+            label(g,UiNativeFont.HOI_18MBS,tile.value(),50,py,86,22,true);
             g.pose().popMatrix();
             hovers.add(new MapHover(tile,x(14),y(py-5),n(122),n(32)));
         }
         var buildings=tiles("state");for(int i=0;i<buildings.size();i++)cell(g,buildings.get(i),153+i*59,47,62,84,true);
         var slots=tiles("slots");
         String slotValue=slots.isEmpty()?"0":"§6"+slots.getFirst().value().replace("/","§f/§6");
-        float slotScale=(float)(Math.max(10,12*scale)/font.lineHeight);
-        var slotNumber=Tooltips.sentences(Component.literal(slotValue));
-        int numberX=font.width("열린 슬롯 ");
-        g.pose().pushMatrix();
-        g.pose().translate(x(165),y(143)+(n(20)-font.lineHeight*slotScale)/2);
-        g.pose().scale(slotScale);
-        g.text(font,Component.literal("열린 슬롯 "),0,0,UiMenuStyle.TEXT);
-        g.text(font,slotNumber,numberX,0,UiMenuStyle.TEXT);
-        g.text(font,Component.literal("개"),numberX+font.width(slotNumber),0,UiMenuStyle.TEXT);
-        g.pose().popMatrix();
+        label(g,UiNativeFont.VCR02_14,"열린 슬롯 "+slotValue+"§r개",165,143,265,20,false);
         if(!slots.isEmpty())hovers.add(new MapHover(slots.getFirst(),x(149),y(137),n(289),n(25)));
         var shared=tiles("shared");
         boolean unknown=shared.isEmpty();
@@ -235,11 +217,11 @@ public final class MapDetail extends DialogScreen implements InputSidebarMovemen
             var t=resources.get(i);int px=32+i%2*50,py=302+i/2*step;
             int offset=t.value().replaceAll("§.", "").replaceAll("[^0-9]", "").length()>3?-1:0;
             g.pose().pushMatrix();g.pose().translate(offset,0);
-            art(g,t.icon(),px,py,14,cellHeight);label(g,t.value(),px+16,py,34,cellHeight,UiMenuStyle.TEXT,12,false,false);
+            art(g,t.icon(),px,py,14,cellHeight);label(g,UiNativeFont.VCR02_14,t.value(),px+16,py,34,cellHeight,false);
             g.pose().popMatrix();
             hovers.add(new MapHover(t,x(px)+offset,y(py),n(46),n(cellHeight)));
         }
-        label(g,"주 변동치",44,398,200,19,UiMenuStyle.TEXT,12,false);
+        label(g,UiNativeFont.VCR02_14,"주 변동치",44,398,200,19,false);
         var features=tiles("features");
         for(int i=0;i<features.size()&&i<6;i++) {
             var t=features.get(i);int px=5+i*64;
@@ -251,10 +233,10 @@ public final class MapDetail extends DialogScreen implements InputSidebarMovemen
             var t=values.getFirst();int px=section.equals("energy")?432:421,py=section.equals("energy")?392:450;
             if(section.equals("energy"))art(g,"map_detail/energy_bg",416,395,44,26);
             art(g,t.icon(),px,py,section.equals("energy")?32:36,section.equals("energy")?32:36);
-            if(section.equals("energy"))label(g,t.value(),416,395,22,26,UiMenuStyle.TEXT,12,true);
+            if(section.equals("energy"))label(g,t.value(),416,395,22,26);
             hovers.add(new MapHover(t,x(section.equals("energy")?416:px),y(py),n(section.equals("energy")?48:36),n(36)));
         }
-        var terrain=tiles("terrain");label(g,"지역: §e"+(terrain.isEmpty()?view().subtitle():terrain.getFirst().value()),26,487,300,25,UiMenuStyle.TEXT,14,false);
+        var terrain=tiles("terrain");label(g,UiNativeFont.VCR02_14,"지역: §e"+(terrain.isEmpty()?view().subtitle():terrain.getFirst().value()),26,487,300,25,false);
         art(g,view().image(),26,510,413,70);
         int statusX=402;
         for(String section:List.of("province_status","province_weather","province_surface")) {
@@ -270,7 +252,7 @@ public final class MapDetail extends DialogScreen implements InputSidebarMovemen
         var weather=tiles("weather");
         art(g,weather.isEmpty()||weather.getFirst().icon().isEmpty()?"map_detail/ocean":weather.getFirst().icon(),10,36,413,70);
         art(g,"map_detail/sea_header",0,-2,435,62);
-        label(g,view().title(),42,6,356,28,UiMenuStyle.TEXT,20,true,true);
+        label(g,UiNativeFont.HOI_24HEADER,view().title(),42,6,356,28,true);
         art(g,"map_detail/sea_dominance_header_bg",10,106,414,37);
         art(g,"map_detail/dominance",90,114,28,16);
         int frameWidth=n(191),frameHeight=n(20);
@@ -317,14 +299,14 @@ public final class MapDetail extends DialogScreen implements InputSidebarMovemen
                 String statistic=t.value().isBlank()||t.value().equals("—")?(i==1||i==2?"0%":"0"):t.value();
                 g.pose().pushMatrix();
                 g.pose().translate(i==0?2:0,row);
-                label(g,statistic,tx[i],py+8,tw[i],18,UiMenuStyle.TEXT);
+                label(g,statistic,tx[i],py+8,tw[i],18);
                 g.pose().popMatrix();
                 hovers.add(new MapHover(t,x(px[i]),y(py),n(i==0||i==3?109:88),n(33)));
             }
         }
         var losses=tiles("losses");
         if(!losses.isEmpty())hovers.add(new MapHover(losses.getFirst(),x(378),y(245),n(37),n(36)));
-        label(g,"접근",21,223,70,23,UiMenuStyle.TEXT,12,false);
+        label(g,UiNativeFont.VCR02_14,"접근",21,223,70,23,false);
         var access=tiles("access");
         for(int i=0;i<3;i++) {
             if(i<access.size())hovers.add(new MapHover(access.get(i),x(21+i*35),y(248),n(31),n(33)));

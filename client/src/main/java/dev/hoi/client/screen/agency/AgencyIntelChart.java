@@ -82,7 +82,7 @@ record AgencyIntelChart(List<String> days, List<Series> series, double maximum) 
         axis(g, font, UiCommandLabels.text("TODAY", "오늘"), x, y, 276, 130, 100, 20, scale, 1);
     }
     private static void axis(GuiGraphicsExtractor g, Font font, String value, int x, int y, int left, int top, int width, int height, double scale, int align) {
-        float fitted = Math.max(Math.round(height * scale), font.lineHeight * UiText.scale(font));
+        float fitted = Math.max(Math.round(height * scale), font.lineHeight);
         UiText.marqueeCell(g, font, net.minecraft.network.chat.Component.literal(value), x + Math.round(left * scale), y + Math.round(top * scale) + (Math.round(height * scale) - fitted) / 2, Math.round(width * scale), fitted, UiMenuStyle.TEXT, false, align);
     }
 }

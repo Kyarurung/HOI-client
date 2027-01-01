@@ -1,5 +1,6 @@
 package dev.hoi.client.screen.diplomacy;
 
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.tooltip.TooltipWidthTest;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.country.CountryPayloads;
@@ -144,8 +145,9 @@ public final class DiplomacyArtTest {
     private static Shown shown(ClientGameTestContext context, CountryView.Art art, double[] point, boolean delayed, java.nio.file.Path capture) {
         return context.computeOnClient(client -> {
             int guiWidth = client.getWindow().getGuiScaledWidth(), guiHeight = client.getWindow().getGuiScaledHeight(), frame = 2 * Tooltips.PADDING;
-            var rows = DiplomacyArt.rows(client.font, Tooltips.sentences(DiplomacyArt.text(art, delayed)), Tooltips.width(guiWidth));
-            int width = DiplomacyArt.width(client.font, rows), height = Math.min(DiplomacyArt.height(rows, client.font.lineHeight + 1), guiHeight - 20);
+            var font = UiNativeFont.TOOLTIP.font();
+            var rows = DiplomacyArt.rows(font, Tooltips.sentences(DiplomacyArt.text(art, delayed)), Tooltips.width(guiWidth));
+            int width = DiplomacyArt.width(font, rows), height = Math.min(DiplomacyArt.height(rows), guiHeight - 20);
             var position = Tooltips.position(guiWidth, guiHeight, (int)(point[0] / 2), (int)(point[1] / 2), width, height);
             TooltipWidthTest.padding(TooltipWidthTest.image(capture).getSubimage(position.x() * 2 - frame, position.y() * 2 - frame, (width + frame) * 2, (height + frame) * 2), delayed ? "scroll" : art.id(), 2);
             return new Shown(rows, position.x(), position.y());
@@ -154,12 +156,12 @@ public final class DiplomacyArtTest {
     private static void portrait(ClientGameTestContext context, CountryView.Art art, double[] point, java.nio.file.Path capture) {
         var shown = shown(context, art, point, true, capture);
         var portrait = context.computeOnClient(client -> {
-            var font = client.font;
+            var font = UiNativeFont.TOOLTIP.font();
             var rows = shown.rows();
-            int lineHeight = font.lineHeight + 1;
+            float offset = 0;
             int[] box = null;
             boolean previousBlank = false;
-            for (int index = 0, offset = 0; index < rows.size(); offset += DiplomacyArt.height(rows.get(index), lineHeight), index++) {
+            for (int index = 0; index < rows.size(); offset += DiplomacyArt.height(rows.get(index)), index++) {
                 var row = rows.get(index);
                 String plain = plain(row.text());
                 boolean blank = row.image().isEmpty() && plain.isBlank();
@@ -173,7 +175,7 @@ public final class DiplomacyArtTest {
                 if (art.id().contains("premier") && !plain(row.caption()).equals("김재룡")) throw new AssertionError("Premier name plate " + plain(row.caption()));
                 var size = dev.hoi.client.ui.UiAssets.imageSize(row.image());
                 int captionWidth = plate ? font.width(row.caption()) : 0;
-                box = new int[]{shown.x() + row.imageX(), shown.y() + offset, shown.x() + row.imageX() + (size[0] / 2 - captionWidth) / 2, captionWidth, size[0] / 2, size[1] / 2, plate ? 1 : 0};
+                box = new int[]{shown.x() + row.imageX(), Math.round(shown.y() + offset), shown.x() + row.imageX() + (size[0] / 2 - captionWidth) / 2, captionWidth, size[0] / 2, size[1] / 2, plate ? 1 : 0};
             }
             if (box == null) throw new AssertionError("Missing portrait row in " + art.id());
             return box;

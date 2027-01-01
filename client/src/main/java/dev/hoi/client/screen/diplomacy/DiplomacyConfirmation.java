@@ -7,6 +7,7 @@ import dev.hoi.client.input.InputSidebarMovement;
 import dev.hoi.client.screen.dialog.DialogCoordinator;
 import dev.hoi.client.ui.UiDiplomacyAssets;
 import dev.hoi.client.ui.UiMenuStyle;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.UiScrollBar;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.country.CountryFlags;
@@ -47,7 +48,7 @@ class DiplomacyConfirmation extends Screen implements InputSidebarMovement.Input
     UiMenuStyle.Frame frame;
     DiplomacyConfirmation(DiplomacyCountryScreen parent, CountryView.Action action) { this(parent, action, layout(action.id())); }
     DiplomacyConfirmation(DiplomacyCountryScreen parent, CountryView.Action action, Layout layout) {
-        super(Component.literal(action.name()));
+        super(net.minecraft.client.Minecraft.getInstance(), dev.hoi.client.ui.UiNativeFont.VCR02_14.font(), Component.literal(action.name()));
         this.parent = parent;
         this.action = action;
         this.layout = layout;
@@ -170,17 +171,16 @@ class DiplomacyConfirmation extends Screen implements InputSidebarMovement.Input
     @Override public boolean isPauseScreen() { return false; }
     @Override public boolean isInGameUi() { return true; }
     static float[] lineTops(Font font, List<FormattedCharSequence> lines, double height) {
-        long blanks = lines.stream().filter(line -> font.width(line) == 0).count();
-        double blank = blanks == 0 ? 0 : Math.floor(Math.clamp((height - (lines.size() - blanks) * font.lineHeight) / blanks, 4, font.lineHeight));
+        float line = UiNativeFont.line(font);
+        long blanks = lines.stream().filter(text -> font.width(text) == 0).count();
+        double blank = blanks == 0 ? 0 : Math.floor(Math.clamp((height - (lines.size() - blanks) * line) / blanks, 4, line));
         var tops = new float[lines.size() + 1];
-        for (int index = 0; index < lines.size(); index++) tops[index + 1] = tops[index] + (font.width(lines.get(index)) == 0 ? (float)blank : font.lineHeight);
+        for (int index = 0; index < lines.size(); index++) tops[index + 1] = tops[index] + (font.width(lines.get(index)) == 0 ? (float)blank : line);
         return tops;
     }
     void paragraph(GuiGraphicsExtractor g, double x, double center, double width, int align, boolean downward) {
         var lines = Tooltips.sourceLines(font, action.confirmation().replace("§T", "§W"), frame.len(width) + 24);
-        float first = frame.y(center) - font.lineHeight / 2f - (downward ? 0 : (lines.size() - 1) * 5);
-        for (int index = 0; index < lines.size(); index++)
-            UiText.marquee(g, font, lines.get(index), frame.x(x), first + index * 10, frame.size(width), 1, 0xFFFFFFFF, true, align);
+        UiText.middleRows(g, font, lines, frame.x(x), frame.y(center) + (downward ? (lines.size() - 1) * UiNativeFont.line(font) / 2 : 0), frame.size(width), 0xFFFFFFFF, align);
     }
     void reply(GuiGraphicsExtractor g) {
         frame.art(g, "diplomacy/dialog/response", 30, layout.strip());
@@ -245,17 +245,17 @@ class DiplomacyConfirmation extends Screen implements InputSidebarMovement.Input
     }
     void tooltip(GuiGraphicsExtractor g, int mx, int my) {
         if (layout.strip() > 0 && !action.prediction().isEmpty() && mx >= x(117) && mx < x(456) && my >= y(layout.strip()) && my < y(layout.strip() + 38))
-            Tooltips.drawExact(g, font, action.prediction(), mx, my);
+            Tooltips.drawExact(g, action.prediction(), mx, my);
         if (action.question() == null) return;
         if (layout.picture().equals("justify")) {
-            if (over(mx, my, 153, 188, 40, 25)) Tooltips.drawExact(g, font, action.question().modifiers(), mx, my);
-            if (action.question().tension() != null && over(mx, my, 213, 186, 102, 27)) Tooltips.drawExact(g, font, action.question().tension().detail(), mx, my);
+            if (over(mx, my, 153, 188, 40, 25)) Tooltips.drawExact(g, action.question().modifiers(), mx, my);
+            if (action.question().tension() != null && over(mx, my, 213, 186, 102, 27)) Tooltips.drawExact(g, action.question().tension().detail(), mx, my);
         }
         for (int row = 0; row < goals().size(); row++)
-            if (over(mx, my, goalX(), goalY(row), 202, 29)) Tooltips.drawExact(g, font, goals().get(row).detail(), mx, my);
+            if (over(mx, my, goalX(), goalY(row), 202, 29)) Tooltips.drawExact(g, goals().get(row).detail(), mx, my);
         for (int index = 0; index < countries().size(); index++)
             if (over(mx, my, flagX(index), flagY(index), 47, 32) && (declaring() ? over(mx, my, 21, 348, 223, 109) : over(mx, my, 29, 197, 470, 95)))
-                Tooltips.drawExact(g, font, countries().get(index).detail(), mx, my);
+                Tooltips.drawExact(g, countries().get(index).detail(), mx, my);
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
         assets.beginFrame();

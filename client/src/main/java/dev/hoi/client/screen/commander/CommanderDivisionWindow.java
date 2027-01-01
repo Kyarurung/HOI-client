@@ -8,6 +8,7 @@ import dev.hoi.client.map.commander.CommanderPanels;
 import dev.hoi.client.network.NetworkScreens;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiMenuStyle;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.UiScrollBar;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.industry.IndustryEquipmentDesigns;
@@ -122,11 +123,11 @@ public final class CommanderDivisionWindow {
     private Box entryBox(int index) { double y = HISTORY_Y - historyScroll; for (int i = 0; i < index; i++) y += rowHeight(i) + HISTORY_PITCH - HISTORY_ROW; return new Box(HISTORY_X, y, 496, rowHeight(index)); }
     private void measure(Font font) {
         if (measured == view && measuredScale == frame.scale()) return;
-        var entries = history().entries(); float scale = UiText.scale(font); double line = (UiText.MIN_HEIGHT + 1) / frame.scale();
+        var entries = history().entries(); double line = UiNativeFont.line(font) / frame.scale();
         rows = new int[entries.size()];
         for (int i = 0; i < entries.size(); i++) {
-            int text = Tooltips.split(font, Tooltips.officerText(entries.get(i).description()), Math.max(1, (int)(frame.len(320) / scale))).size();
-            int date = Tooltips.split(font, Tooltips.officerText(entries.get(i).date()), Math.max(1, (int)(frame.len(71) / scale))).size();
+            int text = Tooltips.split(font, Tooltips.officerText(entries.get(i).description()), Math.max(1, (int)frame.len(320))).size();
+            int date = Tooltips.split(font, Tooltips.officerText(entries.get(i).date()), Math.max(1, (int)frame.len(71))).size();
             rows[i] = Math.max(HISTORY_ROW, (int)Math.ceil(Math.max(text, date) * line + 12));
         }
         measured = view; measuredScale = frame.scale();

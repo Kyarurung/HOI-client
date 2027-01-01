@@ -28,7 +28,7 @@ public final class MapCursor extends Screen implements InputSidebarMovement.Inpu
     private int commandButton;
     private double startX,startY,endX,endY;
     private boolean dragged() {return Math.hypot(endX-startX,endY-startY)>=new dev.hoi.client.ui.UiUnits(width,height).size(3);}
-    public MapCursor() { super(Component.literal("지도")); }
+    public MapCursor() { super(net.minecraft.client.Minecraft.getInstance(), dev.hoi.client.ui.UiNativeFont.VCR02_14.font(), Component.literal("지도")); }
     @Override protected void init() {
         dev.hoi.client.map.commander.CommanderHud.cancelDrag();dev.hoi.client.map.commander.CommanderShipHud.refresh();dev.hoi.client.map.commander.CommanderAirWingHud.refresh();dev.hoi.client.screen.commander.CommanderDivisionHud.refresh();dev.hoi.client.map.commander.CommanderCombatLogHud.refresh();
         selecting=false;commandGesture.clear();commandContext="";

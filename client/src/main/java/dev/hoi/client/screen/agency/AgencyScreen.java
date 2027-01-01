@@ -55,7 +55,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         });
     }
     public AgencyScreen(Screen parent, String token, AgencyView fixture, Consumer<AgencyPayloads.Request> transport) {
-        super(Component.literal("정보기관")); this.parent = parent; this.token = token; this.view = fixture; this.transport = transport;
+        super(net.minecraft.client.Minecraft.getInstance(), dev.hoi.client.ui.UiNativeFont.VCR02_14.font(), Component.literal("정보기관")); this.parent = parent; this.token = token; this.view = fixture; this.transport = transport;
     }
     public AgencyView snapshot() { return view; }
     public Screen dismissalBackdrop() { return parent instanceof MapCursor ? parent : this; }
@@ -379,7 +379,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         else capitalMap.clear();
         UiMenuStyle.window(g, WINDOW, frame, height);
         HudMenuBar.draw(g, width, dev.hoi.client.ClientCampaignHud.hud(), mx, my, 0);
-        UiMenuStyle.title(g, font, WINDOW, frame, "정보기관");
+        UiMenuStyle.title(g, WINDOW, frame, "정보기관");
         if (unestablished()) {
             drawUnestablished(g); super.extractRenderState(g,mx,my,delta);
             frame.art(g,"agency/ui/opacity_layer",15,195,520,88);
@@ -521,7 +521,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         if (view == null) return;
         if (group.equals("upgrades")) {
             for (var child : children()) if (child instanceof AgencyUpgradeButton button && button.isMouseOver(mx, my)) {
-                Tooltips.drawExact(g, font, button.item().detail(), mx, my); return;
+                Tooltips.drawExact(g, button.item().detail(), mx, my); return;
             }
             return;
         }
@@ -536,7 +536,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         if (sidebar != null) {
             String id = sidebar;
             view.items().stream().filter(i -> i.id().equals(id) && !i.detail().isBlank()).findFirst()
-                    .ifPresent(i -> Tooltips.drawExact(g, font, i.detail(), mx, my));
+                    .ifPresent(i -> Tooltips.drawExact(g, i.detail(), mx, my));
             return;
         }
         for (int category = 0; category < UPGRADE_GROUPS.length; category++) {
@@ -544,15 +544,15 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
             for (int j = 0; j < upgrades.size(); j++) {
                 float x = frame.x(22 + 102 * category + 19 * j);
                 if (my >= frame.y(251) && my < frame.y(272) && mx >= x && mx < x + frame.size(j == upgrades.size() - 1 ? 21 : 19)) {
-                    Tooltips.drawExact(g, font, upgrades.get(j).detail(), mx, my); return;
+                    Tooltips.drawExact(g, upgrades.get(j).detail(), mx, my); return;
                 }
             }
         }
         if (mx >= frame.x(15) && mx < frame.x(535) && my > frame.y(450)) {
             if (group.equals("operations") && visibleItems().isEmpty())
-                Tooltips.drawExact(g, font, "요원을 모집하여 작전을 활성화", mx, my);
+                Tooltips.drawExact(g, "요원을 모집하여 작전을 활성화", mx, my);
             else if (group.equals("cryptology") && cryptologyLocked())
-                Tooltips.drawExact(g, font, "암호 해독을 활성화하려면 전자정보 업그레이드를\n완료하세요.", mx, my);
+                Tooltips.drawExact(g, "암호 해독을 활성화하려면 전자정보 업그레이드를\n완료하세요.", mx, my);
         }
     }
     private String counter(int index) {
@@ -569,13 +569,12 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
     private UiMenuButton branchButton(int index, Runnable action) {
         var button = new UiMenuButton(UPGRADE_GROUPS[index], frame.ix(21 + 102 * index), frame.iy(195), frame.len(99), frame.len(57), action)
                 .background("agency/ui/category").art(frame.x(21 + 102 * index), frame.y(195), frame.size(99), frame.size(80));
-        button.textScale(.8f);
-        return button.bold().centeredOnArt();
+        return button.centeredOnArt();
     }
     private UiMenuButton tabButton(int index) {
         String id = index == 0 ? "operations" : "cryptology";
         return new UiMenuButton(index == 0 ? "작전" : "암호학", frame.ix(17 + 256 * index), frame.iy(400), frame.len(262), frame.len(53), () -> changeGroup(id))
-                .background("agency/ui/tab" + index).art(frame.x(17 + 256 * index), frame.y(400), frame.size(262), frame.size(53)).bold();
+                .background("agency/ui/tab" + index).art(frame.x(17 + 256 * index), frame.y(400), frame.size(262), frame.size(53));
     }
     private void sectionHeader(GuiGraphicsExtractor g, String text, int y) {
         frame.art(g, "agency/ui/section", 10, y);
@@ -650,8 +649,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         drawOperationsChrome(g);
     }
     private void wrappedNotice(GuiGraphicsExtractor g,String value,int x,int y,int width,boolean centered) {
-        var lines=Tooltips.split(font,Component.literal(value),Math.max(1,(int)(width/UiText.scale(font))));
-        for(int i=0;i<lines.size();i++) UiText.text(g, font,lines.get(i),centered?x+Math.round((width-font.width(lines.get(i))*UiText.scale(font))/2):x,y+i*(font.lineHeight+2),TEXT);
+        UiText.rows(g,font,Tooltips.split(font,Component.literal(value),Math.max(1,width)),x,y,width,TEXT,centered?0:-1);
     }
     @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
         scroll -= (int)(vertical * 51);

@@ -31,6 +31,14 @@ public abstract class GuiMenuTooltip {
     private boolean hoiTextShadow(boolean value) {
         return !HudVisibility.text() && value;
     }
+    @org.spongepowered.asm.mixin.injection.ModifyVariable(method = "tooltip", at = @At("HEAD"), argsOnly = true)
+    private net.minecraft.client.gui.Font hoiTooltipFont(net.minecraft.client.gui.Font value) {
+        return HudVisibility.text() ? dev.hoi.client.ui.UiNativeFont.TOOLTIP.font() : value;
+    }
+    @org.spongepowered.asm.mixin.injection.ModifyVariable(method = "tooltip", at = @At("HEAD"), argsOnly = true)
+    private java.util.List<net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent> hoiTooltipBody(java.util.List<net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent> value) {
+        return HudVisibility.text() ? dev.hoi.client.ui.tooltip.TooltipBody.of(value) : value;
+    }
     @Redirect(method = "tooltip", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;positionTooltip(IIIIII)Lorg/joml/Vector2ic;"))
     private org.joml.Vector2ic menuTooltipPosition(net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner positioner,int width,int height,int mouseX,int mouseY,int textWidth,int textHeight) {
         return HudVisibility.text()?dev.hoi.client.ui.tooltip.Tooltips.position(width,height,mouseX,mouseY,textWidth,dev.hoi.client.ui.tooltip.Tooltips.vanillaHeight(textHeight)):positioner.positionTooltip(width,height,mouseX,mouseY,textWidth,textHeight);

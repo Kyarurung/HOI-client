@@ -68,9 +68,8 @@ public final class DialogProposal extends DialogScreen {
     }
     @Override public void removed() { assets.close(); }
     private List<FormattedCharSequence> lines(int width) {
-        return Tooltips.split(font, Tooltips.officerText(view().body()), Math.max(1, (int)(width / UiText.scale(font))));
+        return Tooltips.split(font, Tooltips.officerText(view().body()), Math.max(1, width));
     }
-    private int pitch() { return UiText.MIN_HEIGHT + 1; }
     private int visible() { return s(TEXT_HEIGHT) / pitch() * pitch(); }
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
         assets.tile(g, "diplomacy/lease/popup_background", left, top, s(584), s(320), 64, 64, scale);
@@ -86,8 +85,8 @@ public final class DialogProposal extends DialogScreen {
         g.enableScissor(textX, textY, textX + textWidth, textY + s(TEXT_HEIGHT));
         for (int i = 0; i < lines.size(); i++) {
             int lineY = i * pitch() - scroll;
-            if (lineY < 0 || lineY + UiText.MIN_HEIGHT > visible()) continue;
-            UiText.text(g, font, lines.get(i), textX + Math.round((textWidth - font.width(lines.get(i)) * UiText.scale(font)) / 2), textY + lineY, UiMenuStyle.TEXT);
+            if (lineY < 0 || lineY + pitch() > visible()) continue;
+            UiText.marquee(g, font, lines.get(i), textX, textY + lineY, textWidth, 1, UiMenuStyle.TEXT, false, 0);
         }
         g.disableScissor();
         if (maximum > 0) {

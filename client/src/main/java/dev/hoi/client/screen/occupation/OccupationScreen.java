@@ -32,7 +32,7 @@ public final class OccupationScreen extends Screen implements InputSidebarMoveme
     private int returnScroll;
     private List<net.minecraft.util.FormattedCharSequence> returnLines=List.of();
     public OccupationScreen(){this(UUID.randomUUID().toString(),null,r->{if(ClientPlayNetworking.canSend(Request.TYPE))ClientPlayNetworking.send(r);});}
-    OccupationScreen(String token,View view,Consumer<Request> transport){super(Component.literal("점령지"));this.token=token;this.view=view;this.transport=transport;}
+    OccupationScreen(String token,View view,Consumer<Request> transport){super(net.minecraft.client.Minecraft.getInstance(), dev.hoi.client.ui.UiNativeFont.HOI_18MBS.font(), Component.literal("점령지"));this.token=token;this.view=view;this.transport=transport;}
     public void open(){send(Action.OPEN,"","");}
     public void update(View next){
         if(!token.equals(next.token())||view!=null&&next.revision()<=view.revision())return;
@@ -129,7 +129,7 @@ public final class OccupationScreen extends Screen implements InputSidebarMoveme
     }
     private void buildReturn(){
         for(var child:children())if(child instanceof net.minecraft.client.gui.components.AbstractWidget widget)widget.active=false;
-        returnLines=font.split(TooltipKeywordIcons.decorateLines(Tooltips.officerText(returnTarget.administration().confirm()),false),215);
+        returnLines=CommanderConfirmation.split(TooltipKeywordIcons.decorateLines(Tooltips.officerText(returnTarget.administration().confirm()),false),215);
         int x=(width-240)/2,y=(height-161)/2;
         addRenderableWidget(new UiMenuButton(UiCommandLabels.text("CANCEL","취소"),x+45,y+125,74,18,()->{returnTarget=null;rebuildWidgets();}).background("commander/commands/button_148x34/frame_0").sound("ui.close"));
         addRenderableWidget(new UiMenuButton("OK",x+130,y+125,74,18,this::confirmReturn).background("commander/commands/button_148x34/frame_0"));
@@ -141,10 +141,10 @@ public final class OccupationScreen extends Screen implements InputSidebarMoveme
     private void drawReturn(GuiGraphicsExtractor g){
         g.nextStratum();
         returnScroll=Math.clamp(returnScroll,0,returnBar().maximum());
-        CommanderConfirmation.drawWindow(g,font,(width-240)/2,(height-161)/2,240,161,UiCommandLabels.text("RETURN_TERRITORY_TITLE","영토 반환"),returnLines,returnScroll);
+        CommanderConfirmation.drawWindow(g,(width-240)/2,(height-161)/2,240,161,UiCommandLabels.text("RETURN_TERRITORY_TITLE","영토 반환"),returnLines,returnScroll);
         returnBar().draw(g,returnScroll);
     }
-    private UiScrollBar returnBar(){int x=(width-240)/2,y=(height-161)/2;return new UiScrollBar(x+227,y+37,y+125,72,returnLines.size()*10);}
+    private UiScrollBar returnBar(){int x=(width-240)/2,y=(height-161)/2;return new UiScrollBar(x+227,y+37,y+125,72,CommanderConfirmation.height(returnLines));}
     private void buildPopup(){
         for(var control:controls)control.button().active=false;
         var frame=popup();var options=options();String current=selected(),standard=templates?view.defaultTemplate():view.defaultLaw();
@@ -192,7 +192,7 @@ public final class OccupationScreen extends Screen implements InputSidebarMoveme
     private boolean visible(Entry e,int y){return y>=top+s(190)&&y+s(e.country()?120:e.row().hasResistance()?60:30)<=height-3;}
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta){
         UiMenuStyle.window(g,UiMenuStyle.OCCUPATION,0,top,pane,height-top);
-        UiMenuStyle.title(g,font,UiMenuStyle.OCCUPATION,"점령지",0,top,pane);
+        UiMenuStyle.title(g,UiMenuStyle.OCCUPATION,"점령지",0,top,pane);
         UiAssets.draw(g,"occupation/source/gfx_sunk_ships_button/frame_0",s(410),top+s(7),s(28),s(29));
         UiAssets.draw(g,"occupation/source/gfx_equip_overview_button/frame_0",s(450),top+s(7),s(28),s(29));
         HudMenuBar.draw(g,width,dev.hoi.client.ClientCampaignHud.hud(),mx,my,0);
@@ -215,13 +215,13 @@ public final class OccupationScreen extends Screen implements InputSidebarMoveme
             if(target!=null)drawPopup(g);
         }
         if(returnTarget!=null)drawReturn(g);
-        if(view!=null&&target==null&&returnTarget==null)for(var entry:entries){int y=rowY(entry);if(visible(entry,y)&&entry.country()&&entry.row().details()!=null&&mx>=s(69)&&mx<s(158)&&my>=countryLineY(y,1)&&my<countryLineY(y,1)+Math.round(font.lineHeight*textScale())+1)Tooltips.drawExact(g,font,format("OCCUPIED_COUNTRY_CORE_COUNT_TOOLTIP",Map.of("NUM_CONTROLLED_CORES",Integer.toString(entry.count()),"NUM_CORES",Integer.toString(entry.row().details().totalStates()))),mx,my);}
+        if(view!=null&&target==null&&returnTarget==null)for(var entry:entries){int y=rowY(entry);if(visible(entry,y)&&entry.country()&&entry.row().details()!=null&&mx>=s(69)&&mx<s(158)&&my>=countryLineY(y,1)&&my<countryLineY(y,1)+Math.round(font.lineHeight*textScale())+1)Tooltips.drawExact(g,format("OCCUPIED_COUNTRY_CORE_COUNT_TOOLTIP",Map.of("NUM_CONTROLLED_CORES",Integer.toString(entry.count()),"NUM_CORES",Integer.toString(entry.row().details().totalStates()))),mx,my);}
         if(target!=null&&!templates)for(var child:children())if(child instanceof OccupationOptionButton row&&Tooltips.contains(row,mx,my))row.setTooltip(optionTooltip(row.option()));
         super.extractRenderState(g,mx,my,delta);
         if(view!=null&&target!=null)optionBar().draw(g,optionScroll);
         if(view!=null&&target==null&&returnTarget==null){
-            if(mx>=s(288)&&mx<s(408)&&my>=headerControlsY()&&my<headerControlsY()+s(31))Tooltips.drawExact(g,font,label("FOREIGN_SUPPORT_TOOLTIP"),mx,my);
-            for(var entry:entries){int y=rowY(entry);if(!visible(entry,y)||!entry.row().hasResistance())continue;drawDetailsTooltip(g,entry,y,mx,my);if(drawResistanceEffectTooltip(g,entry,y,mx,my))continue;int bx=s(entry.country()?292:280),by=y+s(entry.country()?8:35);if(mx>=bx&&mx<s(516)&&my>=by&&my<by+s(entry.country()?70:25)){boolean comp=entry.country()?my>=by+s(35):mx>=s(397);Tooltips.drawExact(g,font,comp?entry.row().complianceTooltip():entry.row().resistanceTooltip(),mx,my);}}
+            if(mx>=s(288)&&mx<s(408)&&my>=headerControlsY()&&my<headerControlsY()+s(31))Tooltips.drawExact(g,label("FOREIGN_SUPPORT_TOOLTIP"),mx,my);
+            for(var entry:entries){int y=rowY(entry);if(!visible(entry,y)||!entry.row().hasResistance())continue;drawDetailsTooltip(g,entry,y,mx,my);if(drawResistanceEffectTooltip(g,entry,y,mx,my))continue;int bx=s(entry.country()?292:280),by=y+s(entry.country()?8:35);if(mx>=bx&&mx<s(516)&&my>=by&&my<by+s(entry.country()?70:25)){boolean comp=entry.country()?my>=by+s(35):mx>=s(397);Tooltips.drawExact(g,comp?entry.row().complianceTooltip():entry.row().resistanceTooltip(),mx,my);}}
         }
     }
     private void drawRow(GuiGraphicsExtractor g,Entry entry,int y){
@@ -279,13 +279,13 @@ public final class OccupationScreen extends Screen implements InputSidebarMoveme
         if(entry.country()){
             if(mx<s(482)||mx>=s(505)||my<y+s(3)||my>=y+s(26))return false;
             var effect=entry.row().resistanceEffects().stream().filter(e->e.id().equals("resistance_90")).findFirst();
-            effect.ifPresent(e->Tooltips.drawExact(g,font,e.tooltip(),mx,my));
+            effect.ifPresent(e->Tooltips.drawExact(g,e.tooltip(),mx,my));
             return effect.isPresent();
         }
         if(my<y+s(13)||my>=y+s(36))return false;
         var effects=stateResistanceEffects(entry.row());
         for(int i=0;i<effects.size();i++)if(mx>=s(300+i*27)&&mx<s(323+i*27)){
-            Tooltips.drawExact(g,font,effects.get(i).tooltip(),mx,my);return true;
+            Tooltips.drawExact(g,effects.get(i).tooltip(),mx,my);return true;
         }
         return false;
     }
@@ -316,7 +316,7 @@ public final class OccupationScreen extends Screen implements InputSidebarMoveme
             else if(mx>=s(107)&&mx<s(198))tooltip=row.factories()==0?label("OCCUPIED_COUNTRY_NO_INDUSTRIAL_CAPACITY_TOOLTIP"):format("OCCUPIED_COUNTRY_INDUSTRIAL_CAPACITY_TOOLTIP",Map.of("NUM_TOTAL_FACTORIES",Integer.toString(row.factories()),"NUM_TOTAL_CIV_FACTORIES",Integer.toString(economy.civilian()),"NUM_TOTAL_MIL_FACTORIES",Integer.toString(economy.military()),"RATIO",decimal(details.factoryShare()*100,1)+"%","NUM_ACCESSED_FACTORIES",decimal(row.factories()*details.factoryShare(),1)));
             else if(mx>=s(198)&&mx<s(285))tooltip=economy.resources()==0?label("OCCUPIED_COUNTRY_NO_RESOURCES_TOOLTIP"):format("OCCUPIED_COUNTRY_RESOURCES_TOOLTIP",Map.of("NUM_TOTAL_RESOURCES",decimal(economy.resources(),0),"RESOURCES",economy.resourceAmounts().isEmpty()?"—":new TreeMap<>(economy.resourceAmounts()).entrySet().stream().map(e->"§e"+decimal(e.getValue(),0)+"§r "+e.getKey()).collect(java.util.stream.Collectors.joining(", ")),"RATIO",decimal(details.resourceShare()*100,1)+"%","NUM_ACCESSED_RESOURCES",decimal(economy.resources()*details.resourceShare(),1)));
         }
-        if(tooltip!=null&&!tooltip.isEmpty())Tooltips.drawExact(g,font,tooltip,mx,my);
+        if(tooltip!=null&&!tooltip.isEmpty())Tooltips.drawExact(g,tooltip,mx,my);
     }
     private void drawBar(GuiGraphicsExtractor g,double value,boolean comp,int x,int y,int w,boolean compact){
         String kind=comp?"compliance":"resistance";

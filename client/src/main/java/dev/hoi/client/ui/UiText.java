@@ -4,7 +4,6 @@ import dev.hoi.client.ui.tooltip.Tooltips;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.font.TextRenderable;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 
@@ -24,13 +23,26 @@ public final class UiText {
         else if (!marqueeHeld) marqueeTicks++;
     }
     public static long marqueeMillis() { return marqueeTicks * 50L; }
+    public static float width(Font font, FormattedCharSequence text) { return font.getSplitter().stringWidth(text); }
+    public static float width(Font font, Component text) { return font.getSplitter().stringWidth(text); }
     public static void marquee(GuiGraphicsExtractor g, Font font, FormattedCharSequence text, float x, float y, float width, float scale, int color, boolean shadow, int align) {
-        float textWidth = font.width(text) * scale;
+        marquee(g, font, text, x, y, width, scale, color, shadow, align, marqueeMillis());
+    }
+    private static void marquee(GuiGraphicsExtractor g, Font font, FormattedCharSequence text, float x, float y, float width, float scale, int color, boolean shadow, int align, long elapsed) {
+        var face = UiNativeFont.of(font);
+        if (face != null) {
+            var pose = g.pose();
+            float unit = pose.m01() == 0 && pose.m00() > 0 ? 1 / pose.m00() : 1;
+            y += UiNativeFont.MIDDLE * (scale - unit);
+            scale = unit;
+        }
+        var ink = UiNativeFont.ink(font, text);
+        float textWidth = (align == 0 ? ink.right() - ink.left() : ink.right()) * scale, above = scale * (face == null ? 1 : Math.max(1, -face.top())), below = scale * (face == null ? 10 : Math.max(10, face.line() + face.top()));
         boolean overflow = textWidth > width + .01f;
-        int hidden = overflow ? (int)Math.ceil((textWidth - width) / scale) : 0, offset = scrollingOffset(hidden, marqueeMillis());
+        int hidden = overflow ? (int)Math.ceil(ink.right() - width / scale) : 0, offset = scrollingOffset(hidden, elapsed);
         float left = overflow ? x - offset * scale
-                : align < 0 ? x : align > 0 ? x + width - textWidth : x + (width - textWidth) / 2;
-        if (overflow) g.enableScissor(Math.round(x) - (offset == 0 ? 1 : 0), (int)Math.floor(y - scale), Math.round(x + width) + (offset == hidden ? 1 : 0), (int)Math.ceil(y + (font.lineHeight + 1) * scale));
+                : align < 0 ? x : align > 0 ? x + width - ink.advance() * scale : x + (width - textWidth) / 2 - ink.left() * scale;
+        if (overflow) g.enableScissor(Math.round(x) - (offset == 0 ? 1 : 0), (int)Math.floor(y - above), Math.round(x + width) + (offset == hidden ? 1 : 0), (int)Math.ceil(y + below));
         g.pose().pushMatrix();
         g.pose().translate(left, y);
         g.pose().scale(scale);
@@ -60,65 +72,46 @@ public final class UiText {
         UiAssets.drawAlignedContent(g, icon, icon, left + (size - artWidth) / 2f, y + (height - artHeight) / 2f, artWidth, artHeight);
         cell(g, font, value, left + size + 3, y, textWidth, height, color, false);
     }
+    public static void level(GuiGraphicsExtractor g, UiNativeFont face, int value, float x, float lineTop, float width, int color) {
+        level(g, face, Component.literal(Integer.toString(value)), x, lineTop, width, color);
+    }
+    public static void level(GuiGraphicsExtractor g, UiNativeFont face, Component value, float x, float lineTop, float width, int color) {
+        marquee(g, face.font(), value, x, face.cursor(lineTop), width, 1, color, false, 0);
+    }
     private static boolean oneLine(int count, Component text) { return count == 1 && text.getString().indexOf('\n') < 0; }
-    private static boolean numeric(FormattedCharSequence text) {
-        boolean[] numeric = {true, false};
-        text.accept((index, style, point) -> {
-            numeric[1] |= Character.isDigit(point);
-            numeric[0] &= Character.isDigit(point) || " /.,%+-−–()".indexOf(point) >= 0;
-            return true;
-        });
-        return numeric[0] && numeric[1];
-    }
+    private static boolean hangul(FormattedCharSequence text) { return !text.accept((index, style, point) -> point < 0xAC00 || point > 0xD7A3); }
     public static float centeredY(Font font, FormattedCharSequence text, float y, float height, float scale) {
-        if (!numeric(text)) return y + (height - font.lineHeight * scale) / 2;
-        var bounds = font.prepareText(text, 0, 0, 0xFFFFFFFF, false, false, 0).bounds();
-        return bounds == null ? y + (height - font.lineHeight * scale) / 2
-                : y + (height - bounds.height() * scale) / 2 - bounds.top() * scale;
+        return y + height / 2 - inkMiddle(font, text) * scale;
     }
-    public static float inkMiddle(FormattedCharSequence text) { return numeric(text) ? 3.5f : 4.5f; }
+    public static float inkMiddle(Font font, FormattedCharSequence text) {
+        var face = UiNativeFont.of(font);
+        return face == null || hangul(text) ? font.lineHeight / 2f : face.digits();
+    }
     public static float centeredY(Font font, String text, float y, float height, float scale) {
         return centeredY(font, Component.literal(text).getVisualOrderText(), y, height, scale);
     }
     public static void centeredInk(GuiGraphicsExtractor g, Font font, FormattedCharSequence text, double middle, float y, int color, boolean shadow) {
-        float[] ink = {Float.MAX_VALUE, -Float.MAX_VALUE};
-        font.prepareText(text, 0, 0, color, false, false, 0).visit(new Font.GlyphVisitor() {
-            @Override public void acceptGlyph(TextRenderable.Styled glyph) { ink[0] = Math.min(ink[0], glyph.left()); ink[1] = Math.max(ink[1], glyph.right()); }
-        });
-        if (ink[0] > ink[1]) return;
-        g.pose().pushMatrix();
-        g.pose().translate(pixelY(middle - (ink[0] + ink[1]) / 2), y);
-        g.text(font, text, 0, 0, color, shadow);
-        g.pose().popMatrix();
+        var ink = UiNativeFont.ink(font, text);
+        text(g, font, text, (float)middle - (ink.left() + ink.right()) / 2, y, color, shadow);
     }
     public static float scale(Font font) { return Math.max(1f, MIN_HEIGHT / (float)font.lineHeight); }
     public static float pixelY(double y) {
         double gui = Minecraft.getInstance().getWindow().getGuiScale();
         return (float)(Math.ceil(y * gui - .5) / gui);
     }
+    public static float pixel(float value) {
+        float gui = Math.max(1, Minecraft.getInstance().getWindow().getGuiScale());
+        return (float)Math.floor(value * gui + .5f) / gui;
+    }
     public static float middleY(double middle, float scale) { return pixelY(middle - 4.5 * scale); }
-    public static float sourceNumberScale(float unit) {
-        return Math.max(unit * 9f / 7f, 1f / (float)Minecraft.getInstance().getWindow().getGuiScale());
-    }
-    public static void sourceNumber(GuiGraphicsExtractor g, Font font, FormattedCharSequence text, float center, float top, float unit, int color) {
-        float pixel = (float)Minecraft.getInstance().getWindow().getGuiScale(), scale = sourceNumberScale(unit);
-        g.pose().pushMatrix();
-        g.pose().translate(Math.round((center - font.width(text) * scale / 2) * pixel) / pixel, Math.round(top * pixel) / pixel);
-        g.pose().scale(scale);
-        g.text(font, text, 0, 0, color, true);
-        g.pose().popMatrix();
-    }
-    public static void sourceNumber(GuiGraphicsExtractor g, Font font, String text, float center, float top, float unit, int color) {
-        sourceNumber(g, font, Component.literal(text).getVisualOrderText(), center, top, unit, color);
-    }
     public static void text(GuiGraphicsExtractor g, Font font, String text, int x, int y, int color) {
         text(g, font, Tooltips.officerText(text).getVisualOrderText(), x, y, color);
     }
     public static void text(GuiGraphicsExtractor g, Font font, FormattedCharSequence text, int x, int y, int color) {
         text(g, font, text, x, y, color, true);
     }
-    public static void text(GuiGraphicsExtractor g, Font font, FormattedCharSequence text, int x, int y, int color, boolean shadow) {
-        g.pose().pushMatrix(); g.pose().translate(x, y); g.pose().scale(scale(font));
+    public static void text(GuiGraphicsExtractor g, Font font, FormattedCharSequence text, float x, float y, int color, boolean shadow) {
+        g.pose().pushMatrix(); g.pose().translate(x, y);
         g.text(font, text, 0, 0, color, shadow); g.pose().popMatrix();
     }
     public static void text(GuiGraphicsExtractor g, Font font, Component text, int x, int y, int color) {
@@ -130,50 +123,52 @@ public final class UiText {
     }
     public static void centeredAt(GuiGraphicsExtractor g, Font font, Component text, int x, int y, int color) {
         if(dev.hoi.client.ui.tooltip.TooltipKeywordIcons.tokens(text.getString()))text=dev.hoi.client.ui.tooltip.TooltipKeywordIcons.decorateLines(text,false);
-        text(g, font, text, x - Math.round(font.width(text) * scale(font) / 2), y, color);
+        centeredInk(g, font, text.getVisualOrderText(), x, y, color, true);
     }
     public static void leftSingleLine(GuiGraphicsExtractor g, Font font, Component text, int x, int y, int width, int height, int color) {
         marqueeCell(g, font, text, x, y, width, height, color, true, -1);
     }
     public static void marqueeCell(GuiGraphicsExtractor g, Font font, Component text, float x, float y, float width, float height, int color, boolean shadow, int align) {
         if(dev.hoi.client.ui.tooltip.TooltipKeywordIcons.tokens(text.getString()))text=dev.hoi.client.ui.tooltip.TooltipKeywordIcons.decorateLines(text,false);
-        float fitted = Math.min(scale(font), height / (float)font.lineHeight);
         var sequence = text.getVisualOrderText();
-        marquee(g, font, sequence, x, centeredY(font, sequence, y, height, fitted), width, fitted, color, shadow, align);
+        marquee(g, font, sequence, x, centeredY(font, sequence, y, height, 1), width, 1, color, shadow, align);
     }
     public static void scrollingCell(GuiGraphicsExtractor g, Font font, Component text, int x, int y, int width, int height, int color, boolean centered) {
-        if(dev.hoi.client.ui.tooltip.TooltipKeywordIcons.tokens(text.getString()))text=dev.hoi.client.ui.tooltip.TooltipKeywordIcons.decorateLines(text,false);
-        var styled = text.copy().withStyle(style -> style.withColor(color).withShadowColor(0));
-        int top = Math.round(centeredY(font, styled.getVisualOrderText(), y, height, 1));
-        var renderer = g.textRenderer();
-        renderer.defaultScrollingHelper(styled, x + (centered ? width : Math.min(width, font.width(text))) / 2,
-                x, x + width, y, y + height, font.width(text), 2 * (y - top) + height + 2, renderer.defaultParameters());
+        scrollingCell(g, font, text, x, y, width, height, color, centered, marqueeMillis());
     }
     public static void left(GuiGraphicsExtractor g, Font font, String text, int x, int y, int width, int height, int color) {
         left(g, font, Component.literal(text), x, y, width, height, color);
     }
     public static void scrollingCell(GuiGraphicsExtractor g, Font font, Component text, int x, int y, int width, int height, int color, boolean centered, long elapsedMillis) {
         if(dev.hoi.client.ui.tooltip.TooltipKeywordIcons.tokens(text.getString()))text=dev.hoi.client.ui.tooltip.TooltipKeywordIcons.decorateLines(text,false);
-        var bounds = font.prepareText(text.getVisualOrderText(), 0, 0, color, false, false, 0).bounds();
-        int inset = bounds == null ? 0 : Math.min(0, bounds.left());
-        int textWidth = Math.max(font.width(text), bounds == null ? 0 : bounds.right()) - inset, overflow = Math.max(0, textWidth - width);
-        int offset = scrollingOffset(overflow,elapsedMillis);
-        int left = overflow > 0 ? x - offset : centered ? x + (width - textWidth) / 2 : x;
-        var styled = text.copy().withStyle(style -> style.withColor(color).withShadowColor(0));
-        g.enableScissor(x - (offset == 0 ? 1 : 0), y, x + width + (offset == overflow ? 1 : 0), y + height);
-        g.text(font, styled, left - inset, Math.round(centeredY(font, styled.getVisualOrderText(), y, height, 1)), color, false);
-        g.disableScissor();
+        var line = text.getVisualOrderText();
+        marquee(g, font, line, x, centeredY(font, line, y, height, 1), width, 1, color, false, centered ? 0 : -1, elapsedMillis);
     }
     public static int scrollingOffset(int overflow,long elapsedMillis) {
         double travel = overflow / 24.0, phase = Math.max(0, elapsedMillis) / 1000.0 % (2 * travel + 2);
         return (int)Math.round(24 * Math.clamp(phase <= travel + 1 ? phase - 1 : 2 * travel + 2 - phase, 0, travel));
     }
     public static void left(GuiGraphicsExtractor g, Font font, Component text, int x, int y, int width, int height, int color) {
-        var lines = Tooltips.split(font,text, Math.max(1, (int)(width / scale(font))));
-        int count = Math.min(lines.size(), Math.max(1, height / (MIN_HEIGHT + 1)));
-        if (count < lines.size() && oneLine(count, text)) { marqueeCell(g, font, text, x, y, width, height, color, true, -1); return; }
-        int top = y + (height - count * (MIN_HEIGHT + 1) + 1) / 2;
-        for (int i = 0; i < count; i++) text(g, font, lines.get(i), x, top + i * (MIN_HEIGHT + 1), color);
+        lines(g, font, text, x, y, width, height, color, true, -1);
+    }
+    private static void lines(GuiGraphicsExtractor g, Font font, Component text, int x, int y, int width, int height, int color, boolean shadow, int align) {
+        float pitch = UiNativeFont.line(font);
+        var lines = Tooltips.split(font, text, Math.max(1, width));
+        int count = Math.min(lines.size(), Math.max(1, (int)(height / pitch)));
+        if (oneLine(count, text)) { marqueeCell(g, font, text, x, y, width, height, color, shadow, align); return; }
+        float top = y + (height - (count - 1) * pitch) / 2 - UiNativeFont.MIDDLE;
+        for (int i = 0; i < count; i++) marquee(g, font, lines.get(i), x, top + i * pitch, width, 1, color, shadow, align);
+    }
+    public static float rows(GuiGraphicsExtractor g, Font font, java.util.List<FormattedCharSequence> lines, float x, float top, float width, int color, int align) {
+        for (var line : lines) {
+            marquee(g, font, line, x, UiNativeFont.cursor(font, top), width, 1, color, false, align);
+            top += UiNativeFont.line(font);
+        }
+        return top;
+    }
+    public static void middleRows(GuiGraphicsExtractor g, Font font, java.util.List<FormattedCharSequence> lines, float x, double middle, float width, int color, int align) {
+        float pitch = UiNativeFont.line(font);
+        for (int i = 0; i < lines.size(); i++) marquee(g, font, lines.get(i), x, middleY(middle + (i - (lines.size() - 1) / 2.0) * pitch, 1), width, 1, color, false, align);
     }
     public static void centeredSingleLine(GuiGraphicsExtractor g, Font font, Component text, int x, int y, int width, int height, int color) {
         marqueeCell(g, font, text, x, y, width, height, color, true, 0);
@@ -188,21 +183,6 @@ public final class UiText {
         centered(g, font, text, x, y, width, height, color, true);
     }
     public static void centered(GuiGraphicsExtractor g, Font font, Component text, int x, int y, int width, int height, int color, boolean shadow) {
-        float scale = scale(font);
-        var lines = Tooltips.split(font,text, Math.max(1, (int)(width / scale)));
-        int count = Math.min(lines.size(), Math.max(1, height / (MIN_HEIGHT + 1)));
-        if (count < lines.size() && oneLine(count, text)) { marqueeCell(g, font, text, x, y, width, height, color, shadow, 0); return; }
-        int top = y + (height - count * (MIN_HEIGHT + 1) + 1) / 2;
-        if (count == 1 && numeric(lines.getFirst())) {
-            var line = lines.getFirst();
-            g.pose().pushMatrix();
-            g.pose().translate(x + (width - font.width(line) * scale) / 2, centeredY(font, line, y, height, scale));
-            g.pose().scale(scale);
-            g.text(font, line, 0, 0, color, shadow);
-            g.pose().popMatrix();
-            return;
-        }
-        for (int i=0; i<count; i++) text(g, font, lines.get(i),
-                x + Math.round((width - font.width(lines.get(i)) * scale) / 2), top + i * (MIN_HEIGHT + 1), color, shadow);
+        lines(g, font, text, x, y, width, height, color, shadow, 0);
     }
 }

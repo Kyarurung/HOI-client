@@ -162,7 +162,7 @@ public final class PoliticsChoice extends DialogScreen {
             String text = officerTooltips.entrySet().stream().filter(entry -> dev.hoi.client.ui.tooltip.Tooltips.contains(entry.getKey(),mx,my))
                     .map(java.util.Map.Entry::getValue).findFirst().orElse("");
             if (!text.equals(hoveredOfficer)) {hoveredOfficer=text;tooltipScroll=0;}
-            tooltipBounds=text.isEmpty()?null:dev.hoi.client.ui.tooltip.Tooltips.drawSourceScrollable(g,font,text,mx,my,width,height,tooltipScroll);
+            tooltipBounds=text.isEmpty()?null:dev.hoi.client.ui.tooltip.Tooltips.drawSourceScrollable(g,text,mx,my,width,height,tooltipScroll);
             if(tooltipBounds!=null)tooltipScroll=tooltipBounds.scroll();
         }
     }

@@ -1,5 +1,6 @@
 package dev.hoi.client.screen.industry;
 
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.UiScrollBar;
 import dev.hoi.client.ui.industry.IndustryDivisionList;
 import dev.hoi.client.ui.industry.IndustryTerrainAdjustment;
@@ -132,7 +133,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         });
     }
     public IndustryScreen(MenuTab tab, String token, IndustryView fixture, Consumer<IndustryPayloads.Request> transport) {
-        super(Component.literal(title(tab)));
+        super(net.minecraft.client.Minecraft.getInstance(), dev.hoi.client.ui.UiNativeFont.VCR02_14.font(), Component.literal(title(tab)));
         this.tab = tab; this.token = token; this.view = fixture; this.transport = transport;
         indexView();
         if(fixture!=null&&fixture.tankDesigner()!=null)openDesigner(fixture.tankDesigner());
@@ -291,7 +292,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             frame.art(g, "trade/ui/econ_switch/frame_" + (tradeTab == 0 ? 0 : 1), 70, 4);
             UiMenuStyle.title(g, font, frame, UiCommandLabels.text("TRADE_ECON", "경제"), 78, 21.5, 210, 0, UiMenuStyle.TEXT);
             UiMenuStyle.title(g, font, frame, UiCommandLabels.text("TRADE_TRADE", "무역"), 335, 21.5, 210, 0, UiMenuStyle.TEXT);
-        } else UiMenuStyle.title(g, font, UiMenuStyle.window(tab), frame, title(tab));
+        } else UiMenuStyle.title(g, UiMenuStyle.window(tab), frame, title(tab));
         if (view == null) {
             HudMenuBar.draw(g, width, dev.hoi.client.ClientCampaignHud.hud(), mx, my, hudScroll);
         }
@@ -590,7 +591,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         art("mio/ui/gfx_production_item_has_mio/frame_0", productionLeft(), y, Math.round(512 * scale), Math.round(30 * scale));
         art("recruitment/location_frame", x.applyAsInt(2), dy.applyAsInt(1), Math.round(27 * scale), Math.round(27 * scale));
         if(graphics!=null) {
-            cellText(Integer.toString(index + 1), x.applyAsInt(3), y + 2, x.applyAsInt(30) - x.applyAsInt(3), header, TEXT, false);
+            IndustryProductionRender.text(graphics, font, Integer.toString(index + 1), x.applyAsInt(3), y + 2 * scale, x.applyAsInt(30) - x.applyAsInt(3), 26 * scale, TEXT, 0);
             var name = net.minecraft.locale.Language.getInstance().getVisualOrder(Tooltips.officerText(e.name()));
             UiText.marquee(graphics, font, name, productionLeft() + 40 * scale, UiText.centeredY(font, name, y + 2 * scale, 26 * scale, UiText.scale(font)), 154 * scale, UiText.scale(font), TEXT, true, -1);
         }
@@ -662,7 +663,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 x.applyAsInt(354) + 2, y + 2, x.applyAsInt(379) - x.applyAsInt(354), header);
         originalButton("공장 줄이기", "production/line/minus", x.applyAsInt(379) + 1, y + 2, header, header, line.factories() > 0,
                 () -> send(ASSIGN, line.id(), "", Math.max(0, line.factories() - factoryStep())));
-        IndustryProductionRender.text(graphics,font, (collapsed || line.reservedFactories() > 0 ? (line.operatingFactories() + line.damagedFactories()) + "/" : "") + line.factories(), x.applyAsInt(403) + 1, y + 2, x.applyAsInt(453) - x.applyAsInt(403), header, TEXT);
+        IndustryProductionRender.text(graphics,font, (collapsed || line.reservedFactories() > 0 ? (line.operatingFactories() + line.damagedFactories()) + "/" : "") + line.factories(), x.applyAsInt(403) + 1, y + 2 * scale, x.applyAsInt(453) - x.applyAsInt(403), 26 * scale, TEXT, 0);
         var add = originalButton("공장 늘리기", "production/line/plus", x.applyAsInt(453) + 1, y + 2, header, header, line.factories() < limit,
                 () -> send(ASSIGN, line.id(), "", Math.min(limit, line.factories() + factoryStep())));
         if (add != null) add.setTooltip(Tooltips.create(Component.literal(dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip(e.naval() ? "PRODUCTION_ADD_NAVAL_FACTORIES_CLICK" : "PRODUCTION_ADD_FACTORIES_CLICK"))));
@@ -1275,7 +1276,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     }
     private double autoImportShift(UiMenuStyle.Frame at) {
         int lines = font.split(Tooltips.officerText(IndustryTradeTexts.text("TRADE_AUTO_IMPORT_PRIORITY_DESCRIPTION")), Math.max(1, Math.round(at.size(260)))).size();
-        return Math.max(0, 42 + lines * font.lineHeight / at.scale() - 104);
+        return Math.max(0, 42 + lines * UiNativeFont.line(font) / at.scale() - 104);
     }
     private int importTarget() {
         var at = autoImportFrame();
@@ -1294,7 +1295,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     private void sourceTip(String value, int x, int y, int w, int h, boolean window) {
         if (graphics == null || background || designerManufacturer || mouseX < x || mouseX >= x + w || mouseY < y || mouseY >= y + h) return;
         if (!window && (mouseY < tradeClipTop || mouseY >= tradeClipBottom || insideAutoImport(mouseX, mouseY))) return;
-        graphics.setTooltipForNextFrame(font, Tooltips.tooltipLines(font, value, graphics.guiWidth()), mouseX, mouseY);
+        graphics.setTooltipForNextFrame(font, Tooltips.tooltipLines(value, graphics.guiWidth()), mouseX, mouseY);
     }
     UiPanelButton sourceButton(String name, UiMenuStyle.Frame at, double sx, double sy, double sw, double sh, Runnable action, java.util.function.BiConsumer<GuiGraphicsExtractor, UiPanelButton> draw) {
         if (graphics != null) return null;
@@ -1505,8 +1506,8 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             graphics.nextStratum();
             at.tile(graphics, "commander/commands/tiled_plain_bg/frame_0", 0, 0, 295, 640, 64, UiMenuStyle.TILE);
             tradeText(graphics, at, Component.literal(IndustryTradeTexts.text("TRADE_AUTO_IMPORT_PRIORITY_HEADER")), 0, 22, 295, TEXT, 0);
-            int y = at.iy(42);
-            for (var line : font.split(Tooltips.officerText(IndustryTradeTexts.text("TRADE_AUTO_IMPORT_PRIORITY_DESCRIPTION")), Math.max(1, Math.round(at.size(260))))) { UiText.text(graphics, font, line, at.ix(10), y, TEXT); y += font.lineHeight; }
+            float y = at.iy(42);
+            for (var line : font.split(Tooltips.officerText(IndustryTradeTexts.text("TRADE_AUTO_IMPORT_PRIORITY_DESCRIPTION")), Math.max(1, Math.round(at.size(260))))) { UiText.text(graphics, font, line, at.ix(10), y, TEXT, false); y += UiNativeFont.line(font); }
             tradeText(graphics, at, Tooltips.officerText(IndustryTradeTexts.text("TRADE_AUTO_IMPORT_PRIORITIZE_FUEL")), 44, 124 + shift, 240, TEXT, -1);
         }
         sourceTip(IndustryTradeTexts.text("TRADE_AUTO_IMPORT_PRIORITIZE_FUEL_DESC"), at.ix(44), at.iy(115 + shift), at.len(240), at.len(18), true);
@@ -1574,7 +1575,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         int clipTop = economyTop(), clipBottom = economyBottom(), x = frame.ix(0);
         scroll = Math.max(0, scroll);
         if (graphics != null) graphics.enableScissor(x, clipTop, frame.ix(ECONOMY_WIDTH), clipBottom);
-        var result = economyPanel.render(graphics, font, panel, economyAssets(), economyText, x, clipTop - scroll, frame.len(ECONOMY_WIDTH));
+        var result = economyPanel.render(graphics, panel, economyAssets(), economyText, x, clipTop - scroll, frame.len(ECONOMY_WIDTH));
         if (graphics != null) graphics.disableScissor();
         int content = result.hits().stream().mapToInt(hit -> hit.y() + hit.height() + scroll).max().orElse(clipTop) + frame.len(10);
         int limit = Math.max(0, content - clipBottom);
@@ -1604,7 +1605,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             if (hovered == null && !(hit.immediate() + hit.delayed()).isEmpty() && mouseX >= x0 && mouseX < x1 && mouseY >= y0 && mouseY < y1) hovered = hit;
         }
         if (graphics != null && !background && hovered != null)
-            economyText.tooltip(graphics, font, dev.hoi.client.ui.tooltip.TooltipDelay.visible(hovered.tooltip()), mouseX, mouseY, width, height, 0);
+            economyText.tooltip(graphics, dev.hoi.client.ui.tooltip.TooltipDelay.visible(hovered.tooltip()), mouseX, mouseY, width, height, 0);
     }
     private void tradeValue(Component value,int x,int y,int width,int height,int color) {
         if(graphics==null)return;
@@ -1876,7 +1877,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     private dev.hoi.client.ui.UiMenuButton textureButton(String name, String label, String background, int x, int y, int w, int h, boolean enabled, Runnable action) {
         if (graphics != null) return null;
         var control = new dev.hoi.client.ui.UiMenuButton(name, x, y, w, h, action).caption(label).background(background);
-        control.textScale(dev.hoi.client.ui.UiText.scale(font)); control.active = enabled && pending == 0; addRenderableWidget(control);
+        control.active = enabled && pending == 0; addRenderableWidget(control);
         return control;
     }
     private void centeredCompactText(String value, int x, int y, int width, int color) {
@@ -1901,9 +1902,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             if (graphics != null) UiAssets.tiledNineSlice(graphics, "officer/hq/list_background", x, y, w, h, 64, .5, UiMenuStyle.TILE);
         } else art("officer/hq/designer", x, y, w, h);
         if (graphics != null) {
-            var title = Component.literal(IndustryEquipmentDesigns.tooltip("DIVISION_DIVISION")).withStyle(style -> style.withBold(true));
-            graphics.pose().pushMatrix(); graphics.pose().translate(x + w / 2f, y + 5); graphics.pose().scale(1.5f);
-            graphics.text(font, title, -font.width(title) / 2, 0, TEXT, false); graphics.pose().popMatrix();
+            UiNativeFont.HOI_36HEADER.draw(graphics, Component.literal(IndustryEquipmentDesigns.tooltip("DIVISION_DIVISION")), x, y + 11.75, w, TEXT, 0);
         }
         if (selectedSlot < 0) {
             art("production/design/division/icon_bg", x + 14, y + 25, 48, 23);
@@ -2384,7 +2383,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         if(graphics!=null)UiAssets.nineSlice(graphics,"production/picker/panel",x,y,w,end-y,64,w/(repair?444.0:495.0));
         if(repair) {
             art("production/picker/repair_title",x+3,y+2,w-6,Math.round((w-6)*41f/430));
-            heading("수리 대기열",x+18,y+7,w-48,TEXT);
+            if(graphics!=null)dev.hoi.client.ui.UiNativeFont.VCR02_26.draw(graphics,Component.literal("수리 대기열"),x+18,y+11.5,w-48,0xFFFFFFFF,-1);
         }
         double closeScale=w/(repair?444.0:495.0),closeX=repair?396:w/closeScale-50,closeY=repair?10:5;
         var closeFrame=new UiMenuStyle.Frame(x,y,(float)closeScale);
@@ -2495,16 +2494,18 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 String landRole=IndustryProductionIndicators.landRole(equipment);
                 var units=new dev.hoi.client.ui.UiUnits(width,height);
                 if(!unfinished&&!blueprint&&!landRole.isEmpty())UiAssets.draw(g,landRole,x+imageWidth-Math.round(36*scale)-Math.round(units.length(3)),y+h-Math.round(35*scale)+Math.round(units.length(1)),Math.round(36*scale),Math.round(35*scale));
-                float row=h/80f,textScale=UiText.scale(font),familyY=y+26.5f*row-1;
+                float row=h/80f,pitch=UiNativeFont.line(font);
                 int align=equipment.naval()?1:-1;
                 boolean crowded=equipment.group().equals("air")&&equipment.designer()!=null&&equipment.designer().missions().size()>6;
-                if(crowded)familyY=Math.min(familyY,y+Math.round(40*scale)-UiText.MIN_HEIGHT);
-                UiText.marquee(g,font,Tooltips.officerText(equipment.name()),labelX,UiText.pixelY(y+11.5f*row-UiText.MIN_HEIGHT/2f),right-labelX,textScale,TEXT,true,align);
+                var name=Tooltips.officerText(equipment.name()).getVisualOrderText();
+                UiText.marquee(g,font,name,labelX,UiText.pixelY(y+11.5f*row-UiText.inkMiddle(font,name)),right-labelX,1,TEXT,false,align);
                 String general=dev.hoi.client.ui.industry.IndustryEquipmentDesigns.generalName(equipment);
                 var type=Tooltips.officerText(general.equals(equipment.name())?"":general);
-                var lines=Tooltips.split(font,type,Math.max(1,(int)((right-labelX)/textScale)));
-                if(lines.size()>(crowded?1:2))lines=List.of(type.getVisualOrderText());
-                for(int i=0;i<lines.size();i++)UiText.marquee(g,font,lines.get(i),labelX,UiText.pixelY(familyY)+i*UiText.MIN_HEIGHT,right-labelX,textScale,TEXT,false,align);
+                var lines=Tooltips.split(font,type,Math.max(1,right-labelX));
+                if(lines.size()>(crowded?1:Math.max(2,1+(int)((37*row-7)/pitch))))lines=List.of(type.getVisualOrderText());
+                float first=y+39.5f*row-(Math.max(2,lines.size())-1)*pitch/2;
+                if(crowded)first=Math.min(first,y+Math.round(40*scale)-4);
+                for(int i=0;i<lines.size();i++)UiText.marquee(g,font,lines.get(i),labelX,UiText.middleY(first,1)+i*pitch,right-labelX,1,TEXT,false,align);
                 int costX=x+5,costY=y+h-13,iconSize=10;
                 String costIcon=equipment.naval()?"production/picker/naval_cost":"keywords/source/production_cost";
                 UiAssets.drawAlignedContent(g,costIcon,costIcon,costX+(iconSize-18*scale)/2,costY+(iconSize-18*scale)/2,18*scale,18*scale);
@@ -2858,7 +2859,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         }
         int footerHeight=size.applyAsInt(30),footerCenter=Math.round(y+(navy?520.5f:517)*w/1092),footerY=footerCenter-footerHeight/2;
         var reset=button("설계 초기화","초기화",px.applyAsInt(10),footerCenter-size.applyAsInt(34)/2,size.applyAsInt(123),size.applyAsInt(34),true,()->send(TANK_RESET,"","",0));
-        if(reset!=null)reset.background("production/design/division/reset").textShadow(false).sound("ui.designer."+(navy?"ship":"tank")+".reset");
+        if(reset!=null)reset.background("production/design/division/reset").sound("ui.designer."+(navy?"ship":"tank")+".reset");
         if(reset!=null)reset.setTooltip(Tooltips.createExact(dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("EQUIPMENT_DESIGNER_RESET_DESC")));
         productionTip(dev.hoi.client.ui.industry.IndustryEquipmentDesigns.tooltip("CURRENT_EXPERIENCE"),px.applyAsInt(286),footerY,size.applyAsInt(90),footerHeight);
         if(graphics!=null)UiAssets.drawExact(graphics,"commander/commands/generic_box_smallest/frame_0",px.applyAsInt(296),footerCenter-size.applyAsInt(26)/2,size.applyAsInt(70),size.applyAsInt(26));
@@ -3755,7 +3756,6 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     private void iconText(String icon, String value, int x, int y, int width, int height, int size, int color) {
         if (graphics != null) UiText.iconText(graphics, font, icon, value, x, y, width, height, size, .5f, color);
     }
-    private void heading(String value, int x, int y, int max, int color) { if (graphics != null) UiMenuStyle.heading(graphics, font, value, x, y, max, color); }
     private void leftText(String value, int x, int y, int max, int color) {
         if (graphics == null) return;
         var source=Tooltips.officerText(value);
@@ -3770,14 +3770,14 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     }
     void productionTip(String value,int x,int y,int w,int h) {
         if(graphics!=null&&!background&&!designerManufacturer&&mouseX>=x&&mouseX<x+w&&mouseY>=y&&mouseY<y+h&&!insideAutoImport(mouseX,mouseY))
-            Tooltips.drawExact(graphics,font,value,mouseX,mouseY);
+            Tooltips.drawExact(graphics,value,mouseX,mouseY);
     }
     private boolean overWidget() {
         return children().stream().anyMatch(child -> child instanceof net.minecraft.client.gui.components.AbstractWidget widget && Tooltips.contains(widget, mouseX, mouseY));
     }
     private void tip(String value, int x, int y, int w, int h) {
         if (graphics != null && !background && !designerManufacturer && mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h)
-            Tooltips.draw(graphics, font, value, mouseX, mouseY);
+            Tooltips.draw(graphics, value, mouseX, mouseY);
     }
     private void bar(UiMenuStyle.Frame frame, String fill, String background, double x, double y, int w, double value) {
         if (graphics == null) return;

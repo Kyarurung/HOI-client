@@ -47,7 +47,7 @@ final class CommanderCompositionWindow extends CommanderForceWindow {
             UiMenuStyle.text(g, font, frame, Tooltips.officerText(hullName(target.getKey())), 211, y + 22.5, 172, -1, UiMenuStyle.TEXT);
             art(g, "subtract_" + size, 387, y + 10);
             var amount = Component.literal(count(member, target.getKey()) + "/" + target.getValue());
-            UiMenuStyle.number(g, font, frame, amount, 438.5 - UiMenuStyle.numberWidth(font, frame, amount, CommanderBattleTactics.DIGITS) / 2, y + 22.5, CommanderBattleTactics.DIGITS, UiMenuStyle.TEXT);
+            UiMenuStyle.number(g, font, frame, amount, 438.5 - UiMenuStyle.numberWidth(font, frame, amount) / 2, y + 22.5, UiMenuStyle.TEXT);
             art(g, "add_" + size, 465, y + 10);
             y += ROW;
         }

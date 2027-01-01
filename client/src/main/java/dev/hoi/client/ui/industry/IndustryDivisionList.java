@@ -28,7 +28,7 @@ public record IndustryDivisionList(UiMenuStyle.Frame frame, int count, int heigh
         int left = frame.ix(ROW_X), rowTop = top() + index * step() - scroll, right = Math.min(frame.ix(ROW_X + rowWidth), bar().x());
         var row = new UiPanelButton(name, left, rowTop, right - left, step(), action) {
             @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
-                var font = Minecraft.getInstance().font;
+                var font = dev.hoi.client.ui.UiNativeFont.VCR02_14.font();
                 var art = new UiMenuStyle.Frame(left, rowTop, frame.scale());
                 g.enableScissor(frame.ix(0), top(), right, bottom());
                 UiAssets.nineSlice(g, "commander/commands/mini_tooltip/frame_0", left, rowTop, right - left, step(), 12, frame.scale());

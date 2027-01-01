@@ -9,6 +9,7 @@ import dev.hoi.client.map.commander.CommanderInsigniaWindow;
 import dev.hoi.client.map.commander.CommanderPanels;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiDiplomacyAssets;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.hud.HudMenuBar;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.tooltip.Tooltips;
@@ -65,7 +66,7 @@ public final class DiplomacyVolunteers extends Screen implements InputSidebarMov
     }
     public DiplomacyVolunteers(Screen parent, DiplomacyVolunteerView initial,
                                     Consumer<DiplomacyVolunteerPayloads.Request> transport) {
-        super(Component.literal(Objects.requireNonNull(initial).title()));
+        super(net.minecraft.client.Minecraft.getInstance(), dev.hoi.client.ui.UiNativeFont.VCR02_14.font(), Component.literal(Objects.requireNonNull(initial).title()));
         this.parent = parent;
         this.view = initial;
         this.transport = Objects.requireNonNull(transport);
@@ -301,7 +302,7 @@ public final class DiplomacyVolunteers extends Screen implements InputSidebarMov
         text(g, row.divisionText(), rowX + s(wide ? -5 : 15), rowTop + s(4), s(wide ? 45 : 28), s(32), wide ? 1 : 0);
         if (!row.commanderSkillText().isEmpty()) {
             UiAssets.draw(g, "diplomacy/volunteers/skill", rowX + s(43), rowTop + s(2), s(25), s(35));
-            text(g, row.commanderSkillText(), rowX + s(43), rowTop + s(2), s(25), s(35), 0);
+            dev.hoi.client.ui.UiText.level(g, UiNativeFont.HOI_18MBS, Tooltips.officerText(row.commanderSkillText().replace("§T", "§W")), (float)(rowX + 40 * scale), (float)(rowTop + 5 * scale), (float)(30 * scale), 0xFFFFFFFF);
         }
         g.pose().pushMatrix();
         g.pose().translate((float)(rowX + (83 - 156 * .17 / 2) * scale), (float)(rowTop + (19 - 210 * .17 / 2) * scale));
@@ -367,7 +368,7 @@ public final class DiplomacyVolunteers extends Screen implements InputSidebarMov
         if (hovered.isEmpty()) { tooltip = null; tooltipText = ""; tooltipScroll = 0; }
         else {
             if (!hovered.equals(tooltipText)) { tooltipText = hovered; tooltipScroll = 0; }
-            tooltip = Tooltips.drawSourceScrollable(g, font, tooltipText.replace("§T", "§W"), mx, my, width, height, tooltipScroll);
+            tooltip = Tooltips.drawSourceScrollable(g, tooltipText.replace("§T", "§W"), mx, my, width, height, tooltipScroll);
             tooltipScroll = tooltip.scroll();
         }
     }

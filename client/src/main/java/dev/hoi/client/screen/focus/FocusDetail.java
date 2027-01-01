@@ -3,6 +3,8 @@ package dev.hoi.client.screen.focus;
 import dev.hoi.client.screen.decision.DecisionText;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiDiplomacyAssets;
+import dev.hoi.client.ui.UiNativeFont;
+import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.tooltip.TooltipKeywordIcons;
 import dev.hoi.client.ui.tooltip.TooltipText;
 import dev.hoi.client.ui.tooltip.Tooltips;
@@ -24,9 +26,8 @@ final class FocusDetail {
         int[] array(){return new int[]{x,y,width,height};}
     }
     private record Row(FormattedCharSequence text,int indent,DecisionText.Block picture) {
-        private int height(Font font){return picture==null?Math.max(1,(int)Math.ceil(font.lineHeight*TEXT_SCALE)):picture.height();}
+        private float height(Font font){return picture==null?UiNativeFont.line(font):picture.height();}
     }
-    private static final float TEXT_SCALE=1f;
     private static final Pattern LONE_ICON=Pattern.compile("(?m)^(?:\\s|§.)*£\\w+(?:\\|\\d+)?£?(?:\\s|§.)*$");
     private Bounds bounds,requirements,description,rewards;
     private int requirementScroll,descriptionScroll,rewardScroll,requirementMaximum,descriptionMaximum,rewardMaximum;
@@ -56,8 +57,8 @@ final class FocusDetail {
                 var state=!active?UiDiplomacyAssets.State.DISABLED:isHoveredOrFocused()?UiDiplomacyAssets.State.OVER:UiDiplomacyAssets.State.UP;
                 buttonAssets.button(g,close?"focus-close":"focus-start",close?"menu/close":"completion/button",getX(),getY(),getWidth(),getHeight(),UiDiplomacyAssets.Effect.BUTTON_STATE,state);
                 if(!close) {
-                    var font=Minecraft.getInstance().font;
-                    drawCentered(g,font,getMessage().getString().equals("중점 취소")?"취소":"시작",new Bounds(getX(),getY(),getWidth(),getHeight()),Math.max(dev.hoi.client.ui.UiText.scale(font),1f+1f/font.lineHeight),false,dev.hoi.client.ui.UiMenuStyle.BUTTON);
+                    var font=dev.hoi.client.ui.UiNativeFont.VCR02_14.font();
+                    drawCentered(g,font,getMessage().getString().equals("중점 취소")?"취소":"시작",new Bounds(getX(),getY(),getWidth(),getHeight()),dev.hoi.client.ui.UiMenuStyle.BUTTON);
                 }
             }
         };
@@ -135,7 +136,7 @@ final class FocusDetail {
         UiAssets.draw(g,"focus/detail/top",0,0,b.width()*2-2,220);g.pose().popMatrix();
         int paperTop=description.y()-15;
         UiAssets.tiledNineSlice(g,"focus/detail/paper",b.x()+10,paperTop,b.width()-20,b.y()+b.height()-paperTop-6,64,.5);
-        drawCentered(g,font,detail==null?node.name():detail.name(),new Bounds(b.x()+15,b.y()+6,b.width()-50,15),TEXT_SCALE,true);
+        drawCentered(g,font,detail==null?node.name():detail.name(),new Bounds(b.x()+15,b.y()+6,b.width()-50,15));
         String art=node.icon().matches("[A-Za-z0-9_]+")?"politics/art/"+node.icon().toLowerCase(Locale.ROOT):"";
         boolean drawn=!art.isEmpty() && UiAssets.draw(g,art,b.x()+10,b.y()+30,85,75);
         if(!drawn && !art.isEmpty() && !node.icon().startsWith("GFX_"))drawn=UiAssets.draw(g,"politics/art/gfx_"+node.icon().toLowerCase(Locale.ROOT),b.x()+10,b.y()+30,85,75);
@@ -144,8 +145,8 @@ final class FocusDetail {
         boolean completed=node.status().equals("완료");
         progress(g,detail,completed);
         String duration=detail==null?"":detail.durationHours()==0?"0":days(detail.durationHours())+"일";
-        drawCentered(g,font,completed?"완료됨":duration,time,TEXT_SCALE);
-        if(time.contains(mx,my) && detail!=null && (completed || detail.durationHours()>0))Tooltips.drawExact(g,font,statusTooltip(detail,completed),mx,my);
+        drawCentered(g,font,completed?"완료됨":duration,time);
+        if(time.contains(mx,my) && detail!=null && (completed || detail.durationHours()>0))Tooltips.drawExact(g,statusTooltip(detail,completed),mx,my);
         g.pose().pushMatrix();g.pose().translate(b.x()+102.5f,b.y()+46);g.pose().scale(.5f);
         UiAssets.draw(g,"focus/detail/prerequisites",0,0,307,113);g.pose().popMatrix();
         Object nextSource=detail==null?node:detail;
@@ -162,7 +163,7 @@ final class FocusDetail {
         drawRows(g,font,descriptionRows,description,descriptionScroll,descriptionMaximum,true);
         int labelY=rewards.y()-20;
         UiAssets.draw(g,"commander/commands/unit_list_header/frame_0",b.x()+42,labelY,b.width()-79,18);
-        drawCentered(g,font,"효과",new Bounds(b.x()+42,labelY,b.width()-79,18),TEXT_SCALE,true);
+        drawCentered(g,font,"효과",new Bounds(b.x()+42,labelY,b.width()-79,18));
         drawRows(g,font,rewardRows,rewards,rewardScroll,rewardMaximum,false);
         g.disableScissor();
     }
@@ -191,7 +192,7 @@ final class FocusDetail {
         }
         return TooltipText.collapseBlankLines(rows,row->row.picture()==null && Tooltips.blank(row.text()));
     }
-    private static int textWidth(int width,int indent){return Math.max(16,(int)((width-indent-8)/TEXT_SCALE));}
+    private static int textWidth(int width,int indent){return Math.max(16,width-indent-8);}
     private static List<Row> textRows(Font font,String text,int width,int indent) {
         var rows=new ArrayList<Row>();
         int textWidth=textWidth(width,indent);
@@ -206,37 +207,26 @@ final class FocusDetail {
         if(rows.isEmpty())rows.add(new Row(FormattedCharSequence.EMPTY,indent,null));
         return List.copyOf(rows);
     }
-    private static int maximum(Font font,List<Row> rows,Bounds area){return Math.max(0,rows.stream().mapToInt(row->row.height(font)).sum()-area.height());}
+    private static int maximum(Font font,List<Row> rows,Bounds area){return Math.max(0,(int)Math.ceil(rows.stream().mapToDouble(row->row.height(font)).sum())-area.height());}
     private void drawRows(GuiGraphicsExtractor g,Font font,List<Row> rows,Bounds area,int scroll,int maximum,boolean centered) {
         g.enableScissor(area.x(),area.y(),area.x()+area.width(),area.y()+area.height());
-        int y=area.y()-scroll;
+        float y=area.y()-scroll;
         for(var row:rows) {
             if(row.picture()!=null)text.picture(g,font,row.picture(),area.x()+row.indent(),y);
             else if(y+row.height(font)>area.y() && y<area.y()+area.height()) {
-                float x=centered?area.x()+(area.width()-font.width(row.text())*TEXT_SCALE)/2:area.x()+row.indent();
-                g.pose().pushMatrix();g.pose().translate(x,y);g.pose().scale(TEXT_SCALE);g.text(font,row.text(),0,0,0xFFE0E0E0,false);g.pose().popMatrix();
+                float x=centered?area.x()+(area.width()-UiText.width(font,row.text()))/2:area.x()+row.indent();
+                UiText.text(g,font,row.text(),x,UiNativeFont.cursor(font,y),0xFFE0E0E0,false);
             }
             y+=row.height(font);
         }
         g.disableScissor();
         new dev.hoi.client.ui.UiScrollBar(area.x()+area.width(),area.y(),area.y()+area.height(),area.height(),area.height()+maximum).drawText(g,scroll);
     }
-    private static void drawCentered(GuiGraphicsExtractor g,Font font,String text,Bounds area,float scale) {
-        drawCentered(g,font,text,area,scale,false);
+    private static void drawCentered(GuiGraphicsExtractor g,Font font,String text,Bounds area) {
+        drawCentered(g,font,text,area,0xFFE0E0E0);
     }
-    private static void drawCentered(GuiGraphicsExtractor g,Font font,String text,Bounds area,float scale,boolean bold) {
-        drawCentered(g,font,text,area,scale,bold,0xFFE0E0E0);
-    }
-    private static void drawCentered(GuiGraphicsExtractor g,Font font,String text,Bounds area,float scale,boolean bold,int color) {
-        var value=Tooltips.officerText(text,bold);
-        var lines=Tooltips.split(font,value,Math.max(1,(int)(area.width()/scale)));
-        g.enableScissor(area.x(),area.y(),area.x()+area.width(),area.y()+area.height());
-        float y=area.y()+Math.max(0,(area.height()-lines.size()*font.lineHeight*scale)/2);
-        for(var line:lines) {
-            g.pose().pushMatrix();g.pose().translate(area.x()+(area.width()-font.width(line)*scale)/2,y);g.pose().scale(scale);g.text(font,line,0,0,color,false);g.pose().popMatrix();
-            y+=font.lineHeight*scale;
-        }
-        g.disableScissor();
+    private static void drawCentered(GuiGraphicsExtractor g,Font font,String text,Bounds area,int color) {
+        UiText.centered(g,font,Tooltips.officerText(text),area.x(),area.y(),area.width(),area.height(),color,false);
     }
     private static String statusTooltip(FocusPayloads.Detail detail,boolean completed) {
         if(completed)return dev.hoi.client.ui.UiCommandLabels.text("FOCUS_STATUS_COMPLETED_TOOLTIP","§G완료됨§!");

@@ -67,7 +67,7 @@ public final class AgencyIdeologyWindow {
             return;
         }
         layout();
-        var font = Minecraft.getInstance().font;
+        var font = dev.hoi.client.ui.UiNativeFont.VCR02_14.font();
         frame.art(g, "diplomacy/dialog/boost_party", 0, 0);
         UiMenuStyle.title(g, font, frame, UiCommandLabels.text("DIPLOMACY_BOOST_PARTY_POPULARITY_TITLE", "정당 인기도 증가"), 0, 42.5, 530, 0, UiMenuStyle.TEXT);
         UiMenuStyle.text(g, font, frame, Tooltips.officerText(boost.description()), 20, 107, 470, 0, 0xFFFFFFFF);
@@ -75,11 +75,11 @@ public final class AgencyIdeologyWindow {
         button(g, boost.label(), IDEOLOGY);
         button(g, UiCommandLabels.text("BACK", "뒤로가기"), BACK);
         button(g, UiCommandLabels.text("DIPLOMACY_SEND", "실행"), SEND);
-        if (at(mx, my, IDEOLOGY)) Tooltips.drawSourceScrollable(g, font, TooltipDelay.visible(boost.tooltip()), mx, my, g.guiWidth(), g.guiHeight(), 0);
+        if (at(mx, my, IDEOLOGY)) Tooltips.drawSourceScrollable(g, TooltipDelay.visible(boost.tooltip()), mx, my, g.guiWidth(), g.guiHeight(), 0);
     }
     private static void button(GuiGraphicsExtractor g, String text, int[] at) {
         frame.tile(g, "agency/operations/gfx_button_123x34/frame_0", at[0], at[1], at[2], BUTTON, 30, 0);
-        UiText.marqueeCell(g, Minecraft.getInstance().font, Tooltips.officerText(text), frame.x(at[0] + 4), frame.y(at[1]), frame.size(at[2] - 8), frame.size(BUTTON), 0xFFFFFFFF, true, 0);
+        UiText.marqueeCell(g, dev.hoi.client.ui.UiNativeFont.VCR02_14.font(), Tooltips.officerText(text), frame.x(at[0] + 4), frame.y(at[1]), frame.size(at[2] - 8), frame.size(BUTTON), 0xFFFFFFFF, true, 0);
     }
     public static boolean click(MouseButtonEvent event) {
         double x = event.x(), y = event.y();

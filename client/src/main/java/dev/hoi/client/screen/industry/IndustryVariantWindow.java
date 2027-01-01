@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiCommandLabels;
 import dev.hoi.client.ui.UiMenuStyle;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.UiPanelButton;
 import dev.hoi.client.ui.UiScrollBar;
 import dev.hoi.client.ui.UiText;
@@ -184,7 +185,7 @@ final class IndustryVariantWindow {
             int[] place = SLOTS[slot(upgrade.id())];
             at.art(g, CONTROLS + "variant_entry", place[0] + 18, place[1] + 32);
             screen.tradeText(g, at, Component.literal(upgrade.name()), place[0] - 27, place[1] + 17, 160, UiMenuStyle.TEXT, 0);
-            screen.tradeText(g, at, Component.literal(Integer.toString(upgrade.level())), place[0] + 39, place[1] + 46.5, 30, UiMenuStyle.TEXT, 0);
+            UiMenuStyle.source(g, UiNativeFont.HOI_18MBS, at, Component.literal(Integer.toString(upgrade.level())), place[0] + 39, place[1] + 38, 30, 0, UiMenuStyle.TEXT);
             String tooltip = ProtocolTooltip.delayed("§e" + upgrade.name(), "\n\n", upgrade.description());
             tip(at, tooltip, place[0], place[1] + 7, 106, 20);
             tip(at, tooltip, place[0] + 39, place[1] + 30, 29, 33);

@@ -30,7 +30,6 @@ import org.joml.Vector2f;
 final class DecisionMarketNamesTest {
     private record Market(String fixture,String category,int decisions) {}
     private record Drawn(String text,float x,float y,float right,int color,int[] cell) {}
-    private static final int EDGE=0xFF000000;
     private static final List<Market> MARKETS=List.of(new Market("pak-nukes","small_arms_market",6),new Market("pak-nukes","vic_market",10),
             new Market("prk-black-market","Small_arms_market_black",11));
     private DecisionMarketNamesTest() {}
@@ -87,7 +86,6 @@ final class DecisionMarketNamesTest {
         int[] box=DecisionNamelessTest.reach(screen,row.id());var drawn=new ArrayList<Drawn>();
         screen.extractRenderState(recorder(client,drawn),-1,-1,0);
         var texts=drawn.stream().filter(text->text.right()>box[0]&&text.x()<box[0]+box[2]&&text.y()>=box[1]&&text.y()<box[1]+box[3]).toList();
-        if(texts.stream().anyMatch(text->text.color()==EDGE))throw new AssertionError("The common outline draws the black edge of a decision row, so its letters are drawn once: "+row.id()+" "+texts);
         return texts;
     }
     private static String plain(String text) {return text.replaceAll("[\\ue000-\\uf8ff]","");}

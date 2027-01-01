@@ -45,7 +45,7 @@ public final class FocusScreen extends Screen {
     public FocusScreen(String completedFocus){this();completionTarget=completedFocus;}
     public FocusScreen(FocusPayloads.View view,Consumer<FocusPayloads.Request> sender){this(view,sender,true,"",null);}
     FocusScreen(FocusPayloads.View view,Consumer<FocusPayloads.Request> sender,String target,Screen parent){this(view,sender,true,target,parent);}
-    private FocusScreen(FocusPayloads.View view,Consumer<FocusPayloads.Request> sender,boolean fixture,String target,Screen parent){super(Component.literal("중점 계통도"));this.view=view;this.sender=sender;this.fixture=fixture;this.target=target;this.parent=parent;extended=view!=null && (view.ack()!=null || view.detail()!=null);}
+    private FocusScreen(FocusPayloads.View view,Consumer<FocusPayloads.Request> sender,boolean fixture,String target,Screen parent){super(net.minecraft.client.Minecraft.getInstance(), dev.hoi.client.ui.UiNativeFont.VCR02_14.font(), Component.literal("중점 계통도"));this.view=view;this.sender=sender;this.fixture=fixture;this.target=target;this.parent=parent;extended=view!=null && (view.ack()!=null || view.detail()!=null);}
     public String token(){return token;}
     public String target(){return target;}
     public static void resourcesReloaded(){FocusInlays.clear();}
@@ -187,7 +187,7 @@ public final class FocusScreen extends Screen {
             detailClose.extractRenderState(g,mx,my,delta);detailStart.extractRenderState(g,mx,my,delta);
         }
         hoverTarget="";hoverText="";
-        if(!widgetAt(mx,my) && (selected.isEmpty() || !detailPanel.bounds().contains(mx,my))) {var node=at(mx,my);if(node!=null){hoverTarget=node.id();hoverText=TooltipDelay.visible(token+"/"+node.id()+(hoverDetails.containsKey(node.id())?"/detail":""),hoverTooltip(node));var pictured=detailPanel.pictured(hoverText);if(pictured!=null)pictured.tooltip(g,font,hoverText,mx,my,width,height,0);else g.setTooltipForNextFrame(font,Tooltips.tooltipLines(font,hoverText,width),mx,my);}}
+        if(!widgetAt(mx,my) && (selected.isEmpty() || !detailPanel.bounds().contains(mx,my))) {var node=at(mx,my);if(node!=null){hoverTarget=node.id();hoverText=TooltipDelay.visible(token+"/"+node.id()+(hoverDetails.containsKey(node.id())?"/detail":""),hoverTooltip(node));var pictured=detailPanel.pictured(hoverText);if(pictured!=null)pictured.tooltip(g, hoverText,mx,my,width,height,0);else g.setTooltipForNextFrame(font,Tooltips.tooltipLines(hoverText,width),mx,my);}}
         HudMenuBar.drawTooltip(g,width,view==null?CountryHud.UNKNOWN:view.hud(),my<HudMenuBar.height(width)?mx:-1,my,0);
     }
     String hoverTooltip(FocusPayloads.Node node) {
@@ -241,26 +241,17 @@ public final class FocusScreen extends Screen {
     private void drawLabel(GuiGraphicsExtractor g,FocusPayloads.Node n) {
         if(hidden(n))return;
         boolean match=searched(n);
-        double guiScale=minecraft.getWindow().getGuiScale();
-        boolean small=Math.round(zoom*guiScale)<guiScale;
-        int pixel=(int)Math.max(guiScale,Math.round(zoom*guiScale));
-        float textScale=(float)(pixel/guiScale);
+        var font=UiNativeFont.VCR02_14.scaled(zoom).font();
+        float cell=NODE_W*zoom,pitch=UiNativeFont.line(font);
         var name=Tooltips.officerText(n.name());
-        var lines=new ArrayList<>(small?List.of(name.getVisualOrderText()):Tooltips.split(font,name,sourceWidth(name.getString())>SOURCE_NAME_W?Math.max(1,(int)(NODE_W*zoom/textScale)):Integer.MAX_VALUE));
+        var lines=new ArrayList<>(zoom<1?List.of(name.getVisualOrderText()):Tooltips.split(font,name,sourceWidth(name.getString())>SOURCE_NAME_W?Math.max(1,(int)cell):Integer.MAX_VALUE));
         if(lines.size()>2) {
             var rest=new ArrayList<net.minecraft.util.FormattedCharSequence>();
             for(var line:lines.subList(1,lines.size())) {if(!rest.isEmpty())rest.add(net.minecraft.util.FormattedCharSequence.forward(" ",net.minecraft.network.chat.Style.EMPTY));rest.add(line);}
             lines=new ArrayList<>(List.of(lines.getFirst(),net.minecraft.util.FormattedCharSequence.composite(rest)));
         }
         int count=lines.size();
-        int pitch=Math.clamp((int)(18*zoom*guiScale)-2-7*pixel,8*pixel,9*pixel);
-        int baseline=(int)Math.round((y(n)+62*zoom)*guiScale-(font.lineHeight*pixel+(count-1)*pitch)/2.0);
-        for(int i=0;i<count;i++) {
-            float lineWidth=Math.min(font.width(lines.get(i))*textScale,NODE_W*zoom);
-            float tx=(float)(Math.round((x(n)-lineWidth/2)*guiScale)/guiScale);
-            float ty=(float)((baseline+i*pitch)/guiScale);
-            UiText.marquee(g,font,lines.get(i),tx,ty,lineWidth,textScale,match?0xFFF0ECDD:0xFF70706A,false,-1);
-        }
+        for(int i=0;i<count;i++)UiText.marquee(g,font,lines.get(i),x(n)-cell/2,UiText.middleY(y(n)+62*zoom+(i-(count-1)/2f)*pitch,1),cell,1,match?0xFFF0ECDD:0xFF70706A,false,0);
     }
     private void drawHeaderArt(GuiGraphicsExtractor g) {
         float unit=HudMenuBar.windowTop(width)/78f,windowTop=HudMenuBar.windowTop(width),center=width-114*unit,middle=windowTop+28.5f*unit;

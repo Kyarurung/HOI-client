@@ -76,6 +76,6 @@ public final class DiplomacyTargets extends DiplomacyConfirmation {
     @Override void tooltip(GuiGraphicsExtractor g, int mx, int my) {
         super.tooltip(g, mx, my);
         for (var child : children()) if (child instanceof TargetButton row && row.texture.isEmpty() && Tooltips.contains(row, mx, my))
-            targets.stream().filter(target -> target.name().equals(row.getMessage().getString()) && !target.detail().isEmpty()).findFirst().ifPresent(target -> Tooltips.drawExact(g, font, target.detail(), mx, my));
+            targets.stream().filter(target -> target.name().equals(row.getMessage().getString()) && !target.detail().isEmpty()).findFirst().ifPresent(target -> Tooltips.drawExact(g, target.detail(), mx, my));
     }
 }

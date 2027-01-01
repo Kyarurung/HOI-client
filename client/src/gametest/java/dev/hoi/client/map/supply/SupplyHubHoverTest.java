@@ -24,7 +24,7 @@ public final class SupplyHubHoverTest {
         SupplyHubHoverPreview() { super(Component.literal("보급 중심지")); }
         @Override public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
             graphics.fill(0, 0, width, height, 0xFF2F4A3A);
-            Tooltips.drawSourceScrollable(graphics, font, TEXT + "\n\n" + DELAYED, 40, 30, width, height, 0);
+            Tooltips.drawSourceScrollable(graphics, TEXT + "\n\n" + DELAYED, 40, 30, width, height, 0);
         }
         @Override public boolean isPauseScreen() { return false; }
     }

@@ -21,7 +21,7 @@ import net.minecraft.network.chat.Component;
 public final class ScreenKoreanMusic extends Screen implements HudVisibility.HudWindow {
     static final String STATION = "\"아, 대한민국\"";
     static final int WIDTH = 780, HEIGHT = 600, PLATE = 184, ROWS = 198, ROWS_TOP = 131, ROWS_END = 587, ROW = 30, ROW_WIDTH = 557, BAR = 757;
-    private static final int VOLUME = PLATE + 306, VOLUME_TOP = 93, VOLUME_WIDTH = 75, HANDLE = 16, DIGITS = 9;
+    private static final int VOLUME = PLATE + 306, VOLUME_TOP = 93, VOLUME_WIDTH = 75, HANDLE = 16;
     private static final double ROW_CENTER = 12.5, NAME_CENTER = 24, TIME_CENTER = 46;
     private static final String PAPER = "decision/ui/list_frame";
     private final Screen parent;
@@ -32,7 +32,7 @@ public final class ScreenKoreanMusic extends Screen implements HudVisibility.Hud
     private boolean stationShown;
     private AbstractWidget play;
     public ScreenKoreanMusic(Screen parent) {
-        super(Component.literal("TFR Korea Plus 음악"));
+        super(net.minecraft.client.Minecraft.getInstance(), dev.hoi.client.ui.UiNativeFont.VCR02_14.font(), Component.literal("TFR Korea Plus 음악"));
         this.parent = parent instanceof DialogStack stack ? stack.backdrop() : parent;
     }
     @Override public Screen backdrop() { return parent; }
@@ -162,31 +162,33 @@ public final class ScreenKoreanMusic extends Screen implements HudVisibility.Hud
         super.extractRenderState(g, mx, my, delta);
         if (Tooltips.contains(play, mx, my)) {
             if (!tracks.isEmpty() && playback.requested() && TooltipDelay.ready("music/play")) trackTooltip(g, label + "\n\n현재 재생 중인 트랙: ", tracks.get(playback.selected()), mx, my);
-            else Tooltips.drawExact(g, font, label, mx, my);
+            else Tooltips.drawExact(g, label, mx, my);
         } else if (hovered >= 0) {
-            if (mx < frame.ix(ROWS) + frame.len(33)) Tooltips.drawExact(g, font, "트랙 재생", mx, my);
+            if (mx < frame.ix(ROWS) + frame.len(33)) Tooltips.drawExact(g, "트랙 재생", mx, my);
             else trackTooltip(g, "[" + STATION + "] ", tracks.get(hovered), mx, my);
         }
     }
     private void clock(GuiGraphicsExtractor g, double seconds, double center) {
         var text = Component.literal(time(seconds));
-        UiMenuStyle.number(g, font, frame, text, center - UiMenuStyle.numberWidth(font, frame, text, DIGITS) / 2, TIME_CENTER, DIGITS, UiMenuStyle.TEXT);
+        UiMenuStyle.number(g, font, frame, text, center - UiMenuStyle.numberWidth(font, frame, text) / 2, TIME_CENTER, UiMenuStyle.TEXT);
     }
     private void trackTooltip(GuiGraphicsExtractor g, String head, AudioTrack track, int mx, int my) {
         String name = head + "§Y" + track.title() + "§!", length = "§Y" + time(track.seconds()) + "§!";
         int[] size = track.cover().isEmpty() ? new int[2] : UiAssets.imageSize(track.cover());
-        if (size[0] <= 0) { Tooltips.drawExact(g, font, name + " " + length, mx, my); return; }
+        if (size[0] <= 0) { Tooltips.drawExact(g, name + " " + length, mx, my); return; }
         if (TooltipLayer.defer(g, () -> trackTooltip(g, head, track, mx, my))) return;
+        var font = UiNativeFont.TOOLTIP.font();
         var lines = Tooltips.sourceLines(font, name, Tooltips.width(width) + 24);
-        int line = font.lineHeight + 1, cover = Math.round(size[1] / 2f), textWidth = Math.max(Math.round(size[0] / 2f), lines.stream().mapToInt(font::width).max().orElse(0));
-        int textHeight = (lines.size() + 3) * line + cover - 1;
+        float line = UiNativeFont.TOOLTIP.line(), cover = size[1] / 2f;
+        int textWidth = Math.max(Math.round(size[0] / 2f), lines.stream().mapToInt(font::width).max().orElse(0));
+        int textHeight = (int)Math.ceil((lines.size() + 3) * line + cover);
         var at = Tooltips.position(width, height, mx, my, textWidth, textHeight);
-        int py = at.y();
+        float py = at.y();
         g.nextStratum();
-        Tooltips.frame(g, at.x(), py, textWidth, textHeight);
-        for (var text : lines) { g.text(font, text, at.x(), py, 0xFFE0E0E0, false); py += line; }
+        Tooltips.frame(g, at.x(), at.y(), textWidth, textHeight);
+        for (var text : lines) { UiText.text(g, font, text, at.x(), UiNativeFont.TOOLTIP.cursor(py), 0xFFE0E0E0, false); py += line; }
         UiAssets.drawExact(g, track.cover(), at.x(), py + line, size[0] / 2f, size[1] / 2f);
-        g.text(font, Tooltips.officerText(length), at.x(), py + 2 * line + cover, 0xFFE0E0E0, false);
+        UiText.text(g, font, Tooltips.officerText(length).getVisualOrderText(), at.x(), UiNativeFont.TOOLTIP.cursor(py + 2 * line + cover), 0xFFE0E0E0, false);
     }
     @Override public boolean isPauseScreen() { return false; }
     @Override public void onClose() { minecraft.gui.setScreen(parent); }

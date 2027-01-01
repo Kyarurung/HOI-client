@@ -275,7 +275,6 @@ public final class PeaceScreenTest {
         context.runOnClient(client -> PeaceScreen.accept(null));
         context.waitTicks(2);
         check(context.computeOnClient(client -> client.gui.screen() == null), "The end of the conference closes the screen");
-        dev.hoi.client.ui.UiNativeFontTest.run(context);
         var notice = new DialogView("", 0, DialogView.Kind.GLOBAL_EVENT, "외교 알림", "전리품은 승자의 몫입니다.",
                 "[KOR.GetFlag] §Y대한민국§!  측이 전쟁에서 [PRK.GetFlag] §Y조선민주주의인민공화국§!   측을 패배시켰습니다.", "", "", "",
                 List.of(new DialogView.Tile("flag_1", "대한민국", "KOR", "country/kor/flag", ""), new DialogView.Tile("flag_2", "조선민주주의인민공화국", "PRK", "country/prk/flag", "")),

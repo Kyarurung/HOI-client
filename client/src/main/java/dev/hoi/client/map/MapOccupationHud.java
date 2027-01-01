@@ -70,5 +70,5 @@ public final class MapOccupationHud {
         }
         hits=List.copyOf(result);labels=List.copyOf(placed);
     }
-    private static void tooltip(GuiGraphicsExtractor g,int x,int y){for(var hit:hits.reversed())if(hit.contains(x,y)){Tooltips.drawExact(g,Minecraft.getInstance().font,hit.tooltip(),x,y);return;}}
+    private static void tooltip(GuiGraphicsExtractor g,int x,int y){for(var hit:hits.reversed())if(hit.contains(x,y)){Tooltips.drawExact(g,hit.tooltip(),x,y);return;}}
 }

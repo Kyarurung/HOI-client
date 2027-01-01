@@ -26,7 +26,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
 public final class CommanderOverview extends Screen implements InputSidebarMovement.InputMovementScreen {
-    static final UiMenuStyle.Window WINDOW = new UiMenuStyle.Window("commander/commands/tiled_window_1b_border/frame_0", 550, -6, 5, 7, 45, 370, 507, 10, true);
+    static final UiMenuStyle.Window WINDOW = new UiMenuStyle.Window("commander/commands/tiled_window_1b_border/frame_0", 550, -6, 5, 7, 45, 370, 507, 10, true, dev.hoi.client.ui.UiNativeFont.VCR02_26);
     static final int ROW_X = 13, ROW_WIDTH = 511, ROW_HEIGHT = 35, LIST_MARGIN = 40;
     record Layout(int strip, int typesX, int typesY, int slotHeight, int sortY, int panelY, int rowY, List<Column> columns) {}
     record Column(String label, String sort, int x, int width) {}
@@ -56,7 +56,7 @@ public final class CommanderOverview extends Screen implements InputSidebarMovem
     private CommanderNavalHeadquartersWindow headquarters;
     public CommanderOverview(Tab tab) { this(tab, request -> { if (ClientPlayNetworking.canSend(Request.TYPE)) ClientPlayNetworking.send(request); }); }
     CommanderOverview(Tab tab, Consumer<Request> transport) {
-        super(Component.literal(tab == Tab.ARMY ? "육군 개요" : tab == Tab.NAVY ? "해군 개요" : "공군 개요"));
+        super(net.minecraft.client.Minecraft.getInstance(), dev.hoi.client.ui.UiNativeFont.VCR02_14.font(), Component.literal(tab == Tab.ARMY ? "육군 개요" : tab == Tab.NAVY ? "해군 개요" : "공군 개요"));
         this.tab = tab; this.transport = transport;
     }
     public Tab tab() { return tab; }
@@ -154,7 +154,7 @@ public final class CommanderOverview extends Screen implements InputSidebarMovem
     private void tooltipOver(GuiGraphicsExtractor g, String text, int mx, int my) {
         if (text.isEmpty()) return;
         g.nextStratum();
-        Tooltips.drawSourceScrollable(g, font, text, mx, my, g.guiWidth(), g.guiHeight(), 0);
+        Tooltips.drawSourceScrollable(g, text, mx, my, g.guiWidth(), g.guiHeight(), 0);
     }
     private void drawOver(GuiGraphicsExtractor g, int mx, int my) {
         if (equipment != null) {
@@ -168,12 +168,12 @@ public final class CommanderOverview extends Screen implements InputSidebarMovem
         if (losses != null) {
             losses.draw(g, font, mx, my);
             String text = losses.tooltip(mx, my);
-            if (!text.isEmpty()) { g.nextStratum(); Tooltips.drawSourceScrollable(g, font, text, mx, my, g.guiWidth(), g.guiHeight(), 0); }
+            if (!text.isEmpty()) { g.nextStratum(); Tooltips.drawSourceScrollable(g, text, mx, my, g.guiWidth(), g.guiHeight(), 0); }
         }
         if (details == null) return;
         details.draw(g, font, mx, my);
         String text = details.contains(mx, my) ? details.tooltip(mx, my) : "";
-        if (!text.isEmpty()) { g.nextStratum(); Tooltips.drawSourceScrollable(g, font, text, mx, my, g.guiWidth(), g.guiHeight(), 0); }
+        if (!text.isEmpty()) { g.nextStratum(); Tooltips.drawSourceScrollable(g, text, mx, my, g.guiWidth(), g.guiHeight(), 0); }
     }
     void refresh() {
         if (view == null) { rows = List.of(); return; }
@@ -223,7 +223,7 @@ public final class CommanderOverview extends Screen implements InputSidebarMovem
         UiMenuStyle.window(g, WINDOW, frame, height);
         frame.tile(g, "commander/commands/tiled_bg/frame_0", 0, 40, 550, (int)Math.ceil(bottom - 40), 64, 192);
         frame.tile(g, WINDOW.tile(), 0, l.panelY(), 550, (int)Math.ceil(bottom - l.panelY()), 64, 190);
-        UiMenuStyle.title(g, font, WINDOW, frame, label(tab == Tab.ARMY ? "ARMY_ARMY_LABEL" : tab == Tab.NAVY ? "ARMY_NAVY_LABEL" : "ARMY_AIR_LABEL"));
+        UiMenuStyle.title(g, WINDOW, frame, label(tab == Tab.ARMY ? "ARMY_ARMY_LABEL" : tab == Tab.NAVY ? "ARMY_NAVY_LABEL" : "ARMY_AIR_LABEL"));
         if (tab == Tab.NAVY) { frame.art(g, "commander/equipment/headquarters", headquartersBox().x(), headquartersBox().y()); frame.art(g, "commander/losses/button", lossesBox().x(), lossesBox().y()); }
         frame.art(g, "commander/equipment/button", equipmentBox().x(), equipmentBox().y());
         frame.art(g, "commander/overview/top_strip/frame_" + l.strip(), 14, 55);
@@ -361,7 +361,7 @@ public final class CommanderOverview extends Screen implements InputSidebarMovem
             break;
         }
         hovered = text;
-        if (!text.isEmpty()) { g.nextStratum(); Tooltips.drawSourceScrollable(g, font, text, mx, my, g.guiWidth(), g.guiHeight(), 0); }
+        if (!text.isEmpty()) { g.nextStratum(); Tooltips.drawSourceScrollable(g, text, mx, my, g.guiWidth(), g.guiHeight(), 0); }
     }
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean twice) {
         if (details != null && details.mouseClicked(event, twice, font, this::closeDetails)) return true;

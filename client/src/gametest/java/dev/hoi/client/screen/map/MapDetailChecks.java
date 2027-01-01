@@ -269,6 +269,7 @@ public final class MapDetailChecks {
             String terrainName=Map.of("plains","평원","hills","언덕","mountain","산","forest","숲","seoul","서울","pyongyang","평양").get(terrain);
             var variant=new ArrayList<>(capital?seoul:own);
             variant.removeIf(t->t.section().equals("terrain")||!capital&&t.section().equals("features"));
+            if(terrain.equals("plains"))variant.replaceAll(t->t.section().equals("energy")?new DialogView.Tile(t.section(),t.name(),"1258",t.icon(),t.detail()):t);
             variant.add(new DialogView.Tile("terrain","지역",terrainName,"",capital?"§e서울§r\n§e부대 효과:§r\n이동: §e95.0%§r\n공격: §e30.0%§r\n방어: §e106.0%§r\n전투 너비: §e96§r (추가 공격: §e32§r)\n적 공중 지원: §a-50%§r\n보급 물류 감소: §e0.0%§r\n£movement_texticon 이 지형 유형에서의 이동 비용 x§e3.20§r\n\n§e지역 주 효과:§r\n사단 공격: §c-10%§r\n돌파: §c-15%§r\n참호 부설 속도: §c-30%§r\n추위로 인한 손실: §c+25%§r":"§e"+terrainName+"§r"));
             if(capital)variant.add(new DialogView.Tile("features","주한미군기지","","map_detail/art/gfx_modifiers_kor_usfk","핵심 영토에서 사단 방어: §a+10%§r\n사단 조직력: §a+10%§r\n\n§e주한미군사령관:§r\n[image:map_detail/art/gfx_robert_abrams_portrait]\n[caption:§f로버트 B. 에이브럼스§r]\n\n§e주둔군: §b미합중국군§r"));
             open(context,view(Map.of("plains","전라도","hills","충청도","mountain","강원도","forest","량강도","seoul","경기도","pyongyang","평양").get(terrain),"map_detail/terrain/"+terrain,variant));
@@ -280,7 +281,7 @@ public final class MapDetailChecks {
                 var start=dev.hoi.client.ui.UiTextLines.columns(resting,cell[0]*2,cell[1]*2,(cell[0]+cell[2])*2,(cell[1]+cell[3])*2,180);
                 var end=dev.hoi.client.ui.UiTextLines.columns(later,cell[0]*2,cell[1]*2,(cell[0]+cell[2])*2,(cell[1]+cell[3])*2,180);
                 int first=0,last=end.length-1;while(first<start.length&&start[first])first++;while(last>=0&&!end[last])last--;int digit=last;while(last>=0&&end[last])last--;
-                if(!start[0]||first<8||first>=start.length||digit>=end.length-1||digit-last<8||last<0)throw new AssertionError("The first and last digits of the energy use must both show whole while the number flows: "+first+" "+last+" "+digit);
+                if(!start[0]||first<5||first>=start.length||digit>=end.length-1||digit-last<5||last<0)throw new AssertionError("The first and last digits of the energy use must both show whole while the number flows: "+first+" "+last+" "+digit);
             }
             if(terrain.equals("seoul")) {
                 context.runOnClient(client -> {

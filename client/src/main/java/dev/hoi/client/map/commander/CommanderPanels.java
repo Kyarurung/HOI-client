@@ -325,13 +325,11 @@ public final class CommanderPanels {
     private static void openArmyControl(String type){if(type.equals("AREA_DEFENSE")&&CommanderOrders.pending().equals("LAND/AREA_STATES")){CommanderOrders.cancelTarget();return;}if(!armyControlReason(type).isEmpty())return;var armies=selectedArmies();CommanderOrders.land(type,armies.stream().map(Card::id).toList());}
     private static String source(String id){return "commander/commands/"+id+"/frame_0";}
     private static String drawing(String type,String icon){String pending=CommanderOrders.pending();return pending.equals("LAND/"+type)||pending.startsWith("LAND/"+type+"/")?icon.replace("/frame_0","/frame_1"):icon;}
-    private static void leaderSkill(GuiGraphicsExtractor g,UiUnits u,int value,int x,float y){
-        g.pose().pushMatrix();g.pose().translate(x,y);g.pose().scale(u.scale()*.5f);g.fill(0,0,23,1,0xff584d51);g.fill(0,1,1,34,0xff584d51);g.blit(net.minecraft.resources.Identifier.parse("hoi:textures/gui/"+source("land_battle_leader_skill_bg")+".png"),1,1,23,34,1/35f,34/35f,1/50f,49/50f);g.pose().popMatrix();
-        var font=Minecraft.getInstance().font;String text=Integer.toString(value);float scale=UiText.scale(font),pixel=(float)Minecraft.getInstance().getWindow().getGuiScale();float left=Math.round((x+(u.length(12.25)-(font.width(text)-1)*scale)/2)*pixel)/pixel,top=Math.round(UiText.centeredY(font,text,y,u.length(17.5),scale)*pixel)/pixel;
-        g.pose().pushMatrix();g.pose().translate(left,top);g.pose().scale(scale);g.text(font,text,0,0,UiMenuStyle.TEXT,true);g.pose().popMatrix();
+    private static void leaderSkill(GuiGraphicsExtractor g,float y){
+        sourceScaled(g,199,y,()->{float scale=sourceUnit(g);g.pose().scale(scale);g.fill(0,0,23,1,0xff584d51);g.fill(0,1,1,34,0xff584d51);g.blit(net.minecraft.resources.Identifier.parse("hoi:textures/gui/"+source("land_battle_leader_skill_bg")+".png"),1,1,23,34,1/35f,34/35f,1/50f,49/50f);});
     }
-    private static void leaderAbility(GuiGraphicsExtractor g,UiUnits u,int value,float center,float top){
-        UiText.sourceNumber(g,Minecraft.getInstance().font,Integer.toString(value),center,top,u.scale()*.5f,UiMenuStyle.TEXT);
+    private static void leaderLevel(GuiGraphicsExtractor g,UiNativeFont face,int value,float center,float top){
+        sourceScaled(g,center-15,top,()->UiText.level(g,face,value,0,0,30*sourceUnit(g),UiMenuStyle.TEXT));
     }
     private static final UiUnits SOURCE=new UiUnits(2560,1440);
     static float sourceUnit(GuiGraphicsExtractor g){return CommanderLayout.units(g.guiWidth(),g.guiHeight()).scale()*.5f;}
@@ -347,11 +345,11 @@ public final class CommanderPanels {
     }
     private static void sourceLabel(GuiGraphicsExtractor g,String text,float x,float y,float w,float h,int color,int align){sourceLabel(g,Tooltips.officerText(text),x,y,w,h,color,align);}
     private static void sourceLabel(GuiGraphicsExtractor g,net.minecraft.network.chat.Component text,float x,float y,float w,float h,int color,int align){
-        var font=Minecraft.getInstance().font;float unit=sourceUnit(g),scale=UiText.scale(font)/unit,pixel=unit*Minecraft.getInstance().getWindow().getGuiScale();
+        var font=UiNativeFont.VCR02_14.font();float unit=sourceUnit(g),scale=UiText.scale(font)/unit,pixel=unit*Minecraft.getInstance().getWindow().getGuiScale();
         var line=TooltipKeywordIcons.decorateLines(text,false).getVisualOrderText();float width=(font.width(line)-1)*scale,left=align<0||width>w?x:x+(w-width)/2;
         UiText.marquee(g,font,line,Math.round(left*pixel)/pixel,Math.round(UiText.centeredY(font,line,y,h,scale)*pixel)/pixel,w+scale,scale,color,true,-1);
     }
-    private static float sourceWidth(GuiGraphicsExtractor g,net.minecraft.network.chat.FormattedText text){var font=Minecraft.getInstance().font;return Math.max(0,font.width(text)-1)*UiText.scale(font)/sourceUnit(g);}
+    private static float sourceWidth(GuiGraphicsExtractor g,net.minecraft.network.chat.FormattedText text){var font=UiNativeFont.VCR02_14.font();return Math.max(0,font.width(text)-1)*UiText.scale(font)/sourceUnit(g);}
     private static void stretched(GuiGraphicsExtractor g,String path,int x,int y,int left,int right,int extra){
         var size=UiAssets.imageSize(path);if(size[0]<=0)return;var texture=net.minecraft.resources.Identifier.parse("hoi:textures/gui/"+path+".png");float w=size[0];int bottom=y+size[1],inner=x+size[0]-right+extra;
         g.blit(texture,x,y,x+left,bottom,0,left/w,0,1);g.blit(texture,x+left,y,inner,bottom,left/w,(w-right)/w,0,1);g.blit(texture,inner,y,inner+right,bottom,(w-right)/w,1,0,1);
@@ -389,19 +387,19 @@ public final class CommanderPanels {
         }
         return (int)Math.ceil(extra-.01f);
     }
-    private static void label(GuiGraphicsExtractor g,String text,int x,int y,int w,int h,int color){UiText.centeredSingleLine(g,Minecraft.getInstance().font,Tooltips.officerText(text),x,y,w,h,color);}
-    private static void leftLabel(GuiGraphicsExtractor g,String text,int x,int y,int w,int h,int color){leftLabel(g,text,x,y,w,h,color,UiText.scale(Minecraft.getInstance().font));}
+    private static void label(GuiGraphicsExtractor g,String text,int x,int y,int w,int h,int color){UiText.centeredSingleLine(g,UiNativeFont.VCR02_14.font(),Tooltips.officerText(text),x,y,w,h,color);}
+    private static void leftLabel(GuiGraphicsExtractor g,String text,int x,int y,int w,int h,int color){leftLabel(g,text,x,y,w,h,color,UiText.scale(UiNativeFont.VCR02_14.font()));}
     private static void airLabel(GuiGraphicsExtractor g,String text,int x,int y,int w,int h){
         var value=TooltipKeywordIcons.decorateLines(Tooltips.officerText(text),false);float scale=SOURCE.scale();
         g.pose().pushMatrix();
         g.pose().translate(x,y);
         g.pose().scale(scale);
-        UiText.scrollingCell(g,Minecraft.getInstance().font,value,0,0,Math.round(w/scale),Math.round(h/scale),UiMenuStyle.TEXT,false);
+        UiText.scrollingCell(g,UiNativeFont.VCR02_14.font(),value,0,0,Math.round(w/scale),Math.round(h/scale),UiMenuStyle.TEXT,false);
         g.pose().popMatrix();
     }
     private static void leftLabel(GuiGraphicsExtractor g,String text,int x,int y,int w,int h,int color,float scale){alignedLabel(g,text,x,y,w,h,color,scale,-1);}
-    private static void alignedLabel(GuiGraphicsExtractor g,String text,int x,int y,int w,int h,int color,float scale,int align){var font=Minecraft.getInstance().font;var value=TooltipKeywordIcons.decorateLines(Tooltips.officerText(text),false);UiText.marquee(g,font,value,x,y+(h-font.lineHeight*scale)/2,w,scale,color,true,align);}
-    private static void wrappedLabel(GuiGraphicsExtractor g,String text,int x,int y,int w,int h){var font=Minecraft.getInstance().font;float scale=UiText.scale(font),lineHeight=font.lineHeight*scale;var lines=Tooltips.split(font,Tooltips.officerText(text),Math.max(1,(int)(w/scale)));float top=y+(h-lines.size()*lineHeight)/2;for(var line:lines){UiText.marquee(g,font,line,x,top,w,scale,UiMenuStyle.TEXT,true,0);top+=lineHeight;}}
+    private static void alignedLabel(GuiGraphicsExtractor g,String text,int x,int y,int w,int h,int color,float scale,int align){var font=UiNativeFont.VCR02_14.font();var value=TooltipKeywordIcons.decorateLines(Tooltips.officerText(text),false);UiText.marquee(g,font,value,x,y+(h-font.lineHeight*scale)/2,w,scale,color,true,align);}
+    private static void wrappedLabel(GuiGraphicsExtractor g,String text,int x,int y,int w,int h){var font=UiNativeFont.VCR02_14.font();UiText.middleRows(g,font,Tooltips.split(font,Tooltips.officerText(text),Math.max(1,w)),x,y+h/2.0,w,UiMenuStyle.TEXT,0);}
     private static void background(GuiGraphicsExtractor g,String id,int x,int y,int w,int h){UiAssets.draw(g,source(id),x,y,w,h);}
     private static void button(GuiGraphicsExtractor g,List<Hit> out,String text,String icon,int x,int y,int w,int h,String tip,Runnable action){UiAssets.nineSlice(g,source("nv_btn_select"),x,y,w,h,4,CommanderLayout.units(g.guiWidth(),g.guiHeight()).scale()*.5);if(icon.isEmpty())label(g,text,x,y,w,h,UiMenuStyle.BUTTON);else UiAssets.draw(g,source(icon),x,y,w,h);out.add(new Hit(x,y,w,h,tip,action,null,icon.equals("nv_btn_close")?"ui.close":"ui.click",icon));}
     private static void nativeButton(GuiGraphicsExtractor g,List<Hit> out,String icon,int x,int y,int w,int h,String tip,Runnable action){nativeButton(g,out,icon,x,y,w,h,tip,action,false);}
@@ -497,9 +495,9 @@ public final class CommanderPanels {
         String commanderTip=vacant?panelTooltip(panel,"commander"):leaderTooltip(card);Runnable assign=()->CommanderHud.open(new Open(group?Mode.ASSIGN_GROUP_MARSHAL:Mode.ASSIGN_ARMY,card.id()));out.add(new Hit(9,y+32,51,69,commanderTip,assign,null,"ui.click","army_portrait"));
         if(panel!=null&&panel.leader()!=null){
             var leader=panel.leader();sourceLabel(g,leader.role(),70,y+38,126,18,UiMenuStyle.TEXT,-1);sourceLabel(g,card.leader(),70,y+54,126,18,UiMenuStyle.TEXT,-1);
-            sourceScaled(g,199,y+37,()->leaderSkill(g,u,leader.skill(),0,0));
+            leaderSkill(g,y+37);leaderLevel(g,UiNativeFont.VCR02_16,leader.skill(),211,y+41);
             int[] icons={219,237,255,272},centers={232,250,268,285};
-            for(int n=0;n<4;n++){int ability=leader.abilities().get(n);UiAssets.draw(g,source("trait_"+List.of("attack","defense","planning","logistics").get(n)),icons[n],y+(n==1?38:39),27,25);sourceScaled(g,centers[n],y+60,()->leaderAbility(g,u,ability,0,0));out.add(new Hit(centers[n]-9,y+38,18,40,leader.abilityTooltips().size()>n?leader.abilityTooltips().get(n):card.detail(),()->{},null,""));}
+            for(int n=0;n<4;n++){int ability=leader.abilities().get(n);UiAssets.draw(g,source("trait_"+List.of("attack","defense","planning","logistics").get(n)),icons[n],y+(n==1?38:39),27,25);leaderLevel(g,UiNativeFont.VCR02_14,ability,centers[n],y+57);out.add(new Hit(centers[n]-9,y+38,18,40,leader.abilityTooltips().size()>n?leader.abilityTooltips().get(n):card.detail(),()->{},null,""));}
             int count=leader.traitDetails().size(),traitsWidth=(group?102:98)+extra;
             for(int n=0;n<count;n++){var trait=leader.traitDetails().get(n);int tx=dev.hoi.client.ui.country.CountryFlagStack.left(n,count,302,traitsWidth,21);UiAssets.drawTinted(g,trait.icon(),tx,y+42,23,33,Boolean.FALSE.equals(trait.active())?0xffbf5050:0xffffffff);out.add(new Hit(tx,y+42,n+1<count?dev.hoi.client.ui.country.CountryFlagStack.visibleWidth(n,count,302,traitsWidth,21):23,33,trait.tooltip(),()->CommanderHud.open(new Open(Mode.COMMANDER_TRAITS,"army/"+panel.commander())),null,"ui.click","army_trait"));}
         }else{
@@ -588,7 +586,7 @@ public final class CommanderPanels {
         nativeButton(g,out,"hold",x+357,y,31,31,UiCommandLabels.text("HALT_UNIT","선택한 모든 부대 정지"),CommanderPanels::haltSelected);
     }
     private static void armyList(GuiGraphicsExtractor g,List<Hit> out,int top,int extra,List<Member> rows,int space,String description){
-        boolean army=description==null;var font=Minecraft.getInstance().font;float unit=sourceUnit(g);int textWidth=Math.round(370*unit);
+        boolean army=description==null;var font=UiNativeFont.VCR02_14.font();float unit=sourceUnit(g);int textWidth=Math.round(370*unit);
         int footer=army||description.isEmpty()?0:50+18*Math.max(0,Tooltips.split(font,Tooltips.officerText(description),Math.max(1,(int)(textWidth/UiText.scale(font)))).size()-2);
         int count=Math.max(1,(space-footer)/33);if(!army&&rows.stream().anyMatch(m->m.data()!=null&&m.data().attachedArmy().isEmpty()))count=Math.min(11,count);
         scroll=Math.clamp(scroll,0,Math.max(0,rows.size()-count));int shown=Math.min(count,rows.size()),height=70+33*shown+footer,back=army?2:top;
@@ -632,9 +630,9 @@ public final class CommanderPanels {
         String all=UiCommandLabels.text("SELECT_ALL","모두 선택");nativeButton(g,out,"select_all_armylist_btn",354,142,136,23,all,()->selectFleetForces(card));sourceLabel(g,all,354,142,136,23,UiMenuStyle.BUTTON,0);
         if(leader!=null){
             sourceLabel(g,leader.role(),81,48,115,18,UiMenuStyle.TEXT,-1);sourceLabel(g,card.leader(),81,64,115,18,UiMenuStyle.TEXT,-1);
-            sourceScaled(g,199,47,()->leaderSkill(g,u,leader.skill(),0,0));
+            leaderSkill(g,47);leaderLevel(g,UiNativeFont.VCR02_18,leader.skill(),211,51);
             int[] icons={218,236,254,271},centers={231,249,267,284};
-            for(int n=0;n<4;n++){int ability=leader.abilities().get(n);UiAssets.draw(g,source("trait_"+List.of("attack","defense","maneuvering","coordination").get(n)),icons[n],47,27,25);sourceScaled(g,centers[n],71,()->leaderAbility(g,u,ability,0,0));out.add(new Hit(centers[n]-9,47,18,40,leader.abilityTooltips().size()>n?leader.abilityTooltips().get(n):card.detail(),()->{},null,"","navy_ability"));}
+            for(int n=0;n<4;n++){int ability=leader.abilities().get(n);UiAssets.draw(g,source("trait_"+List.of("attack","defense","maneuvering","coordination").get(n)),icons[n],47,27,25);leaderLevel(g,UiNativeFont.VCR02_14,ability,centers[n],69);out.add(new Hit(centers[n]-9,47,18,40,leader.abilityTooltips().size()>n?leader.abilityTooltips().get(n):card.detail(),()->{},null,"","navy_ability"));}
             int count=leader.traitDetails().size();
             for(int n=0;n<count;n++){var trait=leader.traitDetails().get(n);int left=dev.hoi.client.ui.country.CountryFlagStack.left(n,count,302,111,21);UiAssets.drawTinted(g,trait.icon(),left,54,23,33,Boolean.FALSE.equals(trait.active())?0xffbf5050:0xffffffff);out.add(new Hit(left,54,n+1<count?dev.hoi.client.ui.country.CountryFlagStack.visibleWidth(n,count,302,111,21):23,33,trait.tooltip(),()->CommanderHud.open(new Open(Mode.COMMANDER_TRAITS,"navy/"+panel.commander())),null,"ui.click","navy_trait"));}
             for(var control:panel.controls())if(Set.of("LEADER_TRAITS","LEADER_ADVISOR").contains(control.id())){boolean traits=control.id().equals("LEADER_TRAITS");int left=traits?8:38,width=!traits?28:control.icon().contains("available_trait")?22:24,height=traits?25:28;UiAssets.drawLeaderControl(g,control.icon(),left,110,width,height,control.enabled());out.add(0,new Hit(left,110,width,height,traits?UiCommandLabels.text("OPEN_LEADER_DETAILS",""):control.tooltip(),()->{if(control.enabled())CommanderHud.open(control.request());},null,"ui.click",traits?"navy_leader_details":"navy_leader_advisor"));}
@@ -798,7 +796,7 @@ public final class CommanderPanels {
     }
     private static void commandPopup(GuiGraphicsExtractor g,UiUnits u,List<Hit> out,float x,float y,String background,String title,String id,int[] lefts,List<Control> options,java.util.function.Consumer<Control> pick){
         float pixel=u.length(.5);int width=UiAssets.imageSize(source(background))[0];var popup=new ArrayList<Hit>();commandIcon(g,u,source(background),x,y,true);
-        var font=Minecraft.getInstance().font;float scale=UiText.scale(font),screen=(float)Minecraft.getInstance().getWindow().getGuiScale();
+        var font=UiNativeFont.VCR02_14.font();float scale=UiText.scale(font),screen=(float)Minecraft.getInstance().getWindow().getGuiScale();
         UiText.marquee(g,font,TooltipKeywordIcons.decorateLines(Tooltips.officerText(title),false),Math.round(x+13*pixel),Math.round((y+16*pixel-font.lineHeight*scale/2)*screen)/screen,Math.round((width-26)*pixel),scale,UiMenuStyle.TEXT,true,-1);
         for(int n=0;n<options.size();n++){var option=options.get(n);String command="ARMY/"+option.id();float left=x+lefts[n]*pixel,top=y+30*pixel;commandIcon(g,u,option.icon(),left,top,true);
             popup.add(new Hit(left,top,40*pixel,36*pixel,CommanderAvailability.tooltip(command,option.tooltip()),()->{if(!CommanderAvailability.allow(command))return;postureMenu=false;proximityMenu=false;cohesionMenu=false;pick.accept(option);},null,"ui.click",id+option.id().substring(option.id().indexOf('/')+1).toLowerCase(java.util.Locale.ROOT)));}
@@ -819,7 +817,7 @@ public final class CommanderPanels {
         if(navy)UiAssets.tiledNineSlice(g,source("air_priorities_tiled_bg"),x,y,w,h,32,u.scale()*.5);else background(g,"bpt_bg",x,y,w,h);
         String pending=CommanderOrders.pending(),operation=CommanderOrders.operation();boolean naming=!navy&&(!operation.isEmpty()||pending.matches("LAND/(INVASION|INVASION_HARBOR|PARADROP)/TARGET"));
         leftLabel(g,naming?operation:navy?navalCaption(cards):cards.stream().filter(c->c.panel()!=null).map(c->c.panel().commandCaption()).filter(c->!c.isEmpty()).distinct().reduce((a,b)->UiCommandLabels.text("BATTLE_PLANS","전투 계획")).orElse(""),x+u.size(7),y+u.size(3),w-u.size(navy?30:14),u.size(11),UiMenuStyle.TEXT);
-        if(!navy&&!naming&&!CommanderOrders.toolbarHint().isEmpty())alignedLabel(g,CommanderOrders.toolbarHint(),x+u.size(104),y+u.size(3),u.size(173.5),u.size(11),UiMenuStyle.TEXT,UiText.scale(Minecraft.getInstance().font),1);
+        if(!navy&&!naming&&!CommanderOrders.toolbarHint().isEmpty())alignedLabel(g,CommanderOrders.toolbarHint(),x+u.size(104),y+u.size(3),u.size(173.5),u.size(11),UiMenuStyle.TEXT,UiText.scale(UiNativeFont.VCR02_14.font()),1);
         if(navy) {
             var ids=cards.stream().filter(c->c.panel()!=null).flatMap(c->c.panel().members().stream()).map(Member::id).filter(id->!specificForces||selectedForces.contains(id)).distinct().toList();
             for(int n=0;n<3;n++){String icon=List.of("increase","multiplication","reduction").get(n);UiAssets.draw(g,source("naval_dominance_"+icon+"_texticon"),x+u.size(10+n*25),y+u.size(15),u.size(20.5),u.size(10.5));}
@@ -867,7 +865,7 @@ public final class CommanderPanels {
     private static void areaDefense(GuiGraphicsExtractor g,UiUnits u,List<Hit> out,int x,int y,int w,int popupBottom){
         var armies=selectedArmies();if(armies.size()!=1)return;var controls=armies.getFirst().panel().controls();var area=controls.stream().filter(c->c.id().equals("AREA_STATES")).findFirst();if(area.isEmpty())return;
         double s=7/12.;int width=u.size(347*s),height=u.size(79*s),left=Math.clamp(x+w-width,0,Math.max(0,g.guiWidth()-width)),top=Math.max(HudMenuBar.height(g.guiWidth())+u.size(2),popupBottom-height-u.size(2));UiAssets.draw(g,source("bpt_areadef_conf_bg"),left,top,width,height);
-        var command=area.get();var font=Minecraft.getInstance().font;int tx=left+u.size(20*s),ty=top+u.size(5*s),th=u.size(22*s);UiText.text(g,font,Tooltips.officerText(command.tooltip()),tx,ty+(th-font.lineHeight)/2,0xFFFFFFFF);out.add(new Hit(tx,ty,u.size(340*s),th,command.tooltip(),()->CommanderHud.open(command.request())));
+        var command=area.get();var font=UiNativeFont.VCR02_14.font();int tx=left+u.size(20*s),ty=top+u.size(5*s),th=u.size(22*s);UiText.text(g,font,Tooltips.officerText(command.tooltip()),tx,ty+(th-font.lineHeight)/2,0xFFFFFFFF);out.add(new Hit(tx,ty,u.size(340*s),th,command.tooltip(),()->CommanderHud.open(command.request())));
         int column=0;for(var control:controls)if(control.id().startsWith("AREA_OPTION/")){int bx=left+u.size((15+40*column++)*s),by=top+u.size(31*s),bw=u.size(40*s),bh=u.size(36*s);UiAssets.draw(g,control.icon(),bx,by,bw,bh);out.add(new Hit(bx,by,bw,bh,control.tooltip(),()->CommanderHud.open(control.request())));}
         out.add(new Hit(left,top,width,height,"",()->{},null,""));
     }
@@ -918,7 +916,7 @@ public final class CommanderPanels {
     static String navalActivityIcon(Member member){var state=member.data()==null?null:member.data().navy();String activity=state==null?"":state.activityIcon();boolean mission=activity.isEmpty()||activity.equals("ship_activity_docked")||activity.equals("ship_activity_holding")||activity.startsWith("ship_activity_mission_");return mission?source("nv_all_missions").replace("frame_0","frame_"+navalMissionFrame(activity.equals("ship_activity_docked")?"HOLD":member.mission())):source(activity);}
     private static void navalActivityLabel(GuiGraphicsExtractor g,String text,int x,int y,int w,int h,int color){
         var flag=java.util.regex.Pattern.compile("£flag_([A-Z][A-Z0-9]{2})£?").matcher(text);if(!flag.find()){sourceLabel(g,text,x,y,w,h,color,-1);return;}
-        String before=text.substring(0,flag.start()).stripTrailing();var font=Minecraft.getInstance().font;float prefix=font.width(TooltipKeywordIcons.decorateLines(Tooltips.officerText(before),false))*UiText.scale(font)/sourceUnit(g),left=x+prefix+(before.matches("£\\w+")?0:3);
+        String before=text.substring(0,flag.start()).stripTrailing();var font=UiNativeFont.VCR02_14.font();float prefix=font.width(TooltipKeywordIcons.decorateLines(Tooltips.officerText(before),false))*UiText.scale(font)/sourceUnit(g),left=x+prefix+(before.matches("£\\w+")?0:3);
         sourceLabel(g,before,x,y,Math.min(w,prefix),h,color,-1);UiAssets.drawExact(g,HudMenuBar.flagTexture(flag.group(1)),left,y+(h-7)/2f,10,7);sourceLabel(g,text.substring(flag.end()).stripLeading(),left+14,y,Math.max(1,x+w-left-14),h,color,-1);
     }
     static int navalMissionFrame(String mission){return switch(mission){case "PATROL"->1;case "STRIKE_FORCE"->2;case "CONVOY_RAIDING"->3;case "CONVOY_ESCORT"->4;case "MINELAYING"->5;case "MINESWEEPING"->6;case "EXERCISE","EXERCISE_UNTIL_TRAINED"->7;case "NAVAL_INVASION_SUPPORT"->9;default->0;};}
@@ -966,7 +964,7 @@ public final class CommanderPanels {
         nativeButton(g,out,"air_target_icon",241,14,31,31,UiCommandLabels.text("AIR_STRATEGIC_PRIORITIES","전략폭격 우선순위")+"\n\n전략 폭격 목표 우선순위 설정은 아직 지원하지 않습니다.",()->{},true);
         UiAssets.drawGrayscale(g,source("strategicair_mission_btn_bg").replace("frame_0","frame_1"),331,13,47,34);UiAssets.drawGrayscale(g,"commander/commands/strategicair_mission_types/frame_7",338,17,42,29);out.add(new Hit(331,13,47,34,UiCommandLabels.text("AIRWING_MISSION_TYPE_NAVAL_KAMIKAZE",""),()->{},null,"","air_mission_unsupported"));
         UiAssets.tiledNineSlice(g,source("tiled_plain_bg_small"),2,60,652,48,16,1);UiAssets.draw(g,source("unit_list_header_air"),29,67,471,35);
-        String selectedText=UiCommandLabels.text("UNITS_VIEW_WINGS_COUNT","$WINGS|G$개 비행단 선택됨").replace("$WINGS|G$","§G"+wings.size()+"§!");int width=(int)Math.ceil(Minecraft.getInstance().font.width(Tooltips.officerText(selectedText))*SOURCE.scale()),left=Math.max(157,55+width);airLabel(g,selectedText,49,73,width,20);out.add(new Hit(49,60,width,48,selectedText,()->{},null,"","air_selected_count"));
+        String selectedText=UiCommandLabels.text("UNITS_VIEW_WINGS_COUNT","$WINGS|G$개 비행단 선택됨").replace("$WINGS|G$","§G"+wings.size()+"§!");int width=(int)Math.ceil(UiNativeFont.VCR02_14.font().width(Tooltips.officerText(selectedText))*SOURCE.scale()),left=Math.max(157,55+width);airLabel(g,selectedText,49,73,width,20);out.add(new Hit(49,60,width,48,selectedText,()->{},null,"","air_selected_count"));
         CommanderAirOrganization.tools(g,out,wings,left);
         nativeButton(g,out,"role_icon_bg",386,67,32,32,"비행단 특화 설정은 아직 지원하지 않습니다.",()->{},true);
         nativeButton(g,out,"aggressivness_btn",417,68,31,31,UiCommandLabels.text("AGGRESSIVE_CLICK_TO","§G클릭§!하여 공격성 변경"),()->{},true);

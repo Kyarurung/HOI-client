@@ -1,6 +1,7 @@
 package dev.hoi.client.map.commander;
 
 import dev.hoi.client.ui.UiMenuStyle;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.UiGlow;
 import dev.hoi.protocol.commander.CommanderBattlePayloads.*;
 import java.util.List;
@@ -60,7 +61,7 @@ public final class CommanderLandBattleWindow extends CommanderBattleWindow {
         text(g, font, side.leader(), attacker ? 22 : 355, 245, 190, attacker ? -1 : 1);
         double skill = attacker ? 230 : 304;
         frame.art(g, "commander/commands/land_battle_leader_skill_bg/frame_0", skill, 230);
-        text(g, font, side.skill().isEmpty() ? "" : "§e" + side.skill() + "§r", skill + 2, 255, 30, 0);
+        level(g, UiNativeFont.HOI_20BS, side.skill().isEmpty() ? "" : "§e" + side.skill() + "§r", skill + 2, 238);
         hit(skill, 230, 35, 50, side.skillTooltip());
         double arrows = attacker ? 117 : 405, spread = Math.max(0, (width(font, side.width()) - 18) / 2);
         part(g, ART + "width", arrows - spread, 285, 40, 19, 0, .5);

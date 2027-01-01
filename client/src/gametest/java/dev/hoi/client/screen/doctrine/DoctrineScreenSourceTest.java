@@ -693,7 +693,7 @@ public final class DoctrineScreenSourceTest {
             var longTrack = selected.tracks().stream().filter(t -> t.id().equals("combat_support")).findFirst().orElseThrow();
             var longChoice = longTrack.candidates().stream().filter(c -> c.id().equals("overwhelming_barrage")).findFirst().orElseThrow();
             click(context, position(context, longTrack.name()));
-            context.getInput().resizeWindow(2560, 600); context.waitTicks(2);
+            context.getInput().resizeWindow(2560, 480); context.waitTicks(2);
             var compactPosition = position(context, longChoice.name());
             context.getInput().setCursorPos(compactPosition[0] * 2, compactPosition[1] * 2); context.waitTicks(2);
             context.takeScreenshot("hoi-doctrine-engineering-percent-tooltip-short-viewport-gui2");

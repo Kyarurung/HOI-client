@@ -50,6 +50,11 @@ public final class ResearchScreenTest implements FabricClientGameTest {
     private static final KeyEvent ENTER = new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, 0, 0);
     private static final KeyEvent ESCAPE = new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE, 0, 0);
     @Override public void runTest(ClientGameTestContext context) {
+        dev.hoi.client.ui.UiNativeFontChecks.watch(context);
+        try { suites(context); } finally { dev.hoi.client.ui.UiNativeFontChecks.finish(context); }
+        dev.hoi.client.ui.UiNativeFontChecks.check();
+    }
+    private static void suites(ClientGameTestContext context) {
         context.runOnClient(client -> { dev.hoi.client.ui.UiText.holdMarquee(true); dev.hoi.client.ui.UiGlow.hold(0); });
         dev.hoi.client.ui.hud.HudFrameChecks.server(true);
         context.runOnClient(client -> {
@@ -161,7 +166,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             if (System.getProperty("hoi.testSuite", "all").equals("campaign-source")) return;
         }
         if (Set.of("all", "ui-headers").contains(System.getProperty("hoi.testSuite", "all"))) {
-            try (var world = context.worldBuilder().create()) { dev.hoi.client.ui.UiMenuHeadingTest.run(context, fixtureMenu()); }
+            try (var world = context.worldBuilder().create()) { dev.hoi.client.ui.UiNativeFontTest.run(context); dev.hoi.client.ui.UiMenuHeadingTest.run(context, fixtureMenu()); }
             if (System.getProperty("hoi.testSuite", "all").equals("ui-headers")) return;
         }
         if(System.getProperty("hoi.testSuite","all").equals("mio-availability")) {
@@ -302,10 +307,6 @@ public final class ResearchScreenTest implements FabricClientGameTest {
         if(Set.of("all","production-offer").contains(System.getProperty("hoi.testSuite","all"))){
             try(var world=context.worldBuilder().create()){dev.hoi.client.screen.industry.IndustryProductionOfferTest.run(context);}
             if(System.getProperty("hoi.testSuite","all").equals("production-offer"))return;
-        }
-        if(Set.of("all","text-outline").contains(System.getProperty("hoi.testSuite","all"))){
-            dev.hoi.client.ui.UiTextOutlineDigitsTest.run(context);
-            if(System.getProperty("hoi.testSuite","all").equals("text-outline"))return;
         }
         if(Set.of("all","text-cells").contains(System.getProperty("hoi.testSuite","all"))){
             try(var world=context.worldBuilder().create()){

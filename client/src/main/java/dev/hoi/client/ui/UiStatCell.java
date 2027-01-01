@@ -10,12 +10,12 @@ public final class UiStatCell {
     private static final float GAP = 1, SMALLEST_ICON = 5;
     private UiStatCell() {}
     public static float textWidth(Font font, String value, float unit) {
-        float inner = (RIGHT - LEFT) * unit, wanted = font.width(Tooltips.officerText(value)) * UiText.scale(font);
+        float inner = (RIGHT - LEFT) * unit, wanted = UiText.width(font, Tooltips.officerText(value));
         return wanted <= inner - SMALLEST_ICON - GAP ? wanted : inner - Math.max(SMALLEST_ICON, 18 * unit) - GAP;
     }
     public static void draw(GuiGraphicsExtractor g, Font font, String icon, String value, float left, float top, float unit) {
         UiAssets.drawExact(g, "officer/stats/background", left, top, WIDTH * unit, HEIGHT * unit);
-        float width = textWidth(font, value, unit), right = left + RIGHT * unit, scale = UiText.scale(font);
+        float width = textWidth(font, value, unit), right = left + RIGHT * unit;
         int iconLeft = Math.round(left + LEFT * unit), iconWidth = (int)Math.min(Math.floor(right - width - GAP) - iconLeft, Math.round(ICON * unit)), iconHeight = Math.round(ICON_HEIGHT * unit);
         if (iconWidth > 0) {
             int[] content = UiAssets.contentSize(icon), image = UiAssets.imageSize(icon);
@@ -23,6 +23,6 @@ public final class UiStatCell {
             UiAssets.drawAlignedContent(g, icon, icon, iconLeft + (iconWidth - w) / 2, top + (HEIGHT * unit - h) / 2, w, h);
         }
         var line = net.minecraft.locale.Language.getInstance().getVisualOrder(Tooltips.officerText(value));
-        UiText.marquee(g, font, line, right - width, UiText.centeredY(font, line, top, HEIGHT * unit, scale), width, scale, Tooltips.GOLD | 0xFF000000, false, 1);
+        UiText.marquee(g, font, line, right - width, UiText.centeredY(font, line, top, HEIGHT * unit, 1), width, 1, Tooltips.GOLD | 0xFF000000, false, 1);
     }
 }
