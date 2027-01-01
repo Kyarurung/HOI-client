@@ -16,7 +16,7 @@ import java.util.function.Consumer;
 
 public final class MapEffectRender {
     public interface Layer { SimpleFeatureRenderPhase hoi$aboveEffects(); }
-    private static final Matrix4f PROJECTION = new Matrix4f();
+    private static final Matrix4f PROJECTION = new Matrix4f(), VIEW = new Matrix4f();
     private static boolean drawn, above;
     private static TextureTarget scene;
     public static void projection(Matrix4fc projection) { PROJECTION.set(projection); drawn = MapCountryNameVisibility.atlas(Minecraft.getInstance().level); }
@@ -39,7 +39,7 @@ public final class MapEffectRender {
     public static RenderPass draw(RenderPass open, RenderTarget target, Consumer<RenderPass> water, Consumer<RenderPass> solid) {
         if (!drawn) return open;
         open.close();
-        var view = new Matrix4f(PROJECTION).mul(RenderSystem.getModelViewMatrixCopy());
+        var view = VIEW.set(PROJECTION).mul(RenderSystem.getModelViewMatrixCopy());
         MapWaterRender.rivers(target, view);
         MapFogRender.draw(target, view);
         MapEdgeRender.draw(target, view);
@@ -50,6 +50,9 @@ public final class MapEffectRender {
         var after = open(target, "HOI map above effects");
         above(() -> solid.accept(after));
         return after;
+    }
+    public static void blasts(RenderTarget target) {
+        if (drawn) MapBlastRender.draw(target, VIEW, PROJECTION.m11()); else MapBlastRender.clear();
     }
     private static RenderPass open(RenderTarget target, String name) {
         var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> name, target.getColorTextureView(), Optional.empty(), target.getDepthTextureView(), OptionalDouble.empty());
