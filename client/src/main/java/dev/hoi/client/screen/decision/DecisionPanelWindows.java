@@ -72,13 +72,25 @@ final class DecisionPanelWindows {
             double left=Math.clamp(place.x()*free+offset[0],0,Math.max(0,width-wide)),start=Math.clamp(place.y()*free+offset[1],top,Math.max(top,height-high));
             offset[0]=left-place.x()*free;offset[1]=start-place.y()*free;
             g.nextStratum();
-            dev.hoi.client.ui.UiWindowFade.draw("decision/"+view.windowName(),fade(view.windowName()),g,()->shown.add(window(g,font,assets,view,(int)Math.round(left),(int)Math.round(start),wide,free,true,null)));
+            String key="decision/"+view.windowName();
+            Runnable draw=()->shown.add(window(g,font,assets,view,(int)Math.round(left),(int)Math.round(start),wide,free,true,null));
+            var source=source(view.windowName());
+            if(source!=null)dev.hoi.client.ui.UiWindowFade.slide(key,source,0,(float)free,g,draw);
+            else dev.hoi.client.ui.UiWindowFade.draw(key,fade(view.windowName()),g,draw);
         }
         windows=List.copyOf(shown);
         var window=at(mx,my);
         var hit=window==null || !held.isEmpty()?null:window.hit(mx,my);
         String tooltip=hit==null?"":TooltipDelay.visible(window.id()+"/"+hit.id(),hit.tooltip());
         if(!tooltip.isEmpty())text.tooltip(g,font,tooltip,mx,my,width,height,0);
+    }
+    static dev.hoi.client.ui.UiSlideSource source(String window) {
+        return switch(window==null?"":window.replaceFirst("_container$","")) {
+            case "KOR_plp_focus_GUI","TFRKP_GAW_card_select_window"->dev.hoi.client.ui.UiSlideSource.DECISION_WINDOW;
+            case "TFR_KOR_Army_Secret_Plan"->dev.hoi.client.ui.UiSlideSource.DECISION_PLAN;
+            case "TFR_KOR_Army_Nuclear_Program"->dev.hoi.client.ui.UiSlideSource.DECISION_NUCLEAR_PLAN;
+            default->null;
+        };
     }
     static int fade(String window) {
         return switch(window==null?"":window.replaceFirst("_container$","")) {

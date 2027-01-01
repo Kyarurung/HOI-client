@@ -226,8 +226,11 @@ public final class IndustryOrganization extends DialogScreen {
         }
         if(queueOpen&&scrollbar(2).maximum()>0)scrollbar(2).draw(g,queueScroll);
         if(!confirmation.isEmpty()){
-            g.nextStratum();CommanderConfirmation.drawWindow(g,font,popupX(),popupY(),240,161,view().choices().stream().filter(c->c.id().equals(confirmation)).findFirst().orElseThrow().label(),popupLines,popupScroll);scrollbar(3).draw(g,popupScroll);
-            for(String id:List.of("cancel-confirm","ok-confirm"))buttons.get(id).extractRenderState(g,popupMouseX,popupMouseY,delta);
+            g.nextStratum();
+            dev.hoi.client.ui.UiWindowFade.draw("industry/trait",200,g,()->{
+                CommanderConfirmation.drawWindow(g,font,popupX(),popupY(),240,161,view().choices().stream().filter(c->c.id().equals(confirmation)).findFirst().orElseThrow().label(),popupLines,popupScroll);scrollbar(3).draw(g,popupScroll);
+                for(String id:List.of("cancel-confirm","ok-confirm"))buttons.get(id).extractRenderState(g,popupMouseX,popupMouseY,delta);
+            });
         }
         if(!hovered.equals(hoveredText)){hoveredText=hovered;tooltipScroll=0;}
         tooltipBounds=hovered.isEmpty()?null:Tooltips.drawSourceScrollable(g,font,hovered,tipX,tipY,width,height,tooltipScroll,traitTooltip);

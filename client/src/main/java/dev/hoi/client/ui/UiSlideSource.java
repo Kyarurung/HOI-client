@@ -13,7 +13,8 @@ public enum UiSlideSource {
     ARMY_HEADQUARTERS(-356, 83, 538, 83), OCCUPATION_SETTING(400, 120, 539, 120),
     STATE(-416, -549, -8, -685), SEA_REGION(-438, -302, 2, -302),
     ARMY_COMMAND(-270, 0, -270, -245), NAVY_COMMAND(-300, 0, -300, -245), NAVAL_FORCES(-340, 82, 0, 82), OPERATIVE_COMMAND(-250, 100, -250, -210, 120),
-    PEACE_ACTIONS(-328, 87, -3, 87), PEACE_DEMANDS(0, 87, -335, 87), RAID_SETUP(-300, -200, 5, -200), NAVAL_LOSS_FILTER(0, -300, 0, 25, 500);
+    PEACE_ACTIONS(-328, 87, -3, 87), PEACE_DEMANDS(0, 87, -335, 87), RAID_SETUP(-300, -200, 5, -200), NAVAL_LOSS_FILTER(0, -300, 0, 25, 500), DECISION_WINDOW(550, -1000, 550, 100),
+    DECISION_PLAN(-500, -6000, -500, -80, 700), DECISION_NUCLEAR_PLAN(0, 1584, 0, 0, 250), DECISION_SIGNATURE(285, 200, 285, 22, 150);
     public static final int MILLIS = 300;
     private final int hiddenX, hiddenY, shownX, shownY, millis;
     UiSlideSource(int hiddenX, int hiddenY, int shownX, int shownY) { this(hiddenX, hiddenY, shownX, shownY, 300); }
