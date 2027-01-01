@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class AtlasFogColor {
     @Inject(method = "getBaseColor", at = @At("HEAD"), cancellable = true)
     private void hoi$horizon(ClientLevel level, Camera camera, int distance, float partial, CallbackInfoReturnable<Vector3fc> result) {
-        var color = MapSkyRender.fog(level);
+        var color = MapSkyRender.fog(level, camera.position().y, distance);
         if (color != null) result.setReturnValue(color);
     }
 }

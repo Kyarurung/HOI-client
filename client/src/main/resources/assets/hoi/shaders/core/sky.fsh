@@ -12,5 +12,5 @@ layout(location = 0) in vec3 direction;
 layout(location = 0) out vec4 fragColor;
 
 void main() {
-    fragColor = vec4(sky_color(Sampler0, Sampler1, direction, ModelOffset, ColorModulator.a), 1.0);
+    fragColor = vec4(sky_color(Sampler0, Sampler1, direction, ColorModulator.a), 1.0);
 }

@@ -41,7 +41,9 @@ public final class MapEffectRender {
         open.close();
         var view = new Matrix4f(PROJECTION).mul(RenderSystem.getModelViewMatrixCopy());
         MapFogRender.draw(target, view);
+        MapEdgeRender.draw(target, view);
         try (var pass = open(target, "HOI map water")) { water.accept(pass); }
+        MapEdgeRender.draw(target, view);
         MapSunRender.draw(target, view, PROJECTION.m11());
         var after = open(target, "HOI map above effects");
         above(() -> solid.accept(after));
