@@ -467,14 +467,14 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
         frame.tile(g, "commander/commands/tiled_window_thin_border2/frame_0", 0, 220, 550, bottom - 226, 64, UiMenuStyle.TILE);
         if (!frame.art(g, "panel/research_banner", 5, 90)) ResearchIcons.fallback(g, "ENGINEERING", frame.ix(271) - 10, frame.iy(159) - 8, 0xFFBB98CD, 2);
         double researchSpeed = view.benefits().researchSpeed();
-        researchIndicator(g, frame, "제한된 혜택:", 55, 130, "research/limited_benefits", 185, Integer.toString(view.benefits().remainingUses()), 220, GOLD);
-        researchIndicator(g, frame, "연구 속도:", 300, 125, "research/speed", 427, dev.hoi.protocol.ProtocolNumberBounds.signedPercent(researchSpeed, 0), 460,
+        researchIndicator(g, frame, "제한된 혜택:", 55, 130, "research/limited_benefits", 185, Integer.toString(view.benefits().remainingUses()), 220, 50, GOLD);
+        researchIndicator(g, frame, "연구 속도:", 300, 125, "research/speed", 427, dev.hoi.protocol.ProtocolNumberBounds.signedPercent(researchSpeed, 0), 460, 84,
                 0xFF000000 | (researchSpeed >= 0 ? dev.hoi.client.ui.tooltip.Tooltips.GOOD : dev.hoi.client.ui.tooltip.Tooltips.BAD));
     }
-    private void researchIndicator(GuiGraphicsExtractor g, UiMenuStyle.Frame frame, String label, int labelX, int labelWidth, String icon, int iconX, String value, int valueX, int color) {
+    private void researchIndicator(GuiGraphicsExtractor g, UiMenuStyle.Frame frame, String label, int labelX, int labelWidth, String icon, int iconX, String value, int valueX, int valueWidth, int color) {
         frame.art(g, icon, iconX, 242 - UiAssets.visibleCenter(icon));
         UiText.marquee(g, font, Tooltips.officerText(label), frame.x(labelX), frame.y(242) - font.lineHeight / 2f, frame.size(Math.min(labelWidth, iconX - labelX - 4)), 1, TEXT, true, -1);
-        UiText.marquee(g, font, Component.literal(value), frame.x(valueX), UiText.centeredY(font, value, frame.y(242) - font.lineHeight / 2f, font.lineHeight, 1), frame.size(50), 1, color, true, -1);
+        UiText.marquee(g, font, Component.literal(value), frame.x(valueX), UiText.centeredY(font, value, frame.y(242) - font.lineHeight / 2f, font.lineHeight, 1), frame.size(valueWidth), 1, color, true, -1);
     }
     private void drawTree(GuiGraphicsExtractor g, int mx, int my) {
         g.enableScissor(0, treeTop, width, treeTop + treePadding + 16);

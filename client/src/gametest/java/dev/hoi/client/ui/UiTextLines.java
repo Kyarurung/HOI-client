@@ -26,7 +26,7 @@ public final class UiTextLines {
         return later;
     }
     public static void still(Path rest,Path later,double left,double top,double right,double bottom) {
-        if(differs(rest,later,left,top,right,bottom))throw new AssertionError("Flowing text must not cover the picture beside its cell: "+later.getFileName());
+        if(differs(rest,later,left,top,right,bottom))throw new AssertionError("Nothing may move beside the flowing text: "+later.getFileName());
     }
     private static boolean differs(Path rest,Path later,double left,double top,double right,double bottom) {
         try {
