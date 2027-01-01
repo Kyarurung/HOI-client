@@ -25,6 +25,9 @@ public final class UiTextLines {
         if(!differs(rest,later,left,top,right,bottom))throw new AssertionError("Text wider than its cell must flow inside it: "+name);
         return later;
     }
+    public static void still(Path rest,Path later,double left,double top,double right,double bottom) {
+        if(differs(rest,later,left,top,right,bottom))throw new AssertionError("Flowing text must not cover the picture beside its cell: "+later.getFileName());
+    }
     private static boolean differs(Path rest,Path later,double left,double top,double right,double bottom) {
         try {
             var before=ImageIO.read(rest.toFile());var after=ImageIO.read(later.toFile());

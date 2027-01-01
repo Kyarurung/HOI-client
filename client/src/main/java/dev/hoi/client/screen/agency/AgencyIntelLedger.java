@@ -72,7 +72,7 @@ public final class AgencyIntelLedger {
                 int y = 190 + i * 60;
                 image(source("generic_text_bg_108", 0), 40, y, 108, 27);
                 image(source(factoryIcons[i], 0), 25, y - 10, 51, 52);
-                add(factories[i], 60, y, 100, 27, false, new Box(25, y - 10, 123, 52));
+                add(factories[i], 75, y, 70, 27, false, new Box(25, y - 10, 123, 52));
                 field("손상된 " + factories[i] + " 비율", source("building_status_overlay", 2), 150, y, 60, 20, 14, 50);
             }
             field("무역에 사용 중인 민간공장", "", 415, 190, 88, 0, -5, 100);
@@ -84,7 +84,7 @@ public final class AgencyIntelLedger {
             image(source("generic_text_bg_108", 0), 50, 37, 108, 27);
             image(source("endgame_army_button", 0), 30, 25, 51, 52);
             add("icon", 30, 25, 51, 52, false);
-            add("총 사단 수", 65, 37, 100, 27, false);
+            add("총 사단 수", 75, 37, 80, 27, false);
             field("총 특수부대 수", source("special_forces_icon", 2), 200, 37, 88, 25, 25, 60);
             field("배치한 병력", source("manpower_icon", 0), 300, 37, 108, 25, 25, 80);
             field("배치한 육군 장비", source("equipment_icon", 0), 420, 37, 88, 25, 25, 60);

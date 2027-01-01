@@ -357,7 +357,7 @@ public final class DiplomacyActionsTest {
                 for (var domain : AgencyIntelDomain.values()) {
                     context.runOnClient(c -> press(button((DiplomacyCountryScreen)c.gui.screen(), domain.label + " 정보")));
                     context.getInput().setCursorPos(size[0] - 2, 80); context.waitTicks(2);
-                    context.takeScreenshot("hoi-intel-ledger-" + domain.name().toLowerCase(Locale.ROOT) + "-" + size[0] + "-gui2");
+                    var ledger = context.takeScreenshot("hoi-intel-ledger-" + domain.name().toLowerCase(Locale.ROOT) + "-" + size[0] + "-gui2");
                     if (domain == AgencyIntelDomain.ARMY) {
                         context.runOnClient(c -> {
                             var text = view.report(domain).entries().stream().filter(entry -> entry.name().equals("총 사단 수")).findFirst().orElseThrow().value();
@@ -367,7 +367,8 @@ public final class DiplomacyActionsTest {
                             catch (java.io.IOException error) { throw new AssertionError(error); }
                         });
                         context.waitTicks(35);
-                        context.takeScreenshot("hoi-intel-ledger-army-value-end-" + size[0] + "-gui2");
+                        var later = context.takeScreenshot("hoi-intel-ledger-army-value-end-" + size[0] + "-gui2");
+                        if (size[0] == 1280) dev.hoi.client.ui.UiTextLines.still(ledger, later, 10, 325, 52, 365);
                     }
                     if (domain == AgencyIntelDomain.CIVILIAN) {
                         if (size[0] == 1280) {

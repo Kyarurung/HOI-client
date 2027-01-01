@@ -33,6 +33,7 @@ final class DiplomacyInputTest {
             return new CountryView.Report(report.domain(), 100, report.entries(), report.tooltip(), sections);
         }).toList();
         var view = new CountryView(source.viewer(), source.hud(), source.target(), source.name(), source.shared(), source.countries(), source.diplomacy(), source.focuses(), reports, source.actions(), source.relations(), new CountryView.Opinion(-100, 50));
+        var today = new ArrayList<Integer>();
         for (int width : List.of(2560, 1280)) {
             context.getInput().resizeWindow(width, width * 9 / 16);
             context.runOnClient(client -> client.options.guiScale().set(2));
@@ -69,8 +70,12 @@ final class DiplomacyInputTest {
             context.waitTicks(5);
             var resting = context.takeScreenshot("hoi-intel-graph-hover-" + width + "-gui2");
             float unit = context.computeOnClient(client -> ((DiplomacyCountryScreen)client.gui.screen()).panelWidth() / 550f);
+            float section = hovered[1] * 2 - 10 - 20 * unit;
+            var ink = dev.hoi.client.ui.UiTextLines.rows(resting, 412 * 2 * unit, section + 161 * 2 * unit, 475 * 2 * unit, section + 195 * 2 * unit, 180);
+            today.add(ink.isEmpty() ? 0 : ink.getLast()[1] - ink.getLast()[0] + 1);
             dev.hoi.client.ui.UiTextLines.flows(context, resting, "hoi-intel-graph-date-later-" + width + "-gui2", 168 * unit, 120, 332 * unit, context.computeOnClient(client -> client.gui.screen().height) * 2);
         }
+        if (today.getFirst() < 12 || !today.getFirst().equals(today.getLast())) throw new AssertionError("The chart axis keeps its text size at every window size: " + today);
     }
     private static void press(DiplomacyCountryScreen screen, String label) {
         screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast).filter(button -> button.getMessage().getString().equals(label)).findFirst().orElseThrow().onPress(new net.minecraft.client.input.KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, 0, 0));
