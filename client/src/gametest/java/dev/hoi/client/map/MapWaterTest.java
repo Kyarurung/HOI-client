@@ -72,15 +72,15 @@ public final class MapWaterTest {
     private static double channel(BufferedImage image,int part) {
         double sum=0;int middle=image.getWidth()/2,centre=image.getHeight()/2;for(int y=centre-15;y<centre+15;y++)for(int x=middle-60;x<middle+60;x++)sum+=image.getRGB(x,y)>>part&255;return sum/3600;
     }
-    private static BufferedImage shot(ClientGameTestContext game,String name) {
+    static BufferedImage shot(ClientGameTestContext game,String name) {
         try{return ImageIO.read(game.takeScreenshot("hoi-water-"+name).toFile());}catch(IOException error){throw new UncheckedIOException(error);}
     }
-    private static void settle(ClientGameTestContext game,TestSingleplayerContext world) {
+    static void settle(ClientGameTestContext game,TestSingleplayerContext world) {
         world.getConnection().waitForClientboundPackets();world.getConnection().waitForChunksRender();game.waitTicks(20);
     }
-    private static void look(ClientGameTestContext game,Consumer<String> command,String dimension,double x,double y,double pitch) {
+    static void look(ClientGameTestContext game,Consumer<String> command,String dimension,double x,double y,double pitch) {
         command.accept(String.format(Locale.ROOT,"execute as @a in %s run tp @s %.3f %.3f 505 180 %.3f",dimension,x,y,pitch));
         game.waitFor(client->client.level!=null&&client.level.dimension().identifier().toString().equals(dimension)&&client.gui.screen()==null&&Math.abs(client.gameRenderer.mainCamera().xRot()-pitch)<.01&&Math.abs(client.gameRenderer.mainCamera().position().x-x)<.01&&Math.abs(client.gameRenderer.mainCamera().position().y-y-1.62)<.01);game.waitTicks(5);
     }
-    private static void check(boolean passed,String message){if(!passed)throw new AssertionError(message);}
+    static void check(boolean passed,String message){if(!passed)throw new AssertionError(message);}
 }
