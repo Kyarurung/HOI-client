@@ -75,9 +75,13 @@ record AgencyIntelChart(List<String> days, List<Series> series, double maximum) 
         }
         g.pose().popMatrix();
         String max = number(maximum);
-        UiText.scrollingCell(g, font, net.minecraft.network.chat.Component.literal(max), x + (int)Math.round(385 * scale), y - (int)Math.round(20 * scale), (int)Math.round(42 * scale), (int)Math.round(30 * scale), UiMenuStyle.TEXT, false);
-        UiText.text(g, font, "0", x + (int)Math.round(385 * scale), y + (int)Math.round(105 * scale), UiMenuStyle.TEXT);
-        UiText.scrollingCell(g, font, net.minecraft.network.chat.Component.literal(days.getFirst()), x, y + (int)Math.round(130 * scale), (int)Math.round(82 * scale), (int)Math.round(20 * scale), UiMenuStyle.TEXT, false);
-        UiText.scrollingCell(g, font, net.minecraft.network.chat.Component.literal(UiCommandLabels.text("TODAY", "오늘")), x + (int)Math.round(330 * scale), y + (int)Math.round(130 * scale), (int)Math.round(80 * scale), (int)Math.round(20 * scale), UiMenuStyle.TEXT, true);
+        axis(g, font, max, x, y, 391, -20, 40, 30, scale, -1);
+        axis(g, font, "0", x, y, 391, 100, 40, 30, scale, -1);
+        var first = LocalDate.parse(days.getFirst());
+        axis(g, font, first.getDayOfMonth() + " " + first.getMonthValue() + "월 " + first.getYear(), x, y, 1, 130, 82, 20, scale, -1);
+        axis(g, font, UiCommandLabels.text("TODAY", "오늘"), x, y, 276, 130, 100, 20, scale, 1);
+    }
+    private static void axis(GuiGraphicsExtractor g, Font font, String value, int x, int y, int left, int top, int width, int height, double scale, int align) {
+        UiText.marqueeCell(g, font, net.minecraft.network.chat.Component.literal(value), x + Math.round(left * scale), y + Math.round(top * scale), Math.round(width * scale), Math.round(height * scale), UiMenuStyle.TEXT, false, align);
     }
 }
