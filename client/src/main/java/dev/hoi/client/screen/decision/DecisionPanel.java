@@ -3,6 +3,7 @@ package dev.hoi.client.screen.decision;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiMenuStyle;
 import dev.hoi.client.ui.UiSlideSource;
+import dev.hoi.client.ui.UiSpriteMotion;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.UiWindowFade;
 import dev.hoi.protocol.decision.DecisionPanelView;
@@ -287,7 +288,11 @@ public final class DecisionPanel {
             } else if(!draw.path().isEmpty()) {
                 int w=Math.max(1,(int)Math.round(rectangle.width())),h=Math.max(1,(int)Math.round(rectangle.height()));
                 if(element.kind().equals("button") && Boolean.FALSE.equals(element.enabled()))UiAssets.drawGrayscale(graphics,draw.path(),0,0,w,h);
-                else if(draw.rows()==null || !stretched(graphics,draw.path(),w,draw.rows()))UiAssets.draw(graphics,draw.path(),0,0,w,h);
+                else {
+                    if(draw.rows()==null || !stretched(graphics,draw.path(),w,draw.rows()))UiAssets.draw(graphics,draw.path(),0,0,w,h);
+                    if("GFX_plp_focus_on_active".equals(element.sprite()))UiSpriteMotion.draw(graphics,UiSpriteMotion.DECISION_FOCUS,draw.path(),0,0,w,h);
+                    else if("GFX_unitlist_unitinfo_button_plp".equals(element.sprite()))UiSpriteMotion.draw(graphics,UiSpriteMotion.DECISION_UNIT,draw.path(),0,0,w,h);
+                }
             } else if(element.kind().equals("radial") || element.frameVariable()!=null && element.frame()==null) {
                 graphics.text(font,"?",Math.max(0,(int)(rectangle.width()-font.width("?"))/2),Math.max(0,(int)(rectangle.height()-font.lineHeight)/2),UiMenuStyle.MUTED);
             }

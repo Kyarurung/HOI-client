@@ -11,6 +11,7 @@ import dev.hoi.client.ui.UiMenuStyle;
 import dev.hoi.client.ui.UiPanelLayout;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiGlow;
+import dev.hoi.client.ui.UiSpriteMotion;
 import dev.hoi.client.ui.UiImageButton;
 import dev.hoi.client.ui.country.CountryFlags;
 import dev.hoi.client.ui.UiScrollBar;
@@ -33,6 +34,7 @@ import java.util.function.Consumer;
 public final class AgencyScreen extends Screen implements InputSidebarMovement.InputMovementScreen, dev.hoi.client.ui.UiPanelSlide.SlidePanel {
     private static final int TEXT = 0xFFE0E3DD, GOLD = 0xFFFFAA00;
     public static final List<String> UPGRADE_ORDER = List.of("foreign_intelligence", "domestic_intelligence", "military_intelligence", "hidden_front", "planning_and_direction", "collection", "processing_and_exploitation", "analysis", "dissemination", "humint", "sigint", "masint", "osint", "geoint", "cell_system", "communication_security", "support_services", "enhanced_interrogation_techniques", "termination", "elint", "comint", "advanced_cryptoanalytical_attack_models", "cryptosystem_algorithm_upgrade", "quantum_cryptography");
+    private static final String DECRYPT = "GFX_crypto_decryption_activate_button_animated";
     private static final String[] UPGRADE_GROUPS = {"정보공동체", "정보 순환", "정보 수집 분야", "휴민트", "신호 정보"};
     private static final int UPGRADE_PITCH = 137;
     private final Screen parent;
@@ -271,7 +273,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
             if (item.id().startsWith("cipher:")) {
                 var cipher = view.ciphers().stream().filter(value -> item.id().equals("cipher:" + value.country())).findFirst().orElseThrow();
                 cipherButton(cipher.toggle(), cipher.toggleTooltip(), !cipher.toggle().isEmpty(), "GFX_crypto_decryption_start_stop_button", cipher.state().equals("paused") ? 1 : 0, bx, by, 205, 38, 36, 36, y, listBottom);
-                cipherButton(cipher.activate(), cipher.activateTooltip(), cipher.activateEnabled(), "GFX_crypto_decryption_activate_button_animated", 0, bx, by, 280, 18, 48, 48, y, listBottom);
+                cipherButton(cipher.activate(), cipher.activateTooltip(), cipher.activateEnabled(), DECRYPT, 0, bx, by, 280, 18, 48, 48, y, listBottom);
                 cipherButton(cipher.delete(), cipher.deleteTooltip(), cipher.deleteEnabled(), "GFX_NV_btn_delete", 0, bx, by, 474, 24, 32, 32, y, listBottom);
                 var status = new UiHoverRegion(cipher.status(), bx + Math.round(15 * cryptoScale()), Math.max(y, by + Math.round(49 * cryptoScale())), Math.round(190 * cryptoScale()), Math.max(1, Math.min(listBottom, by + Math.round(67 * cryptoScale())) - Math.max(y, by + Math.round(49 * cryptoScale()))));
                 status.setTooltip(Tooltips.createExact(cipher.statusTooltip())); addRenderableWidget(status);
@@ -284,7 +286,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
                 var reveal = view.items().stream().filter(v -> v.id().equals("reveal:" + item.id().split(":", 2)[1])).findFirst().orElse(null);
                 if (reveal != null) {
                     var action = new UiMenuButton("암호 공개", bx + Math.round(280 * cryptoScale()), by + Math.round(18 * cryptoScale()), Math.round(48 * cryptoScale()), Math.round(48 * cryptoScale()), () -> selectItem(reveal));
-                    action.caption("").background(AgencyOperation.sprite("GFX_crypto_decryption_activate_button_animated"));
+                    action.caption("").background(AgencyOperation.sprite(DECRYPT));
                     action.setTooltip(Tooltips.create(Component.literal(reveal.detail())));
                     action.active = reveal.enabled() && pendingTicks == 0; addRenderableWidget(action);
                 }
@@ -493,7 +495,8 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
             @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
                 g.enableScissor(left, visibleTop, getRight(), visibleBottom);
                 if (enabled) UiAssets.draw(g, asset, left, rowTop, getWidth(), rowBottom - rowTop);
-                else UiAssets.drawGrayscale(g, asset, left, rowTop, getWidth(), rowBottom - rowTop);
+                if (enabled && sprite.equals(DECRYPT)) UiSpriteMotion.draw(g, UiSpriteMotion.CRYPTO, asset, left, rowTop, getWidth(), rowBottom - rowTop);
+                if (!enabled) UiAssets.drawGrayscale(g, asset, left, rowTop, getWidth(), rowBottom - rowTop);
                 g.disableScissor();
             }
         };

@@ -818,7 +818,7 @@ public final class CommanderPanels {
     }
     private static void armyButton(GuiGraphicsExtractor g,UiUnits u,List<Hit> out,String icon,int x,int y,int slot,String tip,Runnable action){
         String command=switch(icon){case "bpt_order_unassign_units_btn"->"ARMY/UNASSIGN_UNITS";case "bpt_order_assign_units_btn"->"LAND/ASSIGN_UNITS";case "bpt_order_reshape_btn"->"LAND/EDIT_PLAN";case "exercise_icon"->"ARMY/"+(selectedArmies().stream().flatMap(c->c.panel().controls().stream()).anyMatch(c->c.id().equals("STOP_EXERCISE"))?"STOP_EXERCISE":shift()?"EXERCISE_UNTIL_TRAINED":"EXERCISE");default->"";};
-        armySlot(g,u,out,x,y,slot,source(icon).replace("frame_0",icon.startsWith("bpt_execute_")?"frame_1":"frame_0"),true,CommanderAvailability.tooltip(command,tip),()->{if(CommanderAvailability.allow(command))action.run();},null,"ui.battleplan",icon);
+        armySlot(g,u,out,x,y,slot,source(command.equals("ARMY/STOP_EXERCISE")?icon+"_anim_strip_big":icon).replace("frame_0",icon.startsWith("bpt_execute_")?"frame_1":"frame_0"),true,CommanderAvailability.tooltip(command,tip),()->{if(CommanderAvailability.allow(command))action.run();},null,"ui.battleplan",icon);
     }
     private static void actionbar(GuiGraphicsExtractor g,UiUnits u,List<Hit> out,List<Card> cards,int y,int popupBottom) {
         boolean navy=current.branch()==Mode.NAVY_HQ;int w=u.size(navy?266:320.5),h=u.size(navy?50:39.5),x=CommanderLayout.commandLeft(u,navy);
@@ -921,7 +921,8 @@ public final class CommanderPanels {
         var path="hoi:textures/gui/commander/commands/"+asset;g.blit(net.minecraft.resources.Identifier.parse(path+"/background/frame_0.png"),0,y,width,y+3,0,1,0,1);
         if(ratio==null)return;int filled=(int)Math.round(width*Math.clamp(ratio,0,1));if(filled>0)g.blit(net.minecraft.resources.Identifier.parse(path+"/fill/frame_0.png"),0,y,filled,y+3,0,(float)filled/width,0,1);
     }
-    static String navalActivityIcon(Member member){var state=member.data()==null?null:member.data().navy();String activity=state==null?"":state.activityIcon();boolean mission=activity.isEmpty()||activity.equals("ship_activity_docked")||activity.equals("ship_activity_holding")||activity.startsWith("ship_activity_mission_");return mission?source("nv_all_missions").replace("frame_0","frame_"+navalMissionFrame(activity.equals("ship_activity_docked")?"HOLD":member.mission())):source(activity);}
+    static String navalActivity(Member member){var state=member.data()==null?null:member.data().navy();return state==null||state.activityIcon()==null?"":state.activityIcon();}
+    static String navalActivityIcon(Member member){String activity=navalActivity(member);boolean mission=activity.isEmpty()||activity.equals("ship_activity_docked")||activity.equals("ship_activity_holding")||activity.startsWith("ship_activity_mission_");return mission?source("nv_all_missions").replace("frame_0","frame_"+navalMissionFrame(activity.equals("ship_activity_docked")?"HOLD":member.mission())):source(activity);}
     private static void navalActivityLabel(GuiGraphicsExtractor g,String text,int x,int y,int w,int h,int color){
         var flag=java.util.regex.Pattern.compile("£flag_([A-Z][A-Z0-9]{2})£?").matcher(text);if(!flag.find()){sourceLabel(g,text,x,y,w,h,color,-1);return;}
         String before=text.substring(0,flag.start()).stripTrailing();var font=Minecraft.getInstance().font;float prefix=font.width(TooltipKeywordIcons.decorateLines(Tooltips.officerText(before),false))*UiText.scale(font)/sourceUnit(g),left=x+prefix+(before.matches("£\\w+")?0:3);

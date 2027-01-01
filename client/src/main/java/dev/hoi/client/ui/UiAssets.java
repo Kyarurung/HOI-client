@@ -147,6 +147,7 @@ public final class UiAssets {
         if (sourceW <= 0) return false;
         if (grayscale && (id = shaded(id, UiDiplomacyAssets.Effect.BUTTON_STATE, UiDiplomacyAssets.State.DISABLED)) == null) return false;
         int[] fit = fitted(sourceW, size[1], x, y, w, h);
+        if (!grayscale) id = UiGlow.moving(g, path, id);
         g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,id,fit[0],fit[1],trimLeft,0,fit[2],fit[3],sourceW,size[1],size[0],size[1],tint);
         return true;
     }
@@ -237,7 +238,7 @@ public final class UiAssets {
         g.pose().pushMatrix();
         g.pose().translate(Math.round(left*guiScale)/guiScale,Math.round(top*guiScale)/guiScale);
         g.pose().scale(scale);
-        g.blit(id,0,0,imageSize[0],imageSize[1],0,1,0,1);
+        g.blit(UiGlow.moving(g,path,id),0,0,imageSize[0],imageSize[1],0,1,0,1);
         g.pose().popMatrix();
         return true;
     }
@@ -324,6 +325,7 @@ public final class UiAssets {
         int[] size=DIMENSIONS.computeIfAbsent(id,UiAssets::dimensions);
         if(size[0]<=0 || size[1]<=0)return false;
         g.pose().pushMatrix();
+        id=UiGlow.moving(g,path,id);
         g.pose().translate(x,y);
         g.pose().scale(w/size[0],h/size[1]);
         g.blit(id,0,0,size[0],size[1],0,1,0,1);
@@ -349,6 +351,7 @@ public final class UiAssets {
         int[] size=DIMENSIONS.computeIfAbsent(id,UiAssets::dimensions);
         if(size[0]<=0 || size[1]<=0)return false;
         g.pose().pushMatrix();
+        id=UiGlow.moving(g,path,id);
         g.pose().translate(x,y);
         g.pose().scale(w/size[0],h/size[1]);
         g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,id,0,0,0,0,size[0],size[1],size[0],size[1],size[0],size[1],tint);

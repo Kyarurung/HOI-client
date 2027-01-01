@@ -13,6 +13,7 @@ import dev.hoi.client.ui.UiPanelLayout;
 import dev.hoi.client.ui.UiTextOutline;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiGlow;
+import dev.hoi.client.ui.UiSpriteMotion;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.menu.MenuTab;
 import dev.hoi.protocol.menu.MenuView;
@@ -48,6 +49,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
     private void openCaptivity(boolean ours){var screen=new CommanderCaptivity(this,ours);DialogCoordinator.setContent(screen);screen.open();}
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice){if(politicsWindows()&&balanceWindow.windowClicked(event))return true;if(overArt(event.x(),event.y()))return true;if(balanceOpen&&selected==MenuTab.POLITICS&&view.balance()!=null&&balanceWindow.contains(balanceFrame(),event.x(),event.y())){if(super.mouseClicked(event,twice))return true;if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)balanceWindow.click(event.x(),event.y());return true;}if(manufacturerGroup!=null&&event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&manufacturerScrollbar().contains(event.x(),event.y())){if(manufacturerScrollbar().arrow(event.y())){manufacturerScroll=manufacturerScrollbar().step(event.y(),manufacturerScroll,IndustryOrganizationList.ENTRY_HEIGHT);rebuildWidgets();}else{manufacturerDragging=true;dragManufacturer(event.y());}return true;}if(!selectionPreview&&selected==MenuTab.OFFICER_CORPS&&capturedButton!=null&&capturedButton.active&&capturedButton.isMouseOver(event.x(),event.y())&&event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT){AudioUiSounds.play("ui.click");openCaptivity(false);return true;}if(!selectionPreview&&(selected==MenuTab.POLITICS||selected==MenuTab.OFFICER_CORPS)&&listScrollbar().contains(event.x(),event.y())){if(event.button()!=com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)return true;var bar=listScrollbar();if(bar.arrow(event.y()))scroll=bar.step(event.y(),scroll,40);else{listDragging=true;scroll=bar.offset(event.y());}rebuildWidgets();return true;}if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&overPartyScrollbar(event.x(),event.y())){var bar=partyScrollbar(politicsLayout());partyDragging=!bar.arrow(event.y());partyScroll=partyDragging?bar.offset(event.y()):bar.step(event.y(),partyScroll,1);return true;}if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&pressSpirits(event.x(),event.y()))return true;return super.mouseClicked(event,twice);}
     private MenuView view;
+    private final UiSpriteMotion.Wave focusShine = new UiSpriteMotion.Wave();
     private boolean selectionPreview;
     private final Runnable researchOpen;
     private final java.util.function.Consumer<dev.hoi.protocol.dialog.DialogPayloads.PoliticsOpen> officerOpen;
@@ -392,7 +394,10 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
             }
             String art = focus.icon().isEmpty() ? "politics/empty/focus" : focus.icon();
             int[] size = UiAssets.imageSize(art);
-            if (size[0] > 0 && size[1] > 0) politicsArt(g, layout, art, 237 - size[0] / 2.0, 105 - size[1] / 2.0, size[0], size[1]);
+            if (size[0] > 0 && size[1] > 0) {
+                politicsArt(g, layout, art, 237 - size[0] / 2.0, 105 - size[1] / 2.0, size[0], size[1]);
+                UiSpriteMotion.draw(g, UiSpriteMotion.SHINE, art, layout.x(237 - size[0] / 2.0), layout.y(105 - size[1] / 2.0), (float)(size[0] * layout.scale()), (float)(size[1] * layout.scale()), focusShine.shown(0));
+            }
             boolean chosen = !focus.value().equals("국가 중점 선택");
             if (chosen) politicsText(g, layout, focus.value(), 307, 105, 200, GOLD, 0);
             else politicsText(g, layout, focus.value(), 280, 105.5, 258, 0xFFFFFFFF, 0);

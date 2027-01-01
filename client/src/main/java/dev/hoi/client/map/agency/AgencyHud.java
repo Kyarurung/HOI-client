@@ -295,6 +295,7 @@ public final class AgencyHud {
             g.blit(Identifier.parse(activityPath + "_background/frame_0.png"), 0, 0, 270, 17, 0, 1, 0, 1);
             int fill = (int)Math.round(270 * operative.activityProgress());
             if (fill > 0) g.blit(Identifier.parse(activityPath + "_fill/frame_0.png"), 0, 0, fill, 17, 0, fill / 270f, 0, 1);
+            if (operative.activity().equals("captured")) UiAssets.draw(g, sprite("operative_activity_captured_alert") + "/frame_0", -1, -12, 273, 44);
             g.pose().popMatrix();
             int missionFrame = missionFrame(current, operative);
             if (missionFrame >= 0) UiAssets.draw(g, sprite("operative_mission_icons_small") + "/frame_" + missionFrame, 81, top + 40, 10, 10);
