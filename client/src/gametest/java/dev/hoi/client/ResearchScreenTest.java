@@ -134,6 +134,15 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             try (var world = context.worldBuilder().create()) { dev.hoi.client.map.commander.CommanderHudContinuityTest.run(context, fixtureMenu()); }
             if (System.getProperty("hoi.testSuite", "all").equals("hud-continuity")) return;
         }
+        if (Set.of("all", "loading").contains(System.getProperty("hoi.testSuite", "all"))) {
+            try (var world = context.worldBuilder().create()) { dev.hoi.client.loading.LoadingScreenTest.maps(context, fixtureMenu()); }
+            dev.hoi.client.loading.LoadingScreenTest.join(context, fixtureMenu().hud());
+            if (System.getProperty("hoi.testSuite", "all").equals("loading")) return;
+        }
+        if (System.getProperty("hoi.testSuite", "all").equals("loading-time")) {
+            try (var world = context.worldBuilder().create()) { dev.hoi.client.loading.LoadingTimeTest.run(context, fixtureMenu().hud()); }
+            return;
+        }
         if (Set.of("all", "window-behind").contains(System.getProperty("hoi.testSuite", "all"))) {
             try (var world = context.worldBuilder().create()) { dev.hoi.client.ui.hud.HudBehindScreenTest.run(context, fixtureMenu()); }
             if (System.getProperty("hoi.testSuite", "all").equals("window-behind")) return;

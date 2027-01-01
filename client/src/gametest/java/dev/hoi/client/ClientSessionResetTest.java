@@ -43,7 +43,6 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
@@ -108,7 +107,7 @@ public final class ClientSessionResetTest {
             server.runOnServer(s -> player(s).connection.switchToConfig());
             server.waitFor(s -> configuration(s) != null);
             server.runOnServer(s -> configuration(s).startConfiguration());
-            game.waitFor(c -> joined != null && c.player != null && !(c.gui.screen() instanceof LevelLoadingScreen));
+            game.waitFor(c -> joined != null && c.player != null && !HudFrameChecks.loading(c));
             compare("server switch, joining", joining, joined);
             game.waitTicks(20);
             compare("server switch, playing", playing, game.computeOnClient(c -> view(c)));
@@ -154,6 +153,7 @@ public final class ClientSessionResetTest {
         if (shown && !frames.getLast().art().contains(HudFrameChecks.HOTBAR)) FAILURES.add(name + ": the hotbar must be shown");
     }
     private static void hud(String name, List<HudFrameChecks.Frame> frames, boolean other) {
+        if (other && frames.stream().anyMatch(HudFrameChecks.Frame::loading)) FAILURES.add(name + ": the HOI loading screen must not be shown");
         frames.stream().flatMap(frame -> frame.art().stream()).filter(art -> art.startsWith("vanilla:") != other).distinct().forEach(art -> FAILURES.add(name + ": " + art + " must not be shown"));
     }
     private static void photo(ClientGameTestContext game, String name) {

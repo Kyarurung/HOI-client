@@ -40,7 +40,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.WidgetTooltipHolder;
-import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.sounds.SoundEventListener;
@@ -221,7 +220,7 @@ public final class MapModeHudTest {
                 MapModeHud.transport=mode->{requests.add(mode);Runnable move=()->{var level=server.getLevel(key(mode));if(level!=null)player.teleportTo(level,.5,90,.5,Set.of(),0,70,false);};if(hold[0])deferred.add(move);else server.execute(move);};
             });
             onServer(game,server,()->{player.setGameMode(GameType.SPECTATOR);return player.teleportTo(server.getLevel(key("army")),.5,90,.5,Set.of(),0,70,false);});
-            game.waitFor(client->"army".equals(MapModeHud.mode())&&!(client.gui.screen() instanceof LevelLoadingScreen));
+            game.waitFor(client->"army".equals(MapModeHud.mode())&&!dev.hoi.client.ui.hud.HudFrameChecks.loading(client));
             game.setScreen(MapCursor::new);game.getInput().setCursorPos(1280,700);game.waitTicks(3);
             var hidden=shot(game,"hoi-map-modes-hidden-2560x1440-gui2");
             var bar=MapModeHud.bar(1280,720,549,0,87,249);
@@ -411,7 +410,7 @@ public final class MapModeHudTest {
         }finally{
             game.setScreen(()->null);
             onServer(game,server,()->{player.setGameMode(gameMode);return player.teleportTo(server.getLevel(home),position.x,position.y,position.z,Set.of(),0,0,false);});
-            game.waitFor(client->client.level.dimension().equals(home)&&!(client.gui.screen() instanceof LevelLoadingScreen));
+            game.waitFor(client->client.level.dimension().equals(home)&&!dev.hoi.client.ui.hud.HudFrameChecks.loading(client));
             game.runOnClient(client->{client.getSoundManager().removeListener(listener);MapModeHud.transport=previousTransport;MapModeHud.alliedTransport=previousAllied;only(previousToggles);CountryDisplays.clear();raidTransport(previousRaids);MapModeHud.reset();AgencyRaidHud.reset();CommanderOverview.requestObserver=null;ClientCampaignHud.accept(previousHud);client.options.guiScale().set(2);});
             game.getInput().resizeWindow(2560,1440);
         }

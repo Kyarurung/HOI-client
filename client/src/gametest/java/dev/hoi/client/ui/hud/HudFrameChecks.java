@@ -1,5 +1,6 @@
 package dev.hoi.client.ui.hud;
 
+import dev.hoi.client.loading.LoadingScreen;
 import dev.hoi.client.map.commander.CommanderHud;
 import dev.hoi.protocol.map.MapModePayloads;
 import java.util.ArrayList;
@@ -11,6 +12,7 @@ import java.util.Set;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.renderer.state.gui.BlitRenderState;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.client.renderer.texture.AbstractTexture;
@@ -19,8 +21,8 @@ import net.minecraft.data.AtlasIds;
 import net.minecraft.resources.Identifier;
 
 public final class HudFrameChecks {
-    public record Frame(long time, String screen, String dimension, boolean arrived, Set<String> art) {
-        public boolean loading() { return screen.equals("LevelLoadingScreen"); }
+    public record Frame(long time, String screen, String dimension, boolean loading, boolean arrived, Set<String> art) {
+        public boolean vanilla() { return !loading && screen.equals("LevelLoadingScreen"); }
         public boolean has(List<String> prefixes) { return art.stream().anyMatch(name -> prefixes.stream().anyMatch(name::startsWith)); }
     }
     public static final String HOTBAR = "vanilla:hud/hotbar", ITEM = "vanilla:item";
@@ -34,6 +36,7 @@ public final class HudFrameChecks {
         ServerPlayNetworking.unregisterGlobalReceiver(MapModePayloads.Select.TYPE.id());
         if (hoi) ServerPlayNetworking.registerGlobalReceiver(MapModePayloads.Select.TYPE, (packet, context) -> {});
     }
+    public static boolean loading(Minecraft client) { return LoadingScreen.shown() || client.gui.screen() instanceof LevelLoadingScreen; }
     public static Set<String> art(ClientGameTestContext game) {
         game.runOnClient(c -> start());
         game.waitTicks(2);
@@ -62,7 +65,7 @@ public final class HudFrameChecks {
         int middle = client.getWindow().getGuiScaledWidth() / 2, bottom = client.getWindow().getGuiScaledHeight();
         state.forEachItem(item -> { var bounds = item.bounds(); if (bounds != null && bounds.top() >= bottom - 22 && bounds.left() >= middle - 91 && bounds.right() <= middle + 91) art.add(ITEM); });
         frames.add(new Frame(System.nanoTime(), client.gui.screen() == null ? "" : client.gui.screen().getClass().getSimpleName(),
-                client.level == null ? "" : client.level.dimension().identifier().toString(), CommanderHud.arrived(), Set.copyOf(art)));
+                client.level == null ? "" : client.level.dimension().identifier().toString(), LoadingScreen.covers(), CommanderHud.arrived(), Set.copyOf(art)));
     }
     static String name(Object view) {
         String name = names.get(view);

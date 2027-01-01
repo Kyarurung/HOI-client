@@ -8,7 +8,6 @@ import dev.hoi.client.map.agency.AgencyRaidHud;
 import dev.hoi.protocol.raid.RaidPayloads;
 import dev.hoi.client.screen.map.MapCursor;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
-import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.core.registries.Registries;
@@ -47,7 +46,7 @@ public final class RaidScreenHudTest {
         var rotation = context.computeOnClient(client -> new float[]{client.player.getYRot(), client.player.getXRot()});
         var move = server.submit(() -> server.getPlayerList().getPlayers().getFirst().teleportTo(server.getLevel(ResourceKey.create(Registries.DIMENSION, Identifier.parse(dimension))), position.x, position.y, position.z, Set.of(), rotation[0], rotation[1], false));
         context.waitFor(client -> move.isDone()); move.join();
-        context.waitFor(client -> client.level.dimension().identifier().toString().equals(dimension) && client.level.hasChunk((int)Math.floor(position.x) >> 4, (int)Math.floor(position.z) >> 4) && !(client.gui.screen() instanceof LevelLoadingScreen));
+        context.waitFor(client -> client.level.dimension().identifier().toString().equals(dimension) && client.level.hasChunk((int)Math.floor(position.x) >> 4, (int)Math.floor(position.z) >> 4) && !dev.hoi.client.ui.hud.HudFrameChecks.loading(client));
     }
     public static void source(ClientGameTestContext context, String directory, int width) {
         var originalTransport = context.computeOnClient(client -> field(AgencyRaidHud.class, "transport"));

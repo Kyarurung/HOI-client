@@ -34,7 +34,7 @@ public final class MapOccupationHud {
         ClientPlayNetworking.registerGlobalReceiver(Response.TYPE,(p,c)->{if(c.client().gui.screen() instanceof OccupationScreen screen)screen.update(p.view());});
         ClientPlayNetworking.registerGlobalReceiver(MapResponse.TYPE,(p,c)->{accept(p.view());});
         ClientTickEvents.END_CLIENT_TICK.register(c->{if(view!=null&&(c.level==null||!view.dimension().equals(c.level.dimension().identifier().toString())||!dev.hoi.client.ClientCampaignHud.visible()&&++age>60))reset();});
-        HudVisibility.register("hoi:occupation_hud",false,(x,y)->hits.stream().anyMatch(hit->hit.contains((int)x,(int)y)),(g,mx,my)->{draw(g);tooltip(g,mx,my);});
+        HudVisibility.register("hoi:occupation_hud",(x,y)->hits.stream().anyMatch(hit->hit.contains((int)x,(int)y)),(g,mx,my)->{draw(g);tooltip(g,mx,my);});
     }
     public static void open(){var screen=new OccupationScreen();Minecraft.getInstance().gui.setScreen(screen);screen.open();}
     public static void reset(){view=null;hits=List.of();labels=List.of();age=0;}

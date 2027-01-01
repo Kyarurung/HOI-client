@@ -32,7 +32,7 @@ public final class AirRadarHover {
         ClientPlayNetworking.registerGlobalReceiver(Stations.TYPE,(packet,context)->accept(packet));
         ClientPlayNetworking.registerGlobalReceiver(Tooltip.TYPE,(packet,context)->accept(packet));
         ClientTickEvents.END_CLIENT_TICK.register(client->tick());
-        HudVisibility.register("hoi:radar_hover",false,(x,y)->false,AirRadarHover::draw);
+        HudVisibility.register("hoi:radar_hover",(x,y)->false,AirRadarHover::draw);
     }
     public static void accept(Stations next){stations=next;}
     public static void accept(Tooltip reply){if(reply.state()!=0&&reply.state()==hovered){text=reply.text();delayed=reply.delayed();}}

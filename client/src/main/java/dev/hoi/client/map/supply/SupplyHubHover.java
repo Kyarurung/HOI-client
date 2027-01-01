@@ -28,7 +28,7 @@ public final class SupplyHubHover {
             if (client.gui.screen() != null && !client.gui.hud.isHidden() && HudVisibility.world()) tick();
             else if (pointing || range || asked) close();
         });
-        HudVisibility.register("hoi:supply_hub", false, (x, y) -> false, (g, mx, my) -> {
+        HudVisibility.register("hoi:supply_hub", (x, y) -> false, (g, mx, my) -> {
             var client = Minecraft.getInstance();
             if (client.gui.screen() == null) return;
             update(client, mx, my, g.guiWidth(), g.guiHeight(), mx >= 0 && !(HudVisibility.base() instanceof MapCursor cursor && cursor.selecting()));

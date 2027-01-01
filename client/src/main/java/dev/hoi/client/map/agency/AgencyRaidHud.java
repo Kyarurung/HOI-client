@@ -23,10 +23,10 @@ public final class AgencyRaidHud {
     private AgencyRaidHud() {}
     public static void register() {
         ClientTickEvents.END_CLIENT_TICK.register(client -> tick());
-        HudVisibility.register("hoi:raid_map", false, (x, y) -> shown() && screen.coversMap(x, y), (g, mx, my) -> { if (shown()) { resize(); screen.extractMapState(g, mx, my); } });
+        HudVisibility.register("hoi:raid_map", (x, y) -> visible() && screen.coversMap(x, y), (g, mx, my) -> { if (visible()) { resize(); screen.extractMapState(g, mx, my); } });
     }
     public static void registerWindow() {
-        HudVisibility.register("hoi:raid_window", false, (x, y) -> shown() && screen.covers(x, y), (g, mx, my) -> { if (shown()) screen.extractRenderState(g, mx, my, 0); });
+        HudVisibility.register("hoi:raid_window", (x, y) -> visible() && screen.covers(x, y), (g, mx, my) -> { if (visible()) screen.extractRenderState(g, mx, my, 0); });
     }
     public static boolean active() {
         var client = Minecraft.getInstance();
@@ -37,7 +37,6 @@ public final class AgencyRaidHud {
         return screen != null && active() && country.equals(ClientCampaignHud.country());
     }
     private static boolean visible() { return current() && !Minecraft.getInstance().gui.hud.isHidden() && HudVisibility.world(); }
-    private static boolean shown() { return visible() && !HudVisibility.loading(); }
     private static void tick() {
         if (!active()) { reset(); return; }
         if (screen != null && !current()) reset();

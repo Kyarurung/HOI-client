@@ -60,7 +60,7 @@ public final class AgencyHud {
     }
     public static void register() {
         ClientTickEvents.END_CLIENT_TICK.register(client -> tick());
-        HudVisibility.register("hoi:agency_hud", true, AgencyHud::containsControl, (g, mx, my) -> draw(g, HudVisibility.left(), mx, my));
+        HudVisibility.register("hoi:agency_hud", AgencyHud::containsControl, (g, mx, my) -> draw(g, HudVisibility.left(), mx, my));
     }
     private static void send(AgencyPayloads.Kind kind) {
         if (ClientPlayNetworking.canSend(AgencyPayloads.Request.TYPE)) ClientPlayNetworking.send(

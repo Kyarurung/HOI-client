@@ -1,0 +1,359 @@
+{
+ "client/src/main/resources/assets/hoi/loading/load_1.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_1.dds",
+  "sha256": "781aa3d46a5c271cf780419d610b1b3826dbb3388a73a861d213fbd0f69c7ab3"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_10.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_10.dds",
+  "sha256": "10cb73d585b6d37db6517c81328650aa8e1b6b2ee58de9c9cbd312f2305d6109"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_11.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_11.dds",
+  "sha256": "fdf65485bb14090e683e3a8af205af589975e8a801d7d6db351383f1faa2a115"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_12.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_12.dds",
+  "sha256": "db3ae896f1b5e5da5591d9d749cc78c17e92a3c04ed6a8f385dd379e3958a858"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_13.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_13.dds",
+  "sha256": "abc71aa78f5bd848997c15a498743211b8d531f1facddd611f963d912fa0dcc0"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_14.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_14.dds",
+  "sha256": "6f0e87184f9d79b597a0401d39605861ed4afde3adf5e7d7a5d680d305ca85bc"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_15.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_15.dds",
+  "sha256": "3c68cc8109c31ba1141d3308f97d2f6503b7686e73d87e5fe836b90a055d36a7"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_16.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_16.dds",
+  "sha256": "b6fa53fdac39cc39069234b57cd0e1b7eac3455b0a3995f24323f338ac29db38"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_17.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_17.dds",
+  "sha256": "d3d68691a4d72dea693dab7059bd06307c9eff2c20e531cebb28f5df6d689b36"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_18.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_18.dds",
+  "sha256": "dbe8fecaf5f8067af4e83513b4109a4093425fe7d9440adbaec05218d3987e4f"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_19.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_19.dds",
+  "sha256": "adea4b692177b211be92592ff59521a31977de873b713e9aa808c1617c0aedc7"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_2.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_2.dds",
+  "sha256": "385180383698283fbae6169aee5379cf049f99c0165df0cd06866ab8308b9ad1"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_20.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_20.dds",
+  "sha256": "735416089e4930064063cb0ebcf7532e3b573b56b552b78417eb6c78015c88a8"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_21.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_21.dds",
+  "sha256": "7f79895a77dba8c1f86d4233115661abf26f298a8ca45fa47ffacb4dd54886cc"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_22.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_22.dds",
+  "sha256": "5b2850d3879f79ba3dc66c716afbfd39eb58672b1768238f6a8d406ec0d66089"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_23.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_23.dds",
+  "sha256": "12df33336311cf075c1e948bbf18a74c934d42d932dba2b61c2dcdde497e10c2"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_24.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_24.dds",
+  "sha256": "4f0bac7d1f6256572ae45a3c169783ffeacf2073804b9f96696755fb4e0823b9"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_25.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_25.dds",
+  "sha256": "f2192218991ec0ce84c7d8724c90239a3c7057a7f300366f2bbbbc5ebd6561e4"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_26.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_26.dds",
+  "sha256": "3b830cf8e6d150ba2dd3ce5b699813d8c2351fac51ccf1b5f342bdd3622f6d24"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_27.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_27.dds",
+  "sha256": "fd089840c4ee58f6ac58548303f21c0f21f6d00d29c4aed5b78c19ca1d899c1e"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_28.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_28.dds",
+  "sha256": "d1b02b14d03306861b9c82387da8b0acd15bfd5eb4982e91401dc7739354de13"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_29.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_29.dds",
+  "sha256": "b3000afb48d131161898f3711cfdbd5e75844bc80552ca5fc37e41fcf4812e1d"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_3.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_3.dds",
+  "sha256": "545aedb0917b08f0b4c2367ba24136082c6f2013ca4b71e371d6b484a5e0b566"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_30.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_30.dds",
+  "sha256": "3fbad497e8db242a3f070b06d494652f44fafbfa7688f6e11afda1c0c05ef633"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_31.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_31.dds",
+  "sha256": "d1b299aefd79155b1023f0fe1072af5104421db52d292fcc56c6c74a1298333f"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_32.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_32.dds",
+  "sha256": "94bddd2b3b1786c3139d43c65d428aea1bda0be4720bc3259b5cbec6db30bf78"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_33.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_33.dds",
+  "sha256": "59aa7bb6bfb84ccf588566377c6c681a1cba8265cddc8b34b222ab3d35ba8807"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_34.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_34.dds",
+  "sha256": "6553481c0b0226881b58f51e1922fe39fcc996e5b53aab7f3517cd567e4f4579"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_35.jpg": {
+  "source": "TFR",
+  "path": "gfx/loadingscreens/load_35.dds",
+  "sha256": "66f5f133b331916fdcf8f3ffd1b05658fff68164ca2bc70adb8e62a8c5eebf2a"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_36.jpg": {
+  "source": "TFR",
+  "path": "gfx/loadingscreens/load_36.dds",
+  "sha256": "43bd1c7ce7a6bff32e81c7d2d528f4209c04ceac1cbe9b1449548b5f622b22f5"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_37.jpg": {
+  "source": "TFR",
+  "path": "gfx/loadingscreens/load_37.dds",
+  "sha256": "5b67c6983856bf1a7ea2d81af648ee54421176d76cb3d2542898489e5a19bdd5"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_4.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_4.dds",
+  "sha256": "c051490596753fe7385e1349e07eb0ba5a6c7b408c791590edea22042ed5a5de"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_5.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_5.dds",
+  "sha256": "f4932c43dd5e86b51a7baf32aaaa1e34fd02c6a8dafb8d42d0f6e018a1e03c8d"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_6.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_6.dds",
+  "sha256": "e1f008fa8da9c15a7fcab61f741cf14bd8da599c387f03e4942cf97066e711e0"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_7.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_7.dds",
+  "sha256": "c5be3c6f8bd72a94751fcf66297c2cf7a2f8e471a7e2f047bfa8d3aab82fc13c"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_8.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_8.dds",
+  "sha256": "01fb7e5f887ceda2af54a0fc9291ecc023ceec032fcdd3425baaa6bc24f59d22"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_9.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_9.dds",
+  "sha256": "a4cb136530f8ef9afa292efbce21839f500923837df2482f0003c2104c158b28"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_aat.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_aat.dds",
+  "sha256": "79f17a42b5d6b0ef20b2811c22be4b7a3a44bd43f7cbd8093f6b1d74b8f3ca0c"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_aat2.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_aat2.dds",
+  "sha256": "20b7e86504e8d4ddd9945b34bbd2e024cb1538b8d254cd2ac84be6c6b74fc9af"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_bba.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_bba.dds",
+  "sha256": "2092147cf4bd0f340a1af4628028bb6a53ad46d486004d0a7c647331dfe5696c"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_botb.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_botb.dds",
+  "sha256": "205d048f12f6dcfedf622ab786bd05650dabbd58a17f60b5ed34e03c9a3fe270"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_dod.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_dod.dds",
+  "sha256": "8388f953ddbe3031d84734dec959712020956c1f3bd9ba2eb800ae7781abaa2d"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_goe.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_goe.dds",
+  "sha256": "80c1c2f00224a430b397b072d5781351b103562b98360e6cf6c8f80fb9f4330d"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_lar.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_lar.dds",
+  "sha256": "c083ed931c00d17d8e11d16599fd1f88d6b6809b3a34e764c85312775e6f1035"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_mtg.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_mtg.dds",
+  "sha256": "1e4d63df6ba68390c8800d7f6fa2456e55a9b8637ad242e109cfb44aefb82b99"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_mtg_2.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_mtg_2.dds",
+  "sha256": "b0a2d608916084264739bb81bfdff575bae588dfed99b65f773bc8fe30cca9dc"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_ncns_chi.jpg": {
+  "source": "TFR",
+  "path": "gfx/loadingscreens/load_ncns_chi.dds",
+  "sha256": "160a44c94633f52c95fc89374090e8d97f839d57be3a350001be680cd034c1d3"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_ncns_jap.jpg": {
+  "source": "TFR",
+  "path": "gfx/loadingscreens/load_ncns_jap.dds",
+  "sha256": "c1b847624f13299b6dbf5e1bf6ee7572c94804e8aa9c4b66bc10422a3ebd6969"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_nsb.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_nsb.dds",
+  "sha256": "7100631bb9ae4cdbf03bbe2e0171981bc7fe8c234b4c320dc4ef69d1b85a6e7b"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_nsb2.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_nsb2.dds",
+  "sha256": "30145c7e886a15bab65d57981ee7f9753a3eb29a1dbc1d899d3de91d9451ed1a"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_taog_ast.jpg": {
+  "source": "TFR",
+  "path": "gfx/loadingscreens/load_taog_ast.dds",
+  "sha256": "d379bd5297a65da798c5e2799b31ab581f71e1e91d96da0568a4e05c4989c870"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_tfv.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_tfv.dds",
+  "sha256": "886f3a182bd05af545138f3b9e0319fa5b15670f3e8e1a44977d4b38017ce0f6"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_tiger.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_tiger.dds",
+  "sha256": "662c0f2f03cd5e7dcde541dd74b61a6337c86669d25a5ebc98c5352659fe3fa3"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_toa.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_toa.dds",
+  "sha256": "605e47279a093ec078a8627a388aeaa86860293ad740fc413254046f23a1be61"
+ },
+ "client/src/main/resources/assets/hoi/loading/load_ww.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/load_ww.dds",
+  "sha256": "b22ffe3c1b4a403d6148a2a7d732014b03b8b28c93ec262733fcbb72a1a7c3e8"
+ },
+ "client/src/main/resources/assets/hoi/loading/main_menu.jpg": {
+  "source": "TFRKP",
+  "path": "gfx/loadingscreens/main_menu.dds",
+  "sha256": "11b255ba05cf5d2f06037181bdff3e50aede90a4099ca6ff8db75781e138674b"
+ },
+ "client/src/main/resources/assets/hoi/textures/gui/loading/status.png": {
+  "source": "TFR",
+  "path": "gfx/interface/Loadingscreen_loadingstatus.dds",
+  "sha256": "d1e6fbcec265f2d573f7ea43508bf75edd291d1b0823bd4b40c7b88481bad1c4"
+ },
+ "client/src/main/resources/assets/hoi/textures/gui/loading/tip.png": {
+  "source": "TFR",
+  "path": "gfx/interface/Loadingscreen_loadingtip.dds",
+  "sha256": "3abdb31f720ce112f7962aa768bd92d00978b6bfac7da5ec6f9b6ba74d8b095b"
+ },
+ "client/src/main/resources/assets/hoi/textures/gui/loading/progress_full.png": {
+  "source": "TFR",
+  "path": "gfx/interface/LoadingScreen_Progress_2.dds",
+  "sha256": "b763e42c1377a91746f7c1445aac682a3260876125c3dc837bcace31fa0414ad"
+ },
+ "client/src/main/resources/assets/hoi/textures/gui/loading/progress_empty.png": {
+  "source": "TFR",
+  "path": "gfx/interface/LoadingScreen_Progress_1.dds",
+  "sha256": "e7d73c7ec75a392e91633364e6a20e9cea4fb007d4ac516512d19ae132e33cc6"
+ },
+ "client/src/main/resources/assets/hoi/textures/gui/loading/developer.png": {
+  "source": "TFR",
+  "path": "gfx/interface/pdx_dev_logo_s.dds",
+  "sha256": "831ce0d5df1e83fd65b5abee5f76be21723bfd474e9c7b3e5bfe72fcd215b2e3"
+ },
+ "client/src/main/resources/assets/hoi/loading/texts.json": [
+  {
+   "source": "HOI4",
+   "path": "localisation/korean/loading_tips_l_korean.yml",
+   "sha256": "033220c8656f2817b2bc6c9dcfc28078fec327241256b5910ea8f9871b1ac911"
+  },
+  {
+   "source": "TFRKP",
+   "path": "localisation/korean/replace/TFR_replace_loading_tips_l_korean.yml",
+   "sha256": "5cc144750abbd8f08d4892e01f1e906ae5e7c8a5be40afc61f443e9031a39164"
+  },
+  {
+   "source": "TFRKP",
+   "path": "localisation/korean/replace/TFR_replace_core_l_korean.yml",
+   "sha256": "4044caa083f1ab7474c2d4574dd2b27329f139b05cd10bd18a6f2fc9ef8bf134"
+  }
+ ],
+ "client/src/main/resources/assets/hoi/font/native_vcr02_16.json": {
+  "source": "HOI-resourcepack",
+  "path": "pack/assets/hoi/font/native_vcr02_16.json",
+  "sha256": "8d4b8c0700044a68c60386436a49097236092c8dd269087ce321f935f5abf56d"
+ },
+ "client/src/main/resources/assets/hoi/textures/font/native_vcr02_16.png": {
+  "source": "HOI-resourcepack",
+  "path": "pack/assets/hoi/textures/font/native_vcr02_16.png",
+  "sha256": "899f5af4e8b7e52f73d453d4a61591551972b49ee60601af176fd27107affe10"
+ },
+ "client/src/main/resources/assets/hoi/textures/font/native_vcr02_16_hangul.png": {
+  "source": "HOI-resourcepack",
+  "path": "pack/assets/hoi/textures/font/native_vcr02_16_hangul.png",
+  "sha256": "ca22fcdde051b40e46aff3ec91da9deb023f807d6eb77fff8f9d0efe80c19a52"
+ },
+ "client/src/main/resources/assets/hoi/font/native_vcr02_24.json": {
+  "source": "HOI-resourcepack",
+  "path": "pack/assets/hoi/font/native_vcr02_24.json",
+  "sha256": "1ca6cfa113597d3a037f2abc44748d8e60e243a31fcdff057a332d1312b9566a"
+ },
+ "client/src/main/resources/assets/hoi/textures/font/native_vcr02_24.png": {
+  "source": "HOI-resourcepack",
+  "path": "pack/assets/hoi/textures/font/native_vcr02_24.png",
+  "sha256": "3632922a9179805185eccc25fea545aec4c78d6c9feba52b7820265723cbe9d9"
+ },
+ "client/src/main/resources/assets/hoi/textures/font/native_vcr02_24_hangul.png": {
+  "source": "HOI-resourcepack",
+  "path": "pack/assets/hoi/textures/font/native_vcr02_24_hangul.png",
+  "sha256": "5a9401fbc9df9f92dabfefa2a6f673728e05d8710ca2cfe5785b62f59cab445e"
+ },
+ "client/src/main/resources/assets/hoi/ui/native_fonts.json": {
+  "source": "HOI-resourcepack",
+  "path": "pack/assets/hoi/ui/native_fonts.json",
+  "sha256": "06e2f84e1855b4d0c2ac1973c94334b0d3ea5fb640c83d7e1706545dc6977d2e"
+ }
+}

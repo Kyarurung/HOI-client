@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.client.audio.AudioUiSounds;
 import dev.hoi.client.input.InputSidebarMovement;
+import dev.hoi.client.loading.LoadingScreen;
 import dev.hoi.client.map.agency.AgencyRaidHud;
 import dev.hoi.client.screen.dialog.DialogStack;
 import dev.hoi.client.screen.raid.RaidScreen;
@@ -28,7 +29,6 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
@@ -74,10 +74,8 @@ public final class MapModeHud {
     private static int placedWidth,placedHeight;
     private static String down="",pendingMode="",pendingFrom="";
     private static long downUntil;
-    private static Screen pendingScreen;
     private static BooleanSupplier pendingAfter;
     private static int pendingTicks;
-    private static double pendingX,pendingY;
     private MapModeHud() {}
     private static Mode find(String id){return MODES.stream().filter(mode->mode.id().equals(id)).findFirst().orElseThrow();}
     private static String dimension(){var level=Minecraft.getInstance().level;return level==null?"":level.dimension().identifier().toString();}
@@ -93,14 +91,14 @@ public final class MapModeHud {
     public static void accept(MapModePayloads.State state){strategic=state.strategic();if(!strategic)listOpen=false;}
     static void accept(MapModePayloads.Allies packet){allies=packet.countries();}
     public static void reset(){strategic=false;listOpen=false;raidFolded=false;alliedSent=false;allies=List.of();raidKey=List.of();raidButtons=List.of();placed=List.of();placedWidth=placedHeight=0;down="";clearPending();}
-    private static void clearPending(){pendingMode="";pendingFrom="";pendingScreen=null;pendingAfter=null;pendingTicks=0;}
+    private static void clearPending(){pendingMode="";pendingFrom="";pendingAfter=null;pendingTicks=0;}
     public static void register(){
         MapModePayloads.registerPayloadTypes();
         MapModeToggle.load(FabricLoader.getInstance().getConfigDir().resolve("hoi-map.properties"));
         ClientPlayNetworking.registerGlobalReceiver(MapModePayloads.State.TYPE,(packet,context)->accept(packet));
         ClientPlayNetworking.registerGlobalReceiver(MapModePayloads.Allies.TYPE,(packet,context)->accept(packet));
         ClientTickEvents.END_CLIENT_TICK.register(MapModeHud::tick);
-        HudVisibility.register(LAYER,true,MapModeHud::covers,(g,mx,my)->{
+        HudVisibility.register(LAYER,MapModeHud::covers,(g,mx,my)->{
             boolean free=Minecraft.getInstance().gui.screen()==null;
             draw(g,free?-1:mx,free?-1:my);
             if(!free)extract(placed(g.guiWidth(),g.guiHeight()),g,mx,my,0);
@@ -120,35 +118,28 @@ public final class MapModeHud {
     }
     public static boolean request(String mode,String sound,BooleanSupplier after){
         if(!available()||pendingMode.isEmpty()&&mode.equals(mode()))return false;
-        if(pendingMode.isEmpty()){var screen=Minecraft.getInstance().gui.screen();if(screen instanceof DialogStack stack)screen=stack.backdrop();pendingScreen=screen instanceof InputSidebarMovement.InputMovementScreen?screen:null;}
         String previous=pendingMode;
         pendingMode=mode;pendingFrom=dimension();pendingAfter=after;pendingTicks=200;
         if(!mode.equals(previous))AudioUiSounds.mapMode(sound);
         if(!mode.equals(mode())&&!mode.equals(previous))transport.accept(mode);
+        LoadingScreen.travel();
         return true;
     }
     static void select(Mode mode,String sound){request(mode.id(),sound,null);}
     static String pending(){return pendingMode;}
-    public static Screen returning(){return pendingScreen;}
+    public static boolean travelling(){return !pendingMode.isEmpty()&&(!pendingMode.equals(mode())||dimension().equals(pendingFrom));}
     private static void tick(Minecraft client){
         if(available()&&alliedSent!=MapModeToggle.ALLIED_PLANS.on()){alliedSent=!alliedSent;alliedTransport.accept(new MapModePayloads.AlliedPlans(alliedSent));}
         if(pendingMode.isEmpty())return;
         if(!available()){clearPending();return;}
-        var screen=client.gui.screen();String dimension=dimension();var mouse=client.mouseHandler;
-        if(!mouse.isMouseGrabbed()){pendingX=mouse.xpos();pendingY=mouse.ypos();}
+        String dimension=dimension();
         if(!dimension.equals(pendingFrom)){
             if(!pendingMode.equals(mode())){pendingFrom=dimension;transport.accept(pendingMode);return;}
             pendingFrom="";
         }
-        if(screen instanceof LevelLoadingScreen)return;
+        if(pendingFrom.isEmpty()&&LoadingScreen.shown())return;
         if(--pendingTicks<0){clearPending();return;}
         if(!pendingFrom.isEmpty())return;
-        if(screen==null&&pendingScreen!=null){
-            boolean grabbed=mouse.isMouseGrabbed();client.gui.setScreen(pendingScreen);pendingScreen=null;
-            if(grabbed){InputConstants.releaseMouse(client.getWindow(),pendingX,pendingY);mouse.onMove(client.getWindow().handle(),pendingX,pendingY,0,0);}
-            return;
-        }
-        pendingScreen=null;
         if(pendingAfter==null||pendingAfter.getAsBoolean())clearPending();
     }
     private static void press(String key){down=key;downUntil=Util.getMillis()+150;}

@@ -12,5 +12,6 @@ public abstract class GuiLevelChange {
     @Inject(method = "setLevel", at = @At("HEAD"))
     private void hoiKeepHud(ClientLevel level, CallbackInfo callback) {
         dev.hoi.client.map.commander.CommanderHud.retain();
+        if (((Minecraft)(Object)this).level != null) dev.hoi.client.loading.LoadingScreen.travel();
     }
 }

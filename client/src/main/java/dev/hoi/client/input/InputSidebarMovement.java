@@ -24,7 +24,7 @@ public final class InputSidebarMovement {
         return keys(client).stream().anyMatch(key -> key.matches(event));
     }
     public static void tick(Minecraft client) {
-        boolean allowed = client.player != null && client.isWindowActive() && client.gui.overlay() == null
+        boolean allowed = client.player != null && client.isWindowActive() && client.gui.overlay() == null && !dev.hoi.client.loading.LoadingScreen.blocks()
                 && (client.gui.screen() instanceof InputMovementScreen screen && screen.allowsMovement()
                 || client.gui.screen() instanceof dev.hoi.client.screen.peace.PeaceScreen peace && peace.allowsMovement());
         if (allowed) {

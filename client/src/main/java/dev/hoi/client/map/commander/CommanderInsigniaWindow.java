@@ -34,7 +34,7 @@ public final class CommanderInsigniaWindow {
     private static int[] saturationRamp;
     private CommanderInsigniaWindow() {}
     public static void register() {
-        HudVisibility.register("hoi:insignia_window",false,CommanderInsigniaWindow::covers,CommanderInsigniaWindow::draw);
+        HudVisibility.register("hoi:insignia_window",CommanderInsigniaWindow::covers,CommanderInsigniaWindow::draw);
     }
     static String target(){return target;}
     static UiMenuStyle.Frame windowFrame(){return frame;}
@@ -79,7 +79,7 @@ public final class CommanderInsigniaWindow {
     private static Card card(){var view=CommanderHud.view();return view==null||target.isEmpty()?null:view.cards().stream().filter(c->c.id().equals(target)&&c.panel()!=null&&Set.of(Mode.ASSIGN_ARMY,Mode.ARMY_GROUP,Mode.NAVY_FLEET,Mode.NAVY_HQ).contains(c.role())).findFirst().orElse(null);}
     private static boolean visible() {
         var client=Minecraft.getInstance();
-        return !target.isEmpty()&&client.level!=null&&!client.gui.hud.isHidden()&&!AgencyHud.active()&&HudVisibility.world();
+        return !target.isEmpty()&&CommanderHud.view()!=null&&client.level!=null&&!client.gui.hud.isHidden()&&!AgencyHud.active()&&HudVisibility.world();
     }
     private static void layout() {
         var client=Minecraft.getInstance();int width=client.getWindow().getGuiScaledWidth(),height=client.getWindow().getGuiScaledHeight(),menu=HudMenuBar.height(width);
