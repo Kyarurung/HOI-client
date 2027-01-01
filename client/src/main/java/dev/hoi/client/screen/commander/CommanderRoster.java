@@ -108,7 +108,7 @@ public final class CommanderRoster extends DialogScreen implements dev.hoi.clien
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta){
         HudVisibility.behind(g,this,mx,my,delta);
         UiAssets.draw(g,"commander/ui/panel",left,top,pane,(int)Math.round(pane*607.0/550));
-        UiText.leftSingleLine(g,font,Tooltips.officerText(view().title(),true),left+10,top+3,pane-113,14,0xFFFFFFFF);
+        UiText.leftSingleLine(g,font,Tooltips.officerText(view().title(),true),left+10,top+3,pane-105,14,0xFFFFFFFF);
         for(var child:children())if(child instanceof net.minecraft.client.gui.components.Renderable widget){if(child instanceof AbstractWidget b&&b.getY()>=listTop&&b.getY()<bottom-30){g.enableScissor(left+5,listTop,left+pane-12,bottom-30);widget.extractRenderState(g,my>=listTop&&my<bottom-30?mx:-1,my,delta);g.disableScissor();}else widget.extractRenderState(g,mx,my,delta);}
         UiAssets.draw(g,"commander/commands/generic_checkbox/frame_"+(showAssigned?1:0),left+pane-36,top+3,15,14);
         UiText.marquee(g,font,"임명된 지휘관 보기",left+pane-85,UiText.middleY(top+10,1),48,1,UiMenuStyle.TEXT,false,-1);

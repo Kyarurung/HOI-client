@@ -503,8 +503,8 @@ public final class CommanderPanels {
             int count=leader.traitDetails().size(),traitsWidth=(group?102:98)+extra;
             for(int n=0;n<count;n++){var trait=leader.traitDetails().get(n);int tx=dev.hoi.client.ui.country.CountryFlagStack.left(n,count,302,traitsWidth,21);UiAssets.drawTinted(g,trait.icon(),tx,y+42,23,33,Boolean.FALSE.equals(trait.active())?0xffbf5050:0xffffffff);out.add(new Hit(tx,y+42,n+1<count?dev.hoi.client.ui.country.CountryFlagStack.visibleWidth(n,count,302,traitsWidth,21):23,33,trait.tooltip(),()->CommanderHud.open(new Open(Mode.COMMANDER_TRAITS,"army/"+panel.commander())),null,"ui.click","army_trait"));}
         }else{
-            sourceLabel(g,commanderName(card),75,y+38,121,35,0xffe15b5b,-1);float unit=sourceUnit(g);
-            sourceScaled(g,0,y+24,()->wrappedLabel(g,UiCommandLabels.text("CLICK_TO_ASSIGN",""),0,0,Math.round(66*unit),Math.round(80*unit)));
+            sourceLabel(g,commanderName(card),80,y+38,116,35,0xffe15b5b,-1);float unit=sourceUnit(g);
+            sourceScaled(g,5,y+24,()->wrappedLabel(g,UiCommandLabels.text("CLICK_TO_ASSIGN",""),0,0,Math.round(66*unit),Math.round(80*unit)));
         }
         verticalProgress(g,"army_badge_bar_org",66,y+73,6,28,panel==null?null:panel.organization());
         verticalProgress(g,"army_badge_bar_str",73,y+73,6,28,panel==null?null:panel.strength());

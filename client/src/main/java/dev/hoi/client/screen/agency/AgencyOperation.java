@@ -295,7 +295,7 @@ public final class AgencyOperation extends Screen implements HudVisibility.HudWi
         String countryName = parent.snapshot().items().stream().flatMap(value -> value.parameters().stream())
                 .flatMap(parameter -> parameter.choices().stream()).filter(choice -> choice.value().equals(country()))
                 .map(AgencyView.Choice::label).findFirst().orElse(CountryDisplays.name(country(), country()));
-        UiText.marquee(g, font, countryName, x + 57, y + 46, 70, 1, UiMenuStyle.TEXT, false, -1);
+        UiText.marquee(g, font, countryName, x + 57, y + 46, 75, 1, UiMenuStyle.TEXT, false, -1);
         int clipboard = w * 2 - 280, clipboardBottom = h * 2 - 120;
         g.pose().pushMatrix(); g.pose().translate(frame.x(265), y); g.pose().scale(.5f);
         g.blit(net.minecraft.resources.Identifier.parse("hoi:textures/gui/" + sprite("GFX_operations_clipboard_top_bg") + ".png"),

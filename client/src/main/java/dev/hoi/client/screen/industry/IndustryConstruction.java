@@ -435,7 +435,7 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
                 UiAssets.drawExact(g,"construction/"+r.building(),(float)rx.applyAsDouble(172),(float)ry.applyAsDouble(5),45*s,45*s,0xFFFFFFFF);
                 UiGlow.draw(g,"construction/repair/"+entry.index(),"construction/ui/repair",1.5,(float)rx.applyAsDouble(174),(float)ry.applyAsDouble(7),42*s,42*s,0xFFFFFFFF);
                 if(r.factories()>0)UiAssets.drawExact(g,ongoing(),(float)rx.applyAsDouble(254),(float)ry.applyAsDouble(9),54*s,20*s,0xFFFFFFFF);
-                label(g,r.factories()+"/"+LINE_FACTORIES,(float)rx.applyAsDouble(254),(float)ry.applyAsDouble(19),50*s,UiMenuStyle.TEXT,0);
+                label(g,r.factories()+"/"+LINE_FACTORIES,(float)rx.applyAsDouble(251),(float)ry.applyAsDouble(19),60*s,UiMenuStyle.TEXT,0);
                 progress(g,x,y,r.level()<=0?0:Math.clamp((r.level()-r.damage())/r.level(),0,1));
                 if(r.pinned())UiAssets.drawExact(g,"production/designer/locked",(float)rx.applyAsDouble(345),(float)ry.applyAsDouble(6),76*s,42*s,0xFFFFFFFF);
                 UiAssets.drawExact(g,"construction/ui/number_circle",(float)rx.applyAsDouble(372),(float)ry.applyAsDouble(16),22.1f*s,22.1f*s,0xFFFFFFFF);
@@ -454,7 +454,7 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
                 UiAssets.drawExact(g,"construction/"+p.building(),(float)rx.applyAsDouble(172),(float)ry.applyAsDouble(5),45*s,45*s,0xFFFFFFFF);
                 label(g,Integer.toString(p.levels()),(float)rx.applyAsDouble(162),(float)ry.applyAsDouble(39),50*s,UiMenuStyle.TEXT,1);
                 if(p.factories()>0)UiAssets.drawExact(g,ongoing(),(float)rx.applyAsDouble(254),(float)ry.applyAsDouble(9),54*s,20*s,0xFFFFFFFF);
-                label(g,p.factories()+"/"+LINE_FACTORIES,(float)rx.applyAsDouble(254),(float)ry.applyAsDouble(19),50*s,UiMenuStyle.TEXT,0);
+                label(g,p.factories()+"/"+LINE_FACTORIES,(float)rx.applyAsDouble(251),(float)ry.applyAsDouble(19),60*s,UiMenuStyle.TEXT,0);
                 progress(g,x,y,p.cost()==0?0:p.progress()/p.cost());
                 if(mx>=rx.applyAsDouble(172)&&mx<rx.applyAsDouble(214)&&my>=ry.applyAsDouble(5)&&my<ry.applyAsDouble(50)&&p.taskTooltip()!=null)Tooltips.drawExact(g,font,p.taskTooltip(),mx,my);
                 else if(mx>=rx.applyAsDouble(249)&&mx<rx.applyAsDouble(311)&&my>=y&&my<ry.applyAsDouble(ROW)&&p.tooltip()!=null)Tooltips.drawExact(g,font,p.tooltip(),mx,my);
