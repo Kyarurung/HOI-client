@@ -131,7 +131,7 @@ public final class DialogLeaderEventTest {
             context.waitTicks(4);
             context.takeScreenshot("hoi-leader-event-synthetic-missing-portrait-gui2");
             context.runOnClient(c -> {
-                var choices = java.util.stream.IntStream.range(0, 24).mapToObj(i -> new DialogView.Choice("issued-" + i, "선택 " + i)).toList();
+                var choices = java.util.stream.IntStream.range(0, 24).mapToObj(i -> new DialogView.Choice("issued-" + i, DialogScreenChecks.OPTIONS.get(i))).toList();
                 var longView = new DialogView(view.token(), 20, view.kind(), view.title(), view.subtitle(), (view.body() + "\n").repeat(20), view.flag(), view.image(), view.sound(), view.tiles(), choices, view.presentation());
                 var screen = new DialogLeaderEvent(longView, (v, choice) -> {});
                 c.gui.setScreen(screen);
@@ -139,7 +139,7 @@ public final class DialogLeaderEventTest {
                 for (int page = 0; page < 24; page++) {
                     for (var child : screen.children()) if (child instanceof Button button) {
                         if (button.getX() < 0 || button.getY() < 0 || button.getRight() > screen.width || button.getBottom() > screen.height) throw new AssertionError("Paged report choices must stay within the viewport");
-                        if (button.getMessage().getString().startsWith("선택 ")) reached.add(button.getMessage().getString());
+                        if (DialogScreenChecks.OPTIONS.contains(button.getMessage().getString())) reached.add(button.getMessage().getString());
                     }
                     var next = DialogScreenChecks.pageButton(screen, "다음 선택지");
                     if (next == null) break;
@@ -163,7 +163,7 @@ public final class DialogLeaderEventTest {
             context.waitTicks(4);
             context.takeScreenshot("hoi-leader-event-synthetic-paged-long-report-gui2");
             var paged = new DialogView(view.token(), 21, view.kind(), view.title(), view.subtitle(), view.body(), view.flag(), view.image(), view.sound(), view.tiles(),
-                    java.util.stream.IntStream.rangeClosed(1, 12).mapToObj(i -> new DialogView.Choice("issued-" + i, "선택 " + i)).toList(), view.presentation());
+                    java.util.stream.IntStream.rangeClosed(1, 12).mapToObj(i -> new DialogView.Choice("issued-" + i, DialogScreenChecks.OPTIONS.get(i - 1))).toList(), view.presentation());
             context.getInput().resizeWindow(1280, 720);
             DialogScreenChecks.capturePages(context, () -> new DialogLeaderEvent(paged, (v, choice) -> {}), "hoi-leader-event-pages-1280-gui2", 2);
             Path output = Path.of("leader-event-measurements.json");
@@ -239,7 +239,7 @@ public final class DialogLeaderEventTest {
         context.waitTicks(4);
         captureWindow(context, "hoi-event-title-event-1280-gui2");
         context.getInput().resizeWindow(2560, 1440);
-        var complete = new DialogView(java.util.UUID.randomUUID().toString(), 3, DialogView.Kind.DIPLOMACY, "완료된 연구·중점 이름", "", "", "", "category/infantry", "", List.of(), List.of(new DialogView.Choice("details", "세부 사항"), new DialogView.Choice("ack", "확인")), "research_complete");
+        var complete = new DialogView(java.util.UUID.randomUUID().toString(), 3, DialogView.Kind.DIPLOMACY, "개선된 현대식 보병장비", "", "", "", "technology/country/kor/tfr/technology/infantry_weapons3", "", List.of(), List.of(new DialogView.Choice("details", "세부 사항"), new DialogView.Choice("ack", "확인")), "research_complete");
         context.setScreen(() -> new DialogCompletion(complete, (v, choice) -> {}));
         context.waitTicks(4);
         context.takeScreenshot("hoi-leader-regression-completion-gui2");

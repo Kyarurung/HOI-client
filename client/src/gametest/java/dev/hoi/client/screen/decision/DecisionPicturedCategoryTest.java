@@ -20,7 +20,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 
 public final class DecisionPicturedCategoryTest {
     private static final int GRID=14,BODY=170,PICTURE_HEIGHT=110,BUBBLE_BOTTOM=3+72,HEADER_ART=15+20+8;
-    private static final String EAST="kimminseok_korea_war_confrontation",ZONE="kmsw3_zone_north",TEXT="가나다";
+    private static final String EAST="kimminseok_korea_war_confrontation",ZONE="kmsw3_zone_north",TEXT="모든 것은 대한의 존속을 위하여!";
     private record Shot(BufferedImage image,UiMenuStyle.Frame frame) {
         double x(double source) { return (frame.x()+(GRID+source)*frame.scale())*2; }
         double y(double source) { return (frame.y()+(BODY+source)*frame.scale())*2; }
@@ -97,7 +97,7 @@ public final class DecisionPicturedCategoryTest {
             throw new AssertionError("The category window must start below the picture at its source size: "+name+" "+hit+" instead of "+left+","+top);
     }
     private static DecisionPayloads.Category category(String id,String picture,String description,DecisionPanelView panel) {
-        return new DecisionPayloads.Category(id,id,description,"",picture,panel==null?"":panel.scriptedGui(),panel!=null,panel);
+        return new DecisionPayloads.Category(id,id.equals("next")?"방산수출":"동해 위기",description,"",picture,panel==null?"":panel.scriptedGui(),panel!=null,panel);
     }
     private static Shot shot(ClientGameTestContext context,CountryHud hud,DecisionPayloads.Category category,String name) throws IOException {
         var view=new DecisionPayloads.View("KOR",UUID.randomUUID().toString(),1,"",0,0,hud,List.of(),List.of(category,category("next",""," ",null)),1);

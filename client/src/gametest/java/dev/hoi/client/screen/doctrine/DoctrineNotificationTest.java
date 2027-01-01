@@ -5,7 +5,6 @@ import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.protocol.dialog.DialogPayloads;
 import dev.hoi.protocol.dialog.DialogView;
 import dev.hoi.protocol.hud.HudPayloads;
-import dev.hoi.client.screen.dialog.DialogCompletion;
 import dev.hoi.client.screen.dialog.DialogStack;
 import dev.hoi.client.ui.UiImageButton;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -28,9 +27,6 @@ public final class DoctrineNotificationTest {
                 context.getInput().resizeWindow(size[0], size[1]);
                 context.runOnClient(client -> client.options.guiScale().set(2));
                 var sent = new ArrayList<String>();
-                context.setScreen(() -> new DialogCompletion(milestone, (view, choice) -> sent.add(choice)));
-                context.waitTicks(3);
-                context.takeScreenshot("hoi-doctrine-notifications-before-" + size[0] + "-gui2");
                 context.setScreen(() -> {
                     var stack = new DialogStack(null, (view, choice) -> sent.add(view.token() + ":" + choice));
                     stack.add(reward); stack.add(milestone); return stack;

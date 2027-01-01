@@ -192,10 +192,10 @@ public final class HudBehindScreenTest {
         return new AgencyScreen(null, view.session(), view, request -> {});
     }
     private static Screen construction() {
-        var buildings = List.of("infrastructure", "air_base", "anti_air", "radar", "military_factory", "civilian_factory", "dockyard", "office_park", "fuel_silo", "nuclear_reactor", "fort", "coastal_fort", "port", "hub", "railway").stream().map(id -> new IndustryConstructionView.Building(id, id, "construction/" + id, true, "")).toList();
+        var buildings = List.of("infrastructure", "air_base", "anti_air", "radar", "military_factory", "civilian_factory", "dockyard", "office_park", "fuel_silo", "nuclear_reactor", "fort", "coastal_fort", "port", "hub", "railway").stream().map(id -> new IndustryConstructionView.Building(id, dev.hoi.client.screen.industry.IndustryConstructionTest.buildingName(id), "construction/" + id, true, "")).toList();
         var projects = new ArrayList<IndustryConstructionView.Project>();
-        for (int i = 0; i < 8; i++) projects.add(new IndustryConstructionView.Project("p" + i, "state" + i, i % 2 == 0 ? "civilian_factory" : "military_factory", i % 2 == 0 ? "경상북도" : "서울", 1, i < 2 ? 15 : 0, 2500, 90, 10800, "§e민간공장§r"));
-        var summary = new IndustryConstructionView.Summary(43, 7, 7, 25, 4, 0, 4, 1.31, 10, 21.86, 2, "건설 속도", "에너지", "소비재", "사용 중인 공장", 5, "국가 계획", "무역 상품");
+        for (int i = 0; i < 8; i++) projects.add(new IndustryConstructionView.Project("p" + i, "state" + i, i % 2 == 0 ? "civilian_factory" : "military_factory", i % 2 == 0 ? "경상북도" : "경기도", 1, i < 2 ? 15 : 0, 2500, 90, 10800, "§e민간공장§r"));
+        var summary = new IndustryConstructionView.Summary(43, 7, 7, 25, 4, 0, 4, 1.31, 10, 21.86, 2, "건설 속도", "에너지", "소비재", "사용 중인 공장", 5, "국가 계획", "무역 상품", 43, 0);
         String token = UUID.randomUUID().toString();
         Consumer<Object> sink = request -> {};
         return make(IndustryConstruction.class, token, new IndustryConstructionView(token, 1, "KOR", menu.hud(), "civilian_factory", summary, buildings, projects, ""), sink);
@@ -240,7 +240,7 @@ public final class HudBehindScreenTest {
     private static void divisionDesigner() {
         var screen = (IndustryScreen) shown();
         set(screen, "designer", true);
-        set(screen, "draftName", "시험 사단");
+        set(screen, "draftName", "수도기계화보병사단");
         resize(screen);
     }
     private static void battle() {
@@ -285,7 +285,7 @@ public final class HudBehindScreenTest {
     private static void wing() {
         var tokens = new ArrayList<String>();
         CommanderAirWingHud.requestObserver = request -> tokens.add(request.token());
-        var wing = command("kor-command-panel-air").wings().getFirst();
+        var wing = command("kor-command-panel-air").wings().stream().filter(row -> row.name().equals("제3전투비행단")).findFirst().orElseThrow();
         CommanderAirWingHud.open(wing.id());
         CommanderAirWingHud.accept(CommanderAirWingWindowTest.view(tokens.getLast(), wing));
     }
@@ -406,7 +406,7 @@ public final class HudBehindScreenTest {
         var rows = new ArrayList<OccupationPayloads.Row>();
         for (int[] spot : new int[][]{{560, 110}, {350, 330}, {880, 420}}) {
             var point = at(spot[0], spot[1]);
-            rows.add(new OccupationPayloads.Row("state-" + rows.size(), "점령지 " + rows.size(), "KOR", "대한민국", .2, .4, 0, 0, "", "", "저항도", "순응도", List.of(), List.of(), point.x, point.y, point.z));
+            rows.add(new OccupationPayloads.Row("state-" + rows.size(), List.of("평양", "평안남도", "함경남도").get(rows.size()), "KOR", "대한민국", .2, .4, 0, 0, "", "", "저항도", "순응도", List.of(), List.of(), point.x, point.y, point.z));
         }
         call(MapOccupationHud.class, "accept", new OccupationPayloads.MapView(dimension, false, rows));
     }

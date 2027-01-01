@@ -72,9 +72,9 @@ public final class MapModeHudTest {
         var categories=new ArrayList<RaidView.Category>();
         String[][] rows={{"air_raids","공습","§H공습 폭격§!\n특정 목표를 대상으로 비행단 하나가 공습을 수행합니다."},{"paratrooper_raids","공수부대 습격","§H공수부대 습격§!\n특수부대를 적군 후방에 강하시켜 위험도가 높은 사보타주 임무 등 소규모 습격을 수행합니다."},{"land_infiltration_raids","지상 습격","§H육지 습격§! \n적진 내에서 육상 부대가 수행하는 소규모 공격으로, 은밀 행동과 기만책을 이용해 빠르게 공격하고 도망치는 전술을 구사합니다."}};
         for(var row:rows)categories.add(new RaidView.Category(row[0],row[1],"",row[2],"§G클릭§!하여 현재 지도 모드에서 §H"+row[1]+"§! 표시","§G클릭§!하여 현재 지도 모드에서 §H"+row[1]+"§! 숨기기",RaidView.Action.NONE));
-        var targets=List.of(new RaidView.Target("air-target","air_raid","air_raids","GFX_raid_target_icon_generic","KOR",1,.5,56,"공습 표적","KOR",true,"공습 표적","select:air","quick:air"),
-                new RaidView.Target("para-target","paratrooper_raid","paratrooper_raids","GFX_raid_target_icon_generic","KOR",2,8.5,56,"공수 표적","KOR",true,"공수 표적","select:para","quick:para"));
-        var setup=creating?new RaidView.Setup("air-target","air_raid","공습","부대","출발지","","",List.of(),List.of(),"","",new RaidView.Action("setup_close","","",true)):null;
+        var targets=List.of(new RaidView.Target("air-target","air_raid","air_raids","GFX_raid_target_icon_generic","KOR",1,.5,56,"£resources_strip|1  §H방콕§! §H유전§!","KOR",true,"§G클릭§!하여 [SIA.GetFlag] £resources_strip|1  §H방콕§! §H유전§! 습격\n\n£trigger_yes£ §H유전 폭격§!\n주요 유전과 인근 정유소를 무력화하기 위한 공습으로, 적군의 연료 생산에 장기간 걸쳐 심각한 지장을 주는 것을 목표로 합니다.\n\n§GShift+클릭§!하여 즉시 습격을 준비합니다","select:air","quick:air"),
+                new RaidView.Target("para-target","paratrooper_raid","paratrooper_raids","GFX_raid_target_icon_generic","KOR",2,8.5,56,"£resources_strip|5  §H규슈§! §H광산§!","KOR",true,"§G클릭§!하여 [JAP.GetFlag] £resources_strip|5  §H규슈§! §H광산§! 습격\n\n£trigger_yes£ §H광산 사보타주 습격§!\n공수부대를 적의 주요 광산 단지에 투입합니다. 이들은 폭발물을 통해 생산을 장기간 방해하려 시도할 것입니다.\n\n§GShift+클릭§!하여 즉시 습격을 준비합니다","select:para","quick:para"));
+        var setup=creating?new RaidView.Setup("air-target","air_raid","유전 폭격","부대","출발지","","",List.of(),List.of(),"","",new RaidView.Action("setup_close","","",true)):null;
         return new RaidView(session,revision,"KOR","","군사 습격",EXPLANATION+"\n\n"+EXTRA,"","","",categories,targets,setup,null,"",List.of(),List.of(),"",List.of(),List.of());
     }
     private static Object raidScreen(){
@@ -154,10 +154,10 @@ public final class MapModeHudTest {
             var saved=new java.util.Properties();try(var reader=Files.newBufferedReader(FabricLoader.getInstance().getConfigDir().resolve("hoi-map.properties"))){saved.load(reader);}catch(IOException failure){throw new UncheckedIOException(failure);}
             check("true".equals(saved.getProperty("counter_colors")),"The choice is kept in the settings folder: "+saved);
             for(var text:Map.of("부대 수치",List.of("부대 수치 표시 전환:","모두 또는 플레이어"),"부대 색상",List.of("부대 색상 전환:","국가 또는 충성"),"레이더",List.of("레이더 범위 안내 전환"),"낮/밤",List.of("낮/밤의 변화 전환"),"전장의 안개",List.of("전장의 안개 전환")).entrySet())check(lines(button(1280,720,text.getKey()),true).equals(text.getValue()),"A toggle keeps its original tooltip: "+lines(button(1280,720,text.getKey()),true));
-            CountryDisplays.accept(new CountryDisplay.Table(List.of(new CountryDisplay.Entry("JAP","일본","JAP",0xffc98d))));MapModeHud.accept(new MapModePayloads.Allies(List.of()));
+            CountryDisplays.accept(new CountryDisplay.Table(List.of(new CountryDisplay.Entry("JAP","일본국","JAP",0xffc98d))));MapModeHud.accept(new MapModePayloads.Allies(List.of()));
             check(MapModeHud.alliedTooltip().equals(ProtocolTooltip.delayed("§Y동맹국§!의 §Y전투 계획§! 표시를 전환","\n\n","§R우리는 현재 동맹국이 없습니다.§!")),"Without allies the tooltip says so: "+MapModeHud.alliedTooltip());
             MapModeHud.accept(new MapModePayloads.Allies(List.of("JAP","USA")));
-            check(MapModeHud.alliedTooltip().equals(ProtocolTooltip.delayed("§Y동맹국§!의 §Y전투 계획§! 표시를 전환","\n\n","우리의 동맹국:\n - [JAP.GetFlag] §Y일본§!\n - [USA.GetFlag] §YUSA§!")),"The allies are listed with their flags: "+MapModeHud.alliedTooltip());
+            check(MapModeHud.alliedTooltip().equals(ProtocolTooltip.delayed("§Y동맹국§!의 §Y전투 계획§! 표시를 전환","\n\n","우리의 동맹국:\n - [JAP.GetFlag] §Y일본국§!\n - [USA.GetFlag] §YUSA§!")),"The allies are listed with their flags: "+MapModeHud.alliedTooltip());
         });
         cursor(game,area(MapModeToggle.ALLIED_PLANS),2);game.waitTicks(30);game.takeScreenshot("hoi-map-modes-allies-tooltip-2560x1440-gui2");
         game.runOnClient(client->ClientCampaignHud.accept(HudPayloads.State.HIDDEN));game.getInput().setCursorPos(1280,700);game.waitTicks(3);

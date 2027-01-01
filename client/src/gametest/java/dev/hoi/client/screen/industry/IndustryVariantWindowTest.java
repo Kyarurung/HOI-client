@@ -143,25 +143,25 @@ public final class IndustryVariantWindowTest {
         });
         context.waitTick();
         context.runOnClient(client -> check(!button("파생형 저장").active, "An empty name cannot be saved"));
-        context.getInput().typeChars("새 이름");
+        context.getInput().typeChars("K-2 흑표 2차 양산형");
         context.waitTicks(2);
         context.runOnClient(client -> {
             var json = fixture("saved");
             json.addProperty("revision", json.get("revision").getAsLong() + 1);
             screen.update(view(json));
-            check(screen.getFocused() == name() && name().getValue().equals("새 이름"), "A refresh keeps the typed name and the cursor");
+            check(screen.getFocused() == name() && name().getValue().equals("K-2 흑표 2차 양산형"), "A refresh keeps the typed name and the cursor");
         });
         context.waitTick();
         context.runOnClient(client -> {
             click(button("파생형 저장"), InputConstants.MOUSE_BUTTON_LEFT);
-            check(requests.stream().filter(request -> request.action() == Action.TANK_SAVE).map(IndustryPayloads.Request::item).toList().equals(List.of("새 이름")), "A saved variant is renamed");
+            check(requests.stream().filter(request -> request.action() == Action.TANK_SAVE).map(IndustryPayloads.Request::item).toList().equals(List.of("K-2 흑표 2차 양산형")), "A saved variant is renamed");
         });
         open(context, "transport", "항공기 제작");
-        context.runOnClient(client -> name().setValue("수송기 가"));
+        context.runOnClient(client -> name().setValue("C-130J 슈퍼 허큘리스"));
         context.waitTick();
         context.runOnClient(client -> {
             click(button("파생형 저장"), InputConstants.MOUSE_BUTTON_LEFT);
-            check(requests.size() == 1 && requests.getFirst().action() == Action.TANK_SAVE && requests.getFirst().item().equals("수송기 가"), "Unchanged base equipment can be renamed");
+            check(requests.size() == 1 && requests.getFirst().action() == Action.TANK_SAVE && requests.getFirst().item().equals("C-130J 슈퍼 허큘리스"), "Unchanged base equipment can be renamed");
         });
     }
     private static void organizations(ClientGameTestContext context, int width) {

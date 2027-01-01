@@ -37,7 +37,7 @@ public final class RaidMapTest {
             var lines = new com.google.gson.JsonArray();
             var line = new com.google.gson.JsonObject();
             line.addProperty("raid", "fixture-raid-projection"); line.addProperty("arrow", "air");
-            line.addProperty("state", "PREPARING"); line.addProperty("tooltip", "Synthetic preparing raid"); line.addProperty("open", "open:fixture-raid-projection"); line.addProperty("locate", "locate:fixture-raid-projection");
+            line.addProperty("state", "PREPARING"); line.addProperty("open", "open:fixture-raid-projection"); line.addProperty("locate", "locate:fixture-raid-projection");
             var prc = JsonParser.parseString(Files.readString(Path.of(directory, "prc-raids-preparing.json"))).getAsJsonObject();
             line.add("tooltip", prc.getAsJsonArray("lines").get(0).getAsJsonObject().get("tooltip"));
             line.addProperty("fromX", 5.5); line.addProperty("fromZ", 4.5); line.addProperty("toX", 3.5); line.addProperty("toZ", 8.5); line.addProperty("progress", .5); lines.add(line); json.add("lines", lines);
@@ -152,7 +152,7 @@ public final class RaidMapTest {
         var json = source.deepCopy(); json.add("lines", new com.google.gson.JsonArray());
         var markers = new com.google.gson.JsonArray(); var marker = new com.google.gson.JsonObject();
         marker.addProperty("raid", "ended-synthetic"); marker.addProperty("x", 3.5); marker.addProperty("z", 8.5);
-        marker.addProperty("tooltip", "Synthetic completed raid"); marker.addProperty("open", "open:ended-synthetic"); marker.addProperty("dismiss", "dismiss:ended-synthetic");
+        marker.addProperty("tooltip", "§H평양에 대한 공습§!(은)는 §H성공§!(으)로 끝났습니다.\n\uE000\n§G클릭§!하여 세부 사항 보기"); marker.addProperty("open", "open:ended-synthetic"); marker.addProperty("dismiss", "dismiss:ended-synthetic");
         markers.add(marker); json.add("markers", markers);
         var ended = new RaidPayloads.Response(json.toString()).view();
         for (int button : new int[]{InputConstants.MOUSE_BUTTON_LEFT, InputConstants.MOUSE_BUTTON_RIGHT}) {

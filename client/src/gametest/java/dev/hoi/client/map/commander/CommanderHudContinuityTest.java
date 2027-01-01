@@ -106,14 +106,14 @@ public final class CommanderHudContinuityTest {
     private static ResourceKey<net.minecraft.world.level.Level> key(String mode) { return ResourceKey.create(Registries.DIMENSION, Identifier.parse("hoi:atlas_" + mode + "_test")); }
     private static View view(String dimension) {
         if (dimension.contains("atlas_navy_")) {
-            var force = new Member("force-1", "제1기동부대", "대기 중", "unit_hud/navy_destroyer", "", 1, new Open(Mode.NAVAL_MISSION, "force-1"));
+            var force = new Member("force-1", "제11전투전대", "대기 중", "unit_hud/navy_destroyer", "", 1, new Open(Mode.NAVAL_MISSION, "force-1"));
             var fleet = new Card("fleet-1", "제1함대", "", "politics/empty/leader", "", "", 1, 10, "", Mode.NAVY_FLEET, new Panel("", "", null, List.of(force), 1, List.of()));
-            return new View("KOR", dimension, Mode.NAVY_HQ, List.of(fleet), List.of(), true, List.of(new Theater("navy-1", "동해 전구", 0, List.of(), List.of(), Map.of(), List.of(), List.of("fleet-1"), List.of(), List.of(), "NORMAL", 1)));
+            return new View("KOR", dimension, Mode.NAVY_HQ, List.of(fleet), List.of(), true, List.of(new Theater("navy-1", "한국 전구 1", 0, List.of(), List.of(), Map.of(), List.of(), List.of("fleet-1"), List.of(), List.of(), "NORMAL", 1)));
         }
         if (dimension.contains("atlas_air_"))
-            return new View("KOR", dimension, Mode.AIR, List.of(), List.of(), true, List.of(new Theater("air-1", "수도권 전구", 0, List.of(), List.of(), Map.of(), List.of(), List.of(), List.of(), List.of(), "NORMAL", 0)));
+            return new View("KOR", dimension, Mode.AIR, List.of(), List.of(), true, List.of(new Theater("air-1", "한국 전구 1", 0, List.of(), List.of(), Map.of(), List.of(), List.of(), List.of(), List.of(), "NORMAL", 0)));
         return new View("KOR", dimension, Mode.ARMY, List.of(CommanderGroupsRenderTest.card("G1", Mode.ARMY_GROUP, "", List.of("a1", "a2", "b1")), CommanderGroupsRenderTest.card("A", Mode.ASSIGN_ARMY, "G1", List.of("a1", "a2")), CommanderGroupsRenderTest.card("B", Mode.ASSIGN_ARMY, "G1", List.of("b1"))),
-                List.of(), true, List.of(new Theater("army-1", "제1전구", 3, List.of("G1"), List.of("A", "B"), Map.of(), List.of())));
+                List.of(), true, List.of(new Theater("army-1", "한국 전구 1", 3, List.of("G1"), List.of("A", "B"), Map.of(), List.of())));
     }
     @SuppressWarnings("unchecked")
     private static List<CustomPacketPayload.Type<CustomPacketPayload>> serverbound() {
@@ -263,7 +263,7 @@ public final class CommanderHudContinuityTest {
     }
     private static DialogStack event() {
         var stack = new DialogStack(null, (view, choice) -> {});
-        stack.add(new DialogView(UUID.randomUUID().toString(), 1, DialogView.Kind.EVENT, "시험 사건", "", "본문", "", "", "", List.of(), List.of(new DialogView.Choice("ok", "확인"))));
+        stack.add(new DialogView(UUID.randomUUID().toString(), 1, DialogView.Kind.EVENT, "국내 첫 코로나 확진", "", "중국 우한시에서 입국한 35세 중국 국적 여성이 인천국제공항 검역 과정에서 코로나19 양성 판정을 받았습니다.", "", "", "", List.of(), List.of(new DialogView.Choice("ok", "대비책을 강구하라."))));
         return stack;
     }
     private static void silent(ClientGameTestContext game) {

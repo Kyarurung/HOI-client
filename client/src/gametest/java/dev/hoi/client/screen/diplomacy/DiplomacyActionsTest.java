@@ -138,7 +138,8 @@ public final class DiplomacyActionsTest {
             screen.keyPressed(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, 0, 0));
             if (!chosen.equals(List.of("reject", "accept"))) throw new AssertionError("Enter must accept after the next revision: " + chosen);
         });
-        var states = String.join(", ", java.util.Collections.nCopies(24, "평안남도"));
+        var states = String.join(", ", "평양", "평안남도", "평안북도", "자강도", "량강도", "함경북도", "함경남도", "강원도 북부", "황해북도", "황해남도", "개성", "경기도",
+                "강원도", "충청도", "전라도", "경상북도", "경상남도", "부산", "대구", "울산", "오키나와", "규슈", "주고쿠", "시코쿠");
         var transfer = new dev.hoi.protocol.dialog.DialogView(UUID.randomUUID().toString(), 1, dev.hoi.protocol.dialog.DialogView.Kind.DIPLOMACY, "주 통제권 이양", "대한민국",
                 "§e대한민국§r 측이 우리에게 " + states + "의 통제권을 이양하려 합니다.", "country/kor/flag", "", "",
                 List.of(new dev.hoi.protocol.dialog.DialogView.Tile("sender", "KOR", "대한민국", "politics/leaders/kor_moon_jae_in_char", ""),

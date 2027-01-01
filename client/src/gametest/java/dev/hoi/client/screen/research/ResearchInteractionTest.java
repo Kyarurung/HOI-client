@@ -15,15 +15,15 @@ public final class ResearchInteractionTest {
     public static void run(ClientGameTestContext game,ResearchView base) {
         var tech=base.technologies().getFirst();
         var active=base.technologies().stream().filter(t->t.status()==ResearchView.Status.ACTIVE).findFirst().orElseThrow();
-        var teams=List.of(team("slower",tech.id(),1,100),team("small",tech.id(),2,1),team("best",tech.id(),2,4),team("tie",tech.id(),2,4));
+        var teams=List.of(team("slower","현대로템",tech.id(),1,100),team("small","SNT다이내믹스",tech.id(),2,1),team("best","SNT모티브",tech.id(),2,4),team("tie","한화에어로스페이스",tech.id(),2,4));
         var slots=List.of(new ResearchView.Slot(0,active.id(),0),new ResearchView.Slot(1,"",0),new ResearchView.Slot(2,"",0),new ResearchView.Slot(3,"",0));
         var view=view(base,base.revision(),slots,teams);
-        var busyTeams=List.of(team("best",tech.id(),2,4));
+        var busyTeams=List.of(team("best","SNT모티브",tech.id(),2,4));
         var busyView=view(base,base.revision(),List.of(new ResearchView.Slot(0,active.id(),0,"best"),new ResearchView.Slot(1,tech.id(),0,"best"),new ResearchView.Slot(2,"",0),new ResearchView.Slot(3,"",0)),busyTeams);
         game.runOnClient(c->{if(!new ResearchScreen(busyView,r->{}).teamTooltip(busyTeams.getFirst(),"",false).endsWith(active.name()+"\n"+tech.name()))throw new AssertionError("One design team researches several slots and lists each as busy");});
-        var zero=view(base,base.revision(),slots,List.of(team("zero",tech.id(),2,0)));
+        var zero=view(base,base.revision(),slots,List.of(team("zero","SNT모티브",tech.id(),2,0)));
         var zeroScreen=game.computeOnClient(c->new ResearchScreen(zero,r->{}));game.setScreen(()->zeroScreen);
-        game.runOnClient(c->{var rows=zeroScreen.hoverLines(tech).stream().map(ResearchInteractionTest::visible).toList();if(rows.stream().noneMatch(row->row.startsWith("Shift+클릭하여 zero")))throw new AssertionError("A size-zero design team keeps its Shift+click instruction: "+rows);});
+        game.runOnClient(c->{var rows=zeroScreen.hoverLines(tech).stream().map(ResearchInteractionTest::visible).toList();if(rows.stream().noneMatch(row->row.startsWith("Shift+클릭하여 SNT모티브")))throw new AssertionError("A size-zero design team keeps its Shift+click instruction: "+rows);});
         for(int width:new int[]{2560,1280}) {
             game.getInput().resizeWindow(width,width*9/16);
             game.runOnClient(c->c.options.guiScale().set(2));
@@ -36,7 +36,7 @@ public final class ResearchInteractionTest {
                     screen.showDetail(tech.id());screen.keyPressed(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE,0,0));
                     if(!screen.preferredTeam(tech.id()).id().equals("best"))throw new AssertionError("Rate, size and server-order tie break");
                     String tooltip=String.join("\n",screen.tooltipLines(tech).stream().map(t->t.getString()).toList());
-                    if(!tooltip.contains("Shift+클릭")||!tooltip.contains("Alt+클릭")||!tooltip.contains("Shift+Alt+클릭")||!tooltip.contains("best")||!tooltip.contains("규모 4"))throw new AssertionError("Source interaction instructions and selected organization");
+                    if(!tooltip.contains("Shift+클릭")||!tooltip.contains("Alt+클릭")||!tooltip.contains("Shift+Alt+클릭")||!tooltip.contains("SNT모티브")||!tooltip.contains("규모 4"))throw new AssertionError("Source interaction instructions and selected organization");
                     assertInstructions(screen,tech,true);
                     click(screen,tech.id(),modifiers);
                     if(modifiers==0) {
@@ -86,7 +86,7 @@ public final class ResearchInteractionTest {
     }
     private static void assertInstructions(ResearchScreen screen,ResearchView.Tech tech,boolean team) {
         var lines=screen.tooltipLines(tech);
-        var expected=team?List.of("클릭하여 세부 사항 보기","Shift+클릭하여 best(을)를 이용해 연구(규모 4)","Alt+클릭하여 best(을)를 이용해 연구하고 현재 창 유지","Shift+Alt+클릭하여 best(을)를 이용해 연구하고 다음 빈 연구 슬롯 선택"):List.of("클릭하여 세부 사항 보기","Shift+클릭하여 연구","Alt+클릭하여 연구하고 이 창을 열린 상태로 유지","Shift+Alt+클릭하여 연구하고 다음 빈 슬롯 선택");
+        var expected=team?List.of("클릭하여 세부 사항 보기","Shift+클릭하여 SNT모티브(을)를 이용해 연구(규모 4)","Alt+클릭하여 SNT모티브(을)를 이용해 연구하고 현재 창 유지","Shift+Alt+클릭하여 SNT모티브(을)를 이용해 연구하고 다음 빈 연구 슬롯 선택"):List.of("클릭하여 세부 사항 보기","Shift+클릭하여 연구","Alt+클릭하여 연구하고 이 창을 열린 상태로 유지","Shift+Alt+클릭하여 연구하고 다음 빈 슬롯 선택");
         int separator=lines.size()-5;
         if(separator<1||!lines.get(separator).getString().equals("--------------")||lines.get(separator-1).getString().isBlank()||!lines.subList(separator+1,lines.size()).stream().map(t->t.getString()).toList().equals(expected))throw new AssertionError("The source fourteen-dash line must immediately separate the last effect from all four exact interaction instructions");
         var text=screen.hoverLines(tech).stream().map(ResearchInteractionTest::visible).toList();int index=text.indexOf("클릭하여 세부 사항 보기");
@@ -103,8 +103,8 @@ public final class ResearchInteractionTest {
         double[] point=game.computeOnClient(c->{screen.showDetail(technology);screen.keyPressed(new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE,0,0));var layout=(ResearchLayout)field(screen,"layout");var node=layout.nodes().stream().filter(n->n.tech().id().equals(technology)).findFirst().orElseThrow();return new double[]{node.x()+node.width()/2-(double)field(screen,"scrollX"),(int)field(screen,"treeTop")+node.y()+node.height()/2-(double)field(screen,"scrollY")};});
         game.getInput().setCursorPos(point[0]*2,point[1]*2);game.waitTicks(3);game.takeScreenshot("hoi-research-hover-source-"+kind+"-"+width+"-gui2");game.waitTicks(28);game.takeScreenshot("hoi-research-hover-source-"+kind+"-detail-"+width+"-gui2");
     }
-    private static ResearchView.DesignTeam team(String id,String technology,double rate,int size) {
-        return new ResearchView.DesignTeam(id,id,"",size,"",List.of(),rate-1,0,0,"",List.of(technology),List.of(rate),List.of(0),"");
+    private static ResearchView.DesignTeam team(String id,String name,String technology,double rate,int size) {
+        return new ResearchView.DesignTeam(id,name,"",size,"",List.of(),rate-1,0,0,"",List.of(technology),List.of(rate),List.of(0),"");
     }
     private static ResearchView view(ResearchView base,long revision,List<ResearchView.Slot> slots,List<ResearchView.DesignTeam> teams) {
         return new ResearchView(base.session(),revision,base.country(),base.countryName(),base.day(),base.date(),base.speed(),slots,base.technologies(),"",base.hud(),base.benefits(),teams,Map.of());

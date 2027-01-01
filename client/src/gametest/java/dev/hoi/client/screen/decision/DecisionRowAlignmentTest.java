@@ -71,11 +71,11 @@ public final class DecisionRowAlignmentTest {
         if(rows.size()!=SOURCES.values().stream().mapToInt(List::size).sum())throw new AssertionError("Every alignment row must come from the server fixtures: "+rows.stream().map(DecisionPayloads.Row::id).toList());
         var command=rows.stream().filter(row->row.id().equals(COMMAND_POWER)).findFirst().orElseThrow();
         if(!command.costText().contains("£command_power"))throw new AssertionError("The alignment scene requires a command power cost: "+command.costText());
-        rows.add(rows.indexOf(command)+1,copy(command,TWO_LINES,"두 줄 이름 첫째\n두 줄 이름 둘째",command.costText()));
-        return new Scene(List.copyOf(rows),List.copyOf(categories.values()),List.of(event("합성 사건 제목",12),event("기한 없는 합성 사건",null)));
+        rows.add(rows.indexOf(command)+1,copy(command,TWO_LINES,"신형 스텔스 도료 개발\n양자 레이더 개발",command.costText()));
+        return new Scene(List.copyOf(rows),List.copyOf(categories.values()),List.of(event("새로운 10년",12),event("바른미래당의 최후",null)));
     }
     private static DialogView event(String title,Integer days) {
-        return new DialogView(UUID.randomUUID().toString(),1,DialogView.Kind.EVENT,title,"","정렬 확인용 합성 사건","","","",List.of(),List.of(new DialogView.Choice("ok","확인")),"",days);
+        return new DialogView(UUID.randomUUID().toString(),1,DialogView.Kind.EVENT,title,"","서울특별시 종로구 종로 54에 위치한 보신각에서 제야의 종소리가 울려 퍼졌습니다.","","","",List.of(),List.of(new DialogView.Choice("ok","확인")),"",days);
     }
     private static DecisionPayloads.Row copy(DecisionPayloads.Row row,String id,String name,String cost) {
         return new DecisionPayloads.Row(id,row.category(),row.categoryName(),row.categoryIcon(),name,row.description(),row.icon(),row.cost(),row.remainingHours(),row.status(),row.enabled(),

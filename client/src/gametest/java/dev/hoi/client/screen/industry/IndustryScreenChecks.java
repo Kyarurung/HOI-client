@@ -125,11 +125,10 @@ public final class IndustryScreenChecks {
         context.getInput().resizeWindow(1600,1000);
     }
     private static void longNames(ClientGameTestContext context,IndustryView base) {
-        String name="사용자가 직접 지정한 매우 긴 이름의 장비와 사단 편제 이름을 끝까지 보존하는 테스트";
         var gson=new com.google.gson.Gson();var json=gson.toJsonTree(base).getAsJsonObject();
-        for(var row:json.getAsJsonArray("equipment"))row.getAsJsonObject().addProperty("name",name);
-        for(var row:json.getAsJsonArray("templates"))row.getAsJsonObject().addProperty("name",name);
-        if(json.has("navalRepairs")&&!json.get("navalRepairs").isJsonNull())for(var row:json.getAsJsonObject("navalRepairs").getAsJsonArray("ships"))row.getAsJsonObject().addProperty("name",name);
+        for(var row:json.getAsJsonArray("equipment"))row.getAsJsonObject().addProperty("name","페어차일드 리퍼블릭 A-10PCA S 선더볼트 III");
+        for(var row:json.getAsJsonArray("templates"))row.getAsJsonObject().addProperty("name","Evropeyskaya Dobrovolcheskaya Motostrelkovaya Brigada");
+        if(json.has("navalRepairs")&&!json.get("navalRepairs").isJsonNull())for(var row:json.getAsJsonObject("navalRepairs").getAsJsonArray("ships"))row.getAsJsonObject().addProperty("name","BAM Comodoro Manuel Azueta Perillos (E-30)");
         var fixture=gson.fromJson(json,IndustryView.class);
         context.getInput().resizeWindow(2560,1440);context.runOnClient(client->client.options.guiScale().set(2));
         for(var tab:List.of(MenuTab.PRODUCTION,MenuTab.RECRUITMENT)) {
@@ -932,16 +931,16 @@ public final class IndustryScreenChecks {
             context.runOnClient(client -> checkBounds((IndustryScreen)client.gui.screen()));
         }
         click(context, "해군 수리 대기열"); context.waitTicks(2);
-        context.runOnClient(client->check(button((IndustryScreen)client.gui.screen(),"수리 항구: 제주").active,"Empty authoritative repair ports remain visible"));
+        context.runOnClient(client->check(button((IndustryScreen)client.gui.screen(),"수리 항구: 전라도").active,"Empty authoritative repair ports remain visible"));
         ResearchScreenTest.gui2Screenshot(context,"hoi-industry-naval-repairs-collapsed");
-        int collapsedY=context.computeOnClient(client->button((IndustryScreen)client.gui.screen(),"수리 항구: 진해").getY());
+        int collapsedY=context.computeOnClient(client->button((IndustryScreen)client.gui.screen(),"수리 항구: 경상남도").getY());
         click(context,"수리 항구: 부산");context.waitTicks(2); ResearchScreenTest.gui2Screenshot(context,"hoi-industry-naval-repairs");
-        context.runOnClient(client->check(button((IndustryScreen)client.gui.screen(),"수리 항구: 진해").getY()>collapsedY,"Individual port expands beneath its header"));
+        context.runOnClient(client->check(button((IndustryScreen)client.gui.screen(),"수리 항구: 경상남도").getY()>collapsedY,"Individual port expands beneath its header"));
         click(context,"수리 목록 펼치기/접기");context.waitTicks(2);
-        context.runOnClient(client->check(button((IndustryScreen)client.gui.screen(),"수리 항구: 진해").getY()>collapsedY,"Global expand opens the remaining ports after individual expansion"));
+        context.runOnClient(client->check(button((IndustryScreen)client.gui.screen(),"수리 항구: 경상남도").getY()>collapsedY,"Global expand opens the remaining ports after individual expansion"));
         ResearchScreenTest.gui2Screenshot(context,"hoi-industry-naval-repairs-expanded");
         click(context,"수리 목록 펼치기/접기");context.waitTicks(2);
-        context.runOnClient(client->check(button((IndustryScreen)client.gui.screen(),"수리 항구: 진해").getY()==collapsedY,"Collapse all restores adjacent port rows"));
+        context.runOnClient(client->check(button((IndustryScreen)client.gui.screen(),"수리 항구: 경상남도").getY()==collapsedY,"Collapse all restores adjacent port rows"));
         click(context,"수리 항구: 부산");
         for(int column:new int[]{46,235,320}) {
             var point=context.computeOnClient(client->{var b=button((IndustryScreen)client.gui.screen(),"수리 항구: 부산");double scale=client.getWindow().getGuiScale();return new double[]{(b.getX()+b.getWidth()*column/400.0)*scale,(b.getY()+b.getHeight()/2.0)*scale};});
@@ -1050,11 +1049,11 @@ public final class IndustryScreenChecks {
         context.runOnClient(client -> {
             var screen = (IndustryScreen)client.gui.screen();
             var input = (net.minecraft.client.gui.components.EditBox)screen.children().stream().filter(c -> c instanceof net.minecraft.client.gui.components.EditBox).findFirst().orElseThrow();
-            screen.setFocused(input); input.setValue("입력 중인 편제"); input.setCursorPosition(3); input.setHighlightPos(6);
+            screen.setFocused(input); input.setValue("제1 기갑 여단"); input.setCursorPosition(3); input.setHighlightPos(6);
             screen.update(copy(v, hud, v.revision() + 3, v.templates().getFirst()));
             check(screen.children().contains(input) && screen.getFocused() == input && input.isFocused(), "Daily refresh must retain the live editor and focus");
-            check(input.getValue().equals("입력 중인 편제") && input.getCursorPosition() == 3 && input.getHighlighted().equals("중인 "), "Daily refresh must retain text, cursor and selection");
-            input.insertText("새 "); check(input.getValue().equals("입력 새 편제"), "Typing continues at the retained selection");
+            check(input.getValue().equals("제1 기갑 여단") && input.getCursorPosition() == 3 && input.getHighlighted().equals("기갑 "), "Daily refresh must retain text, cursor and selection");
+            input.insertText("기계화 "); check(input.getValue().equals("제1 기계화 여단"), "Typing continues at the retained selection");
             input.setValue(v.templates().getFirst().name());
         });
         context.waitTicks(3); context.takeScreenshot("hoi-industry-division-designer"); ResearchScreenTest.gui2Screenshot(context, "hoi-industry-division-designer");
@@ -1362,9 +1361,9 @@ public final class IndustryScreenChecks {
         return new IndustryView(v.session(), revision, v.country(), hud, v.economy(), v.resources(), v.modifiers(), v.equipment(), v.lines(), v.partners(), v.trades(), v.templates(),
                 v.battalions(), v.companies(), v.locations(), v.recruits(), v.deployed(), draft, "",
                 new IndustryView.NavalRepairs(3, List.of(
-                        new IndustryView.NavalRepair("fixture-ship-1", "초계함 · 렌더링 예제", "production/equipment/destroyer", "부산", 30, 50, "수리 중",12.0,40.0,36L),
-                        new IndustryView.NavalRepair("fixture-ship-waiting", "수리 대기 함선 · 렌더링 예제", "production/equipment/destroyer", "부산", 20, 50, "조선소 배정 대기",24.0,40.0,null),
-                        new IndustryView.NavalRepair("fixture-ship-2", "잠수함 · 렌더링 예제", "production/equipment/submarine", "진해", 12, 40, "귀항 중",10.0,30.0,null)), 2,List.of(new IndustryView.RepairPort("jeju","제주",6,0,List.of()),new IndustryView.RepairPort("busan","부산",6,1,List.of("fixture-ship-1","fixture-ship-waiting")),new IndustryView.RepairPort("jinhae","진해",3,0,List.of("fixture-ship-2")))), new IndustryView.SpecialForces(3, 6, ""));
+                        new IndustryView.NavalRepair("fixture-ship-1", "ROKS PCC-782 광명", "production/equipment/destroyer", "부산", 30, 50, "수리 중",12.0,40.0,36L),
+                        new IndustryView.NavalRepair("fixture-ship-waiting", "ROKS PCC-785 공주", "production/equipment/destroyer", "부산", 20, 50, "조선소 배정 대기",24.0,40.0,null),
+                        new IndustryView.NavalRepair("fixture-ship-2", "ROKS SS-061 장보고", "production/equipment/submarine", "경상남도", 12, 40, "귀항 중",10.0,30.0,null)), 2,List.of(new IndustryView.RepairPort("jeolla","전라도",6,0,List.of()),new IndustryView.RepairPort("busan","부산",6,1,List.of("fixture-ship-1","fixture-ship-waiting")),new IndustryView.RepairPort("gyeongnam","경상남도",3,0,List.of("fixture-ship-2")))), new IndustryView.SpecialForces(3, 6, ""));
     }
     static boolean named(net.minecraft.client.gui.components.AbstractWidget widget, String name) {
         boolean support=name.equals("지원중대 추가");
@@ -1379,14 +1378,14 @@ public final class IndustryScreenChecks {
         var requests=new ArrayList<IndustryPayloads.Request>();
         context.setScreen(()->new IndustryScreen(MenuTab.PRODUCTION,fixture.session(),fixture,requests::add));
         context.waitTicks(2);click(context,"해군 수리 대기열");
-        int collapsed=context.computeOnClient(client->button((IndustryScreen)client.gui.screen(),"수리 항구: 진해").getY());
+        int collapsed=context.computeOnClient(client->button((IndustryScreen)client.gui.screen(),"수리 항구: 경상남도").getY());
         for(int expected:new int[]{2,0,1}) {
             context.runOnClient(client->{
                 var screen=(IndustryScreen)client.gui.screen();var row=button(screen,"수리 항구: 부산");
                 screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(row.getX()+row.getWidth()*46/400.0,row.getY()+row.getHeight()/2.0,new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0)),false);
                 var request=requests.getLast();
                 check(request.action()==IndustryPayloads.Action.REPAIR_PRIORITY&&request.item().equals("busan")&&request.amount()==expected,"Port icon cycles normal, high, low, normal");
-                check(button(screen,"수리 항구: 진해").getY()==collapsed,"Priority icon never expands port rows");
+                check(button(screen,"수리 항구: 경상남도").getY()==collapsed,"Priority icon never expands port rows");
                 for(var item:json.getAsJsonObject("navalRepairs").getAsJsonArray("ports"))if(item.getAsJsonObject().get("id").getAsString().equals("busan"))item.getAsJsonObject().addProperty("priority",expected);
                 json.addProperty("revision",json.get("revision").getAsLong()+1);screen.update(gson.fromJson(json,IndustryView.class));
             });
@@ -1404,26 +1403,27 @@ public final class IndustryScreenChecks {
         }
         int count=requests.size();
         click(context,"수리 항구: 부산");context.waitTicks(2);
-        context.runOnClient(client->{check(button((IndustryScreen)client.gui.screen(),"수리 항구: 진해").getY()>collapsed,"Port body independently expands its ships");check(requests.size()==count,"Expansion is local and does not change repair policy");});
+        context.runOnClient(client->{check(button((IndustryScreen)client.gui.screen(),"수리 항구: 경상남도").getY()>collapsed,"Port body independently expands its ships");check(requests.size()==count,"Expansion is local and does not change repair policy");});
         click(context,"수리 목록 펼치기/접기");context.waitTicks(2);
-        context.runOnClient(client->check(button((IndustryScreen)client.gui.screen(),"수리 항구: 진해").getY()>collapsed,"Expand all after opening one port must keep its ships open"));
+        context.runOnClient(client->check(button((IndustryScreen)client.gui.screen(),"수리 항구: 경상남도").getY()>collapsed,"Expand all after opening one port must keep its ships open"));
         ResearchScreenTest.gui2Screenshot(context,"hoi-repair-individual-then-expand-all");
         click(context,"수리 목록 펼치기/접기");context.waitTicks(2);
-        context.runOnClient(client->check(button((IndustryScreen)client.gui.screen(),"수리 항구: 진해").getY()==collapsed,"Collapse all closes every port"));
+        context.runOnClient(client->check(button((IndustryScreen)client.gui.screen(),"수리 항구: 경상남도").getY()==collapsed,"Collapse all closes every port"));
         click(context,"수리 항구: 부산");context.waitTicks(2);
         click(context,"수리 항구: 부산");context.waitTicks(2);
         click(context,"수리 목록 펼치기/접기");context.waitTicks(2);
-        context.runOnClient(client->check(button((IndustryScreen)client.gui.screen(),"수리 항구: 진해").getY()>collapsed,"Repeated individual toggles preserve the global expand action"));
+        context.runOnClient(client->check(button((IndustryScreen)client.gui.screen(),"수리 항구: 경상남도").getY()>collapsed,"Repeated individual toggles preserve the global expand action"));
     }
     private static void colonialTemplates(ClientGameTestContext context, IndustryView v, List<IndustryPayloads.Request> requests) {
-        var subjectTemplate = new IndustryView.SubjectTemplate("hoi:division/prk/subject-test", "Batalyon Dobrovolchev", "production/units/infantry", 0);
-        var subject = new IndustryView.Subject("PRK", "북한", "autonomy_puppet", .9, new IndustryView.SpecialForces(0, 13, ""), "이 편제는 종속국인 §H북한§!의 것입니다.", List.of(subjectTemplate));
+        var subjectTemplate = new IndustryView.SubjectTemplate("hoi:division/prk/subject-test", "Elle Syong Bobyeong Sadan", "production/units/infantry", 0);
+        var subject = new IndustryView.Subject("PRK", "조선민주주의인민공화국", "autonomy_puppet", .9, new IndustryView.SpecialForces(0, 13, ""), "이 편제는 종속국인 §H조선민주주의인민공화국§!의 것입니다.", List.of(subjectTemplate));
         var texts = Map.of("COPY", "복사", "VIEW", "보기", "DEPLOYMENT_TEMPLATE_ITEM_COPY", "§G클릭§!하여 배치 가능 편제 복사", "DEPLOYMENT_TEMPLATE_ITEM_VIEW", "§G클릭§!하여 사단 편제 보기",
                 "DO_NOT_CONTAINS_TEMPLATE", "§R이 편제는 삭제할 수 없습니다. 국가가 이 편제를 포함하고 있지 않습니다.§!", "COLONIAL_FORCES_GENERAL_DESCRIPTION", "종속국과 망명 정부의 편제를 보려면 §G클릭§!하세요", "COLONIAL_FORCES_NO_SUBJECTS", "§R징병할 수 있는 종속국 또는 망명 정부의 편제가 없음§!");
         var copy = v.templates().getFirst();
         var policy = new IndustryView.RecruitmentPolicy(Set.of(), Map.of(), 1.0, Map.of(), null, Map.of(), Map.of(), List.of(subject),
-                Map.of(copy.id(), new IndustryView.Colonial("PRK", "§H북한§!의 식민 편제입니다.")), texts);
+                Map.of(copy.id(), new IndustryView.Colonial("PRK", "§H조선민주주의인민공화국§!의 식민 편제입니다.")), texts);
         var view = new IndustryView(v.session(), v.revision(), v.country(), v.hud(), v.economy(), v.resources(), v.modifiers(), v.equipment(), v.lines(), v.partners(), v.trades(), v.templates(), v.battalions(), v.companies(), v.locations(), List.of(), List.of(), null, "", v.navalRepairs(), v.specialForces(), policy);
+        context.runOnClient(client -> dev.hoi.client.ui.country.CountryDisplays.accept(new CountryDisplay.Table(List.of(new CountryDisplay.Entry("KOR", "대한민국", "KOR", 0x4d64af)))));
         context.getInput().resizeWindow(1600, 1000);
         context.setScreen(() -> new IndustryScreen(MenuTab.RECRUITMENT, view.session(), view, requests::add));
         context.waitTicks(3);
@@ -1433,19 +1433,19 @@ public final class IndustryScreenChecks {
         ResearchScreenTest.gui2Screenshot(context, "hoi-recruitment-subject-dropdown");
         context.runOnClient(client -> {
             var screen = (IndustryScreen)client.gui.screen();
-            var item = button(screen, "북한");
+            var item = button(screen, "조선민주주의인민공화국");
             check(screen.children().stream().anyMatch(w -> w instanceof Button b && b.getY() < item.getY() && b.getX() == item.getX()), "The own country is listed above its subjects");
             screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(item.getX() + item.getWidth() / 2.0, item.getY() + item.getHeight() / 2.0,
                     new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0)), false);
-            check(screen.children().stream().noneMatch(w -> w instanceof Button b && b.getMessage().getString().equals("북한")), "Choosing a subject closes the dropdown");
-            var delete = button(screen, "Batalyon Dobrovolchev " + texts.get("DO_NOT_CONTAINS_TEMPLATE"));
+            check(screen.children().stream().noneMatch(w -> w instanceof Button b && b.getMessage().getString().equals("조선민주주의인민공화국")), "Choosing a subject closes the dropdown");
+            var delete = button(screen, "Elle Syong Bobyeong Sadan " + texts.get("DO_NOT_CONTAINS_TEMPLATE"));
             check(!delete.active, "Subject templates cannot be deleted");
-            check(button(screen, "Batalyon Dobrovolchev 보기").active, "Subject templates can be viewed");
+            check(button(screen, "Elle Syong Bobyeong Sadan 보기").active, "Subject templates can be viewed");
             checkBounds(screen);
         });
         context.waitTicks(2);
         ResearchScreenTest.gui2Screenshot(context, "hoi-recruitment-subject-templates");
-        click(context, "Batalyon Dobrovolchev 복사");
+        click(context, "Elle Syong Bobyeong Sadan 복사");
         context.runOnClient(client -> {
             var last = requests.getLast();
             check(last.action() == IndustryPayloads.Action.FOREIGN_TEMPLATE && last.item().equals(subjectTemplate.id()) && last.amount() == 0, "Copy requests the issued subject template");
@@ -1463,7 +1463,8 @@ public final class IndustryScreenChecks {
             screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(train.getX() + 2, train.getY() + 2,
                     new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0)), false);
             check(requests.getLast().action() == IndustryPayloads.Action.RECRUIT && requests.getLast().item().equals(copy.id()), "A click outside the open dropdown still reaches the template list");
-            check(screen.children().stream().noneMatch(w -> w instanceof Button b && b.getMessage().getString().equals("북한")), "A click outside closes the dropdown");
+            check(screen.children().stream().noneMatch(w -> w instanceof Button b && b.getMessage().getString().equals("조선민주주의인민공화국")), "A click outside closes the dropdown");
+            dev.hoi.client.ui.country.CountryDisplays.clear();
         });
     }
     private static void retiredTemplates(ClientGameTestContext context, IndustryView v, List<IndustryPayloads.Request> requests) {

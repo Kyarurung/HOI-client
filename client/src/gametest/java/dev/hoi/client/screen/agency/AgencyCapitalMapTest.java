@@ -15,9 +15,9 @@ public final class AgencyCapitalMapTest {
     private static AgencyView view(long revision, String action, boolean enabled, double x, double z) {
         var recruit = new AgencyView.Item("recruit", "agents", "모집", "0/2", "", "", "", false, -1, List.of());
         var unlocked = new AgencyView.Item("cryptology_unlocked", "metadata", "", "true", "", "", "", false, -1, List.of());
-        var target = new AgencyView.Item(action + ":PRK", "cryptology", "북한", action.equals("pause") ? "50%" : "0%", "수도 암호학 모의 입력", "agency/cryptology", "암호 해독", enabled, action.equals("pause") ? .5 : 0, List.of());
+        var target = new AgencyView.Item(action + ":PRK", "cryptology", "조선민주주의인민공화국", action.equals("pause") ? "50%" : "0%", "해독된 적 암호: §H" + (action.equals("pause") ? "1000" : "0") + "§!/§H2000§!£crypto£", "agency/cryptology", "암호 해독", enabled, action.equals("pause") ? .5 : 0, List.of());
         return new AgencyView("capital-map-test", revision, "KOR", "국가정보원", "", List.of(recruit, unlocked, target), "", List.of(),
-                List.of(action.equals("crypto_add") ? new AgencyView.Capital("PRK", 1, x, z, enabled ? "crypto_add:PRK" : "", "Issued capital add contract") : new AgencyView.Capital("PRK", 1, x, z)));
+                List.of(action.equals("crypto_add") ? new AgencyView.Capital("PRK", 1, x, z, enabled ? "crypto_add:PRK" : "", "§H조선민주주의인민공화국§!(을)를 복호화 목록에 추가하려면 클릭하십시오") : new AgencyView.Capital("PRK", 1, x, z)));
     }
     private static void click(AgencyScreen screen, int button) {
         var hit = screen.capitalHits().getFirst();

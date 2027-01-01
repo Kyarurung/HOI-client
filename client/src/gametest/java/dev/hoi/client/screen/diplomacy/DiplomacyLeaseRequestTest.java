@@ -20,7 +20,7 @@ public final class DiplomacyLeaseRequestTest {
             context.getInput().resizeWindow(width, width * 9 / 16);
             context.runOnClient(client -> client.options.guiScale().set(2));
             var requests = new ArrayList<DiplomacyPayloads.Request>();
-            var choice = new EquipmentChoice("fixture", "요청 검증 장비", "", Category.INFANTRY, "12", "0", "", true, "", List.of(new ModeChoice(Mode.REQUEST, "", true, "", 0, "")));
+            var choice = new EquipmentChoice("fixture", "K2C1", "production/source/9942c918c83866d2", Category.INFANTRY, "12", "0", "", true, "", List.of(new ModeChoice(Mode.REQUEST, "", true, "", 0, "")));
             var request = fixture(List.of(choice), List.of(), false);
             context.setScreen(() -> new DiplomacyLease(null, request, DiplomacyLease.Presentation.REQUEST, requests::add));
             context.runOnClient(client -> {
@@ -40,7 +40,7 @@ public final class DiplomacyLeaseRequestTest {
             });
             context.takeScreenshot("hoi-lease-request-synthetic-" + width + "-gui2");
             requests.clear();
-            var offerChoice = new EquipmentChoice("fixture", "응답 검증 장비", "", Category.INFANTRY, "12", "0", "", true, "", List.of(new ModeChoice(Mode.MONTHLY, "매월", true, "", 1, "개/매월"), new ModeChoice(Mode.PERCENT, "%", false, "미지원", 100, "%"), new ModeChoice(Mode.ONCE, "일회성", true, "", 1, "개")), "검증 장비 종류", "KOR", true);
+            var offerChoice = new EquipmentChoice("fixture", "K2C1", "production/source/9942c918c83866d2", Category.INFANTRY, "12", "0", "", true, "", List.of(new ModeChoice(Mode.MONTHLY, "매월", true, "", 1, "개/매월"), new ModeChoice(Mode.PERCENT, "%", false, "현재 선택할 수 없는 항목입니다.", 100, "%"), new ModeChoice(Mode.ONCE, "일회성", true, "", 1, "개")), "보병 장비", "KOR", true);
             var answer = fixture(List.of(offerChoice), List.of(), true);
             context.setScreen(() -> new DiplomacyLease(null, answer, DiplomacyLease.Presentation.ANSWER, requests::add));
             context.runOnClient(client -> {
@@ -68,12 +68,12 @@ public final class DiplomacyLeaseRequestTest {
                 var sent = new ArrayList<dev.hoi.protocol.country.CountryPayloads.Action>();
                 var reports = java.util.Arrays.stream(dev.hoi.protocol.agency.AgencyIntelDomain.values()).map(domain -> new dev.hoi.protocol.country.CountryView.Report(domain, 0, List.of())).toList();
                 String session = UUID.randomUUID().toString();
-                java.util.function.IntFunction<dev.hoi.protocol.country.CountryView> country = revision -> new dev.hoi.protocol.country.CountryView("KOR", dev.hoi.protocol.country.CountryHud.UNKNOWN, "PRK", "검증 국가", false, List.of(), List.of(), List.of(), reports,
-                        new dev.hoi.protocol.country.CountryView.Actions(session, revision, "", List.of(new dev.hoi.protocol.country.CountryView.Action(action, "편집기", "", true))));
+                java.util.function.IntFunction<dev.hoi.protocol.country.CountryView> country = revision -> new dev.hoi.protocol.country.CountryView("KOR", dev.hoi.protocol.country.CountryHud.UNKNOWN, "PRK", "조선민주주의인민공화국", false, List.of(), List.of(), List.of(), reports,
+                        new dev.hoi.protocol.country.CountryView.Actions(session, revision, "", List.of(new dev.hoi.protocol.country.CountryView.Action(action, "무기대여 시작", "", true))));
                 context.setScreen(() -> new DiplomacyCountryScreen(country.apply(1), sent::add));
                 context.runOnClient(client -> {
                     var screen = (DiplomacyCountryScreen)client.gui.screen();
-                    var button = screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast).filter(value -> value.getMessage().getString().equals("편집기")).findFirst();
+                    var button = screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast).filter(value -> value.getMessage().getString().equals("무기대여 시작")).findFirst();
                     boolean hidden = action.startsWith("answer_lease:");
                     check(button.isPresent() != hidden, "Only source list actions are drawn: " + action);
                     if (hidden) {

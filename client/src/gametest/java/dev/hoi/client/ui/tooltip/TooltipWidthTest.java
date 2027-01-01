@@ -12,14 +12,14 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 public final class TooltipWidthTest extends Screen {
-    private static final String LONG = "§e가로 폭과 줄바꿈 검증§r\n\n긴 문장의 원문과 §a+5.00%§r 값, 색상, 빈 줄을 유지하며 상자의 오른쪽 경계를 넘어가지 않는지 확인합니다. ".repeat(4);
+    private static final String LONG = "§e원수 남영신§r\n\n£offence_modifier_texticon  공격: §a+7.50%§r\n\n동아대학교 교육학과를 졸업한 남영신은 제3보병사단장과 육군특수전사령관을 거친 야전 및 특수전 전문가입니다. 비육사 출신으로는 처음 육군특수전사령관에 올랐으며, 국군기무사령부 해편 뒤 출범한 군사안보지원사령부의 초대 사령관을 맡아 조직 재편을 이끌었습니다. ".repeat(2);
     private final String mode;
     private final DecisionText decision = new DecisionText();
     private Tooltips.ScrolledTooltip bounds;
     private TooltipWidthTest(String mode) { super(Component.literal("Synthetic tooltip width regression")); this.mode = mode; }
     @Override protected void init() {
         if (mode.startsWith("widget")) {
-            var button = new UiMenuButton("Tooltip", width - 180, height - 80, 160, 60, () -> {}).background("none");
+            var button = new UiMenuButton("연구", width - 180, height - 80, 160, 60, () -> {}).background("none");
             button.setTooltip(Tooltips.createExact(mode.equals("widget-short") ? "§e연구§r" : LONG));
             addRenderableWidget(button);
         }
@@ -28,7 +28,7 @@ public final class TooltipWidthTest extends Screen {
         g.fill(0, 0, width, height, 0xFF24212A);
         switch (mode) {
             case "scroll" -> bounds = Tooltips.drawSourceScrollable(g, font, LONG.repeat(12), mx, my, width, height, 30);
-            case "decision" -> bounds = decision.tooltip(g, font, LONG, mx, my, width, height, 0);
+            case "decision" -> bounds = decision.tooltip(g, font, LONG.replace("§e", "§Y").replace("§a", "§G").replace("§r", "§!"), mx, my, width, height, 0);
             case "politics" -> PoliticsTooltip.drawCountryDetail(g, font, new MenuView.Entry("", "", LONG, -1, ""), "KOR", mx, my, width, height, 0);
             case "image" -> PoliticsTooltip.drawTextDetail(g, font, "[image:country/kor/flag]\n\n" + LONG.substring(0, LONG.length() / 2), mx, my, width, height, 0);
             default -> super.extractRenderState(g, mx, my, delta);

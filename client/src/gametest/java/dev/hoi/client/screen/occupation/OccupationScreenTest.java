@@ -18,12 +18,12 @@ public final class OccupationScreenTest {
             if(victory.contains("£")||victory.codePoints().noneMatch(c->c>=0xe000&&c<=0xf8ff))throw new AssertionError("Victory point source token must resolve without trailing markers");
         });
         String token=UUID.randomUUID().toString();var requests=new ArrayList<Request>();
-        var rows=List.of(row("s1","서울","KOR","대한민국",.31,.5),row("s2","경기도","KOR","대한민국",.31,.68),row("s3","베이징","PRC","중화인민공화국",.31,.51));
-        var templates=List.of(new Option("infantry","Infantry Brigade","production/units/infantry","인력: 261.8\n제압: 42",true,List.of("261.8","42","0")),new Option("armor","Armored Brigade with a very long division template name","production/units/tank","인력: 330.9\n제압: 121",true,List.of("330.9","121","75")),template());
+        var rows=List.of(row("s1","부산","KOR","대한민국",.31,.5),row("s2","경기도","KOR","대한민국",.31,.68),row("s3","베이징","PRC","중화인민공화국",.31,.51));
+        var templates=List.of(new Option("infantry","Hohei Ryodan","production/units/infantry","인력: 261.8\n제압: 42",true,List.of("261.8","42","0")),new Option("armor","Evropeyskaya Dobrovolcheskaya Motostrelkovaya Brigada","production/units/tank","인력: 330.9\n제압: 121",true,List.of("330.9","121","75")),template());
         var laws=laws();
         var labels=labels();
         var view=new View(token,1,"JAP",rows,templates,laws,"infantry","CIVILIAN_OVERSIGHT","",labels);
-        var longName=new ArrayList<>(rows);longName.add(row("s3","평양직할시","PRK","조선민주주의인민공화국",.31,.5));longName.add(row("s3","런던","ENG","그레이트브리튼 및 북아일랜드 연합왕국",.31,.5));
+        var longName=new ArrayList<>(rows);longName.add(row("s3","강원도 북부","PRK","조선민주주의인민공화국",.31,.5));longName.add(row("s3","런던","ENG","그레이트브리튼 및 북아일랜드 연합왕국",.31,.5));
         countryLines(context,token,new View(token,1,"JAP",longName,templates,laws,"infantry","CIVILIAN_OVERSIGHT","",labels));
         coreCount(context,token,view);
         garrisonStrength(context,token,view);
@@ -99,7 +99,7 @@ public final class OccupationScreenTest {
         });
         context.getInput().setCursorPos(templatePoint[0],templatePoint[1]);context.waitTicks(12);context.takeScreenshot("hoi-occupation-template-tooltip-gui2");
         context.runOnClient(client->{
-            press((OccupationScreen)client.gui.screen(),"Armored Brigade with a very long division template name");
+            press((OccupationScreen)client.gui.screen(),"Evropeyskaya Dobrovolcheskaya Motostrelkovaya Brigada");
             if(requests.getLast().action()!=Action.TEMPLATE||!requests.getLast().value().equals("armor"))throw new AssertionError("Template selection must be sent unchanged");
             ((OccupationScreen)client.gui.screen()).update(new View(token,6,"JAP",rows,templates,laws,"armor","LOCAL_AUTONOMY","",labels));
             press((OccupationScreen)client.gui.screen(),"저항도 지도");
@@ -109,7 +109,7 @@ public final class OccupationScreenTest {
             if(requests.getLast().action()!=Action.COMPLIANCE)throw new AssertionError("Compliance mode must be distinct from resistance");
         });
         context.runOnClient(client->{
-            var extremes=List.of(row("s1","서울","KOR","대한민국",1,1),row("s2","경기도","KOR","대한민국",0,0),row("s3","베이징","PRC","중화인민공화국",1,1));
+            var extremes=List.of(row("s1","부산","KOR","대한민국",1,1),row("s2","경기도","KOR","대한민국",0,0),row("s3","베이징","PRC","중화인민공화국",1,1));
             ((OccupationScreen)client.gui.screen()).update(new View(token,8,"JAP",extremes,templates,laws,"armor","LOCAL_AUTONOMY","",labels));
         });
         context.getInput().setCursorPos(1500,900);context.takeScreenshot("hoi-occupation-gauge-bounds-gui2");
@@ -121,10 +121,10 @@ public final class OccupationScreenTest {
         });
         context.getInput().setCursorPos(1500,900);context.takeScreenshot("hoi-occupation-state-template-gui2");
         context.runOnClient(client->{
-            var screen=(OccupationScreen)client.gui.screen();press(screen,"기본 (Infantry Brigade) 사용");
+            var screen=(OccupationScreen)client.gui.screen();press(screen,"기본 (Hohei Ryodan) 사용");
             if(requests.getLast().action()!=Action.RESET||!requests.getLast().state().equals("s2")||!requests.getLast().value().equals("template"))throw new AssertionError("Default template row restores only the selected state");
         });
-        var variants=List.of(administration(row("s1","서울","KOR","대한민국",0,0),true,true,true),administration(row("s2","베이징","PRC","중화인민공화국",0,0),false,true,true),administration(row("s3","시드니","AST","오스트레일리아",.5,.5),true,false,false),administration(row("s1","웰링턴","NZL","뉴질랜드",0,0),false,false,false));
+        var variants=List.of(administration(row("s1","부산","KOR","대한민국",0,0),true,true,true),administration(row("s2","베이징","PRC","중화인민공화국",0,0),false,true,true),administration(row("s3","뉴사우스웨일스","AST","오스트레일리아 연방",.5,.5),true,false,false),administration(row("s1","그레이터웰링턴","NZL","뉴질랜드",0,0),false,false,false));
         var variantLabels=new HashMap<>(labels);
         context.setScreen(()->new OccupationScreen(token,new View(token,20,"JAP",variants,templates,laws,"infantry","CIVILIAN_OVERSIGHT","",variantLabels),requests::add));
         context.runOnClient(client->{
@@ -177,9 +177,11 @@ public final class OccupationScreenTest {
         });
         context.getInput().releaseKey(com.mojang.blaze3d.platform.InputConstants.KEY_LCONTROL);
     }
+    private static final List<String> TEMPLATES=List.of("Hohei Ryodan","Hohei Shidan","Jingwu Dui","Kikai-ka Ryodan","Kikai-ka Shidan","Kumiawase Hohei Ryodan","Kūchū Kyōshū Ryodan","Rikujo Sotai","Sōkō Ryodan","Sōkō Shidan",
+            "Tokubetsu butai","Jinmin Minpei","Honkon Jouriku","Suirikukidodan","Chōhei-Tai","Aoshima Jouriku","Kamikaishou Riku","Bùbīng Lǚ A","Bùbīng Lǚ B","Tèzhǒng Zuòzhàn Dàduì");
     private static void picker(ClientGameTestContext context,String token,View view) {
         var templates=new ArrayList<Option>();
-        for(int i=1;i<=20;i++)templates.add(new Option("t"+i,i+"번 편제","production/units/infantry","인력: 1",i!=2,List.of("261.8","1042.5","75%")));
+        for(int i=1;i<=20;i++)templates.add(new Option("t"+i,TEMPLATES.get(i-1),"production/units/infantry","인력: 261.8\n제압: 1042.5",i!=2,List.of("261.8","1042.5","75%")));
         var many=new View(token,1,"JAP",view.rows(),templates,view.laws(),"t1",view.defaultLaw(),"",view.labels());
         var requests=new ArrayList<Request>();
         context.runOnClient(client->client.options.guiScale().set(2));
@@ -196,12 +198,12 @@ public final class OccupationScreenTest {
                 beside(screen);
                 if(!first.active||options(screen).get(1).active)throw new AssertionError("Only the template that cannot serve is unavailable");
                 screen.mouseScrolled(first.getX()+9,first.getY()+9,0,-3);
-                if(!whole(screen,full).equals("4번 편제"))throw new AssertionError("The wheel moves by whole rows: "+whole(screen,full));
+                if(!whole(screen,full).equals(TEMPLATES.get(3)))throw new AssertionError("The wheel moves by whole rows: "+whole(screen,full));
                 click(screen,bar.x()+4,bar.top()+4);
-                if(!whole(screen,full).equals("3번 편제"))throw new AssertionError("The arrow moves by one row: "+whole(screen,full));
+                if(!whole(screen,full).equals(TEMPLATES.get(2)))throw new AssertionError("The arrow moves by one row: "+whole(screen,full));
                 click(screen,bar.x()+4,bar.bottom()-9);
                 var end=options(screen).getLast();
-                if(!name(end).equals("20번 편제")||end.getHeight()!=full||end.getY()+full>bar.bottom())throw new AssertionError("The end of the bar shows the whole last row: "+name(end)+" "+end.getHeight());
+                if(!name(end).equals(TEMPLATES.getLast())||end.getHeight()!=full||end.getY()+full>bar.bottom())throw new AssertionError("The end of the bar shows the whole last row: "+name(end)+" "+end.getHeight());
                 beside(screen);screen.mouseReleased(event(bar.x()+4,bar.bottom()-9));
             });
             context.waitTicks(2);context.takeScreenshot("hoi-occupation-template-list-end-"+size[0]+"-gui2");

@@ -55,11 +55,11 @@ public final class DialogCompletionDesignTeamTest {
                         for (var tile : source.tiles()) if (tile.section().equals("design_team") && dev.hoi.client.ui.UiAssets.imageSize(tile.icon())[0] == 0) throw new AssertionError("Missing authoritative design team art: " + tile.icon());
                     });
                 }
-                var team = new DialogView.Tile("design_team", "HD현대", "", "mio/country/kor/gfx_idea_kor_hdhyundai/frame_0", "");
+                var team = new DialogView.Tile("design_team", "SNT모티브", "", "mio/country/kor/gfx_idea_kor_snt_motiv/frame_0", "");
                 for (String presentation : List.of("research_complete", "focus_complete")) {
                     java.awt.image.BufferedImage without = null;
                     for (boolean assigned : List.of(false, true)) {
-                        var view = new DialogView(UUID.randomUUID().toString(), 3, DialogView.Kind.DIPLOMACY, "완료 알림", "", "", "", "category/infantry", "", assigned ? List.of(team) : List.of(), List.of(new DialogView.Choice("details", "세부 사항"), new DialogView.Choice("ack", "확인")), presentation);
+                        var view = new DialogView(UUID.randomUUID().toString(), 3, DialogView.Kind.DIPLOMACY, presentation.equals("research_complete") ? "개선된 현대식 보병장비" : "코로나 대응책 논의", "", "", "", presentation.equals("research_complete") ? "technology/country/kor/tfr/technology/infantry_weapons3" : "politics/art/gfx_kor_discussion_of_covid_response", "", assigned ? List.of(team) : List.of(), List.of(new DialogView.Choice("details", "세부 사항"), new DialogView.Choice("ack", "확인")), presentation);
                         context.setScreen(() -> new DialogCompletion(view, (v, choice) -> requests.add(choice)));
                         context.getInput().setCursorPos(size[0] - 2, size[1] - 2);
                         context.waitTicks(3);
