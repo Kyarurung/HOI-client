@@ -144,6 +144,13 @@ public final class UiPanelSlideTest {
         expect(leaving < shift && shifted(game, UiSlideSource.POLITICS) == leaving, title + ": 다시 열면 나가던 자리에서 이어짐 " + leaving);
         advance(game, 300);
         expect(shifted(game, UiSlideSource.POLITICS) == 0, title + ": 다시 열린 패널이 제자리에 섬");
+        game.runOnClient(client -> {
+            for (var next : List.of(MenuTab.OFFICER_CORPS, MenuTab.POLITICS)) client.gui.screen().children().stream().filter(child -> child instanceof net.minecraft.client.gui.components.Button button && button.getMessage().getString().equals(next.label() + " 메뉴"))
+                    .map(child -> (net.minecraft.client.gui.components.Button)child).findFirst().orElseThrow().onPress(new net.minecraft.client.input.KeyEvent(InputConstants.KEY_RETURN, 0, 0));
+            expect(client.gui.screen() instanceof dev.hoi.client.screen.ScreenMenu screen && screen.selectedTab() == MenuTab.POLITICS, title + ": 한 화면 안에서 두 단추를 이어 누르면 나중 패널이 열림");
+        });
+        game.waitTicks(1);
+        advance(game, 300);
         var tab = centre(game, MenuTab.POLITICS.label() + " 메뉴");
         press(game, tab[0], tab[1]);
         expect(closed(game), title + ": 같은 메뉴 단추를 다시 누르면 닫힘");

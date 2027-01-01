@@ -60,12 +60,16 @@ public final class UiPanelSlide {
         UiWindowFade.frame(client.level == null || resized);
         if (client.level == null) { slides.clear(); fresh = true; awaited = null; return; }
         if (resized) { slides.clear(); fresh = true; width = client.getWindow().getGuiScaledWidth(); height = client.getWindow().getGuiScaledHeight(); }
-        var open = new EnumMap<UiSlideSource, List<UiSlideWindow>>(UiSlideSource.class);
-        for (var screen = shown(); HudVisibility.own(screen); screen = beneath(screen))
-            for (var window : windows(screen)) open.computeIfAbsent(window.source(), source -> new ArrayList<>()).add(window);
+        var open = open();
         awaited = NetworkScreens.awaited();
         if (awaited != null && open.containsKey(UiSlideSource.of(awaited))) awaited = null;
         update(open, awaited == null ? null : awaitedWindow());
+    }
+    private static Map<UiSlideSource, List<UiSlideWindow>> open() {
+        var open = new EnumMap<UiSlideSource, List<UiSlideWindow>>(UiSlideSource.class);
+        for (var screen = shown(); HudVisibility.own(screen); screen = beneath(screen))
+            for (var window : windows(screen)) open.computeIfAbsent(window.source(), source -> new ArrayList<>()).add(window);
+        return open;
     }
     static void update(Map<UiSlideSource, List<UiSlideWindow>> open, UiSlideWindow waiting) {
         now = clock.getAsLong();
@@ -91,9 +95,8 @@ public final class UiPanelSlide {
         return UiSlideWindow.panel(UiSlideSource.of(awaited), UiMenuStyle.frame(UiMenuStyle.window(awaited), width, pane), pane, height);
     }
     public static boolean toggle(MenuTab tab) {
-        var slide = slides.get(UiSlideSource.of(tab));
         boolean waiting = NetworkScreens.awaited() == tab;
-        if (!waiting && (slide == null || !slide.open || NetworkScreens.awaited() != null)) return false;
+        if (!waiting && (NetworkScreens.awaited() != null || !open().containsKey(UiSlideSource.of(tab)))) return false;
         NetworkScreens.cancelOpen();
         var content = DialogCoordinator.contentScreen();
         while (content instanceof HudVisibility.HudWindow) {

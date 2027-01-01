@@ -1028,7 +1028,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             context.runOnClient(client -> client.gui.screen().mouseScrolled(100, 5, 0, -100));
             context.waitTicks(2); context.takeScreenshot("hoi-hud-compact-final-indicators");
             context.runOnClient(client -> client.gui.screen().mouseScrolled(100, 5, 0, 100));
-            for (var tab : List.of(MenuTab.OFFICER_CORPS, MenuTab.POLITICS)) {
+            for (var tab : List.of(MenuTab.POLITICS, MenuTab.OFFICER_CORPS)) {
                 click(context, tab.label() + " 메뉴");
                 context.runOnClient(client -> {
                     var screen = (ScreenMenu)client.gui.screen(); checkToolbar(screen);
