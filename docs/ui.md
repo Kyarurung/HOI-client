@@ -2842,6 +2842,42 @@ TFR 타일(`tiled_window_thin_border2`·`tiled_window2_1b_border`·`tiled_plain_
 
 경제 하위 탭은 서버가 보낸 TFR `econ_tab_window_gui` 패널(`IndustryView.economyPanel`)을 결정 화면과 같은 `DecisionPanel` 렌더러로 무역 창 (0,40)에 폭 624 원본 좌표 그대로 그리고 창 아래 끝에서 자른다. 탭이 열리면 `ECONOMY` 1, 무역 탭으로 돌아가면 0을 보내며, 화면을 닫거나 다른 국가 군수 보기로 바뀌면 서버가 구독을 지운다. 패널 단추는 보이지 않는 클릭 영역(효과음 `ui.click`)으로 `ECONOMY_CLICK`에 원본 요소 이름(목록 행은 `이름@행번호`)을 보내고 비활성 단추는 누를 수 없다. 툴팁은 결정 패널과 같은 `DecisionText` 툴팁이다. 원본 모서리 타일(`corneredTileSpriteType`)은 팩 `decision_assets.json`의 `cornered` 테두리(`GFX_tiled_plain_bg` 64, `GFX_tiled_peace_upper_bar` 52)와 `tilingCenter`로 원본 엔진처럼 그린다. 모서리와 변은 원본 픽셀 크기 그대로 두고, 칸이 테두리 두 배보다 작으면(경제 행동 막대 높이 62 < 104) 위·왼쪽 조각 다음에 아래·오른쪽 조각을 그려 겹친 곳을 덮는다. 가운데는 `tilingCenter = yes`면 원본 크기로 반복한다. 원본 20261103062724_1의 첫 행동 막대(2560 기준 x59/y630)에 이 규칙을 맞추면 평균 RGB 오차가 4.8(JPEG)이고, 예전처럼 테두리를 칸 절반으로 줄이면 16.9다. 이런 `background`는 HOI4처럼 부모 창 크기를 채운다. 컨테이너 `margin`(경제 행동 목록 `top = 2 bottom = 22`)은 배경을 뺀 자식의 원점을 안쪽으로 옮긴다. 그래서 행동 막대와 이름이 원본처럼 2px 내려가며, 2560 GUI2의 이름 잉크 윗줄은 원본과 같은 645/702/759px이다. 음수 크기는 부모 크기에서 빼며, 원본 `maxHeight`가 글자 한 줄보다 낮은 칸(`자동 상환`의 10)은 한 줄 높이까지 그린다. 목록 행처럼 원본 단추가 겹치는 곳(경제 행동 행 간격 57·단추 62, 두 투자 단추 2px)은 나중에 그린 단추가 겹친 부분을 맡도록 앞 단추의 클릭 영역을 자른다. 내용이 창보다 길면 휠로 마지막 단추까지 스크롤한다. 패널 fixture는 `DecisionPresentationTest`가 `decision-economy-panel.json`으로 내보내며 `trade` 묶음도 `HOI_DECISION_PREVIEW`를 쓴다. `IndustryTradeTest`가 구독 요청, 대출/상환 단추의 활성 상태와 위치, GDP 칸 글자, 대출 클릭 요청, 해제 요청을 검사한다. 첫 경제 행동 이름이 `경제 수지` 머리글 아래 원본 145px(목록 margin 포함)에 있는지, 막대의 원본 윗 광택 아래 어두운 안쪽에서 시작하는지, 글자 높이가 잘리지 않는지도 검사한다. 화면 폭이 800GUI 이상이면 무역 창의 실제 폭은 화면의 620/2560이다. 원본 크기로 한 줄인 칸(`명목 GDP: 1.707조`, `부채`, `은행 유동성`, `자유시장 자본주의`)은 [결정 패널 규칙](decisions.md)대로 한 줄로 두고 칸 안에서 가로 스크롤하며, 경제 유형은 투자 단추 위에 머문다. `trade` 묶음은 경제 탭의 값 일곱 칸(명목·실질 GDP, 부채, 인플레이션, 유동성, 은행 유동성, 경제 유형)이 원본 칸의 첫 줄에서 시작하는지, 값 색이 보이는지, 넘친 만큼 정확히 스크롤해 마지막 글자가 칸 안에 들어오는지, 경제 유형 둘째 줄 자리에 글자가 없는지 검사한다. 무역 탭과 우선순위 창은 `IndustryScreen`이 GUI 글꼴 1배로 그리는 문구라 이 규칙과 무관하다.
 
+### 패널이 미끄러져 나오고 들어가는 움직임
+
+사용자 요청(2027-01-01, 「메뉴 버튼들과 개요 버튼을 누를때 왼쪽 패널이 나오는데 원본처럼 인/아웃 효과가 나오게 해주세요」). 메뉴 단추 11개와 육·해·공 개요, 점령지 창, 그 옆에 붙는 창은 원본 gui의 숨은 자리(`position`)와 보이는 자리(`show_position`) 사이를 0.3초 동안 움직인다. 모두 나올 때 `decelerated`, 들어갈 때 `accelerated`, `animation_time = 300`이다.
+
+| 창 | 숨은 x → 보이는 x (y) | 원본 |
+| --- | --- | --- |
+| 정치 | −606 → −5 (78) | TFR `countrypoliticsview.gui:651` |
+| 외교 | −606 → −6 (78) | TFR `countrydiplomacyview.gui:151` |
+| 연구 개요 | −606 → −6 (78) | TFR `countrytechnologyview.gui:34` |
+| 결정 | −606 → −6 (78) | TFRKP `countrydecisionview.gui:3` |
+| 무역 | −600 → −6 (78) | TFR `countrytradeview.gui:20` |
+| 건설 | −606 → −9 (78) | TFR `countryconstructionsview.gui:3` |
+| 생산 / 모병 및 배치 / 군수 | −606 → −6 (78) | TFR `countryproductionlineview.gui:10`, `countrydeploymentview.gui:3`, `countrylogisticsview.gui:3` |
+| 장교단 / 정보기관 | −606 → −6 (78) | TFR `countryofficercorpview.gui:334`, `countryintelligenceagencyview.gui:3` |
+| 육·해·공 개요 | −606 → −6 (78) | TFR `countryarmyview.gui:156` |
+| 점령지 | −606 → −6 (78) | TFR `countryoccupationview.gui:3` |
+| 정치: 법·인물 고르기 | −350 → 710 (80) | TFR `countrypoliticsview.gui:1448` |
+| 정치: 권력의 균형 | (45,0) → (717,2) | TFR `powerbalanceview.gui:16` |
+| 모병: 사단 편제 | −356 → 538 (78) | TFR `countrydeploymentview.gui:94` |
+| 군수: 장비 정보 / 연료 정보 | −356 → 539 (78) | TFR `countrylogisticsview.gui:647`, `:885` |
+| 생산: 장비 목록 / 함선 수리 / 배치 | −356 → 539 / 542 / 540 (78) | TFR `countryproductionlineview.gui:1020`, `:675`, `:1404` |
+| 장비 개요 | −356 → 540 (78) | TFR `equipmentoverview.gui:3` |
+| 장교단: 육군 사령부 편제 | −356 → 538 (83) | TFR `countryofficercorpview.gui:2630` |
+| 점령지: 법 고르기 | 400 → 539 (120) | TFR `countryoccupationview.gui:902` |
+
+곡선은 `hoi4.exe` 1.20.2.1의 `0x14234c560`이다: 자리 = 목표 − 버림((1 − f(t)) × (목표 − 출발)). `decelerated`는 f(t) = (1 − (1+4t)^−2) ÷ (1 − 5^−2), `accelerated`는 f(t) = t⁴다. 움직이는 도중에 방향이 바뀌면 지금 자리에서 새로 0.3초를 센다. 창을 바꿀 때는 원본 `0x140bc4f20`처럼 옛 창이 들어가는 것과 새 창이 나오는 것을 같은 때 시작한다. 두 창이 겹칠 때 어느 쪽이 위인지는 원본에서 확인하지 못했고, 여기서는 들어가는 창이 아래다.
+
+- **만드는 곳은 한 곳이다.** `ui/UiPanelSlide`가 프레임마다 열린 화면과 바로 앞 프레임을 견주어 나오고 들어가는 창을 정한다. 화면은 `slideWindows()`로 자기 창의 종류와 자리만 알린다. 값은 `UiSlideSource`, 식은 `UiSlideMotion`에 있다. 창마다 움직임을 따로 만들지 않는다.
+- **한 덩어리로 움직인다.** `UiSlideRecording`이 화면이 그린 것을 모두 받아 두었다가 창의 자리만큼 옮겨 다시 그린다. 잘림 영역도 함께 옮기고 화면 안으로 자른다. 위쪽 막대와 떠 있는 알림 창은 `UiPanelSlide.still`로 감싸 제자리에 둔다. 들어가는 창은 마지막으로 그린 것을 옮겨 그리며, 툴팁이 없다.
+- **입력은 보이는 자리를 따른다.** 마우스는 `InputPanelSlide`에서 창이 밀린 만큼 되돌려 화면에 넘긴다. 들어가는 창은 입력을 받지 않고 그 아래(지도나 새 창)로 넘긴다.
+- **시간은 실제 시간이다.** 메뉴를 누르면 서버 답을 기다리지 않고 바탕과 머리 그림만 있는 창이 먼저 나오고, 답이 오면 그 자리에서 내용이 채워진다. 자료가 새로 와도 움직임을 다시 시작하지 않는다. 월드를 나가거나 창 크기가 바뀌면 움직임 없이 제자리에 둔다.
+- 이미 열린 메뉴의 단추를 다시 누르면 닫힌다(원본 `0x140bc4f20`). 소리는 움직임과 상관없이 지금까지 내던 자리에서 한 번 낸다.
+- 전체 화면인 국가중점과 연구 계통도는 원본에 자리 움직임이 없으므로 미끄러지지 않는다.
+
+검사는 `UiSlideMotionTest`(0·75·150·225·300 ms의 자리, 도중에 방향 바꾸기, 나가는 창의 입력)와 `-PhoiTestSuite=panel-slide`(`UiPanelSlideTest`, 2560×1440·1280×720의 창 15개를 시작·중간·끝으로 찍고 눌러 봄)다. 다른 화면 시험은 `UiPanelSlideTest.settle()`로 움직임이 끝난 모습을 찍는다.
+
 ## 실패·거부·안내 메시지
 
 클라이언트와 서버는 채팅·액션바·화면 하단 안내 줄로 실패·거부·일반 안내 메시지를 보내지 않는다. 막힌 입력은 아무 동작도 하지 않고 비활성 상태와 원본 툴팁만 남긴다. 서버 응답의 `message` 필드(연구·생산·건설·교리·중점·결정·정보기관·국가 행동)는 그리지 않으며 배치 지정 완료, 포획 지휘관 목록 자동 갱신 중지 같은 내부 판정에만 쓴다. 배치 장소 지정 모드의 하단 조작 안내 줄도 그리지 않는다. 응답을 해석하지 못하면 해당 화면만 닫고 클라이언트 로그에 남긴다. 불러오는 중 표시와 빈 목록 문구는 메시지가 아닌 화면 상태라 유지한다. 포획된 지휘관 창은 원본처럼 목록을 비워 둔다.
