@@ -32,10 +32,11 @@ public final class UiPanelSlideTest {
         try { var field = type.getDeclaredField(name); field.setAccessible(true); return field.get(owner); }
         catch (ReflectiveOperationException failure) { throw new AssertionError(failure); }
     }
-    private static int shift(UiSlideSource source) {
+    private static int shift(UiSlideSource source) { return shift(source, "dx"); }
+    static int shift(UiSlideSource source, String axis) {
         var slide = ((Map<?, ?>)field(null, UiPanelSlide.class, "slides")).get(source);
         if (slide == null) return Integer.MIN_VALUE;
-        try { var method = slide.getClass().getDeclaredMethod("dx"); method.setAccessible(true); return (int)method.invoke(slide); }
+        try { var method = slide.getClass().getDeclaredMethod(axis); method.setAccessible(true); return (int)method.invoke(slide); }
         catch (ReflectiveOperationException failure) { throw new AssertionError(failure); }
     }
     private static UiSlideSource source(ClientGameTestContext game) {

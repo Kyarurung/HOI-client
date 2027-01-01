@@ -28,7 +28,7 @@ public final class CommanderPanels {
     private static String navalMenu="",navalMenuLast="";
     private static long navalMenuChanged;
     private static final Map<String,String> plainTips=new HashMap<>();
-    static record Hit(float x,float y,float w,float h,String tip,Runnable action,java.util.function.BiConsumer<Integer,Boolean> gesture,String sound,String icon,float pixelShift,float horizontalShift){Hit(float x,float y,float w,float h,String tip,Runnable action,java.util.function.BiConsumer<Integer,Boolean> gesture,String sound,String icon,float pixelShift){this(x,y,w,h,tip,action,gesture,sound,icon,pixelShift,0);}Hit(float x,float y,float w,float h,String tip,Runnable action,java.util.function.BiConsumer<Integer,Boolean> gesture,String sound,String icon){this(x,y,w,h,tip,action,gesture,sound,icon,0);}Hit(float x,float y,float w,float h,String tip,Runnable action,java.util.function.BiConsumer<Integer,Boolean> gesture,String sound){this(x,y,w,h,tip,action,gesture,sound,"");}Hit {if(!preservesSourceTooltip(icon))tip=plainTips.computeIfAbsent(tip,UiCommandLabels::withoutShortcuts);}Hit(float x,float y,float w,float h,String tip,Runnable action){this(x,y,w,h,tip,action,null,"ui.click");}Hit(float x,float y,float w,float h,String tip,Runnable action,java.util.function.BiConsumer<Integer,Boolean> gesture){this(x,y,w,h,tip,action,gesture,"");}Hit shiftedX(float shift){return new Hit(x,y,w,h,tip,action,gesture,sound,icon,pixelShift,shift);}float visualX(){return x+horizontalShift;}boolean contains(double px,double py){return px>=x+horizontalShift-pixelShift&&px<x+w+horizontalShift-pixelShift&&py>=y+pixelShift&&py<y+h+pixelShift;}}
+    static record Hit(float x,float y,float w,float h,String tip,Runnable action,java.util.function.BiConsumer<Integer,Boolean> gesture,String sound,String icon,float pixelShift,float horizontalShift){Hit(float x,float y,float w,float h,String tip,Runnable action,java.util.function.BiConsumer<Integer,Boolean> gesture,String sound,String icon,float pixelShift){this(x,y,w,h,tip,action,gesture,sound,icon,pixelShift,0);}Hit(float x,float y,float w,float h,String tip,Runnable action,java.util.function.BiConsumer<Integer,Boolean> gesture,String sound,String icon){this(x,y,w,h,tip,action,gesture,sound,icon,0);}Hit(float x,float y,float w,float h,String tip,Runnable action,java.util.function.BiConsumer<Integer,Boolean> gesture,String sound){this(x,y,w,h,tip,action,gesture,sound,"");}Hit {if(!preservesSourceTooltip(icon))tip=plainTips.computeIfAbsent(tip,UiCommandLabels::withoutShortcuts);}Hit(float x,float y,float w,float h,String tip,Runnable action){this(x,y,w,h,tip,action,null,"ui.click");}Hit(float x,float y,float w,float h,String tip,Runnable action,java.util.function.BiConsumer<Integer,Boolean> gesture){this(x,y,w,h,tip,action,gesture,"");}Hit moved(dev.hoi.client.ui.UiSlideShift shift){return new Hit(x+shift.x(),y+shift.y(),w,h,tip,action,gesture,sound,icon,pixelShift,horizontalShift);}Hit shiftedX(float shift){return new Hit(x,y,w,h,tip,action,gesture,sound,icon,pixelShift,shift);}float visualX(){return x+horizontalShift;}boolean contains(double px,double py){return px>=x+horizontalShift-pixelShift&&px<x+w+horizontalShift-pixelShift&&py>=y+pixelShift&&py<y+h+pixelShift;}}
     static boolean preservesSourceTooltip(String icon){return Set.of("change_template_button","template_summary","army_order_warning","army_portrait","army_trait","army_group_disband","deploy_hq_button","select_all_armylist_short_btn","motorization_level_toggle_btn","army_group_toggle_armies_divisions_btn","railway_gun_toggle_btn","army_select_wings_btn").contains(icon)||icon.startsWith("theater_")||icon.startsWith("ability_")||icon.startsWith("naval_");}
     static List<Hit> hits(){return hits;}
     private static String detailHover="";
@@ -287,7 +287,7 @@ public final class CommanderPanels {
     private static void navalMenu(GuiGraphicsExtractor g,UiUnits u,List<Hit> out){
         double elapsed=(System.nanoTime()-navalMenuChanged)/150e6;String tool=navalMenu.isEmpty()&&elapsed<1?navalMenuLast:navalMenu;if(tool.isEmpty())return;
         var anchor=out.stream().filter(hit->hit.icon().equals("naval_tool_"+tool)).findFirst().orElse(null);if(anchor==null){navalMenu="";return;}
-        boolean air=tool.equals("AIR_POLICY"),open=!navalMenu.isEmpty();double t=Math.min(1,elapsed),shown=open?1-(1-t)*(1-t):1-t*t;
+        boolean air=tool.equals("AIR_POLICY"),open=!navalMenu.isEmpty();double t=Math.min(1,elapsed),shown=open?dev.hoi.client.ui.UiSlideMotion.progress(t,true):1-dev.hoi.client.ui.UiSlideMotion.progress(t,false);
         int left=Math.round(anchor.x())+u.size(5),top=Math.round(anchor.y())+(int)Math.round(u.size(12.5)*shown),width=u.size(air?110:tool.equals("STANCE")?120:136),height=u.size(air||tool.equals("REPAIR_PRIORITY")?75:86),item=u.size(air?90:tool.equals("STANCE")?100:120),row=u.size(15);
         UiAssets.tiledNineSlice(g,source("tiled_window_1b_border"),left,top,width,height,64,u.scale()*.5,192);
         String icon=switch(tool){case "STANCE"->"defensive_stance_strip";case "REPAIR_PRIORITY"->"nv_btn_repair_priority";default->"nv_btn_aggressiveness_small";};
@@ -427,8 +427,10 @@ public final class CommanderPanels {
         int panelBottom=!unassignedSelection&&(current.branch()!=Mode.ARMY||armyCommandVisible())?actionbarTop(u,current.branch()==Mode.NAVY_HQ)-u.size(armyAbilityIds().isEmpty()?2:26):portraitsTop-u.size(4);
         if(current.branch()==Mode.NAVY_HQ&&u.size(256)<CommanderLayout.commandLeft(u,true))panelBottom=portraitsTop-u.size(4);
         if(current.branch()==Mode.ARMY&&!wingList&&attachmentWings().isEmpty())if((470+summaryExtra(g,chosen))*sourceUnit(g)<CommanderLayout.commandLeft(u,false))panelBottom=Math.min(portraitsTop-u.size(4),g.guiHeight()-u.size(85));
-        if(current.branch()==Mode.ARMY?armyCommandVisible():current.branch()==Mode.NAVY_HQ&&!chosen.isEmpty())actionbar(g,u,out,chosen,actionbarTop(u,current.branch()==Mode.NAVY_HQ),bottom);
-        if(sidebar==0&&(current.branch()!=Mode.ARMY||!selectedDivisions().isEmpty()||wingList)) {
+        for(boolean navy:new boolean[]{false,true})sliding(navy?"command/navy":"command/army",navy?dev.hoi.client.ui.UiSlideSource.NAVY_COMMAND:dev.hoi.client.ui.UiSlideSource.ARMY_COMMAND,navy?0:300,g,u,out,()->{if(current.branch()==(navy?Mode.NAVY_HQ:Mode.ARMY)&&(navy?!chosen.isEmpty():armyCommandVisible()))actionbar(g,u,out,chosen,actionbarTop(u,navy),bottom);});
+        int forcesBottom=panelBottom;
+        sliding("command/forces",dev.hoi.client.ui.UiSlideSource.NAVAL_FORCES,0,g,u,out,()->{if(sidebar==0&&current.branch()==Mode.NAVY_HQ&&!wingList&&!chosen.isEmpty())command(g,u,out,chosen,forcesBottom);});
+        if(sidebar==0&&(current.branch()!=Mode.NAVY_HQ||wingList)&&(current.branch()!=Mode.ARMY||!selectedDivisions().isEmpty()||wingList)) {
             if(current.branch()==Mode.ARMY&&!unassignedSelection&&(fullArmyCards.isEmpty()||chosen.size()>1)&&templateCard.isEmpty()&&!wingList&&attachmentWings().isEmpty()&&!dragPanels(current.cards(),CommanderUnitHud.selectedKeys()).isEmpty())command(g,u,out,dragPanels(current.cards(),CommanderUnitHud.selectedKeys()),panelBottom);
             else if(unassignedSelection)armySelection(g,out,panelBottom);
             else if(current.branch()==Mode.AIR||wingList) {
@@ -440,6 +442,10 @@ public final class CommanderPanels {
         CommanderTheaters.draw(g,u,current,out,portraitsTop);
         navalMenu(g,u,out);
         hits=List.copyOf(out);
+    }
+    private static void sliding(String key,dev.hoi.client.ui.UiSlideSource source,int fade,GuiGraphicsExtractor g,UiUnits u,List<Hit> out,Runnable draw){
+        int first=out.size();var shift=dev.hoi.client.ui.UiWindowFade.slide(key,source,fade,u.length(.5),g,draw);
+        if(shift.moved())for(int i=first;i<out.size();i++)out.set(i,out.get(i).moved(shift));
     }
     private static void command(GuiGraphicsExtractor g,UiUnits u,List<Hit> out,List<Card> chosen,int bottom) {
         if(current.branch()==Mode.ARMY)armyPanel(g,u,out,chosen,bottom);else sourcePanel(g,out,0,4,bottom,(local,limit)->navyPanel(g,u,local,chosen,limit));

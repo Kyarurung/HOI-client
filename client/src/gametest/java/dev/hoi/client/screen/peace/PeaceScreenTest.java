@@ -26,6 +26,10 @@ public final class PeaceScreenTest {
     private static final List<String> SOUNDS = Collections.synchronizedList(new ArrayList<>());
     private static final int LEFT = InputConstants.MOUSE_BUTTON_LEFT, RIGHT = InputConstants.MOUSE_BUTTON_RIGHT;
     private PeaceScreenTest() {}
+    public static PeaceScreen screen(String response) {
+        PeaceScreen.accept(new PeacePayloads.Response(response).view());
+        return new PeaceScreen();
+    }
     private static PeaceView fixture(String directory, String name) { return fixture(directory, name, Map.of()); }
     private static PeaceView fixture(String directory, String name, Map<String, String> tags) {
         try {

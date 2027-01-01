@@ -1,6 +1,6 @@
 package dev.hoi.client.ui;
 
-final class UiSlideMotion {
+public final class UiSlideMotion {
     private final UiSlideSource source;
     private int fromX, fromY;
     private long began;
@@ -24,7 +24,7 @@ final class UiSlideMotion {
         double passed = (now - began) / (millis * 1_000_000.0);
         return to - (int)((1 - progress(passed, shown)) * (to - from));
     }
-    static double progress(double passed, boolean shown) {
+    public static double progress(double passed, boolean shown) {
         return shown ? (1 - 1 / ((1 + 4 * passed) * (1 + 4 * passed))) / (1 - 1 / 25.0) : passed * passed * passed * passed;
     }
 }

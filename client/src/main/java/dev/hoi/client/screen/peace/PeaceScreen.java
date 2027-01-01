@@ -256,9 +256,9 @@ public final class PeaceScreen extends Screen {
         markers(view);
         g.nextStratum();
         top(view);
-        left(view);
+        sliding("peace/left", dev.hoi.client.ui.UiSlideSource.PEACE_ACTIONS, LEFT, () -> left(view));
         centre(view);
-        right(view);
+        sliding("peace/right", dev.hoi.client.ui.UiSlideSource.PEACE_DEMANDS, RIGHT, () -> right(view));
         waitWindow(view);
         if (popup != Popup.NONE) {
             hits.clear();
@@ -272,6 +272,13 @@ public final class PeaceScreen extends Screen {
         if (area != null) area.paint(colors, hovered);
         String tooltip = hit != null ? hit.tooltip().get() : hovered >= 0 ? placeTooltip(view, hovered) : "";
         if (!tooltip.isEmpty()) Tooltips.draw(g, font, tooltip, mx, my);
+    }
+    private void sliding(String key, dev.hoi.client.ui.UiSlideSource source, int list, Runnable draw) {
+        int first = hits.size();
+        var shift = dev.hoi.client.ui.UiWindowFade.slide(key, source, 0, k, g, draw);
+        if (!shift.moved()) return;
+        bars[list] = null; lists[list] = null;
+        for (int i = first; i < hits.size(); i++) { var hit = hits.get(i); hits.set(i, new Hit(hit.x() + shift.x(), hit.y() + shift.y(), hit.w(), hit.h(), hit.tooltip(), hit.left(), hit.right())); }
     }
     private Map<Integer, Integer> colors(PeaceView view) {
         var colors = new LinkedHashMap<Integer, Integer>();

@@ -21,6 +21,7 @@ import net.minecraft.client.renderer.state.gui.GuiRenderState;
 
 public final class UiWindowFadeScreenTest {
     private static final AtomicLong time = new AtomicLong();
+    private static double cursorX, cursorY;
     private static final List<String> problems = new ArrayList<>(), rows = new ArrayList<>();
     private static final Map<String, Integer> WINDOWS = new LinkedHashMap<>();
     static {
@@ -48,6 +49,11 @@ public final class UiWindowFadeScreenTest {
     private UiWindowFadeScreenTest() {}
     private static void advance(ClientGameTestContext game, int millis) {
         game.runOnClient(client -> time.addAndGet(millis * 1_000_000L));
+        rest(game);
+    }
+    private static void rest(ClientGameTestContext game) {
+        game.runOnClient(client -> client.mouseHandler.releaseMouse());
+        game.getInput().setCursorPos(cursorX, cursorY);
         game.waitTicks(1);
     }
     private static double strength(BufferedImage without, BufferedImage with, BufferedImage shown) {
@@ -60,9 +66,9 @@ public final class UiWindowFadeScreenTest {
         }
         return whole < 48 * 400 ? Double.NaN : moved / whole;
     }
-    private static void close(ClientGameTestContext game, Runnable base) {
-        game.runOnClient(client -> { HudBehindScreenTest.closeWindows(); base.run(); });
-        game.waitTicks(1);
+    private static void close(ClientGameTestContext game, List<Runnable> scene) {
+        game.runOnClient(client -> { if (scene.size() > 2) scene.getLast().run(); else { HudBehindScreenTest.closeWindows(); scene.getFirst().run(); } });
+        rest(game);
     }
     private static void window(ClientGameTestContext game, String size, int index, String name, List<Runnable> scene, int millis) {
         String title = "window-fade-" + size + "-" + String.format("%02d", index);
@@ -73,8 +79,8 @@ public final class UiWindowFadeScreenTest {
         advance(game, 1000);
         advance(game, 1000);
         var without = UiPanelSlideTest.picture(game, title + "-0-closed");
-        game.runOnClient(client -> scene.getLast().run());
-        game.waitTicks(1);
+        game.runOnClient(client -> scene.get(1).run());
+        rest(game);
         int step = millis == 500 ? 90 : millis > 200 ? 70 : 50;
         var shots = new LinkedHashMap<String, BufferedImage>();
         shots.put("start", UiPanelSlideTest.picture(game, title + "-1-start"));
@@ -82,7 +88,7 @@ public final class UiWindowFadeScreenTest {
         shots.put("half", UiPanelSlideTest.picture(game, title + "-2-half"));
         advance(game, 1000);
         var with = UiPanelSlideTest.picture(game, title + "-3-open");
-        close(game, scene.getFirst());
+        close(game, scene);
         shots.put("leave", UiPanelSlideTest.picture(game, title + "-4-leave"));
         advance(game, step);
         shots.put("leaving", UiPanelSlideTest.picture(game, title + "-5-leaving"));
@@ -94,11 +100,12 @@ public final class UiWindowFadeScreenTest {
         if (seen.get("half").isNaN()) { problems.add(title + " " + name + ": 창이 안 보임"); return; }
         double half = millis == 0 ? 1 : UiWindowFade.alpha(0, true, step * 1_000_000L, millis);
         expect(title, name, seen, "start", millis == 0 ? 1 : 0, .06, .06);
-        expect(title, name, seen, "half", half, .08, millis == 0 ? .05 : .3);
+        expect(title, name, seen, "half", half, .08, layered(half));
         expect(title, name, seen, "leave", millis == 0 ? 0 : 1, .06, .06);
-        expect(title, name, seen, "leaving", millis == 0 ? 0 : 1 - half, .08, millis == 0 ? .05 : .35);
+        expect(title, name, seen, "leaving", millis == 0 ? 0 : 1 - half, .08, layered(millis == 0 ? 0 : 1 - half));
         expect(title, name, seen, "gone", 0, .03, .03);
     }
+    private static double layered(double alpha) { return 1 - Math.pow(1 - alpha, 3) - alpha + .05; }
     private static void expect(String title, String name, Map<String, Double> seen, String key, double wanted, double less, double more) {
         double value = seen.get(key);
         if (value < wanted - less || value > wanted + more) problems.add(title + " " + name + " " + key + ": " + String.format("%.3f, 기준 %.3f", value, wanted));
@@ -108,7 +115,7 @@ public final class UiWindowFadeScreenTest {
         for (String kind : List.of("before", "still", "fading")) {
             game.runOnClient(client -> { HudBehindScreenTest.closeWindows(); client.gui.setScreen(new MapCursor()); });
             advance(game, 1000);
-            game.runOnClient(client -> { scene.getFirst().run(); scene.getLast().run(); });
+            game.runOnClient(client -> { scene.getFirst().run(); scene.get(1).run(); });
             game.waitTicks(1);
             advance(game, kind.equals("fading") ? 30 : 1000);
             text.append('\t').append(String.format("%.3f", (double)game.<Double, RuntimeException>computeOnClient(client -> UiPanelSlideTest.cost(() -> {
@@ -124,10 +131,10 @@ public final class UiWindowFadeScreenTest {
         game.runOnClient(client -> { HudBehindScreenTest.closeWindows(); scene.getFirst().run(); });
         game.waitTicks(1);
         advance(game, 1000);
-        game.runOnClient(client -> scene.getLast().run());
-        game.waitTicks(1);
+        game.runOnClient(client -> scene.get(1).run());
+        rest(game);
         for (int i = 0; i <= 8; i++) { UiPanelSlideTest.picture(game, String.format("window-fade-film-%02d", i)); advance(game, 20); }
-        close(game, scene.getFirst());
+        close(game, scene);
         for (int i = 9; i <= 17; i++) { UiPanelSlideTest.picture(game, String.format("window-fade-film-%02d", i)); advance(game, 20); }
     }
     public static void run(ClientGameTestContext game) {
@@ -139,10 +146,11 @@ public final class UiWindowFadeScreenTest {
             ClientCampaignHud.accept(HudPayloads.State.of("KOR", HudBehindScreenTest.hud()));
         });
         try {
+            game.waitTicks(100);
             for (int[] size : new int[][]{{2560, 1440}, {1280, 720}}) {
                 game.getInput().resizeWindow(size[0], size[1]);
                 game.runOnClient(client -> client.options.guiScale().set(2));
-                game.getInput().setCursorPos(size[0] - 8, size[1] / 2.0);
+                cursorX = size[0] - 8; cursorY = size[1] / 2.0;
                 game.waitTicks(3);
                 String name = size[0] + "x" + size[1];
                 int index = 0;

@@ -10,16 +10,21 @@ public enum UiSlideSource {
     POLITICAL_IDEAS(-350, 80, 710, 80), POWER_BALANCE(45, 0, 717, 2), TEMPLATES(-356, 78, 538, 78),
     EQUIPMENT_INFO(-356, 78, 539, 78), FUEL_INFO(-356, 78, 539, 78), EQUIPMENT_LIST(-356, 78, 539, 78),
     EQUIPMENT_OVERVIEW(-356, 78, 540, 78), NAVAL_REPAIR(-356, 78, 542, 78), PRODUCTION_DEPLOYMENT(-356, 78, 540, 78),
-    ARMY_HEADQUARTERS(-356, 83, 538, 83), OCCUPATION_SETTING(400, 120, 539, 120);
+    ARMY_HEADQUARTERS(-356, 83, 538, 83), OCCUPATION_SETTING(400, 120, 539, 120),
+    STATE(-416, -549, -8, -685), SEA_REGION(-438, -302, 2, -302),
+    ARMY_COMMAND(-270, 0, -270, -245), NAVY_COMMAND(-300, 0, -300, -245), NAVAL_FORCES(-340, 82, 0, 82), OPERATIVE_COMMAND(-250, 100, -250, -210, 120),
+    PEACE_ACTIONS(-328, 87, -3, 87), PEACE_DEMANDS(0, 87, -335, 87), RAID_SETUP(-300, -200, 5, -200), NAVAL_LOSS_FILTER(0, -300, 0, 25, 500);
     public static final int MILLIS = 300;
-    private final int hiddenX, hiddenY, shownX, shownY;
-    UiSlideSource(int hiddenX, int hiddenY, int shownX, int shownY) {
-        this.hiddenX = hiddenX; this.hiddenY = hiddenY; this.shownX = shownX; this.shownY = shownY;
+    private final int hiddenX, hiddenY, shownX, shownY, millis;
+    UiSlideSource(int hiddenX, int hiddenY, int shownX, int shownY) { this(hiddenX, hiddenY, shownX, shownY, 300); }
+    UiSlideSource(int hiddenX, int hiddenY, int shownX, int shownY, int millis) {
+        this.hiddenX = hiddenX; this.hiddenY = hiddenY; this.shownX = shownX; this.shownY = shownY; this.millis = millis;
     }
     public int hiddenX() { return hiddenX; }
     public int hiddenY() { return hiddenY; }
     public int shownX() { return shownX; }
     public int shownY() { return shownY; }
-    public boolean panel() { return shownX < 0; }
+    public int millis() { return millis; }
+    public boolean panel() { return shownX < 0 || this == SEA_REGION; }
     public static UiSlideSource of(MenuTab tab) { return valueOf(tab.name()); }
 }

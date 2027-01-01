@@ -32,9 +32,17 @@ public final class UiWindowFade {
         private boolean shown = true, screen;
         private int millis, seen;
         private Screen owner;
+        private UiSlideMotion motion;
+        private UiSlideSource source;
+        private float scale;
         private UiSlideRecording picture;
-        private double alpha() { return UiWindowFade.alpha(from, shown, now - began, UiPanelSlide.millis == 0 ? 0 : millis); }
+        private double alpha() { return millis == 0 && moving() ? 1 : UiWindowFade.alpha(from, shown, now - began, UiPanelSlide.millis == 0 ? 0 : millis); }
+        private int duration() { return UiPanelSlide.millis == 0 ? 0 : source.millis(); }
+        private boolean moving() { return motion != null && motion.moving(now, duration()); }
+        private int dx() { return motion == null ? 0 : Math.round((motion.x(now, duration()) - source.shownX()) * scale); }
+        private int dy() { return motion == null ? 0 : Math.round((motion.y(now, duration()) - source.shownY()) * scale); }
         private void show(boolean next) {
+            if (motion != null) motion.show(next, now, duration());
             if (shown == next) return;
             from = alpha(); began = now; shown = next;
         }
@@ -86,30 +94,35 @@ public final class UiWindowFade {
         now = UiPanelSlide.clock.getAsLong(); turn++;
         if (reset) { fades.clear(); fresh = true; }
     }
-    public static void draw(String key, int millis, GuiGraphicsExtractor g, Runnable draw) { draw(key, millis, false, g, draw); }
-    static void draw(Object key, int millis, boolean screen, GuiGraphicsExtractor g, Runnable draw) {
+    public static void draw(String key, int millis, GuiGraphicsExtractor g, Runnable draw) { draw(key, millis, false, null, 0, g, draw); }
+    public static UiSlideShift slide(String key, UiSlideSource source, int millis, float scale, GuiGraphicsExtractor g, Runnable draw) { return draw(key, millis, false, source, scale, g, draw); }
+    public static UiSlideShift shift(String key) { var fade = fades.get(key); return fade == null || !fade.shown ? UiSlideShift.NONE : new UiSlideShift(fade.dx(), fade.dy()); }
+    static UiSlideShift draw(Object key, int millis, boolean screen, UiSlideSource source, float scale, GuiGraphicsExtractor g, Runnable draw) {
         var recording = UiPanelSlide.record(g, draw);
         boolean open = !recording.empty();
         var fade = fades.get(key);
         if (fade == null) {
-            if (!open) return;
+            if (!open) return UiSlideShift.NONE;
             fades.put(key, fade = new Fade());
-            fade.from = fresh ? 1 : 0; fade.began = now;
+            fade.from = fresh ? 1 : 0; fade.began = now; fade.source = source;
+            if (source != null) fade.motion = new UiSlideMotion(source, fresh, now, fade.duration());
         }
-        fade.screen = screen; fade.owner = shown(); fade.seen = turn; fade.millis = millis;
+        fade.screen = screen; fade.owner = shown(); fade.seen = turn; fade.millis = millis; fade.scale = scale;
         fade.show(open);
         if (open) fade.picture = recording;
         var state = ((GuiRenderStateAccess)g).hoiRenderState();
         double alpha = fade.alpha();
-        if (!open) { leave(key, fade, g); return; }
-        Runnable replay = () -> recording.replay(state, alpha, false);
+        if (!open) { leave(key, fade, g); return UiSlideShift.NONE; }
+        int dx = fade.dx(), dy = fade.dy();
+        Runnable replay = () -> recording.replay(state, dx, dy, alpha, false);
         if (screen && state instanceof UiSlideRecording outer) outer.still(replay); else replay.run();
+        return new UiSlideShift(dx, dy);
     }
     private static Screen shown() { return Minecraft.getInstance().gui.screen(); }
     private static void leave(Object key, Fade fade, GuiGraphicsExtractor g) {
         double alpha = fade.alpha();
         if (alpha <= 0) { fades.remove(key); return; }
-        fade.picture.replay(((GuiRenderStateAccess)g).hoiRenderState(), alpha, true);
+        fade.picture.replay(((GuiRenderStateAccess)g).hoiRenderState(), fade.dx(), fade.dy(), alpha, true);
     }
     public static void leaving(GuiGraphicsExtractor g) {
         fresh = false;

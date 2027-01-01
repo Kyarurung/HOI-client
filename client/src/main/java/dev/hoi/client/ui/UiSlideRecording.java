@@ -36,12 +36,12 @@ final class UiSlideRecording extends GuiRenderState {
     @Override public void addItem(GuiItemRenderState item) { add(item); }
     @Override public void addPicturesInPictureState(PictureInPictureRenderState picture) { add(picture); }
     boolean empty() { return parts.stream().allMatch(Mark.class::isInstance); }
-    void replay(GuiRenderState to, double alpha, boolean leaving) {
+    void replay(GuiRenderState to, int dx, int dy, double alpha, boolean leaving) {
         for (int i = 0; i < parts.size(); i++) {
             var part = parts.get(i);
             if (leaving && part == Mark.BLUR) continue;
-            if (part instanceof Mark || !leaving && (still.get(i) || alpha >= 1)) put(to, part);
-            else if (!still.get(i)) move(to, part, 0, 0, (float)alpha);
+            if (part instanceof Mark || !leaving && (still.get(i) || alpha >= 1 && dx == 0 && dy == 0)) put(to, part);
+            else if (!still.get(i)) move(to, part, dx, dy, (float)alpha);
         }
     }
     void replay(GuiRenderState to) { for (var part : parts) put(to, part); }

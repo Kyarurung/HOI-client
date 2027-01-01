@@ -119,7 +119,7 @@ public final class UiPanelSlide {
         var windows = windows(screen);
         if (windows.isEmpty()) {
             int fade = UiWindowFade.millis(screen);
-            if (fade > 0) UiWindowFade.draw(UiWindowFade.key(screen), fade, true, g, draw); else draw.run();
+            if (fade > 0) UiWindowFade.draw(UiWindowFade.key(screen), fade, true, null, 0, g, draw); else draw.run();
             return;
         }
         var recording = record(g, draw);
