@@ -6,6 +6,7 @@ import dev.hoi.client.map.MapModeHud;
 import dev.hoi.client.screen.dialog.DialogCoordinator;
 import dev.hoi.client.screen.dialog.DialogStack;
 import dev.hoi.client.ui.UiPanelSlide;
+import dev.hoi.client.ui.UiWindowFade;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -113,7 +114,11 @@ public final class HudVisibility {
             int mx = free ? g.guiWidth() / 2 : (int)client.mouseHandler.getScaledXPos(client.getWindow());
             int my = free ? g.guiHeight() / 2 : (int)client.mouseHandler.getScaledYPos(client.getWindow());
             boolean reached = reaches(id, mx, my);
-            draw(() -> content.draw(g, reached ? mx : -1, reached ? my : -1));
+            int fade = UiWindowFade.millis(id);
+            draw(() -> {
+                Runnable window = () -> content.draw(g, reached ? mx : -1, reached ? my : -1);
+                if (fade > 0) UiWindowFade.draw(id, fade, g, window); else window.run();
+            });
         });
         last = key;
     }

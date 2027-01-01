@@ -264,7 +264,7 @@ public final class PeaceScreen extends Screen {
             hits.clear();
             Arrays.fill(bars, null);
             Arrays.fill(lists, null);
-            popup(view);
+            dev.hoi.client.ui.UiWindowFade.draw("peace/popup", 200, g, () -> popup(view));
         }
         var hit = hitAt(mx, my);
         var area = areas();

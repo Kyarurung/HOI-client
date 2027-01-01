@@ -35,12 +35,21 @@ final class UiSlideRecording extends GuiRenderState {
     @Override public void addText(GuiTextRenderState text) { add(text); }
     @Override public void addItem(GuiItemRenderState item) { add(item); }
     @Override public void addPicturesInPictureState(PictureInPictureRenderState picture) { add(picture); }
+    boolean empty() { return parts.stream().allMatch(Mark.class::isInstance); }
+    void replay(GuiRenderState to, double alpha, boolean leaving) {
+        for (int i = 0; i < parts.size(); i++) {
+            var part = parts.get(i);
+            if (leaving && part == Mark.BLUR) continue;
+            if (part instanceof Mark || !leaving && (still.get(i) || alpha >= 1)) put(to, part);
+            else if (!still.get(i)) move(to, part, 0, 0, (float)alpha);
+        }
+    }
     void replay(GuiRenderState to) { for (var part : parts) put(to, part); }
     void replay(GuiRenderState to, int dx, int dy, Predicate<ScreenRectangle> moving) {
         for (int i = 0; i < parts.size(); i++) {
             var part = parts.get(i);
             if (part instanceof Mark) put(to, part);
-            else if (!still.get(i) && part instanceof ScreenArea area && area.bounds() != null && moving.test(area.bounds())) move(to, part, dx, dy);
+            else if (!still.get(i) && part instanceof ScreenArea area && area.bounds() != null && moving.test(area.bounds())) move(to, part, dx, dy, 1);
         }
     }
     void replayStill(GuiRenderState to, Predicate<ScreenRectangle> moving) {
@@ -59,19 +68,19 @@ final class UiSlideRecording extends GuiRenderState {
             default -> throw new IllegalStateException();
         }
     }
-    private static void move(GuiRenderState to, Object part, int dx, int dy) {
+    private static void move(GuiRenderState to, Object part, int dx, int dy, float alpha) {
         switch (part) {
             case GuiElementRenderState element -> {
                 if (UiSlideElement.hidden(element.scissorArea(), dx, dy)) return;
                 var textures = element.textureSetup();
                 if (closed(textures.texure0()) || closed(textures.texure1()) || closed(textures.texure2())) return;
-                to.addGuiElement(new UiSlideElement(element, dx, dy));
+                to.addGuiElement(new UiSlideElement(element, dx, dy, alpha));
             }
             case GuiTextRenderState text -> {
                 if (UiSlideElement.hidden(text.scissor, dx, dy)) return;
                 var state = (GuiTextStateAccess)(Object)text;
                 to.addText(new GuiTextRenderState(state.hoiFont(), state.hoiText(), new Matrix3x2f(text.pose).translateLocal(dx, dy), state.hoiX(), state.hoiY(),
-                        state.hoiColor(), state.hoiBackground(), state.hoiShadow(), state.hoiEmpty(), UiSlideElement.clipped(text.scissor, dx, dy)));
+                        UiSlideElement.faded(state.hoiColor(), alpha), UiSlideElement.faded(state.hoiBackground(), alpha), state.hoiShadow(), state.hoiEmpty(), UiSlideElement.clipped(text.scissor, dx, dy)));
             }
             case GuiItemRenderState item -> {
                 if (UiSlideElement.hidden(item.scissorArea(), dx, dy)) return;

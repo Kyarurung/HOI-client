@@ -183,8 +183,10 @@ public final class FocusScreen extends Screen {
         for(var child:children())if(child instanceof net.minecraft.client.gui.components.Renderable widget && child!=detailClose && child!=detailStart)widget.extractRenderState(g,overDetail?-1:mx,overDetail?-1:my,delta);
         g.nextStratum();
         if(!selected.isEmpty()) {
-            detailPanel.draw(g,font,selectedNode(),detail,extended && detail==null,mx,my);
-            detailClose.extractRenderState(g,mx,my,delta);detailStart.extractRenderState(g,mx,my,delta);
+            dev.hoi.client.ui.UiWindowFade.draw("focus/detail",500,g,()->{
+                detailPanel.draw(g,font,selectedNode(),detail,extended && detail==null,mx,my);
+                detailClose.extractRenderState(g,mx,my,delta);detailStart.extractRenderState(g,mx,my,delta);
+            });
         }
         hoverTarget="";hoverText="";
         if(!widgetAt(mx,my) && (selected.isEmpty() || !detailPanel.bounds().contains(mx,my))) {var node=at(mx,my);if(node!=null){hoverTarget=node.id();hoverText=TooltipDelay.visible(token+"/"+node.id()+(hoverDetails.containsKey(node.id())?"/detail":""),hoverTooltip(node));var pictured=detailPanel.pictured(hoverText);if(pictured!=null)pictured.tooltip(g,font,hoverText,mx,my,width,height,0);else g.setTooltipForNextFrame(font,Tooltips.tooltipLines(font,hoverText,width),mx,my);}}

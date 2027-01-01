@@ -54,9 +54,10 @@ public final class UiPanelSlide {
     public static void frame() {
         var client = Minecraft.getInstance();
         departed = false;
+        boolean resized = client.getWindow().getGuiScaledWidth() != width || client.getWindow().getGuiScaledHeight() != height;
+        UiWindowFade.frame(client.level == null || resized);
         if (client.level == null) { slides.clear(); fresh = true; awaited = null; return; }
-        int nextWidth = client.getWindow().getGuiScaledWidth(), nextHeight = client.getWindow().getGuiScaledHeight();
-        if (nextWidth != width || nextHeight != height) { slides.clear(); fresh = true; width = nextWidth; height = nextHeight; }
+        if (resized) { slides.clear(); fresh = true; width = client.getWindow().getGuiScaledWidth(); height = client.getWindow().getGuiScaledHeight(); }
         var open = new EnumMap<UiSlideSource, List<UiSlideWindow>>(UiSlideSource.class);
         for (var screen = shown(); HudVisibility.own(screen); screen = beneath(screen))
             for (var window : windows(screen)) open.computeIfAbsent(window.source(), source -> new ArrayList<>()).add(window);
@@ -106,7 +107,7 @@ public final class UiPanelSlide {
         if (((GuiRenderStateAccess)g).hoiRenderState() instanceof UiSlideRecording recording) recording.still(draw);
         else draw.run();
     }
-    private static UiSlideRecording record(GuiGraphicsExtractor g, Runnable draw) {
+    static UiSlideRecording record(GuiGraphicsExtractor g, Runnable draw) {
         var access = (GuiRenderStateAccess)g;
         var state = access.hoiRenderState();
         var recording = new UiSlideRecording();
@@ -116,7 +117,11 @@ public final class UiPanelSlide {
     }
     public static void render(Screen screen, GuiGraphicsExtractor g, Runnable draw) {
         var windows = windows(screen);
-        if (windows.isEmpty()) { draw.run(); return; }
+        if (windows.isEmpty()) {
+            int fade = UiWindowFade.millis(screen);
+            if (fade > 0) UiWindowFade.draw(UiWindowFade.key(screen), fade, true, g, draw); else draw.run();
+            return;
+        }
         var recording = record(g, draw);
         boolean moving = false;
         for (var window : windows) {

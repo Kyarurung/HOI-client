@@ -176,7 +176,7 @@ public final class CommanderOverview extends Screen implements InputSidebarMovem
             tooltipOver(g, TooltipDelay.visible(headquarters.source(mx, my, view)), mx, my);
         }
         if (losses != null) {
-            losses.draw(g, font, mx, my);
+            dev.hoi.client.ui.UiWindowFade.draw("commander/losses", 400, g, () -> losses.draw(g, font, mx, my));
             String text = losses.tooltip(mx, my);
             if (!text.isEmpty()) { g.nextStratum(); Tooltips.drawSourceScrollable(g, font, text, mx, my, g.guiWidth(), g.guiHeight(), 0); }
         }

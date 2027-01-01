@@ -143,7 +143,7 @@ public final class MapAirDetail extends DialogScreen implements InputSidebarMove
         missions(g, "enemy", 352, 445, 300, true);
         g.nextStratum();
         text(g, frame, view().title(), 267, 14, label(16), 420);
-        if (detailsOpen()) chart(g);
+        if (detailsOpen()) dev.hoi.client.ui.UiWindowFade.draw("air/details", 300, g, () -> chart(g));
         for (var child : children()) if (child instanceof net.minecraft.client.gui.components.Renderable renderable) renderable.extractRenderState(g, mx, my, delta);
         tooltip(g, mx, my);
     }

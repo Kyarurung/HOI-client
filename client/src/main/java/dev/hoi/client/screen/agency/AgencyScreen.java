@@ -423,14 +423,14 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
                 widget.extractRenderState(g, mx, my, delta);
             g.nextStratum();
         }
-        if (overlay) dev.hoi.client.ui.UiPanelSlide.still(g, () -> {
+        if (overlay) dev.hoi.client.ui.UiPanelSlide.still(g, () -> dev.hoi.client.ui.UiWindowFade.draw("agency/upgrades", 500, g, () -> {
             drawUpgrades(g);
             g.enableScissor(0, bar().top(), width, bar().bottom());
             for (int i = overlayStart; i < children().size(); i++) if (children().get(i) instanceof net.minecraft.client.gui.components.Renderable widget) {
                 if (i == children().size() - 1) g.disableScissor();
                 widget.extractRenderState(g, mx, my, delta);
             }
-        });
+        }));
         else super.extractRenderState(g, mx, my, delta);
         if (scrollable()) bar().draw(g, scroll);
         drawHover(g, mx, my);

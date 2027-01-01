@@ -72,13 +72,22 @@ final class DecisionPanelWindows {
             double left=Math.clamp(place.x()*free+offset[0],0,Math.max(0,width-wide)),start=Math.clamp(place.y()*free+offset[1],top,Math.max(top,height-high));
             offset[0]=left-place.x()*free;offset[1]=start-place.y()*free;
             g.nextStratum();
-            shown.add(window(g,font,assets,view,(int)Math.round(left),(int)Math.round(start),wide,free,true,null));
+            dev.hoi.client.ui.UiWindowFade.draw("decision/"+view.windowName(),fade(view.windowName()),g,()->shown.add(window(g,font,assets,view,(int)Math.round(left),(int)Math.round(start),wide,free,true,null)));
         }
         windows=List.copyOf(shown);
         var window=at(mx,my);
         var hit=window==null || !held.isEmpty()?null:window.hit(mx,my);
         String tooltip=hit==null?"":TooltipDelay.visible(window.id()+"/"+hit.id(),hit.tooltip());
         if(!tooltip.isEmpty())text.tooltip(g,font,tooltip,mx,my,width,height,0);
+    }
+    static int fade(String window) {
+        return switch(window==null?"":window.replaceFirst("_container$","")) {
+            case "TFRKP_GAW_main_window","TFRKP_GAW_plan_ongoing_window"->280;
+            case "TFRKP_GAW_exp_select_popup_window","TFRKP_GAW_plan_set_end_popup_window","KOR_plp_clear_popup_window","KOR_plp_select_popup_window","KOR_plp_chang_lead_faciton_popup_window","KOR_special_strategic_materials_control_room_window"->200;
+            case "KOR_ssm_signature_panel","KOR_special_strategic_materials_variant_configuration_window","KOR_special_strategic_materials_grouped_variant_configuration_window"->150;
+            case "KOR_special_strategic_materials_keypad_window"->100;
+            default->0;
+        };
     }
     private Window attached(GuiGraphicsExtractor g,Font font,Map<String,String> assets,DecisionPanelView view,double x,double y,double width,double height,double scale,DecisionPanel.Area clip) {
         var layout=view.elements().getFirst().layout();

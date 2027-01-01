@@ -395,6 +395,13 @@ public final class HudBehindScreenTest {
         for (var tab : CommanderOverviewPayloads.Tab.values()) result.put("overview-" + tab.name().toLowerCase(java.util.Locale.ROOT), () -> overview(tab));
         return result;
     }
+    public static java.util.LinkedHashMap<String, List<Runnable>> windows() {
+        panels();
+        var result = new java.util.LinkedHashMap<String, List<Runnable>>();
+        for (var scene : scenes()) result.put(scene.name(), List.of(scene.base(), scene.open()));
+        return result;
+    }
+    public static void closeWindows() { close(false); }
     public static CountryHud hud() { return menu.hud(); }
     public static void equipmentList() { over(() -> industry(MenuTab.PRODUCTION, "kor-production-mio-offer")).run(); picker(); }
     private static Vec3 at(double x, double y) {

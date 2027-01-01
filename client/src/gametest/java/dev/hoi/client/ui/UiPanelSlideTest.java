@@ -46,7 +46,7 @@ public final class UiPanelSlideTest {
         game.runOnClient(client -> time.addAndGet(millis * 1_000_000L));
         game.waitTicks(1);
     }
-    private static BufferedImage picture(ClientGameTestContext game, String name) {
+    static BufferedImage picture(ClientGameTestContext game, String name) {
         try { return ImageIO.read(game.takeScreenshot(name).toFile()); }
         catch (IOException failure) { throw new UncheckedIOException(failure); }
     }
@@ -198,7 +198,7 @@ public final class UiPanelSlideTest {
             method.invoke(null, tab);
         } catch (ReflectiveOperationException failure) { throw new AssertionError(failure); }
     }
-    private static double cost(Runnable draw) {
+    static double cost(Runnable draw) {
         var spent = new long[400];
         for (int i = 0; i < 700; i++) {
             long before = System.nanoTime();

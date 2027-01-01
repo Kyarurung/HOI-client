@@ -444,12 +444,14 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
         if (detail != null) {
             boolean covered = overDetailWindows(mouseX, mouseY);
             for (var button : baseButtons) button.extractRenderState(g, covered ? -1 : mouseX, covered ? -1 : mouseY, delta);
-            hoveredTeam = teamRows.entrySet().stream().filter(e -> e.getKey().isMouseOver(mouseX, mouseY)).map(Map.Entry::getValue).findFirst().orElse(""); drawDetail(g);
-        }
-        if (teamPicker) { for(var widget:teamBackdrop){widget.visible=true;widget.extractRenderState(g,-1,-1,delta);widget.visible=false;} drawTeams(g); }
-        if (detail == null) super.extractRenderState(g, mouseX, mouseY, delta);
-        else for (var child : children()) if (child instanceof net.minecraft.client.gui.components.Renderable widget && !baseButtons.contains(child)) widget.extractRenderState(g, mouseX, mouseY, delta);
-        if (teamPicker) for (var widget : teamDetails) widget.extractRenderState(g,mouseX,mouseY,delta);
+            hoveredTeam = teamRows.entrySet().stream().filter(e -> e.getKey().isMouseOver(mouseX, mouseY)).map(Map.Entry::getValue).findFirst().orElse("");
+            dev.hoi.client.ui.UiWindowFade.draw("research/detail", 500, g, () -> {
+                drawDetail(g);
+                if (teamPicker) { for(var widget:teamBackdrop){widget.visible=true;widget.extractRenderState(g,-1,-1,delta);widget.visible=false;} drawTeams(g); }
+                for (var child : children()) if (child instanceof net.minecraft.client.gui.components.Renderable widget && !baseButtons.contains(child)) widget.extractRenderState(g, mouseX, mouseY, delta);
+                if (teamPicker) for (var widget : teamDetails) widget.extractRenderState(g,mouseX,mouseY,delta);
+            });
+        } else super.extractRenderState(g, mouseX, mouseY, delta);
         if (teamPicker) for (var entry : teamRows.entrySet()) if (entry.getKey().isMouseOver(mouseX,mouseY) && teamDetails.stream().noneMatch(w -> w.isMouseOver(mouseX,mouseY))) {
             var team = view.designTeams().stream().filter(t -> t.id().equals(entry.getValue())).findFirst().orElseThrow();
             Tooltips.drawSourceScrollable(g,font,teamTooltip(team,detail,true),mouseX,mouseY,width,height,0);
