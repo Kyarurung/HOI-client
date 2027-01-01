@@ -5,6 +5,7 @@ import dev.hoi.client.mixin.gui.GuiRenderStateAccess;
 import dev.hoi.client.network.NetworkScreens;
 import dev.hoi.client.screen.dialog.DialogCoordinator;
 import dev.hoi.client.screen.dialog.DialogStack;
+import dev.hoi.client.screen.map.MapCursor;
 import dev.hoi.client.ui.hud.HudAlertBar;
 import dev.hoi.client.ui.hud.HudMenuBar;
 import dev.hoi.client.ui.hud.HudVisibility;
@@ -50,6 +51,7 @@ public final class UiPanelSlide {
     static ScreenRectangle screen() { return new ScreenRectangle(0, 0, width, height); }
     private static List<UiSlideWindow> windows(Screen screen) { return screen instanceof SlidePanel panel ? panel.slideWindows() : List.of(); }
     private static Screen shown() { return HudVisibility.loading() ? MapModeHud.returning() : Minecraft.getInstance().gui.screen(); }
+    private static boolean full(Screen screen) { return HudVisibility.own(screen) && !(screen instanceof MapCursor) && !(screen instanceof HudVisibility.HudWindow) && windows(screen).isEmpty(); }
     private static Screen beneath(Screen screen) { return screen instanceof HudVisibility.HudWindow window ? window.backdrop() : null; }
     public static void frame() {
         var client = Minecraft.getInstance();
@@ -119,7 +121,8 @@ public final class UiPanelSlide {
         var windows = windows(screen);
         if (windows.isEmpty()) {
             int fade = UiWindowFade.millis(screen);
-            if (fade > 0) UiWindowFade.draw(UiWindowFade.key(screen), fade, true, null, 0, g, draw); else draw.run();
+            if (fade > 0) UiWindowFade.draw(UiWindowFade.key(screen), fade, true, null, 0, g, draw); else still(g, draw);
+            if (screen == shown() && full(screen)) awaiting(g);
             return;
         }
         var recording = record(g, draw);
@@ -176,7 +179,7 @@ public final class UiPanelSlide {
             covered |= slide.open;
             if (entry.getKey().panel() == panel && !slide.open && !slide.motion.shown() && slide.picture != null) depart(slide, slide.picture, slide.around, state);
         }
-        if (!covered) awaiting(g);
+        if (!covered && !full(shown())) awaiting(g);
     }
     private static void awaiting(GuiGraphicsExtractor g) {
         if (awaited == null) return;
