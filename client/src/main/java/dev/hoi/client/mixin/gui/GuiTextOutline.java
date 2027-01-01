@@ -28,7 +28,7 @@ public abstract class GuiTextOutline {
     @Redirect(method = "ensurePrepared", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Font;prepareText(Lnet/minecraft/util/FormattedCharSequence;FFIZZI)Lnet/minecraft/client/gui/Font$PreparedText;"))
     private Font.PreparedText hoiOutline(Font font, FormattedCharSequence text, float x, float y, int color, boolean shadow, boolean empty, int background) {
         if (!HudVisibility.drawing()) return font.prepareText(text, x, y, color, shadow, empty, background);
-        if (UiTextOutline.watch != null) UiTextOutline.watch.text(font, text, x, y, pose);
+        if (UiTextOutline.watch != null) UiTextOutline.watch.text(font, text, x, y, color, pose);
         return UiTextOutline.prepare(font, text, x, y, color, shadow, empty, background, 1f / Math.max(1, Minecraft.getInstance().getWindow().getGuiScale()));
     }
 }

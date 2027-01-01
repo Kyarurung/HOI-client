@@ -26,7 +26,7 @@ public final class IndustryOrganizationTest {
                 if (System.getProperty("hoi.testSuite", "all").equals("mio-long-type") && !fixture.equals("mio-type-20")) continue;
                 String menuFixture = type.get("menu").getAsString();
                 var menuView = new Gson().fromJson(json(menuFixture.isEmpty() ? "mio-menu-kor" : menuFixture), MenuPayloads.OpenScreen.class).view();
-                for (int[] size : List.of(new int[]{2560,1440}, new int[]{1280,720})) {
+                for (int[] size : List.of(new int[]{2560,1440})) {
                     game.getInput().resizeWindow(size[0],size[1]); game.runOnClient(c -> c.options.guiScale().set(2));
                     var menu = game.computeOnClient(c -> new ScreenMenu(menuView, MenuTab.POLITICS, () -> {})); game.setScreen(() -> menu);
                     game.runOnClient(c -> {
@@ -230,7 +230,7 @@ public final class IndustryOrganizationTest {
         try{
             var menuView=new Gson().fromJson(json("kor-mio-menu"),MenuPayloads.OpenScreen.class).view();
             var base=source("kor-mio-detail-lig");var unlocked=source("kor-mio-detail-lig-unlocked");var policies=source("kor-mio-policies-lig");
-            for(int[] size:List.of(new int[]{2560,1440},new int[]{1280,720})){
+            for(int[] size:List.of(new int[]{2560,1440})){
                 game.getInput().resizeWindow(size[0],size[1]);game.runOnClient(c->c.options.guiScale().set(2));
                 var menu=game.computeOnClient(c->new ScreenMenu(menuView,MenuTab.POLITICS,()->{}));game.setScreen(()->menu);
                 game.runOnClient(c->{

@@ -7,7 +7,6 @@ import dev.hoi.client.mixin.gui.GuiFontAccess;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.io.IOException;
 import java.util.Comparator;
-import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
@@ -43,12 +42,12 @@ public enum UiNativeFont {
     public record Ink(float left, float right, float advance) { public float width() { return right - left; } }
     private record Metrics(int left, int top, int line, int height, float digits, Map<String, String> glyphs) {}
     private static final Metrics MISSING = new Metrics(0, 0, 2 * (UiText.MIN_HEIGHT + 1), 14, 9, Map.of());
-    private static final Map<UiNativeFont, Int2ObjectOpenHashMap<Letter>> GLYPHS = new EnumMap<>(UiNativeFont.class);
     private static Map<String, Metrics> metrics;
     public final FontDescription description;
     private final String name;
     private final Face font = new Face();
     private Style style, nativeStyle;
+    private Int2ObjectOpenHashMap<Letter> letters;
     UiNativeFont(String face) {
         name = "native_" + face;
         description = new FontDescription.Resource(Identifier.fromNamespaceAndPath("hoi", name));
@@ -56,7 +55,7 @@ public enum UiNativeFont {
     public Font font() { return font; }
     public GlyphSource source() { return ((GuiFontAccess)(Font)font).getProvider().glyphs(FontDescription.DEFAULT); }
     public static UiNativeFont of(Font font) { return font instanceof Face face ? face.face() : null; }
-    public static void clear() { metrics = null; GLYPHS.clear(); }
+    public static void clear() { metrics = null; for (var face : values()) face.letters = null; }
     private Metrics metrics() {
         if (metrics == null) try (var reader = Minecraft.getInstance().getResourceManager().openAsReader(Identifier.parse("hoi:ui/native_fonts.json"))) {
             metrics = new Gson().fromJson(reader, new TypeToken<Map<String, Metrics>>() {}.getType());
@@ -64,15 +63,14 @@ public enum UiNativeFont {
         return metrics.getOrDefault(name, MISSING);
     }
     private Int2ObjectOpenHashMap<Letter> glyphs() {
-        return GLYPHS.computeIfAbsent(this, font -> {
-            var found = new Int2ObjectOpenHashMap<Letter>();
-            float left = metrics().left() / 2f;
-            metrics().glyphs().forEach((shape, characters) -> {
-                int[] edges = java.util.Arrays.stream(shape.split(" ")).mapToInt(Integer::parseInt).toArray();
-                characters.codePoints().forEach(code -> found.put(code, new Letter(this, code, edges[0] / 2f, left, edges[1] / 2f, edges[2] / 2f)));
-            });
-            return found;
+        if (letters != null) return letters;
+        var found = new Int2ObjectOpenHashMap<Letter>();
+        float left = metrics().left() / 2f;
+        metrics().glyphs().forEach((shape, characters) -> {
+            int[] edges = java.util.Arrays.stream(shape.split(" ")).mapToInt(Integer::parseInt).toArray();
+            characters.codePoints().forEach(code -> found.put(code, new Letter(this, code, edges[0] / 2f, left, edges[1] / 2f, edges[2] / 2f)));
         });
+        return letters = found;
     }
     private float hangul() { return glyphs().get('가').advance(); }
     public UiNativeFont scaled(double ratio) {

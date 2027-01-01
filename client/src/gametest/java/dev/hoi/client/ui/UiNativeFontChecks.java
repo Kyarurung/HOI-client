@@ -24,9 +24,9 @@ import net.minecraft.util.FormattedCharSequence;
 import org.joml.Matrix3x2fc;
 
 public final class UiNativeFontChecks {
-    private static final int FAINTEST = 26;
+    private static final int FAINTEST = 26, DARKEST = 64;
     private static final Map<String, String> USES = new TreeMap<>();
-    private static final Set<String> DEFAULT = new TreeSet<>();
+    private static final Set<String> DEFAULT = new TreeSet<>(), SMEARED = new TreeSet<>();
     private static final Map<String, Set<String>> MISSING = new TreeMap<>();
     private static final Map<String, BufferedImage> PAGES = new HashMap<>();
     private static final Set<Drawn> DRAWN = new LinkedHashSet<>();
@@ -35,20 +35,23 @@ public final class UiNativeFontChecks {
     }
     private UiNativeFontChecks() {}
     public static void watch(ClientGameTestContext context) { context.runOnClient(client -> UiTextOutline.watch = UiNativeFontChecks::text); }
-    private static void text(Font font, FormattedCharSequence text, float x, float y, Matrix3x2fc pose) {
+    private static void text(Font font, FormattedCharSequence text, float x, float y, int color, Matrix3x2fc pose) {
         var screen = Minecraft.getInstance().gui.screen();
         String name = screen == null ? "HUD" : screen.getClass().getName().replaceAll(".*[.]", "").replaceAll("[$].*", "");
-        var face = UiNativeFont.of(font); var shown = new StringBuilder(); var missing = new StringBuilder();
+        var face = UiNativeFont.of(font); var shown = new StringBuilder(); var missing = new StringBuilder(); var dark = new StringBuilder();
         text.accept((index, style, code) -> {
             if (!FontDescription.DEFAULT.equals(style.getFont())) return true;
             shown.appendCodePoint(code);
             if (face != null && !face.covers(code)) missing.appendCodePoint(code);
+            int ink = style.getColor() == null ? color : style.getColor().getValue();
+            if (face != null && face.bordered() && Math.max(ink >> 16 & 255, Math.max(ink >> 8 & 255, ink & 255)) < DARKEST) dark.appendCodePoint(code);
             return true;
         });
         if (shown.toString().isBlank()) return;
         float gui = Minecraft.getInstance().getWindow().getGuiScale(); var ink = UiNativeFont.ink(font, text);
         DRAWN.add(new Drawn(shown.toString(), face, (pose.m20() + (x + ink.left()) * pose.m00()) * gui, (pose.m20() + (x + ink.right()) * pose.m00()) * gui, (pose.m21() + (y + UiText.inkMiddle(font, text)) * pose.m11()) * gui));
         String words = shown.toString().replaceAll("[\\t\\r\\n]", " ");
+        if (!dark.toString().isBlank()) SMEARED.add(name + "\t" + face + "\t" + words);
         if (face == null) DEFAULT.add(name + "\t" + words);
         else if (!missing.isEmpty()) MISSING.computeIfAbsent(missing.toString(), key -> new TreeSet<>()).add(name + "\t" + face + "\t" + words);
         USES.putIfAbsent(name + "\t" + face + "\t" + Math.round(Math.hypot(pose.m00(), pose.m01()) * 1000) / 1000f, words);
@@ -110,10 +113,12 @@ public final class UiNativeFontChecks {
         try {
             Files.write(Path.of("native-font-uses.tsv"), USES.entrySet().stream().map(use -> use.getKey() + "\t" + use.getValue()).toList());
             Files.write(Path.of("native-font-default.tsv"), DEFAULT);
+            Files.write(Path.of("native-font-smeared.tsv"), SMEARED);
             Files.write(Path.of("native-font-missing.tsv"), MISSING.entrySet().stream().flatMap(glyph -> glyph.getValue().stream().map(use -> glyph.getKey() + "\t" + use)).toList());
         } catch (IOException error) { throw new UncheckedIOException(error); }
     }
     public static void check() {
         if (!DEFAULT.isEmpty()) throw new AssertionError("HOI screens must not draw text in the default font: " + DEFAULT.size() + " " + DEFAULT.stream().limit(20).toList());
+        if (!SMEARED.isEmpty()) throw new AssertionError("Dark text must use an original font without an outline: " + SMEARED.size() + " " + SMEARED.stream().limit(20).toList());
     }
 }

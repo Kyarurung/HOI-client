@@ -2093,11 +2093,12 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             UiAssets.draw(graphics, "officer/hq/designer", statsX - 334, statsY, 600, 360);
             graphics.disableScissor();
         }
+        var typed = UiNativeFont.TYPEWRITER16.font();
         String[] groups = {"BASE", "COMBAT", "EQUIPMENT_COST"}, titles = {"DESIGNER_BASE_STATS_LABEL", "DESIGNER_COMBAT_STATS_LABEL", "DESIGNER_EQUIPMENT_STATS_LABEL"};
         for (int col = 0; col < 3; col++) {
             int sx = statsX + col * colWidth;
             if (graphics != null && statsY + 22 >= statsTop && statsY + 34 <= statsBottom) {
-                UiText.centeredSingleLine(graphics, font, Tooltips.officerText(IndustryEquipmentDesigns.tooltip(titles[col]), true), sx + 3, statsY + 22, colWidth - 5, 12, 0xFF202020);
+                UiText.centeredSingleLine(graphics, UiNativeFont.TYPEWRITER22.font(), Tooltips.officerText(IndustryEquipmentDesigns.tooltip(titles[col]), true), sx + 3, statsY + 22, colWidth - 5, 12, 0xFF000000);
             }
             String groupId = groups[col];
             var stats = t.stats().stream().filter(v -> v.group().equals(groupId) && !"HARDNESS".equals(v.id())).toList();
@@ -2115,12 +2116,12 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                 } else { var need = needs.get(row - stats.size()); label = familyName(equipment(need.getKey())); amount = integer(need.getValue()); }
                 int sy = statsY + 37 + (row - divisionStatScroll[col]) * 10, contentWidth = bar.maximum() > 0 ? bar.x() - sx - 2 : 84;
                 if (sy < statsTop || sy + 10 > statsBottom) continue;
-                int valueWidth = Math.min(contentWidth, Math.round(font.width(amount) * UiText.scale(font)));
+                int valueWidth = Math.min(contentWidth, Math.round(typed.width(amount) * UiText.scale(typed)));
                 int iconWidth = icon.isEmpty() ? 0 : 10;
                 if (graphics != null) {
                     if (!icon.isEmpty()) UiAssets.drawAlignedContent(graphics, icon, icon, sx + 1.5f, sy - 0.5f, 10, 10);
-                    UiText.marquee(graphics, font, label, sx + 2 + iconWidth, sy, contentWidth - valueWidth - iconWidth - 5, UiText.scale(font), 0xFF000000, false, -1);
-                    UiText.text(graphics, font, Component.literal(amount).getVisualOrderText(), sx + contentWidth - valueWidth, sy, 0xFF000000, false);
+                    UiText.marquee(graphics, typed, label, sx + 2 + iconWidth, sy, contentWidth - valueWidth - iconWidth - 5, UiText.scale(typed), 0xFF000000, false, -1);
+                    UiText.text(graphics, typed, Component.literal(amount).getVisualOrderText(), sx + contentWidth - valueWidth, sy, 0xFF000000, false);
                 }
                 productionTip(label + " " + amount + (detail.isEmpty() ? "" : "\n\n" + detail), sx, sy, contentWidth, 10);
             }

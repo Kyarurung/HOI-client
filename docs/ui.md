@@ -248,6 +248,7 @@ HQ 설계 하단에는 원본 `GFX_button_221x34` 저장 단추만 둔다(x487/y
 - 자리의 정렬은 바꾸지 않습니다. 가운데에 두던 글자는 그려진 획의 양 끝으로 재어 가운데에 두고, 왼쪽이나 오른쪽에 맞추던 글자는 그대로 맞춥니다. 글자 상자의 `.gui` 자리로 옮기지 않습니다.
 - 지휘관·제독, 군수산업체, 교리, 건물, 부품 등 단계와 레벨 숫자는 자기 칸의 좌우 가운데, 원본의 상하 자리에 둡니다(`UiText.level`). 기술 이름과 연도는 레벨 숫자가 아닙니다.
 - 글자색, 문구, 숫자 형식, 툴팁의 줄바꿈 폭은 바꾸지 않습니다. 칸보다 긴 글은 한 줄로 좌우로 흐릅니다.
+- 검은 글자는 그림에 검은 테두리가 없는 글꼴(`hoi4_typewriter16`, `hoi4_typewriter22`, `hoi_20b`)로만 그립니다. 테두리가 든 글꼴(`VCR02_*`, `hoi_16mbs`, `hoi_18mbs`, `hoi_30header` 등)을 검게 칠하면 획과 테두리가 한 덩어리로 뭉개집니다.
 - 그림자는 없습니다. 원본 글꼴에 그림자가 없기 때문입니다.
 - 원본 글꼴에 없는 글자는 기본 글꼴로 그리고, 그 자리의 원본 글꼴 그림에 테두리가 있을 때만 [외곽선](#글자-외곽선)을 두릅니다.
 
@@ -260,7 +261,7 @@ HQ 설계 하단에는 원본 `GFX_button_221x34` 저장 단추만 둔다(x487/y
 - 글자 사이를 좁히는 원본의 커닝은 옮기지 않습니다. 게임의 글자 셰이더가 진하기 10% 아래의 픽셀을 버리므로 `VCR01_*_GLOW`의 가장 옅은 번짐은 보이지 않습니다.
 - 서버가 지도에 띄우는 글자(수도 이름, 자원 수)는 캠페인 지도에서만 `AtlasLabelText`가 글꼴을 `hoi:map_labels`로 바꾸고 `AtlasLabelFont`가 그 이름을 `VCR02_18`에 잇습니다. 이름 둘레의 검은 글자 여덟 벌은 서버가 만든 외곽선이라 그리지 않습니다(`MapLabelText`). 글자의 세계 크기는 서버 값 그대로입니다.
 - 탭 목록은 머리글에 전시 띠 글자(`hoi:tablist`)가 있을 때만 `HudTabText`가 글자를 `VCR02_18`로 그립니다. 국기와 아이콘 글자, 다른 서버의 탭 목록은 그대로입니다.
-- 화면 시험은 `UiNativeFontChecks`가 그려진 글자마다 글꼴을 확인해, HOI 화면에 기본 글꼴로 그린 글자가 있으면 실패하고 원본 글꼴에 없는 글자를 적어 둡니다. `UiNativeFontTest`(`-PhoiTestSuite=ui-headers`)는 모든 글꼴의 글자가 원본 그림과 픽셀까지 같은지와 빠진 글자의 대체를 검사합니다.
+- 화면 시험은 `UiNativeFontChecks`가 그려진 글자마다 글꼴을 확인해, HOI 화면에 기본 글꼴로 그린 글자나 테두리가 든 글꼴로 그린 검은 글자가 있으면 실패하고 원본 글꼴에 없는 글자를 적어 둡니다. `UiNativeFontTest`(`-PhoiTestSuite=ui-headers`)는 모든 글꼴의 글자가 원본 그림과 픽셀까지 같은지와 빠진 글자의 대체를 검사합니다.
 
 사용자가 자리를 정해 둔 곳:
 
@@ -269,6 +270,8 @@ HQ 설계 하단에는 원본 `GFX_button_221x34` 저장 단추만 둔다(x487/y
 | 외교 아래 단추 「국가 목록 열기」 「군수 열기」 | `countrydiplomacyview.gui` `VCR02_12` | `VCR02_14` | 단추의 상하좌우 가운데. 단추 그림은 36줄 가운데 5~30째 줄만 보이므로 위에서 17/36 자리가 가운데다. 글자는 늘 흰색이고 꺼진 단추는 바탕만 회색 |
 | 요원 후보의 직책과 이름 | `unitleaderwindow.gui` `operativeleaderentry` `VCR02_14` | `VCR02_14` | x 128, 직책 너비 100, 이름 너비 210, 흰 글자. 칸 테두리와 밑줄 사이 41픽셀을 위아래 둘로 나누어 각각의 가운데 |
 | 특성 계통도 왼쪽의 제목·특성 이름 / 효과 | `traittreewindow_common.gui`, `armytraittreewindow.gui` `hoi_20b` / `hoi4_typewriter16_inverted` | `HOI_20B` / `TYPEWRITER16` | 제목은 양옆 점선의 가운데 줄, 이름 (35,-4), 효과 (36,12), 줄 간격 16, 다음 특성까지 28 + 16 × 효과 수, 검정 글자. 효과 글은 같은 줄의 아이콘과 중앙선이 같다 |
+| 포획된 지휘관 줄의 직책·이름 / 기술 / 능력치 / 수용량 | `unitleaderwindow.gui` `capturedarmyleaderentry` `hoi4_typewriter16` / `hoi_30header` / `hoi_16mbs` / `hoi_18mbs` | `TYPEWRITER16` / `HOI_30HEADER` / `HOI_16MBS` / `HOI_18MBS` | 직책과 이름은 검은 글자, 숫자 셋은 흰 글자 |
+| 사단 설계와 육군 사령부 설계의 능력치 세 묶음의 제목 / 이름·값 | `divisiondesignerview.gui` `base_stats_label` 등 `hoi4_typewriter22` / `designer_stat_entry` `hoi4_typewriter16_inverted` | `TYPEWRITER22` / `TYPEWRITER16` | 제목은 묶음의 가운데, 이름은 왼쪽, 값은 오른쪽. 모두 검은 글자 |
 | 평화 알림의 제목·본문 / 「닫기」 | `TFR_peace_popup.gui` `VCR02_20` / `VCR02_18` | `VCR02_20` / `VCR02_18` | 제목은 x 100 너비 340, 두 국기 틀의 가운데 줄. 본문은 x 50 너비 460, 설명과 끝말(간격 96)을 한 덩어리로 보아 국기 틀의 아래 끝과 단추의 위 끝 사이 가운데. 제목·본문·「닫기」는 흰 글자이고 나라 이름의 색은 그대로 둔다 |
 | 지도 육상 전투 표시(원, 도시는 오각형)의 숫자 | `mapicons.gui` `land_combat_mapicon`의 `combat_progress` `VCR02_14` | `VCR02_14` | 35×34 틀의 (3,16), 너비 30, 좌우 가운데, 흰 글자. 숫자의 흰 부분은 틀의 세로 18~27픽셀이고, 두 자리 숫자는 가로 11~24픽셀이다. 원본 사진 `20261202184304_1.jpg`(24)·`20261220160842_1.jpg`(33)와 같다. 서버가 보내는 값은 0~100의 정수뿐이다 |
 
@@ -2181,7 +2184,7 @@ HQ 대대 선택창의 닫는 단추는 사용자 지정 문구 `확인`과 원�
 
 아래 줄의 자원 그림은 서버 목록 순서, 산업력은 서버 `costMinimum`/`costMaximum`을 쓴다. 비용 라벨·산업력 아이콘·숫자 묶음은 실제 장식 글 폭을 측정해 창 오른쪽 안쪽 15GUI 여백에 맞춘다. 자원 아이콘의 기존 좌표는 유지하며 작은 창의 두 줄도 각각 오른쪽 정렬한다. 두 수는 자원량과 산업력을 나눈 값이 아니라 장비 생산 비용의 최소·최대다. `DIVISION_PRODUCTION_COST_VAL`·`DIVISION_PRODUCTION_COST_SINGLE_VAL`의 문구·자릿수와 자원/산업력 설명을 보존한다. 없는 계약은 추측한 비용 대신 미상으로 표시한다. 사용 가능 경험치는 `hud.armyExperience`, 저장 비용은 `Template.experienceCost`다.
 
-새 계약의 집중 검사는 최종 protocol48개 바이트 일치 상태에서 `test runGameTest remapJar -PhoiTestSuite=division-designer` 및 `-PhoiTestSuite=industry`로 수행한다. 서버가 제공한 `kor-division-designer.json`, `kor-division-designer-new.json`, `prc-division-designer.json` 폴더를 `HOI_COMMANDER_PREVIEW`에 지정한다. 원본23장 기준의 배치, 두 목록·이름 예시·잠금/비용 툴팁 및854×480 접근성을 실제 Minecraft에서 검사했다. 서버 응답 갱신을 모사한 요청 검증은 실제 서버의 덮어쓰기·복제·장비 반환·저장/재접속·다중 접속 검증을 대신하지 않는다. 원본 사진과 입력의 캠페인 상태가 달라 능력치와 비용·경험치는 같지 않다.
+새 계약의 집중 검사는 최종 protocol48개 바이트 일치 상태에서 `test runGameTest remapJar -PhoiTestSuite=division-designer` 및 `-PhoiTestSuite=industry`로 수행한다. 서버가 제공한 `kor-division-designer.json`, `kor-division-designer-new.json`, `prc-division-designer.json` 폴더를 `HOI_COMMANDER_PREVIEW`에 지정한다. 원본23장 기준의 배치, 두 목록·이름 예시·잠금/비용 툴팁을 실제 Minecraft에서 검사했다. 서버 응답 갱신을 모사한 요청 검증은 실제 서버의 덮어쓰기·복제·장비 반환·저장/재접속·다중 접속 검증을 대신하지 않는다. 원본 사진과 입력의 캠페인 상태가 달라 능력치와 비용·경험치는 같지 않다.
 
 원본23장 재구성 전의 무필터 결과는 새 화면 검증을 대신하지 않는다. 변경 후 필터 없는 전체 검사는 서버 전체 검증과 전체 입력 교체 후 수행해야 하며, 직접 음향 청취·운영 접속·다중 플레이 검증도 별도다. 역할·편제 아이콘 선택과 그 상태 툴팁은 이번 범위에서 제외한다. 원본 그림만 표시하고 비활성 사유를 추정하지 않는다. 원본084541·084543의 기갑 전력 없음 문구는 `DESIGNER_SELECT_NICHE_DISABLED`와 `_DELAYED`에 해당한다. 이름 그룹·우선순위·초기화·복제·저장은 서버 초안 계약을 따르고 응답 전에는 상태를 확정하지 않는다. 새 초안·복제 저장은 새 편제이며 기존 편제의 일반 저장은 서버가 해당 편제를 갱신한다.
 
@@ -2230,7 +2233,7 @@ HQ 대대 선택창의 닫는 단추는 사용자 지정 문구 `확인`과 원�
 
 854×480에서는 생산 상세의 항목을 스크롤하여 마지막 장비와 업체 선택에 접근한다. 화면 하단의 버튼을 가리지 않도록 장비 영역에 64GUI 여유를 둔다. 2560·1280 GUI2의 배치를 함께 검사하며 `production-offer`는 업체 선택·업체 없이 생산·닫기·반복 입력 차단과 기존 ADD·SWITCH 경로를 검사한다. 원본의 생산 상세 배치는 `countryproductionlineview.gui`를 근거로 하며 실제 서버 비용·저장·다중 사용자 동기화 검증과 구분한다.
 
-`-PhoiTestSuite=screen-polish`는 사단 설계 4종과 생산 OFFER·배정·불가·연구 상세를 묶는다. 2560×1440·1280×720 GUI2와 854×480에서 화면 경계·스크롤·연구 단추 여섯 상태의 글자 폭·비활성·상태 툴팁을 검사한다. 전체 검증은 검증된 서버 사본에 `hoiServerSource`·`hoiProtocolSource`를 지정하고 `HOI_COMMANDER_PREVIEW`, `HOI_MISSION_OVERLAY_FIXTURES`, `HOI_OFFICER_PREVIEW`, `HOI_LAND_PLAN_PREVIEW`를 같은 고정 입력으로 설정한 뒤 `-PhoiTestSuite` 없이 실행한다. `HOI_LAND_PLAN_PREVIEW`는 폴더가 아니라 `land-plan/land-plan-overlay.json` 파일이며, 같은 폴더에 `land-plan-preview.json`이 있어야 한다. `research-slots` 집중 검사는 작은 화면의 5·6개 슬롯과 슬롯 툴팁·시작·중단 요청·완료 슬롯 상세를 함께 검사한다. 상태와 관계없이 단추의 표시 이름은 “연구”이며 상태 문구는 툴팁에서 확인한다. 실제 운영 접속·멀티플레이·직접 음향 청취는 이 렌더 검사에 포함하지 않는다.
+`-PhoiTestSuite=screen-polish`는 사단 설계 4종과 생산 OFFER·배정·불가·연구 상세를 묶는다. 사단 설계는 2560×1440 GUI2에서만, 나머지는 1280×720 GUI2와 854×480에서도 화면 경계·스크롤·연구 단추 여섯 상태의 글자 폭·비활성·상태 툴팁을 검사한다. 전체 검증은 검증된 서버 사본에 `hoiServerSource`·`hoiProtocolSource`를 지정하고 `HOI_COMMANDER_PREVIEW`, `HOI_MISSION_OVERLAY_FIXTURES`, `HOI_OFFICER_PREVIEW`, `HOI_LAND_PLAN_PREVIEW`를 같은 고정 입력으로 설정한 뒤 `-PhoiTestSuite` 없이 실행한다. `HOI_LAND_PLAN_PREVIEW`는 폴더가 아니라 `land-plan/land-plan-overlay.json` 파일이며, 같은 폴더에 `land-plan-preview.json`이 있어야 한다. `research-slots` 집중 검사는 작은 화면의 5·6개 슬롯과 슬롯 툴팁·시작·중단 요청·완료 슬롯 상세를 함께 검사한다. 상태와 관계없이 단추의 표시 이름은 “연구”이며 상태 문구는 툴팁에서 확인한다. 실제 운영 접속·멀티플레이·직접 음향 청취는 이 렌더 검사에 포함하지 않는다.
 
 구현만 검증하는 경우 [README](../README.md#사용과-빌드) 절차로 만든 `HOI_COMMANDER_PREVIEW`(`<fixtures>/commander-source-fixtures`)와 검증된 `HOI-resourcepack/build`를 사용해 `./gradlew.bat test runGameTest -PhoiTestSuite=screen-polish --console=plain --no-daemon`을 실행한다. 이 경로는 서버 입력을 다시 생성하지 않는다. 각 조정치 줄의 중심, 2560의 모든 대대·지원 칸이 854×480에서도 스크롤로 접근되는지, 여섯 연구 상태의 흰색 글자 픽셀과 툴팁 첫 줄을 검사한다. 우선순위만 예비·정예로 바꾼 목록/설계 창과 기갑 없음/있음 변형은 synthetic 캡처로 구분한다. 공유 조정치 렌더러를 사용하는 HQ의 별도 화면 검사, 필터 없는 전체 검증, 배포 JAR·설치 및 사본 서버 접속은 이 집중 범위에 포함하지 않는다.
 
@@ -2619,9 +2622,9 @@ TFR `interface/mapicons.gui`의 `operation_map_icon_entry` 및 기반 `interface
 
 지도 공작원 카드는 서버 `AgencyView.operativeCapacity`와 기존 인원 중 큰 수만큼 표시한다. 별도 추가 +카드와 카드 아래 인원 수치는 표시하지 않는다. 슬롯이 줄어도 초과 인원을 숨기거나 임의 해임하지 않는다. 빈 슬롯은 발급된 모집 항목을 사용한다. 카드 X와 배지 초상의 빨간 해임 단추는 서버가 발급한 `confirms` 문구로 확인창을 열고 OK일 때만 활성 `dismiss:<id>`를 한 번 요청한다. 취소·Escape는 요청하지 않으며 선택 배지 X는 선택만 해제한다. 비활성·국가 권한 회수·대기 중 중복·낡은 응답 차단을 유지한다. 실패 시 서버가 보낸 인원을 보존하고 새 revision에서만 재요청한다.
 
-포획 행의 큰 국기는 지휘관 원소속국 `Row.originalCountry`, 초상 우측 아래 작은 국기는 포획국 `Row.captor`다. 작은 국기는 사용자 요청에 따라 원본 국기 크기 대신 `captured_general_bars`의 작은 칸 안쪽(x 50~75, y 73~89, 26×17px)을 꽉 채운다(`CountryFlags.fill`). 덮개의 어두운 가장자리는 빼고 주름 부분만 얹으며, 칸의 밝은 테두리는 가리지 않는다. `captivity` 묶음이 두 나라 국기와 칸 안쪽이 1px까지 같은지 본다. 이름·역할·기술·능력치·수용량은 밝은 행 배경 위 검정 글자로 표시한다.
+포획 행의 큰 국기는 지휘관 원소속국 `Row.originalCountry`, 초상 우측 아래 작은 국기는 포획국 `Row.captor`다. 작은 국기는 사용자 요청에 따라 원본 국기 크기 대신 `captured_general_bars`의 작은 칸 안쪽(x 50~75, y 73~89, 26×17px)을 꽉 채운다(`CountryFlags.fill`). 덮개의 어두운 가장자리는 빼고 주름 부분만 얹으며, 칸의 밝은 테두리는 가리지 않는다. `captivity` 묶음이 두 나라 국기와 칸 안쪽이 1px까지 같은지 본다. 이름·역할은 밝은 행 배경 위 검정 `hoi4_typewriter16`으로, 기술·능력치·수용량은 원본의 흰색 `hoi_30header`·`hoi_16mbs`·`hoi_18mbs`로 표시한다.
 
-`CommanderCaptivityTest`는 능력치가 있는 서버 장교단 메뉴를 사용해 창을 열기 전후의 왼쪽 패널 전체 픽셀을 비교한다. GUI2 2560×1440·1280×720의 여섯 상태에서 이 검사를 통과했고, 포획 행의 검정 글자와 뒤쪽 능력치도 실제 캡처에서 확인했다. 이전 포획 시험 입력에는 능력치가 없었으므로 기존 캡처만으로 production 합성 결함을 확정할 수 없다. 실제 운영에서 보고된 소실 현상은 재현되지 않았으며 부모 렌더 production 코드는 이 작업에서 바꾸지 않았다.
+`CommanderCaptivityTest`는 능력치가 있는 서버 장교단 메뉴를 사용해 창을 열기 전후의 왼쪽 패널 전체 픽셀을 비교한다. GUI2 2560×1440의 여섯 상태에서 검사하고, 포획 행의 검정 글자와 뒤쪽 능력치도 실제 캡처에서 확인했다. 이전 포획 시험 입력에는 능력치가 없었으므로 기존 캡처만으로 production 합성 결함을 확정할 수 없다. 실제 운영에서 보고된 소실 현상은 재현되지 않았으며 부모 렌더 production 코드는 이 작업에서 바꾸지 않았다.
 
 앞선 연도는 기존 서버 `ResearchSourceTooltips.yearAhead`의 `$YEARS|2$`와 `ProtocolNumberBounds.fixed(years, 2)`를 유지한다. `ResearchSlotTooltipTest`의 `research-year-4-51`·`research-year-4-00`은 실제 포맷터 결과의 응답 직렬화와 두 해상도 호버 렌더를 검사한다. 캡처에서 `4.51`·`4.00`을 확인했으며 날짜를 직접 진행한 시험은 아니다. 설치 서버 JAR에도 두 자리 포맷터가 있으나 확인한 기본 런처 경로에서 설치 클라이언트 JAR은 발견하지 못해 사용 중인 설치본과의 차이는 미확정이다.
 

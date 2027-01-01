@@ -151,6 +151,7 @@ public final class IndustryScreenChecks {
         double scale=Math.min(.5,Math.min((screen.width-24)/1092.0,(screen.height-top-12)/553.0));
         return new double[]{Math.floor((screen.width-1092*scale)/2),Math.max(top,Math.floor((screen.height-553*scale)/2)),scale};
     }
+    private static final int ARROW=15;
     private static void statColors(ClientGameTestContext context,String shot) {
         var bounds=context.computeOnClient(client->designer((IndustryScreen)client.gui.screen()));
         java.awt.image.BufferedImage image;
@@ -164,7 +165,7 @@ public final class IndustryScreenChecks {
                 for(int y=(int)(2*(bounds[1]+areas[part][1]*bounds[2]));y<2*(bounds[1]+areas[part][3]*bounds[2]);y++)for(int x=(int)(2*(bounds[0]+areas[part][0]*bounds[2]));x<2*(bounds[0]+areas[part][2]*bounds[2]);x++) {
                     int pixel=image.getRGB(x,y);
                     int red=pixel>>16&255,green=pixel>>8&255,blue=pixel&255;
-                    if(Math.min(red,Math.min(green,blue))>=150)names++;
+                    if(Math.min(red,Math.min(green,blue))>=150&&(part<2||x<2*(bounds[0]+(right-ARROW)*bounds[2])))names++;
                     if(red>=150&&Math.abs((double)green/red-(gold>>8&255)/(double)(gold>>16&255))<=.06&&blue<red/2)values++;
                 }
                 String seen=shot+" column "+col+" area "+part+": white "+names+", yellow "+values;

@@ -10,7 +10,7 @@ import net.minecraft.util.FormattedCharSequence;
 import org.joml.Matrix3x2fc;
 
 public final class UiTextOutline {
-    public interface Watch { void text(Font font, FormattedCharSequence text, float x, float y, Matrix3x2fc pose); }
+    public interface Watch { void text(Font font, FormattedCharSequence text, float x, float y, int color, Matrix3x2fc pose); }
     public static Watch watch;
     private UiTextOutline() {}
     static boolean original(Font font, FormattedCharSequence text) {
