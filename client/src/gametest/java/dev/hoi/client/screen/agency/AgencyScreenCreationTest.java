@@ -28,7 +28,7 @@ public final class AgencyScreenCreationTest {
         context.getInput().setCursorPos(1500, 800);
         try {
             var sent = new ArrayList<AgencyPayloads.Request>();
-            var before = view("미설립", List.of(), counted(create("§G클릭§!하여 첩보기관 창설하기.", true)));
+            var before = view("미설립", List.of(), counted(create("§G클릭§!하여 첩보기관 창설하기", true)));
             var agency = new AgencyScreen[1];
             context.setScreen(() -> agency[0] = new AgencyScreen(null, before.session(), before, request -> {
                 if (request.kind() == AgencyPayloads.Kind.REFRESH) agency[0].update(next(agency[0].snapshot(), agency[0].snapshot())); else sent.add(request);
