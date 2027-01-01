@@ -1,5 +1,6 @@
 package dev.hoi.client.loading;
 
+import dev.hoi.client.map.MapModeHud;
 import dev.hoi.client.map.scene.SceneRenderer;
 import dev.hoi.protocol.map.MapAtlasScene;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -62,6 +63,6 @@ final class LoadingMap {
         if (!chunks.compiled()) frames = 0;
         else frames++;
         return (frames >= FRAMES || now - quiet >= QUIET)
-                && (SceneRenderer.arrived() || !ClientPlayNetworking.canSend(MapAtlasScene.Ready.TYPE) || client.getResourceManager().getResource(PACK).isEmpty() || now - arrival >= SCENE);
+                && (SceneRenderer.arrived() || !MapModeHud.atlas() || !ClientPlayNetworking.canSend(MapAtlasScene.Ready.TYPE) || client.getResourceManager().getResource(PACK).isEmpty() || now - arrival >= SCENE);
     }
 }

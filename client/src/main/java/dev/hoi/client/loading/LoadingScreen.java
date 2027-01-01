@@ -155,8 +155,14 @@ public final class LoadingScreen {
         LoadingInput.reset();
         LoadingPicture.discard();
     }
-    public static void draw(GuiGraphicsExtractor g, int mx, int my, float delta) { HudVisibility.draw(() -> paint(g, mx, my, delta)); }
-    private static void paint(GuiGraphicsExtractor g, int mx, int my, float delta) {
+    public static void draw(GuiGraphicsExtractor g, int mx, int my, float delta) {
+        HudVisibility.draw(() -> paint(g));
+        var screen = Minecraft.getInstance().gui.screen();
+        if (!connecting(screen)) return;
+        g.nextStratum();
+        for (var child : screen.children()) if (child instanceof AbstractWidget button) button.extractRenderState(g, mx, my, delta);
+    }
+    private static void paint(GuiGraphicsExtractor g) {
         int width = g.guiWidth(), height = g.guiHeight();
         float scale = HudMenuBar.scale(width);
         g.fill(0, 0, width, height, 0xFF000000);
@@ -183,10 +189,6 @@ public final class LoadingScreen {
         place(g, width, height, scale / 2);
         UiAssets.draw(g, "loading/developer", -130, -175, 128, 192);
         g.pose().popMatrix();
-        var screen = Minecraft.getInstance().gui.screen();
-        if (!connecting(screen)) return;
-        g.nextStratum();
-        for (var child : screen.children()) if (child instanceof AbstractWidget button) button.extractRenderState(g, mx, my, delta);
     }
     private static void place(GuiGraphicsExtractor g, float x, float y, float scale) {
         g.pose().pushMatrix();

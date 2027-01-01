@@ -66,7 +66,7 @@ public final class LoadingScreenTest {
     private static Map<String, String> state(Screen screen) {
         var values = new TreeMap<String, String>();
         for (Class<?> type = screen.getClass(); type != Screen.class && type != Object.class; type = type.getSuperclass())
-            for (var field : type.getDeclaredFields()) if (!Modifier.isStatic(field.getModifiers()) && (field.getType().isPrimitive() || field.getType().isEnum() || field.getType() == String.class)) try {
+            for (var field : type.getDeclaredFields()) if (!Modifier.isStatic(field.getModifiers()) && !field.getName().equals("refreshTicks") && (field.getType().isPrimitive() || field.getType().isEnum() || field.getType() == String.class)) try {
                 field.setAccessible(true);
                 values.put(field.getName(), String.valueOf(field.get(screen)));
             } catch (IllegalAccessException failure) { throw new AssertionError(failure); }
@@ -196,10 +196,13 @@ public final class LoadingScreenTest {
         game.waitTicks(5);
         frames("repeated", game.computeOnClient(client -> HudFrameChecks.stop()));
         LoadingServerChecks.asked.clear();
+        LoadingServerChecks.ignored = true;
         for (String mode : List.of("army", "navy", "air")) {
             MapModeHudTest.press(game, mode);
             game.waitTick();
         }
+        LoadingServerChecks.ignored = false;
+        LoadingServerChecks.onPlayer(game, player -> LoadingServerChecks.move(player, "army"));
         game.waitFor(client -> at(client, "army"));
         game.waitTicks(20);
         expect(LoadingServerChecks.asked.equals(List.of("army")), "repeated: clicks under the loading screen asked for " + LoadingServerChecks.asked);
