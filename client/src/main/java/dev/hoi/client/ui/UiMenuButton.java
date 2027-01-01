@@ -35,6 +35,9 @@ public final class UiMenuButton extends Button {
         int lines = Tooltips.split(font, bold ? Tooltips.officerText(label, true) : Component.literal(label), Math.max(1, (int)((width - 6) / renderedScale))).size();
         return (int)Math.ceil((lines * (font.lineHeight + 1) - 1) * renderedScale) + (lines > 1 ? 6 : 2);
     }
+    public static int labelWidth(Font font, String label, float scale, boolean bold) {
+        return (int)Math.ceil(font.width(bold ? Tooltips.officerText(label, true) : Component.literal(label)) * Math.max(UiText.scale(font), scale + 1f / font.lineHeight));
+    }
     public UiMenuButton textShadow(boolean value) { textShadow = value; return this; }
     public UiMenuButton sound(String value) { sound = value; return this; }
     public void textScale(float scale) { textScale = scale; }
@@ -87,7 +90,8 @@ public final class UiMenuButton extends Button {
     private boolean paint(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean colored) {
         if (background == null || UiAssets.imageSize(background)[0] <= 0) return false;
         if (art != null) return UiAssets.drawExact(g, background, art[0], art[1], art[2], art[3], colored);
-        if (wrapLabel && ("events/leader/choice".equals(background) || "events/frame/spacebar".equals(background)) && h > UiAssets.imageHeight(background, w)) UiAssets.nineSlice(g, background, x, y, w, h, 4, w / ("events/frame/spacebar".equals(background) ? 300.0 : 352.0), colored);
+        if ("events/frame/spacebar".equals(background)) UiAssets.nineSlice(g, background, x, y, w, h, 16, h / 35.0, colored);
+        else if (wrapLabel && "events/leader/choice".equals(background) && h > UiAssets.imageHeight(background, w)) UiAssets.nineSlice(g, background, x, y, w, h, 4, w / 352.0, colored);
         else if (background.startsWith("agency/ui/tab")) UiAssets.nineSlice(g, background, x, y, w, h, 20, .5, colored);
         else return UiAssets.button(g, background, x, y, w, h, colored);
         return true;

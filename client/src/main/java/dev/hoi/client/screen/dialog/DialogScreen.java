@@ -49,7 +49,8 @@ public class DialogScreen extends Screen implements HudVisibility.HudWindow {
         choiceTooltips.put(button, choice);
     }
     UiMenuButton choiceButton(String label, int x, int y, int width, int height, boolean wide, Runnable press) {
-        var button = new UiMenuButton(label, x, y, width, height, press).background(wide ? "events/frame/spacebar" : "events/leader/choice").textShadow(false).wrapLabel().bold().sourceColors();
+        var button = new UiMenuButton(label, x, y, width, height, press).background(wide ? "events/frame/spacebar" : "events/leader/choice").textShadow(false).bold().sourceColors();
+        if (!wide) button.wrapLabel();
         button.textScale(textScale());
         button.sound(wide ? "ui.confirm" : "ui.click");
         return addRenderableWidget(button);
@@ -187,7 +188,7 @@ public class DialogScreen extends Screen implements HudVisibility.HudWindow {
         frameScale = Math.max(.05, frameScale);
         pane = units(nativeWidth);
         int choiceWidth = units(wide ? 300 : 352);
-        int choiceHeight = Math.max(units(wide ? 35 : 48), view.choices().stream()
+        int choiceHeight = wide ? units(35) : Math.max(units(48), view.choices().stream()
                 .mapToInt(c -> UiMenuButton.labelHeight(font, c.label(), choiceWidth, textScale(), true)).max().orElse(0));
         int slotHeight = Math.max(units(news ? 47 : 45), choiceHeight + (choiceHeight > units(48) ? 2 : 0));
         int capacity = wide ? 1 : news ? 3 : pageCapacity((height - 16 - units(123 + 250 + 70) - 24) / Math.max(1, slotHeight), view.choices().size(), 3);
@@ -202,7 +203,7 @@ public class DialogScreen extends Screen implements HudVisibility.HudWindow {
         int imageWidth = units(original[0] * imageScale), imageHeight = units(original[1] * imageScale);
         bodyWidth = units(wide ? 500 : news ? 560 : 526);
         total = bodyRows().stream().mapToInt(BodyRow::rowHeight).sum();
-        int headingWidth = units(wide ? 490 : news ? 460 : 551), titleHeight = eventTitleHeight(headingWidth), oneLine = (int)Math.ceil(eventTitleBlock(1));
+        int headingWidth = units(wide ? 490 : news ? 460 : 455), titleHeight = eventTitleHeight(headingWidth), oneLine = (int)Math.ceil(eventTitleBlock(1));
         int headingTop = units(wide ? 9 : news ? 106 : 70), headingHeight = Math.max(units(wide ? 55 : 32), titleHeight);
         if (wide && titleHeight > oneLine) { headingTop = units(5); headingHeight = units(60); }
         newsShift = news ? headingHeight - Math.max(units(32), oneLine) : 0;
@@ -210,9 +211,10 @@ public class DialogScreen extends Screen implements HudVisibility.HudWindow {
         int imageTop;
         if (wide) {
             panelHeight = units(639);
-            bodyTop = units(435);
             optionTop = units(585) - (rows - 1) * slotHeight;
-            bodyBottom = bodyTop + Math.max(12, Math.min(units(100), optionTop - bodyTop) / 12 * 12);
+            int quoteHeight = Math.max(12, total);
+            bodyTop = Math.min(units(435), Math.min(units(570), optionTop) - quoteHeight);
+            bodyBottom = bodyTop + quoteHeight;
             imageTop = units(30);
         } else if (news) {
             panelHeight = units(935);
@@ -240,14 +242,15 @@ public class DialogScreen extends Screen implements HudVisibility.HudWindow {
         bodyTop += top;
         bodyBottom += top;
         bottomTop += top;
-        eventHeading = new int[]{left + units(wide ? 260 : news ? 120 : 22), top + headingTop, headingWidth, headingHeight};
+        eventHeading = new int[]{left + units(wide ? 260 : news ? 120 : 70), top + headingTop, headingWidth, headingHeight};
         eventPicture = new int[]{left + units(wide ? 0 : news ? 150 : 49), top + imageTop, imageWidth, imageHeight};
         scroll = Math.clamp(scroll, 0, Math.max(0, total - bodyViewportHeight()));
         minimizeButton(left + units(news ? 45 : 35), top + units(news ? 20 : 45), units(33));
         int choiceLeft = left + units(wide ? 350 : news ? 180 : 115);
         for (int i = 0; i < shown; i++) {
             var choice = view.choices().get(choicePage * capacity + i);
-            var button = choiceButton(choice.label(), choiceLeft, top + optionTop + i * slotHeight, choiceWidth, choiceHeight, wide, () -> choose(choice.id()));
+            int widen = wide ? Math.max(0, (UiMenuButton.labelWidth(font, choice.label(), textScale(), true) + 2 * units(15) + 7 - choiceWidth) / 2) : 0;
+            var button = choiceButton(choice.label(), choiceLeft - widen, top + optionTop + i * slotHeight, choiceWidth + 2 * widen, choiceHeight, wide, () -> choose(choice.id()));
             if (wide) button.setTooltip(null);
             else choiceTooltip(button, choice);
         }
@@ -259,7 +262,7 @@ public class DialogScreen extends Screen implements HudVisibility.HudWindow {
         boolean news = view.kind() == DialogView.Kind.GLOBAL_EVENT;
         if (wide) {
             UiAssets.draw(g, view.image(), eventPicture[0], eventPicture[1], eventPicture[2], eventPicture[3]);
-            UiAssets.draw(g, "events/frame/super", left, top, pane, panelHeight);
+            superFrame(g);
         } else if (news) {
             UiAssets.draw(g, "events/frame/news", left, top, pane, panelHeight);
             UiAssets.draw(g, view.image(), eventPicture[0], eventPicture[1], eventPicture[2], eventPicture[3]);
@@ -283,6 +286,22 @@ public class DialogScreen extends Screen implements HudVisibility.HudWindow {
         bodyBar().drawText(g, scroll);
         for (var child : children()) if (child instanceof UiMenuButton button) button.extractRenderState(g, mx, my, delta);
         if (!wide) renderChoiceTooltip(g, mx, my);
+    }
+    private void superFrame(GuiGraphicsExtractor g) {
+        int raise = top + units(435) - bodyTop;
+        if (raise <= 0) { UiAssets.draw(g, "events/frame/super", left, top, pane, panelHeight); return; }
+        int from = units(136), to = units(866), shade = units(110), box = units(398), edge = units(440), fade = units(530);
+        superFramePart(g, 0, from, 0, panelHeight, 0, panelHeight);
+        superFramePart(g, to, pane, 0, panelHeight, 0, panelHeight);
+        superFramePart(g, from, to, 0, shade, 0, shade);
+        superFramePart(g, from, to, shade, box - raise, shade, box);
+        superFramePart(g, from, to, box - raise, edge - raise, box, edge);
+        superFramePart(g, from, to, edge - raise, fade, edge, fade);
+        superFramePart(g, from, to, fade, panelHeight, fade, panelHeight);
+    }
+    private void superFramePart(GuiGraphicsExtractor g, int x, int right, int y, int bottom, int sourceTop, int sourceBottom) {
+        g.blit(net.minecraft.resources.Identifier.parse("hoi:textures/gui/events/frame/super.png"), left + x, top + y, left + right, top + bottom,
+                (float)x / pane, (float)right / pane, (float)sourceTop / panelHeight, (float)sourceBottom / panelHeight);
     }
     private void tileEventMiddle(GuiGraphicsExtractor g) {
         var id = net.minecraft.resources.Identifier.parse("hoi:textures/gui/events/leader/middle.png");
