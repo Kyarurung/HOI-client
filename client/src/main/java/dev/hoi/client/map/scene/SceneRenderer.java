@@ -29,7 +29,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import java.util.*;
 import dev.hoi.client.map.scene.SceneMesh.SceneTile;
-import dev.hoi.client.map.MapFogRender;
+import dev.hoi.client.map.MapEffectRender;
 import dev.hoi.client.map.MapNight;
 import dev.hoi.client.map.agency.AgencyHud;
 import dev.hoi.client.map.agency.AgencyNetworks;
@@ -220,13 +220,13 @@ public final class SceneRenderer {
             var sprite = frame.sprites().get(tile.material());
             var type = tile.material() == Material.FOREST || tile.material() == Material.JUNGLE ? RenderTypes.cutoutMovingBlock() : RenderTypes.solidMovingBlock();
             Runnable drawing = () -> context.submitNodeCollector().submitCustomGeometry(pose, type, (matrix, consumer) -> emit(tile, sprite, matrix, consumer));
-            if (LINES.contains(tile.material())) MapFogRender.above(drawing); else drawing.run();
+            if (LINES.contains(tile.material())) MapEffectRender.above(drawing); else drawing.run();
         }
         for(var mesh:frame.air()){var texture=AirArrowOverlay.texture(mesh.kind());if(texture!=null)context.submitNodeCollector().order((mesh.kind()==AirArrowKind.MISSION?SceneArrowRank.AIR_MISSION:SceneArrowRank.AIR_TRANSFER).order(0)).submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(texture),(matrix,consumer)->emit(mesh.tile(),null,matrix,consumer,MapNight.shade(AirArrowOverlay.color(mesh.state()),MapNight.GROUND)));}
         var invasionTexture=frame.invasions().isEmpty()?null:NavalInvasionOverlay.texture();
         if(invasionTexture!=null)for(var mesh:frame.invasions()){
             SubmitNodeCollector.CustomGeometryRenderer arrow=(matrix,consumer)->emit(mesh.tile(),null,matrix,consumer,NavalInvasionOverlay.color(mesh.plan()));
-            if(!mesh.plan().editing())MapFogRender.above(()->context.submitNodeCollector().submitCustomGeometry(pose,RenderTypes.entityCutout(invasionTexture),arrow));
+            if(!mesh.plan().editing())MapEffectRender.above(()->context.submitNodeCollector().submitCustomGeometry(pose,RenderTypes.entityCutout(invasionTexture),arrow));
             context.submitNodeCollector().order(SceneArrowRank.INVASION.order(0)).submitCustomGeometry(pose,RenderTypes.entityTranslucent(invasionTexture),arrow);
         }
         var paradropTexture=frame.paradrops().isEmpty()?null:NavalInvasionOverlay.texture();
