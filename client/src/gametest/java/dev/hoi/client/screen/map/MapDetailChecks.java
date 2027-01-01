@@ -316,5 +316,13 @@ public final class MapDetailChecks {
                 +"§r\n£spotting 해군 탐지: §e"+switch(id){case "rain"->"-10%";case "storm"->"-20%";case "snow"->"-15%";default->"-30%";}+"§r\n£speed_destroyer_texticon 해군 속도: §e"+(Set.of("storm","blizzard").contains(id)?"-10%":"-5%")
                 +"§r\n£air_efficiency_texticon  공군 작전 효율: §e"+(Set.of("storm","blizzard").contains(id)?"70%":"90%")+"§r";
     }
-    private static DialogView view(String title, String image, List<DialogView.Tile> tiles) { return new DialogView(UUID.randomUUID().toString(), 1, DialogView.Kind.STATE, title, "", "", "", image, "", tiles, List.of()); }
+    private static final Map<String,Integer> POPULATION=Map.of("도쿄",13988129,"경기도",25925799,"전라도",5142427,"충청도",5593295,"강원도",1540942,"량강도",719269,"평양",3060900);
+    private static String amount(double value) { return value>=1_000_000?String.format(Locale.ROOT,"%.2fM",value/1_000_000):String.format(Locale.ROOT,"%.2fK",value/1_000); }
+    private static DialogView.Tile population(String title, DialogView.Tile tile) {
+        Integer people=POPULATION.get(title);
+        if(people==null||!tile.section().equals("population"))return tile;
+        String recruits=amount(Math.floor(people*.01)),civilians=amount(people-Math.floor(people*.01));
+        return new DialogView.Tile(tile.section(),tile.name(),amount(people),tile.icon(),tile.detail().replace("34.10K",recruits).replace("31.00K",recruits).replace("3.38M",civilians).replace("3.07M",civilians));
+    }
+    private static DialogView view(String title, String image, List<DialogView.Tile> tiles) { return new DialogView(UUID.randomUUID().toString(), 1, DialogView.Kind.STATE, title, "", "", "", image, "", tiles.stream().map(tile->population(title,tile)).toList(), List.of()); }
 }
