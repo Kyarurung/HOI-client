@@ -31,9 +31,10 @@ public final class MapBlastTest {
             var still=shot(game,"still");var one=List.of(new int[]{500,468,0});var all=IntStream.rangeClosed(2,LENGTH).boxed().toList();
             var blast=play(game,command,ATLAS,one,all,"one");game.waitTicks(5);var after=shot(game,"after");
             double plain=light(still),first=0,dip=blast.subMap(2,7).values().stream().mapToDouble(MapBlastTest::light).min().orElseThrow(),second=most(blast,7,16),end=light(blast.ceilingEntry(40).getValue());
-            for(int tick=1;tick<=3;tick++)first=Math.max(first,light(play(game,command,ATLAS,one,Set.of(tick),"first-"+tick).firstEntry().getValue()));
+            var early=new TreeMap<Integer,BufferedImage>();for(int tick=1;tick<=3;tick++)early.put(tick,play(game,command,ATLAS,one,Set.of(tick),"first-"+tick).firstEntry().getValue());first=most(early,1,3);
             System.out.printf(Locale.ROOT,"[blast] plain %.1f first %.1f dip %.1f second %.1f end %.1f%n",plain,first,dip,second,end);
-            check(first>plain+50&&dip<plain+25&&second>plain+50&&end<plain+25,"Two flashes with a dark moment between: "+plain+" "+first+" "+dip+" "+second+" "+end);
+            check(first>plain+15&&dip<plain+10&&second>plain+15&&end<plain+10,"Two flashes with a dark moment between: "+plain+" "+first+" "+dip+" "+second+" "+end);
+            for(var peak:List.of(brightest(early),brightest(blast.subMap(7,17)))){double[] usual=land(still,still,one,15,80),now=land(still,peak,one,15,80),around=land(still,peak,one,0,3);System.out.printf(Locale.ROOT,"[blast] far land %.1f and borders %.1f, at the peak %.1f and %.1f, around the blast %.1f%n",usual[0],usual[1],now[0],now[1],around[0]);check(now[0]<usual[0]+40&&now[1]>usual[1]*.75&&around[0]>220,"Away from the blast the land and its borders stay clear at the brightest moment: "+usual[0]+" "+usual[1]+" "+now[0]+" "+now[1]+" "+around[0]);}
             double jump=0;for(var shot:blast.subMap(24,LENGTH-20).entrySet())jump=Math.max(jump,Math.abs(light(shot.getValue())-light(blast.higherEntry(shot.getKey()).getValue())));
             check(light(blast.ceilingEntry(24).getValue())<plain-20&&jump<15,"Dazzled eyes recover slowly: "+light(blast.ceilingEntry(24).getValue())+" and steps of "+jump);
             check(different(still,after,12)<300,"Nothing stays behind: "+different(still,after,12));
@@ -52,6 +53,8 @@ public final class MapBlastTest {
             for(int i=1;i<aside.size();i++)check(aside.get(i)>8&&aside.get(i)<aside.get(i-1)+6,"A strike farther from the view is never brighter: "+aside);
             double taken=most(play(game,command,ATLAS,List.of(new int[]{500,556,0},new int[]{500,468,1}),IntStream.range(8,16).boxed().toList(),"taken"),0,LENGTH);check(taken>second-15,"The stronger strike a tick later lights the view: "+taken+" of "+second);
             var many=new ArrayList<int[]>();for(int i=0;i<51;i++)many.add(new int[]{464+i*37%72,440+i*23%60,i*3});var close=new ArrayList<int[]>();for(int i=0;i<8;i++)close.add(new int[]{488+i*7%24,478+i*5%12,i*5});
+            var together=play(game,command,ATLAS,many.stream().map(spot->new int[]{spot[0],spot[1],0}).toList(),IntStream.rangeClosed(0,16).boxed().toList(),"together");
+            for(var shot:together.values()){double[] usual=land(still,still,many,4,80),now=land(still,shot,many,4,80);System.out.printf(Locale.ROOT,"[blast] 51 together: land %.1f and borders %.1f, now %.1f and %.1f%n",usual[0],usual[1],now[0],now[1]);check(now[0]<usual[0]+70&&now[1]>usual[1]*.6,"Between many blasts the land and its borders stay clear: "+usual[0]+" "+usual[1]+" "+now[0]+" "+now[1]);}
             int most=flashes(play(game,command,ATLAS,many,IntStream.rangeClosed(0,250).boxed().toList(),"many")),near=flashes(play(game,command,ATLAS,close,IntStream.rangeClosed(0,80).boxed().toList(),"close"));
             System.out.println("[blast] bent "+bent+" behind "+back+" taken "+taken+" flashes in a second "+most+" and "+near+" hud "+covered+"/"+hud);
             check(most<=3&&near<=3,"No more than three flashes in a second: "+most+" and "+near);
@@ -77,18 +80,30 @@ public final class MapBlastTest {
     private static int frame(int age) { return age<20?age:20+(age-20)/2; }
     private static String item(int frame) { return "{id:\"minecraft:paper\",count:1,components:{\"minecraft:item_model\":\"hoi:fx/nuclear_blast_"+frame+"\"}}"; }
     private static double most(TreeMap<Integer,BufferedImage> shots,int from,int to) { return shots.subMap(from,true,to,true).values().stream().mapToDouble(MapBlastTest::light).max().orElseThrow(); }
+    private static BufferedImage brightest(java.util.SortedMap<Integer,BufferedImage> shots) { return shots.values().stream().max(java.util.Comparator.comparingDouble(MapBlastTest::light)).orElseThrow(); }
+    private static double[] land(BufferedImage still,BufferedImage shot,List<int[]> blasts,double from,double to) {
+        double tall=Math.tan(Math.toRadians(35)),sin=Math.sin(Math.toRadians(25)),cos=Math.cos(Math.toRadians(25)),field=0,border=0;int fields=0,borders=0;
+        for(int y=0;y<720;y+=2)for(int x=0;x<1280;x+=2) {
+            double right=(x-639.5)/360*tall,up=(359.5-y)/360*tall,down=sin-up*cos,far=20.62/down,east=500+right*far,south=512-(cos+up*sin)*far;
+            if(down<=0||east<460||east>540||south<430||south>510)continue;
+            double away=blasts.stream().mapToDouble(blast->Math.hypot(blast[0]-east,blast[1]-south)).min().orElseThrow();if(away<from||away>to)continue;
+            if(grass(still.getRGB(x,y))){field+=bright(shot.getRGB(x,y));fields++;}else if(stripe(still.getRGB(x,y))){border+=bright(shot.getRGB(x,y));borders++;}
+        }
+        return new double[]{(field+border)/(fields+borders),field/fields-border/borders};
+    }
+    private static double bright(int color) { return .2126*(color>>16&255)+.7152*(color>>8&255)+.0722*(color&255); }
     private static int flashes(TreeMap<Integer,BufferedImage> shots) {
         var rises=new ArrayList<Integer>();double low=light(shots.firstEntry().getValue()),high=low;boolean up=false;
         for(var shot:shots.entrySet()) {
             double now=light(shot.getValue());
-            if(up){high=Math.max(high,now);if(high-now>=25){up=false;low=now;rises.add(shot.getKey());}}
-            else{low=Math.min(low,now);if(now-low>=25){up=true;high=now;}}
+            if(up){high=Math.max(high,now);if(high-now>=10){up=false;low=now;rises.add(shot.getKey());}}
+            else{low=Math.min(low,now);if(now-low>=10){up=true;high=now;}}
         }
         int most=0;for(int i=0;i<rises.size();i++){int at=rises.get(i);most=Math.max(most,(int)rises.stream().filter(rise->rise>=at&&rise<at+20).count());}
         return most;
     }
     private static double light(BufferedImage image) {
-        double sum=0;for(int y=0;y<image.getHeight();y+=4)for(int x=0;x<image.getWidth();x+=4){int color=image.getRGB(x,y);sum+=.2126*(color>>16&255)+.7152*(color>>8&255)+.0722*(color&255);}
+        double sum=0;for(int y=0;y<image.getHeight();y+=4)for(int x=0;x<image.getWidth();x+=4)sum+=bright(image.getRGB(x,y));
         return sum*16/image.getWidth()/image.getHeight();
     }
     private static int far(int one,int other) { int most=0;for(int part=0;part<24;part+=8)most=Math.max(most,Math.abs((one>>part&255)-(other>>part&255)));return most; }

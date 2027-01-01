@@ -18,6 +18,8 @@ const vec3 DUST = vec3(0.74, 0.60, 0.36);
 
 float bump(float value) { return exp(-value * value); }
 
+vec3 hot(float light) { return mix(HOT, WHITE, smoothstep(0.05, 0.7, light)); }
+
 vec2 cut(vec3 from, vec3 ray, vec3 size) {
     vec3 a = ray / size, b = from / size;
     float aa = dot(a, a), ab = dot(a, b), inside = ab * ab - aa * (dot(b, b) - 1.0);
@@ -70,17 +72,21 @@ void main() {
         }
     }
     vec3 color = texture(Scene, clamp((corner + shift * Screen.z) * 0.5 + 0.5, 0.0, 1.0)).rgb;
-    vec3 glow = vec3(0.0);
+    vec3 glow = vec3(0.0), lit = vec3(0.0);
+    for (int i = 0; i < count && depth > 0.0; i++) {
+        float light = Light[i].x, away = length(seen - Place[i].xyz - vec3(0.0, Air[i].z * Place[i].w, 0.0)) / Place[i].w;
+        lit = max(lit, hot(light) * light * 2.4 / (1.0 + away * away / 30.0));
+    }
+    lit *= 1.0 - smoothstep(60.0, 80.0, length(seen.xz));
+    color *= (1.0 + lit) / (1.0 + lit * max(color.r, max(color.g, color.b)));
+    float near = 1.0e6;
     for (int i = 0; i < count; i++) {
         float unit = Place[i].w, light = Light[i].x, wave = Light[i].y * unit, shown = open[i / 4][i % 4];
         vec3 ground = Place[i].xyz, middle = ground + vec3(0.0, Air[i].z * unit, 0.0);
-        vec3 heat = mix(HOT, WHITE, smoothstep(0.05, 0.7, light));
-        if (depth > 0.0) {
-            float away = length(seen - middle) / unit;
-            color *= 1.0 + heat * light * 2.4 * (1.0 - smoothstep(60.0, 80.0, length(seen.xz))) / (1.0 + away * away / 30.0);
-        }
+        vec3 heat = hot(light);
         float along = dot(middle, look), aside = length(look * max(along, 0.0) - middle) / unit;
-        glow += heat * light * shown * (bump(aside / 2.6) * 0.9 + 0.5 / (1.0 + aside * aside / 14.0));
+        glow = max(glow, heat * light * shown * (bump(aside / 2.6) * 0.9 + 0.5 / (1.0 + aside * aside / 14.0)));
+        if (i == 0) near = aside / min(7.0, 0.25 * length(middle) / unit);
         if (Light[i].w > 0.0) {
             vec2 outer = cut(-ground, look, vec3(wave * 0.97)), inner = cut(-ground, look, vec3(wave * 0.84));
             float front = through(vec2(outer.x, inner.y > 0.0 ? inner.x : outer.y), far) * wisps((look * outer.x - ground) / unit, wave / unit);
@@ -101,6 +107,6 @@ void main() {
     }
     color = 1.0 - (1.0 - min(color, 1.0)) * exp(-glow);
     float reach = 0.35 + 0.65 * open[0][0];
-    color *= 1.0 - 0.5 * Flash.y * reach;
-    fragColor = vec4(mix(color, WHITE, 0.94 * Flash.x * reach), 1.0);
+    color *= 1.0 - 0.22 * Flash.y * reach;
+    fragColor = vec4(mix(color, WHITE, (0.14 + 0.8 * bump(near)) * Flash.x * reach), 1.0);
 }
