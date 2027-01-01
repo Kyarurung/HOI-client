@@ -1281,7 +1281,7 @@
     "political_power": {
       "rows": [
         {
-          "label": "정치력 변화: 매일 +1.15.",
+          "label": "정치력 변화: 매일 +1.15",
           "value": "",
           "tone": "NORMAL"
         },
@@ -1351,7 +1351,7 @@
           "tone": "NORMAL"
         }
       ],
-      "sourceText": "§f정치력 변화: 매일 §a+1.15§f.\n§f기본값: §e1.50§f\n§f£pol_idea 이낙연: §c-0.12\n§f£pol_idea 홍남기: §a+0.03\n§f£pol_idea 진영: §a+0.04\n§f£pol_idea 어려운 시민권 취득: §c-0.10\n§f집권 정당 인기도: §a+0.48\n§f£stability_texticon 안정도: §a+0.06\n§f£pol_idea 국가보안법: §c-1%\n§f£pol_idea 촛불혁명 정신: §a+10%\n§f£pol_idea 대통령제 공화정: §a+5%\n§f진행 중인 국가 중점 비용: §c-1.00\n§f\n§f정치력은 국가 지도자의 통치 능력을 나타냅니다. 정치력을 소모하여 §e법률§f을 바꾸고, §e정치 고문§f과 §e군사 참모§f를 임명하고, §e연구와 생산§f을 감독하고, §e결정§f을 내리고, §e외교적 행동§f을 취할 수 있습니다."
+      "sourceText": "§f정치력 변화: 매일 §a+1.15§f\n§f기본값: §e1.50§f\n§f£pol_idea 이낙연: §c-0.12\n§f£pol_idea 홍남기: §a+0.03\n§f£pol_idea 진영: §a+0.04\n§f£pol_idea 어려운 시민권 취득: §c-0.10\n§f집권 정당 인기도: §a+0.48\n§f£stability_texticon 안정도: §a+0.06\n§f£pol_idea 국가보안법: §c-1%\n§f£pol_idea 촛불혁명 정신: §a+10%\n§f£pol_idea 대통령제 공화정: §a+5%\n§f진행 중인 국가 중점 비용: §c-1.00\n§f\n§f정치력은 국가 지도자의 통치 능력을 나타냅니다. 정치력을 소모하여 §e법률§f을 바꾸고, §e정치 고문§f과 §e군사 참모§f를 임명하고, §e연구와 생산§f을 감독하고, §e결정§f을 내리고, §e외교적 행동§f을 취할 수 있습니다."
     },
     "navy_experience": {
       "rows": [
