@@ -1,5 +1,6 @@
 package dev.hoi.client.map;
 
+import dev.hoi.client.loading.LoadingScreen;
 import dev.hoi.client.map.scene.SceneRenderer;
 import dev.hoi.protocol.map.MapAtlasScene;
 import java.awt.image.BufferedImage;
@@ -76,7 +77,7 @@ public final class MapWaterTest {
         try{return ImageIO.read(game.takeScreenshot("hoi-water-"+name).toFile());}catch(IOException error){throw new UncheckedIOException(error);}
     }
     static void settle(ClientGameTestContext game,TestSingleplayerContext world) {
-        world.getConnection().waitForClientboundPackets();world.getConnection().waitForChunksRender();game.waitTicks(20);
+        world.getConnection().waitForClientboundPackets();world.getConnection().waitForChunksRender();game.waitFor(client->!LoadingScreen.shown(),400);game.waitTicks(20);
     }
     static void look(ClientGameTestContext game,Consumer<String> command,String dimension,double x,double y,double pitch) {
         command.accept(String.format(Locale.ROOT,"execute as @a in %s run tp @s %.3f %.3f 505 180 %.3f",dimension,x,y,pitch));

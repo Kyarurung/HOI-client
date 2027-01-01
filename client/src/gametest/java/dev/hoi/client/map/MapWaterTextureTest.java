@@ -25,9 +25,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 
 public final class MapWaterTextureTest {
-    private enum Water { PLAIN, VANILLA, NO_PACK }
+    private enum Water { PLAIN, VANILLA, NO_PACK, VANILLA_BED }
     private static final String ATLAS = "hoi:atlas_sky_test", WORLD = "minecraft:overworld", OVER = "hoi-test-vanilla-water.zip";
-    private static final List<String> SPRITES = List.of("minecraft:block/water_still", "minecraft:block/water_flow", "minecraft:block/water_overlay"), FILES = List.of("water_still.png", "water_still.png.mcmeta", "water_flow.png", "water_flow.png.mcmeta", "water_overlay.png");
+    private static final List<String> SPRITES = List.of("minecraft:block/water_still", "minecraft:block/water_flow", "minecraft:block/water_overlay"), FILES = List.of("water_still.png", "water_still.png.mcmeta", "water_flow.png", "water_flow.png.mcmeta", "water_overlay.png"), BEDS = List.of("sandstone", "andesite", "stone", "deepslate"), BED_FILES = List.of("sandstone.png", "sandstone_top.png", "andesite.png", "stone.png", "deepslate.png", "deepslate_top.png");
     private MapWaterTextureTest() {}
     public static void run(ClientGameTestContext game, MenuView menu) {
         game.getInput().resizeWindow(2560, 1440);
@@ -52,13 +52,25 @@ public final class MapWaterTextureTest {
                     command.accept("execute in " + dimension + " run fill " + line);
                 MapWaterTest.settle(game, world);
             }
-            double[] sea = new double[3], river = new double[2];
+            for (int bed = 0; bed < BEDS.size(); bed++) command.accept("execute in " + WORLD + " run fill " + (440 + bed * 12) + " 63 497 " + (451 + bed * 12) + " 63 513 minecraft:" + BEDS.get(bed));
+            double[] sea = new double[4], river = new double[2];
+            var beds = new java.util.EnumMap<Water, List<BufferedImage>>(Water.class);
             for (var water : Water.values()) {
                 select(game, packs, water);
                 MapWaterTest.look(game, command, WORLD, 500, 80, 90);
                 MapWaterTest.settle(game, world);
                 sea[water.ordinal()] = pattern(MapWaterTest.shot(game, "texture-world-" + water.name().toLowerCase()));
                 var sprites = game.computeOnClient(client -> SPRITES.stream().map(MapWaterTextureTest::colors).toList());
+                if (water == Water.PLAIN || water == Water.VANILLA_BED) {
+                    var images = new ArrayList<BufferedImage>();
+                    for (int bed = 0; bed < BEDS.size(); bed++) {
+                        MapWaterTest.look(game, command, WORLD, 446 + bed * 12, 80, 90);
+                        MapWaterTest.settle(game, world);
+                        images.add(MapWaterTest.shot(game, "bed-" + BEDS.get(bed) + "-" + water.name().toLowerCase()));
+                    }
+                    beds.put(water, images);
+                }
+                if (water == Water.VANILLA_BED) continue;
                 if (water == Water.PLAIN) MapWaterTest.check(sprites.stream().allMatch(List.of(1)::equals), "The map water has one color: " + sprites);
                 else MapWaterTest.check(sprites.getFirst().getFirst() > 1, "Vanilla water keeps its picture: " + sprites);
                 if (water == Water.NO_PACK) {
@@ -81,6 +93,14 @@ public final class MapWaterTextureTest {
                 game.runOnClient(client -> SceneRenderer.clear());
             }
             System.out.println("[water] pattern sea " + java.util.Arrays.toString(sea) + " river " + java.util.Arrays.toString(river));
+            for (int bed = 0; bed < BEDS.size(); bed++) {
+                var plain = beds.get(Water.PLAIN).get(bed);
+                var vanilla = beds.get(Water.VANILLA_BED).get(bed);
+                double change = 0;
+                for (int part = 0; part < 24; part += 8) change = Math.max(change, Math.abs(average(plain, part) - average(vanilla, part)));
+                System.out.println("[water] bed " + BEDS.get(bed) + " pattern " + pattern(plain) + " vanilla " + pattern(vanilla) + " color change " + change);
+                MapWaterTest.check(pattern(plain) < 1 && pattern(vanilla) > pattern(plain) * 2 && change < 1.5, "The sea bed shows no blocks through the water and keeps its color: " + BEDS.get(bed));
+            }
             MapWaterTest.check(sea[0] < 1 && sea[1] > 2 && sea[2] > 2, "Only the server pack takes the pattern off the water: " + java.util.Arrays.toString(sea));
             MapWaterTest.check(river[0] < river[1] / 2, "The river has no vanilla pattern: " + java.util.Arrays.toString(river));
         } finally {
@@ -116,6 +136,11 @@ public final class MapWaterTextureTest {
             return List.of(colors.size());
         } catch (IOException error) { throw new UncheckedIOException(error); }
     }
+    private static double average(BufferedImage image, int part) {
+        double sum = 0;
+        for (int y = image.getHeight() / 2 - 150; y < image.getHeight() / 2 + 150; y++) for (int x = image.getWidth() / 2 - 150; x < image.getWidth() / 2 + 150; x++) sum += image.getRGB(x, y) >> part & 255;
+        return sum / 90000;
+    }
     private static double pattern(BufferedImage image) {
         double sum = 0, squares = 0;
         int count = 0;
@@ -132,11 +157,11 @@ public final class MapWaterTextureTest {
         game.runOnClient(client -> {
             var selected = new ArrayList<>(packs);
             if (water == Water.NO_PACK) selected.removeIf(id -> id.startsWith("file/hoi-test"));
-            if (water == Water.VANILLA) {
+            if (water == Water.VANILLA || water == Water.VANILLA_BED) {
                 try (var output = new ZipOutputStream(Files.newOutputStream(client.getResourcePackDirectory().resolve(OVER)))) {
                     output.putNextEntry(new ZipEntry("pack.mcmeta"));
                     output.write("{\"pack\":{\"description\":\"vanilla water\",\"min_format\":[97,1],\"max_format\":[97,1]}}".getBytes(StandardCharsets.UTF_8));
-                    for (String file : FILES) {
+                    for (String file : water == Water.VANILLA ? FILES : BED_FILES) {
                         String path = "assets/minecraft/textures/block/" + file;
                         output.putNextEntry(new ZipEntry(path));
                         try (var input = Minecraft.class.getResourceAsStream("/" + path)) { input.transferTo(output); }
