@@ -8,7 +8,7 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Util;
 
 public final class HudWarRibbon {
-    private static final FontDescription FONT = new FontDescription.Resource(Identifier.parse("hoi:tablist"));
+    static final FontDescription FONT = new FontDescription.Resource(Identifier.parse("hoi:tablist"));
     private static final Identifier IMAGE = Identifier.parse("hoi:textures/gui/tablist/war/top_2.png");
     private static final int FRAMES = 54, FPS = 12, PERIOD = 320, SLICE = 80, HEIGHT = 9, ASCENT = 8, BASELINE = 7;
     private static final int LEFTWARD = 1;

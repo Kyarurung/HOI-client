@@ -311,7 +311,6 @@ public final class DecisionPanel {
         graphics.pose().popMatrix();
     }
     private static UiNativeFont face(DecisionPanelView.Element element) {
-        if(element.name().equals("NatAsm_member_text"))return UiNativeFont.VCR02_18;
         return switch(Objects.requireNonNullElse(element.layout().font(),"")) {
             case "VCR01_72_WT_glow" -> UiNativeFont.VCR01_72_GLOW;
             case "VCR02_10" -> UiNativeFont.VCR02_10;
@@ -513,7 +512,7 @@ public final class DecisionPanel {
                 var visible=area.intersect(draw.visible(1,0));
                 if(visible.width()>0 && visible.height()>0) {cut=Math.min(cut,area.y());need=Math.max(need,bottom-first);}
             }
-            if(need>0)band(result,cut,need);
+            if(need>SOURCE+1e-6)band(result,cut,need);
         }
         return result;
     }

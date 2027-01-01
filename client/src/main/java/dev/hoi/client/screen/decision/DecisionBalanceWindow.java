@@ -4,6 +4,7 @@ import dev.hoi.client.audio.AudioUiSounds;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiCommandLabels;
 import dev.hoi.client.ui.UiMenuStyle;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.politics.PoliticsLayout;
 import dev.hoi.client.ui.tooltip.TooltipKeywordIcons;
 import dev.hoi.client.ui.tooltip.Tooltips;
@@ -101,8 +102,8 @@ public final class DecisionBalanceWindow {
         g.nextStratum();
         at.tile(g, "commander/commands/tiled_plain_bg/frame_0", 0, 0, WIDTH, HEIGHT, 64, UiMenuStyle.TILE);
         at.art(g, "politics/bop/background", 5, 44);
-        UiMenuStyle.title(g, font, at, "Balance of Power", 37, 25, 300, -1, UiMenuStyle.TEXT);
-        cell(g, font, at, text.component(balance.name()), 120, 70, 300, true);
+        UiMenuStyle.title(g, UiNativeFont.VCR02_26.font(), at, "Balance of Power", 37, 25, 300, -1, UiMenuStyle.TEXT);
+        cell(g, UiNativeFont.VCR02_18.font(), at, text.component(balance.name()), 120, 70, 300, true);
         at.art(g, balance.leftIcon(), 15, 84);
         at.art(g, balance.rightIcon(), 458, 84);
         double value = Math.clamp(balance.value(), -1, 1), center = BAR_X + BAR_WIDTH / 2.0, needle = BAR_X + (value + 1) / 2 * BAR_WIDTH;
@@ -124,7 +125,7 @@ public final class DecisionBalanceWindow {
         }
         at.art(g, "politics/bop/needle", needle - 12, BAR_Y - 6);
         hits.add(new DecisionBalanceHit(barTooltip, at.ix(BAR_X - 4), at.iy(BAR_Y - 3), at.len(BAR_WIDTH + 8), at.len(24), "", null));
-        if (active != null) cell(g, font, at, text.component(active.name()), 120, 170, 300, true);
+        if (active != null) cell(g, UiNativeFont.VCR02_18.font(), at, text.component(active.name()), 120, 170, 300, true);
         drawRows(g, font, at);
     }
     public String tooltip(double mx, double my) {

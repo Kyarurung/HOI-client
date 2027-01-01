@@ -58,7 +58,7 @@ final class DecisionMarketNamesTest {
             context.runOnClient(client->{
                 if(letters(client,(DecisionScreen)client.gui.screen(),active).stream().noneMatch(text->text.text().equals((active.remainingHours()+23)/24+"일")))throw new AssertionError("The remaining days of a decision must be drawn: "+active);
                 var drawn=new ArrayList<Drawn>();
-                UiText.text(recorder(client,drawn),client.font,Component.literal("최후의 저항 @CHI"),0,0,-1);
+                UiText.text(recorder(client,drawn),client.gui.screen().getFont(),Component.literal("최후의 저항 @CHI"),0,0,-1);
                 String label=drawn.getFirst().text(),focus=Tooltips.officerText("@PRC@PRK §Y조선의 운명§! @UK2").getString();
                 if(!label.matches("최후의 저항 [\\ue000-\\uf8ff]")||!focus.matches("[\\ue000-\\uf8ff]{2} 조선의 운명 @UK2"))throw new AssertionError("A country mark must become its flag on every common text path: "+label+" / "+focus);
             });

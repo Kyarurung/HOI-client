@@ -59,7 +59,7 @@ public final class CommanderPreferredTactics extends DialogScreen {
         if(left+units.size(196)>width-units.size(3))left=Math.max(units.size(3),width-units.size(199));
         if(top+units.size(306.5)>height-units.size(3))top=Math.max(units.size(3),height-units.size(309.5));
         frame=new UiMenuStyle.Frame(left,top,units.scale()*.5f);
-        bodyLineCount=body().size();rowsTop=Math.max(frame.iy(LIST),(int)Math.ceil(frame.iy(DESCRIPTION)+bodyLineCount*UiNativeFont.line(font))+frame.len(6));
+        bodyLineCount=body().size();rowsTop=Math.max(frame.iy(LIST),(int)Math.ceil(frame.iy(DESCRIPTION)+bodyLineCount*UiNativeFont.VCR02_16.line())+frame.len(6));
         buttons.clear();tooltipBounds=null;close=addRenderableWidget(UiMenuStyle.close("raids/gfx_closebutton_small/frame_0",frame.x(361),frame.y(5),frame.size(26),frame.size(26),this::onClose));
         for(int i=0;i<3;i++) {
             int next=i;var tab=new UiMenuButton(List.of("모두","공격","방어").get(i),frame.ix(15+105*i),frame.iy(35),frame.len(100),frame.len(29),()->{filter=next;scroll=0;rebuildWidgets();}).caption("");
@@ -74,12 +74,12 @@ public final class CommanderPreferredTactics extends DialogScreen {
             buttons.put(row.section(),button);addRenderableWidget(button);
         }
     }
-    private List<net.minecraft.util.FormattedCharSequence> body() {return Tooltips.split(font,TooltipKeywordIcons.decorateLines(Tooltips.officerText(view().body()),false),frame.len(340));}
+    private List<net.minecraft.util.FormattedCharSequence> body() {return Tooltips.split(UiNativeFont.VCR02_16.font(),TooltipKeywordIcons.decorateLines(Tooltips.officerText(view().body()),false),frame.len(340));}
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta) {
         HudVisibility.behind(g,this,mx,my,delta);
         frame.tile(g,"commander/commands/tiled_window_1b_border/frame_0",0,0,WIDTH,HEIGHT,64,UiMenuStyle.TILE);
         frame.art(g,HEADER,0,2);
-        UiMenuStyle.title(g,font,frame,view().title(),0,UiAssets.visibleCenter(HEADER,2,35),358,0,UiMenuStyle.TEXT);
+        UiMenuStyle.title(g,UiNativeFont.VCR02_18.font(),frame,view().title(),0,UiAssets.visibleCenter(HEADER,2,35),358,0,UiMenuStyle.TEXT);
         close.extractRenderState(g,mx,my,delta);
         for(int i=0;i<3;i++) {
             String art="tactic/ui/filter/frame_"+(filter==i?0:1);
@@ -87,12 +87,12 @@ public final class CommanderPreferredTactics extends DialogScreen {
             UiMenuStyle.text(g,font,frame,buttons.get("filter/"+i).getMessage(),33+105*i,UiAssets.visibleCenter(art,35,29),64,0,UiMenuStyle.BUTTON);
         }
         var lines=body();
-        UiText.rows(g,font,lines,frame.ix(20),frame.iy(DESCRIPTION),frame.size(340),UiMenuStyle.TEXT,-1);
+        UiText.rows(g,UiNativeFont.VCR02_16.font(),lines,frame.ix(20),frame.iy(DESCRIPTION),frame.size(340),UiMenuStyle.TEXT,-1);
         String tooltip="";var rows=rows();g.enableScissor(frame.ix(13),rowsTop,frame.ix(367),frame.iy(LIST_END));
         for(int i=0;i<rows.size();i++) {
             var row=rows.get(i);var tactic=row.tactic();var button=buttons.get(row.section());if(button==null)continue;
             double py=row(i);
-            CommanderBattleTactics.entry(g,font,frame,py,background(tactic),row.icon(),tactic.unlocked()&&!row.value().startsWith("§c"),row.name(),tactic.phase(),tactic.effects(),!tactic.unlocked());
+            CommanderBattleTactics.entry(g,frame,py,background(tactic),row.icon(),tactic.unlocked()&&!row.value().startsWith("§c"),row.name(),tactic.phase(),tactic.effects(),!tactic.unlocked());
             if(!row.value().isEmpty())cost(g,row.value(),py+45);
             if(Tooltips.contains(button,mx,my))tooltip=tactic.unlocked()?"§H"+row.name()+"§!\n"+row.detail():row.detail();
         }
@@ -104,8 +104,8 @@ public final class CommanderPreferredTactics extends DialogScreen {
     }
     private void cost(GuiGraphicsExtractor g,String value,double center) {
         String icon="hud/command_power";var text=Tooltips.panelText(value);
-        double number=UiMenuStyle.numberWidth(font,frame,text),x=COST-(number+2+UiAssets.imageSize(icon)[0])/2;
-        UiMenuStyle.number(g,font,frame,text,x,center,UiMenuStyle.TEXT);
+        double number=UiMenuStyle.numberWidth(UiNativeFont.HOI_18MBS.font(),frame,text),x=COST-(number+2+UiAssets.imageSize(icon)[0])/2;
+        UiMenuStyle.number(g,UiNativeFont.HOI_18MBS.font(),frame,text,x,center,UiMenuStyle.TEXT);
         frame.art(g,icon,x+number+2,center-UiAssets.visibleCenter(icon));
     }
     private UiScrollBar scrollbar(){return new UiScrollBar(frame.ix(366),rowsTop,frame.iy(LIST_END),frame.iy(LIST_END)-rowsTop,rows().size()*entry());}

@@ -84,7 +84,7 @@ final class IndustryVariantWindow {
             step(at, upgrade, true, place[0] + 68, place[1] + 30);
         }
         if (name == null) {
-            name = new EditBox(screen.getFont(), 0, 0, 1, 10, Component.literal("파생형 이름"));
+            name = new EditBox(UiNativeFont.HOI_18MBS.font(), 0, 0, 1, 10, Component.literal("파생형 이름"));
             name.setBordered(false);
             name.setMaxLength(80);
             name.setValue(design.name());
@@ -154,26 +154,25 @@ final class IndustryVariantWindow {
     }
     private void experience(GuiGraphicsExtractor g, UiMenuStyle.Frame at, Component text, double center, double middle, double gap, boolean colored) {
         String icon = "hud/" + screen.view().tankDesigner().branch() + "_experience";
-        double size = UiAssets.imageSize(icon)[0], length = screen.getFont().width(text) / at.scale(), left = center - (size + gap + length) / 2;
+        double size = UiAssets.imageSize(icon)[0], length = UiNativeFont.HOI_18MBS.font().width(text) / at.scale(), left = center - (size + gap + length) / 2;
         image(g, at, icon, left, middle - size / 2, colored);
-        screen.tradeText(g, at, text, left + size + gap, middle, length + 1, UiMenuStyle.TEXT, -1);
+        screen.tradeText(g, UiNativeFont.HOI_18MBS.font(), at, text, left + size + gap, middle, length + 1, UiMenuStyle.TEXT, -1);
     }
     private void drawSave(GuiGraphicsExtractor g, UiMenuStyle.Frame at) {
         String button = "commander/commands/button_123x34/atlas";
         double middle = 361 + UiAssets.visibleCenter(button);
         image(g, at, button, 403, 361, state.enabled());
-        if (state.rename()) { screen.tradeText(g, at, Component.literal(IndustryEquipmentDesigns.tooltip("DESIGNER_RENAME")), 403, middle, 123, UiMenuStyle.BUTTON, 0); return; }
+        if (state.rename()) { screen.tradeText(g, UiNativeFont.HOI_18MBS.font(), at, Component.literal(IndustryEquipmentDesigns.tooltip("DESIGNER_RENAME")), 403, middle, 123, UiMenuStyle.BUTTON, 0); return; }
         String[] caption = IndustryEquipmentDesigns.tooltip("DESIGNER_" + screen.view().tankDesigner().branch().toUpperCase(Locale.ROOT) + "_SAVE").replaceFirst("£\\S+\\s*", "").split("\\$VALUE[^$]*\\$", -1);
         var text = Component.literal(caption[0]).withColor(UiMenuStyle.BUTTON).append(Component.literal(Integer.toString(state.experience())).withColor(state.enabled() ? Tooltips.GOLD : UNAVAILABLE)).append(caption[1]);
         experience(g, at, text, 464.5, middle, 2, state.enabled());
     }
     void extract(GuiGraphicsExtractor g, int mx, int my, float delta) {
         var design = screen.view().tankDesigner();
-        var font = screen.getFont();
         var at = frame();
         g.nextStratum();
         at.art(g, CONTROLS + "variant_panel", 0, 0);
-        UiMenuStyle.title(g, font, at, IndustryEquipmentDesigns.tooltip("DESIGNER_CREATE_VARIANT"), 30, 27.5, 250, -1, UiMenuStyle.TEXT);
+        UiMenuStyle.title(g, UiNativeFont.HOI_36HEADER.font(), at, IndustryEquipmentDesigns.tooltip("DESIGNER_CREATE_VARIANT"), 30, 27.5, 250, -1, UiMenuStyle.TEXT);
         String national = design.texture() + "_" + screen.view().country().toLowerCase(Locale.ROOT), picture = UiAssets.imageSize(national)[0] > 0 ? national : design.texture();
         int[] size = UiAssets.imageSize(picture);
         at.art(g, picture, 272.5 - size[0] / 2.0, 160.5 - size[1] / 2.0);
@@ -184,14 +183,14 @@ final class IndustryVariantWindow {
         for (var upgrade : design.upgrades()) {
             int[] place = SLOTS[slot(upgrade.id())];
             at.art(g, CONTROLS + "variant_entry", place[0] + 18, place[1] + 32);
-            screen.tradeText(g, at, Component.literal(upgrade.name()), place[0] - 27, place[1] + 17, 160, UiMenuStyle.TEXT, 0);
+            screen.tradeText(g, UiNativeFont.HOI_18MBS.font(), at, Component.literal(upgrade.name()), place[0] - 27, place[1] + 17, 160, UiMenuStyle.TEXT, 0);
             UiMenuStyle.source(g, UiNativeFont.HOI_18MBS, at, Component.literal(Integer.toString(upgrade.level())), place[0] + 39, place[1] + 38, 30, 0, UiMenuStyle.TEXT);
             String tooltip = ProtocolTooltip.delayed("§e" + upgrade.name(), "\n\n", upgrade.description());
             tip(at, tooltip, place[0], place[1] + 7, 106, 20);
             tip(at, tooltip, place[0] + 39, place[1] + 30, 29, 33);
         }
         stats(g, at, design);
-        screen.tradeText(g, at, Component.literal(UiCommandLabels.text("INDUSTRIAL_ORG_LIST_WINDOW_TITLE", "군수산업체")), 135, 377, 160, UiMenuStyle.TEXT, -1);
+        screen.tradeText(g, UiNativeFont.HOI_18MBS.font(), at, Component.literal(UiCommandLabels.text("INDUSTRIAL_ORG_LIST_WINDOW_TITLE", "군수산업체")), 135, 377, 160, UiMenuStyle.TEXT, -1);
         at.art(g, "commander/commands/generic_box_smallest/atlas", 305, 366);
         Double available = screen.branchExperience(design.branch());
         experience(g, at, Component.literal(available == null ? "—" : IndustryScreen.integer(available)), 340, 379, 4, true);
@@ -201,7 +200,7 @@ final class IndustryVariantWindow {
     }
     private void tip(UiMenuStyle.Frame at, String text, double x, double y, double w, double h) { screen.productionTip(text, at.ix(x), at.iy(y), at.len(w), at.len(h)); }
     private void stats(GuiGraphicsExtractor g, UiMenuStyle.Frame at, IndustryTankDesigner design) {
-        var font = screen.getFont();
+        var font = UiNativeFont.TYPEWRITER16.font();
         var stats = design.stats().stream().filter(stat -> stat.change() != 0).toList();
         int lines = (stats.size() + 1) / 2;
         bar = new UiScrollBar(at.ix(511), at.iy(ROW_CENTER - ROW_STEP / 2), at.iy(ROW_CENTER + ROW_STEP * (ROWS - .5)), ROWS, lines);
@@ -226,7 +225,7 @@ final class IndustryVariantWindow {
         }
     }
     private void text(GuiGraphicsExtractor g, UiMenuStyle.Frame at, String value, double left, double center, double width) {
-        var font = screen.getFont();
+        var font = UiNativeFont.TYPEWRITER16.font();
         UiText.marquee(g, font, value, at.x(left), UiText.centeredY(font, value, at.y(center) - font.lineHeight / 2f, font.lineHeight, 1), at.size(width), 1, SCREEN_TEXT, false, -1);
     }
     boolean click(MouseButtonEvent event, boolean twice) {

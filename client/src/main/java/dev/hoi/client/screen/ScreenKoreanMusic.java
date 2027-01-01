@@ -132,7 +132,7 @@ public final class ScreenKoreanMusic extends Screen implements HudVisibility.Hud
         frame.tile(g, "commander/commands/tiled_bg/frame_0", 0, 0, WIDTH, HEIGHT, 64, UiMenuStyle.TILE);
         frame.tile(g, PAPER, -1, 2, 190, 122, 64, UiMenuStyle.TILE);
         frame.art(g, "music/logo", 51, 2);
-        UiMenuStyle.text(g, font, frame, Component.literal("기지"), 51, 94.5, 74, 0, UiMenuStyle.TEXT);
+        UiMenuStyle.text(g, UiNativeFont.VCR02_16.font(), frame, Component.literal("기지"), 51, 94.5, 74, 0, UiMenuStyle.TEXT);
         frame.art(g, "music/header", PLATE, 0);
         frame.art(g, "music/head", PLATE + 180, 0);
         frame.tile(g, PAPER, 180, 116, 600, 484, 64, UiMenuStyle.TILE);
@@ -153,7 +153,7 @@ public final class ScreenKoreanMusic extends Screen implements HudVisibility.Hud
             if (i == playback.selected() && playback.requested()) frame.art(g, "music/selected", ROWS + 519, py + ROW_CENTER - 9.5);
             if (i == hovered) frame.art(g, "music/track/frame_0", ROWS, py - 4);
             UiMenuStyle.text(g, font, frame, Component.literal(tracks.get(i).title()), ROWS + 60, py + ROW_CENTER, 396, -1, UiMenuStyle.TEXT);
-            UiMenuStyle.text(g, font, frame, Component.literal(time(tracks.get(i).seconds())), ROWS + 457, py + ROW_CENTER, 60, 1, UiMenuStyle.TEXT);
+            UiMenuStyle.text(g, UiNativeFont.VCR02_16.font(), frame, Component.literal(time(tracks.get(i).seconds())), ROWS + 457, py + ROW_CENTER, 60, 1, UiMenuStyle.TEXT);
         }
         g.disableScissor();
         bar().draw(g, scroll);

@@ -104,9 +104,9 @@ public final class CommanderInsigniaWindow {
     }
     public static void draw(GuiGraphicsExtractor g,int mx,int my) {
         if(!visible())return;var card=card();if(card==null){close();return;}
-        settle(card);layout();var font=UiNativeFont.VCR02_14.font();
+        settle(card);layout();var font=UiNativeFont.HOI_18.font();
         frame.art(g,ART+"army_insignia_selection_bg/frame_0",0,0);
-        UiMenuStyle.title(g,font,frame,UiCommandLabels.text("CHOOSE_INSIGNIA",""),18,20,256,-1,UiMenuStyle.TEXT);
+        UiMenuStyle.title(g,UiNativeFont.HOI_36HEADER.font(),frame,UiCommandLabels.text("CHOOSE_INSIGNIA",""),18,20,256,-1,UiMenuStyle.TEXT);
         frame.art(g,ART+"nv_btn_close/frame_0",282,4);
         frame.art(g,ART+"group_name_bg/frame_0",25,44);
         int color=rgb();var set=set(kind(card));
@@ -187,7 +187,7 @@ public final class CommanderInsigniaWindow {
         editor.keyPressed(event);return true;
     }
     private static void editName(Card card) {
-        var client=Minecraft.getInstance();if(!(client.gui.screen() instanceof MapCursor cursor))return;var font=UiNativeFont.VCR02_14.font();
+        var client=Minecraft.getInstance();if(!(client.gui.screen() instanceof MapCursor cursor))return;var font=UiNativeFont.HOI_18.font();
         editor=new EditBox(font,frame.ix(57),(int)Math.floor(frame.y(NAME_Y)-font.lineHeight/2f),frame.len(231),font.lineHeight+1,net.minecraft.network.chat.Component.literal(name(card)));
         editor.setBordered(false);editor.setMaxLength(dev.hoi.protocol.commander.CommanderOrderPayloads.Command.TEXT_LIMIT);editor.setValue(name(card));
         editor.setResponder(value->{String clean=value.replaceAll("[§£$]","");if(editor!=null&&!clean.equals(value))editor.setValue(clean);});

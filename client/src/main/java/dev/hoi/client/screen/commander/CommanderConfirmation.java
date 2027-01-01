@@ -65,7 +65,7 @@ public final class CommanderConfirmation extends DialogScreen implements dev.hoi
             UiAssets.draw(g,"completion/header",left+1,top+4,pane-2,43);
             UiAssets.draw(g,"completion/research",left+7,top+38,pane-13,61);
             UiAssets.draw(g,"completion/bottom",left+2,top+panelHeight-35,pane-4,36);
-            UiText.centered(g,font,Tooltips.officerText(view().title(),true),left+36,top+12,175,20,UiMenuStyle.TEXT,false);
+            UiText.centered(g,UiNativeFont.HOI_24HEADER.font(),Tooltips.officerText(view().title()),left+36,top+12,175,20,UiMenuStyle.TEXT,false);
             g.enableScissor(left+12,top+38,left+pane-12,top+99);
             rows(g,lines,left,top+60-scroll,pane);
             g.disableScissor();
@@ -74,7 +74,7 @@ public final class CommanderConfirmation extends DialogScreen implements dev.hoi
             if(height(lines)>61)scrollbar().draw(g,scroll);
             return;
         }
-        drawWindow(g,left,top,pane,panelHeight,view().title(),lines,scroll);
+        drawWindow(g,UiNativeFont.VCR02_20,left,top,pane,panelHeight,view().title(),lines,scroll);
         if(division(view())||height(lines)>panelHeight-89){
             scrollbar().draw(g,scroll);
         }
@@ -86,10 +86,10 @@ public final class CommanderConfirmation extends DialogScreen implements dev.hoi
     private static void rows(GuiGraphicsExtractor g,List<net.minecraft.util.FormattedCharSequence> lines,int left,int y,int pane){
         for(int i=0;i<lines.size();i++)UiText.marquee(g,UiNativeFont.VCR02_14.font(),lines.get(i),left+12,y+i*UiNativeFont.VCR02_14.line(),pane-24,1,UiMenuStyle.TEXT,false,0);
     }
-    public static void drawWindow(GuiGraphicsExtractor g,int left,int top,int pane,int panelHeight,String title,List<net.minecraft.util.FormattedCharSequence> lines,int scroll){
+    public static void drawWindow(GuiGraphicsExtractor g,UiNativeFont face,int left,int top,int pane,int panelHeight,String title,List<net.minecraft.util.FormattedCharSequence> lines,int scroll){
         var texture=Identifier.parse("hoi:textures/gui/mio/ui/gfx_tiled_window_pol_goal/frame_0.png");int[] xs={left,left+90,left+pane-90,left+pane},ys={top,top+43,top+panelHeight-43,top+panelHeight};float[] us={0,180f/382,202f/382,1},vs={0,85f/382,297f/382,1};
         for(int row=0;row<3;row++)for(int col=0;col<3;col++)g.blit(texture,xs[col],ys[row],xs[col+1],ys[row+1],us[col],us[col+1],vs[row],vs[row+1]);
-        UiNativeFont.HOI_24HEADER.draw(g,Tooltips.officerText(title),left+12,top+20.6,pane-24,0xFFFFFFFF,0);
+        face.draw(g,Tooltips.officerText(title),left+12,top+20.6,pane-24,0xFFFFFFFF,0);
         g.enableScissor(left+12,top+42,left+pane-12,top+panelHeight-44);
         rows(g,lines,left,top+45-scroll,pane);g.disableScissor();
     }

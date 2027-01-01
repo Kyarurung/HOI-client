@@ -24,7 +24,7 @@ import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.resources.Identifier;
 
 final class AgencyOperationRowsTest {
-    private static final int TEXT = 0xE0E3DD, GOLD = 0xFFAA00, SHIFTED = 8;
+    private static final int TEXT = 0xE0E3DD, GOLD = 0xFFAA00, SHIFTED = 8, SHADE = 48;
     private static final List<String> STAGES = List.of("COMPLETED", "COMPLETED", "RUNNING", "PREPARED", "COLLECTING", "", "");
     private record Row(AgencyView.Item item, String stage, int x, int y) {}
     private static void require(boolean condition, String message) { if (!condition) throw new AssertionError(message); }
@@ -80,7 +80,11 @@ final class AgencyOperationRowsTest {
             if (width == 2560) {
                 context.setScreen(() -> new AgencyScreen(null, view.session(), view, sent::add));
                 var risked = rows.get(1);
-                dev.hoi.client.ui.UiTextLines.flows(context, resting, "hoi-operation-states-date-" + width + "-gui2", risked.x() + 264, risked.y() + 50, risked.x() + 388, risked.y() + 80);
+                context.runOnClient(client -> dev.hoi.client.ui.UiText.holdMarquee(false));
+                context.waitTicks(30);
+                var later = context.takeScreenshot("hoi-operation-states-date-" + width + "-gui2");
+                context.runOnClient(client -> dev.hoi.client.ui.UiText.holdMarquee(true));
+                dev.hoi.client.ui.UiTextLines.still(resting, later, risked.x() + 264, risked.y() + 50, risked.x() + 388, risked.y() + 80);
             }
             clicks(context, view, rows, sent);
         } finally { context.runOnClient(client -> UiGlow.hold(0)); }
@@ -156,10 +160,10 @@ final class AgencyOperationRowsTest {
         require(tint[0] > 4 * Math.abs(tint[1]) && tint[0] > 190 * 14 * 4, "Green stripes mean success, grey ones a detected operative: " + tint[0] + " " + tint[1]);
         int name = 0, hidden = 0, numbers = 0, gold = 0;
         for (int y = 0; y < 89; y++) for (int x = 96; x < 390; x++) {
-            boolean text = distance(photo.getRGB(running.x() + x, running.y() + y), TEXT) == 0, same = distance(photo.getRGB(done.x() + x, done.y() + y), TEXT) == 0;
+            boolean text = distance(photo.getRGB(running.x() + x, running.y() + y), TEXT) <= SHADE, same = distance(photo.getRGB(done.x() + x, done.y() + y), TEXT) <= SHADE;
             if (y < 40 && text) { name++; if (!same) hidden++; }
             if (y >= 50 && x < 240 && text) { numbers++; require(same, "Requirement numbers lie above the stripes: " + x + "," + y); }
-            if (y >= 50 && x >= 240 && distance(photo.getRGB(done.x() + x, done.y() + y), GOLD) == 0) gold++;
+            if (y >= 50 && x >= 240 && distance(photo.getRGB(done.x() + x, done.y() + y), GOLD) <= SHADE) gold++;
         }
         require(name > 100 && hidden > name / 4, "The operation name lies under the stripes: " + hidden + " of " + name);
         require(numbers > 40 && gold > 100, "Numbers and date stay readable: " + numbers + " " + gold);

@@ -208,7 +208,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
         int y=LIST_Y-scroll;
         if(g!=null) {
             frame.art(g,"decision/ui/event_header",GRID_X,y);
-            UiMenuStyle.title(g,font,frame,"사건",34,y+40,78,-1,UiMenuStyle.TEXT);
+            UiMenuStyle.title(g,UiNativeFont.VCR02_20.font(),frame,"사건",34,y+40,78,-1,UiMenuStyle.TEXT);
         }
         popup(g,widgets,"minor","중요하지 않은 알림",116,y+10,102);
         popup(g,widgets,"events","사건 팝업",256,y+10,110);
@@ -239,7 +239,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
                 frame.art(g,"decision/ui/category",GRID_X-4,y+8);
                 String icon=asset(category.icon(),"icon");
                 if(UiAssets.imageSize(icon)[0]>0)DecisionRowAlignment.art(g,frame,icon,GRID_X+10,middle);
-                line(g,text.component(name),GRID_X+74,middle,365,UiMenuStyle.TEXT,true,true);
+                text.scrollingCell(g,UiNativeFont.VCR02_20.font(),frame,text.component(name),GRID_X+74,middle,365,UiMenuStyle.TEXT,true,marqueeTicks*50);
                 frame.art(g,foldArt,GRID_X+470,foldTop);
                 if(!rows.isEmpty())frame.art(g,trackArt,GRID_X+435,trackTop);
             }

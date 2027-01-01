@@ -6,6 +6,7 @@ import dev.hoi.client.audio.AudioUiSounds;
 import dev.hoi.client.network.NetworkScreens;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiMenuStyle;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.UiScrollBar;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.country.CountryFlags;
@@ -124,7 +125,7 @@ public final class CommanderCombatLogWindow {
         frame.tile(g, "commander/commands/tiled_plain_bg/frame_0", -MARGIN, 0, WIDTH, height, 64, 192);
         plate(g);
         frame.art(g, "menu/close", closeBox().x(), closeBox().y());
-        UiMenuStyle.title(g, font, frame, label("COMBAT_LOG"), TITLE_X, 28, TITLE_WIDTH, 0, UiMenuStyle.TEXT);
+        UiMenuStyle.title(g, UiNativeFont.HOI_24HEADER.font(), frame, label("COMBAT_LOG"), TITLE_X, 28, TITLE_WIDTH, 0, UiMenuStyle.TEXT);
         if (!shown()) return;
         text(g, font, log.period(), 25, PAGE + 4, 280, 20, 0);
         slider(g, font);
@@ -225,7 +226,7 @@ public final class CommanderCombatLogWindow {
         text(g, font, log.lost().attrition(), 396, BODY + 43, 130, 25, 0);
         text(g, font, log.lost().recovered(), 501, BODY + 43, 130, 25, 0);
         frame.art(g, "commander/log/filter/frame_" + (detailed ? 1 : 0), 71, BODY + 41);
-        text(g, font, label("COMBAT_LOG_FILTER_BTN"), 71, BODY + 41, 202, 29, 0, false, UiMenuStyle.BUTTON);
+        text(g, UiNativeFont.HOI_16MBS.font(), label("COMBAT_LOG_FILTER_BTN"), 71, BODY + 41, 202, 29, 0, false, UiMenuStyle.BUTTON);
         frame.art(g, "commander/log/info_overlay", 20, BODY + 72);
         frame.art(g, "commander/log/info_overlay", 20, BODY + 75 + half() + 28);
         frame.art(g, "commander/log/info_header", 10, BODY + 75 + half() + 1);

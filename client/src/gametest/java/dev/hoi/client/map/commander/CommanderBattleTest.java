@@ -242,8 +242,8 @@ public final class CommanderBattleTest {
             onScreen(client, frame, CommanderBattleTactics.WIDTH, CommanderBattleTactics.HEIGHT);
             tip(tactics, land.tactics().getFirst().tooltip(), 100, 150); tip(tactics, land.label("CLOSE"), 374, 18); tip(tactics, land.label("TACTICS_CURRENT_PHASE_DESC"), 180, 52);
             check(land.tactics().getFirst().chance() > 0, "The highest weighted eligible tactic is first");
-            double pixel = 1 / frame.size(1); var face = dev.hoi.client.ui.UiNativeFont.VCR02_14.font();
-            java.util.function.ToDoubleFunction<String> wide = text -> face.width(dev.hoi.client.ui.tooltip.Tooltips.panelText(text)) * pixel;
+            double pixel = 1 / frame.size(1); var face = UiNativeFont.HOI_16MBS.font();
+            java.util.function.ToDoubleFunction<String> wide = text -> UiNativeFont.HOI_18MBS.font().width(dev.hoi.client.ui.tooltip.Tooltips.panelText(text)) * pixel;
             java.util.function.ToDoubleFunction<String> value = text -> dev.hoi.client.ui.UiMenuStyle.numberWidth(face, frame, dev.hoi.client.ui.tooltip.Tooltips.panelText(text));
             double[] iconX = CommanderBattleTactics.ICON_X, valueX = CommanderBattleTactics.VALUE_X;
             for (var row : land.tactics()) {

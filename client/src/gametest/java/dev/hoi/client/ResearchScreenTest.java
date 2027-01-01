@@ -21,6 +21,7 @@ import dev.hoi.client.screen.ScreenMenu;
 import dev.hoi.client.screen.industry.IndustryScreen;
 import dev.hoi.client.screen.industry.IndustryScreenChecks;
 import dev.hoi.client.screen.industry.IndustryRegimentChecks;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.hud.HudMenuBar;
 import dev.hoi.client.ui.UiMenuButton;
 import dev.hoi.client.ui.UiPanelLayout;
@@ -897,21 +898,21 @@ public final class ResearchScreenTest implements FabricClientGameTest {
                     if (item.icon().equals("political_power") || item.icon().equals("command_power")) {
                         check(item.value().equals(item.icon().equals("political_power") ? "1350" : "150"),
                                 "Power indicators truncate fractions without rounding");
-                        check(client.font.width(item.value()) <= item.width() - 18,
+                        check(UiNativeFont.VCR02_14.font().width(item.value()) <= item.width() - 18,
                                 "Power indicator fits without ellipsis: " + item.icon());
                     }
                 }
                 var convoys = new HudMenuBar.HudIndicator("convoys", "수송", 10000L, HudMenuBar.HudFormat.NUMBER);
-                check(convoys.value().equals("10K") && client.font.width(convoys.value()) <= convoys.width() - 18,
+                check(convoys.value().equals("10K") && UiNativeFont.VCR02_14.font().width(convoys.value()) <= convoys.width() - 18,
                         "Ten thousand convoys fit without ellipsis");
                 for (double power : new double[]{-2000, 999.99, 1000, 1350, 1999.99, 2000}) {
                     var item = new HudMenuBar.HudIndicator("political_power", "정치력", power, HudMenuBar.HudFormat.POLITICAL_POWER);
-                    check(item.value().length() <= 5 && client.font.width(item.value()) <= item.width() - 18,
+                    check(item.value().length() <= 5 && UiNativeFont.VCR02_14.font().width(item.value()) <= item.width() - 18,
                             "Political power fits five characters throughout the server range");
                 }
                 for (long manpower : new long[]{999_999L, 999_999_999L, 999_999_999_999L}) {
                     var item = new HudMenuBar.HudIndicator("manpower", "인력", manpower, HudMenuBar.HudFormat.NUMBER);
-                    check(item.value().matches("999\\.99[KMB]") && client.font.width(item.value()) <= item.width() - 18,
+                    check(item.value().matches("999\\.99[KMB]") && UiNativeFont.VCR02_14.font().width(item.value()) <= item.width() - 18,
                             "Manpower keeps the original two decimals inside its GUI 2 cell: " + item.value());
                 }
             });
@@ -1218,7 +1219,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
                 }
                 for (var category : List.of("INFANTRY", "SUPPORT", "ARMOR", "ARTILLERY", "NAVY", "NAVAL_SUPPORT", "AIR", "ENGINEERING", "INDUSTRY")) {
                     var tree = ResearchPresentation.apply(ResearchLayout.create(view.technologies(), category, ""), client.getResourceManager(), screen.width - 20);
-                    checkResearchLabels(tree, client.font::width, client.font.lineHeight);
+                    checkResearchLabels(tree, category);
                 }
                 check(screen.children().stream().filter(w -> w instanceof Button).map(w -> ((Button)w).getMessage().getString())
                         .noneMatch(text -> text.equals("처음 위치") || text.equals("슬롯 목록")), "Removed tree controls stay absent");
@@ -1231,7 +1232,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
         context.runOnClient(client -> {
             for (var category : List.of("INFANTRY", "SUPPORT", "ARMOR", "ARTILLERY", "NAVY", "NAVAL_SUPPORT", "AIR", "ENGINEERING", "INDUSTRY")) {
                 var tree = ResearchPresentation.apply(ResearchLayout.create(view.technologies(), category, ""), client.getResourceManager(), client.gui.screen().width - 20);
-                checkResearchLabels(tree, client.font::width, client.font.lineHeight);
+                checkResearchLabels(tree, category);
             }
         });
         context.takeScreenshot("hoi-industry-rearranged-compact");
@@ -1279,8 +1280,10 @@ public final class ResearchScreenTest implements FabricClientGameTest {
         context.waitTicks(2); context.takeScreenshot("hoi-loading-blank-flag");
         context.runOnClient(client -> check(HudMenuBar.flagTexture("").isEmpty() && HudMenuBar.flagTexture("KOR").equals("country/kor/flag"), "Loading flag stays blank until the country is known"));
     }
-    private static void checkResearchLabels(ResearchLayout tree, java.util.function.ToIntFunction<String> textWidth, int lineHeight) {
-        var labels = ResearchTreeLabels.create(tree, textWidth, lineHeight);
+    private static void checkResearchLabels(ResearchLayout tree, String category) {
+        boolean small = category.equals("ENGINEERING") || category.equals("INDUSTRY");
+        int lineHeight = small ? 9 : 13;
+        var labels = ResearchTreeLabels.create(tree, dev.hoi.client.ui.UiNativeFont.VCR02_24.font()::width, (small ? dev.hoi.client.ui.UiNativeFont.HOI_22TECH : dev.hoi.client.ui.UiNativeFont.HOI_33).font()::width, lineHeight);
         check(labels.size() == ResearchSourceLayout.yearLabels(tree).size() + ResearchSourceLayout.headings(tree).size(), "Every year and equipment heading remains visible");
         for (var heading : ResearchSourceLayout.headings(tree)) {
             var label = labels.stream().filter(l -> !l.year() && l.text().equals(heading.text())).findFirst().orElseThrow();
@@ -1520,7 +1523,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             for(var detail:List.of(new dev.hoi.protocol.hud.HudDetail(rows),source)) {
                 var hud=new CountryHud(0.0,0.0,0.0,null,null,null,false,0L,null,Map.of("political_power",detail));
                 var indicator=new HudMenuBar.HudIndicator("political_power","정치력",0.0,HudMenuBar.HudFormat.NUMBER);
-                var body=dev.hoi.client.ui.hud.HudTooltip.body(client.font,1280,hud,indicator);
+                var body=dev.hoi.client.ui.hud.HudTooltip.body(UiNativeFont.TOOLTIP.font(),1280,hud,indicator);
                 var text=new StringBuilder();
                 for(var line:body)line.accept((index,style,character)->{
                     text.appendCodePoint(character);
@@ -1539,7 +1542,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
         context.setScreen(()->new ScreenMenu(issued));context.waitTicks(3);
         context.runOnClient(client->{
             var indicator=HudMenuBar.indicators(issued.hud()).stream().filter(i->i.icon().equals("fuel")).findFirst().orElseThrow();
-            var body=dev.hoi.client.ui.hud.HudTooltip.body(client.font,1280,issued.hud(),indicator);
+            var body=dev.hoi.client.ui.hud.HudTooltip.body(UiNativeFont.TOOLTIP.font(),1280,issued.hud(),indicator);
             var rows=new ArrayList<String>();
             for(var line:body) {
                 var text=new StringBuilder();
@@ -1569,8 +1572,8 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             for (String key : List.of("political_power","stability","war_support","manpower","factories","fuel","supplies","convoys","command_power","army_experience","navy_experience","air_experience","party_support","nuclear","gdp","debt")) {
                 context.runOnClient(client -> {
                     var indicator = HudMenuBar.indicators(original).stream().filter(i -> i.icon().equals(key)).findFirst().orElseThrow();
-                    var body = dev.hoi.client.ui.hud.HudTooltip.body(client.font,1280,original,indicator);
-                    checkHudBody(client.font, key, body, dev.hoi.client.ui.tooltip.TooltipDelay.summary(original.details().get(key).sourceText()));
+                    var body = dev.hoi.client.ui.hud.HudTooltip.body(UiNativeFont.TOOLTIP.font(),1280,original,indicator);
+                    checkHudBody(UiNativeFont.TOOLTIP.font(), key, body, dev.hoi.client.ui.tooltip.TooltipDelay.summary(original.details().get(key).sourceText()));
                 });
                 int point=HudMenuBar.statsLeft(1280)+HudMenuBar.indicators(original).stream().takeWhile(i->!i.icon().equals(key)).mapToInt(HudMenuBar.HudIndicator::width).sum()+20;
                 if (List.of("gdp", "debt").contains(key)) point += Math.max(0, HudMenuBar.statsRight(1280) - HudMenuBar.statsLeft(1280) - HudMenuBar.indicators(original).stream().mapToInt(HudMenuBar.HudIndicator::width).sum() - 3);
@@ -1579,8 +1582,8 @@ public final class ResearchScreenTest implements FabricClientGameTest {
                 context.waitTicks(25);
                 context.runOnClient(client -> {
                     var indicator = HudMenuBar.indicators(original).stream().filter(i -> i.icon().equals(key)).findFirst().orElseThrow();
-                    var body = dev.hoi.client.ui.hud.HudTooltip.body(client.font,1280,original,indicator);
-                    checkHudBody(client.font, key, body, dev.hoi.client.ui.tooltip.TooltipDelay.full(original.details().get(key).sourceText()));
+                    var body = dev.hoi.client.ui.hud.HudTooltip.body(UiNativeFont.TOOLTIP.font(),1280,original,indicator);
+                    checkHudBody(UiNativeFont.TOOLTIP.font(), key, body, dev.hoi.client.ui.tooltip.TooltipDelay.full(original.details().get(key).sourceText()));
                     var text = new StringBuilder();
                     boolean[] white = {false}, gold = {false}, icon = {false};
                     for (var line : body) line.accept((index,style,character) -> {
@@ -1605,7 +1608,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
         context.takeScreenshot("hoi-fuel-tooltip-hover-gui2");
         context.runOnClient(client->{
             var indicator=HudMenuBar.indicators(issued.hud()).stream().filter(i->i.icon().equals("supplies")).findFirst().orElseThrow();
-            var body=dev.hoi.client.ui.hud.HudTooltip.body(client.font,1280,issued.hud(),indicator);
+            var body=dev.hoi.client.ui.hud.HudTooltip.body(UiNativeFont.TOOLTIP.font(),1280,issued.hud(),indicator);
             check(body.stream().filter(line->line==net.minecraft.util.FormattedCharSequence.EMPTY).count()==4,"Logistics renders all four paragraph breaks");
             body.getLast().accept((index,style,character)->{
                 check(style.getColor()!=null&&style.getColor().getValue()==0xFFFFFF,"Logistics description is white like the source tooltip");

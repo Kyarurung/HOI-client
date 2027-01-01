@@ -44,7 +44,8 @@ final class DiplomacyInputTest {
             context.runOnClient(client -> {
                 var screen = (DiplomacyCountryScreen)client.gui.screen();
                 press(screen, "첩보 장부");
-                screen.mouseScrolled(40, screen.height - 90, 0, -100);
+                screen.mouseScrolled(40, 200, 0, -100);
+                screen.mouseScrolled(40, 200, 0, 3);
             });
             for (String period : List.of("3개월", "1년", "3년")) {
                 context.runOnClient(client -> press((DiplomacyCountryScreen)client.gui.screen(), period));
@@ -71,7 +72,7 @@ final class DiplomacyInputTest {
             var resting = context.takeScreenshot("hoi-intel-graph-hover-" + width + "-gui2");
             float unit = context.computeOnClient(client -> ((DiplomacyCountryScreen)client.gui.screen()).panelWidth() / 550f);
             float section = hovered[1] * 2 - 10 - 20 * unit;
-            var ink = dev.hoi.client.ui.UiTextLines.rows(resting, 412 * 2 * unit, section + 161 * 2 * unit, 475 * 2 * unit, section + 195 * 2 * unit, 180);
+            var ink = dev.hoi.client.ui.UiTextLines.rows(resting, 412 * 2 * unit, section + 161 * 2 * unit, 475 * 2 * unit, section + 195 * 2 * unit, 130);
             today.add(ink.isEmpty() ? 0 : ink.getLast()[1] - ink.getLast()[0] + 1);
             dev.hoi.client.ui.UiTextLines.flows(context, resting, "hoi-intel-graph-date-later-" + width + "-gui2", 168 * unit, 120, 332 * unit, context.computeOnClient(client -> client.gui.screen().height) * 2);
         }

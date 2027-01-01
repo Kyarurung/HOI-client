@@ -119,7 +119,7 @@ public final class AgencyCandidates extends Screen implements HudVisibility.HudW
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta) {
         HudVisibility.behind(g, this, mx, my, delta);
         UiAssets.draw(g,"commander/ui/panel",left,top,275,304);
-        UiText.leftSingleLine(g,font,Tooltips.officerText(operation == null && !view.candidates().isEmpty()?view.candidates().getFirst().title():getTitle().getString(),true),left+10,top+5,223,10,UiMenuStyle.TEXT);
+        UiText.leftSingleLine(g,dev.hoi.client.ui.UiNativeFont.VCR02_16.font(),Tooltips.officerText(operation == null && !view.candidates().isEmpty()?view.candidates().getFirst().title():getTitle().getString(),true),left+10,top+5,223,10,UiMenuStyle.TEXT);
         super.extractRenderState(g,mx,my,delta);
         scrollbar().draw(g, scroll);
         if (operation != null && operation.canResume(parameter)) UiText.leftSingleLine(g, font,

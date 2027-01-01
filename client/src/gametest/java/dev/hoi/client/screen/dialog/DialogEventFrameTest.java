@@ -63,7 +63,7 @@ public final class DialogEventFrameTest {
                     check(title[1] + title[3] <= (view.kind() == DialogView.Kind.GLOBAL_EVENT ? picture[1] : body[1]), "Title must clear body and picture");
                     check(screen.titleFace() == (view.kind() == DialogView.Kind.SUPER_EVENT ? UiNativeFont.VCR02_20 : view.kind() == DialogView.Kind.GLOBAL_EVENT ? UiNativeFont.KENYAN_28 : UiNativeFont.ELECTRO_20), "Event titles use their original font: " + example.id());
                     if (view.kind() != DialogView.Kind.SUPER_EVENT) check(title[3] >= screen.eventTitleHeight(title[2]), "National and news titles show every wrapped line: " + example.id());
-                    if (view.kind() == DialogView.Kind.EVENT) check(body[1] - title[1] - title[3] >= 12, "A blank row separates the national event title from its body");
+                    if (view.kind() == DialogView.Kind.EVENT) check(body[1] - title[1] - title[3] >= screen.pitch(), "A blank row separates the national event title from its body");
                     var buttons = choiceButtons(screen, view);
                     if (view.kind() == DialogView.Kind.GLOBAL_EVENT) {
                         check(buttons.getFirst().getY() == body[1] + body[3] + (int)Math.round(18 * screen.frameScale()), "News choices follow the visible description with 20 native pixels to the visible sprite edge");

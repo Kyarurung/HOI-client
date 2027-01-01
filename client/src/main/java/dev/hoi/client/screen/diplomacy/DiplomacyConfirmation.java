@@ -170,6 +170,8 @@ class DiplomacyConfirmation extends Screen implements InputSidebarMovement.Input
     @Override public void removed() { assets.close(); InputSidebarMovement.release(minecraft); }
     @Override public boolean isPauseScreen() { return false; }
     @Override public boolean isInGameUi() { return true; }
+    UiNativeFont title() { return UiNativeFont.VCR02_14; }
+    UiNativeFont caption() { return UiNativeFont.VCR02_14; }
     static float[] lineTops(Font font, List<FormattedCharSequence> lines, double height) {
         float line = UiNativeFont.line(font);
         long blanks = lines.stream().filter(text -> font.width(text) == 0).count();
@@ -261,7 +263,7 @@ class DiplomacyConfirmation extends Screen implements InputSidebarMovement.Input
         assets.beginFrame();
         HudVisibility.behind(g, this, mx, my, delta);
         frame.art(g, "diplomacy/dialog/" + layout.picture(), 0, 0);
-        UiText.marqueeCell(g, font, Tooltips.officerText(action.name(), true), frame.x(117), frame.y(21), frame.size(294), frame.size(43), 0xFFFFFFFF, true, 0);
+        UiText.marqueeCell(g, title().font(), Tooltips.officerText(action.name()), frame.x(117), frame.y(21), frame.size(294), frame.size(43), 0xFFFFFFFF, true, 0);
         content(g, mx, my);
         for (var child : children()) if (child instanceof Renderable widget) widget.extractRenderState(g, mx, my, delta);
         tooltip(g, mx, my);
@@ -279,7 +281,7 @@ class DiplomacyConfirmation extends Screen implements InputSidebarMovement.Input
             if (texture.isEmpty()) return;
             var state = !active ? UiDiplomacyAssets.State.DISABLED : Tooltips.contains(this, mx, my) ? UiDiplomacyAssets.State.OVER : UiDiplomacyAssets.State.UP;
             assets.button(g, texture + ":" + getMessage().getString(), texture, getX(), getY(), getWidth(), getHeight(), UiDiplomacyAssets.Effect.BUTTON_STATE, state);
-            UiText.centeredSingleLine(g, font, Tooltips.officerText(getMessage().getString()), getX() + 1, getY(), getWidth() - 2, getHeight(), 0xFFFFFFFF);
+            UiText.centeredSingleLine(g, caption().font(), Tooltips.officerText(getMessage().getString()), getX() + 1, getY(), getWidth() - 2, getHeight(), 0xFFFFFFFF);
         }
     }
 }

@@ -52,7 +52,7 @@ final class DialogLeaderEvent extends DialogScreen {
         pane = Math.min(width - 16, Math.max(240, (int)Math.round(605 * .5 * screenScale)));
         scale = pane / 605.0;
         titleHeight = Math.max(units(32), eventTitleHeight(units(489)));
-        shift = Math.max(0, units(70) + titleHeight + 12 - units(121));
+        shift = Math.max(0, units(70) + titleHeight + pitch() - units(121));
         total = dev.hoi.client.ui.tooltip.Tooltips.split(font, bodyText(), Math.max(1, units(350))).size() * pitch();
         int buttonHeight = Math.max(units(48), view().choices().stream().mapToInt(c -> UiMenuButton.labelHeight(UiNativeFont.HOI_20BS.font(), c.label(), units(352))).max().orElse(0));
         boolean wrapped = buttonHeight > units(48);

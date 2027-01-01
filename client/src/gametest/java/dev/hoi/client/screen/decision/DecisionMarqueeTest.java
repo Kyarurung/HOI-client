@@ -32,7 +32,7 @@ public final class DecisionMarqueeTest {
                         if(dev.hoi.client.ui.UiAssets.imageHeight((String)asset.invoke(screen,rows.get(1).icon(),"icon"),20)<=0)throw new AssertionError("The image row requires its actual original sprite");
                     } catch(ReflectiveOperationException error){throw new AssertionError(error);}
                     var button=screen.children().stream().filter(w->w instanceof AbstractWidget b&&b.getMessage().getString().equals(text.component(names.getFirst()).getString())).map(AbstractWidget.class::cast).findFirst().orElseThrow();
-                    return new int[]{33,button.getY(),60,button.getHeight(),193,220};
+                    return new int[]{33,button.getY(),60,button.getHeight(),196,220};
                 });
                 var first=ImageIO.read(game.takeScreenshot("hoi-decisions-marquee-a-"+width+"-gui2").toFile());
                 int substituted=0;

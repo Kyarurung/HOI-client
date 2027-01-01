@@ -66,7 +66,7 @@ public final class DialogLeaderEventTest {
                         int dateLines = name.startsWith("china-182") ? screen.getFont().split(net.minecraft.network.chat.Component.literal(body[1]), textWidth).size() : 0;
                         if (name.startsWith("china-182") && (size[0] == 2560 ? dateLines != 1 : dateLines > 2)) throw new AssertionError("Event dates without minutes must occupy one line at 2560 and at most two lines at 1280: " + dateLines);
                         if (titleBounds[3] < screen.eventTitleHeight(titleBounds[2])) throw new AssertionError("Every title line must fit its box");
-                        if (bodyBounds[1] - titleBounds[1] - titleBounds[3] < 12 || titleBounds[1] + titleBounds[3] > portrait[1]) throw new AssertionError("Enlarged title must end one blank row above the body and above the portrait");
+                        if (bodyBounds[1] - titleBounds[1] - titleBounds[3] < screen.pitch() || titleBounds[1] + titleBounds[3] > portrait[1]) throw new AssertionError("Enlarged title must end one blank row above the body and above the portrait");
                         int shift = portrait[1] - screen.bounds(43, 125, 1, 1)[1];
                         int[] frame = screen.bounds(35, 116, 172 * .85, 232 * .85); frame[1] += shift;
                         measurements.put(name + "-" + size[0] + "-title", java.util.Map.of("lines", screen.eventTitleLines(titleBounds[2]), "boxHeightGui", titleBounds[3], "fontHeightGui", screen.titleFace().line()));
@@ -258,7 +258,7 @@ public final class DialogLeaderEventTest {
                 if (screen.eventTitleLines(title[2]) < 2 || title[3] < screen.eventTitleHeight(title[2])) throw new AssertionError("Longest source title must wrap without an ellipsis");
                 var minimize = screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast).filter(b -> b.getMessage().getString().equals("최소화")).findFirst().orElseThrow();
                 if (title[0] < minimize.getRight()) throw new AssertionError("The title must clear the round button: " + title[0] + " " + minimize.getRight());
-                if (body[1] - title[1] - title[3] < 12) throw new AssertionError("A blank row must separate the wrapped title from the body");
+                if (body[1] - title[1] - title[3] < screen.pitch()) throw new AssertionError("A blank row must separate the wrapped title from the body");
                 if (screen.panelTop() < 0 || screen.panelTop() + screen.panelHeight() > screen.height) throw new AssertionError("Longest-title panel outside viewport");
             });
             context.waitTicks(4);

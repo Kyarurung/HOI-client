@@ -29,14 +29,14 @@ import org.joml.Matrix3x2f;
 
 public enum UiNativeFont {
     VCR02_10("vcr02_10"), VCR02_14("vcr02_14"), VCR02_16("vcr02_16"), VCR02_18("vcr02_18"), VCR02_20("vcr02_20"), VCR02_24("vcr02_24"), VCR02_26("vcr02_26"), VCR02_36("vcr02_36"),
-    VCR01_32_GLOW("vcr01_32_glow"), VCR01_36_GLOW("vcr01_36_glow"), VCR01_72_GLOW("vcr01_72_wt_glow"), ELECTRO("electro_0"), ELECTRO_20("electro_20"), KENYAN_28("kenya28"), PROTOTYPE("prototype"),
+    VCR01_36_GLOW("vcr01_36_glow"), VCR01_72_GLOW("vcr01_72_wt_glow"), ELECTRO("electro_0"), ELECTRO_20("electro_20"), KENYAN_28("kenya28"), PROTOTYPE("prototype"),
     HOI_16MBS("hoi_16mbs"), HOI_18MBS("hoi_18mbs"), HOI_18("hoi_18"), HOI_20B("hoi_20b"), HOI_20BS("hoi_20bs"), HOI_22TECH("hoi_22tech"), HOI_24HEADER("hoi_24header"),
-    HOI_30("hoi_30"), HOI_30HEADER("hoi_30header"), HOI_33("hoi_33"), HOI_36HEADER("hoi_36header"), TYPEWRITER16("hoi_16typewriter"), TYPEWRITER16_INVERTED("hoi4_typewriter16_inverted"), TYPEWRITER22("hoi4_typewriter22"),
-    MAIN_14("garamond_14"), MAIN_14_BLACK("garamond_14_bold"), MAIN_16("garamond_16_bold"), ARIAL12("arial12"), CG_16B("cg_18b"), VIC_18("vic_18"), VIC_22("vic_22");
+    HOI_30HEADER("hoi_30header"), HOI_33("hoi_33"), HOI_36HEADER("hoi_36header"), TYPEWRITER16("hoi_16typewriter"), TYPEWRITER16_INVERTED("hoi4_typewriter16_inverted"), TYPEWRITER22("hoi4_typewriter22"),
+    MAIN_14("garamond_14"), ARIAL12("arial12");
     public static final UiNativeFont TOOLTIP = VCR02_14;
     private static final List<List<UiNativeFont>> FAMILIES = List.of(List.of(VCR02_10, VCR02_14, VCR02_16, VCR02_18, VCR02_20, VCR02_24, VCR02_26, VCR02_36),
             List.of(HOI_16MBS, HOI_18MBS, HOI_20BS, HOI_20B, HOI_24HEADER, HOI_30HEADER, HOI_36HEADER));
-    private static final Set<UiNativeFont> BORDERED = EnumSet.of(VCR02_10, VCR02_14, VCR02_16, VCR02_18, VCR02_20, VCR02_24, VCR02_26, VCR01_32_GLOW, VCR01_36_GLOW,
+    private static final Set<UiNativeFont> BORDERED = EnumSet.of(VCR02_10, VCR02_14, VCR02_16, VCR02_18, VCR02_20, VCR02_24, VCR02_26, VCR01_36_GLOW,
             HOI_16MBS, HOI_18MBS, HOI_20BS, HOI_22TECH, HOI_24HEADER, HOI_30HEADER, HOI_33, HOI_36HEADER);
     public static final int WHITE = 0xFFFFFFFF;
     public static final float MIDDLE = 4.5f;
@@ -54,6 +54,7 @@ public enum UiNativeFont {
         description = new FontDescription.Resource(Identifier.fromNamespaceAndPath("hoi", name));
     }
     public Font font() { return font; }
+    public GlyphSource source() { return ((GuiFontAccess)(Font)font).getProvider().glyphs(FontDescription.DEFAULT); }
     public static UiNativeFont of(Font font) { return font instanceof Face face ? face.face() : null; }
     public static void clear() { metrics = null; GLYPHS.clear(); }
     private Metrics metrics() {

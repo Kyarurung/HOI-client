@@ -90,11 +90,11 @@ public final class CommanderTraitTreeTest {
     }
     private static void headerLines(ClientGameTestContext context,Path photo) {
         var area=context.computeOnClient(client->{var screen=(CommanderTraits)client.gui.screen();int gui=client.getWindow().getGuiScale();return new int[]{screen.x(62.5)*gui,screen.y(26)*gui,screen.x(137)*gui,screen.y(52)*gui};});
-        UiTextLines.separated(photo,area[0],area[1],area[2],area[3],250,2);
+        UiTextLines.separated(photo,area[0],area[1],area[2],area[3],190,2);
     }
     private static void tacticLines(ClientGameTestContext context,Path photo) {
         var area=context.computeOnClient(client->{var screen=(CommanderTraits)client.gui.screen();int gui=client.getWindow().getGuiScale();return new int[]{screen.x(65)*gui,screen.y(341)*gui,screen.x(90)*gui,screen.y(383)*gui};});
-        var rows=UiTextLines.rows(photo,area[0],area[1],area[2],area[3],250);
+        var rows=UiTextLines.rows(photo,area[0],area[1],area[2],area[3],190);
         if(rows.size()!=3)throw new AssertionError("The preferred tactic title, name and skill lines must stay apart in "+photo.getFileName()+": "+rows.stream().map(Arrays::toString).toList());
     }
     private static java.awt.image.BufferedImage tree(ClientGameTestContext context,DialogView view,java.util.function.UnaryOperator<DialogView.Tile> change,String shot) throws java.io.IOException {

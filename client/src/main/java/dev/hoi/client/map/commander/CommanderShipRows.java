@@ -3,6 +3,7 @@ package dev.hoi.client.map.commander;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiMenuStyle;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.commander.CommanderHudPayloads.Member;
@@ -85,8 +86,8 @@ final class CommanderShipRows {
         boolean refit = ship.refit() || !ship.refitCancel().isEmpty();
         if (refit) frame.art(g, "commander/commands/nv_btn_refit_ship/frame_" + (ship.refit() ? 0 : 1), 448, 4, 37, 37);
         else UiAssets.drawTinted(g, member.icon(), 450, y + 8, 33, 32, color);
-        text(g, frame, ship.name(), 3);
-        text(g, frame, ship.type(), 21);
+        text(g, UiNativeFont.HOI_18MBS, frame, ship.name(), 3);
+        text(g, UiNativeFont.HOI_18, frame, ship.type(), 21);
         out.add(hit(frame, 23, 2, 84, 43, data.label("CLICK_NAVY_SEE_DETAILS"), () -> CommanderShipHud.open(ship.id()), "ui.click", "ship_details/" + ship.id()));
         java.util.function.BiConsumer<Integer, Boolean> gesture = (button, twice) -> {
             if (button == InputConstants.MOUSE_BUTTON_LEFT) choose(ship, twice);
@@ -98,8 +99,8 @@ final class CommanderShipRows {
                 () -> CommanderHud.open(ship.refit() ? new Open(Mode.NAVAL_ORGANIZE, "REFIT", List.of("ship/" + ship.id())) : new Open(Mode.NAVAL_ORGANIZE, "REFIT_REMOVE", List.of("line/refit/" + ship.id()))), "ui.click", "ship_refit/" + ship.id()));
         out.add(hit(frame, 0, 0, 493, 41, ship.tooltip(), () -> {}, gesture, "ui.fleet.select", "ship_row/" + ship.id()));
     }
-    private static void text(GuiGraphicsExtractor g, UiMenuStyle.Frame frame, String value, double y) {
-        var font = dev.hoi.client.ui.UiNativeFont.VCR02_14.font();
+    private static void text(GuiGraphicsExtractor g, UiNativeFont face, UiMenuStyle.Frame frame, String value, double y) {
+        var font = face.font();
         var line = net.minecraft.locale.Language.getInstance().getVisualOrder(Tooltips.officerText(value));
         float scale = UiText.scale(font) / CommanderPanels.sourceUnit(g);
         UiText.marquee(g, font, line, frame.x(184), UiText.centeredY(font, line, frame.y(y), frame.size(18), scale), frame.size(262), scale, UiMenuStyle.TEXT, false, -1);

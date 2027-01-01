@@ -167,7 +167,7 @@ public final class AgencyIntelLedger {
                 var button = new UiPanelButton(label, at(172 + index * 80), top + at(520), at(76), at(31), () -> history = period) {
                     @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
                         UiAssets.draw(g, source("chart_history_level_button", history == period ? 1 : 0), getX(), getY(), getWidth(), getHeight());
-                        UiText.centered(g, UiNativeFont.VCR02_14.font(), label, getX(), getY(), getWidth(), getHeight(), UiMenuStyle.BUTTON);
+                        UiText.centered(g, UiNativeFont.VCR02_10.font(), label, getX(), getY(), getWidth(), getHeight(), UiMenuStyle.BUTTON);
                     }
                 };
                 button.setTooltip(null);
@@ -476,7 +476,7 @@ public final class AgencyIntelLedger {
             int x = at(cell.x()), y = top + at(cell.y()), w = at(cell.width()), h = at(cell.height());
             if (RESEARCH.containsKey(TooltipKeywordIcons.plain(cell.entry().name()))) continue;
             if (cell.left()) UiText.scrollingCell(g, font, net.minecraft.network.chat.Component.literal(cell.entry().name() + ": " + cell.entry().value()), x, y, w, h, UiMenuStyle.TEXT, false, net.minecraft.util.Util.getMillis() - openedAt);
-            else value(g, font, cell.entry().value(), x, y, w, h);
+            else value(g, cell.width() == 44 ? UiNativeFont.VCR02_10.font() : font, cell.entry().value(), x, y, w, h);
         }
         g.disableScissor();
         bodyBar().draw(g, viewportTop - top);

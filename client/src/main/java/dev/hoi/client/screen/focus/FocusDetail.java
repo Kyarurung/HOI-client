@@ -57,8 +57,7 @@ final class FocusDetail {
                 var state=!active?UiDiplomacyAssets.State.DISABLED:isHoveredOrFocused()?UiDiplomacyAssets.State.OVER:UiDiplomacyAssets.State.UP;
                 buttonAssets.button(g,close?"focus-close":"focus-start",close?"menu/close":"completion/button",getX(),getY(),getWidth(),getHeight(),UiDiplomacyAssets.Effect.BUTTON_STATE,state);
                 if(!close) {
-                    var font=dev.hoi.client.ui.UiNativeFont.VCR02_14.font();
-                    drawCentered(g,font,getMessage().getString().equals("중점 취소")?"취소":"시작",new Bounds(getX(),getY(),getWidth(),getHeight()),dev.hoi.client.ui.UiMenuStyle.BUTTON);
+                    drawCentered(g,UiNativeFont.VCR02_20.font(),getMessage().getString().equals("중점 취소")?"취소":"시작",new Bounds(getX(),getY(),getWidth(),getHeight()),dev.hoi.client.ui.UiMenuStyle.BUTTON);
                 }
             }
         };
@@ -136,7 +135,7 @@ final class FocusDetail {
         UiAssets.draw(g,"focus/detail/top",0,0,b.width()*2-2,220);g.pose().popMatrix();
         int paperTop=description.y()-15;
         UiAssets.tiledNineSlice(g,"focus/detail/paper",b.x()+10,paperTop,b.width()-20,b.y()+b.height()-paperTop-6,64,.5);
-        drawCentered(g,font,detail==null?node.name():detail.name(),new Bounds(b.x()+15,b.y()+6,b.width()-50,15));
+        drawCentered(g,UiNativeFont.VCR02_16.font(),detail==null?node.name():detail.name(),new Bounds(b.x()+15,b.y()+6,b.width()-50,15));
         String art=node.icon().matches("[A-Za-z0-9_]+")?"politics/art/"+node.icon().toLowerCase(Locale.ROOT):"";
         boolean drawn=!art.isEmpty() && UiAssets.draw(g,art,b.x()+10,b.y()+30,85,75);
         if(!drawn && !art.isEmpty() && !node.icon().startsWith("GFX_"))drawn=UiAssets.draw(g,"politics/art/gfx_"+node.icon().toLowerCase(Locale.ROOT),b.x()+10,b.y()+30,85,75);

@@ -7,6 +7,7 @@ import dev.hoi.client.screen.agency.AgencyScreen;
 import dev.hoi.client.screen.map.MapCursor;
 import dev.hoi.client.map.commander.CommanderHud;
 import dev.hoi.client.map.scene.SceneRenderer;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.protocol.agency.*;
 import dev.hoi.protocol.commander.*;
 import dev.hoi.protocol.hud.*;
@@ -374,7 +375,7 @@ public final class AgencyPresentationTest {
             context.runOnClient(client -> {
                 install(boundary, menu); field("selected", boundary.operatives().get(1).id());
                 var value = boundary.operatives().get(1);
-                if (client.font.width(Integer.toString(value.level())) > 12 || client.font.width(value.rank()) > 96)
+                if (UiNativeFont.HOI_16MBS.font().width(Integer.toString(value.level())) > 12 || UiNativeFont.VCR02_14.font().width(value.rank()) > 96)
                     throw new AssertionError("Issued skill or rank exceeds badge bounds");
             });
             context.setScreen(MapCursor::new);

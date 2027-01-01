@@ -39,6 +39,8 @@
     "atlas.AtlasNight",
     "atlas.AtlasNightLight",
     "atlas.AtlasCountryNameText",
+    "atlas.AtlasLabelText",
+    "atlas.AtlasLabelFont",
     "atlas.AtlasChunkFade",
     "atlas.AtlasSodiumChunkFade"
   ],

@@ -8,6 +8,7 @@ import dev.hoi.client.map.commander.CommanderHud;
 import dev.hoi.client.map.commander.CommanderPanels;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiMenuStyle;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.UiScrollBar;
 import dev.hoi.client.ui.UiStatCell;
 import dev.hoi.client.ui.UiText;
@@ -158,15 +159,15 @@ public final class CommanderOverview extends Screen implements InputSidebarMovem
     }
     private void drawOver(GuiGraphicsExtractor g, int mx, int my) {
         if (equipment != null) {
-            equipment.draw(g, font);
+            equipment.draw(g, UiNativeFont.HOI_18MBS.font());
             if ((headquarters == null || !headquarters.contains(mx, my)) && (details == null || !details.contains(mx, my))) tooltipOver(g, equipment.tooltip(mx, my), mx, my);
         }
         if (headquarters != null) {
-            headquarters.draw(g, font, view);
+            headquarters.draw(g, UiNativeFont.HOI_18MBS.font(), view);
             tooltipOver(g, TooltipDelay.visible(headquarters.source(mx, my, view)), mx, my);
         }
         if (losses != null) {
-            losses.draw(g, font, mx, my);
+            losses.draw(g, UiNativeFont.HOI_18MBS.font(), mx, my);
             String text = losses.tooltip(mx, my);
             if (!text.isEmpty()) { g.nextStratum(); Tooltips.drawSourceScrollable(g, text, mx, my, g.guiWidth(), g.guiHeight(), 0); }
         }

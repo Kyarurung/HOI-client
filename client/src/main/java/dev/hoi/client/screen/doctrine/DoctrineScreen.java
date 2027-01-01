@@ -447,7 +447,7 @@ public final class DoctrineScreen extends Screen implements InputSidebarMovement
             UiText.centered(g, UiNativeFont.HOI_18MBS.font(), name, 0, 0, 63, 28, TEXT);
             g.pose().popMatrix();
             if (choice.selected()) continue;
-            double left = UiMenuStyle.number(g, font, cell, choice.cost(), COST_RIGHT, COST_CENTER, canAfford(choice) ? GOLD : 0xFFC85F5C) - 1 - UiAssets.imageSize(currency)[0];
+            double left = UiMenuStyle.number(g, UiNativeFont.HOI_16MBS.font(), cell, choice.cost(), COST_RIGHT, COST_CENTER, canAfford(choice) ? GOLD : 0xFFC85F5C) - 1 - UiAssets.imageSize(currency)[0];
             cell.art(g, currency, left, COST_CENTER - UiAssets.visibleCenter(currency));
         }
         g.disableScissor();

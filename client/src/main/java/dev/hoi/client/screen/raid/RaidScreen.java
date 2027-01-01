@@ -129,8 +129,9 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
         g.pose().pushMatrix(); g.pose().translate(x, y); g.pose().scale((float)scale);
         UiAssets.draw(g, path, 0, 0, size[0], size[1]); g.pose().popMatrix();
     }
-    private void label(GuiGraphicsExtractor g, String value, int x, int y, int w, int h, int color) {
-        if (g != null && !value.isEmpty()) UiText.centered(g, font, text.component(value), x, y, w, h, color);
+    private void label(GuiGraphicsExtractor g, String value, int x, int y, int w, int h, int color) { label(g, UiNativeFont.HOI_18MBS, value, x, y, w, h, color); }
+    private void label(GuiGraphicsExtractor g, UiNativeFont face, String value, int x, int y, int w, int h, int color) {
+        if (g != null && !value.isEmpty()) UiText.centered(g, face.font(), text.component(value), x, y, w, h, color);
     }
     private void unitPicture(GuiGraphicsExtractor g, String path, int x, int y, float centerY) {
         if (g == null) return;
@@ -169,7 +170,7 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
             else if (sprite.equals("GFX_theatre_dropdown_middle")) UiAssets.nineSlice(g, asset(sprite, frame), x, y, w, h, 4, .5);
             else if (enabled) UiAssets.draw(g, asset(sprite, frame), x, y, w, h);
             else UiAssets.drawGrayscale(g, asset(sprite, frame), x, y, w, h);
-            label(g, label, x, y, w, h, UiMenuStyle.BUTTON);
+            label(g, sprite.equals("GFX_sort_button_83x29") || sprite.equals("GFX_button_reset_123x34") ? UiNativeFont.HOI_16MBS : UiNativeFont.HOI_18MBS, label, x, y, w, h, UiMenuStyle.BUTTON);
             tip(g, tooltip, x, y, w, h);
             return;
         }
@@ -250,7 +251,7 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
             UiAssets.tiledNineSlice(g, asset("GFX_tiled_bg", 0), x, y, 120, 225, 64, .5);
             UiAssets.tiledNineSlice(g, asset("GFX_tiled_plain_bg", 0), x + 7, y + 67, 105, 150, 64, .5, UiMenuStyle.TILE);
         }
-        label(g, setup.title(), x + 20, y + 12, 80, 25, UiMenuStyle.TEXT);
+        label(g, UiNativeFont.HOI_24HEADER, setup.title(), x + 20, y + 12, 80, 25, UiMenuStyle.TEXT);
         action(g, setup.close(), "GFX_closebutton_small", 0, x + 103, y + 3, 12, 12);
         button(g, "units", setup.unitTab(), "", "GFX_sort_button_83x29", sourceTab ? 0 : 1, x + 16, y + 39, 42, 15, true, () -> { sourceTab = false; scroll = 0; rebuildWidgets(); });
         button(g, "sources", setup.sourceTab(), "", "GFX_sort_button_83x29", sourceTab ? 1 : 0, x + 62, y + 39, 42, 15, true, () -> { sourceTab = true; scroll = 0; rebuildWidgets(); });
@@ -268,7 +269,7 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
                 tip(g, source.tooltip(), x + 10, top, 95, visible);
                 if (g != null) {
                     UiText.scrollingCell(g, font, text.component(source.name()), x + 20, row + 3, 80, 12, UiMenuStyle.TEXT, false);
-                    UiText.scrollingCell(g, font, text.component(source.distance()), x + 20, row + 16, 70, 10, UiMenuStyle.TEXT, false);
+                    UiText.scrollingCell(g, UiNativeFont.HOI_16MBS.font(), text.component(source.distance()), x + 20, row + 16, 70, 10, UiMenuStyle.TEXT, false);
                 }
             } else {
                 var unit = setup.units().get(i);
@@ -276,8 +277,8 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
                 tip(g, unit.tooltip(), x + 10, top, 95, visible);
                 original(g, "GFX_unit_level", unit.level(), x + 20, row + 10, .5);
                 if (g != null) UiAssets.draw(g, unit.icon(), x + 36, row + 10, 59, 21);
-                if (g != null) UiText.scrollingCell(g, font, text.component(unit.name()), x + 13, row, 93, 10, UiMenuStyle.TEXT, true);
-                label(g, unit.modifier(), x + 75, row + 12, 25, 10, UiMenuStyle.TEXT);
+                if (g != null) UiText.scrollingCell(g, UiNativeFont.HOI_16MBS.font(), text.component(unit.name()), x + 13, row, 93, 10, UiMenuStyle.TEXT, true);
+                label(g, UiNativeFont.HOI_16MBS, unit.modifier(), x + 75, row + 12, 25, 10, UiMenuStyle.TEXT);
             }
         }
         if (g != null) { g.disableScissor(); setupBar().draw(g, scroll); }
@@ -286,36 +287,36 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
         var w = view.window(); int x = windowX, y = windowY;
         image(g, "GFX_raids_launch_bg", 0, x, y, 320, 299);
         action(g, w.close(), "GFX_closebutton", 0, x + 296, y + 13, 16, 16);
-        label(g, w.title(), x + 80, y + 9, 160, 15, UiMenuStyle.TEXT);
-        label(g, w.type(), x + 60, y + 31, 200, 13, UiMenuStyle.TEXT);
+        label(g, UiNativeFont.HOI_30HEADER, w.title(), x + 80, y + 9, 160, 15, UiMenuStyle.TEXT);
+        label(g, UiNativeFont.HOI_24HEADER, w.type(), x + 60, y + 31, 200, 13, UiMenuStyle.TEXT);
         if (g != null) UiText.scrollingCell(g, font, text.component(w.unit()), x + 10, y + 44, 150, 12, UiMenuStyle.TEXT, true);
         targetLabel(g, w.target(), x + 160, y + 44, 150, 12);
         original(g, "GFX_raids_terrain_" + w.terrain(), 0, x + 8, y + 60, .5);
         unitPicture(g, w.unitIcon(), x + 17, y + 69, y + 60 + UiAssets.imageSize(asset("GFX_raids_terrain_" + w.terrain(), 0))[1] / 4f);
         original(g, w.targetIcon(), 0, x + 265, y + 62, .5);
-        label(g, w.chanceHeader(), x + 12, y + 105, 144, 15, UiMenuStyle.TEXT);
-        label(g, w.equipmentHeader(), x + 164, y + 105, 144, 15, UiMenuStyle.TEXT);
+        label(g, UiNativeFont.HOI_24HEADER, w.chanceHeader(), x + 12, y + 105, 144, 15, UiMenuStyle.TEXT);
+        label(g, UiNativeFont.HOI_24HEADER, w.equipmentHeader(), x + 164, y + 105, 144, 15, UiMenuStyle.TEXT);
         original(g, "GFX_success_chance_display", 0, x + 30, y + 129, .5);
-        label(g, w.chanceLevel(), x + 32, y + 134, 100, 15, UiMenuStyle.TEXT);
+        label(g, UiNativeFont.HOI_24HEADER, w.chanceLevel(), x + 32, y + 134, 100, 15, UiMenuStyle.TEXT);
         label(g, w.chance(), x + 32, y + 147, 100, 15, UiMenuStyle.TEXT);
         tip(g, w.chanceTooltip(), x + 12, y + 122, 140, 42);
         original(g, "GFX_raid_disaster_icon", 0, x + 125, y + 169, .2);
-        label(g, w.disaster(), x + 132, y + 169, 26, 13, UiMenuStyle.TEXT);
+        label(g, UiNativeFont.HOI_16MBS, w.disaster(), x + 132, y + 169, 26, 13, UiMenuStyle.TEXT);
         tip(g, w.disasterTooltip(), x + 122, y + 165, 37, 18);
         tip(g, w.equipmentTooltip(), x + 164, y + 106, 144, 15);
         int[] columns = {169, 232, 271}, widths = {61, 36, 30};
-        for (int i = 0; i < 3; i++) label(g, w.equipmentColumns().get(i), x + columns[i], y + 123, widths[i], 10, 0xFF202020);
+        for (int i = 0; i < 3; i++) label(g, UiNativeFont.TYPEWRITER16_INVERTED, w.equipmentColumns().get(i), x + columns[i], y + 123, widths[i], 10, 0xFF202020);
         equipmentScroll = Math.clamp(equipmentScroll, 0, Math.max(0, w.equipment().size() - 5));
         for (int i = equipmentScroll; i < Math.min(w.equipment().size(), equipmentScroll + 5); i++) {
             var equipment = w.equipment().get(i); int row = y + 132 + (i - equipmentScroll) * 10;
             if (g != null) {
-                UiText.scrollingCell(g, font, text.component(equipment.name()), x + 169, row, 61, 10, 0xFF202020, false);
-                UiText.cell(g, font, equipment.collected(), x + 232, row + 1, 36, 10, 0xFF202020, true, false);
-                UiText.cell(g, font, equipment.required(), x + 271, row + 1, 30, 10, 0xFF202020, true, false);
+                UiText.scrollingCell(g, UiNativeFont.TYPEWRITER16_INVERTED.font(), text.component(equipment.name()), x + 169, row, 61, 10, 0xFF202020, false);
+                UiText.cell(g, UiNativeFont.TYPEWRITER16_INVERTED.font(), equipment.collected(), x + 232, row + 1, 36, 10, 0xFF202020, true, false);
+                UiText.cell(g, UiNativeFont.TYPEWRITER16_INVERTED.font(), equipment.required(), x + 271, row + 1, 30, 10, 0xFF202020, true, false);
             }
         }
-        label(g, w.riskHeader(), x + 12, y + 183, 144, 15, UiMenuStyle.TEXT);
-        label(g, w.preparationHeader(), x + 165, y + 183, 144, 15, UiMenuStyle.TEXT);
+        label(g, UiNativeFont.HOI_24HEADER, w.riskHeader(), x + 12, y + 183, 144, 15, UiMenuStyle.TEXT);
+        label(g, UiNativeFont.HOI_24HEADER, w.preparationHeader(), x + 165, y + 183, 144, 15, UiMenuStyle.TEXT);
         for (int i = 0; i < w.risks().size(); i++) {
             var risk = w.risks().get(i); int rx = x + 32 + i * 38;
             label(g, risk.label(), rx - 10, y + 206, 45, 15, UiMenuStyle.TEXT);
@@ -391,8 +392,8 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
         original(g, "GFX_raids_outcome_bg", 0, x, y, .5);
         original(g, "GFX_raids_terrain_" + w.terrain(), 0, x + 7, y + 34, .5);
         original(g, f.outcome().equals("FAILURE") ? "GFX_province_view_frame_fail" : "GFX_province_view_frame_success", 0, x + 4, y + 28, .5);
-        label(g, f.title(), x + 60, y + 12, 200, 15, UiMenuStyle.TEXT);
-        label(g, f.header(), x + 65, y + 80, 190, 25, UiMenuStyle.TEXT);
+        label(g, UiNativeFont.HOI_30HEADER, f.title(), x + 60, y + 12, 200, 15, UiMenuStyle.TEXT);
+        label(g, UiNativeFont.HOI_24HEADER, f.header(), x + 65, y + 80, 190, 25, UiMenuStyle.TEXT);
         original(g, "GFX_raid_outcome_" + f.outcome().toLowerCase(Locale.ROOT), 0, x + 45, y + 15, .25);
         original(g, "GFX_raid_outcome_" + f.outcome().toLowerCase(Locale.ROOT), 0, x + 262, y + 15, .25);
         unitPicture(g, w.unitIcon(), x + 17, y + 44, y + 34 + UiAssets.imageSize(asset("GFX_raids_terrain_" + w.terrain(), 0))[1] / 4f);
@@ -413,13 +414,16 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
         action(g, f.dismiss(), "GFX_button_reset_123x34", 0, x + 128, y + 234, 62, 17);
     }
     private void reportBody(GuiGraphicsExtractor g, String value, int index, int x, int y) {
+        var font = UiNativeFont.HOI_16MBS.font();
         var lines = font.split(text.component(value), 126);
         var bar = new UiScrollBar(x + 127, y, y + 85, 85, (int)Math.ceil(lines.size() * UiNativeFont.line(font)));
         reportBars[index] = bar;
         reportScroll[index] = Math.clamp(reportScroll[index], 0, bar.maximum());
         if (g == null) return;
+        float pitch = UiNativeFont.line(font);
+        int first = (int)(reportScroll[index] / pitch), last = Math.min(lines.size(), (int)Math.ceil((reportScroll[index] + 85) / pitch));
         g.enableScissor(x, y, x + 126, y + 85);
-        UiText.rows(g, font, lines, x, y - reportScroll[index], 126, UiMenuStyle.TEXT, -1);
+        UiText.rows(g, font, lines.subList(first, last), x, y - reportScroll[index] + first * pitch, 126, UiMenuStyle.TEXT, -1);
         g.disableScissor(); bar.draw(g, reportScroll[index]);
     }
     public void extractMapState(GuiGraphicsExtractor g, int mx, int my) {

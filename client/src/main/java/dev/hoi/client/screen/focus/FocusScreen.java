@@ -124,7 +124,7 @@ public final class FocusScreen extends Screen {
         zoomIn.setTooltip(zoomTip);zoomOut.setTooltip(zoomTip);
         addRenderableWidget(zoomIn);addRenderableWidget(zoomOut);
         if(search==null) {
-            search=new EditBox(font,0,0,1,font.lineHeight,Component.literal("중점 검색"));
+            search=new EditBox(UiNativeFont.VCR02_16.font(),0,0,1,font.lineHeight,Component.literal("중점 검색"));
             search.setMaxLength(128);search.setHint(Component.literal(UiCommandLabels.text("FOCUS_SEARCH_TYPE_TEXT","입력하여 검색")).withStyle(net.minecraft.ChatFormatting.WHITE));search.setValue(query);search.setResponder(s -> query=s);
         }
         search.setBordered(false);search.setPosition(Math.round(width-306*unit),Math.round(middle-font.lineHeight/2f));search.setWidth(Math.round(150*unit));addRenderableWidget(search);
@@ -167,7 +167,7 @@ public final class FocusScreen extends Screen {
         UiAssets.tiledNineSlice(g,"commander/commands/tiled_window_1b_border/frame_0",0,top-5,width,height-top+5,64,.5);
         g.nextStratum();
         float unit=HudMenuBar.windowTop(width)/78f,titleX=42*unit;
-        UiText.marquee(g,font,Tooltips.officerText((view==null?"":view.name()+" ")+"중점 계통도",true).getVisualOrderText(),titleX,(HudMenuBar.height(width)+top-3)/2f-9,Math.max(30,width-356*unit-titleX),2,UiMenuStyle.TEXT,true,-1);
+        UiNativeFont.VCR02_36.draw(g,Tooltips.officerText((view==null?"":view.name()+" ")+"중점 계통도",true),titleX,(HudMenuBar.height(width)+top-3)/2f,Math.max(30,width-356*unit-titleX),UiMenuStyle.TEXT,-1);
         drawHeaderArt(g);
         if(searchClear!=null)searchClear.visible=!query.isEmpty();
         g.enableScissor(4,top,width-4,height-5);

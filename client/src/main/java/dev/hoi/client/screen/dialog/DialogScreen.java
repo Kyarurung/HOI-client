@@ -218,7 +218,7 @@ public class DialogScreen extends Screen implements HudVisibility.HudWindow {
         } else {
             imageTop = Math.max(units(130), optionsHeight - units(15) + units(12));
             int bottomHeight = Math.max(units(450), imageTop + Math.max(imageHeight, units(250)) + units(70));
-            bodyTop = headingTop + headingHeight + 12;
+            bodyTop = headingTop + headingHeight + pitch;
             int bodyHeight = Math.max(pitch, Math.min((Math.max(units(70), total) + pitch - 1) / pitch * pitch,
                     (height - 16 - bodyTop - units(43) - bottomHeight) / pitch * pitch));
             bodyBottom = bodyTop + bodyHeight;

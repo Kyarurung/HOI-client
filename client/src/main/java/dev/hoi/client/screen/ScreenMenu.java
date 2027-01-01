@@ -83,14 +83,14 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
     private static final String[] POLITICS_IDS = {"government", "economic_laws", "military_laws", "social_laws", "development", "military_staff", "research_production"};
     private static final String[] POLITICS_NAMES = {"정부", "경제법", "군법", "사회법", "발전도", "군사 참모", "연구 & 생산"};
     private static final int POLITICS_COLUMNS = 7;
-    private static final UiMenuStyle.Window IDEAS = new UiMenuStyle.Window("research/source/gfx_tiled_window_2b_border/frame_0", PoliticsLayout.WIDTH, UiMenuStyle.NO_HEADER, 0, dev.hoi.client.ui.UiNativeFont.VCR02_20);
+    private static final UiMenuStyle.Window IDEAS = new UiMenuStyle.Window("research/source/gfx_tiled_window_2b_border/frame_0", PoliticsLayout.WIDTH, UiMenuStyle.NO_HEADER, 0, UiNativeFont.VCR02_20);
     public ScreenMenu(MenuView view) { this(view, MenuTab.POLITICS, HoiClient::open); }
     public ScreenMenu(MenuView view, MenuTab selected, Runnable researchOpen) {
         this(view,selected,researchOpen,null);
     }
     ScreenMenu(MenuView view,MenuTab selected,Runnable researchOpen,
                java.util.function.Consumer<dev.hoi.protocol.dialog.DialogPayloads.PoliticsOpen> officerOpen) {
-        super(net.minecraft.client.Minecraft.getInstance(), dev.hoi.client.ui.UiNativeFont.VCR02_14.font(), Component.literal("HOI · 국가 메뉴"));
+        super(net.minecraft.client.Minecraft.getInstance(), UiNativeFont.VCR02_14.font(), Component.literal("HOI · 국가 메뉴"));
         this.view = Objects.requireNonNull(view); this.selected = selected; this.researchOpen = researchOpen;this.officerOpen=officerOpen;
     }
     public static ScreenMenu selection(MenuView view) {
@@ -217,13 +217,13 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
             g.disableScissor();
             frame.art(g, "officer/hq/hq_button", 23, 121);
             frame.art(g, "officer/hq/captured_button", 306, 116);
-            dev.hoi.client.ui.UiText.marquee(g, font, Tooltips.officerText("육군 사령부 편제"), frame.x(35), frame.y(145.5) - font.lineHeight / 2f, frame.size(176), 1, UiMenuStyle.BUTTON, true, 0);
+            dev.hoi.client.ui.UiText.marquee(g, UiNativeFont.HOI_16MBS.font(), Tooltips.officerText("육군 사령부 편제"), frame.x(35), frame.y(145.5) - font.lineHeight / 2f, frame.size(176), 1, UiMenuStyle.BUTTON, true, 0);
             if (deployed != null) {
                 frame.art(g, "officer/hq/badge", 223, 135);
-                dev.hoi.client.ui.UiText.marquee(g, font, Component.literal(deployed.value()), frame.x(243), frame.y(145.5) - font.lineHeight / 2f, frame.size(60), 1, TEXT, true, -1);
+                dev.hoi.client.ui.UiText.marquee(g, UiNativeFont.HOI_18MBS.font(), Component.literal(deployed.value()), frame.x(243), dev.hoi.client.ui.UiText.centeredY(UiNativeFont.HOI_18MBS.font(), deployed.value(), frame.y(145.5) - font.lineHeight / 2f, font.lineHeight, 1), frame.size(60), 1, TEXT, true, -1);
             }
-            dev.hoi.client.ui.UiText.marquee(g, font, Tooltips.officerText("포획된 지휘관"), frame.x(361), frame.y(147) - font.lineHeight / 2f, frame.size(155), 1, UiMenuStyle.BUTTON, true, 0);
-            dev.hoi.client.ui.UiText.marquee(g, font, Component.literal(held), frame.x(346), dev.hoi.client.ui.UiText.centeredY(font, held, frame.y(161.5) - font.lineHeight / 2f, font.lineHeight, 1), frame.size(19), 1, GOLD, false, 0);
+            dev.hoi.client.ui.UiText.marquee(g, UiNativeFont.HOI_16MBS.font(), Tooltips.officerText("포획된 지휘관"), frame.x(361), frame.y(147) - font.lineHeight / 2f, frame.size(155), 1, UiMenuStyle.BUTTON, true, 0);
+            dev.hoi.client.ui.UiText.marquee(g, UiNativeFont.HOI_18MBS.font(), Component.literal(held), frame.x(346), dev.hoi.client.ui.UiText.centeredY(UiNativeFont.HOI_18MBS.font(), held, frame.y(161.5) - font.lineHeight / 2f, font.lineHeight, 1), frame.size(19), 1, GOLD, false, 0);
         }
         if (widgets) {
             var headquarters=new UiMenuButton("육군 사령부 편제",frame.ix(23),frame.iy(121),frame.len(200),frame.len(49),()->{var screen=new ArmyHeadquarters(this);DialogCoordinator.setContent(screen);screen.open();}).caption("").background("none");
@@ -251,7 +251,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
                 g.pose().popMatrix();
                 officerArt(g, "officer/" + artBranch + "/header", 13, t - 12, 516, 242);
                 officerArt(g, "officer/" + branch + "/banner", air ? 13 : 9, t - (special ? 4 : air ? 6 : 7), 119, 66);
-                dev.hoi.client.ui.UiText.marquee(g, font, Component.literal(section.title()).withStyle(net.minecraft.ChatFormatting.BOLD), officerX(123), officerY(t + 14.5) - font.lineHeight / 2f, frame.size(240), 1, TEXT, true, -1);
+                dev.hoi.client.ui.UiText.marquee(g, UiNativeFont.VCR02_18.font(), Component.literal(section.title()), officerX(123), officerY(t + 14.5) - font.lineHeight / 2f, frame.size(240), 1, TEXT, true, -1);
             }
             if (!special && !entries.isEmpty()) {
                 var chief = entries.getFirst();
@@ -259,7 +259,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
                 if (g != null) {
                     if (chief.alert()) alertGlow(g, "officer/" + chief.name(), chief.icon(), officerX(cx), officerY(cy), frame.scale());
                     advisor(g, chief, officerX(cx), officerY(cy), false);
-                    if (!vacant(chief)) dev.hoi.client.ui.UiText.marquee(g, font, Component.literal(chief.value()), officerX(cx + 65), officerY(cy + 18) - font.lineHeight / 2f, frame.size(110), 1, TEXT, true, -1);
+                    if (!vacant(chief)) dev.hoi.client.ui.UiText.marquee(g, UiNativeFont.VCR02_16.font(), Component.literal(chief.value()), officerX(cx + 65), officerY(cy + 18) - font.lineHeight / 2f, frame.size(110), 1, TEXT, true, -1);
                 }
                 officerControl(widgets, chief, branch, 0, Math.round(officerX(cx)), Math.round(officerY(cy)), frame.len(176), frame.len(68), true);
             }
@@ -359,7 +359,8 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
     private void politicsArt(GuiGraphicsExtractor g, PoliticsLayout layout, String art, double x, double y, double w, double h) {
         UiAssets.drawExact(g, art, layout.x(x), layout.y(y), (float)(w * layout.scale()), (float)(h * layout.scale()));
     }
-    private void politicsText(GuiGraphicsExtractor g, PoliticsLayout layout, String text, double x, double center, double width, int color, int align) {
+    private void politicsText(GuiGraphicsExtractor g, PoliticsLayout layout, String text, double x, double center, double width, int color, int align) { politicsText(g, font, layout, text, x, center, width, color, align); }
+    private void politicsText(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font, PoliticsLayout layout, String text, double x, double center, double width, int color, int align) {
         dev.hoi.client.ui.UiText.marquee(g, font, dev.hoi.client.ui.tooltip.Tooltips.officerText(text), layout.x(x), layout.y(center) - font.lineHeight / 2f, (float)(width * layout.scale()), 1, color, true, align);
     }
     private void drawPoliticsBanner(GuiGraphicsExtractor g) {
@@ -410,7 +411,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         var government = politicsEntry("정치 체제");
         if (!government.value().equals("정보 없음")) politicsText(g, layout, government.value(), 253, 368.5, 125, TEXT, 0);
         String election = politicsEntry("다음 선거").value();
-        politicsText(g, layout, election.equals("선거 없음") ? election : "다음 선거 §e" + election, 192, 305, 140, election.equals("선거 없음") ? MUTED : TEXT, -1);
+        politicsText(g, UiNativeFont.VCR02_10.font(), layout, election.equals("선거 없음") ? election : "다음 선거 §e" + election, 192, 305, 140, election.equals("선거 없음") ? MUTED : TEXT, -1);
         if (!selectionPreview && view.balance() != null) {
             var balance = view.balance();
             politicsArt(g, layout, "politics/bop/button", 379, 253, 129, 57);
@@ -433,7 +434,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         politicsArt(g, layout, "politics/pie_overlay", 398, 327, 90, 87);
         drawPartyRows(g, layout);
     }
-    private double partyPitch(PoliticsLayout layout) { return Math.max(16, (font.lineHeight - 1) / layout.scale()); }
+    private double partyPitch(PoliticsLayout layout) { return Math.max(15, UiNativeFont.VCR02_14.line() / layout.scale()); }
     private double partyCenter(PoliticsLayout layout, int row) { return 251 + Math.max(12.5, partyPitch(layout) / 2) + row * partyPitch(layout); }
     private int visibleParties(PoliticsLayout layout) { return Math.max(1, (int)((424 - partyCenter(layout, 0)) / partyPitch(layout) + .5)); }
     private int partyRight(PoliticsLayout layout) { return parties.size() > visibleParties(layout) ? 687 : 710; }
@@ -566,7 +567,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
                 String icon = "politics/header/" + new int[]{2, 1, 4, 5, 6, 7, 8}[i];
                 int[] size = UiAssets.imageSize(icon);
                 UiAssets.drawExact(g, icon, layout.x(36), y + (float)(8 * scale), (float)(size[0] * scale), (float)(size[1] * scale));
-                dev.hoi.client.ui.UiNativeFont.VCR02_20.draw(g, Tooltips.officerText(section.title()), layout.x(102), y + 25.5 * scale, (float)(300 * scale), 0xFFFFFFFF, -1);
+                UiNativeFont.VCR02_18.draw(g, Tooltips.officerText(section.title()), layout.x(102), y + 25.5 * scale, (float)(300 * scale), 0xFFFFFFFF, -1);
             }
             var entries = section.entries();
             int count = Math.max(1, Math.min(POLITICS_COLUMNS, entries.size())), firstColumn = section.icon().equals("research_production") ? 1 : 0;
@@ -619,7 +620,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
             g.pose().pushMatrix();
             g.pose().translate(selectionLeft(), 0);
             UiAssets.tiledNineSlice(g, UiMenuStyle.window(MenuTab.POLITICS).tile(), 0, top, pane, selectionHeight(), 64, .5);
-            dev.hoi.client.ui.UiNativeFont.VCR02_24.draw(g, Tooltips.officerText(CountryDisplays.name(view.country(), view.countryName())), 10, top + 13.5, pane - 44, 0xFFFFFFFF, -1);
+            UiNativeFont.VCR02_24.draw(g, Tooltips.officerText(CountryDisplays.name(view.country(), view.countryName())), 10, top + 13.5, pane - 44, 0xFFFFFFFF, -1);
             drawPoliticsBanner(g);
             g.pose().popMatrix();
             super.extractRenderState(g, mx, my, delta);

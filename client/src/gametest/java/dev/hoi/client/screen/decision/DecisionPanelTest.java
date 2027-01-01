@@ -465,7 +465,7 @@ public final class DecisionPanelTest {
     private static void assertHit(DecisionPanel.Hit hit, Probe probe, double sourceWidth, double x, double y, double width, double height) {
         double scale = probe.width() / sourceWidth;
         require(hit.x() == 11 + (int)Math.floor(x * scale) && hit.y() == probe.top() + (int)Math.floor(y * scale)
-                && hit.width() == (int)Math.ceil(width * scale) && hit.height() == (int)Math.ceil(height * scale), "Original source hover rectangle changed: " + hit.id());
+                && hit.width() == (int)Math.ceil(width * scale) && hit.height() == (int)Math.ceil(height * scale), "Original source hover rectangle changed: " + hit.id() + " " + List.of(hit.x(), hit.y(), hit.width(), hit.height()) + " source " + List.of(x, y, width, height) + " top " + probe.top() + " width " + probe.width());
     }
     private static DecisionPanel.Hit hit(Probe probe, String name) {
         return probe.result().hits().stream().filter(value -> value.id().equals(name)).findFirst().orElseThrow();

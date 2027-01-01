@@ -1,6 +1,7 @@
 package dev.hoi.client.ui.tooltip;
 
 import dev.hoi.client.ui.UiCommandLabels;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.politics.PoliticsTooltip;
 import java.util.*;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -11,7 +12,7 @@ public final class TooltipSpacingTest {
     private TooltipSpacingTest() {}
     public static void verify(ClientGameTestContext context,String text) {
         context.runOnClient(client->{
-            var font=client.font;
+            var font=UiNativeFont.TOOLTIP.font();
             var before=new ArrayList<FormattedCharSequence>();
             for(String line:TooltipText.colorLines(UiCommandLabels.withoutShortcuts(text))) {
                 if(TooltipText.blank(line))before.add(FormattedCharSequence.EMPTY);
@@ -55,11 +56,11 @@ public final class TooltipSpacingTest {
             var text=Component.literal("heading\n").withColor(0xFFBD00).append(Component.literal("\n§r\n---\n")).append(Component.literal("body 0.00%\n\n").withColor(0xA2B9CF));
             var normalized=Tooltips.sourceSpacing(text);
             if(!normalized.getString().equals("heading\n\nbody 0.00%\n\n"))throw new AssertionError("Component boundaries must collapse without trimming margins");
-            var lines=Tooltips.split(client.font,text,300);
+            var lines=Tooltips.split(UiNativeFont.TOOLTIP.font(),text,300);
             if(lines.stream().filter(line->!Tooltips.blank(line)).count()!=2)throw new AssertionError("Styled body rows were lost");
             if(lines.size()!=3||Tooltips.blank(lines.getFirst())||Tooltips.blank(lines.getLast()))throw new AssertionError("Tooltip margins must be removed");
             var separated=Component.literal("§f─").append(Component.literal(" — -§r\nheading\n§#123456— ─ -\nㅡㅡㅡ\n====\n\nbody 0.00%\n———"));
-            var normalizedLines=Tooltips.split(client.font,separated,300);
+            var normalizedLines=Tooltips.split(UiNativeFont.TOOLTIP.font(),separated,300);
             if(normalizedLines.size()!=3||!Tooltips.blank(normalizedLines.get(1)))throw new AssertionError("Mixed separators must collapse to one blank row");
             var shortcut=Component.literal("heading\n\n단축").withColor(0xFFBD00).append(Component.literal("키: Z\n\n\n").withColor(0xFF3232)).append(Component.literal("  body 0.00% 또는 £ctrl + £b").withColor(0xA2B9CF));
             var filtered=Tooltips.sourceSpacing(shortcut);

@@ -2,6 +2,7 @@ package dev.hoi.client.ui.hud;
 
 import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.client.screen.ScreenMenu;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.hud.HudPayloads;
 import dev.hoi.protocol.menu.MenuView;
@@ -23,7 +24,7 @@ public final class HudTooltipTest {
             if (!before) context.runOnClient(client -> {
                 var bounds = bounds();
                 var gdp = HudMenuBar.indicators(menu.hud()).stream().filter(item -> item.icon().equals("gdp")).findFirst().orElseThrow();
-                int content = Tooltips.textHeight(HudTooltip.body(client.font, width / 2, menu.hud(), gdp).size());
+                int content = Tooltips.textHeight(HudTooltip.body(UiNativeFont.TOOLTIP.font(), width / 2, menu.hud(), gdp).size());
                 if (bounds == null && content + 2 * Tooltips.MARGIN > client.gui.screen().height) throw new AssertionError("A GDP tooltip taller than the screen must have a bounded scroll viewport");
                 if (bounds != null && (bounds.width() + 2 * Tooltips.PADDING > Tooltips.MAX_WIDTH || bounds.y() < Tooltips.MARGIN || bounds.y() + bounds.height() + Tooltips.MARGIN > client.gui.screen().height || bounds.scroll() != 0))
                     throw new AssertionError("HUD tooltip initial width, height or offset: " + bounds);
@@ -35,7 +36,7 @@ public final class HudTooltipTest {
                 var bounds = bounds();
                 if (bounds != null && (bounds.maxScroll() <= 0 || bounds.scroll() != bounds.maxScroll())) throw new AssertionError("HUD wheel must reach the final GDP line: " + bounds);
                 var indicator = HudMenuBar.indicators(menu.hud()).stream().filter(item -> item.icon().equals("gdp")).findFirst().orElseThrow();
-                var lines = HudTooltip.body(client.font, width / 2, menu.hud(), indicator);
+                var lines = HudTooltip.body(UiNativeFont.TOOLTIP.font(), width / 2, menu.hud(), indicator);
                 if (bounds != null && Tooltips.textHeight(lines.size()) - bounds.scroll() != bounds.height()) throw new AssertionError("GDP final line must remain inside the viewport");
                 client.gui.screen().mouseScrolled(x, 6, 0, 1000);
             });

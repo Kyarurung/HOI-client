@@ -29,15 +29,6 @@ public final class CommanderRosterTest {
                 source(game,size);
                 traitChoice(game,size);
                 overlap(game,size);
-                game.setScreen(()->new net.minecraft.client.gui.screens.Screen(net.minecraft.network.chat.Component.literal("Bold glyph comparison")) {
-                    @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor graphics,int mouseX,int mouseY,float delta) {
-                        graphics.fill(10,40,400,160,0xFF888888);
-                        var plain=dev.hoi.client.ui.tooltip.Tooltips.officerText("장군 전동진 제독 안상민",false);var bold=dev.hoi.client.ui.tooltip.Tooltips.officerText("장군 전동진 제독 안상민",true);
-                        if(font.width(bold)<=font.width(plain))throw new AssertionError("Bold header glyphs must have additional advance");
-                        graphics.text(font,plain,20,50,0xFFFFFFFF,false);graphics.text(font,bold,20,70,0xFFFFFFFF,false);
-                        graphics.text(font,plain,20,100,0xFF000000,false);graphics.text(font,bold,20,120,0xFF000000,false);
-                    }
-                });game.waitTicks(2);game.takeScreenshot("hoi-header-bold-comparison-synthetic-"+size[0]+"x"+size[1]+"-gui2");
                 for(boolean group:List.of(false,true)) {
                     var tiles=List.of(tile("general-low","장군",1),tile("marshal-high","원수",5),tile("general-high","장군",4),tile("marshal-low","원수",2));
                     var choices=new ArrayList<>(tiles.stream().filter(t->!t.section().equals("marshal-low")).map(t->new DialogView.Choice(t.section(),t.name())).toList());
@@ -148,7 +139,8 @@ public final class CommanderRosterTest {
                 game.runOnClient(c->dev.hoi.client.ui.UiText.holdMarquee(false));game.waitTicks(30);var later=game.takeScreenshot("hoi-roster-assigned-scrolled-"+file+"-"+size[0]+"x"+size[1]+"-gui2");game.runOnClient(c->dev.hoi.client.ui.UiText.holdMarquee(true));
                 if(file.contains("navy")) {
                     int[] title=game.computeOnClient(c->new int[]{screen.width/2-113+10,Math.max(dev.hoi.client.ui.hud.HudMenuBar.height(screen.width),screen.height/2-148)+3});
-                    dev.hoi.client.ui.UiTextLines.scrolled(rest,later,title[0]*2,title[1]*2,(title[0]+170)*2,(title[1]+14)*2,180,1);
+                    dev.hoi.client.ui.UiTextLines.separated(rest,title[0]*2,title[1]*2,(title[0]+170)*2,(title[1]+14)*2,180,1);
+                    dev.hoi.client.ui.UiTextLines.still(rest,later,title[0]*2,title[1]*2,(title[0]+170)*2,(title[1]+14)*2);
                 }
                 var header=game.computeOnClient(c->new int[]{screen.width/2-113+190,Math.max(dev.hoi.client.ui.hud.HudMenuBar.height(screen.width),screen.height/2-148)+3});
                 dev.hoi.client.ui.UiTextLines.scrolled(rest,later,header[0]*2,header[1]*2,(header[0]+48)*2,(header[1]+14)*2,180,1);

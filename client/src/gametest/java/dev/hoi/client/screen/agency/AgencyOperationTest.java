@@ -1,6 +1,7 @@
 package dev.hoi.client.screen.agency;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.protocol.agency.AgencyPayloads;
 import dev.hoi.protocol.agency.AgencyView;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -431,7 +432,7 @@ public final class AgencyOperationTest {
                 return new AgencyCandidates(parent, boundary, id -> { throw new AssertionError("Boundary capture cannot hire"); });
             });
             context.runOnClient(client -> {
-                if (client.font.width(boundary.candidates().getFirst().rank()) > 50)
+                if (UiNativeFont.VCR02_14.font().width(boundary.candidates().getFirst().rank()) > 50)
                     throw new AssertionError("Authoritative rank would shrink in the candidate row");
             });
             context.waitTicks(2);

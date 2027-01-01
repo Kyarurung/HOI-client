@@ -33,7 +33,7 @@ public final class UiText {
         if (face != null) {
             var pose = g.pose();
             float unit = pose.m01() == 0 && pose.m00() > 0 ? 1 / pose.m00() : 1;
-            y += UiNativeFont.MIDDLE * (scale - unit);
+            y += inkMiddle(font, text) * (scale - unit);
             scale = unit;
         }
         var ink = UiNativeFont.ink(font, text);

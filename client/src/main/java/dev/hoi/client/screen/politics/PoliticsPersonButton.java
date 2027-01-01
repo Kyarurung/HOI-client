@@ -22,16 +22,17 @@ final class PoliticsPersonButton extends UiPanelButton {
     }
     @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
         var font = UiNativeFont.VCR02_14.font();
+        var small = UiNativeFont.VCR02_10.font();
         boolean current = PoliticsChoice.current(tile);
         int x = minister ? MINISTER_NAME : NAME;
         g.enableScissor(row.ix(0), list.top(), row.ix(234), list.bottom());
         row.art(g, "politics/choice/grid_entry/frame_" + (current ? 1 : 0), minister ? MINISTER_SHIFT : 0, 0);
         row.art(g, tile.icon(), 11, PORTRAIT_Y, 62, 67, !PoliticsChoice.grayscale(tile));
-        double end = current ? PoliticsChoice.COST_RIGHT : PoliticsChoice.price(g, font, row, tile, "politics/choice/political_power/frame_0", COST_CENTER, minister ? MINISTER_COST_GAP : COST_GAP) - SPACE;
+        double end = current ? PoliticsChoice.COST_RIGHT : PoliticsChoice.price(g, small, row, tile, "politics/choice/political_power/frame_0", COST_CENTER, minister ? MINISTER_COST_GAP : COST_GAP) - SPACE;
         UiMenuStyle.text(g, font, row, Component.literal(tile.name()), x, NAME_CENTER, PoliticsChoice.COST_RIGHT - x, -1, 0xFFFFFFFF);
         var traits = PoliticsChoice.traits(tile);
         for (int i = 0; i < traits.size(); i++)
-            UiMenuStyle.text(g, font, row, TooltipKeywordIcons.decorateLines(Tooltips.officerText(traits.get(i)), false), x, TRAIT_CENTER + TRAIT_PITCH * i, (i == 0 ? PoliticsChoice.COST_RIGHT : end) - x, -1, 0xFFFFFFFF);
+            UiMenuStyle.text(g, small, row, TooltipKeywordIcons.decorateLines(Tooltips.officerText(traits.get(i)), false), x, TRAIT_CENTER + TRAIT_PITCH * i, (i == 0 ? PoliticsChoice.COST_RIGHT : end) - x, -1, 0xFFFFFFFF);
         g.disableScissor();
     }
 }

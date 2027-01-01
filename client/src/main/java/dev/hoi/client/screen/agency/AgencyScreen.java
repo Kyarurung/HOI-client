@@ -2,6 +2,7 @@ package dev.hoi.client.screen.agency;
 
 import dev.hoi.client.input.InputSidebarMovement;
 import dev.hoi.client.HoiClient;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.hud.HudMenuBar;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.client.ui.UiText;
@@ -394,11 +395,11 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         if (logo[0] == 116 && logo[1] == 119) frame.art(g, flag, 16, 48, 104.4, 107.1);
         else UiAssets.drawContent(g, flag, frame.ix(16 + 16), frame.iy(48 + 16), frame.len(72), frame.len(75));
         var agencyName = Component.literal(view == null ? "" : view.name()).withStyle(net.minecraft.ChatFormatting.BOLD);
-        UiText.marquee(g, font, agencyName, frame.x(125), frame.y(69.5) - font.lineHeight / 2f, frame.size(340), 1, TEXT, true, -1);
+        UiNativeFont.VCR02_20.draw(g, agencyName, frame.x(125), frame.y(69.5), frame.size(340), TEXT, -1);
         frame.art(g, "agency/ui/counter_intelligence", 123, 106);
         String defense = view == null ? "—" : view.items().stream().filter(i -> i.id().equals("counter_intelligence"))
                 .map(Item::value).findFirst().orElse("—");
-        UiText.marquee(g, font, Tooltips.officerText("방첩 활동: §Y" + defense + "§!"), frame.x(153), frame.y(116) - font.lineHeight / 2f, frame.size(165), 1, TEXT, true, -1);
+        UiNativeFont.VCR02_10.draw(g, Tooltips.officerText("방첩 활동: §Y" + defense + "§!"), frame.x(153), frame.y(116), frame.size(165), TEXT, -1);
         frame.art(g, "agency/spy_master", 480, 61);
         drawOperationsChrome(g);
         if (view != null && group.equals("cryptology")) {
@@ -409,7 +410,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
             view.items().stream().filter(i -> i.id().equals("decryption_power")).findFirst().ifPresent(i -> {
                 float valueWidth = Math.min(font.width(i.value()), frame.size(100));
                 frame.art(g, "keywords/agency_crypto", (frame.x(515) - valueWidth - frame.x(0)) / frame.scale() - 20, 468);
-                UiText.marquee(g, font, Tooltips.officerText(i.value()), frame.x(415), frame.y(478) - font.lineHeight / 2f, frame.size(100), 1, TEXT, true, 1);
+                UiText.marquee(g, font, Tooltips.officerText(i.value()), frame.x(415), UiText.centeredY(font, i.value(), frame.y(478) - font.lineHeight / 2f, font.lineHeight, 1), frame.size(100), 1, TEXT, true, 1);
             });
         }
         if (view != null) for (int i = 0; i < UPGRADE_GROUPS.length; i++) {
@@ -616,7 +617,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         var window = upgradeFrame();
         window.art(g, "agency/ui/upgrade_background", 0, 0);
         window.tile(g, "commander/commands/tiled_window_1b_thin_border/frame_0", 4, 75, 1084, upgradeHeight() - 76, 64, UiMenuStyle.TILE);
-        UiMenuStyle.title(g, font, window, "첩보기관 개선", 265, 18, 560, 0, TEXT);
+        UiMenuStyle.title(g, UiNativeFont.VCR02_24.font(), window, "첩보기관 개선", 265, 18, 560, 0, TEXT);
         UiMenuStyle.text(g, font, window, Tooltips.officerText("기관 개선은 §630§r일 후 완료됩니다."), 146, 61.5, 800, 0, TEXT);
         g.enableScissor(0, bar().top(), width, bar().bottom());
         for (int i = 0; i < UPGRADE_GROUPS.length; i++) {
@@ -635,7 +636,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         UiText.marquee(g,font,Tooltips.officerText(project==null?"기관 창설":"정보기관 창설 중...",true),frame.x(25),frame.y(105.5)-font.lineHeight/2f,frame.size(508),1,TEXT,true,0);
         if(available)UiGlow.draw(g,"agency/create","agency/ui/create_glow",frame.x(39),frame.y(65),frame.size(475),frame.size(78));
         frame.art(g,"construction/summary/civilian_factory",87,109,21.6,18.4);
-        UiText.marquee(g,font,Component.literal("5"),frame.x(112),frame.y(118)-font.lineHeight/2f,frame.size(117),1,available||project!=null?0xFFE0E3DD:0xFF000000|Tooltips.BAD,true,-1);
+        UiText.marquee(g,font,Component.literal("5"),frame.x(112),UiText.centeredY(font,"5",frame.y(118)-font.lineHeight/2f,font.lineHeight,1),frame.size(117),1,available||project!=null?0xFFE0E3DD:0xFF000000|Tooltips.BAD,true,-1);
         String days=project==null?"30":project.value().replace("일","");
         UiText.marquee(g,font,Tooltips.officerText("§Y"+days+"§!일"),frame.x(307),frame.y(118)-font.lineHeight/2f,frame.size(155),1,TEXT,true,1);
         frame.art(g,"research/slot/gfx_research_progressbar_frame/frame_0",87,131);

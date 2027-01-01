@@ -141,7 +141,7 @@ public final class OccupationScreen extends Screen implements InputSidebarMoveme
     private void drawReturn(GuiGraphicsExtractor g){
         g.nextStratum();
         returnScroll=Math.clamp(returnScroll,0,returnBar().maximum());
-        CommanderConfirmation.drawWindow(g,(width-240)/2,(height-161)/2,240,161,UiCommandLabels.text("RETURN_TERRITORY_TITLE","영토 반환"),returnLines,returnScroll);
+        CommanderConfirmation.drawWindow(g,UiNativeFont.HOI_24HEADER,(width-240)/2,(height-161)/2,240,161,UiCommandLabels.text("RETURN_TERRITORY_TITLE","영토 반환"),returnLines,returnScroll);
         returnBar().draw(g,returnScroll);
     }
     private UiScrollBar returnBar(){int x=(width-240)/2,y=(height-161)/2;return new UiScrollBar(x+227,y+37,y+125,72,CommanderConfirmation.height(returnLines));}
@@ -342,14 +342,14 @@ public final class OccupationScreen extends Screen implements InputSidebarMoveme
         if(mapMode)g.pose().popMatrix();
         if(c.icon()!=null&&!c.icon().isEmpty()){int size=Math.min(h-s(2),s(30));if(c.icon().startsWith("production/units/"))UiAssets.drawContent(g,c.icon(),x+s(7),y+(h-size)/2,s(47),size);else UiAssets.draw(g,c.icon(),x+s(4),y+(h-size)/2,size,size);if(c.texture()!=null&&c.texture().equals("occupation/template_button"))UiAssets.draw(g,"occupation/template_change",x+w-s(16),y+s(6),s(12),s(18));}
         if("occupation/release".equals(c.texture())){UiText.centered(g,font,Component.literal(c.caption()).withStyle(net.minecraft.ChatFormatting.BOLD),x,y,w,h,UiMenuStyle.BUTTON,false);return;}
-        if(!c.caption().isEmpty()){int inset=c.icon()==null?0:s(32);text(g,c.caption(),x+inset,y+(h-font.lineHeight*textScale())/2f,w-inset-(c.icon()==null?0:s(5)),UiMenuStyle.BUTTON,true);}
+        if(!c.caption().isEmpty()){int inset=c.icon()==null?0:s(32);UiText.marquee(g,UiNativeFont.HOI_16MBS.font(),c.caption(),x+inset,y+(h-font.lineHeight*textScale())/2f,w-inset-(c.icon()==null?0:s(5)),textScale(),UiMenuStyle.BUTTON,true,0);}
     }
     private void drawPopup(GuiGraphicsExtractor g){
         var frame=popup();var entry=targetEntry();
         g.nextStratum();
         frame.tile(g,"commander/commands/tiled_bg/frame_0",0,0,540,popupHeight(),64,UiMenuStyle.TILE);
         frame.art(g,"occupation/select_header",7,5);
-        UiMenuStyle.title(g,font,frame,target.equals("*")?(templates?label("OCCUPATION_PRIMARY_GARRISON_TITLE"):"기본 법률"):entry==null?"":entry.row().name(),25,25,430,-1,UiMenuStyle.TEXT);
+        UiMenuStyle.title(g,UiNativeFont.HOI_36HEADER.font(),frame,target.equals("*")?(templates?label("OCCUPATION_PRIMARY_GARRISON_TITLE"):"기본 법률"):entry==null?"":entry.row().name(),25,25,430,-1,UiMenuStyle.TEXT);
     }
     private void art(GuiGraphicsExtractor g,String texture,int x,int y,int w,int h){UiAssets.draw(g,texture,s(x),top+s(y),s(w),s(h));}
     private void text(GuiGraphicsExtractor g,String value,int x,float y,int w,int color,boolean center){UiText.marquee(g,font,value,x,y,w,textScale(),color,true,center?0:-1);}

@@ -144,7 +144,8 @@ public final class IndustryOrganization extends DialogScreen {
     }
     private int nodeX(DialogView.Tile t){return left+170+t.traitNode().column()*44;}
     private int nodeY(DialogView.Tile t){return top+56+t.traitNode().row()*56-scroll;}
-    private void text(GuiGraphicsExtractor g,String value,int x,int y,int w,int h,int color){UiText.leftSingleLine(g,font,TooltipKeywordIcons.decorateLines(Tooltips.officerText(value),false),x,y,w,h,color);}
+    private void text(GuiGraphicsExtractor g,String value,int x,int y,int w,int h,int color){text(g,UiNativeFont.VCR02_14,value,x,y,w,h,color);}
+    private static void text(GuiGraphicsExtractor g,UiNativeFont face,String value,int x,int y,int w,int h,int color){UiText.leftSingleLine(g,face.font(),TooltipKeywordIcons.decorateLines(Tooltips.officerText(value),false),x,y,w,h,color);}
     private boolean over(DialogView.Tile t,int mx,int my){int x=nodeX(t),y=nodeY(t);return mx>=x&&mx<x+32&&my>=Math.max(treeTop(),y)&&my<Math.min(treeBottom(),y+40);}
     private void queueFrame(GuiGraphicsExtractor g,DialogView.Tile t,int x,int y){
         String token=t.section().substring(6);int position=Integer.parseInt(t.value());
@@ -162,13 +163,13 @@ public final class IndustryOrganization extends DialogScreen {
         if(policies()){frame.tile(g,art("tiled_plain_bg"),0,0,pane*2,100,64,UiMenuStyle.TILE);frame.tile(g,art("tiled_window2_1b_border"),0,100,pane*2,panelHeight*2-100,64,UiMenuStyle.TILE);UiNativeFont.HOI_36HEADER.draw(g,Tooltips.officerText(view().title()),left+10,top+12.6,pane-20,0xFFFFFFFF,0);}else UiNativeFont.VCR02_26.draw(g,Tooltips.officerText(view().subtitle()),left+10,top+15.6,230,0xFFFFFFFF,-1);
         hovered=!policies()&&mx>=left+160&&mx<left+pane-6&&my>=top+26&&my<top+panelHeight-6?view().body():"";
         if(policies()){
-            UiText.centered(g,font,view().subtitle(),left+10,top+26,pane-20,16,UiMenuStyle.TEXT,false);var rows=tiles("policy/");g.enableScissor(left+5,top+55,left+265,top+panelHeight-8);
+            UiText.centered(g,UiNativeFont.HOI_18MBS.font(),view().subtitle(),left+10,top+26,pane-20,16,UiMenuStyle.TEXT,false);var rows=tiles("policy/");g.enableScissor(left+5,top+55,left+265,top+panelHeight-8);
             for(int i=0;i<rows.size();i++){
                 var t=rows.get(i);int y=policyRow(i);boolean offered=offered("attach/"+t.section().substring(7))||t.overlay().equals("current");
                 var row=new UiMenuStyle.Frame(left+5,y,.5f);row.art(g,art("mio_entry_bg"),0,0,offered);
                 String icon=t.icon();if(UiAssets.imageSize(icon)[0]==0&&icon.startsWith("mio/country/"))icon="mio/ui/"+icon.split("/",4)[3];
                 row.art(g,icon,15,25,offered);
-                text(g,t.name(),left+59,y+16,pane-125,18,t.overlay().equals("current")?0xFF80DD80:UiMenuStyle.TEXT);text(g,"£GFX_pol_power_icon §Y"+t.value(),left+213,y+16,50,18,UiMenuStyle.ACCENT);
+                text(g,UiNativeFont.HOI_20BS,t.name(),left+59,y+16,pane-125,18,t.overlay().equals("current")?0xFF80DD80:UiMenuStyle.TEXT);text(g,UiNativeFont.HOI_18MBS,"£GFX_pol_power_icon §Y"+t.value(),left+213,y+16,50,18,UiMenuStyle.ACCENT);
                 if(mx>=left+5&&mx<left+265&&my>=Math.max(top+55,y)&&my<Math.min(top+panelHeight-8,y+50))hovered=t.detail();
             }
             g.disableScissor();scrollbar(0).draw(g,scroll);
@@ -179,10 +180,10 @@ public final class IndustryOrganization extends DialogScreen {
             int content=sideContentHeight(),visible=sideBottom-sideTop;
             sideScroll=Math.clamp(sideScroll,0,Math.max(0,content-visible));
             g.enableScissor(left+8,sideTop,left+154,sideBottom);int y=sideTop-sideScroll;
-            UiText.centered(g,font,Tooltips.officerText("속성",true),left+12,y,135,16,UiMenuStyle.TEXT,false);y+=19;
+            UiText.centered(g,UiNativeFont.VCR02_16.font(),Tooltips.officerText("속성",true),left+12,y,135,16,UiMenuStyle.TEXT,false);y+=19;
             for(var t:tiles("attribute/")){String value=t.section().endsWith("assign_cost")?"£GFX_pol_power_icon "+t.value()+"/일":t.value();text(g,t.name()+": "+(t.icon().equals("good")?"§G":"§Y")+value,left+12,y,137,14,UiMenuStyle.TEXT);if(mx>=left+8&&mx<left+154&&my>=Math.max(sideTop,y)&&my<Math.min(sideBottom,y+14))hovered=t.detail();y+=15;}
-            UiText.centered(g,font,Tooltips.officerText("장비 혜택",true),left+12,y,135,16,UiMenuStyle.TEXT,false);y+=18;var type=tile("type");if(type!=null){UiText.left(g,font,type.name(),left+12,y,135,typeHeight()-3,0xFFFFAA00);y+=typeHeight();}
-            for(var t:tiles("equipment/")){UiAssets.draw(g,equipmentIcon(t.section().substring(10)),left+12,y+5,23,23);text(g,t.name(),left+38,y,110,14,UiMenuStyle.TEXT);var counts=t.value().split("/",-1);if(counts.length==2){UiAssets.draw(g,art("design_team_icon"),left+39,y+17,10,10);text(g,counts[0],left+52,y+16,30,12,UiMenuStyle.TEXT);UiAssets.draw(g,art("industrial_manufacturer_icon"),left+83,y+17,10,10);text(g,counts[1],left+96,y+16,30,12,UiMenuStyle.TEXT);}if(mx>=left+8&&mx<left+154&&my>=Math.max(sideTop,y)&&my<Math.min(sideBottom,y+37))hovered=t.detail();y+=37;}
+            UiText.centered(g,UiNativeFont.VCR02_16.font(),Tooltips.officerText("장비 혜택",true),left+12,y,135,16,UiMenuStyle.TEXT,false);y+=18;var type=tile("type");if(type!=null){UiText.left(g,font,type.name(),left+12,y,135,typeHeight()-3,0xFFFFAA00);y+=typeHeight();}
+            for(var t:tiles("equipment/")){UiAssets.draw(g,equipmentIcon(t.section().substring(10)),left+12,y+5,23,23);text(g,t.name(),left+38,y,110,14,UiMenuStyle.TEXT);var counts=t.value().split("/",-1);if(counts.length==2){UiAssets.draw(g,art("design_team_icon"),left+39,y+17,10,10);text(g,UiNativeFont.VCR02_18,counts[0],left+52,y+16,30,12,UiMenuStyle.TEXT);UiAssets.draw(g,art("industrial_manufacturer_icon"),left+83,y+17,10,10);text(g,UiNativeFont.VCR02_18,counts[1],left+96,y+16,30,12,UiMenuStyle.TEXT);}if(mx>=left+8&&mx<left+154&&my>=Math.max(sideTop,y)&&my<Math.min(sideBottom,y+37))hovered=t.detail();y+=37;}
             g.disableScissor();if(content>visible)scrollbar(1).draw(g,sideScroll);g.enableScissor(left+160,top+25,left+pane-5,top+panelHeight-5);
                 frame.art(g,art("mio_details_background"),320,50);
                 UiAssets.tiledNineSlice(g,art("mio_header_transparent"),left+160,top+25,pane-166,22,16,.5);
@@ -205,7 +206,7 @@ public final class IndustryOrganization extends DialogScreen {
             g.disableScissor();g.disableScissor();
         }
         for(var entry:buttons.entrySet())if(!entry.getKey().startsWith("trait/")&&!entry.getKey().startsWith("attach/")&&!entry.getKey().endsWith("-confirm"))((net.minecraft.client.gui.components.Renderable)entry.getValue()).extractRenderState(g,mx,my,delta);
-        if(!policies()&&tile("policy")!=null&&!tile("policy").name().isEmpty()){var policy=tile("policy");icon(g,policy.icon(),left+15,top+panelHeight-44,28,28);text(g,policy.name(),left+48,top+panelHeight-45,93,16,UiMenuStyle.BUTTON);text(g,policy.value(),left+48,top+panelHeight-29,93,14,UiMenuStyle.ACCENT);}
+        if(!policies()&&tile("policy")!=null&&!tile("policy").name().isEmpty()){var policy=tile("policy");icon(g,policy.icon(),left+15,top+panelHeight-44,28,28);text(g,UiNativeFont.VCR02_18,policy.name(),left+48,top+panelHeight-45,93,16,UiMenuStyle.BUTTON);text(g,policy.value(),left+48,top+panelHeight-29,93,14,UiMenuStyle.ACCENT);}
         }
         if(queueOpen){
             int x=queueX(),y=queueY();g.nextStratum();frame=new UiMenuStyle.Frame(x,y,.5f);
@@ -218,15 +219,15 @@ public final class IndustryOrganization extends DialogScreen {
             for(int i=0;i<order.size();i++){
                 var t=order.get(i);String token=t.section().substring(6);var b=buttons.get("queue-row/"+token);if(b==null)continue;
                 int row=queueRow(i);UiAssets.draw(g,t.icon(),x+25,row+4,23,23);queueFrame(g,t,x+14,row+8);
-                UiText.centered(g,font,t.value(),x+14,row+8,14,13,UiMenuStyle.TEXT,false);
-                text(g,t.name(),x+58,row+7,154,16,UiMenuStyle.TEXT);if(Tooltips.contains(b,mx,my))hovered=t.detail();
+                UiText.centered(g,UiNativeFont.HOI_16MBS.font(),t.value(),x+14,row+8,14,13,UiMenuStyle.TEXT,false);
+                text(g,UiNativeFont.HOI_20BS,t.name(),x+58,row+7,154,16,UiMenuStyle.TEXT);if(Tooltips.contains(b,mx,my))hovered=t.detail();
                 if(buttons.get("unqueue/"+token) instanceof UiMenuButton remove)remove.extractRenderState(g,mx,my,delta);
             }
             g.disableScissor();buttons.get("close-queue").extractRenderState(g,mx,my,delta);
         }
         if(queueOpen&&scrollbar(2).maximum()>0)scrollbar(2).draw(g,queueScroll);
         if(!confirmation.isEmpty()){
-            g.nextStratum();CommanderConfirmation.drawWindow(g,popupX(),popupY(),240,161,view().choices().stream().filter(c->c.id().equals(confirmation)).findFirst().orElseThrow().label(),popupLines,popupScroll);scrollbar(3).draw(g,popupScroll);
+            g.nextStratum();CommanderConfirmation.drawWindow(g,UiNativeFont.HOI_24HEADER,popupX(),popupY(),240,161,view().choices().stream().filter(c->c.id().equals(confirmation)).findFirst().orElseThrow().label(),popupLines,popupScroll);scrollbar(3).draw(g,popupScroll);
             for(String id:List.of("cancel-confirm","ok-confirm"))buttons.get(id).extractRenderState(g,popupMouseX,popupMouseY,delta);
         }
         if(!hovered.equals(hoveredText)){hoveredText=hovered;tooltipScroll=0;}

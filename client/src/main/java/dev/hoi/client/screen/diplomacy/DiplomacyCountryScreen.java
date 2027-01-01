@@ -228,8 +228,8 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
                 statTexts[i] = value.endsWith("%") ? ProtocolNumberBounds.percent(stats[i].progress(), 0) : value.equals("정보 없음") ? "0" : value;
                 opinionTexts[i] = (opinions[i] > 0 ? "+" : "") + opinions[i];
             }
-            float s = pane / 550f, scale = dev.hoi.client.ui.UiText.scale(font);
-            var row = DiplomacyHeader.titleRow(s, 7 * scale, headerWidths(opinionTexts), headerWidths(statTexts));
+            float s = pane / 550f;
+            var row = DiplomacyHeader.titleRow(s, DIGITS, headerWidths(opinionTexts), headerWidths(statTexts));
             g.pose().pushMatrix();
             g.pose().translate(DiplomacyHeader.LEFT, -2);
             if (!view.player().isEmpty()) {
@@ -240,7 +240,7 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
             } else if (view.opinion() != null) {
                 for (int i = 0; i < 2; i++) {
                     float x = i == 0 ? row.ours() : row.theirs();
-                    headerText(g, opinionTexts[i], x, top + (i == 0 ? row.oursTop() : row.theirsTop()) + 4 * scale, (i == 0 ? row.box() - 9 * s : row.ours() - 2 * s) - x, 0, opinions[i] < 0 ? 0xFFFF4444 : opinions[i] > 0 ? 0xFF44FF44 : UiMenuStyle.TEXT);
+                    headerText(g, opinionTexts[i], x, top + (i == 0 ? row.oursTop() : row.theirsTop()) + DIGITS / 2, (i == 0 ? row.box() - 9 * s : row.ours() - 2 * s) - x, 0, opinions[i] < 0 ? 0xFFFF4444 : opinions[i] > 0 ? 0xFF44FF44 : UiMenuStyle.TEXT);
                 }
                 CountryFlags.draw(g, "country/" + view.viewer().toLowerCase(Locale.ROOT) + "/flag", "small", row.ours() - 32 * s, top + row.viewerFlag(), 20 * s, 17 * s);
                 CountryFlags.draw(g, "country/" + view.target().toLowerCase(Locale.ROOT) + "/flag", "small", row.ours() + 12 * s, top + row.targetFlag(), 20 * s, 17 * s);
@@ -440,14 +440,14 @@ public final class DiplomacyCountryScreen extends Screen implements InputSidebar
     @Override public void removed() { assets.close(); InputSidebarMovement.release(minecraft); }
     @Override public boolean isPauseScreen() { return false; }
     @Override public boolean isInGameUi() { return true; }
+    private static final float DIGITS = 5.5f;
     private float[] headerWidths(String[] values) {
         var widths = new float[values.length];
-        for (int i = 0; i < values.length; i++) widths[i] = font.width(values[i]) * dev.hoi.client.ui.UiText.scale(font);
+        for (int i = 0; i < values.length; i++) widths[i] = UiNativeFont.ink(font, Component.literal(values[i]).getVisualOrderText()).width();
         return widths;
     }
     private void headerText(GuiGraphicsExtractor g, String value, float x, float center, float width, int align, int color) {
-        var line = Component.literal(value).getVisualOrderText(); float scale = dev.hoi.client.ui.UiText.scale(font);
-        dev.hoi.client.ui.UiText.marquee(g, font, line, x, dev.hoi.client.ui.UiText.centeredY(font, line, center - 10, 20, scale), width, scale, color, true, align);
+        dev.hoi.client.ui.UiText.marqueeCell(g, font, Component.literal(value), x, center - 10, width, 20, color, false, align);
     }
     private final class DiplomacyActionButton extends Button {
         @Override public void playDownSound(net.minecraft.client.sounds.SoundManager manager) { dev.hoi.client.audio.AudioUiSounds.play("ui.click"); }

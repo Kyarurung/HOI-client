@@ -72,7 +72,7 @@ public final class CommanderOfficerRoster extends DialogScreen {
         HudVisibility.behind(g,this,mx,my,delta);
         int mouseX=mx,mouseY=my;if(details(mx,my)){mx=-1;my=-1;}
         UiAssets.draw(g,"commander/officers/gfx_leader_selection_bg/frame_0",left,top,pane,bottom-top);
-        UiText.leftSingleLine(g,font,Tooltips.officerText(view().title(),true),left+10,top+4,pane-33,14,UiMenuStyle.TEXT);
+        UiText.leftSingleLine(g,UiNativeFont.VCR02_16.font(),Tooltips.officerText(view().title(),true),left+10,top+4,pane-33,14,UiMenuStyle.TEXT);
         for(var child:children())if(child instanceof net.minecraft.client.gui.components.Renderable renderable&&(!buttons.containsValue(child)||((AbstractWidget)child).getY()>=bottom-14))renderable.extractRenderState(g,mx,my,delta);
         UiAssets.draw(g,"commander/commands/unit_level/frame_0",left+20,top+20,14,14);
         g.enableScissor(left+5,top+38,left+pane-12,bottom-25);

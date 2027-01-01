@@ -159,7 +159,7 @@ abstract class CommanderAirDialog extends DialogScreen {
         submit("");
         minecraft.gui.setScreen(parent);
     }
-    final void text(GuiGraphicsExtractor g, String text, double x, double center, double width, int align) {
-        UiMenuStyle.text(g, font, frame, Tooltips.officerText(text), x, center, width, align, UiMenuStyle.TEXT);
+    final void text(GuiGraphicsExtractor g, UiNativeFont face, String text, double x, double center, double width, int align) {
+        UiMenuStyle.text(g, face.font(), frame, Tooltips.officerText(text), x, center, width, align, UiMenuStyle.TEXT);
     }
 }

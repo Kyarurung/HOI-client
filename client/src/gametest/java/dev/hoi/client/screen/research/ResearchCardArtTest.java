@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiGlow;
 import dev.hoi.client.ui.UiMenuStyle;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.protocol.research.ResearchView;
 import dev.hoi.protocol.research.ResearchView.Status;
@@ -86,7 +87,7 @@ final class ResearchCardArtTest {
                 var art = ResearchCardArt.of(node.tech()); String name = art.name(node.tech());
                 if (name.isEmpty() || node.tech().status() == Status.ACTIVE) continue;
                 var frame = art.frame(node, left(screen, node), top(screen, node));
-                boolean wide = client.font.width(name) > frame.size(art.width - 20), moved = false;
+                boolean wide = UiNativeFont.VCR02_14.font().width(name) > frame.size(art.width - 20), moved = false;
                 for (int y = (int)(frame.y(78) * gui); y < frame.y(94) * gui; y++) for (int x = (int)(frame.x(0) * gui); x < frame.x(art.width) * gui; x++) {
                     if (first.getRGB(x, y) == later.getRGB(x, y)) continue;
                     if (x < frame.x(10) * gui - 1 || x > frame.x(art.width - 10) * gui) throw new AssertionError("A scrolling name leaves its band: " + name + " at " + x);
@@ -117,7 +118,7 @@ final class ResearchCardArtTest {
             double middle = (ink[1] + ink[3] + 1) / 2.0, wanted = frame.y(art.bandCenter(node.tech().status())) * gui;
             if (Math.abs(middle - wanted) > 1) throw new AssertionError(name + " must sit in the middle of its band: " + middle + " / " + wanted);
             double center = (ink[0] + ink[2] + 1) / 2.0;
-            if (client.font.width(name) <= frame.size(art.width - 20) && Math.abs(center - frame.x(art.width / 2.0) * gui) > 2) throw new AssertionError(name + " must be centred: " + center);
+            if (UiNativeFont.VCR02_14.font().width(name) <= frame.size(art.width - 20) && Math.abs(center - frame.x(art.width / 2.0) * gui) > 2) throw new AssertionError(name + " must be centred: " + center);
         }
         return result;
     }

@@ -107,8 +107,7 @@ public final class ArmyHeadquarters extends Screen implements InputSidebarMoveme
             @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float delta){
                 double middle=UiMenuStyle.savePlate(g,getX(),getY(),getWidth(),getHeight(),active);
                 var text=TooltipKeywordIcons.decorateLines(Tooltips.styled(Component.literal(experienceLabel("DESIGNER_ARMY_SAVE",hq().experience())),false),false);
-                float scale=Math.min(UiText.scale(font),getHeight()/(float)font.lineHeight);
-                UiText.marquee(g,font,text,getX(),UiText.middleY(middle,scale),getWidth(),scale,UiMenuStyle.BUTTON,true,0);
+                UiText.marquee(g,UiNativeFont.VCR02_18.font(),text,getX(),UiText.middleY(middle,1),getWidth(),1,UiMenuStyle.BUTTON,true,0);
             }
         };save.active=!pending&&hq().saveReason().isEmpty()&&!draftName.isBlank();addRenderableWidget(save);
         scrollingTip(save,hq().saveReason().isEmpty()?experienceLabel("DESIGNER_ARMY_SAVE",hq().experience()):hq().saveReason());
@@ -116,11 +115,11 @@ public final class ArmyHeadquarters extends Screen implements InputSidebarMoveme
     private void listWidgets(){
         var closeList=addRenderableWidget(UiMenuStyle.close("HQ 목록 닫기","menu/close",listLeft+listWidth-21.5f,top+5,16,16.5f,()->requestClose(true)));closeList.active=!pending;listButtons.add(closeList);
         if(hq()==null)return;
-        var fresh=button("새 설계",listLeft+94,top+28,83,17,()->send(HQ_NEW,"","",0)).background("officer/hq/open_designer").caption("육군 사령부 설계");listButtons.add(fresh);
+        var fresh=button("새 설계",listLeft+94,top+28,83,17,()->send(HQ_NEW,"","",0)).background("officer/hq/open_designer").face(UiNativeFont.HOI_18MBS).caption("육군 사령부 설계");listButtons.add(fresh);
         scroll=Math.clamp(scroll,0,listScrollBar().maximum());
         for(int i=0;i<hq().templates().size();i++){
             var row=hq().templates().get(i);int ry=listRow(i);if(ry<top+52||ry+48>bottom-4)continue;
-            var edit=button("편집",listLeft+120,ry+29,35,13,()->send(HQ_EDIT,row.id(),"",0)).background("recruitment/button");edit.setTooltip(Tooltips.createOfficer(UiCommandLabels.text("DEPLOYMENT_TEMPLATE_ITEM_EDIT_HQ","")));listButtons.add(edit);
+            var edit=button("편집",listLeft+120,ry+29,35,13,()->send(HQ_EDIT,row.id(),"",0)).background("recruitment/button").face(UiNativeFont.HOI_16MBS);edit.setTooltip(Tooltips.createOfficer(UiCommandLabels.text("DEPLOYMENT_TEMPLATE_ITEM_EDIT_HQ","")));listButtons.add(edit);
             var delete=button("HQ 편제 삭제 "+row.name(),listLeft+155,ry+29,15,13,()->send(HQ_DELETE,row.id(),"",0)).background("recruitment/delete_template").caption("");delete.setTooltip(Tooltips.createOfficer(UiCommandLabels.text("DELETE_TEMPLATE","")));listButtons.add(delete);
         }
         for(var control:listButtons)control.active&=!templatePicker&&picker<0;
@@ -178,8 +177,8 @@ public final class ArmyHeadquarters extends Screen implements InputSidebarMoveme
         }else{
             UiAssets.tiledNineSlice(g,"commander/commands/generic_background/frame_0",x(380),y(623),s(90),s(29),8,.5);
             UiAssets.tiledNineSlice(g,"commander/commands/generic_background/frame_0",x(480),y(623),s(60),s(29),8,.5);
-            UiText.iconText(g,font,"commander/commands/leader_en_route/frame_0",days,x(380),y(623),s(90),s(29),s(24),(float)scale,UiMenuStyle.TEXT);
-            UiText.iconText(g,font,"hud/command_power",power,x(480),y(623),s(60),s(29),s(24),(float)scale,UiMenuStyle.TEXT);
+            UiText.iconText(g,UiNativeFont.VCR02_18.font(),"commander/commands/leader_en_route/frame_0",days,x(380),y(623),s(90),s(29),s(24),(float)scale,UiMenuStyle.TEXT);
+            UiText.iconText(g,UiNativeFont.VCR02_18.font(),"hud/command_power",power,x(480),y(623),s(60),s(29),s(24),(float)scale,UiMenuStyle.TEXT);
             for(int i=0;i<template.resources().size();i++)UiAssets.draw(g,"production/resources/"+template.resources().get(i).toLowerCase(Locale.ROOT),x(548+i*26),y(628),s(24),s(24));
             var line=TooltipKeywordIcons.decorateLines(Tooltips.styled(Component.literal(cost),false),false);
             UiText.text(g,font,line,x(1170)-Math.round(font.width(line)*UiText.scale(font)),y(630),UiMenuStyle.TEXT);
@@ -269,9 +268,9 @@ public final class ArmyHeadquarters extends Screen implements InputSidebarMoveme
     @Override public boolean mouseScrolled(double mx,double my,double horizontal,double vertical){if(overTooltip(mx,my)){tooltipScroll=Math.clamp(tooltipScroll-(int)Math.round(vertical*3*(font.lineHeight+1)),0,tooltip.maxScroll());return true;}if(templatePicker){templateScroll=Math.max(0,templateScroll-(int)Math.round(vertical*templateList().step()));rebuildWidgets();}else if(picker>=0){if(mx>=pickerX()&&mx<pickerX()+pickerWidth()&&my>=pickerY()&&my<pickerY()+pickerHeight()){pickerScroll=Math.max(0,pickerScroll-(int)Math.round(vertical));rebuildWidgets();}}else if((draft()==null||!insideDesigner(mx,my))&&mx>=listLeft&&mx<listLeft+listWidth){scroll=Math.max(0,scroll-(int)Math.round(vertical*24));rebuildWidgets();}return true;}
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta){
         HudVisibility.behind(g,this,mx,my,delta);
-        UiAssets.tiledNineSlice(g,"officer/hq/list_background",listLeft,top,listWidth,bottom-top,64,.5,UiMenuStyle.TILE);UiAssets.draw(g,"officer/hq/list_header",listLeft+1,top,188,51);UiText.centered(g,font,Tooltips.officerText("육군 사령부 편제",true),listLeft+10,top+4,158,18,UiMenuStyle.TEXT);
+        UiAssets.tiledNineSlice(g,"officer/hq/list_background",listLeft,top,listWidth,bottom-top,64,.5,UiMenuStyle.TILE);UiAssets.draw(g,"officer/hq/list_header",listLeft+1,top,188,51);UiText.centered(g,UiNativeFont.HOI_36HEADER.font(),Tooltips.officerText("육군 사령부 편제",true),listLeft+10,top+4,158,18,UiMenuStyle.TEXT);
         if(hq()==null&&pending)g.text(font,"불러오는 중…",listLeft+6,top+54,UiMenuStyle.MUTED,false);
-        else for(int i=0;i<hq().templates().size();i++){var row=hq().templates().get(i);int ry=listRow(i);if(ry<top+52||ry+48>bottom-4)continue;UiAssets.draw(g,"officer/hq/template",listLeft+5,ry,171,48);UiText.centered(g,font,row.name(),listLeft+61,ry+12,99,10,UiMenuStyle.TEXT);UiAssets.draw(g,icon(row),listLeft+11,ry+12,38,21);UiAssets.draw(g,"officer/hq/allowed/frame_2",listLeft+6,ry+7,13,12);UiAssets.draw(g,"production/design/division/deployment_priority_"+row.priority(),listLeft+41,ry+8,8,26);UiAssets.draw(g,"commander/commands/leader_en_route/frame_0",listLeft+56,ry+27,12,14);UiText.left(g,font,row.deployDays()>0?row.deployDays()+"일":"—",listLeft+67,ry+30,28,10,UiMenuStyle.TEXT);UiAssets.draw(g,"hud/command_power",listLeft+94,ry+29,11,11);UiText.left(g,font,ProtocolNumberBounds.fixed(row.baseCommandPower(),0),listLeft+105,ry+30,14,10,UiMenuStyle.TEXT);}
+        else for(int i=0;i<hq().templates().size();i++){var row=hq().templates().get(i);int ry=listRow(i);if(ry<top+52||ry+48>bottom-4)continue;UiAssets.draw(g,"officer/hq/template",listLeft+5,ry,171,48);UiText.centered(g,UiNativeFont.HOI_18MBS.font(),row.name(),listLeft+61,ry+12,99,10,UiMenuStyle.TEXT);UiAssets.draw(g,icon(row),listLeft+11,ry+12,38,21);UiAssets.draw(g,"officer/hq/allowed/frame_2",listLeft+6,ry+7,13,12);UiAssets.draw(g,"production/design/division/deployment_priority_"+row.priority(),listLeft+41,ry+8,8,26);UiAssets.draw(g,"commander/commands/leader_en_route/frame_0",listLeft+56,ry+27,12,14);UiText.left(g,UiNativeFont.HOI_16MBS.font(),row.deployDays()>0?row.deployDays()+"일":"—",listLeft+67,ry+30,28,10,UiMenuStyle.TEXT);UiAssets.draw(g,"hud/command_power",listLeft+94,ry+29,11,11);UiText.left(g,UiNativeFont.HOI_16MBS.font(),ProtocolNumberBounds.fixed(row.baseCommandPower(),0),listLeft+105,ry+30,14,10,UiMenuStyle.TEXT);}
         if(listScrollBar().maximum()>0)listScrollBar().draw(g,scroll);
         for(var control:listButtons)control.extractRenderState(g,draft()!=null&&insideDesigner(mx,my)?-1:mx,draft()!=null&&insideDesigner(mx,my)?-1:my,delta);
         if(draft()!=null){g.nextStratum();drawDesigner(g);}
@@ -284,12 +283,12 @@ public final class ArmyHeadquarters extends Screen implements InputSidebarMoveme
     private void drawDesigner(GuiGraphicsExtractor g){
         UiAssets.draw(g,"officer/hq/designer",left,designerTop,designerWidth,designerHeight);UiAssets.draw(g,"officer/hq/header",x(12),y(45),s(637),s(110));UiAssets.draw(g,"officer/hq/composition",x(12),y(255),s(386),s(354));UiAssets.draw(g,"officer/hq/modifiers",x(396),y(255),s(252),s(354));
         UiAssets.tiledNineSlice(g,"commander/commands/tiled_header_1/frame_0",x(12),y(224),s(637),s(32),8,.5,80,40);
-        UiText.centered(g,font,Tooltips.officerText("육군 사령부 설계",true),x(340),y(6),s(490),s(36),UiMenuStyle.TEXT);UiAssets.drawAlignedContent(g,icon(draft()),icon(draft()),x(38),y(80),s(76),s(42));if(name==null)UiText.left(g,font,draftName,x(195),nameY(),s(160),font.lineHeight,UiMenuStyle.TEXT);
+        UiText.centered(g,UiNativeFont.HOI_36HEADER.font(),Tooltips.officerText("육군 사령부 설계",true),x(340),y(6),s(490),s(36),UiMenuStyle.TEXT);UiAssets.drawAlignedContent(g,icon(draft()),icon(draft()),x(38),y(80),s(76),s(42));if(name==null)UiText.left(g,font,draftName,x(195),nameY(),s(160),font.lineHeight,UiMenuStyle.TEXT);
         UiAssets.draw(g,"production/design/division/priority_icon_"+draft().priority(),x(93),y(70),s(16),s(35));
         UiAssets.draw(g,"production/design/division/priority_bg",x(490),y(101),s(128),s(44));
         UiAssets.draw(g,"production/design/division/paradrop_"+(draft().paradrop()?1:0),x(405),y(120),s(26),s(24));
         UiAssets.draw(g,"production/design/division/special_"+(draft().specialForces()>0?1:0),x(430),y(120),s(26),s(24));
-        UiText.centered(g,font,Tooltips.officerText("육군 사령부 구성",true),x(30),y(226),s(340),s(28),UiMenuStyle.TEXT);UiText.centered(g,font,Tooltips.officerText("지휘관 혜택",true),x(401),y(226),s(235),s(28),UiMenuStyle.TEXT);
+        UiText.centered(g,UiNativeFont.VCR02_18.font(),Tooltips.officerText("육군 사령부 구성",true),x(30),y(226),s(340),s(28),UiMenuStyle.TEXT);UiText.centered(g,UiNativeFont.VCR02_18.font(),Tooltips.officerText("지휘관 혜택",true),x(401),y(226),s(235),s(28),UiMenuStyle.TEXT);
         UiText.centered(g,font,Tooltips.officerText("대대",true),x(141),y(359),s(130),s(27),UiMenuStyle.TEXT);UiText.centered(g,font,Tooltips.officerText("사령부 지원",true),x(40),y(479),s(340),s(27),UiMenuStyle.TEXT);
         var combatWidth=hq().details()==null?null:hq().details().stats().stream().filter(stat->stat.id().equals("COMBAT_WIDTH")).findFirst().orElse(null);
         UiText.centered(g,font,combatWidth==null?"—":statValue(combatWidth,false),x(188),y(276),s(40),s(20),UiMenuStyle.TEXT);
