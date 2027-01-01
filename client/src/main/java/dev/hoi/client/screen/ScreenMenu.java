@@ -14,12 +14,17 @@ import dev.hoi.client.ui.UiPanelLayout;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiGlow;
 import dev.hoi.client.ui.tooltip.Tooltips;
+import dev.hoi.client.ui.tooltip.TooltipDelay;
+import dev.hoi.protocol.commander.CommanderHudPayloads.Mode;
+import dev.hoi.protocol.commander.CommanderHudPayloads.Open;
 import dev.hoi.protocol.menu.MenuTab;
 import dev.hoi.protocol.menu.MenuView;
 import dev.hoi.client.ui.politics.PoliticsTooltip;
 import dev.hoi.protocol.menu.MenuPayloads;
 import dev.hoi.client.screen.army.ArmyHeadquarters;
+import dev.hoi.client.map.commander.CommanderHud;
 import dev.hoi.client.screen.commander.CommanderCaptivity;
+import dev.hoi.client.screen.commander.CommanderNavalHeadquartersWindow;
 import dev.hoi.client.screen.dialog.DialogCoordinator;
 import dev.hoi.client.screen.doctrine.DoctrineScreen;
 import dev.hoi.client.screen.focus.FocusScreen;
@@ -44,9 +49,11 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
     String hoveredOfficerTooltip() { return hoveredOfficer; }
     private Button capturedButton;
     private int[] captivityCounts;
+    private CommanderNavalHeadquartersWindow navalHeadquarters;
+    CommanderNavalHeadquartersWindow navalHeadquarters() { return navalHeadquarters; }
     public void captivityCounts(int missing,int held){captivityCounts=new int[]{missing,held};}
     private void openCaptivity(boolean ours){var screen=new CommanderCaptivity(this,ours);DialogCoordinator.setContent(screen);screen.open();}
-    @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice){if(politicsWindows()&&balanceWindow.windowClicked(event))return true;if(overArt(event.x(),event.y()))return true;if(balanceOpen&&selected==MenuTab.POLITICS&&view.balance()!=null&&balanceWindow.contains(balanceFrame(),event.x(),event.y())){if(super.mouseClicked(event,twice))return true;if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)balanceWindow.click(event.x(),event.y());return true;}if(manufacturerGroup!=null&&event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&manufacturerScrollbar().contains(event.x(),event.y())){if(manufacturerScrollbar().arrow(event.y())){manufacturerScroll=manufacturerScrollbar().step(event.y(),manufacturerScroll,IndustryOrganizationList.ENTRY_HEIGHT);rebuildWidgets();}else{manufacturerDragging=true;dragManufacturer(event.y());}return true;}if(!selectionPreview&&selected==MenuTab.OFFICER_CORPS&&capturedButton!=null&&capturedButton.active&&capturedButton.isMouseOver(event.x(),event.y())&&event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT){AudioUiSounds.play("ui.click");openCaptivity(false);return true;}if(!selectionPreview&&(selected==MenuTab.POLITICS||selected==MenuTab.OFFICER_CORPS)&&listScrollbar().contains(event.x(),event.y())){if(event.button()!=com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)return true;var bar=listScrollbar();if(bar.arrow(event.y()))scroll=bar.step(event.y(),scroll,40);else{listDragging=true;scroll=bar.offset(event.y());}rebuildWidgets();return true;}if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&overPartyScrollbar(event.x(),event.y())){var bar=partyScrollbar(politicsLayout());partyDragging=!bar.arrow(event.y());partyScroll=partyDragging?bar.offset(event.y()):bar.step(event.y(),partyScroll,1);return true;}if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&pressSpirits(event.x(),event.y()))return true;return super.mouseClicked(event,twice);}
+    @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice){if(navalHeadquarters!=null&&navalHeadquarters.mouseClicked(event,()->navalHeadquarters=null))return true;if(politicsWindows()&&balanceWindow.windowClicked(event))return true;if(overArt(event.x(),event.y()))return true;if(balanceOpen&&selected==MenuTab.POLITICS&&view.balance()!=null&&balanceWindow.contains(balanceFrame(),event.x(),event.y())){if(super.mouseClicked(event,twice))return true;if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)balanceWindow.click(event.x(),event.y());return true;}if(manufacturerGroup!=null&&event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&manufacturerScrollbar().contains(event.x(),event.y())){if(manufacturerScrollbar().arrow(event.y())){manufacturerScroll=manufacturerScrollbar().step(event.y(),manufacturerScroll,IndustryOrganizationList.ENTRY_HEIGHT);rebuildWidgets();}else{manufacturerDragging=true;dragManufacturer(event.y());}return true;}if(!selectionPreview&&selected==MenuTab.OFFICER_CORPS&&capturedButton!=null&&capturedButton.active&&capturedButton.isMouseOver(event.x(),event.y())&&event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT){AudioUiSounds.play("ui.click");openCaptivity(false);return true;}if(!selectionPreview&&(selected==MenuTab.POLITICS||selected==MenuTab.OFFICER_CORPS)&&listScrollbar().contains(event.x(),event.y())){if(event.button()!=com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)return true;var bar=listScrollbar();if(bar.arrow(event.y()))scroll=bar.step(event.y(),scroll,40);else{listDragging=true;scroll=bar.offset(event.y());}rebuildWidgets();return true;}if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&overPartyScrollbar(event.x(),event.y())){var bar=partyScrollbar(politicsLayout());partyDragging=!bar.arrow(event.y());partyScroll=partyDragging?bar.offset(event.y()):bar.step(event.y(),partyScroll,1);return true;}if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&pressSpirits(event.x(),event.y()))return true;return super.mouseClicked(event,twice);}
     private MenuView view;
     private boolean selectionPreview;
     private final Runnable researchOpen;
@@ -108,6 +115,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         if (!view.country().equals(next.country())) { selected = MenuTab.POLITICS; manufacturerGroup = null; }
         boolean sameCountry = view.country().equals(next.country());
         view = next;captivityCounts=null;
+        if (!sameCountry) navalHeadquarters = null;
         if (!sameCountry || next.balance() == null) balanceOpen = false;
         if (!sameCountry || !balanceCategory().equals(balanceWindow.category())) balanceWindow.close();
         rebuildWidgets();
@@ -136,7 +144,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
             if (tab == MenuTab.RESEARCH) { researchOpen.run(); return; }
             if (tab != MenuTab.POLITICS && tab != MenuTab.OFFICER_CORPS) { HoiClient.openMenu(tab); return; }
             HoiClient.cancelOpen();
-            selected = tab; balanceOpen = false; balanceWindow.close(); scroll = 0; manufacturerGroup = null; rebuildWidgets();
+            selected = tab; navalHeadquarters = null; balanceOpen = false; balanceWindow.close(); scroll = 0; manufacturerGroup = null; rebuildWidgets();
         }).forEach(this::addRenderableWidget);
         addRenderableWidget(UiMenuStyle.close(UiMenuStyle.window(selected), frame, this::onClose));
         if (selected == MenuTab.POLITICS) {
@@ -172,6 +180,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         scroll = Math.clamp(scroll, 0, Math.max(0, total - (contentBottom() - contentTop())));
         layoutRows(true, null);
         if (selected == MenuTab.OFFICER_CORPS) officerHeader(true, null);
+        if (navalHeadquarters != null) navalHeadquarters.layout(width, height, frame.scale());
         if (manufacturerGroup != null) layoutManufacturers(true, null);
     }
     private int contentTop() { return selected == MenuTab.POLITICS ? politicsLayout().contentTop() : frame.iy(186); }
@@ -263,6 +272,13 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
                 }
                 officerControl(widgets, chief, branch, 0, Math.round(officerX(cx)), Math.round(officerY(cy)), frame.len(176), frame.len(68), true);
             }
+            if (branch.equals("army")) {
+                officerRoster(widgets, g, "army", t + 36, () -> CommanderHud.open(new Open(Mode.ASSIGN_ARMY, "")));
+                officerRoster(widgets, g, "division", t + 70, () -> CommanderHud.open(new Open(Mode.FIELD_OFFICERS, "", List.of("none"))));
+            } else if (branch.equals("navy")) {
+                officerRoster(widgets, g, "navy", t + 36, () -> CommanderHud.open(new Open(Mode.NAVY_FLEET, "")));
+                officerRoster(widgets, g, "naval_headquarters", t + 70, this::toggleNavalHeadquarters);
+            }
             int doctrineIndex = special ? 0 : 1;
             if (entries.size() > doctrineIndex) {
                 var doctrine = entries.get(doctrineIndex);
@@ -305,6 +321,35 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
             last = t + h;
         }
         total = Math.round(frame.y(last + 10)) - contentTop();
+    }
+    private java.util.stream.Stream<MenuView.Entry> rosterEntries(String icon) {
+        return view.page(MenuTab.OFFICER_CORPS).sections().stream().filter(v -> v.icon().equals("army_hq")).flatMap(v -> v.entries().stream()).filter(v -> v.icon().equals(icon));
+    }
+    private String rosterLabel(String key) { return rosterEntries("officer/roster_label").filter(v -> v.name().equals(key)).map(MenuView.Entry::detail).findFirst().orElse(""); }
+    private void toggleNavalHeadquarters() {
+        if (navalHeadquarters != null) { navalHeadquarters = null; return; }
+        navalHeadquarters = new CommanderNavalHeadquartersWindow();
+        navalHeadquarters.layout(width, height, frame.scale());
+    }
+    private void officerRoster(boolean widgets, GuiGraphicsExtractor g, String id, double y, Runnable action) {
+        var entry = rosterEntries("officer/roster/" + id).findFirst().orElse(null);
+        if (entry == null) return;
+        int left = Math.round(officerX(394)), upper = Math.round(officerY(y)), w = frame.len(123), h = frame.len(34);
+        if (g != null) {
+            boolean over = pointerX >= left && pointerX < left + w && pointerY >= Math.max(upper, contentTop()) && pointerY < Math.min(upper + h, contentBottom());
+            g.pose().pushMatrix(); g.pose().translate(officerX(394), officerY(y)); g.pose().scale(frame.scale());
+            UiAssets.cover(g, "trade/ui/region_filter/frame_1", 0, 0, 123, 34, dev.hoi.client.ui.UiDiplomacyAssets.Effect.NO_DOWN, over ? dev.hoi.client.ui.UiDiplomacyAssets.State.OVER : dev.hoi.client.ui.UiDiplomacyAssets.State.UP);
+            g.pose().popMatrix();
+            UiNativeFont.VCR02_14.draw(g, Component.literal(entry.name()), officerX(395), UiAssets.visibleCenter("trade/ui/region_filter/frame_1", officerY(y), frame.size(34)), frame.size(117), UiNativeFont.WHITE, 0);
+            if (!entry.value().isEmpty() && !entry.value().equals("0")) {
+                officerArt(g, "mio/ui/gfx_topbar_alert_bg/frame_0", 497, y + 20, 17, 17);
+                UiNativeFont.VCR02_16.draw(g, Component.literal(entry.value()), officerX(497), officerY(y + 28.5), frame.size(17), UiNativeFont.WHITE, 0);
+            }
+        }
+        if (!widgets || upper >= contentBottom() || upper + h <= contentTop()) return;
+        var button = dev.hoi.client.ui.UiImageButton.clip(new ScreenInvisibleButton(entry.name(), left, upper, w, h, action), contentTop(), contentBottom());
+        officerTooltips.put(button, entry.detail());
+        addRenderableWidget(button);
     }
     private void officerControl(boolean widgets, MenuView.Entry entry, String section, int slot, int x, int y, int w, int h, boolean scrolled) {
         if (!widgets || scrolled && (y < contentTop() || y + h > contentBottom())) return;
@@ -613,7 +658,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         drawOver(g, mouseX, mouseY);
     }
     private void drawPanel(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-        boolean covered = politicsWindows() && balanceWindow.covers(mouseX, mouseY) || overArt(mouseX, mouseY);
+        boolean covered = navalHeadquarters != null && navalHeadquarters.contains(mouseX, mouseY) || politicsWindows() && balanceWindow.covers(mouseX, mouseY) || overArt(mouseX, mouseY);
         int mx = covered ? -1 : mouseX, my = covered ? -1 : mouseY;
         pointerX = mx; pointerY = my;
         if (selectionPreview) {
@@ -718,8 +763,8 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
     }
     private UiScrollBar manufacturerScrollbar(){int start=top+IndustryOrganizationList.LIST_TOP,end=Math.min(height-8,top+IndustryOrganizationList.HEIGHT)-10,visible=end-start;return new UiScrollBar(manufacturerX()+manufacturerWidth()-11,start,end,visible,visible+manufacturerMaximum);}
     private void dragManufacturer(double y){manufacturerScroll=manufacturerScrollbar().offset(y);rebuildWidgets();}
-    @Override public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event,double dx,double dy){if(balanceWindow.windowDragged(event,dx,dy))return true;if(manufacturerDragging){dragManufacturer(event.y());return true;}if(partyDragging){partyScroll=partyScrollbar(politicsLayout()).offset(event.y());return true;}if(spiritDragging){dragSpirits(event.x());return true;}if(listDragging){scroll=listScrollbar().offset(event.y());rebuildWidgets();return true;}return super.mouseDragged(event,dx,dy);}
-    @Override public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event){if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&balanceWindow.windowReleased())return true;if(manufacturerDragging){manufacturerDragging=false;return true;}if(partyDragging){partyDragging=false;return true;}if(spiritDragging){spiritDragging=false;return true;}if(listDragging){listDragging=false;return true;}return super.mouseReleased(event);}
+    @Override public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event,double dx,double dy){if(navalHeadquarters!=null&&navalHeadquarters.mouseDragged(event))return true;if(balanceWindow.windowDragged(event,dx,dy))return true;if(manufacturerDragging){dragManufacturer(event.y());return true;}if(partyDragging){partyScroll=partyScrollbar(politicsLayout()).offset(event.y());return true;}if(spiritDragging){dragSpirits(event.x());return true;}if(listDragging){scroll=listScrollbar().offset(event.y());rebuildWidgets();return true;}return super.mouseDragged(event,dx,dy);}
+    @Override public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event){if(navalHeadquarters!=null&&navalHeadquarters.mouseReleased())return true;if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&balanceWindow.windowReleased())return true;if(manufacturerDragging){manufacturerDragging=false;return true;}if(partyDragging){partyDragging=false;return true;}if(spiritDragging){spiritDragging=false;return true;}if(listDragging){listDragging=false;return true;}return super.mouseReleased(event);}
     private boolean listDragging, partyDragging;
     private void layoutManufacturers(boolean widgets, GuiGraphicsExtractor g) {
         if(widgets)manufacturerTooltips.clear();
@@ -769,6 +814,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         }
     }
     @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
+        if (navalHeadquarters != null && navalHeadquarters.mouseScrolled(x, y, vertical)) return true;
         if (politicsWindows() && balanceWindow.windowScrolled(x, y, vertical)) return true;
         if (overArt(x, y)) return art.scroll(view.art(), this::artBounds, x, y, vertical);
         if (balanceOpen && selected == MenuTab.POLITICS && view.balance() != null && balanceWindow.scroll(balanceFrame(), x, y, vertical)) return true;
@@ -807,6 +853,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         return super.mouseScrolled(x, y, horizontal, vertical);
     }
     @Override public boolean keyPressed(KeyEvent event) {
+        if (navalHeadquarters != null && event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) { navalHeadquarters = null; return true; }
         if (politicsWindows() && balanceWindow.windowKey(event)) return true;
         if (manufacturerGroup != null && event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) { manufacturerGroup = null; rebuildWidgets(); return true; }
         if (allowsMovement() && InputSidebarMovement.consumes(minecraft, event)) return true;
@@ -822,10 +869,15 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
     }
     @Override public void removed() { InputSidebarMovement.release(minecraft); if (!DialogCoordinator.suspending()) { HoiClient.cancelOpen(); balanceWindow.close(); } }
     @Override public boolean covers(double x, double y) {
-        return politicsWindows() && balanceWindow.covers(x, y) || overArt(x, y)
+        return navalHeadquarters != null && navalHeadquarters.contains(x, y) || politicsWindows() && balanceWindow.covers(x, y) || overArt(x, y)
                 || manufacturerGroup != null && x >= manufacturerX() && x < manufacturerX() + manufacturerWidth() && y >= top && y < Math.min(height - 8, top + IndustryOrganizationList.HEIGHT);
     }
     private void drawOver(GuiGraphicsExtractor g, int mx, int my) {
+        if (navalHeadquarters != null) {
+            navalHeadquarters.draw(g, UiNativeFont.HOI_18MBS.font(), this::rosterLabel);
+            String text = TooltipDelay.visible(navalHeadquarters.source(mx, my, this::rosterLabel));
+            if (!text.isEmpty()) { g.nextStratum(); Tooltips.drawSourceScrollable(g, text, mx, my, width, height, 0); }
+        }
         if (!politicsWindows()) { art.leave(); return; }
         art.draw(g, view.art(), this::artBounds);
         balanceWindow.drawWindows(g, font, politicsLayout(), width, height, mx, my);

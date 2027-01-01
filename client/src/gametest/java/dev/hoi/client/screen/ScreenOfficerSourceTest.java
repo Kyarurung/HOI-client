@@ -70,10 +70,10 @@ public final class ScreenOfficerSourceTest {
                     long counters = view.page(MenuTab.OFFICER_CORPS).sections().stream().filter(section -> section.icon().equals("army_hq")).count();
                     if (counters > 1 || before.stream().filter(child -> child instanceof dev.hoi.client.ui.UiHoverRegion).count() != 47 + counters)
                         throw new AssertionError("All source statistics and the army headquarters counter must be hover-only");
-                    var removed = Set.of("지휘관", "장교", "제독", "사령부");
-                    if (before.stream().filter(child -> child instanceof AbstractWidget).map(child -> (AbstractWidget)child)
-                            .anyMatch(widget -> removed.contains(widget.getMessage().getString())))
-                        throw new AssertionError("Removed officer-corps entry button remains reachable");
+                    for (String button : List.of("지휘관", "장교", "제독", "사령부"))
+                        if (before.stream().filter(child -> child instanceof AbstractWidget).map(child -> (AbstractWidget)child)
+                                .filter(widget -> widget.getMessage().getString().equals(button)).count() != 1)
+                            throw new AssertionError("Officer-corps list button is missing or repeated: " + button);
                 });
                 context.takeScreenshot("hoi-officer-" + name + "-gui2");
                 if (name.equals("kor-initial")) {

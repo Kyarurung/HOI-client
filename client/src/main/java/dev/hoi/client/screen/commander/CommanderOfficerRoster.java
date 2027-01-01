@@ -5,7 +5,6 @@ import dev.hoi.client.map.commander.CommanderShipHud;
 import dev.hoi.client.screen.dialog.DialogCoordinator;
 import dev.hoi.client.screen.dialog.DialogScreen;
 import dev.hoi.protocol.dialog.*;
-import dev.hoi.protocol.menu.*;
 import dev.hoi.client.ui.hud.*;
 import dev.hoi.client.ui.tooltip.*;
 import java.util.*;
@@ -33,15 +32,15 @@ public final class CommanderOfficerRoster extends DialogScreen {
     private static boolean details(double x,double y){return CommanderDivisionHud.covers(x,y)||CommanderShipHud.covers(x,y);}
     public static boolean showsDetails(){return net.minecraft.client.Minecraft.getInstance().gui.screen() instanceof CommanderOfficerRoster;}
     private void openDetails(String unit){if(view().image().equals("navy/captains"))CommanderShipHud.open(unit);else CommanderDivisionHud.open(unit);}
-    private void label(GuiGraphicsExtractor g,String value,int x,int y,int width){dev.hoi.client.ui.UiText.marquee(g,font,Tooltips.officerText(value),x,y,width,1,UiMenuStyle.TEXT,false,-1);}
+    private void label(GuiGraphicsExtractor g,String value,float x,float y,float width){dev.hoi.client.ui.UiText.marquee(g,font,Tooltips.officerText(value),x,y,width,1,UiMenuStyle.TEXT,false,-1);}
     AbstractWidget choiceButton(String id){return buttons.get(id);}
     public void dismiss(){DialogCoordinator.setContent(parent);}
     @Override public void update(DialogView next){if(!next.token().equals(view().token())||next.revision()<view().revision()||pending&&next.revision()==view().revision())return;pending=false;super.update(next);}
-    private UiScrollBar scrollbar(){return new UiScrollBar(left+pane-11,top+37,bottom-25,bottom-top-62,rows.size()*49);}
+    private UiScrollBar scrollbar(){return new UiScrollBar(left+pane-11,top+37,bottom-30,bottom-top-67,rows.size()*49);}
     private int maximumScroll(){return scrollbar().maximum();}
     private void sorted(int column){descending=sort!=column||!descending;sort=column;scroll=0;rebuildWidgets();}
     @Override protected void init(){
-        pane=Math.min(275,width-12);left=Math.min(UiPanelLayout.width(MenuTab.OFFICER_CORPS,width)+4,width-pane-6);top=HudMenuBar.height(width);bottom=Math.min(height-8,top+295);buttons.clear();
+        pane=Math.min(275,width-12);left=Math.clamp(270,6,Math.max(6,width-pane-6));top=40;bottom=Math.min(height-8,top+304);buttons.clear();
         addRenderableWidget(UiMenuStyle.close(left+pane-19,top+2,this::onClose));
         String[] keys={"DIVISION_COMMANDER_EXPERIENCE_SORT","DIVISION_COMMANDER_TYPE_SORT","DIVISION_COMMANDER_MEDALS_SORT","DIVISION_COMMANDER_TOTAL_EXPERIENCE_SORT"};
         int[] xs={7,48,167,219};
@@ -51,7 +50,7 @@ public final class CommanderOfficerRoster extends DialogScreen {
         if(descending)order=order.reversed();String lower=query.toLowerCase(Locale.ROOT);
         rows=view().tiles().stream().filter(t->t.officer()!=null&&(t.name()+" "+t.officer().unit()).toLowerCase(Locale.ROOT).contains(lower)).sorted(order).toList();scroll=Math.clamp(scroll,0,maximumScroll());
         for(int i=0;i<rows.size();i++){
-            var tile=rows.get(i);int y=top+38+i*49-scroll;if(y>=bottom-25)break;if(y+49<=top+38)continue;
+            var tile=rows.get(i);int y=top+38+i*49-scroll;if(y>=bottom-30)break;if(y+49<=top+38)continue;
             rowButton("details/"+tile.section(),UiCommandLabels.text("DIVISION_DETAILS","세부 사항"),left+165.5f,y+28,true,()->openDetails(tile.section()));
             String promote="promote/"+tile.section();
             rowButton(promote,UiCommandLabels.text("UNIT_LEADER_PROMOTE","진급"),left+213.5f,y+28,view().choices().stream().anyMatch(c->c.id().equals(promote)),()->choose(promote));
@@ -64,21 +63,21 @@ public final class CommanderOfficerRoster extends DialogScreen {
         if(pending)for(var child:children())if(child instanceof AbstractWidget widget)widget.active=false;
     }
     private void rowButton(String id,String title,float x,float y,boolean offered,Runnable action){
-        var button=UiImageButton.clip(new UiImageButton(title,title,"commander/commands/leader_selection_button/frame_0",x,y,action).offered(offered),top+38,bottom-25);
+        var button=UiImageButton.clip(new UiImageButton(title,title,"commander/commands/leader_selection_button/frame_0",x,y,action).offered(offered),top+38,bottom-30);
         button.active=offered;buttons.put(id,button);addRenderableWidget(button);
     }
     @Override protected void choose(String id){if(pending||!id.isEmpty()&&view().choices().stream().noneMatch(c->c.id().equals(id)))return;pending=true;for(var child:children())if(child instanceof AbstractWidget widget)widget.active=false;super.choose(id);}
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta){
         HudVisibility.behind(g,this,mx,my,delta);
         int mouseX=mx,mouseY=my;if(details(mx,my)){mx=-1;my=-1;}
-        UiAssets.draw(g,"commander/officers/gfx_leader_selection_bg/frame_0",left,top,pane,bottom-top);
-        UiText.leftSingleLine(g,UiNativeFont.VCR02_16.font(),Tooltips.officerText(view().title(),true),left+10,top+4,pane-33,14,UiMenuStyle.TEXT);
+        UiAssets.draw(g,"commander/ui/panel",left,top,pane,(int)Math.round(pane*607.0/550));
+        UiText.leftSingleLine(g,UiNativeFont.VCR02_14.font(),Tooltips.officerText(view().title(),true),left+10,top+2,pane-33,14,UiMenuStyle.TEXT);
         for(var child:children())if(child instanceof net.minecraft.client.gui.components.Renderable renderable&&(!buttons.containsValue(child)||((AbstractWidget)child).getY()>=bottom-14))renderable.extractRenderState(g,mx,my,delta);
         UiAssets.draw(g,"commander/commands/unit_level/frame_0",left+20,top+20,14,14);
-        g.enableScissor(left+5,top+38,left+pane-12,bottom-25);
+        g.enableScissor(left+5,top+38,left+pane-12,bottom-30);
         String tooltip="";
         for(int i=0;i<rows.size();i++){
-            var tile=rows.get(i);var officer=tile.officer();int y=top+38+i*49-scroll;if(y>=bottom-25)break;if(y+49<=top+38)continue;
+            var tile=rows.get(i);var officer=tile.officer();int y=top+38+i*49-scroll;if(y>=bottom-30)break;if(y+49<=top+38)continue;
             UiAssets.draw(g,"commander/officers/gfx_leader_selection_entry_bg/frame_0",left+6,y,255,49);
             boolean ship=officer.unitIcon().equals("officer/ship_unknown");
             String unitIcon=ship?"commander/officers/gfx_navalcombat_ship_icon_unknown/frame_0":dev.hoi.client.map.commander.CommanderPanels.armyUnitIcon(officer.unitIcon());
@@ -86,7 +85,7 @@ public final class CommanderOfficerRoster extends DialogScreen {
             UiAssets.draw(g,"commander/commands/unit_level/frame_"+officer.unitLevel(),left+13,y+30,14,14);
             UiAssets.draw(g,tile.icon(),left+34,y+3,33,44);
             UiAssets.draw(g,"commander/officers/gfx_clip/frame_0",left+33,y,9,5);
-            label(g,officer.title()+" "+tile.name(),left+70,y+4,122);
+            label(g,officer.title()+" "+tile.name(),left+70,y+5.5f,122);
             label(g,officer.unit(),left+70,y+14,122);
             if(officer.insignia()!=null)UiAssets.draw(g,ship?dev.hoi.client.map.commander.CommanderInsigniaWindow.fleetShield(officer.insignia()):dev.hoi.client.map.commander.CommanderInsigniaWindow.armyShield(officer.insignia()),left+203,y+8,14,14);
             UiText.centered(g,font,String.format(Locale.ROOT,"%.0f",officer.experience()),left+222,y+7,33,14,UiMenuStyle.TEXT,false);
@@ -100,7 +99,7 @@ public final class CommanderOfficerRoster extends DialogScreen {
         }
         g.disableScissor();
         scrollbar().draw(g,scroll);
-        if(my>=top+38&&my<bottom-25&&!tooltip.isEmpty())Tooltips.drawSourceScrollable(g,tooltip,mx,my,width,height,0);
+        if(my>=top+38&&my<bottom-30&&!tooltip.isEmpty())Tooltips.drawSourceScrollable(g,tooltip,mx,my,width,height,0);
         g.nextStratum();CommanderDivisionHud.draw(g,mouseX,mouseY);CommanderShipHud.draw(g,mouseX,mouseY);
     }
     @Override public boolean mouseScrolled(double x,double y,double h,double v){if(x<left||x>=left+pane)return false;scroll=Math.clamp(scroll-(int)(v*49),0,maximumScroll());rebuildWidgets();return true;}
@@ -109,7 +108,7 @@ public final class CommanderOfficerRoster extends DialogScreen {
         if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&scrollbar().contains(event.x(),event.y())){
             if(scrollbar().arrow(event.y())){scroll=scrollbar().step(event.y(),scroll,49);rebuildWidgets();}else{dragging=true;drag(event.y());}return true;
         }
-        if(event.y()>=top+34&&event.y()<top+38||event.y()>=bottom-25&&event.y()<bottom-15)return true;
+        if(event.y()>=top+34&&event.y()<top+38||event.y()>=bottom-30&&event.y()<bottom-15)return true;
         return super.mouseClicked(event,twice);
     }
     @Override public boolean mouseDragged(MouseButtonEvent event,double dx,double dy){if(dragging){drag(event.y());return true;}return super.mouseDragged(event,dx,dy);}
