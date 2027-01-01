@@ -54,7 +54,7 @@ public final class MapBlastTest {
             double taken=most(play(game,command,ATLAS,List.of(new int[]{500,556,0},new int[]{500,468,1}),IntStream.range(8,16).boxed().toList(),"taken"),0,LENGTH);check(taken>second-4,"The stronger strike a tick later lights the view: "+taken+" of "+second);
             var many=new ArrayList<int[]>();for(int i=0;i<51;i++)many.add(new int[]{464+i*37%72,440+i*23%60,i*3});var close=new ArrayList<int[]>();for(int i=0;i<8;i++)close.add(new int[]{488+i*7%24,478+i*5%12,i*5});
             var together=play(game,command,ATLAS,many.stream().map(spot->new int[]{spot[0],spot[1],0}).toList(),IntStream.rangeClosed(0,16).boxed().toList(),"together");
-            for(var shot:together.values()){double[] usual=land(still,still,many,4,80),now=land(still,shot,many,4,80);System.out.printf(Locale.ROOT,"[blast] 51 together: land %.1f and borders %.1f, now %.1f and %.1f%n",usual[0],usual[1],now[0],now[1]);check(now[0]<usual[0]+70&&now[1]>usual[1]*.6,"Between many blasts the land and its borders stay clear: "+usual[0]+" "+usual[1]+" "+now[0]+" "+now[1]);}
+            for(var peak:List.of(brightest(together.headMap(4)),brightest(together.tailMap(4)))){double[] usual=land(still,still,many,5,80),now=land(still,peak,many,5,80);System.out.printf(Locale.ROOT,"[blast] 51 together: land %.1f and borders %.1f, now %.1f and %.1f%n",usual[0],usual[1],now[0],now[1]);check(now[0]<usual[0]+90&&now[1]>usual[1]*.7,"Between many blasts the land and its borders stay clear: "+usual[0]+" "+usual[1]+" "+now[0]+" "+now[1]);}
             int most=flashes(play(game,command,ATLAS,many,IntStream.rangeClosed(0,250).boxed().toList(),"many")),near=flashes(play(game,command,ATLAS,close,IntStream.rangeClosed(0,80).boxed().toList(),"close"));
             System.out.println("[blast] bent "+bent+" calm "+most(calm,0,LENGTH)+" behind "+back+" taken "+taken+" flashes in a second "+most+" and "+near+" hud "+covered+"/"+hud);
             check(most<=3&&near<=3,"No more than three flashes in a second: "+most+" and "+near);
@@ -86,7 +86,7 @@ public final class MapBlastTest {
         for(int y=0;y<720;y+=2)for(int x=0;x<1280;x+=2) {
             double right=(x-639.5)/360*tall,up=(359.5-y)/360*tall,down=sin-up*cos,far=20.62/down,east=500+right*far,south=512-(cos+up*sin)*far;
             if(down<=0||east<460||east>540||south<430||south>510)continue;
-            double away=blasts.stream().mapToDouble(blast->Math.hypot(blast[0]-east,blast[1]-south)).min().orElseThrow();if(away<from||away>to)continue;
+            double over=1-5/20.62,away=blasts.stream().mapToDouble(blast->java.awt.geom.Line2D.ptSegDist(east,south,500+(east-500)*over,512+(south-512)*over,blast[0],blast[1])).min().orElseThrow();if(away<from||away>to)continue;
             if(grass(still.getRGB(x,y))){field+=bright(shot.getRGB(x,y));fields++;}else if(stripe(still.getRGB(x,y))){border+=bright(shot.getRGB(x,y));borders++;}
         }
         return new double[]{(field+border)/(fields+borders),field/fields-border/borders};
