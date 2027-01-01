@@ -50,6 +50,7 @@ public final class DecisionPanel {
     private static final double SOURCE=2;
     private static final Rect MIDDLE_LINE_HEAD=new Rect(0,32,560,31),MIDDLE_LINE_BAND=new Rect(0,77,560,26);
     private static final int WINDOW_BLEED=16;
+    private static final Map<String,Integer> SCORE_CELLS=Map.of("1",130,"2",167,"3",204,"4",242,"5",279,"6",316,"7",353,"8",390,"9",428,"total",479);
     private final Map<String,int[]> dimensions=new HashMap<>();
     private final Map<String,Integer> inks=new HashMap<>();
     private record Progress(String foreground,String background,int width,int height,boolean horizontal,double scale,String effect) {}
@@ -400,7 +401,7 @@ public final class DecisionPanel {
     private Lines centred(List<Draw> draws,int index,Lines fixed,DecisionText text,double scale,boolean window) {
         var draw=draws.get(index);var element=draw.element();var bounds=draw.bounds();
         boolean button=element.kind().equals("button");
-        if(!button && !element.kind().equals("text") || element.text()==null || element.text().value().isEmpty() || element.name().equals(MIDDLE_TITLE))return null;
+        if(!button && !element.kind().equals("text") || element.text()==null || element.text().value().isEmpty() || element.name().equals(MIDDLE_TITLE) || scoreCell(element.name())!=null)return null;
         var face=face(draw,scale);var font=face.font();
         double crisp=1/scale,pixel=scale*gui(),ink=face.letters()*crisp;
         var lines=fixed!=null?fixed.text():lines(draw,text,scale,button?bounds:draw.box());
@@ -462,7 +463,7 @@ public final class DecisionPanel {
     }
     private Ink ink(Draw draw,DecisionText text,double scale,List<Draw> window) {
         var element=draw.element();
-        if(!element.kind().equals("text") || element.text()==null || element.name().equals(MIDDLE_TITLE))return null;
+        if(!element.kind().equals("text") || element.text()==null || element.name().equals(MIDDLE_TITLE) || scoreCell(element.name())!=null)return null;
         var face=face(draw,scale);var font=face.font();double crisp=1/scale,above=above(face)*crisp,below=below(face)*crisp;
         var rows=window==null || element.text().value().isEmpty()?null:rows(draw,text,scale,window);
         var lines=rows==null?lines(draw,text,scale,draw.box()):rows.text();
@@ -677,6 +678,11 @@ public final class DecisionPanel {
         if(coronavirus && element.kind().equals("text") && !Boolean.TRUE.equals(layout.fixedSize()))height=Math.max(height,defaultHeight*ownScale);
         boolean scrolled=window && Boolean.TRUE.equals(layout.scroll());
         var rectangle=root?parent:placed(layout,parent,width,height);
+        var cell=scoreCell(element.name());
+        if(cell!=null) {
+            double middle=parent.x()+cell,half=Math.min(middle-rectangle.x(),rectangle.x()+rectangle.width()-middle);
+            rectangle=new Rect(middle-half,rectangle.y(),2*half,rectangle.height());
+        }
         double shift=root?0:slide(element);
         if(shift!=0)rectangle=new Rect(rectangle.x()+shift,rectangle.y(),rectangle.width(),rectangle.height());
         if(scrolled)rectangle=new Rect(rectangle.x(),rectangle.y(),rectangle.width(),Math.min(rectangle.height(),parent.y()+parent.height()-rectangle.y()));
@@ -695,6 +701,9 @@ public final class DecisionPanel {
             boolean behind=child.kind().equals("background");
             layout(child,behind?rectangle:scrolled?new Rect(content.x(),content.y()-scrollTop,content.width(),content.height()):content,scrolled && !behind?clip.intersect(rectangle):clip,false,window,assets,text,draws,coronavirus);
         }
+    }
+    static Integer scoreCell(String name) {
+        return name.startsWith("KOR_up_score_") || name.startsWith("KOR_down_score_")?SCORE_CELLS.get(name.substring(name.indexOf("_score_")+7)):null;
     }
     static double boxHeight(boolean fixed,double height,double line,double source) { return Math.max(height,fixed?line:Math.max(line,source)); }
     static Rect placed(DecisionPanelView.Layout layout,Rect parent,double width,double height) {

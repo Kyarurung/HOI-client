@@ -102,7 +102,7 @@ public final class DecisionBalanceWindow {
         g.nextStratum();
         at.tile(g, "commander/commands/tiled_plain_bg/frame_0", 0, 0, WIDTH, HEIGHT, 64, UiMenuStyle.TILE);
         at.art(g, "politics/bop/background", 5, 44);
-        UiMenuStyle.title(g, UiNativeFont.VCR02_26.font(), at, "Balance of Power", 37, 25, 300, -1, UiMenuStyle.TEXT);
+        UiMenuStyle.title(g, UiNativeFont.VCR02_26.font(), at, "권력의 균형", 37, 25, 300, -1, UiMenuStyle.TEXT);
         cell(g, UiNativeFont.VCR02_18.font(), at, text.component(balance.name()), 120, 70, 300, true);
         at.art(g, balance.leftIcon(), 15, 84);
         at.art(g, balance.rightIcon(), 458, 84);

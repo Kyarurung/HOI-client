@@ -5,6 +5,7 @@ import dev.hoi.client.ui.UiGlow;
 import dev.hoi.client.ui.UiHoverRegion;
 import dev.hoi.client.ui.UiMenuButton;
 import dev.hoi.client.ui.UiMenuStyle;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.country.CountryFlags;
 import dev.hoi.client.ui.tooltip.Tooltips;
@@ -22,6 +23,7 @@ final class AgencyOperationRow {
     static final int COUNTDOWN_X = 370, COUNTDOWN_Y = 5, COUNTDOWN_WIDTH = 26, COUNTDOWN_HEIGHT = 28;
     static final int STRIPE_WIDTH = 31, STRIPE_HEIGHT = 28, STRIPE_LOOP = 20000;
     private static final int TEXT = 0xFFE0E3DD, GOLD = 0xFFFFAA00;
+    private static final float WARNING_WIDTH = 23 / 3f, WARNING_MIDDLE = 13, WARNING_GAP = 5;
     private static final String PICTURES = "agency/operations/", BUTTON = PICTURES + "gfx_launch_operation_button_anim/";
     private static final Identifier STRIPES = Identifier.parse("hoi:textures/gui/" + BUTTON + "scroll.png");
     private static final Identifier ALERTS = Identifier.parse("hoi:textures/gui/" + PICTURES + "gfx_alerts_category/atlas.png");
@@ -90,14 +92,19 @@ final class AgencyOperationRow {
         frame.art(g, AgencyOperation.texture(item.texture()), 10, 1, offered);
         if (completed()) {
             frame.art(g, PICTURES + "gfx_operation_complete_list/frame_" + (operation.risked() ? 1 : 0), 10, 2.2, 408 * .94, 87 * .94);
-            if (operation.risked()) warning(g);
         }
         if (known) requirements(g, font);
         tokenX = frame.x(215);
         for (var token : tokens) if (token.required()) { AgencyOperation.token(g, token, tokenX, frame.y(50)); tokenX += 17; }
-        float textY = UiText.middleY(middle, scale), dateRight = frame.x(BUTTON_X - 5), dateLeft = known ? Math.max(frame.x(operation != null && operation.risked() ? 264 : 230), tokenX) : textX;
+        float textY = UiText.middleY(middle, scale), dateRight = frame.x(BUTTON_X - 5), dateLeft = known ? Math.max(frame.x(230), tokenX) : textX;
         String date = !known ? item.value() : completed() ? operation.completes() : (operation != null ? operation.total() - operation.days() : offer.days()) + "일";
-        UiText.marquee(g, font, Tooltips.officerText(date), dateLeft, textY, dateRight - dateLeft, scale, GOLD, true, known ? 1 : -1);
+        var shown = Tooltips.officerText(date);
+        if (completed() && operation.risked()) {
+            var ink = UiNativeFont.ink(font, shown.getVisualOrderText());
+            dateLeft += frame.size(WARNING_WIDTH + WARNING_GAP);
+            warning(g, Math.max(dateLeft, dateRight - ink.advance() + ink.left()) - frame.size(WARNING_WIDTH + WARNING_GAP), textY + UiNativeFont.MIDDLE);
+        }
+        UiText.marquee(g, font, shown, dateLeft, textY, dateRight - dateLeft, scale, GOLD, true, known ? 1 : -1);
         frame.art(g, buttonFrame(stage()), BUTTON_X, BUTTON_Y, offered && !(completed() && (pending || !item.enabled())));
         if (moving(stage())) stripes(g);
         UiText.marqueeCell(g, font, Component.literal(completed() ? item.button() : caption(stage())), frame.x(BUTTON_X + 5), frame.y(BUTTON_Y), frame.size(BUTTON_WIDTH - 10), frame.size(BUTTON_HEIGHT),
@@ -113,9 +120,9 @@ final class AgencyOperationRow {
         UiText.text(g, font, Integer.toString(required), Math.round(frame.x()) + 67, y, TEXT);
         UiText.text(g, font, BigDecimal.valueOf(network).stripTrailingZeros().toPlainString() + "%", Math.round(frame.x()) + 91, y, TEXT);
     }
-    private void warning(GuiGraphicsExtractor g) {
+    private void warning(GuiGraphicsExtractor g, float left, float middle) {
         g.pose().pushMatrix();
-        g.pose().translate(frame.x(250), frame.y(40));
+        g.pose().translate(UiText.pixel(left), UiText.pixel(middle - frame.size(WARNING_MIDDLE)));
         g.pose().scale(frame.scale() / 3);
         g.blit(ALERTS, 0, 0, 32, 75, 2 / 3f, 1, 0, 1);
         g.pose().popMatrix();

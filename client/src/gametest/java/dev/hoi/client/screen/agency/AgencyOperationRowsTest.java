@@ -85,6 +85,14 @@ final class AgencyOperationRowsTest {
                 var later = context.takeScreenshot("hoi-operation-states-date-" + width + "-gui2");
                 context.runOnClient(client -> dev.hoi.client.ui.UiText.holdMarquee(true));
                 dev.hoi.client.ui.UiTextLines.still(resting, later, risked.x() + 264, risked.y() + 50, risked.x() + 388, risked.y() + 80);
+                for (String date : List.of("2020년 12월 27일", "2020년 12월 27일 2020년 12월 27일")) {
+                    var json = new Gson().toJsonTree(view).getAsJsonObject();
+                    for (var operation : json.getAsJsonArray("operations")) if (operation.getAsJsonObject().get("item").getAsString().equals(risked.item().id())) operation.getAsJsonObject().addProperty("completes", date);
+                    var dated = new AgencyPayloads.Response(json.toString()).view();
+                    context.setScreen(() -> new AgencyScreen(null, dated.session(), dated, sent::add));
+                    context.waitTicks(2);
+                    mark(risked, read(context.takeScreenshot("hoi-operation-states-date-" + date.length() + "-synthetic-" + width + "-gui2")));
+                }
             }
             clicks(context, view, rows, sent);
         } finally { context.runOnClient(client -> UiGlow.hold(0)); }
@@ -167,13 +175,22 @@ final class AgencyOperationRowsTest {
         }
         require(name > 100 && hidden > name / 4, "The operation name lies under the stripes: " + hidden + " of " + name);
         require(numbers > 40 && gold > 100, "Numbers and date stay readable: " + numbers + " " + gold);
-        int red = 0;
-        for (int y = 40; y < 65; y++) for (int x = 250; x < 261; x++) {
-            int color = photo.getRGB(risked.x() + x, risked.y() + y), other = photo.getRGB(done.x() + x, done.y() + y);
-            if (warning(color)) red++;
-            require(!warning(other), "A clean operation has no warning mark");
+        for (int y = 0; y < 89; y++) for (int x = 215; x < 390; x++) require(!warning(photo.getRGB(done.x() + x, done.y() + y)), "A clean operation has no warning mark");
+        mark(risked, photo);
+    }
+    private static int[] bounds(Row row, BufferedImage photo, java.util.function.IntPredicate shown) {
+        int[] found = {Integer.MAX_VALUE, Integer.MAX_VALUE, -1, -1};
+        for (int y = 45; y < 84; y++) for (int x = 215; x < 390; x++) if (shown.test(photo.getRGB(row.x() + x, row.y() + y))) {
+            found[0] = Math.min(found[0], x); found[1] = Math.min(found[1], y); found[2] = Math.max(found[2], x); found[3] = Math.max(found[3], y);
         }
-        require(red > 30, "A detected operative must show the original warning mark: " + red);
+        return found;
+    }
+    private static void mark(Row row, BufferedImage photo) {
+        int[] mark = bounds(row, photo, AgencyOperationRowsTest::warning), date = bounds(row, photo, color -> distance(color, GOLD) <= SHADE);
+        String places = "mark " + java.util.Arrays.toString(mark) + " date " + java.util.Arrays.toString(date);
+        require(mark[2] >= 0 && mark[3] - mark[1] >= 14, "A detected operative must show the original warning mark: " + places);
+        require(date[0] - mark[2] >= 5 && date[0] - mark[2] <= 7, "The warning mark stands right before the date: " + places);
+        require(Math.abs(mark[1] + mark[3] - date[1] - date[3]) <= 2, "The warning mark and the date share their middle: " + places);
     }
     private static boolean warning(int color) { return (color >> 16 & 255) > (color >> 8 & 255) + 60 && (color >> 8 & 255) < 100 && (color & 255) < 100; }
     private static void countdown(ClientGameTestContext context, AgencyView view, Row row, BufferedImage photo, List<AgencyPayloads.Request> sent, int width) {

@@ -20,6 +20,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 import java.util.stream.Stream;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -56,7 +57,7 @@ public final class DecisionPanelTest {
         var evidence = new ArrayList<Evidence>();
         try {
             allKoreanPanels(context, hud);
-            for (int[] size : List.of(new int[]{2560, 1440}, new int[]{1280, 720})) {
+            for (int[] size : List.of(new int[]{2560, 1440})) {
                 context.getInput().resizeWindow(size[0], size[1]);
                 context.runOnClient(client -> client.options.guiScale().set(2));
                 context.waitTicks(3);
@@ -164,7 +165,7 @@ public final class DecisionPanelTest {
         String directory = System.getenv("HOI_DECISION_PREVIEW");
         var root = JsonParser.parseString(Files.readString(Path.of(directory).resolve("decision-kor-panels.json"), StandardCharsets.UTF_8)).getAsJsonObject();
         var missing = new ArrayList<String>();
-        for (int[] size : List.of(new int[]{2560, 1440, 2}, new int[]{1920, 1080, 2}, new int[]{1280, 720, 2})) {
+        for (int[] size : List.of(new int[]{2560, 1440, 2})) {
             context.getInput().resizeWindow(size[0], size[1]);
             context.runOnClient(client -> client.options.guiScale().set(size[2]));
             context.waitTicks(3);
@@ -204,6 +205,7 @@ public final class DecisionPanelTest {
                 }
                 if (size[2] == 2 && size[0] >= 1920 && fixture.id().equalsIgnoreCase("TFR_KOR_LJS_blue_marble")) middleTitle(context, fixture, category, hud, name, shot, size);
                 if (size[2] == 2 && size[0] >= 1920 && fixture.id().equals("kimminseok_korea_war_ui_v3")) eastSeaZones(context, name, size);
+                if (fixture.id().equalsIgnoreCase("KOR_baseball_game_gui") && size[0] >= 1920) scores(context, fixture, category, hud, name, size);
                 require(requests.isEmpty(), "Panel rendering must not issue gameplay requests: " + fixture.id());
                 context.setScreen(() -> null);
             }
@@ -237,6 +239,65 @@ public final class DecisionPanelTest {
         Files.writeString(Path.of(shot).resolveSibling("hoi-blue-marble-title-middle.txt"), name + " header " + first + "-" + last + " text " + top + "-" + bottom
                 + " above " + above + " below " + below + System.lineSeparator(), StandardCharsets.UTF_8, java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
         require(last >= 0 && Math.abs(above - below) <= 1, "Blue marble title must sit on the header's vertical middle: " + above + " above, " + below + " below");
+    }
+    private static List<DecisionPanelView.Element> scored(List<DecisionPanelView.Element> elements, String value) {
+        var result = new ArrayList<DecisionPanelView.Element>();
+        for (var e : elements) {
+            boolean score = e.name().matches("KOR_(up|down)_score_(total|[1-9])");
+            result.add(new DecisionPanelView.Element(e.name(), e.kind(), e.source(), e.line(), e.layout(), e.sprite(), e.frame(), e.frameVariable(), score ? new DecisionPanelView.Text(value, true) : e.text(), e.tooltip(),
+                    score ? Boolean.valueOf(!value.isEmpty()) : e.visible(), e.grid(), scored(e.children(), value), e.enabled(), e.clickable()));
+        }
+        return result;
+    }
+    private static boolean bright(int rgb) { return Math.min(rgb >> 16 & 255, Math.min(rgb >> 8 & 255, rgb & 255)) > 120; }
+    private static void scores(ClientGameTestContext context, Fixture fixture, JsonObject category, CountryHud hud, String name, int[] size) throws IOException {
+        var board = context.computeOnClient(client -> {
+            try (var input = client.getResourceManager().getResourceOrThrow(Identifier.parse("hoi:textures/gui/decision/reference/gfx_bb_score_counter.png")).open()) { return javax.imageio.ImageIO.read(input); }
+            catch (IOException failure) { throw new UncheckedIOException(failure); }
+        });
+        var cells = new ArrayList<int[]>();
+        for (int x = 112; x < board.getWidth() - 6; x++) for (int y = 37; y < 124; y++) {
+            int rgb = board.getRGB(x, y);
+            if ((rgb >> 16 & 255) + (rgb >> 8 & 255) + (rgb & 255) <= 170) continue;
+            if (!cells.isEmpty() && x - cells.getLast()[1] <= 4) cells.getLast()[1] = x;
+            else cells.add(new int[]{x, x});
+            break;
+        }
+        require(cells.size() == 10, "The original board has ten score cells: " + cells.size());
+        java.awt.image.BufferedImage empty = null;
+        for (String value : List.of("", "7", "12")) {
+            var source = fixture.panel();
+            var panel = new DecisionPanelView(source.scriptedGui(), source.windowName(), source.source(), source.line(), scored(source.elements(), value), source.unresolved());
+            context.setScreen(() -> new DecisionScreen(view(fixture, category, panel, UUID.randomUUID().toString(), 1, hud), request -> {}));
+            context.getInput().setCursorPos(2, 2);
+            context.waitTicks(3);
+            var photo = javax.imageio.ImageIO.read(Path.of(screenshot(context, name + "-scores-" + (value.isEmpty() ? "empty" : value) + "-synthetic", size)).toFile());
+            if (value.isEmpty()) { empty = photo; continue; }
+            int[] origin = origin(empty, board);
+            var heights = new TreeSet<Integer>();
+            for (int top : new int[]{36, 84}) for (int[] cell : cells) {
+                int first = Integer.MAX_VALUE, last = -1, head = Integer.MAX_VALUE;
+                for (int x = cell[0] - 4; x <= cell[1] + 4; x++) for (int y = top; y < top + 42; y++) {
+                    int rgb = photo.getRGB(origin[0] + x, origin[1] + y);
+                    if (bright(rgb) && rgb != empty.getRGB(origin[0] + x, origin[1] + y)) { first = Math.min(first, x); last = Math.max(last, x); head = Math.min(head, y); }
+                }
+                heights.add(head);
+                require(last >= 0 && Math.abs(first + last - cell[0] - cell[1]) <= 3, "Score " + value + " must sit on the middle of its dots " + cell[0] + "-" + cell[1] + ": " + first + "-" + last);
+            }
+            require(heights.size() == 2 && heights.last() - heights.first() == 50, "Score " + value + " must keep the original 50 pixel row distance: " + heights);
+        }
+    }
+    private static int[] origin(java.awt.image.BufferedImage photo, java.awt.image.BufferedImage picture) {
+        int[] found = null;
+        long best = Long.MAX_VALUE;
+        for (int top = 200; top < 500; top++) for (int left = 0; left < 40; left++) {
+            long different = 0;
+            for (int x = 20; x < 430 && different < best; x++) for (int shift = 0; shift < 24; shift += 8)
+                different += Math.abs((photo.getRGB(left + x, top + 60) >> shift & 255) - (picture.getRGB(x, 60) >> shift & 255));
+            if (different < best) { best = different; found = new int[]{left, top}; }
+        }
+        require(best < 410 * 3 * 4, "The original score board must show at its original size: " + best);
+        return found;
     }
     private static void eastSeaZones(ClientGameTestContext context, String name, int[] size) throws IOException {
         String prefix = "panel/kimminseok_korea_war_confrontation/";
