@@ -363,6 +363,16 @@ HQ 설계 하단에는 원본 `GFX_button_221x34` 저장 단추만 둔다(x487/y
 
 서버가 보낸 상태를 비우는 곳은 `ClientSessionReset.clear` 하나다. 새 접속이 시작될 때(`ClientPlayConnectionEvents.INIT`. 프록시가 접속을 끊지 않고 서버만 바꿀 때도 온다)와 접속이 사라진 다음 클라이언트 틱에 실행한다. `ClientPlayConnectionEvents.DISCONNECT`는 네트워크 스레드에서 오고, 그때 `client.execute`로 예약한 작업을 `Minecraft.disconnect`의 `dropAllTasks`가 버릴 수 있으므로 초기화에 쓰지 않는다. 서버 값을 담는 static 필드를 새로 만들면 여기에서 비운다. `ClientSessionResetTest`(`-PhoiTestSuite=session`)는 전용 서버에 접속한 뒤 퇴장·강제 퇴장·연결 끊김·서버 전환·싱글플레이마다 `dev.hoi.client`의 모든 static 필드와 열린 화면·마우스·카메라·눌린 키를 HOI 값이 없던 첫 접속과 비교하므로, 빠뜨린 필드가 있으면 실패한다. 이미지·문구 캐시와 사용자 설정 파일만 예외 목록 `KEPT`에 둔다.
 
+### 탭 목록의 전시 띠
+
+사용자 질문(2027-01-01): 「탭리스트에서 필사즉생 필생즉사 가 현재 GAW UI처럼 왼쪽에서 오른쪽으로 이동하는 그림으로 되어 있나요?」에 따라, 대아대전 중 탭 목록 위아래의 「필사즉생·필생즉사」 띠를 대아대전 창과 같은 방향·빠르기로 움직인다.
+
+- 서버는 그대로 멈춘 글자(`hoi:tablist`의 U+F460~F46B)만 보낸다. `PlayerTabOverlay`가 머리글·바닥글의 한 줄을 그릴 때(`GuiTabRibbon`) 그 줄이 띠 글자와 이동 글자 U+F510으로만 되어 있으면 `HudWarRibbon`이 같은 자리에 팩 그림 `tablist/war/top_2`를 옮겨 그린다. 다른 줄과 다른 서버의 탭 목록은 Minecraft가 그리던 그대로다. 서버가 머리글을 보내는 횟수와 통신 형식은 바뀌지 않는다.
+- 원본 `TFRKP_gaw.gfx`의 `GFX_GAW_scroll_1`~`5`(54장, 1초에 12장, 되풀이)는 한 장마다 글이 왼쪽으로 10원본 픽셀 가고 540픽셀마다 되풀이한다. 탭 목록 한 열은 이 540픽셀을 320픽셀로 줄인 그림이라 한 장에 320/54(약 5.93)픽셀이며, 자리는 장마다 가장 가까운 픽셀로 맞춰 4.5초에 정확히 한 바퀴 돈다. 자리는 그림의 읽는 위치로만 옮기므로 글자가 띠 밖으로 나오지 않는다.
+- 방향은 `HudWarRibbon.LEFTWARD` 한 곳에 있다. 1은 왼쪽, -1은 오른쪽이다.
+- 시간은 게임을 켠 뒤로 흐르는 클라이언트 시간이라 탭을 다시 열어도 처음으로 돌아가지 않는다. 대아대전 창은 열 때마다 첫 장부터 시작하므로 두 곳의 글자 자리는 서로 다를 수 있다.
+- `HudWarRibbonTest`는 시간별 자리와 띠 줄을 가리는 조건을, `-PhoiTestSuite=hud-tablist`(`HudWarRibbonRenderTest`)는 한 열·두 열, 기본형·압축형의 실제 화면을 검사한다. 입력 `client/src/gametest/resources/tablist/*.json`은 HOI `FabricPlayerListLayout.board`가 만든 머리글이며, 서버의 줄 조립이나 팩의 국기 글자가 바뀌면 다시 만든다. 이 시험은 실제 서버 접속을 대신하지 않는다.
+
 ## 연구·건설·산업
 
 생산 이름 머리행과 건설 대기열의 이름·작업 영역을 왼쪽 버튼으로 드래그하면 놓은 행의 최종 목록 인덱스로 `MOVE` 요청을 한 번 보낸다. `item`은 서버 발급 행 ID, `amount`는 0부터 시작하는 인덱스이며 건설은 `projects`의 주·건물 묶음 순서다. 서버 응답 전 목록은 바꾸지 않는다. 클릭만 하거나 같은 행에 놓기, 영역 밖 놓기, Esc, 화면 닫기 및 새 revision 수신은 이동을 취소한다. 응답 대기 중 반복 요청을 막고 기존 위/아래/처음·끝 버튼은 유지한다. 화면 끝을 향한 드래그는 목록을 스크롤한다.
@@ -529,7 +539,7 @@ HQ 설계 하단에는 원본 `GFX_button_221x34` 저장 단추만 둔다(x487/y
 
 - 단추 바탕은 원본 그림으로만 그리고 코드로 칠하지 않습니다. 원본에 없는 단추는 만들지 않습니다.
 - `UiMenuButton`은 `background(...)`에 그림 경로를 받습니다. 그림을 창이 따로 그리면 `background("none")`을 씁니다. 경로가 없거나 팩에 그림이 없으면 `UiAssets.missingButton`이 Minecraft의 없는 그림 무늬를 그리고 오류를 한 번 기록합니다. 화면 시험에서는 `GametestButtonArt`가 이때 바로 실패시킵니다.
-- 사령부 편제 창과 사단 설계 창의 목록은 `IndustryDivisionList` 하나로 그립니다. 원본은 TFR `divisiondesignerview.gui`의 `expandedWindow`와 `designer_division_entry`(이름 목록은 `designer_div_name_group_entry`)입니다. 줄은 스크롤 막대 앞에서 끝나고, 칸을 넘는 이름은 한 줄로 흐릅니다. 원본 `GFX_mini_tooltip`에는 `effectFile`이 없어 마우스를 올려도 밝아지지 않습니다.
+- 사령부 편제 창과 사단 설계 창의 목록은 `IndustryDivisionList` 하나로 그립니다. 원본은 TFR `divisiondesignerview.gui`의 `expandedWindow`와 `designer_division_entry`(이름 목록은 `designer_div_name_group_entry`)입니다. 줄은 스크롤 막대 앞에서 끝나고, 칸을 넘는 이름은 한 줄로 흐릅니다. 원본 이름의 y=5는 두 줄까지 들어가는 상자의 자리이므로 따르지 않고, 한 줄인 이름과 병과 그림의 보이는 부분을 줄의 상하 중앙에 둡니다. 병과 그림은 폭을 원본 픽셀 52로 줄여 줄 안에 두고 이름과 겹치지 않게 합니다. `IndustryDivisionListTest`가 화면 사진에서 이 자리를 잽니다. 원본 `GFX_mini_tooltip`에는 `effectFile`이 없어 마우스를 올려도 밝아지지 않습니다.
 - 지도 아래 지휘관 줄의 쪽 넘김은 원본 `GFX_floating_arrows`입니다.
 
 ## 반응형 GUI 단위
@@ -2773,7 +2783,7 @@ GUI2 2560×1440 합성 장면에서 잰 글자와 테두리 안쪽 사이(왼쪽
 
 ## 사용자가 정한 원본과의 차이: 이름표 끝의 마침표
 
-원본 한국어 번역은 「모든 건물의 건설 속도 변동치.」(`MODIFIER_PRODUCTION_SPEED_BUILDINGS_FACTOR_DESC`)처럼 문장이 아닌 글에도 마침표를 붙인다. 사용자 결정(2026-12-31, 「건설 속도 변동치. 처럼 뒤에 다른 툴팁에서 .이 붙은건 없앱니다.」)에 따라 이름·수정자 설명·효과 줄 끝의 점은 뺀다. 「…다.」로 끝나는 문장, 「…함.」 같은 줄인 서술, 클릭 안내, 소수점, 말줄임표, 사건·중점 본문은 그대로 둔다.
+원본 한국어 번역은 「모든 건물의 건설 속도 변동치.」(`MODIFIER_PRODUCTION_SPEED_BUILDINGS_FACTOR_DESC`)처럼 문장이 아닌 글에도 마침표를 붙인다. 사용자 결정(2026-12-31, 「건설 속도 변동치. 처럼 뒤에 다른 툴팁에서 .이 붙은건 없앱니다.」)와 「네 종류 모두 빼기」에 따라 이름·수정자 설명·효과 줄, 「…함.」 같은 명사형 글, 클릭 안내, 설명 조각, 툴팁의 산문 조각 끝의 점은 뺀다. 「…다.」로 끝나는 문장, 글 중간의 점, 소수점, 줄임말, 말줄임표, 사건·중점·결정 본문은 그대로 둔다.
 
 점은 HOI `scripts/tfr_sources.py`의 `label_period_text`에서만 뺀다. 서버 자료와 팩 라벨이 모두 이 함수를 거친다. 클라이언트는 그리면서 점을 자르지 않으며, `UiCommandLabels.text`의 대체 글도 점이 빠진 글로 적는다.
 

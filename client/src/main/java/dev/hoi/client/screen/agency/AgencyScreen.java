@@ -198,7 +198,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         recruitButton.active = recruit.enabled() && !view.candidates().isEmpty() && pendingTicks == 0;
         addRenderableWidget(recruitButton);
         String projectDays = project == null ? "" : project.value();
-        var improvement = agencyGauge("기관 개선 진행", project == null ? "진행 중인 개선 없음." : project.title(), projectDays,
+        var improvement = agencyGauge("기관 개선 진행", project == null ? "진행 중인 개선 없음" : project.title(), projectDays,
                 330, project == null ? 0 : project.progress(), () -> {});
         improvement.active = false;
         addRenderableWidget(improvement);

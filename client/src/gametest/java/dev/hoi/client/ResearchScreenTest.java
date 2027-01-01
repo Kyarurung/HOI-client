@@ -120,6 +120,10 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             try (var world = context.worldBuilder().create()) { dev.hoi.client.ui.hud.HudAlertBarTest.run(context, fixtureMenu(), fixtureResearch()); }
             if (System.getProperty("hoi.testSuite", "all").equals("hud-alerts")) return;
         }
+        if (Set.of("all", "hud-tablist").contains(System.getProperty("hoi.testSuite", "all"))) {
+            try (var world = context.worldBuilder().create()) { dev.hoi.client.ui.hud.HudWarRibbonRenderTest.run(context); }
+            if (System.getProperty("hoi.testSuite", "all").equals("hud-tablist")) return;
+        }
         if (Set.of("all", "hud-continuity").contains(System.getProperty("hoi.testSuite", "all"))) {
             try (var world = context.worldBuilder().create()) { dev.hoi.client.map.commander.CommanderHudContinuityTest.run(context, fixtureMenu()); }
             if (System.getProperty("hoi.testSuite", "all").equals("hud-continuity")) return;
