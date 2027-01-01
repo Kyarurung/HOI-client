@@ -27,7 +27,7 @@ import net.minecraft.resources.Identifier;
 public final class MapWaterTextureTest {
     private enum Water { PLAIN, VANILLA, NO_PACK, VANILLA_BED }
     private static final String ATLAS = "hoi:atlas_sky_test", WORLD = "minecraft:overworld", OVER = "hoi-test-vanilla-water.zip";
-    private static final List<String> SPRITES = List.of("minecraft:block/water_still", "minecraft:block/water_flow", "minecraft:block/water_overlay"), FILES = List.of("water_still.png", "water_still.png.mcmeta", "water_flow.png", "water_flow.png.mcmeta", "water_overlay.png"), BEDS = List.of("sandstone", "andesite", "stone", "deepslate"), BED_FILES = List.of("sandstone.png", "sandstone_top.png", "andesite.png", "stone.png", "deepslate.png", "deepslate_top.png");
+    private static final List<String> SPRITES = List.of("minecraft:block/water_still", "minecraft:block/water_flow", "minecraft:block/water_overlay"), FILES = List.of("water_still.png", "water_still.png.mcmeta", "water_flow.png", "water_flow.png.mcmeta", "water_overlay.png"), BEDS = List.of("sandstone", "andesite", "stone", "deepslate", "deepslate_tiles"), BED_FILES = List.of("sandstone.png", "sandstone_top.png", "andesite.png", "stone.png", "deepslate.png", "deepslate_top.png", "deepslate_tiles.png");
     private MapWaterTextureTest() {}
     public static void run(ClientGameTestContext game, MenuView menu) {
         game.getInput().resizeWindow(2560, 1440);
@@ -52,7 +52,7 @@ public final class MapWaterTextureTest {
                     command.accept("execute in " + dimension + " run fill " + line);
                 MapWaterTest.settle(game, world);
             }
-            for (int bed = 0; bed < BEDS.size(); bed++) command.accept("execute in " + WORLD + " run fill " + (440 + bed * 12) + " 63 497 " + (451 + bed * 12) + " 63 513 minecraft:" + BEDS.get(bed));
+            for (int bed = 0; bed < BEDS.size(); bed++) command.accept("execute in " + WORLD + " run fill " + bed(bed) + " 63 497 " + (bed(bed) + 11) + " 63 513 minecraft:" + BEDS.get(bed));
             double[] sea = new double[4], river = new double[2];
             var beds = new java.util.EnumMap<Water, List<BufferedImage>>(Water.class);
             for (var water : Water.values()) {
@@ -64,7 +64,7 @@ public final class MapWaterTextureTest {
                 if (water == Water.PLAIN || water == Water.VANILLA_BED) {
                     var images = new ArrayList<BufferedImage>();
                     for (int bed = 0; bed < BEDS.size(); bed++) {
-                        MapWaterTest.look(game, command, WORLD, 446 + bed * 12, 80, 90);
+                        MapWaterTest.look(game, command, WORLD, bed(bed) + 6, 80, 90);
                         MapWaterTest.settle(game, world);
                         images.add(MapWaterTest.shot(game, "bed-" + BEDS.get(bed) + "-" + water.name().toLowerCase()));
                     }
@@ -115,6 +115,7 @@ public final class MapWaterTextureTest {
             });
         }
     }
+    private static int bed(int index) { return 440 + index * 12 + index / 4 * 24; }
     private static void photo(ClientGameTestContext game, net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext world, Consumer<String> command, String name, double x, double y, double pitch, String state) {
         MapWaterTest.look(game, command, ATLAS, x, y, pitch);
         MapWaterTest.settle(game, world);
