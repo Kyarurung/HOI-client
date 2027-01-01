@@ -75,6 +75,7 @@ public final class DialogEventFrameTest {
                         if (view.kind() == DialogView.Kind.EVENT) check(b.getBottom() <= picture[1], "National event picture follows every visible choice");
                         check(b.getX() >= screen.panelLeft() && b.getRight() <= screen.panelLeft() + screen.panelWidth()
                                 && b.getBottom() <= screen.panelTop() + screen.panelHeight(), "Choice must stay in its frame");
+                        if (view.kind() == DialogView.Kind.SUPER_EVENT) { check(b.getHeight() == (int)Math.round(35 * screen.frameScale()), "A super event button keeps its original single-line height"); continue; }
                         float scale = Math.max(screen.textScale(), screen.textScale() + 1f / c.font.lineHeight);
                         var lines = c.font.split(dev.hoi.client.ui.tooltip.Tooltips.officerText(b.getMessage().getString(), true), Math.max(1, (int)((b.getWidth() - 6) / scale)));
                         check((lines.size() * (c.font.lineHeight + 1) - 1) * scale <= b.getHeight() - 2, "Every option line fits its background");
@@ -141,8 +142,9 @@ public final class DialogEventFrameTest {
                     }
                     screen.mouseScrolled(body[0] + 1, body[1] + 1, 0, -100);
                     check(screen.scrollOffset() == maximum, "All source text remains reachable by wheel");
-                    if (example.name().contains("long-body") || example.name().contains("long-quote") && size[0] == 1280)
-                        check(screen.scrollOffset() > 0, "Long body/quote scrolls");
+                    if (view.kind() == DialogView.Kind.SUPER_EVENT) check(maximum == 0, "A super event shows its whole quote without scrolling: " + example.id());
+                    if (example.name().contains("long-body"))
+                        check(screen.scrollOffset() > 0, "Long body scrolls");
                     check(Arrays.equals(picture, screen.eventPictureBounds()) && choices.equals(boxes(choiceButtons(screen, view))), "Body scrolling leaves picture and choices fixed");
                     var first = choiceButtons(screen, view).getFirst();
                     screen.mouseClicked(mouse(first, InputConstants.MOUSE_BUTTON_RIGHT), false);
@@ -172,6 +174,7 @@ public final class DialogEventFrameTest {
                 });
             }
         }
+        measurements.put("superEvents", superEvents(context));
         try { Files.writeString(Path.of("event-frame-measurements.json"), new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(measurements), StandardCharsets.UTF_8); }
         catch (IOException error) { throw new UncheckedIOException(error); }
         var json = new Gson().toJsonTree(examples.stream().map(Example::view).filter(v -> v.kind() == DialogView.Kind.EVENT).findFirst().orElseThrow()).getAsJsonObject();
@@ -203,6 +206,57 @@ public final class DialogEventFrameTest {
         context.setScreen(() -> null);
         context.getInput().resizeWindow(1600, 1000);
         context.waitTicks(3);
+    }
+    private record SuperText(String id, String title, String body, String button, String image) {
+        DialogView view(int choices) {
+            return new DialogView(UUID.randomUUID().toString(), 7, DialogView.Kind.SUPER_EVENT, title, "", body, "", image, "", List.of(),
+                    java.util.stream.IntStream.range(0, choices).mapToObj(i -> new DialogView.Choice("c" + i, button)).toList());
+        }
+    }
+    private static List<Map<String, Object>> superEvents(ClientGameTestContext context) {
+        var input = Objects.requireNonNull(DialogEventFrameTest.class.getResourceAsStream("/super-event-texts.json"));
+        var texts = List.of(new Gson().fromJson(new InputStreamReader(input, StandardCharsets.UTF_8), SuperText[].class));
+        var measured = new ArrayList<Map<String, Object>>();
+        for (int[] size : new int[][]{{2560, 1440}, {1280, 720}}) {
+            context.getInput().resizeWindow(size[0], size[1]); context.getInput().setCursorPos(10, 10); context.waitTicks(3);
+            context.runOnClient(c -> {
+                for (var text : texts) for (int choices : new int[]{1, 2}) {
+                    var screen = new DialogScreen(text.view(choices), (v, choice) -> {});
+                    c.gui.setScreen(screen);
+                    int[] body = screen.eventBodyBounds(), title = screen.eventHeadingBounds();
+                    var buttons = screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast).toList();
+                    var button = buttons.getFirst();
+                    double scale = screen.frameScale(); int left = screen.panelLeft(), top = screen.panelTop();
+                    float textScale = Math.max(screen.textScale(), screen.textScale() + 1f / c.font.lineHeight);
+                    double written = c.font.width(dev.hoi.client.ui.tooltip.Tooltips.officerText(text.button(), true)) * textScale;
+                    int original = (int)Math.round(300 * scale), middle = left + (int)Math.round(350 * scale) + original / 2;
+                    check(buttons.size() == choices && body[3] == screen.bodyContentHeight() && screen.bodyBar().maximum() == 0, "Every line of a super event quote is visible without a scroll bar: " + text.id());
+                    check(body[1] >= title[1] + title[3] && body[1] - Math.round(23 * scale) >= top + Math.round(72 * scale), "A raised quote box stays below the title: " + text.id());
+                    check(body[1] + body[3] <= button.getY() && body[1] + body[3] <= top + Math.round(570 * scale), "A super event quote ends above the lower plate and its button: " + text.id());
+                    screen.mouseScrolled(body[0] + 1, body[1] + 1, 0, -100);
+                    check(screen.scrollOffset() == 0, "The wheel never moves a super event quote: " + text.id());
+                    check(written <= button.getWidth() - 6 - 2 * Math.floor(15 * scale) && (button.getWidth() == original || button.getWidth() <= written + 2 * 15 * scale + 10), "A super event button is as wide as its text plus the original margins: " + text.id() + " " + written + "/" + button.getWidth());
+                    check(button.getWidth() >= original && Math.abs(button.getX() + button.getWidth() / 2.0 - middle) <= 1, "A super event button stays centred and never narrower than the original: " + text.id());
+                    check(button.getHeight() == (int)Math.round(35 * scale) && button.getBottom() <= top + screen.panelHeight(), "A super event button keeps its original height: " + text.id());
+                    check(button.getX() >= left + Math.round(115 * scale) && button.getRight() <= left + Math.round(887 * scale), "A super event button fits the lower plate: " + text.id() + " " + button.getWidth());
+                    check(choices == 1 || button.getBottom() <= buttons.getLast().getY() && buttons.getLast().getBottom() <= top + screen.panelHeight(), "Super event choices and the page button do not overlap: " + text.id());
+                    if (choices == 1) measured.add(Map.of("id", text.id(), "window", size[0], "button", text.button(), "textPixels", Math.round(written * 2), "buttonPixels", button.getWidth() * 2, "platePixels", Math.round(772 * scale * 2), "quoteLines", body[3] / 12, "raisedPixels", 2 * Math.max(0, top + (int)Math.round(435 * scale) - body[1])));
+                }
+            });
+            for (String id : List.of("tfr_se_kor_pdto_win_army", "PRC_eadi_victory_super_event", "SOV_30_days_war_super_flag")) {
+                var text = texts.stream().filter(t -> t.id().equals(id)).findFirst().orElseThrow();
+                context.setScreen(() -> new DialogScreen(text.view(1), (v, choice) -> {}));
+                context.runOnClient(c -> c.gui.screen().setFocused(null)); context.waitTicks(4);
+                int[] box = context.computeOnClient(c -> { var b = (Button)c.gui.screen().children().getFirst(); return new int[]{b.getX() * 2, b.getY() * 2, b.getRight() * 2, b.getBottom() * 2}; });
+                var path = context.takeScreenshot("hoi-super-event-" + id.toLowerCase(Locale.ROOT) + "-" + size[0] + "-gui2");
+                try {
+                    var image = javax.imageio.ImageIO.read(path.toFile()); int dark = 0, border = (int)Math.round((box[3] - box[1]) * 8 / 35.0);
+                    for (int x : new int[]{box[0] + border, box[2] - 1 - border}) for (int y = box[1]; y < box[3]; y++) { int color = image.getRGB(x, y); if ((color >> 16 & 255) + (color >> 8 & 255) + (color & 255) < 75) dark++; }
+                    check(dark >= 2 * (box[3] - box[1]) * 4 / 5, "The dark ends of the super event button keep their shape and height: " + dark + "/" + 2 * (box[3] - box[1]));
+                } catch (IOException error) { throw new UncheckedIOException(error); }
+            }
+        }
+        return measured;
     }
     private static List<Button> choiceButtons(DialogScreen screen, DialogView view) {
         return screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast)

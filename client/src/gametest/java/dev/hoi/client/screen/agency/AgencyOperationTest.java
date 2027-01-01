@@ -121,8 +121,10 @@ public final class AgencyOperationTest {
                 context.setScreen(() -> new AgencyScreen(null, view.session(), view, sent::add));
                 context.runOnClient(client -> ((AgencyScreen)client.gui.screen()).showMapItem(operation.item()));
                 context.waitTicks(2);
-                context.takeScreenshot("hoi-operation-running-source-" + size[0] + "-gui2");
+                var resting = context.takeScreenshot("hoi-operation-running-source-" + size[0] + "-gui2");
                 if (before) continue;
+                int[] target = context.computeOnClient(client -> new int[]{field((AgencyOperation)client.gui.screen(), "x") + 57, field((AgencyOperation)client.gui.screen(), "y") + 46});
+                dev.hoi.client.ui.UiTextLines.flows(context, resting, "hoi-operation-running-later-" + size[0] + "-gui2", target[0] * 2, target[1] * 2, (target[0] + 75) * 2, (target[1] + 9) * 2);
                 context.runOnClient(client -> {
                     var screen = (AgencyOperation)client.gui.screen();
                     for (var phase : operation.phases()) for (String source : List.of(phase.picture(), phase.icon())) {

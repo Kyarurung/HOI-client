@@ -108,6 +108,7 @@ public final class IndustryConstructionTest {
         context.getInput().setCursorPos(800,500);context.getInput().resizeWindow(1600,1000);
         context.waitTicks(3);context.takeScreenshot("hoi-construction-queue");
         ResearchScreenTest.gui2Screenshot(context,"hoi-construction-queue");
+        context.runOnClient(client->{if(client.font.width("15/20")>60*ref.get().repairFrame().scale())throw new AssertionError("Two-digit factory counts must stay whole: "+client.font.width("15/20")+" "+60*ref.get().repairFrame().scale());});
         context.runOnClient(client -> ref.get().update(new IndustryConstructionView(token,3,"KOR",hud,"civilian_factory",
                 new IndustryConstructionView.Summary(43,7,2,30,4,0,4,1.31,30,21.8625,2,null,null,null,null,null,null,null,43,0),buildings,projects,"")));
         context.waitTicks(2); context.takeScreenshot("hoi-construction-energy-surplus");

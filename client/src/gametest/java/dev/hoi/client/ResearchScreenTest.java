@@ -1139,7 +1139,9 @@ public final class ResearchScreenTest implements FabricClientGameTest {
         } catch(java.io.IOException e) {throw new java.io.UncheckedIOException(e);}
         var requests=new ArrayList<ResearchPayloads.Request>();
         context.getInput().resizeWindow(1600,1000);context.waitTicks(3);
-        context.setScreen(()->new ResearchScreen(view,requests::add));context.waitTicks(2);context.takeScreenshot("hoi-tfr-benefits-slots");
+        context.setScreen(()->new ResearchScreen(view,requests::add));context.waitTicks(2);var benefits=context.takeScreenshot("hoi-tfr-benefits-slots");
+        dev.hoi.client.ui.UiTextLines.flows(context,benefits,"hoi-tfr-benefits-slots-later",28,216,110,240);
+        dev.hoi.client.ui.UiTextLines.flows(context,benefits,"hoi-tfr-benefits-slots-speed-later",280,216,316,240);
         var ids = view.technologies().stream().map(ResearchView.Tech::id).collect(java.util.stream.Collectors.toSet());
         var next = view.technologies().stream().filter(t -> t.category().equals("INFANTRY") && t.status() == ResearchView.Status.AVAILABLE && t.year() <= 2012 && t.source() != null && t.source().anyOf().stream().anyMatch(id -> ids.contains(id) && view.technology(id).category().equals("INFANTRY") && view.technology(id).year() < t.year())).min(java.util.Comparator.comparingInt(ResearchView.Tech::year)).orElseThrow(() -> new AssertionError("The TFR infantry tree has a technology with prerequisites"));
         var researching = new ResearchView(view.session(), view.revision() + 1, view.country(), view.countryName(), view.day(), view.date(), view.speed(), view.slots(),

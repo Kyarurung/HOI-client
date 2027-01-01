@@ -146,6 +146,10 @@ public final class CommanderRosterTest {
                 game.runOnClient(c->{var search=screen.children().stream().filter(w->w instanceof net.minecraft.client.gui.components.EditBox).map(w->(net.minecraft.client.gui.components.EditBox)w).findFirst().orElseThrow();search.setValue(candidate.name());});game.waitTicks(2);
                 game.getInput().setCursorPos(size[0]-5,80);game.waitTicks(2);var rest=game.takeScreenshot("hoi-roster-plus-"+file+"-"+size[0]+"x"+size[1]+"-gui2");
                 game.runOnClient(c->dev.hoi.client.ui.UiText.holdMarquee(false));game.waitTicks(30);var later=game.takeScreenshot("hoi-roster-assigned-scrolled-"+file+"-"+size[0]+"x"+size[1]+"-gui2");game.runOnClient(c->dev.hoi.client.ui.UiText.holdMarquee(true));
+                if(file.contains("navy")) {
+                    int[] title=game.computeOnClient(c->new int[]{screen.width/2-113+10,Math.max(dev.hoi.client.ui.hud.HudMenuBar.height(screen.width),screen.height/2-148)+3});
+                    dev.hoi.client.ui.UiTextLines.scrolled(rest,later,title[0]*2,title[1]*2,(title[0]+170)*2,(title[1]+14)*2,180,1);
+                }
                 var header=game.computeOnClient(c->new int[]{screen.width/2-113+190,Math.max(dev.hoi.client.ui.hud.HudMenuBar.height(screen.width),screen.height/2-148)+3});
                 dev.hoi.client.ui.UiTextLines.scrolled(rest,later,header[0]*2,header[1]*2,(header[0]+48)*2,(header[1]+14)*2,180,1);
                 var point=game.computeOnClient(c->{int left=screen.width/2-113,top=Math.max(dev.hoi.client.ui.hud.HudMenuBar.height(screen.width),screen.height/2-148),count=candidate.leader().traitDetails().size();return new int[]{dev.hoi.client.ui.country.CountryFlagStack.left(count-1,count,left+70,94,12)+2,top+38+30};});

@@ -67,7 +67,9 @@ final class DiplomacyInputTest {
             });
             context.getInput().setCursorPos(hovered[0] * 2, hovered[1] * 2);
             context.waitTicks(5);
-            context.takeScreenshot("hoi-intel-graph-hover-" + width + "-gui2");
+            var resting = context.takeScreenshot("hoi-intel-graph-hover-" + width + "-gui2");
+            float unit = context.computeOnClient(client -> ((DiplomacyCountryScreen)client.gui.screen()).panelWidth() / 550f);
+            dev.hoi.client.ui.UiTextLines.flows(context, resting, "hoi-intel-graph-date-later-" + width + "-gui2", 168 * unit, 120, 332 * unit, context.computeOnClient(client -> client.gui.screen().height) * 2);
         }
     }
     private static void press(DiplomacyCountryScreen screen, String label) {

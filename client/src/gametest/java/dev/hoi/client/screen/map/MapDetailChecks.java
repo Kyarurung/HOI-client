@@ -273,7 +273,15 @@ public final class MapDetailChecks {
             if(capital)variant.add(new DialogView.Tile("features","주한미군기지","","map_detail/art/gfx_modifiers_kor_usfk","핵심 영토에서 사단 방어: §a+10%§r\n사단 조직력: §a+10%§r\n\n§e주한미군사령관:§r\n[image:map_detail/art/gfx_robert_abrams_portrait]\n[caption:§f로버트 B. 에이브럼스§r]\n\n§e주둔군: §b미합중국군§r"));
             open(context,view(Map.of("plains","전라도","hills","충청도","mountain","강원도","forest","량강도","seoul","경기도","pyongyang","평양").get(terrain),"map_detail/terrain/"+terrain,variant));
             context.getInput().setCursorPos(1800,600);context.waitTicks(2);
-            context.takeScreenshot("hoi-terrain-"+terrain+"-gui2");
+            var resting=context.takeScreenshot("hoi-terrain-"+terrain+"-gui2");
+            if(terrain.equals("plains")) {
+                double[] cell=context.computeOnClient(client->{var screen=(MapDetail)client.gui.screen();double scale=screen.panelHeight()/683.0;return new double[]{screen.panelLeft()+416*scale,screen.panelTop()+395*scale,22*scale,26*scale};});
+                var later=dev.hoi.client.ui.UiTextLines.flows(context,resting,"hoi-terrain-energy-later-gui2",cell[0]*2,cell[1]*2,(cell[0]+cell[2])*2,(cell[1]+cell[3])*2);
+                var start=dev.hoi.client.ui.UiTextLines.columns(resting,cell[0]*2,cell[1]*2,(cell[0]+cell[2])*2,(cell[1]+cell[3])*2,180);
+                var end=dev.hoi.client.ui.UiTextLines.columns(later,cell[0]*2,cell[1]*2,(cell[0]+cell[2])*2,(cell[1]+cell[3])*2,180);
+                int first=0,last=end.length-1;while(first<start.length&&start[first])first++;while(last>=0&&!end[last])last--;int digit=last;while(last>=0&&end[last])last--;
+                if(!start[0]||first<8||first>=start.length||digit>=end.length-1||digit-last<8||last<0)throw new AssertionError("The first and last digits of the energy use must both show whole while the number flows: "+first+" "+last+" "+digit);
+            }
             if(terrain.equals("seoul")) {
                 context.runOnClient(client -> {
                     var caption=dev.hoi.client.ui.tooltip.Tooltips.styled(net.minecraft.network.chat.Component.literal("§f로버트 B. 에이브럼스§r"),false);

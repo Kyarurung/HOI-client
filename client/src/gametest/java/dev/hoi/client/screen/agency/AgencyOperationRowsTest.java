@@ -64,7 +64,8 @@ final class AgencyOperationRowsTest {
             context.runOnClient(client -> UiGlow.hold(0));
             context.setScreen(() -> new AgencyScreen(null, view.session(), view, sent::add));
             context.waitTicks(2);
-            var shown = read(context.takeScreenshot("hoi-operation-states-" + width + "-gui2"));
+            var resting = context.takeScreenshot("hoi-operation-states-" + width + "-gui2");
+            var shown = read(resting);
             var rows = context.computeOnClient(client -> rows(client.gui.screen(), view));
             require(width < 2560 || rows.size() == STAGES.size(), "Every operation state must be visible in the list: " + rows.size());
             context.runOnClient(client -> UiGlow.hold(Math.round(AgencyOperationRow.STRIPE_LOOP * SHIFTED / (double)AgencyOperationRow.STRIPE_WIDTH)));
@@ -76,6 +77,11 @@ final class AgencyOperationRowsTest {
                 background(context, row, shown);
             }
             if (width == 2560) { completed(context, rows, shown); countdown(context, view, rows.get(3), shown, sent, width); }
+            if (width == 2560) {
+                context.setScreen(() -> new AgencyScreen(null, view.session(), view, sent::add));
+                var risked = rows.get(1);
+                dev.hoi.client.ui.UiTextLines.flows(context, resting, "hoi-operation-states-date-" + width + "-gui2", risked.x() + 264, risked.y() + 50, risked.x() + 388, risked.y() + 80);
+            }
             clicks(context, view, rows, sent);
         } finally { context.runOnClient(client -> UiGlow.hold(0)); }
     }

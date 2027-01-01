@@ -272,6 +272,8 @@ public final class DialogLeaderEventTest {
                 var screen = (DialogScreen)c.gui.screen();
                 int[] title = screen.eventHeadingBounds(), body = screen.eventBodyBounds();
                 if (screen.eventTitleScale() != screen.textScale() * 1.5f || screen.eventTitleLines(title[2]) < 2 || title[3] < screen.eventTitleHeight(title[2])) throw new AssertionError("Longest source title must wrap at 1.5 times the body size without an ellipsis");
+                var minimize = screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast).filter(b -> b.getMessage().getString().equals("최소화")).findFirst().orElseThrow();
+                if (title[0] < minimize.getRight()) throw new AssertionError("The title must clear the round button: " + title[0] + " " + minimize.getRight());
                 if (body[1] - title[1] - title[3] < 12) throw new AssertionError("A blank row must separate the wrapped title from the body");
                 if (screen.panelTop() < 0 || screen.panelTop() + screen.panelHeight() > screen.height) throw new AssertionError("Longest-title panel outside viewport");
             });
