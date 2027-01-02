@@ -7,7 +7,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 public final class UiStatCell {
     public static final int WIDTH = 74, HEIGHT = 32;
     private static final int LEFT = 2, RIGHT = 71, ICON = 24, ICON_HEIGHT = 20;
-    private static final float GAP = 1, SMALLEST_ICON = 5;
+    private static final float GAP = 1, SMALLEST_ICON = 5, MIDDLE = 15.5f;
     private UiStatCell() {}
     public static float textWidth(Font font, String value, float unit) {
         float inner = (RIGHT - LEFT) * unit, wanted = UiText.width(font, Tooltips.officerText(value));
@@ -22,7 +22,7 @@ public final class UiStatCell {
             float fit = unit * Math.min(1, Math.min(iconWidth / (content[0] * unit), iconHeight / (content[1] * unit))), w = image[0] * fit, h = image[1] * fit;
             UiAssets.drawAlignedContent(g, icon, icon, iconLeft + (iconWidth - w) / 2, top + (HEIGHT * unit - h) / 2, w, h);
         }
-        var line = net.minecraft.locale.Language.getInstance().getVisualOrder(Tooltips.officerText(value));
-        UiText.marquee(g, font, line, right - width, UiText.centeredY(font, line, top, HEIGHT * unit, 1), width, 1, Tooltips.GOLD | 0xFF000000, false, 1);
+        float room = Math.max(width, (RIGHT - LEFT - ICON) * unit);
+        UiText.digits(g, font, value, right - room, top + MIDDLE * unit, room, Tooltips.GOLD | 0xFF000000);
     }
 }

@@ -186,8 +186,8 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
     private void layoutRows(boolean widgets, GuiGraphicsExtractor g) {
         if (selected == MenuTab.POLITICS) layoutPolitics(widgets, g); else layoutOfficers(widgets, g);
     }
-    private float officerX(double px) { return frame.x(px); }
-    private float officerY(double py) { return frame.y(py) - scroll; }
+    float officerX(double px) { return frame.x(px); }
+    float officerY(double py) { return frame.y(py) - scroll; }
     private void officerArt(GuiGraphicsExtractor g, String path, double x, double y, double w, double h) {
         UiAssets.drawExact(g, path, officerX(x), officerY(y), frame.size(w), frame.size(h));
     }
@@ -232,7 +232,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
             var button=new UiMenuButton("포획된 지휘관",frame.ix(306),frame.iy(116),frame.len(218),frame.len(62),()->openCaptivity(true)).caption("").background("none");button.setTooltip(null);capturedButton=button;officerTooltips.put(button,capturedTip);addRenderableWidget(button);
         }
     }
-    private static final int[] OFFICER_TOPS = {191, 451, 712, 973};
+    static final int[] OFFICER_TOPS = {191, 451, 712, 973};
     private void layoutOfficers(boolean widgets, GuiGraphicsExtractor g) {
         var sections = view.page(MenuTab.OFFICER_CORPS).sections();
         String[] branches = {"army", "navy", "air", "special"};

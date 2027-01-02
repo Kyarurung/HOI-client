@@ -1,5 +1,6 @@
 package dev.hoi.client.ui;
 
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -9,6 +10,38 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 
 public final class UiTextLines {
     private UiTextLines() {}
+    public static BufferedImage image(Path screenshot) {
+        try { return ImageIO.read(screenshot.toFile()); } catch(IOException error) {throw new java.io.UncheckedIOException(error);}
+    }
+    public static int[] ink(BufferedImage image,double left,double top,double right,double bottom) { return ink(image,left,top,right,bottom,130); }
+    private static int[] ink(BufferedImage image,double left,double top,double right,double bottom,int light) {
+        int[] ink={Integer.MAX_VALUE,Integer.MAX_VALUE,-1,-1};
+        for(int y=(int)Math.round(top);y<Math.round(bottom);y++)for(int x=(int)Math.round(left);x<Math.round(right);x++) {
+            int color=image.getRGB(x,y);
+            if(Math.max(color>>16&255,Math.max(color>>8&255,color&255))<light)continue;
+            ink[0]=Math.min(ink[0],x);ink[1]=Math.min(ink[1],y);ink[2]=Math.max(ink[2],x+1);ink[3]=Math.max(ink[3],y+1);
+        }
+        return ink;
+    }
+    public static int[] level(BufferedImage image,String what,double left,double top,double right,double bottom) {
+        return level(ink(image,left,top,right,bottom),what,left,top,right,bottom);
+    }
+    private static int[] level(int[] ink,String what,double left,double top,double right,double bottom) {
+        if(ink[2]<0||Math.abs(ink[1]+ink[3]-top-bottom)>2)throw new AssertionError(what+" must stand at the middle height of its cell: rows "+ink[1]+".."+ink[3]+" in "+top+".."+bottom);
+        return ink;
+    }
+    public static int[] centred(BufferedImage image,String what,double left,double top,double right,double bottom) {
+        return centred(ink(image,left,top,right,bottom),what,left,top,right,bottom);
+    }
+    private static int[] centred(int[] ink,String what,double left,double top,double right,double bottom) {
+        level(ink,what,left,top,right,bottom);
+        if(Math.abs(ink[0]+ink[2]-left-right)>2)throw new AssertionError(what+" must stand in the middle of its cell: columns "+ink[0]+".."+ink[2]+" in "+left+".."+right);
+        return ink;
+    }
+    public static int[] statCell(BufferedImage image,String what,double left,double top,double textWidth) {
+        double from=left+71-Math.max(45,textWidth);
+        return centred(ink(image,from,top+6,left+71,top+25,90),what,from,top+6,left+71,top+25);
+    }
     public static void separated(Path screenshot,double left,double top,double right,double bottom,int light,int lines) {
         var rows=rows(screenshot,left,top,right,bottom,light);
         if(rows.size()!=lines || java.util.stream.IntStream.range(1,lines).anyMatch(i->rows.get(i)[0]-rows.get(i-1)[1]<2) || rows.stream().anyMatch(row->row[1]-row[0]<5))throw new AssertionError(lines+" text lines must stay apart in "+screenshot.getFileName()+": "+rows.stream().map(java.util.Arrays::toString).toList());

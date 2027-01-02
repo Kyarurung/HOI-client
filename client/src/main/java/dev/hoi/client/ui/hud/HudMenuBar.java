@@ -206,7 +206,7 @@ public final class HudMenuBar {
         if (frame >= 0) UiAssets.draw(g, DEFCON + "/" + frame + suffix(DEFCON), 16, 25, 44, 34);
         g.pose().popMatrix();
         if (frame < 0) UiText.centered(g, font, "0", Math.round(left + 2 * s), Math.round(4.5f * s), Math.round(34 * s), Math.round(30 * s), UiMenuStyle.TEXT, false);
-        UiText.centered(g, font, hud.worldTension() == null ? "0" : percent(hud.worldTension()), Math.round(left + s), Math.round(36.5f * s), Math.round(36.5f * s), Math.round(9 * s), UiMenuStyle.TEXT, false);
+        UiText.digits(g, font, hud.worldTension() == null ? "0" : percent(hud.worldTension()), left + 3 * k, 82.5 * k, TENSION_WIDTH * k, UiMenuStyle.TEXT);
     }
     public static int defconFrame(Double tension) {
         if (tension == null) return -1;
@@ -247,8 +247,10 @@ public final class HudMenuBar {
         var font = UiNativeFont.VCR02_14.font();
         String value = item.value();
         int color = indicatorColor(item);
-        UiText.cell(g, font, value, x + 15, STATS_TOP, w - 18, item.ratio() == null ? h : 8, color, false);
-        if (item.ratio() == null) return;
+        boolean bar = item.ratio() != null;
+        float from = bar ? x + 15 : x + 3.5f + (11 - pw) / 2 + UiAssets.litBounds(picture)[4] * pw / (float)Math.max(1, size[0]);
+        UiText.digits(g, font, value, from, STATS_TOP + (bar ? 4.25 : h / 2.0), x + w - 3 - from, color);
+        if (!bar) return;
         g.pose().pushMatrix();
         g.pose().translate(x + 15, STATS_TOP + 8);
         g.pose().scale(.5f);

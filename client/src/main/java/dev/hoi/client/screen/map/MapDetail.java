@@ -96,7 +96,7 @@ public final class MapDetail extends DialogScreen implements InputSidebarMovemen
         if(standing){
             UiAssets.draw(g,"map_detail/level_bg",x+6,y+50,50,28);
             var value=Component.literal(level(tile.value()));var font=UiNativeFont.VCR02_14.font();
-            UiText.marquee(g,font,value,x+6,y+61.5f-UiText.inkMiddle(font,value.getVisualOrderText()),50,1,UiMenuStyle.TEXT,false,0);
+            UiText.marquee(g,font,value,x+6,y+64-UiText.inkMiddle(font,value.getVisualOrderText()),50,1,UiMenuStyle.TEXT,false,0);
         }
         hovers.add(new MapHover(tile,x,y,w,h));
         if(tile.gauge()!=null) {
@@ -153,7 +153,7 @@ public final class MapDetail extends DialogScreen implements InputSidebarMovemen
         label(g,"타국의 주장",10,97,140,20);
         flags(g,tiles("claims"),claimFlags,109);
         var population=tiles("population");
-        if(!population.isEmpty()){UiAssets.draw(g,"map_detail/population",15,154,38,35);label(g,"§e"+population.getFirst().value(),54,161,82,21);hovers.add(new MapHover(population.getFirst(),15,154,124,38));}
+        if(!population.isEmpty()){UiAssets.draw(g,"map_detail/population",15,154,38,35);label(g,"§e"+population.getFirst().value(),54,161,81,20);hovers.add(new MapHover(population.getFirst(),15,154,124,38));}
         for(String section:List.of("resistance","compliance")) {
             var values=tiles(section);if(values.isEmpty())continue;
             var tile=values.getFirst();int py=section.equals("resistance")?201:236;
@@ -180,7 +180,7 @@ public final class MapDetail extends DialogScreen implements InputSidebarMovemen
         var buildings=tiles("state");for(int i=0;i<buildings.size();i++)cell(g,buildings.get(i),153+i*59,47,62,84,true);
         var slots=tiles("slots");
         String slotValue=slots.isEmpty()?"0":"§6"+slots.getFirst().value().replace("/","§f/§6");
-        label(g,UiNativeFont.VCR02_14,"열린 슬롯 "+slotValue+"§r개",165,143,265,20,false);
+        label(g,UiNativeFont.VCR02_14,"열린 슬롯 "+slotValue+"§r개",165,143,265,21,false);
         if(!slots.isEmpty())hovers.add(new MapHover(slots.getFirst(),149,137,289,25));
         var shared=tiles("shared");
         boolean unknown=shared.isEmpty();
@@ -197,8 +197,8 @@ public final class MapDetail extends DialogScreen implements InputSidebarMovemen
             var t=resources.get(i);int px=32+i%2*50,py=302+i/2*step;
             if(t.value().replaceAll("§.", "").replaceAll("[^0-9]", "").length()>3)px-=2;
             UiAssets.draw(g,t.icon(),px,py,27,cellHeight);
-            int amount=(int)Math.ceil(UiText.width(UiNativeFont.VCR02_14.font(),Tooltips.sentences(Component.literal(t.value())))/scale);
-            label(g,UiNativeFont.VCR02_14,t.value(),px+Math.max(0,Math.min(Math.round(34.5f-amount/2f),46-amount)),py,45,cellHeight,false);
+            int middle=step==31?27:cellHeight,amount=(int)Math.ceil(UiText.width(UiNativeFont.VCR02_14.font(),Tooltips.sentences(Component.literal(t.value())))/scale);
+            label(g,UiNativeFont.VCR02_14,t.value(),px+Math.max(0,Math.min(Math.round(37-amount/2f),46-amount)),py,45,middle,false);
             hovers.add(new MapHover(t,px,py,46,cellHeight));
         }
         label(g,UiNativeFont.VCR02_14,"주 변동치",44,398,200,19,false);
@@ -213,7 +213,7 @@ public final class MapDetail extends DialogScreen implements InputSidebarMovemen
             var t=values.getFirst();int px=section.equals("energy")?432:421,py=section.equals("energy")?392:450;
             if(section.equals("energy"))UiAssets.draw(g,"map_detail/energy_bg",416,395,44,26);
             UiAssets.draw(g,t.icon(),px,py,section.equals("energy")?32:36,section.equals("energy")?32:36);
-            if(section.equals("energy"))label(g,t.value(),416,395,22,26);
+            if(section.equals("energy"))label(g,t.value(),417,395,24,25);
             hovers.add(new MapHover(t,section.equals("energy")?416:px,py,section.equals("energy")?48:36,36));
         }
         var terrain=tiles("terrain");label(g,UiNativeFont.VCR02_14,"지역: §e"+(terrain.isEmpty()?view().subtitle():terrain.getFirst().value()),26,487,300,25,false);
@@ -263,7 +263,7 @@ public final class MapDetail extends DialogScreen implements InputSidebarMovemen
         }
         var terrain=tiles("sea_terrain");
         if(!terrain.isEmpty())hovers.add(new MapHover(terrain.getFirst(),10,36,413,70));
-        int[] px={16,128,218,307},tx={50,138,193,304},tw={80,100,100,80};
+        int[] px={16,128,218,307},tx={56,168,222,311},tw={65,42,42,65};
         String[][] icons={{"sea_convoys_icon","sea_mine_icon","sea_enemy_mine_icon","sea_enemy_convoys_icon"},{"sea_ship_icon","sea_plane_icon","sea_enemy_plane_icon","sea_enemy_ship_icon"}};
         for(int row=0;row<2;row++) {
             var items=tiles(row==0?"naval":"air");
@@ -273,7 +273,7 @@ public final class MapDetail extends DialogScreen implements InputSidebarMovemen
                 if(i>=items.size())continue;
                 var t=items.get(i);
                 String statistic=t.value().isBlank()||t.value().equals("—")?(i==1||i==2?"0%":"0"):t.value();
-                label(g,statistic,tx[i],py+8+row*2,tw[i],18);
+                label(g,statistic,tx[i],py,tw[i],33);
                 hovers.add(new MapHover(t,px[i],py,i==0||i==3?109:88,33));
             }
         }

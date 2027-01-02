@@ -95,7 +95,7 @@ public final class MapAirDetail extends DialogScreen implements InputSidebarMove
         if (value == null || value.isEmpty()) return;
         var drawn = face.font();
         var line = Tooltips.sentences(Component.literal(value)).getVisualOrderText();
-        float y = area.y(cy) - UiText.inkMiddle(drawn, line);
+        float y = (float)(area.y() + cy * area.scale()) - UiText.inkMiddle(drawn, line);
         if (limit > 0) UiText.marquee(g, drawn, line, area.x(cx - limit / 2), y, area.size(limit), 1, color, false, 0);
         else UiText.centeredInk(g, drawn, line, area.x(cx), y, color, false);
     }
@@ -115,15 +115,15 @@ public final class MapAirDetail extends DialogScreen implements InputSidebarMove
         hover(tile("mission_area"), frame, 10, 255, 525, 100);
         presence(g);
         weather(g);
-        indicator(g, "detection", 14, 11, 112, 62);
-        indicator(g, "efficiency", 90, 90, 114, 134);
-        indicator(g, "enemy_efficiency", 383, 430, 114, 411);
-        indicator(g, "enemy_detection", 459, 499, 112, 483);
+        indicator(g, "detection", 14, 11, 112, 57.5);
+        indicator(g, "efficiency", 90, 90, 114, 135);
+        indicator(g, "enemy_efficiency", 383, 430, 114, 408);
+        indicator(g, "enemy_detection", 459, 499, 112, 480.5);
         toggle(g, "details", 202, 112, false);
-        text(g, frame, UiNativeFont.HOI_18MBS, name("own_label"), 31, 161, 0, UiMenuStyle.TEXT);
-        text(g, frame, UiNativeFont.HOI_18MBS, name("enemy_label"), 504, 161, 0, UiMenuStyle.TEXT);
-        fighters(g, "own", 11, 130, 170);
-        fighters(g, "enemy", 294, 420, 300);
+        text(g, frame, UiNativeFont.HOI_18MBS, name("own_label"), 31, 163, 0, UiMenuStyle.TEXT);
+        text(g, frame, UiNativeFont.HOI_18MBS, name("enemy_label"), 504, 163, 0, UiMenuStyle.TEXT);
+        fighters(g, "own", 11, 134, 170);
+        fighters(g, "enemy", 294, 406, 300);
         toggle(g, "missions_own", 10, 227, true);
         toggle(g, "missions_enemy", 394, 227, true);
         for (int i = 0; i < GROUPS.length; i++) {
@@ -132,8 +132,8 @@ public final class MapAirDetail extends DialogScreen implements InputSidebarMove
             frame.art(g, "air_detail/category_" + i, 205 + 47 * i, 226);
             hover(tile(section), frame, 205 + 45 * i, 223, 45, 34);
         }
-        missions(g, "own", 11, 100, 170, false);
-        missions(g, "enemy", 352, 445, 300, true);
+        missions(g, "own", 11, 101.5, 170, false);
+        missions(g, "enemy", 352, 442.5, 300, true);
         g.nextStratum();
         text(g, frame, UiNativeFont.VCR02_16, view().title(), 267, 14, 420, UiMenuStyle.TEXT);
         if (detailsOpen()) chart(g);
@@ -144,7 +144,7 @@ public final class MapAirDetail extends DialogScreen implements InputSidebarMove
         for (boolean enemy : new boolean[]{false, true}) {
             var entries = tiles(enemy ? "enemy" : "own");
             int[] ix = enemy ? new int[]{500, 500, 428, 429} : new int[]{8, 8, 79, 79};
-            int[] cx = enemy ? new int[]{484, 484, 413, 413} : new int[]{56, 56, 127, 127};
+            double[] cx = enemy ? new double[]{481.5, 481.5, 411.5, 411.5} : new double[]{57.5, 57.5, 127.5, 127.5};
             for (int i = 0; i < Math.min(4, entries.size()); i++) {
                 double middle = (i % 2 == 0 ? 48.5 : 83.5) - (enemy ? 1 : 0), top = middle - UiAssets.visibleCenter(entries.get(i).icon());
                 frame.art(g, entries.get(i).icon(), ix[i], top);
@@ -179,12 +179,12 @@ public final class MapAirDetail extends DialogScreen implements InputSidebarMove
         }
         frame.art(g, "air_detail/air_progress_frame", 144, 78);
     }
-    private void indicator(GuiGraphicsExtractor g, String section, int bgX, int iconX, int iconY, int cx) {
+    private void indicator(GuiGraphicsExtractor g, String section, int bgX, int iconX, int iconY, double cx) {
         var tile = tile(section);
         if (tile == null) return;
         frame.art(g, "air_detail/mini_bg", bgX, 115);
         frame.art(g, tile.icon(), iconX, iconY);
-        text(g, frame, tile.value(), cx, 126);
+        text(g, frame, tile.value(), cx, 127.5);
         hover(tile, frame, Math.min(bgX, iconX), iconY, 72, 28);
     }
     private void toggle(GuiGraphicsExtractor g, String section, int px, int py, boolean selectable) {
@@ -200,7 +200,7 @@ public final class MapAirDetail extends DialogScreen implements InputSidebarMove
         for (int i = 0; i < rows.size(); i++) {
             int y = py + row * i;
             frame.art(g, rows.get(i).icon(), px + 3, y + 3);
-            text(g, frame, UiNativeFont.HOI_16MBS, rows.get(i).value(), px + 55, y + 14, 0, UiMenuStyle.TEXT);
+            text(g, frame, UiNativeFont.HOI_16MBS, rows.get(i).value(), px + 55, y + 4 + UiAssets.visibleCenter(rows.get(i).icon()), 0, UiMenuStyle.TEXT);
             hover(rows.get(i), frame, px, y, 75, row);
         }
     }
@@ -212,7 +212,7 @@ public final class MapAirDetail extends DialogScreen implements InputSidebarMove
         for (var art : tiles(side + "_fighter_art")) for (int copy = 0; copy < 2; copy++) picture(g, art, px + 122 * copy, 176, 181 * .65, 65 * .65);
         damage(g, side + "_fighter_damage", list, 177, 25);
     }
-    private void missions(GuiGraphicsExtractor g, String side, int px, int cx, int list, boolean right) {
+    private void missions(GuiGraphicsExtractor g, String side, int px, double cx, int list, boolean right) {
         var count = tile(side + "_planes");
         if (count == null) return;
         text(g, frame, count.value(), cx, 277);
@@ -250,7 +250,7 @@ public final class MapAirDetail extends DialogScreen implements InputSidebarMove
             boolean enemy = i >= CHANNELS, shown = channels.contains(i);
             int px = channelX(i), py = channelY(i);
             details.art(g, ART + "generic_entry_bg_small/frame_" + (shown ? 1 : 0), px + (enemy ? 0 : 25), py);
-            text(g, details, UiNativeFont.HOI_16MBS, entries.get(i).name(), px + (enemy ? 0 : 25) + 111, py + 12, 214, UiMenuStyle.TEXT);
+            text(g, details, UiNativeFont.HOI_16MBS, entries.get(i).name(), px + (enemy ? 0 : 25) + 111, py + 11, 214, UiMenuStyle.TEXT);
             details.art(g, ART + "pol_party_colour_bg/frame_0", px + (enemy ? 221 : 5), py + 1);
             UiAssets.drawExact(g, ART + "pol_party_colour/frame_0", details.x(px + (enemy ? 225 : 9)), details.y(py + 5), details.size(13), details.size(13), shown ? channelColor(i) : BLACK);
         }

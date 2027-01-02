@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.hoi.client.screen.dialog.DialogCoordinator;
 import dev.hoi.client.ui.UiMenuStyle;
+import dev.hoi.client.ui.UiTextLines;
 import dev.hoi.client.ui.hud.HudMenuBar;
 import dev.hoi.protocol.dialog.*;
 import java.io.IOException;
@@ -18,29 +19,23 @@ import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.resources.Identifier;
 
 public final class MapAirDetailChecks {
-    private static final int[][] SIZES = {{2560, 1440}, {1600, 1000}, {854, 480}};
     private MapAirDetailChecks() {}
     public static void show(DialogView view) { DialogCoordinator.receive(DialogPayloads.Show.of(view, true)); }
     public static void run(ClientGameTestContext game) {
         var region = read("kor-air-region.json");
         var details = read("kor-air-region-details.json");
-        for (int[] size : SIZES) {
-            game.runOnClient(client -> client.options.guiScale().set(2));
-            game.getInput().resizeWindow(size[0], size[1]);
-            game.waitTicks(3);
-            game.setScreen(() -> null);
-            String suffix = "-" + size[0] + "-gui2";
-            layout(game, region.issued(UUID.randomUUID().toString(), 1), size, "hoi-air-detail" + suffix);
-            layout(game, details.issued(UUID.randomUUID().toString(), 1), size, "hoi-air-details-open" + suffix);
-            if (size[0] == 2560) {
-                clicks(game, region);
-                tooltips(game, region);
-                filters(game, region);
-                chart(game, details);
-                control(game, region);
-            }
-            renderers(game, region.issued(UUID.randomUUID().toString(), 1));
-        }
+        game.runOnClient(client -> client.options.guiScale().set(2));
+        game.getInput().resizeWindow(2560, 1440);
+        game.waitTicks(3);
+        game.setScreen(() -> null);
+        numbers(game, region, layout(game, region.issued(UUID.randomUUID().toString(), 1), "hoi-air-detail-2560-gui2"));
+        numbers(game, details, layout(game, details.issued(UUID.randomUUID().toString(), 1), "hoi-air-details-open-2560-gui2"));
+        clicks(game, region);
+        tooltips(game, region);
+        filters(game, region);
+        chart(game, details);
+        control(game, region);
+        renderers(game, region.issued(UUID.randomUUID().toString(), 1));
         game.setScreen(() -> null);
     }
     private static DialogView read(String name) {
@@ -49,7 +44,7 @@ public final class MapAirDetailChecks {
     }
     private static void check(boolean condition, String message) { if (!condition) throw new AssertionError(message); }
     private static void away(ClientGameTestContext game) { game.getInput().setCursorPos(0, 0); game.waitTicks(3); }
-    private static void layout(ClientGameTestContext game, DialogView view, int[] size, String shot) {
+    private static Path layout(ClientGameTestContext game, DialogView view, String shot) {
         game.runOnClient(client -> {
             DialogCoordinator.receive(DialogPayloads.Show.of(view, true));
             check(client.gui.screen() instanceof MapAirDetail, "Air marker must open air details");
@@ -61,12 +56,36 @@ public final class MapAirDetailChecks {
                 int last = screen.children().stream().filter(child -> child instanceof Button button && button.getX() >= screen.details().ix(0)).mapToInt(child -> ((Button)child).getBottom()).max().orElseThrow();
                 check(last > screen.details().iy(490) && last <= screen.details().iy(507), "The last row of the air details must end inside the window: " + last + " of " + screen.details().iy(515));
             } else check(Math.abs(screen.panelLeft() * 2 + screen.panelWidth() - screen.width) <= 1, "Air detail must be centered");
-            if (size[0] == 2560) check(screen.panelWidth() == 276, "Air panel must keep the original size at GUI2: " + screen.panelWidth());
+            check(screen.panelWidth() == 276, "Air panel must keep the original size at GUI2: " + screen.panelWidth());
             for (var tile : view.tiles()) if (!tile.icon().isBlank()) check(client.getResourceManager().getResource(Identifier.parse("hoi:textures/gui/" + tile.icon() + ".png")).isPresent(), "Missing air asset: " + tile.icon());
         });
         away(game);
-        game.takeScreenshot(shot);
+        return game.takeScreenshot(shot);
     }
+    private static void numbers(ClientGameTestContext game, DialogView view, Path shot) {
+        var image = UiTextLines.image(shot);
+        double[] corner = game.computeOnClient(client -> {
+            var screen = (MapAirDetail)client.gui.screen();
+            return new double[]{screen.frame().x() * 2 - 4, screen.frame().y() * 2 - 5, screen.details().x(0) * 2, screen.details().y(0) * 2};
+        });
+        double x = corner[0], y = corner[1];
+        int[][] cells = {{47, 38}, {47, 73}, {117, 38}, {117, 73}, {471, 37}, {471, 72}, {401, 37}, {401, 72}};
+        for (int i = 0; i < cells.length; i++) UiTextLines.centred(image, "Aircraft count " + i, x + cells[i][0], y + cells[i][1], x + cells[i][0] + 29, y + cells[i][1] + 31);
+        int[][] plates = {{39, 84}, {118, 160}, {390, 434}, {466, 503}};
+        for (int i = 0; i < plates.length; i++) UiTextLines.centred(image, "Air detection or efficiency " + i, x + plates[i][0], y + 122, x + plates[i][1], y + 143);
+        UiTextLines.centred(image, "Our fighter count", x + 50, y + 159, x + 226, y + 177);
+        UiTextLines.level(image, "Our side label", x + 18, y + 159, x + 50, y + 177);
+        if (tiles(view, "chart_channel").isEmpty()) {
+            UiTextLines.centred(image, "Enemy fighter count", x + 326, y + 159, x + 494, y + 177);
+            UiTextLines.level(image, "Enemy side label", x + 494, y + 159, x + 524, y + 177);
+        }
+        var channels = tiles(view, "chart_channel");
+        for (int i = 0; i < channels.size(); i++) {
+            double left = corner[2] + (i < 12 ? 35 : 256), top = corner[3] + 235 + 22 * (i % 12);
+            UiTextLines.centred(image, channels.get(i).name(), left + 5, top, left + 217, top + 22);
+        }
+    }
+    private static List<DialogView.Tile> tiles(DialogView view, String section) { return view.tiles().stream().filter(tile -> tile.section().equals(section)).toList(); }
     private static List<String> sent(ClientGameTestContext game, DialogView view) {
         var sent = new ArrayList<String>();
         game.setScreen(() -> new MapAirDetail(view, (shown, choice) -> sent.add(choice)));

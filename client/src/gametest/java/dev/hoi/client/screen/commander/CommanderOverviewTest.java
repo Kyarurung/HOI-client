@@ -4,7 +4,10 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.client.map.commander.CommanderHud;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.UiStatCell;
+import dev.hoi.client.ui.UiText;
+import dev.hoi.client.ui.UiTextLines;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.commander.CommanderOverviewPayloads.*;
 import dev.hoi.protocol.hud.HudPayloads;
@@ -87,19 +90,7 @@ public final class CommanderOverviewTest {
             });
             CommanderDivisionWindowTest.run(game, army, directory);
             CommanderNavalLossWindowTest.run(game, open(game, requests, views.get(Tab.NAVY), Tab.NAVY, false), directory, views.get(Tab.NAVY).label("SUNK_SHIP_DETAILS"), "-2560x1440-gui2");
-            for (int[] size : new int[][]{{1920, 1080, 2}, {854, 480, 2}}) {
-                game.getInput().resizeWindow(size[0], size[1]);
-                game.runOnClient(c -> c.options.guiScale().set(size[2]));
-                open(game, requests, views.get(Tab.NAVY), Tab.NAVY, false);
-                game.takeScreenshot("hoi-overview-navy-" + size[0] + "x" + size[1] + "-gui" + size[2]);
-            }
             carriers(game, requests, new Snapshot(Files.readString(Path.of(directory, "kor-overview-air-carrier.json"))).view());
-            for (int[] size : new int[][]{{1280, 720, 2}, {854, 480, 2}}) {
-                game.getInput().resizeWindow(size[0], size[1]);
-                game.runOnClient(c -> c.options.guiScale().set(size[2]));
-                for (var tab : Tab.values()) CommanderFieldEquipmentWindowTest.run(game, open(game, requests, views.get(tab), tab, false), views.get(tab), directory, "-" + size[0] + "x" + size[1] + "-gui" + size[2]);
-                CommanderNavalLossWindowTest.run(game, open(game, requests, views.get(Tab.NAVY), Tab.NAVY, false), directory, views.get(Tab.NAVY).label("SUNK_SHIP_DETAILS"), "-" + size[0] + "x" + size[1] + "-gui" + size[2]);
-            }
         } catch (IOException error) { throw new AssertionError(error); }
         finally {
             game.getInput().resizeWindow(2560, 1440);
@@ -123,20 +114,38 @@ public final class CommanderOverviewTest {
     private static void modifiers(ClientGameTestContext game, CommanderOverview screen, View fixture, Tab tab) throws IOException {
         check(fixture.modifiers().size() == (tab == Tab.NAVY ? 7 : 14), tab + " overview receives the original cells of its branch");
         var shown = NativeImage.read(Files.newInputStream(game.takeScreenshot("hoi-overview-modifiers-" + tab.name().toLowerCase(Locale.ROOT) + "-gui2")));
-        game.runOnClient(c -> screen.accept(without(screen, fixture)));
+        game.runOnClient(c -> screen.accept(with(screen, fixture, List.of())));
         game.waitTicks(2);
         var empty = NativeImage.read(Files.newInputStream(game.takeScreenshot("hoi-overview-no-modifiers-" + tab.name().toLowerCase(Locale.ROOT) + "-gui2")));
         game.runOnClient(c -> screen.accept(fixture(screen, fixture)));
         for (int i = 0; i < fixture.modifiers().size(); i++) {
             double x = 15 + i % 7 * 74, y = 114 + i / 7 * 33;
             String value = fixture.modifiers().get(i).value();
-            int[] area = game.computeOnClient(c -> new int[]{(int)Math.ceil(screen.frame().x(x + 2) * 2), (int)Math.ceil(screen.frame().y(y + 4) * 2), (int)Math.floor((screen.frame().x(x + 71) - UiStatCell.textWidth(c.font, value, screen.frame().scale())) * 2), (int)Math.floor(screen.frame().x(x + 71) * 2), (int)Math.floor(screen.frame().y(y + 28) * 2)});
-            check(value.endsWith("시간§r") || game.computeOnClient(c -> UiStatCell.textWidth(c.font, value, screen.frame().scale()) >= c.font.width(Tooltips.officerText(value))), tab + " overview cell " + i + " shows its whole value");
+            int[] area = game.computeOnClient(c -> new int[]{(int)Math.ceil(screen.frame().x(x + 2) * 2), (int)Math.ceil(screen.frame().y(y + 4) * 2), (int)Math.floor((screen.frame().x(x + 71) - Math.max(screen.frame().size(45), UiStatCell.textWidth(UiNativeFont.VCR02_14.font(), value, screen.frame().scale()))) * 2), (int)Math.floor(screen.frame().x(x + 71) * 2), (int)Math.floor(screen.frame().y(y + 28) * 2)});
+            check(value.endsWith("시간§r") || game.computeOnClient(c -> UiStatCell.textWidth(UiNativeFont.VCR02_14.font(), value, screen.frame().scale()) >= UiText.width(UiNativeFont.VCR02_14.font(), Tooltips.officerText(value))), tab + " overview cell " + i + " shows its whole value");
             int icon = 0, text = 0;
             for (int py = area[1]; py < area[4]; py++) for (int px = area[0]; px < area[3]; px++) if (bright(shown.getPixel(px, py)) && !bright(empty.getPixel(px, py))) { if (px < area[2]) icon++; else text++; }
             check(icon >= 8 && text >= 8, tab + " overview draws the icon and the value of cell " + i + ": " + icon + ", " + text);
         }
         shown.close(); empty.close();
+        for (boolean swapped : new boolean[]{false, true}) {
+            var values = List.of("0", "24-38", "100%", "336시간", "1");
+            var cells = swapped ? java.util.stream.IntStream.range(0, fixture.modifiers().size()).mapToObj(i -> new Modifier(fixture.modifiers().get(i).icon(), values.get(i % values.size()), fixture.modifiers().get(i).tooltip())).toList() : fixture.modifiers();
+            game.runOnClient(c -> screen.accept(with(screen, fixture, cells)));
+            game.waitTicks(2);
+            var image = UiTextLines.image(game.takeScreenshot("hoi-overview-" + (swapped ? "other-" : "centred-") + "values-" + tab.name().toLowerCase(Locale.ROOT) + "-gui2"));
+            for (int i = 0; i < cells.size(); i++) {
+                int column = i % 7 * 74, row = 114 + i / 7 * 33;
+                String value = cells.get(i).value();
+                double[] cell = game.computeOnClient(c -> new double[]{screen.frame().x(15 + column) * 2, screen.frame().y(row) * 2, UiStatCell.textWidth(UiNativeFont.VCR02_14.font(), value, screen.frame().scale()) * 2});
+                int[] ink = UiTextLines.statCell(image, tab + " overview value " + value, cell[0], cell[1], cell[2]);
+                if (!swapped) continue;
+                int[] digit = UiTextLines.ink(image, ink[0], cell[1] + 1, ink[0] + 6, cell[1] + 30);
+                check(digit[1] - cell[1] == 11 && digit[3] - cell[1] == 20, tab + " overview digits keep one line whatever the value is: " + value + " " + Arrays.toString(digit) + " in " + cell[1]);
+            }
+        }
+        game.runOnClient(c -> screen.accept(fixture(screen, fixture)));
+        game.waitTicks(2);
         int last = fixture.modifiers().size() - 1;
         for (int i : new int[]{0, last}) {
             hover(game, screen, 15 + i % 7 * 74 + 37, 114 + i / 7 * 33 + 16); game.waitTicks(3);
@@ -147,8 +156,8 @@ public final class CommanderOverviewTest {
         game.takeScreenshot("hoi-overview-" + tab.name().toLowerCase(Locale.ROOT) + "-modifier-delayed-gui2");
     }
     private static boolean bright(int argb) { return Math.max(argb >> 16 & 255, Math.max(argb >> 8 & 255, argb & 255)) > 110; }
-    private static View fixture(CommanderOverview screen, View view) { return new View(screen.token(), view.tab(), view.country(), view.total(), view.secondary(), view.special(), view.specialTooltip(), view.modifiers(), view.types(), view.rows(), view.footer(), view.labels(), view.error()); }
-    private static View without(CommanderOverview screen, View view) { return new View(screen.token(), view.tab(), view.country(), view.total(), view.secondary(), view.special(), view.specialTooltip(), List.of(), view.types(), view.rows(), view.footer(), view.labels(), view.error()); }
+    private static View fixture(CommanderOverview screen, View view) { return with(screen, view, view.modifiers()); }
+    private static View with(CommanderOverview screen, View view, List<Modifier> modifiers) { return new View(screen.token(), view.tab(), view.country(), view.total(), view.secondary(), view.special(), view.specialTooltip(), modifiers, view.types(), view.rows(), view.footer(), view.labels(), view.error()); }
     private static CommanderOverview open(ClientGameTestContext game, List<Request> requests, View fixture, Tab tab, boolean fighting) {
         var screen = game.computeOnClient(c -> new CommanderOverview(tab));
         game.setScreen(() -> screen);

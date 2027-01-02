@@ -107,6 +107,13 @@ public final class UiText {
         float gui = Math.max(1, Minecraft.getInstance().getWindow().getGuiScale());
         return (float)Math.floor(value * gui + .5f) / gui;
     }
+    public static float digitsY(Font font, double middle) {
+        var face = UiNativeFont.of(font);
+        return pixelY(middle - (face == null ? font.lineHeight / 2f : face.digits()));
+    }
+    public static void digits(GuiGraphicsExtractor g, Font font, String value, float x, double middle, float width, int color) {
+        marquee(g, font, net.minecraft.locale.Language.getInstance().getVisualOrder(Tooltips.officerText(value)), x, digitsY(font, middle), width, 1, color, false, 0);
+    }
     public static float middleY(double middle, float scale) { return pixelY(middle - 4.5 * scale); }
     public static void text(GuiGraphicsExtractor g, Font font, String text, int x, int y, int color) {
         text(g, font, Tooltips.officerText(text).getVisualOrderText(), x, y, color);

@@ -1,6 +1,8 @@
 package dev.hoi.client.screen;
 
 import dev.hoi.client.ui.UiNativeFont;
+import dev.hoi.client.ui.UiStatCell;
+import dev.hoi.client.ui.UiTextLines;
 import dev.hoi.client.ui.tooltip.TooltipDelay;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.client.screen.commander.CommanderOfficerComparisonTest;
@@ -75,7 +77,23 @@ public final class ScreenOfficerSourceTest {
                             .anyMatch(widget -> removed.contains(widget.getMessage().getString())))
                         throw new AssertionError("Removed officer-corps entry button remains reachable");
                 });
-                context.takeScreenshot("hoi-officer-" + name + "-gui2");
+                var image = UiTextLines.image(context.takeScreenshot("hoi-officer-" + name + "-gui2"));
+                var branches = List.of("army", "navy", "air", "special");
+                for (int b = 0; b < branches.size(); b++) {
+                    String branch = branches.get(b);
+                    boolean special = branch.equals("special");
+                    int top = ScreenMenu.OFFICER_TOPS[b] + (special ? 67 : 189), columns = special ? 5 : 7, first = special ? 25 : b == 0 ? 17 : 20, pitch = special || b == 0 ? 72 : 71;
+                    var cells = view.page(MenuTab.OFFICER_CORPS).sections().stream().filter(s -> s.icon().equals(branch + "_stats")).flatMap(s -> s.entries().stream()).toList();
+                    for (int i = 0; i < cells.size(); i++) {
+                        int x = first + i % columns * pitch, y = top + i / columns * 33;
+                        String value = cells.get(i).value();
+                        double[] cell = context.computeOnClient(client -> {
+                            var screen = (ScreenMenu)client.gui.screen();
+                            return new double[]{screen.officerX(x) * 2, screen.officerY(y) * 2, UiStatCell.textWidth(UiNativeFont.VCR02_14.font(), value, .5f) * 2};
+                        });
+                        UiTextLines.statCell(image, name + " " + branch + " " + cells.get(i).name() + " " + value, cell[0], cell[1], cell[2]);
+                    }
+                }
                 if (name.equals("kor-initial")) {
                     var sections = view.page(MenuTab.OFFICER_CORPS).sections();
                     var armyEntries = sections.stream().filter(s -> s.icon().equals("army")).findFirst().orElseThrow().entries();
