@@ -53,7 +53,9 @@
     "loading.LoadingKeys",
     "loading.LoadingMouse",
     "loading.LoadingPack",
-    "loading.LoadingRequest"
+    "loading.LoadingRequest",
+    "lobby.LobbyHand",
+    "lobby.LobbyPlayers"
   ],
   "injectors": {
     "defaultRequire": 1

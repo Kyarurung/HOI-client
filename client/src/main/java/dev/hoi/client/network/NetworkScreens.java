@@ -86,16 +86,6 @@ public final class NetworkScreens {
             pendingResearch.tick();
         });
         ClientPlayNetworking.registerGlobalReceiver(ResearchPayloads.OpenScreen.TYPE, (packet, context) -> open());
-        ClientPlayNetworking.registerGlobalReceiver(MenuPayloads.SelectionPreview.TYPE, (packet, context) -> {
-            if (packet.json().isEmpty()) {
-                if (DialogCoordinator.contentScreen() instanceof ScreenMenu screen && screen.selectionPreview()) DialogCoordinator.setContent(null);
-                return;
-            }
-            try {
-                cancelOpen();
-                DialogCoordinator.setContent(ScreenMenu.selection(packet.view()));
-            } catch (IllegalArgumentException error) { LOGGER.warn("국가 선택 정보를 읽을 수 없습니다.", error); }
-        });
         ClientPlayNetworking.registerGlobalReceiver(MenuPayloads.OpenScreen.TYPE, (packet, context) -> {
             try {
                 var view = packet.view();
@@ -251,7 +241,7 @@ public final class NetworkScreens {
             } catch (IllegalArgumentException error) { LOGGER.warn("HOI 메뉴 데이터를 읽을 수 없습니다.", error); }
             return;
         }
-        if (!(DialogCoordinator.contentScreen() instanceof ScreenMenu menu) || menu.selectionPreview() || !menu.token().equals(packet.screen())) return;
+        if (!(DialogCoordinator.contentScreen() instanceof ScreenMenu menu) || !menu.token().equals(packet.screen())) return;
         if (packet.json().isEmpty()) { cancelOpen(); DialogCoordinator.setContent(null); return; }
         try { menu.update(new MenuPayloads.OpenScreen(packet.json()).view()); }
         catch (RuntimeException error) { LOGGER.warn("HOI 메뉴 갱신 데이터를 읽을 수 없습니다.", error); }

@@ -124,28 +124,25 @@ public final class PoliticsPartyRowsTest {
         if(offset+end.size()!=count)errors.add(label+" 마지막 정당이 보이지 않음: "+offset+"+"+end.size()+"/"+count);
         else if(end.getLast().height()<end.stream().mapToInt(Ink::height).max().orElse(0)-1)errors.add(label+" 마지막 정당이 잘림: "+end.getLast());
         if(overflow!=offset>0)errors.add(label+" 내린 칸 수: "+offset);
-        if(overflow) {
-            controls(context,marked(china,true,1),false,label+" 창",errors);
-            controls(context,marked(china,true,1),true,label+" 나라 고르기",errors);
-        }
+        if(overflow)controls(context,marked(china,true,1),label+" 창",errors);
         Path file=context.computeOnClient(client->client.gameDirectory.toPath().resolve("screenshots").resolve("hoi-politics-parties-"+label+".json"));
         Files.writeString(file,new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(report),StandardCharsets.UTF_8);
     }
     private static MouseButtonEvent left(double x,double y) { return new MouseButtonEvent(x,y,new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT,0)); }
-    private static void controls(ClientGameTestContext context,MenuView view,boolean preview,String label,List<String> errors) {
+    private static void controls(ClientGameTestContext context,MenuView view,String label,List<String> errors) {
         var details=parties(view).stream().map(MenuView.Entry::detail).toList();int count=details.size();
-        context.setScreen(()->preview?ScreenMenu.selection(view):new ScreenMenu(view));context.waitTicks(2);
+        context.setScreen(()->new ScreenMenu(view));context.waitTicks(2);
         context.runOnClient(client->{
             var screen=(ScreenMenu)client.gui.screen();var layout=screen.politicsLayout();
-            double shift=preview?screen.selectionLeft():0,x=layout.x(600),y=layout.y(260),bar=shift+layout.x(687)+4,top=layout.y(251)+3,bottom=layout.y(424)-3;
+            double x=layout.x(600),y=layout.y(260),bar=layout.x(687)+4,top=layout.y(251)+3,bottom=layout.y(424)-3;
             java.util.function.IntSupplier first=()->details.indexOf(screen.politicsHover(x,y).detail());
-            screen.mouseScrolled(shift+x,y,0,-1);
+            screen.mouseScrolled(x,y,0,-1);
             if(first.getAsInt()!=1)errors.add(label+" 휠 한 칸: "+first.getAsInt());
             screen.mouseClicked(left(bar,top),false);screen.mouseReleased(left(bar,top));
             if(first.getAsInt()!=0)errors.add(label+" 위 화살표: "+first.getAsInt());
             screen.mouseClicked(left(bar,bottom),false);screen.mouseReleased(left(bar,bottom));
             if(first.getAsInt()!=1)errors.add(label+" 아래 화살표: "+first.getAsInt());
-            for(int i=0;i<count;i++)screen.mouseScrolled(shift+x,y,0,-1);
+            for(int i=0;i<count;i++)screen.mouseScrolled(x,y,0,-1);
             int end=first.getAsInt();
             screen.mouseClicked(left(bar,top+9),false);
             if(first.getAsInt()!=0)errors.add(label+" 막대 위쪽 누르기: "+first.getAsInt());

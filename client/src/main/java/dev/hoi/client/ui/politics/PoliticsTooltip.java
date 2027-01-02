@@ -19,6 +19,19 @@ public final class PoliticsTooltip {
             int mouseX, int mouseY, int viewportWidth, int viewportHeight, int scroll) {
         return draw(g, entry, "", "", mouseX, mouseY, viewportWidth, viewportHeight, scroll);
     }
+    public static int drawEntry(GuiGraphicsExtractor g, MenuView.Entry entry, boolean spirit,
+            int mouseX, int mouseY, int viewportWidth, int viewportHeight, int scroll) {
+        if (entry.detail().contains("[image:")) return draw(g, entry, mouseX, mouseY, viewportWidth, viewportHeight, scroll);
+        var font = UiNativeFont.VCR02_14.font();
+        int width = Tooltips.width(viewportWidth);
+        var lines = new ArrayList<net.minecraft.util.FormattedCharSequence>(font.split(Component.literal(entry.value().isBlank() ? entry.name() : entry.value()).withColor(Tooltips.GOLD), width));
+        String detail = TooltipDelay.visible(entry.detail());
+        if (!detail.isBlank()) lines.addAll(spirit ? Tooltips.tooltipLines(detail, viewportWidth) : Tooltips.lines(font, detail, width + 24));
+        var shown = Tooltips.collapseBlankLines(lines);
+        int count = Math.max(1, (int) ((viewportHeight - 48) / UiNativeFont.line(font))), first = Math.clamp(scroll, 0, Math.max(0, shown.size() - count));
+        g.setTooltipForNextFrame(font, shown.subList(first, Math.min(shown.size(), first + count)), mouseX, mouseY);
+        return first;
+    }
     public static int drawLeader(GuiGraphicsExtractor g, MenuView.Entry entry, String country, String countryName,
             int mouseX, int mouseY, int viewportWidth, int viewportHeight, int scroll) {
         return draw(g, entry, "country/" + country.toLowerCase(java.util.Locale.ROOT) + "/flag", countryName,

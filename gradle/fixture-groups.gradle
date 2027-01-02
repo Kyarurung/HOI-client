@@ -5,6 +5,12 @@ ext.hoiRendererFixtureGroups = [
         fixtures: ['kor-designer-mio-unassigned', 'kor-designer-mio-assigned', 'kor-designer-mio-outdated', 'prc-agency-recruit-candidates', 'prc-research-slot-design-team', 'research-year-4-51', 'research-year-4-00'],
         suites: ['all', 'design-team-candidates', 'authoritative-fields']
     ],
+    countrySelect: [
+        environment: 'HOI_COUNTRY_SELECT_PREVIEW', property: 'hoi.commandFixtureOutput',
+        producers: ['dev.hoi.fabric.menu.MenuSnapshotsTest'],
+        fixtures: ['selection-kor', 'selection-prc', 'selection-prk'],
+        suites: ['all', 'country-select']
+    ],
     variants: [
         environment: 'HOI_VARIANT_PREVIEW', property: 'hoi.commandFixtureOutput',
         producers: ['dev.hoi.fabric.industry.IndustryEquipmentVariantsTest'],

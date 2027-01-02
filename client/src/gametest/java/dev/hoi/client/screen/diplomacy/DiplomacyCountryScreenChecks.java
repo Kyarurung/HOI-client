@@ -446,17 +446,15 @@ public final class DiplomacyCountryScreenChecks {
         var cases = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(
                 java.nio.file.Path.of(directory, "party-chart-cases.json"))).getAsJsonObject();
         if (cases.isEmpty()) throw new AssertionError("Server party chart cases are missing");
-        for (var entry : cases.entrySet()) for (boolean selection : new boolean[]{false, true}) {
-            String mode = selection ? "selection" : "politics";
-            String json = java.nio.file.Files.readString(java.nio.file.Path.of(directory, "party-chart-" + entry.getKey() + "-" + mode + ".json"));
-            var view = selection ? new MenuPayloads.SelectionPreview(json).view() : new MenuPayloads.OpenScreen(json).view();
+        for (var entry : cases.entrySet()) {
+            var view = new MenuPayloads.OpenScreen(java.nio.file.Files.readString(java.nio.file.Path.of(directory, "party-chart-" + entry.getKey() + "-politics.json"))).view();
             String icon = entry.getValue().getAsJsonArray().get(1).getAsString();
             var parties = view.page(MenuTab.POLITICS).sections().stream().flatMap(section -> section.entries().stream())
                     .filter(party -> party.icon().startsWith("politics/party/") && party.progress() >= 0).toList();
             var expected = parties.stream().filter(party -> party.icon().equals(icon)).findFirst().orElseThrow();
             double before = parties.subList(0, parties.indexOf(expected)).stream().mapToDouble(MenuView.Entry::progress).sum();
             double angle = (before + expected.progress() / 2) * Math.PI * 2;
-            context.setScreen(() -> selection ? ScreenMenu.selection(view) : new ScreenMenu(view));
+            context.setScreen(() -> new ScreenMenu(view));
             context.waitTicks(3);
             var point = context.computeOnClient(c -> {
                 var screen = (ScreenMenu)c.gui.screen(); var box = screen.politicsLayout().partyChart();
@@ -485,10 +483,10 @@ public final class DiplomacyCountryScreenChecks {
                     if (!colors.contains(color)) throw new AssertionError("Server drift lost its TFR color: " + expected.detail());
                 }
                 double scale = c.getWindow().getGuiScale();
-                return new double[]{(x + (selection ? screen.selectionLeft() : 0)) * scale, y * scale};
+                return new double[]{x * scale, y * scale};
             });
             context.getInput().setCursorPos(point[0], point[1]); context.waitTicks(3);
-            context.takeScreenshot("hoi-server-" + view.country() + "-" + mode + "-party-chart-" + entry.getKey() + "-gui2");
+            context.takeScreenshot("hoi-server-" + view.country() + "-politics-party-chart-" + entry.getKey() + "-gui2");
         }
         context.getInput().setCursorPos(1500, 800);
     }

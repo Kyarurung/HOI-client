@@ -5,6 +5,8 @@ import dev.hoi.client.audio.AudioUiSounds;
 import dev.hoi.client.input.InputSidebarMovement;
 import dev.hoi.client.map.scene.SceneRenderer;
 import dev.hoi.client.screen.dialog.DialogCoordinator;
+import dev.hoi.client.screen.lobby.LobbyReadyGlow;
+import dev.hoi.client.screen.lobby.LobbySession;
 import dev.hoi.client.screen.raid.RaidScreen;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiText;
@@ -54,9 +56,10 @@ public final class HoiClient implements ClientModInitializer {
         dev.hoi.protocol.diplomacy.DiplomacyWorldTensionPayloads.registerPayloadTypes();
         net.fabricmc.fabric.api.resource.v1.ResourceLoader.get(net.minecraft.server.packs.PackType.CLIENT_RESOURCES)
                 .registerReloadListener(Identifier.fromNamespaceAndPath("hoi", "ui_image_dimensions"),
-                        (net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager -> { UiAssets.clear(); RaidScreen.resourcesReloaded(); dev.hoi.client.audio.AudioStorySounds.clear(); net.minecraft.client.Minecraft.getInstance().execute(dev.hoi.client.audio.AudioUnitVoices::reset); SceneRenderer.resourcesReloaded(); dev.hoi.client.audio.AudioKoreanMusic.reload(manager); });
+                        (net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager -> { UiAssets.clear(); LobbyReadyGlow.clear(); RaidScreen.resourcesReloaded(); dev.hoi.client.audio.AudioStorySounds.clear(); net.minecraft.client.Minecraft.getInstance().execute(dev.hoi.client.audio.AudioUnitVoices::reset); SceneRenderer.resourcesReloaded(); dev.hoi.client.audio.AudioKoreanMusic.reload(manager); });
         ClientTickEvents.START_CLIENT_TICK.register(InputSidebarMovement::tick);
         NetworkScreens.register();
+        LobbySession.register();
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registry) -> registerCommands(dispatcher));
         ClientTickEvents.END_CLIENT_TICK.register(client -> { UiText.tick(client); dev.hoi.client.audio.AudioUnitVoices.tick(); dev.hoi.client.audio.AudioStoryMusic.tick(); dev.hoi.client.audio.AudioKoreanMusic.tick(); });
         ClientSessionReset.register();

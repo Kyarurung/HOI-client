@@ -163,6 +163,10 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             try (var world = context.worldBuilder().create()) { dev.hoi.client.ui.UiWindowFadeScreenTest.run(context); }
             if (System.getProperty("hoi.testSuite", "all").equals("window-fade")) return;
         }
+        if (Set.of("all", "country-select").contains(System.getProperty("hoi.testSuite", "all"))) {
+            try (var world = context.worldBuilder().create()) { dev.hoi.client.screen.lobby.LobbyScreenTest.run(context); }
+            if (System.getProperty("hoi.testSuite", "all").equals("country-select")) return;
+        }
         if (Set.of("all", "session").contains(System.getProperty("hoi.testSuite", "all"))) {
             ClientSessionResetTest.run(context, fixtureMenu().hud());
             if (System.getProperty("hoi.testSuite", "all").equals("session")) return;
@@ -849,7 +853,12 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             }
             dev.hoi.client.audio.AudioUnitVoicesChecks.run(context);
             if (!menus) dev.hoi.client.map.commander.CommanderUnitHudChecks.run(context);
-            dev.hoi.client.screen.ScreenSelectionPreviewChecks.run(context, menu);
+            context.runOnClient(client -> {
+                var indicators = HudMenuBar.indicators(menu.hud());
+                check(indicators == HudMenuBar.indicators(menu.hud()), "Unchanged HUD must reuse formatted indicators");
+                HudMenuBar.clear();
+                check(indicators != HudMenuBar.indicators(menu.hud()), "Resource reload must invalidate HUD presentation caches");
+            });
             context.runOnClient(client -> ClientCampaignHud.accept(HudPayloads.State.of("KOR",menu.hud())));
             context.setScreen(() -> null); context.waitTicks(3); context.takeScreenshot("hoi-persistent-country-hud");
             context.runOnClient(client -> {
