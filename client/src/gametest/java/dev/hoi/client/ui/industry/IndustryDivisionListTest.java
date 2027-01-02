@@ -10,7 +10,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 
 public final class IndustryDivisionListTest {
-    private static final int GUI = 2, BORDER = 6, WHITE = 170, GREEN = 5;
+    private static final int GUI = 2, BORDER = 6, WHITE = 170, GREEN = 8;
     private record Row(String name, int left, int top, int right, int bottom, int nameLeft, int windowLeft) {}
     private IndustryDivisionListTest() {}
     public static void run(ClientGameTestContext game, String shot, Screen screen, IndustryDivisionList list, boolean icons) {

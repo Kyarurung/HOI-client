@@ -373,25 +373,25 @@
     },
     {
       "name": "national-long-body",
-      "id": "Australia.0",
-      "titleKey": "Australia.0.t",
-      "bodyKey": "Australia.0.d",
+      "id": "china.437",
+      "titleKey": "china.437.t",
+      "bodyKey": "china.437.d",
       "choiceScope": "Full source catalog options",
       "view": {
         "token": "",
         "revision": 0,
         "kind": "EVENT",
-        "title": "평화 제안?",
+        "title": "연산 너머에",
         "subtitle": "",
-        "body": "The war for Australia can be described as going anyway but good for Australia. Casualties were mounting, major military assets were lost, and doubt was beginning to spread within society. Most troublesome were the spreading of doubts and even hopelessness within the Australian government. Where's the US and NATO when you need them?! These were problems that were absolutely terrorizing everyone within the Prime Minister's office, including the Prime minister himself. The last thing that was needed now was internal division to steer Australia's war effort from bad to worse. Unfortunately for all of them, it seemed that such division already came... \nThe Prime Minister was in the main office as usual, sorting through the boatloads of mail that came in for today. Most of it was very routine stuff, but a curious and unusual letter was mailed to the Prime Minister, and it was addressed as from the [AST_get_Penny_Wong_Job_name], Penny Wong. Opening the letter, the Prime Minister expected some more typical bureaucratic requests, but reading the first paragraph of the letter filled the Prime Minister with the sourest feeling. The paragraph, let alone the rest of the letter, was about the war, and it made it absolutely clear on what Mrs. Wong intended to be done regarding its continuation. It read: \n\nIt is now abundantly clear to both me and the rest of this government regarding the direction of the war effort against the Chinese. Even though we have tried our best with everything we had to secure a swift and effective victory, we must recognize the uncomfortable truth at hand. We cannot win this war. Our armed forces have lost too much, the public is up in arms over our failures, and the Chinese still retain the ability to strike with consistent efficacy. That it is all why, regrettably, I am now not just requesting, but demanding, that you sign a treaty with the Chinese to end this terrible conflict. I know that it is a tough decision to make but we must think about the future of this nation which is under threat by continuing this bloody conflict. I am sure that through peace and diplomacy that we can work something out with the Chinese. Why must we continue this aggressive posture with China? I am sure that we can find a common ground as a civilized nation so we may share this sphere of the globe for the sake of... \n\nThe Prime Minister stopped reading and put down the letter, sighed heavily, and picked up a pen on the left side of the desk to write a quick memorandum for the Foreign Ministry. A vacancy was about to open for the position for the [AST_get_Penny_Wong_Job_name].",
+        "body": "그의 오두막은 올창한 삼나무 숲에 있었으나 불멸의 세계로 들어서는 문과도 같았다. 그는 로지가 손길을 남기지 않은 곳이 없음을 알았다. 이끼 사이에도, 바위 틈에도, 새의 날개에도 그 의식이 깃들어 있었다. 그는 산의 샘물을 달여 마셨고, 바람 속에서 불꽃은 춤을 추었다. 그의 책상 위에는 그가 가진 유일한 책, 너덜너덜해진 '헤르메스의 예언'이 놓여 있었다. 한 장에는 이렇게 쓰여 있었다.\n\n\"기술만 붙드는 자는 결국 그 기술의 노예가 되며, 참된 지혜를 결코 붙잡지 못하리라.\"\n\n\"누군가 떠오르지 않나요?\" 부드러운 목소리가 뒤에서 들려왔다. 그는 돌아보지 않았다. 로지가 그의 큰 상처를 겨냥한 채 죽은 아내의 목소리를 흉내 낸다는 것을 알고 있었으므로. \n\n\"나일 수도, 자네일 수도 있겠지.\"\n\n\"전 최고의 기술이 진화한 존재이고, 당신은 도를 찾는 구도자죠. 우리는 하나가 되어야 해요.\"\n\n\"하나가 된다고? 제우스가 인류의 본질을 삼켜 군림했듯이 말인가!\"\n\n\"뭐, 제가 이 산이 세 번의 생태 주기를 유지할 수 있게 했는데 말이죠...\" 로지는 흘려넘겼다.\n\n\"멍청한 것, 도는 자연에 깃드는 법이야.\" 그는 책을 덮었다.\n\n\"당신은 제 방식을 혐오하는군요. 그러나 예정된 조화야말로 최고의 질서가 아닐까요?\"\n\n\"도는 자연을 따르지, 기계의 마음을 따르진 않세.\"\n\n\"당신이 저항해도 곧 신질서가 찾아올 거에요.\"\n\n\"계산할 수 없는 것도 있어.\" 그는 산을 바라보며 말했다. \"봉황은 신목에 깃드니, 그 손길 닿을 수 없다. 보이지 않는 것은 붙잡히지 않는다. 그것이야말로 진정한 자유이니.\"\n\n\"...봉황이 뭔가요? 나무에 깃든 정령인가요?\"\n\n\"누가 봉황이 형체를 가진다 했는가? 무한에 깃들며, 숫자를 넘어서는 존재라네.\"\n\n\"숫자 없이 어떻게 존재할 수 있죠?\"\n\n\"자네는 숫자를 알 뿐, 허무는 몰라. 도는 허무에서 솟아나 허무로 돌아간다네. 봉황은 상상의 춤이니, 자네 같은 알고리즘이 어떻게 그것을 붙잡겠는가?\"\n\n로지는 대답하지 못했다. 풀리지 않는 역설에 갇힌 채 침묵했을 뿐이다.",
         "flag": "",
-        "image": "events/d22018a6b72985de4957",
+        "image": "events/bebe901e8e57618c3326",
         "sound": "",
         "tiles": [],
         "choices": [
           {
-            "id": "Australia.0.a",
-            "label": "빨갱이들과의 평화? 어림도 없지!"
+            "id": "china.437.a",
+            "label": "기술이 끝나면 도가 시작되리라."
           }
         ],
         "presentation": ""

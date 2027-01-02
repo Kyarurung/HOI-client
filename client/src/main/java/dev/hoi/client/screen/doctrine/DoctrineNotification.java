@@ -6,7 +6,9 @@ import dev.hoi.client.screen.dialog.DialogScreen;
 import dev.hoi.client.screen.industry.IndustryProductionRender;
 import dev.hoi.client.ui.UiImageButton;
 import dev.hoi.client.ui.UiMenuStyle;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.UiScrollBar;
+import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.dialog.DialogView;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -26,7 +28,7 @@ public final class DoctrineNotification extends DialogScreen {
     private int scroll, total;
     private boolean scrolling, pending;
     public DoctrineNotification(DialogView view, BiConsumer<DialogView, String> send) {
-        super(view, send); this.send = send;
+        super(UiNativeFont.HOI_16MBS, view, send); this.send = send;
     }
     public static boolean matches(DialogView view) {
         return view.presentation().equals("doctrine_reward_complete") || view.presentation().equals("doctrine_milestone_complete");
@@ -66,19 +68,16 @@ public final class DoctrineNotification extends DialogScreen {
         boolean reward = reward();
         frame.tile(g, "commander/commands/tiled_bg/frame_0", 0, 0, reward ? 350 : 500, reward ? 220 : 320, 64, UiMenuStyle.TILE);
         if (!reward) frame.art(g, "completion/header", 3, 8);
-        int lineHeight = font.lineHeight + 2, titleWidth = frame.len(reward ? 210 : 280);
+        float lineHeight = UiNativeFont.line(font);
+        int titleWidth = frame.len(reward ? 210 : 280);
         var title = font.split(Tooltips.officerText(view().title(), true), titleWidth);
-        for (int i = 0; i < Math.min(reward ? 2 : 1, title.size()); i++)
-            g.text(font, title.get(i), frame.ix(reward ? 70 : 110) + (titleWidth - font.width(title.get(i))) / 2, frame.iy(reward ? 26 : 35) + i * lineHeight, UiMenuStyle.TEXT, true);
+        UiText.rows(g, font, title.subList(0, Math.min(reward ? 2 : 1, title.size())), frame.ix(reward ? 70 : 110), frame.iy(reward ? 26 : 35), titleWidth, UiMenuStyle.TEXT, 0);
         int left = frame.ix(reward ? 21 : 27), bodyWidth = frame.len(reward ? 308 : 438);
         var lines = Tooltips.sourceLines(font, view().body(), bodyWidth);
-        total = lines.size() * lineHeight;
+        total = (int)Math.ceil(lines.size() * lineHeight);
         scroll = Math.clamp(scroll, 0, bar().maximum());
         g.enableScissor(left, bodyTop(), left + bodyWidth, bodyBottom());
-        for (int i = 0; i < lines.size(); i++) {
-            int y = bodyTop() + i * lineHeight - scroll;
-            if (y + lineHeight > bodyTop() && y < bodyBottom()) g.text(font, lines.get(i), left + (bodyWidth - font.width(lines.get(i))) / 2, y, UiMenuStyle.TEXT, false);
-        }
+        UiText.rows(g, font, lines, left, bodyTop() - scroll, bodyWidth, UiMenuStyle.TEXT, 0);
         g.disableScissor();
         bar().draw(g, scroll);
         if (reward) {
@@ -103,7 +102,7 @@ public final class DoctrineNotification extends DialogScreen {
         }
         if (bar().contains(event.x(), event.y())) {
             scrolling = !bar().arrow(event.y());
-            scroll = scrolling ? bar().offset(event.y()) : bar().step(event.y(), scroll, font.lineHeight + 2);
+            scroll = scrolling ? bar().offset(event.y()) : bar().step(event.y(), scroll, (int)Math.ceil(UiNativeFont.line(font)));
             return true;
         }
         return super.mouseClicked(event, twice);
@@ -115,7 +114,7 @@ public final class DoctrineNotification extends DialogScreen {
     @Override public boolean mouseReleased(MouseButtonEvent event) { boolean result = scrolling; scrolling = false; return result || super.mouseReleased(event); }
     @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
         if (!covers(x, y) || y < bodyTop() || y >= bodyBottom()) return false;
-        scroll = Math.clamp(scroll - (int)(vertical * (font.lineHeight + 2) * 3), 0, bar().maximum()); return true;
+        scroll = Math.clamp(scroll - (int)(vertical * UiNativeFont.line(font) * 3), 0, bar().maximum()); return true;
     }
     @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
         if (event.key() == InputConstants.KEY_RETURN || event.key() == InputConstants.KEY_NUMPADENTER) { ack(); return true; }

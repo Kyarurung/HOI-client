@@ -2,6 +2,7 @@ package dev.hoi.client.screen.agency;
 
 import dev.hoi.client.input.InputSidebarMovement;
 import dev.hoi.client.HoiClient;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.hud.HudMenuBar;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.client.ui.UiText;
@@ -55,7 +56,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         });
     }
     public AgencyScreen(Screen parent, String token, AgencyView fixture, Consumer<AgencyPayloads.Request> transport) {
-        super(Component.literal("정보기관")); this.parent = parent; this.token = token; this.view = fixture; this.transport = transport;
+        super(net.minecraft.client.Minecraft.getInstance(), dev.hoi.client.ui.UiNativeFont.VCR02_14.font(), Component.literal("정보기관")); this.parent = parent; this.token = token; this.view = fixture; this.transport = transport;
     }
     public AgencyView snapshot() { return view; }
     public Screen dismissalBackdrop() { return parent instanceof MapCursor ? parent : this; }
@@ -236,26 +237,24 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
                         String country = item.id().contains(":") ? item.id().split(":", 2)[1] : "";
                         CountryFlags.draw(g, "country/" + country.toLowerCase(Locale.ROOT) + "/flag", "small2", 14, 13, 41, 26);
                         UiAssets.draw(g, AgencyOperation.sprite("GFX_small_flag_frame_thin"), 11, 11, 47, 32);
-                        UiAssets.nineSlice(g, AgencyOperation.sprite("GFX_decrypt_button_bg"), 320, 15, 151, 53, 4, 1);
-                        var barBackground = net.minecraft.resources.Identifier.parse("hoi:textures/gui/" + AgencyOperation.sprite("GFX_crypto_bar_bg") + ".png");
-                        g.blit(barBackground, 10, 38, 205, 75, 0, 195 / 271f, 0, 1);
-                        g.blit(barBackground, 205, 38, 241, 75, 235 / 271f, 1, 0, 1);
-                        UiAssets.draw(g, AgencyOperation.sprite("GFX_crypto_bar_background"), 16, 50, 188, 14);
-                        int filled = Math.round(188 * (float)Math.clamp(item.progress(), 0, 1));
+                        UiAssets.draw(g, AgencyOperation.sprite("GFX_decrypt_button_bg"), 360, 15, 111, 53);
+                        UiAssets.draw(g, AgencyOperation.sprite("GFX_crypto_bar_bg"), 10, 38, 271, 37);
+                        UiAssets.draw(g, AgencyOperation.sprite("GFX_crypto_bar_background"), 16, 50, 228, 14);
+                        int filled = Math.round(228 * (float)Math.clamp(item.progress(), 0, 1));
                         if (filled > 0) g.blit(net.minecraft.resources.Identifier.parse("hoi:textures/gui/" + AgencyOperation.sprite(item.progress() >= 1 ? "GFX_crypto_bar_done" : "GFX_crypto_bar_fill") + ".png"),
-                                16, 50, 16 + filled, 64, 0, filled / 188f, 0, 1);
-                        if (item.progress() >= 1) UiAssets.draw(g, AgencyOperation.sprite("GFX_crypto_decryption_done_icon"), 232, 38, 39, 36);
-                        else UiAssets.drawGrayscale(g, AgencyOperation.sprite("GFX_crypto_decryption_done_icon"), 232, 38, 39, 36);
+                                16, 50, 16 + filled, 64, 0, filled / 228f, 0, 1);
+                        if (item.progress() >= 1) UiAssets.draw(g, AgencyOperation.sprite("GFX_crypto_decryption_done_icon"), 272, 38, 39, 36);
+                        else UiAssets.drawGrayscale(g, AgencyOperation.sprite("GFX_crypto_decryption_done_icon"), 272, 38, 39, 36);
                         g.pose().popMatrix();
                         UiText.marquee(g, font, Tooltips.officerText(item.title()), bx + Math.round(60 * scale), by + Math.round(11 * scale), Math.round(200 * scale), UiText.scale(font), TEXT, true, -1);
-                        UiText.centered(g, font, item.value(), bx + Math.round(15 * scale), by + Math.round(49 * scale), Math.round(190 * scale), Math.round(18 * scale), TEXT);
+                        UiText.centered(g, font, item.value(), bx + Math.round(15 * scale), by + Math.round(49 * scale), Math.round(230 * scale), Math.round(18 * scale), TEXT);
                         var cipher = view.ciphers().stream().filter(value -> value.country().equals(country)).findFirst().orElse(null);
                         if (cipher != null) {
                             String[] lines = cipher.activateText().split("\n", -1);
-                            for (int line = 0; line < lines.length; line++) UiText.centered(g, font, lines[line], bx + Math.round(328 * scale), by + Math.round((26 + line * 16) * scale), Math.round(135 * scale), Math.round(16 * scale), UiMenuStyle.BUTTON);
+                            for (int line = 0; line < lines.length; line++) UiText.centered(g, font, lines[line], bx + Math.round(340 * scale), by + Math.round((26 + line * 16) * scale), Math.round(146 * scale), Math.round(16 * scale), UiMenuStyle.BUTTON);
                         }
                         var reveal = view.items().stream().filter(v -> v.id().equals("reveal:" + country)).findFirst().orElse(null);
-                        if (cipher == null && reveal != null) UiText.centered(g, font, reveal.button() + "\n" + reveal.value(), bx + Math.round(328 * scale), by + Math.round(17 * scale), Math.round(135 * scale), Math.round(48 * scale), UiMenuStyle.BUTTON);
+                        if (cipher == null && reveal != null) UiText.centered(g, font, reveal.button() + "\n" + reveal.value(), bx + Math.round(340 * scale), by + Math.round(17 * scale), Math.round(146 * scale), Math.round(48 * scale), UiMenuStyle.BUTTON);
                         g.disableScissor();return;
                     }
                 }
@@ -270,20 +269,20 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
             if (countdown != null) addRenderableWidget(countdown);
             if (item.id().startsWith("cipher:")) {
                 var cipher = view.ciphers().stream().filter(value -> item.id().equals("cipher:" + value.country())).findFirst().orElseThrow();
-                cipherButton(cipher.toggle(), cipher.toggleTooltip(), !cipher.toggle().isEmpty(), "GFX_crypto_decryption_start_stop_button", cipher.state().equals("paused") ? 1 : 0, bx, by, 205, 38, 36, 36, y, listBottom);
-                cipherButton(cipher.activate(), cipher.activateTooltip(), cipher.activateEnabled(), "GFX_crypto_decryption_activate_button_animated", 0, bx, by, 280, 18, 48, 48, y, listBottom);
+                cipherButton(cipher.toggle(), cipher.toggleTooltip(), !cipher.toggle().isEmpty(), "GFX_crypto_decryption_start_stop_button", cipher.state().equals("paused") ? 1 : 0, bx, by, 245, 38, 36, 36, y, listBottom);
+                cipherButton(cipher.activate(), cipher.activateTooltip(), cipher.activateEnabled(), "GFX_crypto_decryption_activate_button_animated", 0, bx, by, 320, 18, 48, 48, y, listBottom);
                 cipherButton(cipher.delete(), cipher.deleteTooltip(), cipher.deleteEnabled(), "GFX_NV_btn_delete", 0, bx, by, 474, 24, 32, 32, y, listBottom);
-                var status = new UiHoverRegion(cipher.status(), bx + Math.round(15 * cryptoScale()), Math.max(y, by + Math.round(49 * cryptoScale())), Math.round(190 * cryptoScale()), Math.max(1, Math.min(listBottom, by + Math.round(67 * cryptoScale())) - Math.max(y, by + Math.round(49 * cryptoScale()))));
+                var status = new UiHoverRegion(cipher.status(), bx + Math.round(15 * cryptoScale()), Math.max(y, by + Math.round(49 * cryptoScale())), Math.round(230 * cryptoScale()), Math.max(1, Math.min(listBottom, by + Math.round(67 * cryptoScale())) - Math.max(y, by + Math.round(49 * cryptoScale()))));
                 status.setTooltip(Tooltips.createExact(cipher.statusTooltip())); addRenderableWidget(status);
             }
             if ((item.id().startsWith("decrypt:") || item.id().startsWith("pause:")) && by + Math.round(38 * cryptoScale()) >= y && by + Math.round(74 * cryptoScale()) <= listBottom) {
-                var toggle = new UiMenuButton(item.button(), bx + Math.round(205 * cryptoScale()), by + Math.round(38 * cryptoScale()), Math.round(36 * cryptoScale()), Math.round(36 * cryptoScale()), () -> selectItem(item));
+                var toggle = new UiMenuButton(item.button(), bx + Math.round(245 * cryptoScale()), by + Math.round(38 * cryptoScale()), Math.round(36 * cryptoScale()), Math.round(36 * cryptoScale()), () -> selectItem(item));
                 toggle.caption("").background("agency/operations/gfx_crypto_decryption_start_stop_button/frame_" + (item.id().startsWith("pause:") ? 1 : 0));
                 toggle.setTooltip(Tooltips.create(Component.literal(item.detail())));
                 toggle.active = item.enabled() && pendingTicks == 0; addRenderableWidget(toggle);
                 var reveal = view.items().stream().filter(v -> v.id().equals("reveal:" + item.id().split(":", 2)[1])).findFirst().orElse(null);
                 if (reveal != null) {
-                    var action = new UiMenuButton("암호 공개", bx + Math.round(280 * cryptoScale()), by + Math.round(18 * cryptoScale()), Math.round(48 * cryptoScale()), Math.round(48 * cryptoScale()), () -> selectItem(reveal));
+                    var action = new UiMenuButton("암호 공개", bx + Math.round(320 * cryptoScale()), by + Math.round(18 * cryptoScale()), Math.round(48 * cryptoScale()), Math.round(48 * cryptoScale()), () -> selectItem(reveal));
                     action.caption("").background(AgencyOperation.sprite("GFX_crypto_decryption_activate_button_animated"));
                     action.setTooltip(Tooltips.create(Component.literal(reveal.detail())));
                     action.active = reveal.enabled() && pendingTicks == 0; addRenderableWidget(action);
@@ -379,7 +378,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         else capitalMap.clear();
         UiMenuStyle.window(g, WINDOW, frame, height);
         HudMenuBar.draw(g, width, dev.hoi.client.ClientCampaignHud.hud(), mx, my, 0);
-        UiMenuStyle.title(g, font, WINDOW, frame, "정보기관");
+        UiMenuStyle.title(g, WINDOW, frame, "정보기관");
         if (unestablished()) {
             drawUnestablished(g); super.extractRenderState(g,mx,my,delta);
             frame.art(g,"agency/ui/opacity_layer",15,195,520,88);
@@ -393,12 +392,12 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         int[] logo = UiAssets.imageSize(flag);
         if (logo[0] == 116 && logo[1] == 119) frame.art(g, flag, 16, 48, 104.4, 107.1);
         else UiAssets.drawContent(g, flag, frame.ix(16 + 16), frame.iy(48 + 16), frame.len(72), frame.len(75));
-        var agencyName = Component.literal(view == null ? "" : view.name()).withStyle(net.minecraft.ChatFormatting.BOLD);
-        UiText.marquee(g, font, agencyName, frame.x(125), frame.y(69.5) - font.lineHeight / 2f, frame.size(340), 1, TEXT, true, -1);
+        var agencyName = Component.literal(view == null ? "" : view.name());
+        UiNativeFont.VCR02_20.draw(g, agencyName, frame.x(125), frame.y(69.5), frame.size(340), TEXT, -1);
         frame.art(g, "agency/ui/counter_intelligence", 123, 106);
         String defense = view == null ? "—" : view.items().stream().filter(i -> i.id().equals("counter_intelligence"))
                 .map(Item::value).findFirst().orElse("—");
-        UiText.marquee(g, font, Tooltips.officerText("방첩 활동: §Y" + defense + "§!"), frame.x(153), frame.y(116) - font.lineHeight / 2f, frame.size(165), 1, TEXT, true, -1);
+        UiNativeFont.VCR02_10.draw(g, Tooltips.officerText("방첩 활동: §Y" + defense + "§!"), frame.x(153), frame.y(116), frame.size(165), TEXT, -1);
         frame.art(g, "agency/spy_master", 480, 61);
         drawOperationsChrome(g);
         if (view != null && group.equals("cryptology")) {
@@ -409,7 +408,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
             view.items().stream().filter(i -> i.id().equals("decryption_power")).findFirst().ifPresent(i -> {
                 float valueWidth = Math.min(font.width(i.value()), frame.size(100));
                 frame.art(g, "keywords/agency_crypto", (frame.x(515) - valueWidth - frame.x(0)) / frame.scale() - 20, 468);
-                UiText.marquee(g, font, Tooltips.officerText(i.value()), frame.x(415), frame.y(478) - font.lineHeight / 2f, frame.size(100), 1, TEXT, true, 1);
+                UiText.marquee(g, font, Tooltips.officerText(i.value()), frame.x(415), UiText.centeredY(font, i.value(), frame.y(478) - font.lineHeight / 2f, font.lineHeight, 1), frame.size(100), 1, TEXT, true, 1);
             });
         }
         if (view != null) for (int i = 0; i < UPGRADE_GROUPS.length; i++) {
@@ -521,7 +520,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         if (view == null) return;
         if (group.equals("upgrades")) {
             for (var child : children()) if (child instanceof AgencyUpgradeButton button && button.isMouseOver(mx, my)) {
-                Tooltips.drawExact(g, font, button.item().detail(), mx, my); return;
+                Tooltips.drawExact(g, button.item().detail(), mx, my); return;
             }
             return;
         }
@@ -536,7 +535,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         if (sidebar != null) {
             String id = sidebar;
             view.items().stream().filter(i -> i.id().equals(id) && !i.detail().isBlank()).findFirst()
-                    .ifPresent(i -> Tooltips.drawExact(g, font, i.detail(), mx, my));
+                    .ifPresent(i -> Tooltips.drawExact(g, i.detail(), mx, my));
             return;
         }
         for (int category = 0; category < UPGRADE_GROUPS.length; category++) {
@@ -544,15 +543,15 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
             for (int j = 0; j < upgrades.size(); j++) {
                 float x = frame.x(22 + 102 * category + 19 * j);
                 if (my >= frame.y(251) && my < frame.y(272) && mx >= x && mx < x + frame.size(j == upgrades.size() - 1 ? 21 : 19)) {
-                    Tooltips.drawExact(g, font, upgrades.get(j).detail(), mx, my); return;
+                    Tooltips.drawExact(g, upgrades.get(j).detail(), mx, my); return;
                 }
             }
         }
         if (mx >= frame.x(15) && mx < frame.x(535) && my > frame.y(450)) {
             if (group.equals("operations") && visibleItems().isEmpty())
-                Tooltips.drawExact(g, font, "요원을 모집하여 작전을 활성화", mx, my);
+                Tooltips.drawExact(g, "요원을 모집하여 작전을 활성화", mx, my);
             else if (group.equals("cryptology") && cryptologyLocked())
-                Tooltips.drawExact(g, font, "암호 해독을 활성화하려면 전자정보 업그레이드를\n완료하세요.", mx, my);
+                Tooltips.drawExact(g, "암호 해독을 활성화하려면 전자정보 업그레이드를\n완료하세요.", mx, my);
         }
     }
     private String counter(int index) {
@@ -569,13 +568,12 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
     private UiMenuButton branchButton(int index, Runnable action) {
         var button = new UiMenuButton(UPGRADE_GROUPS[index], frame.ix(21 + 102 * index), frame.iy(195), frame.len(99), frame.len(57), action)
                 .background("agency/ui/category").art(frame.x(21 + 102 * index), frame.y(195), frame.size(99), frame.size(80));
-        button.textScale(.8f);
-        return button.bold().centeredOnArt();
+        return button.centeredOnArt();
     }
     private UiMenuButton tabButton(int index) {
         String id = index == 0 ? "operations" : "cryptology";
         return new UiMenuButton(index == 0 ? "작전" : "암호학", frame.ix(17 + 256 * index), frame.iy(400), frame.len(262), frame.len(53), () -> changeGroup(id))
-                .background("agency/ui/tab" + index).art(frame.x(17 + 256 * index), frame.y(400), frame.size(262), frame.size(53)).bold();
+                .background("agency/ui/tab" + index).art(frame.x(17 + 256 * index), frame.y(400), frame.size(262), frame.size(53));
     }
     private void sectionHeader(GuiGraphicsExtractor g, String text, int y) {
         frame.art(g, "agency/ui/section", 10, y);
@@ -617,7 +615,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         var window = upgradeFrame();
         window.art(g, "agency/ui/upgrade_background", 0, 0);
         window.tile(g, "commander/commands/tiled_window_1b_thin_border/frame_0", 4, 75, 1084, upgradeHeight() - 76, 64, UiMenuStyle.TILE);
-        UiMenuStyle.title(g, font, window, "첩보기관 개선", 265, 18, 560, 0, TEXT);
+        UiMenuStyle.title(g, UiNativeFont.VCR02_24.font(), window, "첩보기관 개선", 265, 18, 560, 0, TEXT);
         UiMenuStyle.text(g, font, window, Tooltips.officerText("기관 개선은 §630§r일 후 완료됩니다."), 146, 61.5, 800, 0, TEXT);
         g.enableScissor(0, bar().top(), width, bar().bottom());
         for (int i = 0; i < UPGRADE_GROUPS.length; i++) {
@@ -636,7 +634,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         UiText.marquee(g,font,Tooltips.officerText(project==null?"기관 창설":"정보기관 창설 중...",true),frame.x(25),frame.y(105.5)-font.lineHeight/2f,frame.size(508),1,TEXT,true,0);
         if(available)UiGlow.draw(g,"agency/create","agency/ui/create_glow",frame.x(39),frame.y(65),frame.size(475),frame.size(78));
         frame.art(g,"construction/summary/civilian_factory",87,109,21.6,18.4);
-        UiText.marquee(g,font,Component.literal("5"),frame.x(112),frame.y(118)-font.lineHeight/2f,frame.size(117),1,available||project!=null?0xFFE0E3DD:0xFF000000|Tooltips.BAD,true,-1);
+        UiText.marquee(g,font,Component.literal("5"),frame.x(112),UiText.centeredY(font,"5",frame.y(118)-font.lineHeight/2f,font.lineHeight,1),frame.size(117),1,available||project!=null?0xFFE0E3DD:0xFF000000|Tooltips.BAD,true,-1);
         String days=project==null?"30":project.value().replace("일","");
         UiText.marquee(g,font,Tooltips.officerText("§Y"+days+"§!일"),frame.x(307),frame.y(118)-font.lineHeight/2f,frame.size(155),1,TEXT,true,1);
         frame.art(g,"research/slot/gfx_research_progressbar_frame/frame_0",87,131);
@@ -650,8 +648,7 @@ public final class AgencyScreen extends Screen implements InputSidebarMovement.I
         drawOperationsChrome(g);
     }
     private void wrappedNotice(GuiGraphicsExtractor g,String value,int x,int y,int width,boolean centered) {
-        var lines=Tooltips.split(font,Component.literal(value),Math.max(1,(int)(width/UiText.scale(font))));
-        for(int i=0;i<lines.size();i++) UiText.text(g, font,lines.get(i),centered?x+Math.round((width-font.width(lines.get(i))*UiText.scale(font))/2):x,y+i*(font.lineHeight+2),TEXT);
+        UiText.rows(g,font,Tooltips.split(font,Component.literal(value),Math.max(1,width)),x,y,width,TEXT,centered?0:-1);
     }
     @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
         scroll -= (int)(vertical * 51);

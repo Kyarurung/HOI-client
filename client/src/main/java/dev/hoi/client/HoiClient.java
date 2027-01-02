@@ -21,6 +21,7 @@ public final class HoiClient implements ClientModInitializer {
         dev.hoi.client.audio.AudioKoreanMusic.loadSettings();
         ResearchPayloads.registerPayloadTypes();
         dev.hoi.client.input.InputMapInfo.register();
+        dev.hoi.client.loading.LoadingScreen.register();
         dev.hoi.client.ui.hud.HudVisibility.register();
         dev.hoi.client.map.supply.SupplyHubHover.register();
         dev.hoi.client.map.air.AirRadarHover.register();
@@ -35,7 +36,6 @@ public final class HoiClient implements ClientModInitializer {
         ClientCampaignHud.register();
         dev.hoi.client.screen.peace.PeaceScreen.register();
         dev.hoi.client.map.MapCountryNameRender.register();
-        dev.hoi.client.ui.UiTextOutline.register();
         dev.hoi.client.map.MapSkyRender.register(); dev.hoi.client.map.MapEdgeRender.register();
         dev.hoi.client.map.MapNightLight.register();
         dev.hoi.client.map.MapFogRender.register();

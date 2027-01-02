@@ -1,5 +1,6 @@
 package dev.hoi.client.map.supply;
 
+import dev.hoi.client.loading.LoadingScreen;
 import dev.hoi.client.screen.map.MapCursor;
 import dev.hoi.client.ui.hud.HudVisibility;
 import dev.hoi.client.ui.tooltip.Tooltips;
@@ -25,14 +26,15 @@ public final class SupplyHubHover {
         MapSupplyHover.registerPayloadTypes();
         ClientPlayNetworking.registerGlobalReceiver(MapSupplyHover.Tooltip.TYPE, (packet, context) -> accept(packet));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            if (client.gui.screen() != null && !client.gui.hud.isHidden() && HudVisibility.world()) tick();
+            if (LoadingScreen.shown()) reset();
+            else if (client.gui.screen() != null && !client.gui.hud.isHidden() && HudVisibility.world()) tick();
             else if (pointing || range || asked) close();
         });
-        HudVisibility.register("hoi:supply_hub", false, (x, y) -> false, (g, mx, my) -> {
+        HudVisibility.register("hoi:supply_hub", (x, y) -> false, (g, mx, my) -> {
             var client = Minecraft.getInstance();
             if (client.gui.screen() == null) return;
             update(client, mx, my, g.guiWidth(), g.guiHeight(), mx >= 0 && !(HudVisibility.base() instanceof MapCursor cursor && cursor.selecting()));
-            draw(g, client.font, mx, my, g.guiWidth(), g.guiHeight());
+            draw(g, dev.hoi.client.ui.UiNativeFont.VCR02_14.font(), mx, my, g.guiWidth(), g.guiHeight());
         });
     }
     public static boolean supplyMap(Minecraft client) {
@@ -89,6 +91,6 @@ public final class SupplyHubHover {
     }
     public static void draw(GuiGraphicsExtractor graphics, Font font, int mouseX, int mouseY, int width, int height) {
         String value = text();
-        if (!value.isEmpty()) Tooltips.drawSourceScrollable(graphics, font, value, mouseX, mouseY, width, height, 0);
+        if (!value.isEmpty()) Tooltips.drawSourceScrollable(graphics, value, mouseX, mouseY, width, height, 0);
     }
 }

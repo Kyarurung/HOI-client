@@ -80,10 +80,7 @@ public final class ScreenOriginalTextsTest {
         context.setScreen(() -> new DiplomacyCountryScreen(view)); context.waitTicks(3);
         for (int index = 0; index < 2; index++) {
             int stat = index;
-            var at = context.computeOnClient(client -> {
-                int width = DiplomacySourceViews.width(client.gui.screen()), cell = Math.min(58, (width - 76) / 2);
-                return new int[]{width - 30 - cell * 2 + stat * cell + cell / 2, HudMenuBar.height(client.gui.screen().width) + 12};
-            });
+            var at = context.computeOnClient(client -> new int[]{DiplomacySourceViews.width(client.gui.screen()) - 84 + stat * 34, HudMenuBar.height(client.gui.screen().width) + 12});
             String text = shot(context, at[0], at[1], index == 0 ? "diplomacy-stability" : "diplomacy-war-support");
             require(text.startsWith((index == 0 ? "안정도" : "전쟁 지지도") + "\n현재 영향을 주는 요소:") && text.contains("\n기본값: "), text);
         }

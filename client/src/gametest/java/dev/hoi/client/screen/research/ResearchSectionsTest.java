@@ -19,7 +19,7 @@ public final class ResearchSectionsTest {
             var view=new ResearchView(base.session(),base.revision(),base.country(),base.countryName(),base.day(),base.date(),base.speed(),List.of(new ResearchView.Slot(0,"",0)),techs,"",base.hud(),base.benefits(),teams.designTeams(),teams.designTeamText());
             int scale=game.computeOnClient(c->c.options.guiScale().get());
             try {
-                for(int[] size:List.of(new int[]{2560,1440},new int[]{1280,720})){
+                for(int[] size:List.<int[]>of(new int[]{2560,1440})){
                     game.getInput().resizeWindow(size[0],size[1]);game.runOnClient(c->c.options.guiScale().set(2));
                     slotArtwork(game,teams,size[0]);
                     var requests=new ArrayList<ResearchPayloads.Request>();

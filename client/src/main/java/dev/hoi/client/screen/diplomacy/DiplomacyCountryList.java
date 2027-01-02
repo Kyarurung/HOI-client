@@ -127,7 +127,7 @@ final class DiplomacyCountryList {
         listBar.draw(g, listScroll);
         g.pose().popMatrix();
         String tooltip = tooltip(view, mx, my);
-        if (!tooltip.isEmpty()) Tooltips.drawExact(g, font, tooltip, mx, my);
+        if (!tooltip.isEmpty()) Tooltips.drawExact(g, tooltip, mx, my);
     }
     private void drawRow(GuiGraphicsExtractor g, Font font, CountryView.Choice row, float rowY, float scale) {
         float left = x(12);

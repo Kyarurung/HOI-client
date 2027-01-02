@@ -59,7 +59,6 @@ public final class CommanderRoster extends DialogScreen implements dev.hoi.clien
     }
     private void sortBy(int column){descending=sort!=column||!descending;sort=column;scroll=0;rebuildWidgets();}
     private int[] advisorBox(DialogView.Leader leader,int y){return leader.advisorIcon().isEmpty()?new int[]{left+13,y+33,14}:new int[]{left+8,y+23,24};}
-    private void skill(GuiGraphicsExtractor g,int value,int x,int y){var text=Component.literal(Integer.toString(value)).withStyle(net.minecraft.ChatFormatting.BOLD);float scale=2;g.pose().pushMatrix();g.pose().translate(x+(20-font.width(text)*scale)/2,y);g.pose().scale(scale);g.text(font,text,0,0,0xFFFFFFFF,false);g.pose().popMatrix();}
     private void label(GuiGraphicsExtractor g,Component text,int x,int y,int w,int h,int color){UiText.marquee(g,font,text,x,y+Math.max(0,(h-font.lineHeight)/2),w,1,color,false,-1);}
     private UiImageButton header(String label,String caption,String image,float x,int column){
         return addRenderableWidget(UiImageButton.sort(label,caption,"commander/officers/gfx_sort_"+image,left+x,top+19.5f,sort==column,descending,()->sortBy(column)));
@@ -86,8 +85,8 @@ public final class CommanderRoster extends DialogScreen implements dev.hoi.clien
             order=view().image().equals("commander/group")?order.thenComparing(rank):rank.thenComparing(order);
         }
         rows=view().tiles().stream().filter(t->t.leader()!=null&&(showAssigned||!t.leader().assigned())&&t.name().toLowerCase(Locale.ROOT).contains(lower)).sorted(order).toList();
-        var officers=new UiMenuButton(view().image().equals("navy/admirals")?"함선 지휘관 보기":"야전 장교 보기",left+pane-268,bottom-25,131,17,()->submit(view().image().equals("navy/admirals")?"captains":"officers")).background("mio/ui/gfx_button_261x34/frame_0").textShadow(false);officers.active=!pending&&view().choices().stream().anyMatch(c->c.id().equals(view().image().equals("navy/admirals")?"captains":"officers"));choiceButtons.put(view().image().equals("navy/admirals")?"captains":"officers",officers);addRenderableWidget(officers);
-        var remove=new UiMenuButton("배정 해제",left+pane-125,bottom-25,111,18,()->submit("remove")).background("mio/ui/gfx_button_221x34/frame_0").art(left+pane-125,bottom-25,110.5f,18).textShadow(false);remove.active=!pending;view().tiles().stream().filter(t->t.section().equals("remove")).findFirst().ifPresent(t->remove.setTooltip(Tooltips.createOfficer(UiCommandLabels.withoutShortcuts(t.detail()))));choiceButtons.put("remove",remove);addRenderableWidget(remove);
+        var officers=new UiMenuButton(view().image().equals("navy/admirals")?"함선 지휘관 보기":"야전 장교 보기",left+pane-268,bottom-25,131,17,()->submit(view().image().equals("navy/admirals")?"captains":"officers")).background("mio/ui/gfx_button_261x34/frame_0");officers.active=!pending&&view().choices().stream().anyMatch(c->c.id().equals(view().image().equals("navy/admirals")?"captains":"officers"));choiceButtons.put(view().image().equals("navy/admirals")?"captains":"officers",officers);addRenderableWidget(officers);
+        var remove=new UiMenuButton("배정 해제",left+pane-125,bottom-25,111,18,()->submit("remove")).background("mio/ui/gfx_button_221x34/frame_0").art(left+pane-125,bottom-25,110.5f,18);remove.active=!pending;view().tiles().stream().filter(t->t.section().equals("remove")).findFirst().ifPresent(t->remove.setTooltip(Tooltips.createOfficer(UiCommandLabels.withoutShortcuts(t.detail()))));choiceButtons.put("remove",remove);addRenderableWidget(remove);
         int end=bottom-30;scroll=Math.clamp(scroll,0,maximumScroll());
         for(int i=0;i<rows.size();i++){
             var tile=rows.get(i);int y=listTop+i*ROW-scroll;if(y+ROW<=listTop||y>=end)continue;
@@ -108,7 +107,7 @@ public final class CommanderRoster extends DialogScreen implements dev.hoi.clien
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta){
         HudVisibility.behind(g,this,mx,my,delta);
         UiAssets.draw(g,"commander/ui/panel",left,top,pane,(int)Math.round(pane*607.0/550));
-        UiText.leftSingleLine(g,font,Tooltips.officerText(view().title(),true),left+10,top+3,pane-113,14,0xFFFFFFFF);
+        UiText.leftSingleLine(g,font,Tooltips.officerText(view().title(),true),left+10,top+3,pane-105,14,0xFFFFFFFF);
         for(var child:children())if(child instanceof net.minecraft.client.gui.components.Renderable widget){if(child instanceof AbstractWidget b&&b.getY()>=listTop&&b.getY()<bottom-30){g.enableScissor(left+5,listTop,left+pane-12,bottom-30);widget.extractRenderState(g,my>=listTop&&my<bottom-30?mx:-1,my,delta);g.disableScissor();}else widget.extractRenderState(g,mx,my,delta);}
         UiAssets.draw(g,"commander/commands/generic_checkbox/frame_"+(showAssigned?1:0),left+pane-36,top+3,15,14);
         UiText.marquee(g,font,"임명된 지휘관 보기",left+pane-85,UiText.middleY(top+10,1),48,1,UiMenuStyle.TEXT,false,-1);
@@ -128,12 +127,12 @@ public final class CommanderRoster extends DialogScreen implements dev.hoi.clien
             String background=leader.role().equals("제독")?"navy":leader.role().equals("원수")?"marshal":"army";
             if(leader.assigned())background+="_assigned";else if(background.equals("army")&&view().choices().stream().noneMatch(c->c.id().equals(tile.section())))background="army_unavailable";
             UiAssets.draw(g,"commander/ui/"+background,left+6,y,255,49);
-            skill(g,leader.skill(),left+9,y+(choiceButtons.get(leaderChoice("advisor/",tile))==null?14:9));
+            UiText.level(g,UiNativeFont.VCR01_36_GLOW,leader.skill(),left+6.5f,y+9.5f,25,0xFFFFFFFF);
             UiAssets.draw(g,tile.icon(),left+34,y+3,33,44);
             label(g,Tooltips.officerText(leader.role(),true),left+70,y+6,85,9,0xFFFFFFFF);label(g,Tooltips.officerText(tile.name(),true),left+70,y+15,85,9,0xFFFFFFFF);
             for(int a=0;a<4;a++){
                 UiAssets.draw(g,"commander/ui/"+List.of("attack","defense",leader.role().equals("제독")?"maneuver":"planning",leader.role().equals("제독")?"coordination":"logistics").get(a),left+161+a*13,y+5,14,13);
-                UiText.centered(g,font,Integer.toString(leader.abilities().get(a)),left+160+a*13,y+15,15,9,0xFFFFFFFF,false);
+                UiText.level(g,UiNativeFont.VCR02_14,leader.abilities().get(a),left+160+a*13,y+14.5f,15,0xFFFFFFFF);
             }
             String capacity=Integer.toString(leader.capacity());
             if(leader.role().equals("제독"))UiText.centered(g,font,capacity,left+224,y+5,34,19,0xFFFFFFFF,false);
@@ -153,7 +152,7 @@ public final class CommanderRoster extends DialogScreen implements dev.hoi.clien
         if(my<listTop||my>=end)hovered="";
         scrollbar().draw(g,scroll);
         renderedTooltip=hovered;
-        if(!hovered.isEmpty())Tooltips.drawExact(g,font,hovered,mx,my);
+        if(!hovered.isEmpty())Tooltips.drawExact(g,hovered,mx,my);
     }
     @Override public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event,double dx,double dy) {
         if(dragging){dragScroll(event.y());return true;}

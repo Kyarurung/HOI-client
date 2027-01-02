@@ -57,7 +57,7 @@ public final class AirParadropSourceTest {
             game.runOnClient(client->{if(!CommanderOrders.operation().equals("타이중")||AirParadropOverlay.plans().size()!=1||AirParadropOverlay.color(AirParadropOverlay.plans().getFirst())!=0xff33ff33)throw new AssertionError("The drawn paradrop is named after its target and drawn in the virtual plan colour");});
             game.takeScreenshot("hoi-paradrop-source-more-2560-gui2");
             game.runOnClient(client->{step(client,token,14,"","","",List.of(plan(army,label,detail,false)));CommanderHud.closeSelection();});
-            game.getInput().setCursorPos(2500,760);game.waitTicks(10);
+            serverCommand.accept("tp @a 21.5 92.8 56.2 180 60");game.getInput().setCursorPos(2500,760);game.waitTicks(10);
             game.runOnClient(client->{
                 drawnLabel("3개 사단");
                 if(AirParadropOverlay.color(AirParadropOverlay.plans().getFirst())==0xff33ff33)throw new AssertionError("A closed paradrop tool returns the plan to its army colour");

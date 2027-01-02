@@ -247,8 +247,8 @@ public final class SceneArrowMesh {
     }
     private record Letters(List<FormattedCharSequence> glyphs,List<Float> advances,double half) {
         static Letters of(String text){
-            var font=Minecraft.getInstance().font;float scale=UiText.scale(font);var glyphs=new ArrayList<FormattedCharSequence>();var advances=new ArrayList<Float>();
-            Language.getInstance().getVisualOrder(Tooltips.officerText(text)).accept((index,style,code)->{FormattedCharSequence glyph=sink->sink.accept(0,style,code);glyphs.add(glyph);advances.add(font.width(glyph)*scale);return true;});
+            var font=dev.hoi.client.ui.UiNativeFont.VCR02_14.font();var glyphs=new ArrayList<FormattedCharSequence>();var advances=new ArrayList<Float>();
+            Language.getInstance().getVisualOrder(Tooltips.officerText(text)).accept((index,style,code)->{FormattedCharSequence glyph=sink->sink.accept(0,style,code);glyphs.add(glyph);advances.add(UiText.width(font,glyph));return true;});
             return new Letters(glyphs,advances,advances.stream().mapToDouble(Float::doubleValue).sum()/2);
         }
     }
@@ -283,11 +283,10 @@ public final class SceneArrowMesh {
         return new float[]{a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t};
     }
     public static void draw(GuiGraphicsExtractor g,List<Glyph> glyphs){
-        var font=Minecraft.getInstance().font;float scale=UiText.scale(font),pixel=Minecraft.getInstance().getWindow().getGuiScale();
+        var font=dev.hoi.client.ui.UiNativeFont.VCR02_14.font();
         for(var glyph:glyphs){
-            float x=-glyph.width()/2-.5f,y=-font.lineHeight*scale/2;boolean level=Math.abs(glyph.angle())<.01f;
-            g.pose().pushMatrix();g.pose().translate(level?Math.round((glyph.x()+x)*pixel)/pixel-x:glyph.x(),level?Math.round((glyph.y()+y)*pixel)/pixel-y:glyph.y());if(!level)g.pose().rotate(glyph.angle());
-            UiText.marquee(g,font,glyph.text(),x,y,glyph.width()+1,scale,0xffffffff,false,0);
+            g.pose().pushMatrix();g.pose().translate(glyph.x(),glyph.y());if(Math.abs(glyph.angle())>=.01f)g.pose().rotate(glyph.angle());
+            UiText.text(g,font,glyph.text(),-glyph.width()/2,-dev.hoi.client.ui.UiNativeFont.MIDDLE,0xffffffff,false);
             g.pose().popMatrix();
         }
     }

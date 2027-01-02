@@ -96,7 +96,7 @@ public final class FocusHoverTest {
         String expected=ProtocolTooltip.delayed(summary,"\n§!--------------\n","§G클릭§!하여 세부 사항 보기");
         String actual=screen.hoverTooltip(node);
         if(!actual.equals(expected)||!TooltipDelay.summary(actual).equals(summary))throw new AssertionError("Focus hover must retain the exact source status, paragraphs and effect header first, then delay the separator and click instructions: "+actual);
-        var rows=Tooltips.tooltipLines(font,TooltipDelay.full(actual),screen.width);
+        var rows=Tooltips.tooltipLines(TooltipDelay.full(actual),screen.width);
         var visible=rows.stream().map(FocusHoverTest::visible).toList();
         int reward=visible.indexOf("정치력 획득: +50"),header=visible.indexOf("효과:");
         if(reward<1||!visible.get(reward+1).isEmpty()||!visible.get(reward+2).startsWith("클릭하여")||visible.contains("--------------"))throw new AssertionError("The source separator line renders as one blank line between the last reward and the click instructions");

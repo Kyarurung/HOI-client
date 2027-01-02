@@ -5,6 +5,7 @@ import com.google.gson.reflect.TypeToken;
 import dev.hoi.client.input.InputSidebarMovement;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiDiplomacyAssets;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.hud.HudMenuBar;
 import dev.hoi.client.ui.UiMenuStyle;
 import dev.hoi.client.ui.UiText;
@@ -79,7 +80,7 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
         this(parent, initial, presentation, transport, () -> true);
     }
     private DiplomacyLease(Screen parent, DiplomacyView initial, Presentation presentation, Consumer<DiplomacyPayloads.Request> transport, BooleanSupplier contextValid) {
-        super(Component.literal(Objects.requireNonNull(initial).title()));
+        super(net.minecraft.client.Minecraft.getInstance(), dev.hoi.client.ui.UiNativeFont.VCR02_14.font(), Component.literal(Objects.requireNonNull(initial).title()));
         this.parent = parent;
         this.presentation = Objects.requireNonNull(presentation);
         if (answering()) initial.equipment().forEach(choice -> amounts.put(choice.key(), "0"));
@@ -544,7 +545,7 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
         if (hovered.isEmpty()) { tooltip = null; tooltipText = ""; tooltipScroll = 0; }
         else {
             if (!hovered.equals(tooltipText)) { tooltipText = hovered; tooltipScroll = 0; }
-            tooltip = Tooltips.drawSourceScrollable(g, font, tooltipText.replace("§T", "§W"), mx, my, width, height, tooltipScroll);
+            tooltip = Tooltips.drawSourceScrollable(g, tooltipText.replace("§T", "§W"), mx, my, width, height, tooltipScroll);
             tooltipScroll = tooltip.scroll();
         }
     }
@@ -575,7 +576,7 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
         drawScrollbar(g, false);
         for (var child : children()) if (child instanceof net.minecraft.client.gui.components.Renderable widget) widget.extractRenderState(g, mx, my, delta);
         for (var entry : tips.entrySet()) if (Tooltips.contains(entry.getKey(), mx, my)) {
-            Tooltips.drawSourceScrollable(g, font, entry.getValue(), mx, my, width, height, tooltipScroll); break;
+            Tooltips.drawSourceScrollable(g, entry.getValue(), mx, my, width, height, tooltipScroll); break;
         }
     }
     private void drawScrollbar(GuiGraphicsExtractor g, boolean catalog) {
@@ -616,16 +617,12 @@ public final class DiplomacyLease extends Screen implements InputSidebarMovement
         }
     }
     private void sourceText(GuiGraphicsExtractor g, String content, int left, int top, int width, int height, int alignment, boolean middle) {
-        var lines = Tooltips.split(font, Tooltips.officerText(content.replace("§T", "§W")), Math.max(1, (int)(width / UiText.scale(font))));
-        int pitch = UiText.MIN_HEIGHT + 1;
-        int y = middle ? top + (height - lines.size() * pitch + 1) / 2 : top;
+        var lines = Tooltips.split(font, Tooltips.officerText(content.replace("§T", "§W")), Math.max(1, width));
+        float pitch = UiNativeFont.line(font);
+        var shown = lines.subList(0, Math.min(lines.size(), Math.max(1, (int)(height / pitch))));
         g.enableScissor(left, top, left + width, top + height);
-        for (var line : lines) {
-            if (y + UiText.MIN_HEIGHT > top + height) break;
-            int remaining = width - Math.round(font.width(line) * UiText.scale(font));
-            UiText.text(g, font, line, left + (alignment < 0 ? 0 : alignment > 0 ? remaining : remaining / 2), y, UiMenuStyle.TEXT);
-            y += pitch;
-        }
+        if (middle) UiText.middleRows(g, font, shown, left, top + height / 2.0, width, UiMenuStyle.TEXT, alignment);
+        else UiText.rows(g, font, shown, left, top, width, UiMenuStyle.TEXT, alignment);
         g.disableScissor();
     }
     private void drawActive(GuiGraphicsExtractor g, ActiveLease lease, int row) {

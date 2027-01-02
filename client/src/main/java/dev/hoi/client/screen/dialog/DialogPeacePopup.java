@@ -25,7 +25,7 @@ public final class DialogPeacePopup extends DialogScreen {
     private int left, top, offsetX, offsetY;
     private double scale, dragX, dragY;
     private boolean pending, dragging;
-    public DialogPeacePopup(DialogView view, BiConsumer<DialogView, String> send) { super(view, send); }
+    public DialogPeacePopup(DialogView view, BiConsumer<DialogView, String> send) { super(UiNativeFont.VCR02_20, view, send); }
     public static boolean matches(DialogView view) { return view.peacePopup(); }
     private int s(double value) { return (int)Math.round(value * scale); }
     private int x(double value) { return left + s(value); }
@@ -47,7 +47,7 @@ public final class DialogPeacePopup extends DialogScreen {
         offsetX = left - originX;
         offsetY = top - originY;
         var choice = view().choices().getFirst();
-        var button = new UiMenuButton(choice.label(), x(213), y(240), s(140), s(29), () -> choose(choice.id())).background("commander/commands/sort_button_140x29/frame_0").sound("ui.confirm").nativeFont(UiNativeFont.VCR_18);
+        var button = new UiMenuButton(choice.label(), x(213), y(240), s(140), s(29), () -> choose(choice.id())).background("commander/commands/sort_button_140x29/frame_0").sound("ui.confirm").face(UiNativeFont.VCR02_18);
         button.active = !pending;
         addRenderableWidget(button);
     }
@@ -65,7 +65,7 @@ public final class DialogPeacePopup extends DialogScreen {
             int flagX = tile.section().equals("flag_1") ? 20 : 440;
             CountryFlags.draw(g, tile.icon(), "medium", (float)(left + (flagX + 8) * scale), (float)(top + 24.5 * scale), (float)(82 * scale), (float)(52 * scale));
         }
-        int pitch = UiText.MIN_HEIGHT + 1;
+        float pitch = UiNativeFont.line(font);
         var title = paragraph(view().title(), 340, 80);
         var body = paragraph(view().body(), 460, 100);
         var ending = paragraph(view().subtitle(), 460, 116);
@@ -79,13 +79,13 @@ public final class DialogPeacePopup extends DialogScreen {
     }
     private List<FormattedCharSequence> paragraph(String text, int boxWidth, int height) {
         if (text.isEmpty()) return List.of();
-        var lines = Tooltips.split(font, UiNativeFont.VCR_20.text(TooltipKeywordIcons.smallFlags(TooltipKeywordIcons.decorateLines(Tooltips.officerText(text), false))), Math.max(1, s(boxWidth)));
-        return lines.subList(0, Math.min(lines.size(), s(height) / (UiText.MIN_HEIGHT + 1)));
+        var lines = Tooltips.split(font, TooltipKeywordIcons.smallFlags(TooltipKeywordIcons.decorateLines(Tooltips.officerText(text), false)), Math.max(1, s(boxWidth)));
+        return lines.subList(0, Math.min(lines.size(), (int)(s(height) / UiNativeFont.line(font))));
     }
     private void draw(GuiGraphicsExtractor g, List<FormattedCharSequence> lines, int boxX, double middle, int boxWidth) {
         for (var line : lines) {
             UiText.marquee(g, font, line, x(boxX), UiText.middleY(middle, 1), s(boxWidth), 1, UiNativeFont.WHITE, false, 0);
-            middle += UiText.MIN_HEIGHT + 1;
+            middle += UiNativeFont.line(font);
         }
     }
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean twice) {

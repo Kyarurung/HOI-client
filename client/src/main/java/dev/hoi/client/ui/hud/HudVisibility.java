@@ -2,18 +2,14 @@ package dev.hoi.client.ui.hud;
 
 import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.client.input.InputSidebarMovement;
-import dev.hoi.client.map.MapModeHud;
-import dev.hoi.client.screen.dialog.DialogCoordinator;
 import dev.hoi.client.screen.dialog.DialogStack;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.resources.Identifier;
 
@@ -24,7 +20,7 @@ public final class HudVisibility {
         Screen backdrop();
         boolean covers(double x, double y);
     }
-    private record Layer(String id, boolean loading, HudArea area, HudLayer content) {}
+    private record Layer(String id, HudArea area, HudLayer content) {}
     private static final List<Layer> LAYERS = new ArrayList<>();
     private static Identifier last = VanillaHudElements.BOSS_BAR;
     private static boolean drawing;
@@ -32,10 +28,9 @@ public final class HudVisibility {
     public static boolean connected() {
         return Minecraft.getInstance().getConnection() != null && ClientPlayNetworking.getSendable().stream().anyMatch(id -> id.getNamespace().equals("hoi"));
     }
-    public static boolean loading() { return Minecraft.getInstance().gui.screen() instanceof LevelLoadingScreen; }
     public static boolean own(Screen screen) { return screen != null && screen.getClass().getPackageName().startsWith("dev.hoi.client."); }
     public static Screen base() {
-        var screen = loading() ? MapModeHud.returning() : Minecraft.getInstance().gui.screen();
+        var screen = Minecraft.getInstance().gui.screen();
         while (screen instanceof HudWindow window) screen = window.backdrop();
         return own(screen) ? screen : null;
     }
@@ -45,7 +40,7 @@ public final class HudVisibility {
     }
     public static boolean world() { return left() < Minecraft.getInstance().getWindow().getGuiScaledWidth(); }
     public static boolean ownsBar() {
-        var screen = loading() ? MapModeHud.returning() : Minecraft.getInstance().gui.screen();
+        var screen = Minecraft.getInstance().gui.screen();
         while (screen != null) {
             if (!(screen instanceof DialogStack) && screen.children().stream().anyMatch(HudMenuBar.HudTabButton.class::isInstance)) return true;
             screen = screen instanceof HudWindow window ? window.backdrop() : null;
@@ -87,7 +82,7 @@ public final class HudVisibility {
         var screen = Minecraft.getInstance().gui.screen();
         return drawing || (screen == null ? ClientCampaignHud.visible() : own(screen));
     }
-    public static boolean outlined() { return drawing; }
+    public static boolean drawing() { return drawing; }
     public static void draw(Runnable content) {
         boolean outer = drawing;
         drawing = true;
@@ -98,12 +93,9 @@ public final class HudVisibility {
                 VanillaHudElements.FOOD_BAR, VanillaHudElements.AIR_BAR, VanillaHudElements.MOUNT_HEALTH, VanillaHudElements.INFO_BAR, VanillaHudElements.EXPERIENCE_LEVEL,
                 VanillaHudElements.HELD_ITEM_TOOLTIP, VanillaHudElements.SPECTATOR_TOOLTIP, VanillaHudElements.OVERLAY_MESSAGE))
             HudElementRegistry.replaceElement(id, original -> (g, delta) -> { if (!connected()) original.extractRenderState(g, delta); });
-        ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
-            if (screen instanceof LevelLoadingScreen) ScreenEvents.afterExtract(screen).register((current, g, mx, my, delta) -> loading(g, delta));
-        });
     }
-    public static void register(String id, boolean loading, HudArea area, HudLayer content) {
-        LAYERS.add(new Layer(id, loading, area, content));
+    public static void register(String id, HudArea area, HudLayer content) {
+        LAYERS.add(new Layer(id, area, content));
         var key = Identifier.parse(id);
         HudElementRegistry.attachElementAfter(last, key, (g, delta) -> {
             if (!world()) return;
@@ -115,15 +107,5 @@ public final class HudVisibility {
             draw(() -> content.draw(g, reached ? mx : -1, reached ? my : -1));
         });
         last = key;
-    }
-    private static void loading(GuiGraphicsExtractor g, float delta) {
-        var client = Minecraft.getInstance();
-        if (!ClientCampaignHud.visible() || client.level == null) return;
-        var screen = DialogCoordinator.over(MapModeHud.returning());
-        g.nextStratum();
-        draw(() -> {
-            if (world() && !client.gui.hud.isHidden()) for (var layer : LAYERS) if (layer.loading()) layer.content().draw(g, -1, -1);
-            if (screen != null) screen.extractRenderState(g, -1, -1, delta);
-        });
     }
 }

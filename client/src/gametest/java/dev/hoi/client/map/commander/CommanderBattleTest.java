@@ -71,7 +71,7 @@ public final class CommanderBattleTest {
     }
     private static Marker shelled(Marker m) { return new Marker(m.id(), m.kind(), m.x(), m.y(), m.z(), m.headingX(), m.headingZ(), m.value(), m.tone(), m.urban(), m.frame(), m.tooltip(), true); }
     private static void numbers(ClientGameTestContext game, Path image) {
-        check("0123456789".chars().allMatch(UiNativeFont.VCR_14::covers), "The original font has every digit of a battle marker");
+        check("0123456789".chars().allMatch(UiNativeFont.VCR02_14::covers), "The original font has every digit of a battle marker");
         var frames = game.computeOnClient(client -> { double gui = client.getWindow().getGuiScale(); return CommanderBattleMarkers.placed().stream().filter(p -> Set.of("93", "32").contains(p.marker().value())).map(p -> new double[]{p.x() * gui, p.y() * gui, p.s() * gui}).toList(); });
         check(frames.size() == 2, "The circle and the pentagon both show their number: " + frames.size());
         try {
@@ -242,9 +242,9 @@ public final class CommanderBattleTest {
             onScreen(client, frame, CommanderBattleTactics.WIDTH, CommanderBattleTactics.HEIGHT);
             tip(tactics, land.tactics().getFirst().tooltip(), 100, 150); tip(tactics, land.label("CLOSE"), 374, 18); tip(tactics, land.label("TACTICS_CURRENT_PHASE_DESC"), 180, 52);
             check(land.tactics().getFirst().chance() > 0, "The highest weighted eligible tactic is first");
-            double pixel = dev.hoi.client.ui.UiText.scale(client.font) / frame.size(1);
-            java.util.function.ToDoubleFunction<String> wide = text -> client.font.width(dev.hoi.client.ui.tooltip.Tooltips.panelText(text)) * pixel;
-            java.util.function.ToDoubleFunction<String> value = text -> dev.hoi.client.ui.UiMenuStyle.numberWidth(client.font, frame, dev.hoi.client.ui.tooltip.Tooltips.panelText(text), CommanderBattleTactics.DIGITS);
+            double pixel = 1 / frame.size(1); var face = UiNativeFont.HOI_16MBS.font();
+            java.util.function.ToDoubleFunction<String> wide = text -> UiNativeFont.HOI_18MBS.font().width(dev.hoi.client.ui.tooltip.Tooltips.panelText(text)) * pixel;
+            java.util.function.ToDoubleFunction<String> value = text -> dev.hoi.client.ui.UiMenuStyle.numberWidth(face, frame, dev.hoi.client.ui.tooltip.Tooltips.panelText(text));
             double[] iconX = CommanderBattleTactics.ICON_X, valueX = CommanderBattleTactics.VALUE_X;
             for (var row : land.tactics()) {
                 var effects = row.effects(); java.util.function.IntToDoubleFunction end = i -> CommanderBattleTactics.shown(effects, i) ? valueX[i] + value.applyAsDouble(effects.get(i)) : 0;

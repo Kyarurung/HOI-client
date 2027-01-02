@@ -2,6 +2,7 @@ package dev.hoi.client.screen.industry;
 
 import dev.hoi.client.ResearchScreenTest;
 import dev.hoi.client.ui.UiGlowTest;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.UiPanelLayout;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.country.*;
@@ -108,6 +109,7 @@ public final class IndustryConstructionTest {
         context.getInput().setCursorPos(800,500);context.getInput().resizeWindow(1600,1000);
         context.waitTicks(3);context.takeScreenshot("hoi-construction-queue");
         ResearchScreenTest.gui2Screenshot(context,"hoi-construction-queue");
+        context.runOnClient(client->{if(UiNativeFont.VCR02_14.font().width("15/20")>60*ref.get().repairFrame().scale())throw new AssertionError("Two-digit factory counts must stay whole: "+UiNativeFont.VCR02_14.font().width("15/20")+" "+60*ref.get().repairFrame().scale());});
         context.runOnClient(client -> ref.get().update(new IndustryConstructionView(token,3,"KOR",hud,"civilian_factory",
                 new IndustryConstructionView.Summary(43,7,2,30,4,0,4,1.31,30,21.8625,2,null,null,null,null,null,null,null,43,0),buildings,projects,"")));
         context.waitTicks(2); context.takeScreenshot("hoi-construction-energy-surplus");
@@ -117,10 +119,10 @@ public final class IndustryConstructionTest {
         context.runOnClient(client -> ref.get().update(new IndustryConstructionView(token,5,"KOR",hud,"civilian_factory",summary,buildings,projects,"")));
         context.getInput().setCursorPos(40,190); context.waitTicks(2); context.takeScreenshot("hoi-construction-multiline-tooltip");
         context.runOnClient(client -> {
-            var lines=Tooltips.lines(client.font,"첫 줄\n사용 가능한 에너지 10 / 필요량 21.86\n긴 설명 "+"읽기 쉬운 설명 ".repeat(40),427);
+            var lines=Tooltips.lines(UiNativeFont.TOOLTIP.font(),"첫 줄\n사용 가능한 에너지 10 / 필요량 21.86\n긴 설명 "+"읽기 쉬운 설명 ".repeat(40),427);
             if(lines.size()<4)throw new AssertionError("Tooltips split explicit lines and wrap long text");
             for(var line:lines) {
-                if(client.font.width(line)>300)throw new AssertionError("Tooltip width is bounded");
+                if(UiNativeFont.TOOLTIP.font().width(line)>300)throw new AssertionError("Tooltip width is bounded");
                 line.accept((index,style,codepoint)->{if(codepoint==10||codepoint==13)throw new AssertionError("Never render newline control glyphs");return true;});
             }
         });

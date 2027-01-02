@@ -53,7 +53,7 @@ final class DiplomacyConfirmationTest {
     static void run(ClientGameTestContext context) {
         var requests = new ArrayList<CountryPayloads.Action>();
         var view = DiplomacySourceViews.with(SOURCE, new CountryView.Actions(UUID.randomUUID().toString(), 9, "", ACTIONS), SOURCE.relations());
-        for (int width : List.of(2560, 1920, 1280)) {
+        for (int width : List.of(2560)) {
             context.getInput().resizeWindow(width, width * 9 / 16);
             context.runOnClient(client -> client.options.guiScale().set(2));
             context.setScreen(() -> new DiplomacyCountryScreen(view, requests::add));

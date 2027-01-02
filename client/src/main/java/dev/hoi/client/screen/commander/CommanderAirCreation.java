@@ -111,7 +111,7 @@ public final class CommanderAirCreation extends CommanderAirDialog {
             var designs = designs().stream().filter(tile -> tile.plane().category() == category).toList();
             frame.art(g, "production/picker/filter_bg", x, y);
             if (filter == category) frame.art(g, "production/picker/filter_highlight", x, y);
-            text(g, Integer.toString(designs.size()), x + 4, y + 10, 30, -1);
+            text(g, UiNativeFont.HOI_18MBS, Integer.toString(designs.size()), x + 4, y + 10, 30, -1);
             frame.art(g, ART + "air_overview_plane_strip/frame_" + category, x + 44 - 25.65, y + 16 - 9.45, 51.3, 18.9);
             if (at(mx, my, x, y, 90, 29)) tip = filterTooltip(designs);
         }
@@ -138,16 +138,16 @@ public final class CommanderAirCreation extends CommanderAirDialog {
         g.disableScissor();
         frame.art(g, ART + "generic_w_box/frame_0", 638, 465);
         frame.art(g, "commander/equipment/planes", 640, 472);
-        text(g, Integer.toString(wings.stream().mapToInt(Wing::count).sum()), 675, 479, 60, 0);
+        text(g, UiNativeFont.HOI_18MBS, Integer.toString(wings.stream().mapToInt(Wing::count).sum()), 675, 479, 60, 0);
         if (at(mx, my, 638, 465, 102, 27)) tip = UiCommandLabels.text("AIR_EQUIPMENT_TOTAL", "");
         frame.art(g, ART + "generic_w_box/frame_0", 758, 465);
         frame.art(g, ART + "manpower_icon/frame_0", 762, 465);
-        text(g, Long.toString(needed()), 795, 479, 60, 0);
+        text(g, UiNativeFont.HOI_18MBS, Long.toString(needed()), 795, 479, 60, 0);
         CountryFlags.draw(g, HudMenuBar.flagTexture(ClientCampaignHud.country()), "small2", frame.x(865), frame.y(465), frame.size(41), frame.size(26));
         if (at(mx, my, 758, 465, 102, 27)) tip = "§H" + UiCommandLabels.text("SERVICE_MANPOWER_HEADER", "") + "§!\n" + UiCommandLabels.text("AIR_SERVICE_MANPOWER_DESC", "");
         String blocked = blocked(), art = "mio/ui/gfx_button_221x34/frame_0";
         frame.art(g, art, 390, 460, blocked.isEmpty());
-        UiMenuStyle.text(g, font, frame, Tooltips.officerText(UiCommandLabels.text("BUTTON_OK", "")), 394, UiAssets.visibleCenter(art, 460, 36), 213, 0, UiMenuStyle.BUTTON);
+        UiMenuStyle.text(g, UiNativeFont.HOI_20B.font(), frame, Tooltips.officerText(UiCommandLabels.text("BUTTON_OK", "")), 394, UiAssets.visibleCenter(art, 460, 36), 213, 0, UiMenuStyle.BUTTON);
         if (!blocked.isEmpty() && at(mx, my, 390, 460, 221, 36)) tip = UiCommandLabels.text(blocked, "");
         return tip;
     }
@@ -163,9 +163,9 @@ public final class CommanderAirCreation extends CommanderAirDialog {
             frame.art(g, ART + "strategicair_mission_types/frame_" + mission, x + (pane == 0 ? 2 : 5) + 25 * (cell % 6), y + 38 + 19 * (cell / 6), 29.4, 20.3);
             cell++;
         }
-        text(g, Integer.toString(count), x + 257 - pane, y + 59, 100, 1);
-        text(g, IndustryEquipmentDesigns.generalName(tile.detail(), tile.value()), x + 9 - pane, y + 31.5, pane == 0 ? 150 : 250, -1);
-        text(g, tile.name(), x + 12 - pane, y + 11.5, 250, -1);
+        text(g, UiNativeFont.HOI_18MBS, Integer.toString(count), x + 257 - pane, y + 59, 100, 1);
+        text(g, UiNativeFont.HOI_16MBS, IndustryEquipmentDesigns.generalName(tile.detail(), tile.value()), x + 9 - pane, y + 31.5, pane == 0 ? 150 : 250, -1);
+        text(g, UiNativeFont.HOI_16MBS, tile.name(), x + 12 - pane, y + 11.5, 250, -1);
         if (!over(pane, mx, my) || !at(mx, my, x, y, 458, 80)) return tip;
         if (plane.carrier() && at(mx, my, carrier, y + 51, 25, 22)) return UiCommandLabels.text("AIR_CARRIER_CAPABLE", "");
         var text = new StringBuilder();

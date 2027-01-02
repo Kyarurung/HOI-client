@@ -48,7 +48,7 @@ public final class AgencyOperations {
                 if (!phase.icon().isEmpty()) UiAssets.draw(g, "agency/operations/" + phase.icon().toLowerCase(Locale.ROOT) + "/frame_0", x + 2, y - 2, 21, 21);
             }
             UiAssets.draw(g, "agency/map/cartouche/frame_0", x - 8, y + 20, 42, 14);
-            UiText.centered(g, client.font, operation.stage().equals("COMPLETED") ? item.button() : (operation.total() - operation.days()) + "일", x - 7, y + 22, 40, 10, 0xFFE7C779);
+            UiText.centered(g, dev.hoi.client.ui.UiNativeFont.VCR02_14.font(), operation.stage().equals("COMPLETED") ? item.button() : (operation.total() - operation.days()) + "일", x - 7, y + 22, 40, 10, 0xFFE7C779);
             String detail = "§Y" + operation.name() + "§!";
             if (!operation.completes().isBlank()) detail += "\n작전이 §H" + operation.completes() + "§!에 완료될 것입니다";
             detail += dev.hoi.protocol.ProtocolTooltip.DELAYED + "\n\n세부사항을 보려면 §G클릭§!";
@@ -65,7 +65,7 @@ public final class AgencyOperations {
     }
     public void tooltip(GuiGraphicsExtractor g, int x, int y) {
         hits.reversed().stream().filter(hit -> hit.contains(x, y)).findFirst()
-            .ifPresent(hit -> g.setTooltipForNextFrame(Minecraft.getInstance().font,
-                Tooltips.tooltipLines(Minecraft.getInstance().font, dev.hoi.client.ui.tooltip.TooltipDelay.visible(hit.tooltip()), g.guiWidth()), x, y));
+            .ifPresent(hit -> g.setTooltipForNextFrame(dev.hoi.client.ui.UiNativeFont.VCR02_14.font(),
+                Tooltips.tooltipLines(dev.hoi.client.ui.tooltip.TooltipDelay.visible(hit.tooltip()), g.guiWidth()), x, y));
     }
 }

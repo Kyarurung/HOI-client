@@ -3,6 +3,7 @@ package dev.hoi.client.map.commander;
 import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.client.screen.map.MapCursor;
 import dev.hoi.client.ui.UiCommandLabels;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.protocol.commander.CommanderAirWingPayloads;
 import dev.hoi.protocol.commander.CommanderHudPayloads.*;
 import dev.hoi.protocol.country.CountryHud;
@@ -71,7 +72,7 @@ public final class CommanderAirVolunteersTest {
                 game.takeScreenshot("hoi-air-volunteers-wide-" + name);
                 game.runOnClient(client -> {
                     var count = only(COUNT);
-                    check(count.w() >= client.font.width("100/200") / 2f, "The box must grow with its text: " + count);
+                    check(count.w() >= UiNativeFont.HOI_16MBS.font().width("100/200"), "The box must grow with its text: " + count);
                     var row = CommanderPanels.hits().stream().filter(hit -> hit.w() < 100 && !hit.icon().equals(COUNT) && overlap(hit, count)).toList();
                     check(row.isEmpty(), "The used volunteer places must not cover the capacity or a button: " + count + " " + row);
                 });

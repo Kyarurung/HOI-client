@@ -123,8 +123,8 @@ final class RaidMap {
             int x = Math.round(point.x), y = Math.round(point.y);
             String asset = RaidScreen.asset(target.icon(), 0);
             UiAssets.draw(g, RaidScreen.asset("GFX_raid_target_icon_generic", 0), x - 12, y - 12, 24, 24);
-            if (target.allowed()) UiAssets.draw(g, asset, x - 9, y - 9, 18, 18);
-            else UiAssets.drawGrayscale(g, asset, x - 9, y - 9, 18, 18);
+            if (target.allowed()) UiAssets.draw(g, asset, x - 8, y - 8, 16, 16);
+            else UiAssets.drawGrayscale(g, asset, x - 8, y - 8, 16, 16);
             visible.add(new Hit(x, y, target));
             if (Math.abs(mouseX - x) < 12 && Math.abs(mouseY - y) < 12) hoveredPlan = view.plans().stream()
                 .filter(plan -> plan.rows().stream().anyMatch(row -> row.targets().contains(target.id()))).map(RaidView.Plan::id).findFirst().orElse("");
@@ -145,16 +145,16 @@ final class RaidMap {
                 planX = Math.clamp(Math.round(anchor.x) + 10, left, Math.max(left, g.guiWidth() - 100));
                 planY = Math.clamp(Math.round(anchor.y) - 35, top, Math.max(top, g.guiHeight() - planHeight));
                 UiAssets.nineSlice(g, RaidScreen.asset("GFX_construction_province_background", 0), planX, planY, 100, planHeight, 21, .5);
-                UiText.centered(g, client.font, text.component(view.planTitle()), planX, planY + 1, 100, 11, UiMenuStyle.TEXT);
+                UiText.centered(g, dev.hoi.client.ui.UiNativeFont.HOI_18MBS.font(), text.component(view.planTitle()), planX, planY + 1, 100, 11, UiMenuStyle.TEXT);
                 int rowY = planY + 13;
                 for (var row : plan.rows()) {
-                    UiText.scrollingCell(g, client.font, text.component(row.title()), planX + 5, rowY, 90, 10, UiMenuStyle.TEXT, false);
+                    UiText.scrollingCell(g, dev.hoi.client.ui.UiNativeFont.HOI_18MBS.font(), text.component(row.title()), planX + 5, rowY, 90, 10, UiMenuStyle.TEXT, false);
                     for (int i = 0; i < row.targets().size(); i++) {
                         String id = row.targets().get(i);
                         var target = view.targets().stream().filter(value -> value.id().equals(id)).findFirst().orElseThrow();
                         int x = planX + 14 + i % 5 * 19, y = rowY + 20 + i / 5 * 19;
-                        if (target.allowed()) UiAssets.draw(g, RaidScreen.asset(target.icon(), 0), x - 9, y - 9, 18, 18);
-                        else UiAssets.drawGrayscale(g, RaidScreen.asset(target.icon(), 0), x - 9, y - 9, 18, 18);
+                        if (target.allowed()) UiAssets.draw(g, RaidScreen.asset(target.icon(), 0), x - 8, y - 8, 16, 16);
+                        else UiAssets.drawGrayscale(g, RaidScreen.asset(target.icon(), 0), x - 8, y - 8, 16, 16);
                         visible.add(new Hit(x, y, target));
                     }
                     rowY += 12 + ((row.targets().size() + 4) / 5) * 19;

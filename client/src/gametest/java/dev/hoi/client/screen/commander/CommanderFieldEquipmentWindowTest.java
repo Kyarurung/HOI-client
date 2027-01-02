@@ -2,6 +2,7 @@ package dev.hoi.client.screen.commander;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.hoi.client.map.commander.CommanderCombatLogHud;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.protocol.commander.CommanderOverviewPayloads.Tab;
 import dev.hoi.protocol.commander.CommanderOverviewPayloads.View;
 import dev.hoi.protocol.commander.CommanderRecordPayloads.*;
@@ -44,7 +45,7 @@ final class CommanderFieldEquipmentWindowTest {
                     var cell = window.layout().cells().get(i);
                     check(window.source(frame.x(cell.iconX() + 8), frame.y(80)).equals(fixture.totals().get(i).tooltip()) && window.source(frame.x(cell.textX() + 8), frame.y(80)).equals(fixture.totals().get(i).tooltip()), "Total " + i + " shows its original tooltip");
                 }
-                for (var entry : fixture.rows()) check((client.font.width(entry.amount()) + 1) * dev.hoi.client.ui.UiText.scale(client.font) <= frame.size(190) + .5, "The whole amount fits its row: " + entry.amount());
+                for (var entry : fixture.rows()) check(UiNativeFont.HOI_16MBS.font().width(entry.amount()) + 1 <= frame.size(190) + .5, "The whole amount fits its row: " + entry.amount());
                 var row = fixture.rows().getFirst(); var box = window.rowBox(row.id());
                 check(window.source(frame.x(box.x() + 100), frame.y(box.y() + 15)).equals(fixture.label("EQUIPMENT_VARIANTS_TOGGLE_ON")), "A closed archetype offers its details");
                 press(overview, frame.x(box.x() + 100), frame.y(box.y() + 15));

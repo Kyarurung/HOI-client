@@ -2,6 +2,7 @@ package dev.hoi.client.map.commander;
 
 import dev.hoi.client.audio.AudioUiSounds;
 import dev.hoi.client.ui.UiMenuStyle;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.ProtocolTooltip;
 import dev.hoi.protocol.commander.CommanderHudPayloads.Member;
@@ -33,7 +34,7 @@ final class CommanderCompositionWindow extends CommanderForceWindow {
     @Override void paint(GuiGraphicsExtractor g, Font font, Member member) {
         frame.tile(g, ART + "tiled_window/frame_0", 0, 0, WIDTH, height(), 64, UiMenuStyle.TILE);
         art(g, "frontend_task_force_composition_editor_upper_bar", 9, 10);
-        UiMenuStyle.title(g, font, frame, text("TASK_FORCE_COMPOSITION_EDITOR_TITLE"), 20, 30.5, 457, 0, UiMenuStyle.TEXT);
+        UiMenuStyle.title(g, UiNativeFont.HOI_20BS.font(), frame, text("TASK_FORCE_COMPOSITION_EDITOR_TITLE"), 20, 30.5, 457, 0, UiMenuStyle.TEXT);
         art(g, "nv_btn_close", 477, 15);
         art(g, "nv_btn_reset", 25, 54);
         art(g, "hold", 55, 54);
@@ -44,29 +45,29 @@ final class CommanderCompositionWindow extends CommanderForceWindow {
             art(g, "hold", 23, y + 8);
             ship(g, sprite(target.getKey()), 65, y + 23);
             frame.art(g, "production/picker/role_any", 165, y + 9, 35 * .865, 36 * .865);
-            UiMenuStyle.text(g, font, frame, Tooltips.officerText(hullName(target.getKey())), 211, y + 22.5, 172, -1, UiMenuStyle.TEXT);
+            UiMenuStyle.text(g, UiNativeFont.HOI_18MBS.font(), frame, Tooltips.officerText(hullName(target.getKey())), 211, y + 22.5, 172, -1, UiMenuStyle.TEXT);
             art(g, "subtract_" + size, 387, y + 10);
             var amount = Component.literal(count(member, target.getKey()) + "/" + target.getValue());
-            UiMenuStyle.number(g, font, frame, amount, 438.5 - UiMenuStyle.numberWidth(font, frame, amount, CommanderBattleTactics.DIGITS) / 2, y + 22.5, CommanderBattleTactics.DIGITS, UiMenuStyle.TEXT);
+            UiMenuStyle.number(g, UiNativeFont.HOI_16MBS.font(), frame, amount, 438.5 - UiMenuStyle.numberWidth(UiNativeFont.HOI_16MBS.font(), frame, amount) / 2, y + 22.5, UiMenuStyle.TEXT);
             art(g, "add_" + size, 465, y + 10);
             y += ROW;
         }
         art(g, "task_force_comp_add_bg", 15, y);
         art(g, "new_regiment_slot", 215, y + 3);
-        button(g, font, text("FE_CANCEL"), 115);
-        button(g, font, "OK", 265);
+        button(g, text("FE_CANCEL"), 115);
+        button(g, "OK", 265);
         if (!choosing) return;
         double x = listX(), list = listY();
         g.nextStratum();
         frame.tile(g, ART + "tiled_window_1b_border/frame_0", x, list, LIST_WIDTH, LIST_HEIGHT, 64, UiMenuStyle.TILE);
-        UiMenuStyle.text(g, font, frame, Tooltips.officerText(text("NAVAL_SUB_UNIT_DEF_SELECTION_WINDOW_TITLE")), x + 16, list + 27.5, 329, 0, UiMenuStyle.TEXT);
+        UiMenuStyle.text(g, UiNativeFont.HOI_20BS.font(), frame, Tooltips.officerText(text("NAVAL_SUB_UNIT_DEF_SELECTION_WINDOW_TITLE")), x + 16, list + 27.5, 329, 0, UiMenuStyle.TEXT);
         art(g, "nv_btn_close", x + 345, list + 12);
         for (int n = 0; n < HULLS.size(); n++) {
             double row = list + LIST_TOP + ROW * n;
             art(g, "task_force_comp_small_bg", x + 16, row);
             ship(g, sprite(HULLS.get(n)), x + 31, row + 23);
             frame.art(g, "production/picker/role_any", x + 131, row + 8);
-            UiMenuStyle.text(g, font, frame, Tooltips.officerText(hullName(HULLS.get(n))), x + 176, row + 22.5, 185, -1, UiMenuStyle.TEXT);
+            UiMenuStyle.text(g, UiNativeFont.HOI_18MBS.font(), frame, Tooltips.officerText(hullName(HULLS.get(n))), x + 176, row + 22.5, 185, -1, UiMenuStyle.TEXT);
         }
     }
     @Override String tooltip(double x, double y, Member member) {
@@ -139,9 +140,9 @@ final class CommanderCompositionWindow extends CommanderForceWindow {
         if (targets.entrySet().stream().anyMatch(target -> target.getValue() < count(member, target.getKey()))) later.add(text("APPLY_TASK_FORCE_COMPOSITION_EXCESS_TO_RESERVE"));
         return ProtocolTooltip.delayed(text("APPLY_TASK_FORCE_COMPOSITION"), "\n\n", String.join("\n\n", later));
     }
-    private void button(GuiGraphicsExtractor g, Font font, String label, int x) {
+    private void button(GuiGraphicsExtractor g, String label, int x) {
         art(g, "button_148x34", x, buttons());
-        UiMenuStyle.text(g, font, frame, Tooltips.officerText(label), x + 4, buttons() + 18, 140, 0, UiMenuStyle.BUTTON);
+        UiMenuStyle.text(g, UiNativeFont.HOI_16MBS.font(), frame, Tooltips.officerText(label), x + 4, buttons() + 18, 140, 0, UiMenuStyle.BUTTON);
     }
     private int buttons() { return TOP + 2 + ROW * (targets.size() + 1); }
     private boolean overList(double x, double y) { return choosing && at(x, y, listX(), listY(), LIST_WIDTH, LIST_HEIGHT); }

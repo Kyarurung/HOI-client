@@ -21,7 +21,7 @@ public final class DialogStack extends Screen implements HudVisibility.HudWindow
     private Screen pressedTarget;
     private final java.util.function.BiConsumer<DialogView,String> send;
     public DialogStack(Screen backdrop) {this(backdrop,DialogCoordinator::choose);}
-    public DialogStack(Screen backdrop,java.util.function.BiConsumer<DialogView,String> send) { super(Component.literal("알림")); this.backdrop = backdrop;this.send=send; }
+    public DialogStack(Screen backdrop,java.util.function.BiConsumer<DialogView,String> send) { super(net.minecraft.client.Minecraft.getInstance(), dev.hoi.client.ui.UiNativeFont.VCR02_14.font(), Component.literal("알림")); this.backdrop = backdrop;this.send=send; }
     @Override public Screen backdrop() { return backdrop; }
     @Override public boolean covers(double x, double y) { return layers().stream().anyMatch(layer -> layer instanceof DialogScreen window && window.covers(x, y)); }
     void backdrop(Screen screen) { backdrop = screen; }

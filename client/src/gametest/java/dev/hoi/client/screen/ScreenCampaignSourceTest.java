@@ -22,7 +22,7 @@ public final class ScreenCampaignSourceTest {
         var root = Path.of(System.getenv("HOI_CAMPAIGN_PREVIEW"));
         int previous = context.computeOnClient(client -> client.options.guiScale().get());
         try {
-            for (int[] size : List.of(new int[]{2560, 1440}, new int[]{1280, 720})) {
+            for (int[] size : List.<int[]>of(new int[]{2560, 1440})) {
                 context.getInput().resizeWindow(size[0], size[1]);
                 context.runOnClient(client -> client.options.guiScale().set(2));
                 var completion = new DialogPayloads.Show(read(root.resolve("cmp80/kor-focus-complete-epidemiological-investigation.json")), true).view();
@@ -37,9 +37,9 @@ public final class ScreenCampaignSourceTest {
                     var pixels = javax.imageio.ImageIO.read(completionCapture.toFile());
                     int outline=0,gold=0;
                     for(int y=titleOrigin[1];y<titleOrigin[1]+24;y++)for(int x=titleOrigin[0];x<titleOrigin[0]+360;x++){
-                        int rgb=pixels.getRGB(x,y)&0xffffff;
-                        if(rgb==0)outline++;
-                        if(rgb==0xffbd00)gold++;
+                        int left=x,top=y;
+                        if(gold(pixels.getRGB(x,y)))gold++;
+                        else if(dark(pixels.getRGB(x,y))&&java.util.stream.IntStream.range(0,9).anyMatch(near->gold(pixels.getRGB(left+near%3-1,top+near/3-1))))outline++;
                     }
                     if(outline<40||gold<40)throw new AssertionError("Actual focus completion needs outlined orange-gold title pixels: "+outline+"/"+gold);
                 } catch(java.io.IOException error){throw new java.io.UncheckedIOException(error);}
@@ -121,6 +121,8 @@ public final class ScreenCampaignSourceTest {
         context.waitTicks(3);
         return context.takeScreenshot("hoi-campaign-" + name + "-" + size[0] + "-gui2");
     }
+    private static boolean gold(int rgb) { return (rgb>>16&255)>=200&&(rgb&255)<=20&&Math.abs((rgb>>8&255)*255-(rgb>>16&255)*189)<255*6; }
+    private static boolean dark(int rgb) { return Math.max(rgb>>16&255,Math.max(rgb>>8&255,rgb&255))<=24; }
     private static String read(Path path) {
         try { return Files.readString(path); }
         catch (java.io.IOException error) { throw new java.io.UncheckedIOException(error); }

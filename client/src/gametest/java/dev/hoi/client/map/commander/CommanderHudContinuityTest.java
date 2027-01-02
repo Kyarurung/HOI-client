@@ -2,6 +2,7 @@ package dev.hoi.client.map.commander;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.hoi.client.ClientCampaignHud;
+import dev.hoi.client.loading.LoadingScreen;
 import dev.hoi.client.map.MapModeHud;
 import dev.hoi.client.map.MapModeHudTest;
 import dev.hoi.client.screen.ScreenMenu;
@@ -15,6 +16,7 @@ import dev.hoi.protocol.commander.CommanderOrderPayloads;
 import dev.hoi.protocol.country.CountryHud;
 import dev.hoi.protocol.dialog.DialogView;
 import dev.hoi.protocol.hud.HudPayloads;
+import dev.hoi.protocol.map.MapAtlasScene;
 import dev.hoi.protocol.map.MapModePayloads;
 import dev.hoi.protocol.menu.MenuView;
 import dev.hoi.protocol.unit.UnitHud;
@@ -32,7 +34,6 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.impl.networking.PayloadTypeRegistryImpl;
 import net.minecraft.client.gui.screens.ChatScreen;
-import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -121,7 +122,7 @@ public final class CommanderHudContinuityTest {
             var field = PayloadTypeRegistryImpl.class.getDeclaredField("packetTypes");
             field.setAccessible(true);
             return ((Map<Identifier, CustomPacketPayload.TypeAndCodec<?, ?>>) field.get(PayloadTypeRegistryImpl.SERVERBOUND_PLAY)).entrySet().stream()
-                    .filter(entry -> entry.getKey().getNamespace().equals("hoi")).map(entry -> (CustomPacketPayload.Type<CustomPacketPayload>) entry.getValue().type()).toList();
+                    .filter(entry -> entry.getKey().getNamespace().equals("hoi") && !entry.getKey().equals(MapAtlasScene.Ready.TYPE.id())).map(entry -> (CustomPacketPayload.Type<CustomPacketPayload>) entry.getValue().type()).toList();
         } catch (ReflectiveOperationException failure) { throw new AssertionError(failure); }
     }
     private static void channels(boolean open) {
@@ -141,7 +142,7 @@ public final class CommanderHudContinuityTest {
     private static boolean shows(Set<String> art, String part) { return art.stream().anyMatch(name -> PARTS.get(part).stream().anyMatch(name::startsWith)); }
     private static List<String> parts(Set<String> art) { return PARTS.keySet().stream().filter(part -> shows(art, part)).toList(); }
     private static boolean here(net.minecraft.client.Minecraft client, String mode) {
-        return client.level != null && client.level.dimension().equals(key(mode)) && !(client.gui.screen() instanceof LevelLoadingScreen);
+        return client.level != null && client.level.dimension().equals(key(mode)) && !HudFrameChecks.loading(client);
     }
     private static void photo(ClientGameTestContext game, String name) { game.takeScreenshot("hoi-hud-continuity-" + name + "-" + WIDTH + "x" + HEIGHT + "-gui2"); }
     private static void settle(ClientGameTestContext game, String mode) {
@@ -168,21 +169,20 @@ public final class CommanderHudContinuityTest {
         row.add(status);
         if (!hotbar.startsWith("0/") || !status.startsWith("0/")) problems.add(name + ": vanilla HUD " + hotbar + ", " + status);
         PARTS.forEach((part, prefixes) -> {
-            String gone = missing(frames, i -> (i < end ? first : last).has(prefixes) && !frames.get(i).has(prefixes));
+            String gone = missing(frames, i -> !frames.get(i).loading() && (i < end ? first : last).has(prefixes) && !frames.get(i).has(prefixes));
             row.add(first.has(prefixes) || last.has(prefixes) ? gone : "-");
             if (!gone.startsWith("0/")) problems.add(name + ": " + part + " " + gone);
         });
         var fixed = new HashSet<>(window);
         fixed.retainAll(first.art());
         fixed.retainAll(last.art());
-        String gone = missing(frames, i -> !frames.get(i).art().containsAll(fixed));
+        String gone = missing(frames, i -> !frames.get(i).loading() && !frames.get(i).art().containsAll(fixed));
         row.add(fixed.isEmpty() ? "-" : gone);
         if (!gone.startsWith("0/")) problems.add(name + ": " + WINDOW + " " + gone);
         if (!window.isEmpty() && fixed.isEmpty()) problems.add(name + ": the window never came back");
         if (frames.stream().noneMatch(Frame::loading)) problems.add(name + ": no loading screen was seen");
-        long released = first.time() + 300_000_000L;
-        for (var frame : frames) if (frame.loading()) frame.art().stream().filter(art -> art.endsWith("_over") || art.endsWith("_down") && !art.equals("hud/topbar/speed_down") && frame.time() > released || art.equals("production/tooltip"))
-                .map(art -> name + ": the loading screen reacts to the mouse with " + art).filter(problem -> !problems.contains(problem)).forEach(problems::add);
+        if (frames.stream().anyMatch(Frame::vanilla)) problems.add(name + ": the vanilla loading screen was seen");
+        frames.stream().filter(Frame::loading).flatMap(frame -> frame.art().stream()).filter(art -> !art.startsWith("loading/")).distinct().forEach(art -> problems.add(name + ": the loading screen shows " + art));
         rows.add("| " + String.join(" | ", row) + " |");
     }
     private static void travel(ClientGameTestContext game, String label, String mode, boolean button, Set<String> window) {
@@ -232,7 +232,7 @@ public final class CommanderHudContinuityTest {
         game.runOnClient(c -> HudFrameChecks.start());
         game.waitTick();
         MapModeHudTest.press(game, mode);
-        game.waitFor(c -> c.gui.screen() instanceof LevelLoadingScreen);
+        game.waitFor(c -> LoadingScreen.shown());
         game.waitTick();
         var early = click(game, spots);
         if (!early.isEmpty()) problems.add(name + ": the loading screen sent " + early);
@@ -265,6 +265,15 @@ public final class CommanderHudContinuityTest {
         var stack = new DialogStack(null, (view, choice) -> {});
         stack.add(new DialogView(UUID.randomUUID().toString(), 1, DialogView.Kind.EVENT, "국내 첫 코로나 확진", "", "중국 우한시에서 입국한 35세 중국 국적 여성이 인천국제공항 검역 과정에서 코로나19 양성 판정을 받았습니다.", "", "", "", List.of(), List.of(new DialogView.Choice("ok", "대비책을 강구하라."))));
         return stack;
+    }
+    private static void chosen(ClientGameTestContext game) {
+        for (String mode : List.of("supply", "army")) {
+            MapModeHudTest.press(game, mode);
+            settle(game, mode);
+            var cards = game.computeOnClient(c -> CommanderPanels.selectedCards());
+            rows.add("| 고른 부대 →" + mode + " | " + cards + " |");
+            if (!cards.equals(Set.of("A"))) problems.add("고른 부대 →" + mode + ": A became " + cards);
+        }
     }
     private static void silent(ClientGameTestContext game) {
         host.blocked = true;
@@ -391,6 +400,7 @@ public final class CommanderHudContinuityTest {
             screen(game, "pause", () -> new PauseScreen(true));
             screen(game, "inventory", () -> new InventoryScreen(net.minecraft.client.Minecraft.getInstance().player));
             screen(game, "event", CommanderHudContinuityTest::event);
+            chosen(game);
             silent(game);
             released(game, hud);
             for (boolean open : new boolean[]{false, true}) {
@@ -401,7 +411,7 @@ public final class CommanderHudContinuityTest {
                 photo(game, name + "-1-before");
                 host.blocked = true;
                 MapModeHudTest.press(game, "navy");
-                game.waitFor(c -> c.gui.screen() instanceof LevelLoadingScreen);
+                game.waitFor(c -> LoadingScreen.shown());
                 game.waitTicks(4);
                 photo(game, name + "-2-loading");
                 game.waitFor(c -> here(c, "navy"));
@@ -438,10 +448,10 @@ public final class CommanderHudContinuityTest {
                 host.player.setGameMode(gameMode);
                 host.player.teleportTo(host.server.getLevel(home), position.x, position.y, position.z, Set.of(), 0, 0, false);
             });
-            game.waitFor(c -> c.level.dimension().equals(home) && !(c.gui.screen() instanceof LevelLoadingScreen));
+            game.waitFor(c -> c.level.dimension().equals(home) && !HudFrameChecks.loading(c));
             game.runOnClient(c -> { MapModeHud.reset(); CommanderHud.reset(); ClientCampaignHud.accept(HudPayloads.State.HIDDEN); });
             host = null;
         }
-        if (!problems.isEmpty()) throw new AssertionError("The HOI HUD must stay on every frame:\n" + String.join("\n", problems));
+        if (!problems.isEmpty()) throw new AssertionError("The HOI HUD must leave only while the loading screen is shown:\n" + String.join("\n", problems));
     }
 }

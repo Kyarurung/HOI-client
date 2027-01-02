@@ -1,6 +1,7 @@
 package dev.hoi.client.map.commander;
 
 import dev.hoi.client.ui.UiMenuStyle;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.UiGlow;
 import dev.hoi.protocol.commander.CommanderBattlePayloads.*;
 import java.util.List;
@@ -24,7 +25,7 @@ public final class CommanderLandBattleWindow extends CommanderBattleWindow {
     @Override void render(GuiGraphicsExtractor g, Font font) {
         frame.art(g, ART + "land_bg", 0, 0);
         if (land == null || !land.error().isEmpty()) { closeButton(g, "raids/gfx_closebutton_small/frame_0", 533, 5, 26, 26, ""); return; }
-        UiMenuStyle.title(g, font, frame, land.title(), 55, 18, 450, 0, UiMenuStyle.TEXT);
+        UiMenuStyle.title(g, UiNativeFont.HOI_30HEADER.font(), frame, land.title(), 55, 18, 450, 0, UiMenuStyle.TEXT);
         closeButton(g, "raids/gfx_closebutton_small/frame_0", 533, 5, 26, 26, land.label("CLOSE"));
         frame.art(g, land.terrain(), 77, 37, 413, 70);
         hit(77, 37, 413, 70, land.terrainTooltip());
@@ -33,8 +34,8 @@ public final class CommanderLandBattleWindow extends CommanderBattleWindow {
         side(g, font, false);
         frame.art(g, ART + "tactics", 261, 184);
         hit(261, 184, 46, 46, land.label("TACTICS_LIST_DESC"), "ui.click", () -> CommanderBattleHud.tactics(this));
-        if (width(font, land.width()) > 28) for (int arrow : new int[]{270, 290}) g.fill(frame.ix(arrow), frame.iy(281), frame.ix(arrow + 8), frame.iy(294), SHADE);
-        text(g, font, land.width(), 242, 289, 85, 0);
+        if (width(UiNativeFont.HOI_18MBS.font(), land.width()) > 28) for (int arrow : new int[]{270, 290}) g.fill(frame.ix(arrow), frame.iy(281), frame.ix(arrow + 8), frame.iy(294), SHADE);
+        text(g, UiNativeFont.HOI_18MBS.font(), land.width(), 242, 289, 85, 0);
         hit(263, 271, 43, 38, land.label("COMBAT_COMBAT_WIDTH_DESC"));
     }
     private void progress(GuiGraphicsExtractor g) {
@@ -57,15 +58,15 @@ public final class CommanderLandBattleWindow extends CommanderBattleWindow {
             hit(attacker ? 4 : 476, 205, 87, 21, land.label("LEADER_HAS_INITIATIVE"));
         }
         traits(g, side.traits(), attacker ? 100 : 470, 148, 21, 25, 16, !attacker);
-        text(g, font, side.leader(), attacker ? 22 : 355, 245, 190, attacker ? -1 : 1);
+        text(g, UiNativeFont.HOI_18MBS.font(), side.leader(), attacker ? 22 : 355, 245, 190, attacker ? -1 : 1);
         double skill = attacker ? 230 : 304;
         frame.art(g, "commander/commands/land_battle_leader_skill_bg/frame_0", skill, 230);
-        text(g, font, side.skill().isEmpty() ? "" : "§e" + side.skill() + "§r", skill + 2, 255, 30, 0);
+        level(g, UiNativeFont.HOI_20BS, side.skill().isEmpty() ? "" : "§e" + side.skill() + "§r", skill + 2, 238);
         hit(skill, 230, 35, 50, side.skillTooltip());
-        double arrows = attacker ? 117 : 405, spread = Math.max(0, (width(font, side.width()) - 18) / 2);
+        double arrows = attacker ? 117 : 405, spread = Math.max(0, (width(UiNativeFont.HOI_18MBS.font(), side.width()) - 18) / 2);
         part(g, ART + "width", arrows - spread, 285, 40, 19, 0, .5);
         part(g, ART + "width", arrows + spread, 285, 40, 19, .5, 1);
-        text(g, font, side.width(), attacker ? 47 : 335, 295, 180, 0);
+        text(g, UiNativeFont.HOI_18MBS.font(), side.width(), attacker ? 47 : 335, 295, 180, 0);
         hit(attacker ? 117 : 405, 285, 40, 19, land.label("COMBAT_USED_COMBAT_WIDTH"));
         flag(g, side.country(), attacker ? 90 : 436, 111, side.countryTooltip());
         frame.art(g, "map_detail/flag_frame_thin", attacker ? 87 : 433, 109);
@@ -76,12 +77,12 @@ public final class CommanderLandBattleWindow extends CommanderBattleWindow {
             hit(x, 252, 25, 25, side.modifiers().get(i).tooltip());
         }
         if (side.air() != null) air(g, font, side.air(), attacker);
-        text(g, font, side.committedLabel(), attacker ? 60 : 343, 320, 165, 0);
+        text(g, UiNativeFont.HOI_18MBS.font(), side.committedLabel(), attacker ? 60 : 343, 320, 165, 0);
         hit(attacker ? 60 : 343, 310, 165, 20, side.committedTooltip());
-        text(g, font, side.reservesLabel(), attacker ? 27 : 295, 506, 245, 0);
+        text(g, UiNativeFont.HOI_18MBS.font(), side.reservesLabel(), attacker ? 27 : 295, 506, 245, 0);
         hit(attacker ? 87 : 355, 496, 125, 20, land.label(attacker ? "COMBAT_RESERVES/ATTACK" : "COMBAT_RESERVES/DEFENCE"));
-        divisions(g, font, side.committed(), attacker);
-        reserves(g, font, side.reserves(), attacker);
+        divisions(g, UiNativeFont.ARIAL12.font(), side.committed(), attacker);
+        reserves(g, UiNativeFont.ARIAL12.font(), side.reserves(), attacker);
     }
     private void tactic(GuiGraphicsExtractor g, Tactic tactic, double x) {
         frame.art(g, tactic.image(), x, 183, 89, 47);

@@ -27,7 +27,7 @@ public final class CommanderTraits extends DialogScreen implements dev.hoi.clien
     private final Map<String,AbstractWidget> choices=new HashMap<>();
     private final Set<AbstractWidget> nodeButtons=new HashSet<>();
     public CommanderTraits(DialogView view,Screen parent) {this(view,parent,null);}
-    public CommanderTraits(DialogView view,Screen parent,Consumer<DialogPayloads.Action> sender) {super(view);this.parent=parent;this.sender=sender;}
+    public CommanderTraits(DialogView view,Screen parent,Consumer<DialogPayloads.Action> sender) {super(UiNativeFont.HOI_16MBS,view);this.parent=parent;this.sender=sender;}
     @Override public Screen backdrop() {return parent;}
     @Override public boolean covers(double mx,double my) {return mx>=left&&mx<x(671.5)&&my>=top&&my<y(391.5);}
     public void dismiss() {DialogCoordinator.setContent(parent);}
@@ -93,7 +93,7 @@ public final class CommanderTraits extends DialogScreen implements dev.hoi.clien
     private void text(GuiGraphicsExtractor g,String value,double px,double py,double w,double h,int color) {label(g,value,x(px),y(py),size(w),size(h),color,true);}
     private void ownedLabel(GuiGraphicsExtractor g,String value,double px,double middle,double w,int color,boolean centered,UiNativeFont face) {
         float lx=left+length(px),ly=top+length(middle),lw=length(w);if(ly-3.5f<y(87.5)||ly+3.5f>y(331.5))return;
-        var component=TooltipKeywordIcons.decorateLines(Tooltips.officerText(value),false);face.draw(g,font,component,lx,ly,lw,color,centered?0:-1);
+        var component=TooltipKeywordIcons.decorateLines(Tooltips.officerText(value),false);face.draw(g,component,lx,ly,lw,color,centered?0:-1);
     }
     private boolean over(DialogView.TraitNode n,int mx,int my) {int px=nodeX(n),py=nodeY(n);return visible(n)&&mx>=px&&mx<px+size(83)&&my>=py&&my<py+size(19.5);}
     private void lines(GuiGraphicsExtractor g,Map<String,DialogView.Tile> tiles,boolean terrain,int mx,int my) {
@@ -110,7 +110,7 @@ public final class CommanderTraits extends DialogScreen implements dev.hoi.clien
         mouseX=mx;mouseY=my;clippedTooltip="";
         HudVisibility.behind(g,this,mx,my,delta);
         sourceArt(g,"commander/tree/tree_bg",left,top,1343,783,.5f);
-        g.pose().pushMatrix();float titleScale=Math.max(1,12*scale/font.lineHeight);g.pose().translate(x(17.5),y(13.5)-4.5f*titleScale);g.pose().scale(titleScale);g.text(font,net.minecraft.network.chat.Component.literal("지휘관 세부 사항"),0,0,0xFFFFFFFF,false);g.pose().popMatrix();
+        UiNativeFont.HOI_36HEADER.draw(g,net.minecraft.network.chat.Component.literal("지휘관 세부 사항"),x(17.5),y(13.5),size(235),0xFFFFFFFF,-1);
         UiAssets.draw(g,"officer/hq/captured_tab/frame_0",x(advisorRoles()?387:259),y(6.5),size(120),size(19.5));
         text(g,advisorRoles()?"장교단 역할":"특성",advisorRoles()?387:259,6.5,120,19.5,UiMenuStyle.TEXT);
         var hero=view().tiles().stream().filter(t->t.leader()!=null).findFirst().orElse(null);
@@ -120,8 +120,8 @@ public final class CommanderTraits extends DialogScreen implements dev.hoi.clien
             sourceArt(g,hero.icon(),x(5.5),y(32.5),156,210,.195f);
             sourceArt(g,"commander/commands/unit_leader_portrait_frame/frame_0",x(2.25),y(28.5),71,104,.5f);
             sourceArt(g,"commander/commands/land_battle_leader_skill_bg/frame_0",x(40),y(36.5),35,50,.6f);
-            var skill=net.minecraft.network.chat.Component.literal(Integer.toString(leader.skill())).withStyle(net.minecraft.ChatFormatting.BOLD);float skillScale=Math.max(1,1.2f*scale);g.pose().pushMatrix();g.pose().translate(x(50.5)-font.width(skill)*skillScale/2,dev.hoi.client.ui.UiText.centeredY(font,skill.getVisualOrderText(),y(36.5),length(30),skillScale));g.pose().scale(skillScale);g.text(font,skill,0,0,0xFFFFFFFF,false);g.pose().popMatrix();label(g,"§l"+leader.role(),x(62.5),Math.min(y(34.5),y(43.5)-font.lineHeight+1),size(75),size(10),0xFFFFFFFF,false);label(g,"§l"+hero.name(),x(62.5),y(43.5),size(75),size(10),0xFFFFFFFF,false);
-            for(int i=0;i<4;i++) {String key=List.of("attack","defense",leader.role().equals("제독")?"maneuver":"planning",leader.role().equals("제독")?"coordination":"logistics").get(i);UiAssets.draw(g,"commander/ui/"+key,x(new double[]{66.75,78.75,91.75,104.25}[i]),y(new double[]{52.75,52.75,53.25,53.75}[i]),size(13.5),size(12.5));text(g,Integer.toString(leader.abilities().get(i)),65.5+i*12.5,63,15,10,0xFFFFFFFF);}
+            UiText.level(g,UiNativeFont.HOI_30HEADER,leader.skill(),left+length(38),top+length(40),length(25),0xFFFFFFFF);UiNativeFont.HOI_20B.draw(g,Tooltips.officerText(leader.role()),x(62.5),y(39),size(75),0xFFFFFFFF,-1);UiNativeFont.TYPEWRITER16.draw(g,Tooltips.officerText(hero.name()),x(62.5),y(48.5),size(75),0xFFFFFFFF,-1);
+            for(int i=0;i<4;i++) {String key=List.of("attack","defense",leader.role().equals("제독")?"maneuver":"planning",leader.role().equals("제독")?"coordination":"logistics").get(i);UiAssets.draw(g,"commander/ui/"+key,x(new double[]{66.75,78.75,91.75,104.25}[i]),y(new double[]{52.75,52.75,53.25,53.75}[i]),size(13.5),size(12.5));UiText.level(g,UiNativeFont.HOI_16MBS,leader.abilities().get(i),left+length(65.5+i*12.5),top+length(62.5),length(15),0xFFFFFFFF);}
             sourceArt(g,"commander/commands/leader_exp_bg/frame_0",x(42),y(74),171,11,.5f);
             UiAssets.draw(g,"commander/commands/leader_exp_fg_mid/background/frame_0",x(42),y(74),size(86),size(5));
             if(hero.gauge()!=null&&hero.gauge().fraction()>0){g.enableScissor(x(42),y(74),x(42)+Math.round(size(86)*(float)hero.gauge().fraction()),y(79));UiAssets.draw(g,"commander/commands/leader_exp_fg_mid/fill/frame_0",x(42),y(74),size(86),size(5));g.disableScissor();}
@@ -139,7 +139,7 @@ public final class CommanderTraits extends DialogScreen implements dev.hoi.clien
                     else if(!trait.icon().isEmpty())sourceArt(g,trait.icon(),left+length(11.5),UiText.pixelY(top+length(ownedY+2)),23,33,.45f);
                     ownedLabel(g,trait.name(),25.5,ownedY+3,87.5,0xFF000000,false,UiNativeFont.HOI_20B);
                     double rowY=ownedY-2+textStep;
-                    for(String effect:trait.traitNode().effects()) {ownedLabel(g,effect.replaceAll("§(?:#[0-9a-fA-F]{6}|.)",""),26,rowY+4,105,0xFF000000,false,UiNativeFont.TYPEWRITER_16);rowY+=textStep;}
+                    for(String effect:trait.traitNode().effects()) {ownedLabel(g,effect.replaceAll("§(?:#[0-9a-fA-F]{6}|.)",""),26,rowY+4,105,0xFF000000,false,UiNativeFont.TYPEWRITER16);rowY+=textStep;}
                     ownedY=Math.max(ownedY+20,rowY+8);
                 }
                 for(var row:free){int tint=(row.section().equals("add-trait/0")?0xFF:0x80)<<24;sourceArt(g,row.icon(),left+length(8.5),UiText.pixelY(top+length(ownedY-1)),35,43,.45f,tint|0xFFFFFF);ownedLabel(g,row.name(),25.5,ownedY+7,87.5,tint|0xA69470,false,UiNativeFont.HOI_20B);ownedY+=21;}
@@ -179,7 +179,7 @@ public final class CommanderTraits extends DialogScreen implements dev.hoi.clien
         }
         if(!advisorRoles()||maximum(false)>0)scrollbar(g,false);if(maximum(true)>0)scrollbar(g,true);
         for(var child:children())if(child instanceof net.minecraft.client.gui.components.Renderable widget&&!nodeButtons.contains(child)){if(child instanceof AbstractWidget button&&choices.containsValue(button)){if(child==choices.get("preferred-tactic")){button.extractRenderState(g,mx,my,delta);UiAssets.draw(g,preferred.icon(),x(11.5),y(350),size(45),size(25));int tacticY=y(355);UiText.marquee(g,font,Tooltips.officerText(preferred.value()),x(65),tacticY,size(75),1,0xFFFFFFFF,false,-1);var required=java.util.regex.Pattern.compile("기술 레벨 (\\d+)").matcher(preferred.detail());if(required.find())label(g,"요구 기술 §e"+required.group(1),x(65),Math.max(y(365),tacticY+font.lineHeight-1),size(75),size(10),0xFFFFFFFF,false);}else drawButton(g,button,mx,my,delta);}else widget.extractRenderState(g,mx,my,delta);}
-        if(!hovered.isEmpty()||!clippedTooltip.isEmpty())tooltipBounds=Tooltips.drawOfficerScrollable(g,font,hovered.isEmpty()?clippedTooltip:hovered,mx,my,width,height,0);
+        if(!hovered.isEmpty()||!clippedTooltip.isEmpty())tooltipBounds=Tooltips.drawOfficerScrollable(g,hovered.isEmpty()?clippedTooltip:hovered,mx,my,width,height,0);
     }
     @Override public boolean mouseScrolled(double mx,double my,double horizontal,double vertical) {
         if(mx>=x(8)&&mx<x(140)&&my>=y(87.5)&&my<y(337.5)) {ownedScroll=Math.clamp(ownedScroll-(int)(vertical*20),0,ownedMax);return true;}

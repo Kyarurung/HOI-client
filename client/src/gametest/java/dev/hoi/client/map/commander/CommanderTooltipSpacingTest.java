@@ -2,6 +2,7 @@ package dev.hoi.client.map.commander;
 
 import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.client.screen.map.MapCursor;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.tooltip.TooltipDelay;
 import dev.hoi.client.ui.tooltip.TooltipSpacingTest;
 import dev.hoi.protocol.commander.CommanderHudPayloads.*;
@@ -37,7 +38,7 @@ public final class CommanderTooltipSpacingTest {
                     game.getInput().setCursorPos(point[0]*2,point[1]*2);game.waitTicks(3);
                     game.runOnClient(client->{if(!CommanderHud.renderedTooltip().equals(TooltipDelay.summary(CommanderAvailability.tooltip("NAVY/"+mission,""))))throw new AssertionError("Mission hover must start with its summary");});
                     for(int step=0;step<12;step++){try{Thread.sleep(TooltipDelay.DELAY/10);}catch(InterruptedException error){Thread.currentThread().interrupt();throw new AssertionError(error);}game.waitTicks(1);}
-                    game.runOnClient(client->{if(!CommanderHud.renderedTooltip().equals(TooltipDelay.full(CommanderAvailability.tooltip("NAVY/"+mission,""))))throw new AssertionError("Mission hover did not retain the issued source");var rendered=new StringBuilder();for(var line:dev.hoi.client.ui.tooltip.Tooltips.sourceLines(client.font,CommanderHud.renderedTooltip(),324))line.accept((i,s,c)->{rendered.appendCodePoint(c);return true;});if(rendered.toString().contains("단축키")||rendered.toString().contains("£"))throw new AssertionError("Mission tooltip leaked shortcut labels or tokens");});
+                    game.runOnClient(client->{if(!CommanderHud.renderedTooltip().equals(TooltipDelay.full(CommanderAvailability.tooltip("NAVY/"+mission,""))))throw new AssertionError("Mission hover did not retain the issued source");var rendered=new StringBuilder();for(var line:dev.hoi.client.ui.tooltip.Tooltips.sourceLines(UiNativeFont.TOOLTIP.font(),CommanderHud.renderedTooltip(),324))line.accept((i,s,c)->{rendered.appendCodePoint(c);return true;});if(rendered.toString().contains("단축키")||rendered.toString().contains("£"))throw new AssertionError("Mission tooltip leaked shortcut labels or tokens");});
                     var image=game.takeScreenshot("hoi-spacing-"+mission.toLowerCase(Locale.ROOT)+"-"+size[0]+"x"+size[1]+"-gui2");
                     var evidence=game.computeOnClient(client->Map.of("source",CommanderHud.renderedTooltip(),"bounds",CommanderHud.tooltipBounds(),"cursor",List.of(point[0]*2,point[1]*2)));
                     Files.writeString(image.resolveSibling(image.getFileName()+".json"),new com.google.gson.Gson().toJson(evidence));

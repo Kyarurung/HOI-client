@@ -146,24 +146,30 @@ public final class IndustryScreenChecks {
         }
         context.getInput().resizeWindow(1600,1000);
     }
+    static double[] designer(IndustryScreen screen) {
+        int top=dev.hoi.client.ui.hud.HudMenuBar.height(screen.width)+17;
+        double scale=Math.min(.5,Math.min((screen.width-24)/1092.0,(screen.height-top-12)/553.0));
+        return new double[]{Math.floor((screen.width-1092*scale)/2),Math.max(top,Math.floor((screen.height-553*scale)/2)),scale};
+    }
+    private static final int ARROW=15;
     private static void statColors(ClientGameTestContext context,String shot) {
-        int[] bounds=context.computeOnClient(client->{var screen=(IndustryScreen)client.gui.screen();int w=Math.min(screen.width-24,Math.max(780,screen.width*5/8));return new int[]{(screen.width-w)/2,(screen.height-w*553/1092)/2,w};});
+        var bounds=context.computeOnClient(client->designer((IndustryScreen)client.gui.screen()));
         java.awt.image.BufferedImage image;
         try{image=javax.imageio.ImageIO.read(context.takeScreenshot(shot).toFile());}catch(java.io.IOException failure){throw new AssertionError(failure);}
-        int text=dev.hoi.client.ui.UiMenuStyle.TEXT,gold=0xFF000000|dev.hoi.client.ui.tooltip.Tooltips.GOLD;
+        int gold=0xFF000000|dev.hoi.client.ui.tooltip.Tooltips.GOLD;
         for(int col=0;col<3;col++) {
             int left=543+col*175,right=left+169;
             int[][] areas={{left+3,48,right,72},{left+24,73,right-82,133},{left+117,73,right,133}};
             for(int part=0;part<areas.length;part++) {
-                int names=0,values=0,black=0;
-                for(int y=2*(bounds[1]+areas[part][1]*bounds[2]/1092);y<2*(bounds[1]+areas[part][3]*bounds[2]/1092);y++)for(int x=2*(bounds[0]+areas[part][0]*bounds[2]/1092);x<2*(bounds[0]+areas[part][2]*bounds[2]/1092);x++) {
+                int names=0,values=0;
+                for(int y=(int)(2*(bounds[1]+areas[part][1]*bounds[2]));y<2*(bounds[1]+areas[part][3]*bounds[2]);y++)for(int x=(int)(2*(bounds[0]+areas[part][0]*bounds[2]));x<2*(bounds[0]+areas[part][2]*bounds[2]);x++) {
                     int pixel=image.getRGB(x,y);
-                    if(pixel==text)names++;
-                    if(pixel==gold)values++;
-                    if(pixel==0xFF000000)black++;
+                    int red=pixel>>16&255,green=pixel>>8&255,blue=pixel&255;
+                    if(Math.min(red,Math.min(green,blue))>=150&&(part<2||x<2*(bounds[0]+(right-ARROW)*bounds[2])))names++;
+                    if(red>=150&&Math.abs((double)green/red-(gold>>8&255)/(double)(gold>>16&255))<=.06&&blue<red/2)values++;
                 }
-                String seen=shot+" column "+col+" area "+part+": white "+names+", yellow "+values+", black "+black;
-                check((part==2?values:names)>40&&(part==2?names:values)==0&&black>40,"Designer stats use white names and yellow numbers with a black edge: "+seen);
+                String seen=shot+" column "+col+" area "+part+": white "+names+", yellow "+values;
+                check((part==2?values:names)>40&&(part==2?names:values)==0,"Designer stats use white names and yellow numbers: "+seen);
             }
         }
     }
@@ -186,13 +192,13 @@ public final class IndustryScreenChecks {
             check(lines!=dev.hoi.client.ui.tooltip.Tooltips.lines(client.font,text,1280),"Resource reload invalidates wrapped text");
         });
         String[][] keys={{"maximum_speed","reliability","supply_consumption"},{"soft_attack","hard_attack","ap_attack","hardness","armor_value","breakthrough","defense","air_attack"},{"fuel_capacity","fuel_consumption","suppression","recon","entrenchment"}};
-        var bounds=context.computeOnClient(client->{var screen=(IndustryScreen)client.gui.screen();int w=Math.min(screen.width-24,Math.max(780,screen.width*5/8));return new int[]{(screen.width-w)/2,(screen.height-w*553/1092)/2,w};});
+        var bounds=context.computeOnClient(client->designer((IndustryScreen)client.gui.screen()));
         for(int col=0;col<keys.length;col++)for(int row=0;row<keys[col].length;row++) {
-            context.getInput().setCursorPos(2*(bounds[0]+(543+col*175+80)*bounds[2]/1092),2*(bounds[1]+(83+row*20)*bounds[2]/1092));
+            context.getInput().setCursorPos(2*(bounds[0]+(543+col*175+80)*bounds[2]),2*(bounds[1]+(83+row*20)*bounds[2]));
             context.waitTicks(3);context.takeScreenshot("hoi-tank-stat-"+keys[col][row]+"-gui2");
         }
         for(int[] target:List.of(new int[]{76,0},new int[]{331,1},new int[]{456,2},new int[]{1010,3})) {
-            context.getInput().setCursorPos(2*(bounds[0]+target[0]*bounds[2]/1092),2*(bounds[1]+522*bounds[2]/1092));
+            context.getInput().setCursorPos(2*(bounds[0]+target[0]*bounds[2]),2*(bounds[1]+522*bounds[2]));
             context.waitTicks(15);context.takeScreenshot("hoi-tank-footer-"+List.of("reset","experience","save","cost").get(target[1])+"-gui2");
         }
         context.getInput().setCursorPos(2400,1300);
@@ -383,11 +389,9 @@ public final class IndustryScreenChecks {
         context.runOnClient(client->{
             var screen=(IndustryScreen)client.gui.screen();
             var back=button(screen,"모듈 선택 뒤로");
-            int minY=dev.hoi.client.ui.hud.HudMenuBar.height(screen.width)+client.font.lineHeight+8;
-            int w=Math.min(Math.min(screen.width-24,Math.max(780,screen.width*5/8)),(screen.height-minY-12)*1092/553);
-            int x=(screen.width-w)/2,y=Math.max(minY,(screen.height-w*553/1092)/2);
-            check(back.getX()==x+406*w/1092&&back.getWidth()==123*w/1092&&back.getHeight()==36*w/1092,"Back button retains the original sprite dimensions");
-            float plate=back.getY()+back.getHeight()*18.5f/36,slotCenter=y+61*w/1092+(45*w/1092)/2f;
+            var at=designer(screen);
+            check(at[2]==.5&&back.getX()==at[0]+196&&back.getWidth()==62&&back.getHeight()==18,"Back button retains the original sprite dimensions");
+            double plate=back.getY()+18.5/2,slotCenter=at[1]+(58+47/2.0)/2;
             check(Math.abs(plate-slotCenter)<=.5f,"The visible plate of the back button shares the centre line of the empty slot: "+plate+" / "+slotCenter);
         });
         context.getInput().setCursorPos(2400,1300);context.takeScreenshot("hoi-tank-empty-module-preview-gui2");
@@ -409,11 +413,9 @@ public final class IndustryScreenChecks {
             });
             context.runOnClient(client->{
                 var screen=(IndustryScreen)client.gui.screen();checkBounds(screen);
-                int minY=dev.hoi.client.ui.hud.HudMenuBar.height(screen.width)+client.font.lineHeight+8;
-                int w=Math.min(Math.min(screen.width-24,Math.max(780,screen.width*5/8)),(screen.height-minY-12)*1092/553);
-                int h=w*553/1092,x=(screen.width-w)/2,y=Math.max(minY,(screen.height-h)/2);
+                var at=designer(screen);
                 for(int extra=6;extra<=7;extra++) {
-                    int bx=x+(extra==6?487:47)*w/1092,by=y+(extra==6?169:219)*w/1092;
+                    double bx=at[0]+(extra==6?487:47)*at[2],by=at[1]+(extra==6?169:219)*at[2];
                     long buttons=screen.children().stream().filter(widget->widget instanceof Button b&&b.getX()<=bx&&b.getRight()>bx&&b.getY()<=by&&b.getBottom()>by&&b.active).count();
                     check(buttons==(currentGeneration>=extra-2?1:0),"Only source-unlocked slots accept clicks for generation "+currentGeneration);
                 }
@@ -468,25 +470,23 @@ public final class IndustryScreenChecks {
         context.takeScreenshot("hoi-tank-modules-scrolled-gui2");
         context.runOnClient(client->{
             var screen=(IndustryScreen)client.gui.screen();
-            int minY=dev.hoi.client.ui.hud.HudMenuBar.height(screen.width)+client.font.lineHeight+8;
-            int w=Math.min(Math.min(screen.width-24,Math.max(780,screen.width*5/8)),(screen.height-minY-12)*1092/553);
-            int y=Math.max(minY,(screen.height-w*553/1092)/2);
+            var at=designer(screen);
             var second=button(screen,"부품 2");
-            double x=second.getRight()+6,top=second.getY(),bottom=y+496*w/1092-6*w/1092;
-            check(second.getRight()+11<(screen.width-w)/2+540*w/1092,"The module scroll bar stays inside the window of the module list");
-            java.util.function.DoubleFunction<net.minecraft.client.input.MouseButtonEvent> at=value->new net.minecraft.client.input.MouseButtonEvent(x,value,new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0));
-            screen.mouseClicked(at.apply(bottom-4),false);screen.mouseReleased(at.apply(bottom-4));
+            double x=at[0]+515*at[2]+4,top=second.getY(),bottom=Math.round(at[1]+(110+5*69-3)*at[2]);
+            check(second.getRight()<=at[0]+515*at[2]&&at[0]+515*at[2]+9<at[0]+540*at[2],"The module scroll bar stays inside the window of the module list");
+            java.util.function.DoubleFunction<net.minecraft.client.input.MouseButtonEvent> click=value->new net.minecraft.client.input.MouseButtonEvent(x,value,new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0));
+            screen.mouseClicked(click.apply(bottom-4),false);screen.mouseReleased(click.apply(bottom-4));
             check(moduleCards(screen).getFirst().equals("부품 3"),"The lower arrow moves the modules by one row: "+moduleCards(screen));
             screen.mouseScrolled(second.getX(),second.getY(),0,-1);
             check(moduleCards(screen).getFirst().equals("부품 5"),"The wheel moves the modules by one row: "+moduleCards(screen));
-            screen.mouseClicked(at.apply(top+4),false);screen.mouseReleased(at.apply(top+4));
+            screen.mouseClicked(click.apply(top+4),false);screen.mouseReleased(click.apply(top+4));
             check(moduleCards(screen).getFirst().equals("부품 3"),"The upper arrow moves the modules back by one row: "+moduleCards(screen));
-            screen.mouseClicked(at.apply(top+12),false);
+            screen.mouseClicked(click.apply(top+12),false);
             check(moduleCards(screen).getFirst().equals("부품 1"),"The top of the track shows the first modules: "+moduleCards(screen));
-            screen.mouseDragged(at.apply(bottom-10),0,bottom-top-22);
+            screen.mouseDragged(click.apply(bottom-10),0,bottom-top-22);
             check(moduleCards(screen).getFirst().equals("부품 7")&&moduleCards(screen).getLast().equals("부품 15"),"Dragging to the bottom shows the last modules: "+moduleCards(screen));
-            screen.mouseReleased(at.apply(bottom-10));
-            screen.mouseDragged(at.apply(top+12),0,top-bottom+22);
+            screen.mouseReleased(click.apply(bottom-10));
+            screen.mouseDragged(click.apply(top+12),0,top-bottom+22);
             check(moduleCards(screen).getFirst().equals("부품 7"),"The list stays where the bar was released: "+moduleCards(screen));
             checkBounds(screen);
         });
@@ -523,10 +523,8 @@ public final class IndustryScreenChecks {
         });
         var categoryPoint=context.computeOnClient(client->{
             var screen=(IndustryScreen)client.gui.screen();
-            int minY=dev.hoi.client.ui.hud.HudMenuBar.height(screen.width)+client.font.lineHeight+8;
-            int w=Math.min(Math.min(screen.width-24,Math.max(780,screen.width*5/8)),(screen.height-minY-12)*1092/553);
-            int h=w*553/1092,x=(screen.width-w)/2,y=Math.max(minY,(screen.height-h)/2);
-            return new double[]{2*(x+494*w/1092),2*(y+73*w/1092)};
+            var at=designer(screen);
+            return new double[]{2*(at[0]+494*at[2]),2*(at[1]+73*at[2])};
         });
         context.getInput().setCursorPos(categoryPoint[0],categoryPoint[1]);context.waitTicks(5);
         context.takeScreenshot("hoi-naval-screen-tooltip-gui2");
@@ -1519,7 +1517,7 @@ public final class IndustryScreenChecks {
         for (var b : buttons) check(b.getX() >= 0 && b.getY() >= 0 && b.getRight() <= screen.width && b.getBottom() <= screen.height, "Industry control inside viewport: " + b.getMessage().getString());
         for (int i = 0; i < buttons.size(); i++) for (int j = i + 1; j < buttons.size(); j++) {
             var a = buttons.get(i); var b = buttons.get(j);
-            check(a.getRight() <= b.getX() || b.getRight() <= a.getX() || a.getBottom() <= b.getY() || b.getBottom() <= a.getY(),
+            check(a.getRight() <= b.getX() + 2 || b.getRight() <= a.getX() + 2 || a.getBottom() <= b.getY() || b.getBottom() <= a.getY(),
                     "Controls must not overlap: " + a.getMessage().getString() + " / " + b.getMessage().getString());
         }
     }

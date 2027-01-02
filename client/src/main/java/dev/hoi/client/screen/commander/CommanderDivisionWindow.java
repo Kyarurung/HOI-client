@@ -8,6 +8,7 @@ import dev.hoi.client.map.commander.CommanderPanels;
 import dev.hoi.client.network.NetworkScreens;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiMenuStyle;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.UiScrollBar;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.industry.IndustryEquipmentDesigns;
@@ -122,12 +123,12 @@ public final class CommanderDivisionWindow {
     private Box entryBox(int index) { double y = HISTORY_Y - historyScroll; for (int i = 0; i < index; i++) y += rowHeight(i) + HISTORY_PITCH - HISTORY_ROW; return new Box(HISTORY_X, y, 496, rowHeight(index)); }
     private void measure(Font font) {
         if (measured == view && measuredScale == frame.scale()) return;
-        var entries = history().entries(); float scale = UiText.scale(font); double line = (UiText.MIN_HEIGHT + 1) / frame.scale();
+        var entries = history().entries(); double line = UiNativeFont.line(font) / frame.scale();
         rows = new int[entries.size()];
         for (int i = 0; i < entries.size(); i++) {
-            int text = Tooltips.split(font, Tooltips.officerText(entries.get(i).description()), Math.max(1, (int)(frame.len(320) / scale))).size();
-            int date = Tooltips.split(font, Tooltips.officerText(entries.get(i).date()), Math.max(1, (int)(frame.len(71) / scale))).size();
-            rows[i] = Math.max(HISTORY_ROW, (int)Math.ceil(Math.max(text, date) * line + 12));
+            int text = Tooltips.split(font, Tooltips.officerText(entries.get(i).description()), Math.max(1, (int)frame.len(320))).size();
+            int date = Tooltips.split(UiNativeFont.VCR02_16.font(), Tooltips.officerText(entries.get(i).date()), Math.max(1, (int)frame.len(71))).size();
+            rows[i] = Math.max(HISTORY_ROW, (int)Math.ceil(Math.max(text * line, date * UiNativeFont.VCR02_16.line() / frame.scale()) + 12));
         }
         measured = view; measuredScale = frame.scale();
         historyScroll = Math.clamp(historyScroll, 0, maxHistoryScroll());
@@ -161,9 +162,9 @@ public final class CommanderDivisionWindow {
         for (int i = 0; i < TABS.length; i++) {
             var box = tabBox(i);
             frame.art(g, "commander/commands/unit_stats_view_tabs/frame_" + (tab == i ? 0 : 1), box.x(), box.y(), box.w(), box.h());
-            text(g, font, label(TABS[i]), box.x(), box.y() + 2, box.w(), box.h() - 4, 0, UiMenuStyle.BUTTON);
+            text(g, UiNativeFont.VCR02_16.font(), label(TABS[i]), box.x(), box.y() + 2, box.w(), box.h() - 4, 0, UiMenuStyle.BUTTON);
         }
-        UiMenuStyle.title(g, font, frame, label("UNIT_STATS"), 35, 17.5, 330, -1, UiMenuStyle.TEXT);
+        UiMenuStyle.title(g, UiNativeFont.VCR02_24.font(), frame, label("UNIT_STATS"), 35, 17.5, 330, -1, UiMenuStyle.TEXT);
         frame.art(g, "commander/commands/nv_btn_delete/frame_0", 560, 2, 31, 31);
         frame.art(g, "commander/commands/nv_btn_close/frame_0", 822, 2, 31, 31);
         if (view == null) return;
@@ -189,7 +190,7 @@ public final class CommanderDivisionWindow {
         var officer = view.officer();
         if (officer != null) {
             frame.art(g, "commander/commands/unit_stats_list_entry_bg2/frame_0", 562, 34, 268, 32);
-            text(g, font, label("COMMANDER_TITLE_TEXT_DIVISION"), 574, 39, 160, 20, -1, UiMenuStyle.TEXT);
+            text(g, UiNativeFont.VCR02_16.font(), label("COMMANDER_TITLE_TEXT_DIVISION"), 574, 39, 160, 20, -1, UiMenuStyle.TEXT);
             if (officer.promotable()) frame.art(g, PROMOTE, 740, 34, 90, 31);
             else UiAssets.drawGrayscale(g, PROMOTE, frame.ix(740), frame.iy(34), frame.len(90), frame.len(31));
             text(g, font, label("PROMOTE"), 740, 34, 90, 31, 0, UiMenuStyle.BUTTON);
@@ -203,7 +204,7 @@ public final class CommanderDivisionWindow {
     }
     private void stats(GuiGraphicsExtractor g, Font font) {
         for (int c = 0; c < GROUPS.length; c++) {
-            UiMenuStyle.title(g, font, frame, label(TITLES[c]), COLUMNS[c][0], 87, 160, -1, UiMenuStyle.TEXT);
+            UiMenuStyle.title(g, UiNativeFont.VCR02_18.font(), frame, label(TITLES[c]), COLUMNS[c][0], 87, 160, -1, UiMenuStyle.TEXT);
             int row = 0;
             for (var stat : view.stats()) {
                 if (!stat.group().equals(GROUPS[c]) || row >= ROWS.length) continue;
@@ -218,7 +219,7 @@ public final class CommanderDivisionWindow {
         }
     }
     private void adjusters(GuiGraphicsExtractor g, Font font) {
-        text(g, font, label("PRODUCTION_ADJUSTERS_LABEL"), 20, 339, 150, 20, -1, UiMenuStyle.TEXT);
+        text(g, UiNativeFont.VCR02_16.font(), label("PRODUCTION_ADJUSTERS_LABEL"), 20, 339, 150, 20, -1, UiMenuStyle.TEXT);
         frame.art(g, "commander/commands/army_composition_icon/frame_0", 205, 325);
         frame.art(g, "commander/commands/armor_softness_icon/frame_0", 243, 330);
         frame.art(g, "commander/commands/inf_softness_icon/frame_0", 501, 329);
@@ -246,10 +247,10 @@ public final class CommanderDivisionWindow {
     private static Box supportBox(int row) { return new Box(455, 190 + row * 34, 64, 32); }
     private void template(GuiGraphicsExtractor g, Font font) {
         frame.art(g, "commander/commands/unit_stats_template_tab_bg/frame_0", 4, 69, 548, 423);
-        text(g, font, label("DESIGNER_DIVISIONAL_COMPOSITION"), 31, 74, 372, 20, -1, UiMenuStyle.TEXT);
-        text(g, font, Integer.toString(view.combatWidth()), 234, 115.5, 40, 20, 0, UiMenuStyle.TEXT);
-        text(g, font, label("SUPPORT_HEADER"), 431, 169, 110, 20, 0, UiMenuStyle.TEXT);
-        text(g, font, label("REGIMENTAL_SUPPORT_HEADER"), 107, 443, 250, 20, 0, UiMenuStyle.TEXT);
+        text(g, UiNativeFont.VCR02_16.font(), label("DESIGNER_DIVISIONAL_COMPOSITION"), 31, 74, 372, 20, -1, UiMenuStyle.TEXT);
+        text(g, UiNativeFont.VCR02_16.font(), Integer.toString(view.combatWidth()), 234, 115.5, 40, 20, 0, UiMenuStyle.TEXT);
+        text(g, UiNativeFont.VCR02_16.font(), label("SUPPORT_HEADER"), 431, 169, 110, 20, 0, UiMenuStyle.TEXT);
+        text(g, UiNativeFont.VCR02_16.font(), label("REGIMENTAL_SUPPORT_HEADER"), 107, 443, 250, 20, 0, UiMenuStyle.TEXT);
         for (int c = 0; c < view.columns().size(); c++) for (int r = 0; r < view.columns().get(c).size(); r++) {
             var box = lineBox(c, r);
             frame.art(g, "commander/commands/div_unit_item_bg/frame_0", box.x(), box.y(), box.w(), box.h());
@@ -265,14 +266,14 @@ public final class CommanderDivisionWindow {
     private void history(GuiGraphicsExtractor g, Font font) {
         var history = history();
         measure(font);
-        UiMenuStyle.title(g, font, frame, label("HISTORY_ENTRY_LABEL"), HEADERS[0][0], 87, HEADERS[0][1], 0, UiMenuStyle.TEXT);
-        for (int i = 1; i < 3; i++) { var box = headerBox(i); text(g, font, i == 1 ? history.casualties() : history.experience(), box.x(), box.y() + 1, box.w(), box.h(), 0, UiMenuStyle.TEXT); }
+        UiMenuStyle.title(g, UiNativeFont.VCR02_18.font(), frame, label("HISTORY_ENTRY_LABEL"), HEADERS[0][0], 87, HEADERS[0][1], 0, UiMenuStyle.TEXT);
+        for (int i = 1; i < 3; i++) { var box = headerBox(i); text(g, UiNativeFont.VCR02_16.font(), i == 1 ? history.casualties() : history.experience(), box.x(), box.y() + 1, box.w(), box.h(), 0, UiMenuStyle.TEXT); }
         frame.art(g, "commander/commands/deployment_binding/frame_0", 9, 103, 533, 35);
-        text(g, font, label("INSTANCED_MEDALS"), 27, 109.5, 100, 20, -1, UiMenuStyle.TEXT);
+        text(g, UiNativeFont.VCR02_16.font(), label("INSTANCED_MEDALS"), 27, 109.5, 100, 20, -1, UiMenuStyle.TEXT);
         for (int i = 0; i < history.honors().size(); i++) {
             var honor = history.honors().get(i); var box = honorBox(i);
             frame.art(g, honor.icon(), box.x(), box.y(), box.w(), box.h());
-            if (honor.count() > 1) text(g, font, label("NUM_OF_MEDALS_UI").replace("$VALUE$", Integer.toString(honor.count())), box.x() + 4, box.y() + 18, 40, 20, 0, UiMenuStyle.TEXT);
+            if (honor.count() > 1) text(g, UiNativeFont.VCR02_16.font(), label("NUM_OF_MEDALS_UI").replace("$VALUE$", Integer.toString(honor.count())), box.x() + 4, box.y() + 18, 40, 20, 0, UiMenuStyle.TEXT);
         }
         g.enableScissor(frame.ix(HISTORY_X), frame.iy(historyTop()), frame.ix(HISTORY_X + HISTORY_W + 22), frame.iy(HISTORY_Y + HISTORY_H));
         for (int i = 0; i < history.entries().size(); i++) {
@@ -287,7 +288,7 @@ public final class CommanderDivisionWindow {
                 if (history.blocked().isEmpty()) frame.art(g, ADD_MEDAL, button.x(), button.y(), button.w(), button.h());
                 else UiAssets.drawGrayscale(g, ADD_MEDAL, frame.ix(button.x()), frame.iy(button.y()), frame.len(button.w()), frame.len(button.h()));
             }
-            UiText.left(g, font, Tooltips.officerText(entry.date()), frame.ix(row.x() + 75), frame.iy(row.y() + 5), frame.len(71), frame.len(row.h() - 12), UiMenuStyle.TEXT);
+            UiText.left(g, UiNativeFont.VCR02_16.font(), Tooltips.officerText(entry.date()), frame.ix(row.x() + 75), frame.iy(row.y() + 5), frame.len(71), frame.len(row.h() - 12), UiMenuStyle.TEXT);
             UiText.left(g, font, Tooltips.officerText(entry.description()), frame.ix(row.x() + 174), frame.iy(row.y() + 5), frame.len(320), frame.len(row.h() - 12), UiMenuStyle.TEXT);
         }
         g.disableScissor();
@@ -304,9 +305,9 @@ public final class CommanderDivisionWindow {
             var medal = history.medals().get(i);
             UiAssets.nineSlice(g, "commander/commands/mini_tooltip/frame_0", frame.ix(row.x()), frame.iy(row.y()), frame.len(row.w()), frame.len(row.h()), 12, frame.scale());
             frame.art(g, medal.icon(), row.x() + 2, row.y() - 9, 56 * .8, 84 * .8);
-            text(g, font, medal.name(), row.x() + 44, row.y() + .5, 336, 20, -1, UiMenuStyle.TEXT);
+            text(g, UiNativeFont.VCR02_16.font(), medal.name(), row.x() + 44, row.y() + .5, 336, 20, -1, UiMenuStyle.TEXT);
             text(g, font, medal.summary(), row.x() + 44, row.y() + 23, 336, 20, -1, UiMenuStyle.TEXT);
-            text(g, font, medal.cost(), row.x() + 390, row.y() + 13, 80, 20, 1, UiMenuStyle.TEXT);
+            text(g, UiNativeFont.VCR02_16.font(), medal.cost(), row.x() + 390, row.y() + 13, 80, 20, 1, UiMenuStyle.TEXT);
         }
         g.disableScissor();
         if (maxMedalScroll() > 0) medalBar().draw(g, Math.round(frame.size(medalScroll)));
@@ -342,12 +343,12 @@ public final class CommanderDivisionWindow {
                     frame.art(g, "commander/commands/transparent_equipment_bg/frame_0", LIST_X + 2, y, 270, 50);
                     int[] size = UiAssets.contentSize(line.icon());
                     if (size[0] > 0 && size[1] > 0) {
-                        double scale = Math.min(110.0 / size[0], 46.0 / size[1]);
+                        double scale = Math.min(.65, Math.min(110.0 / size[0], 46.0 / size[1]));
                         UiAssets.drawContent(g, line.icon(), Math.round(frame.x(LIST_X + 2 + 50 - size[0] * scale / 2)), Math.round(frame.y(y + 25 - size[1] * scale / 2)), Math.round(frame.size(size[0] * scale)), Math.round(frame.size(size[1] * scale)));
                     }
-                    double amount = Math.max(30, font.width(line.amount()) * UiText.scale(font) / frame.scale() + 4);
+                    double amount = Math.max(30, UiNativeFont.VCR02_16.font().width(line.amount()) * UiText.scale(font) / frame.scale() + 4);
                     text(g, font, line.name(), LIST_X + 122, y, 138 - amount - 4, 50, -1, UiMenuStyle.TEXT);
-                    text(g, font, line.amount(), LIST_X + 260 - amount, y, amount, 50, 1, UiMenuStyle.TEXT);
+                    text(g, UiNativeFont.VCR02_16.font(), line.amount(), LIST_X + 260 - amount, y, amount, 50, 1, UiMenuStyle.TEXT);
                 }
             }
             y += height;
@@ -367,7 +368,7 @@ public final class CommanderDivisionWindow {
             String icon = CommanderPanels.armyUnitIcon(entry.icon());
             if (UiAssets.imageSize(icon)[0] > 0) frame.art(g, icon, box.x() - 6, box.y() + 6, 76, 42);
             frame.art(g, "commander/commands/unitlist_priority_icon_strip/frame_" + entry.priority(), box.x() + 46, box.y() + 2);
-            text(g, font, entry.name(), box.x() + 66, box.y(), box.w() - 70, box.h(), -1, UiMenuStyle.BUTTON);
+            text(g, UiNativeFont.VCR02_16.font(), entry.name(), box.x() + 66, box.y(), box.w() - 70, box.h(), -1, UiMenuStyle.BUTTON);
         }
         g.disableScissor();
         if (maxDropScroll() > 0) dropBar().draw(g, Math.round(frame.size(dropScroll)));

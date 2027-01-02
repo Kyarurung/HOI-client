@@ -68,6 +68,7 @@ public final class SceneRenderer {
             Map.entry(Material.AIR_RIVER, Identifier.parse("minecraft:block/light_gray_concrete")),
             Map.entry(Material.GRAY, Identifier.parse("minecraft:block/gray_concrete")));
     private record SceneRenderFrame(List<SceneTile> tiles, Map<Material, TextureAtlasSprite> sprites, ItemStackRenderState city,AirRangeOverlay.Frame ranges,List<AirArrowOverlay.Mesh> air,List<SceneTile> networks,List<NavalInvasionOverlay.Mesh> invasions,List<dev.hoi.client.map.air.AirParadropOverlay.Mesh> paradrops,List<CommanderPlanOverlay.Mesh> plans) {}
+    public static boolean arrived() { var level = Minecraft.getInstance().level; return active != null && level != null && active.dimension().equals(level.dimension().identifier().toString()); }
     public static void register() {
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents.CHUNK_LOAD.register((world,chunk)->{AirRangeOverlay.invalidate(chunk.getPos());AgencyNetworks.invalidate();CommanderPlanOverlay.invalidate();});
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents.CHUNK_UNLOAD.register((world,chunk)->{AirRangeOverlay.invalidate(chunk.getPos());AgencyNetworks.invalidate();CommanderPlanOverlay.invalidate();});

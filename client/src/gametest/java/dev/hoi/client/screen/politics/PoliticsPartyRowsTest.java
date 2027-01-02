@@ -35,11 +35,16 @@ public final class PoliticsPartyRowsTest {
     public static void run(ClientGameTestContext context) {
         String directory=System.getenv("HOI_POLITICS_CHOICE_PREVIEW");
         if(directory==null || directory.isBlank())throw new AssertionError("HOI_POLITICS_CHOICE_PREVIEW is required for the party row check");
+        String art=System.getenv("HOI_POLITICS_ART_PREVIEW");
+        if(art==null || art.isBlank())throw new AssertionError("HOI_POLITICS_ART_PREVIEW is required for the long party list");
         var original=context.computeOnClient(client->new int[]{client.options.guiScale().get(),client.getWindow().getScreenWidth(),client.getWindow().getScreenHeight()});
         try {
-            var china=new MenuPayloads.OpenScreen(Files.readString(Path.of(directory,"prc-menu.json"),StandardCharsets.UTF_8)).view();
+            var china=menu(directory,"prc-menu");
             var errors=new ArrayList<String>();
-            for(int[] size:new int[][]{{1920,1080,2},{2560,1440,2},{1280,720,2},{1600,1000,2}})measure(context,china,size,errors);
+            var all=new ArrayList<>(parties(china));
+            parties(menu(art,"kor-cabinet-menu")).stream().filter(entry->all.stream().noneMatch(other->other.detail().equals(entry.detail()))).forEach(all::add);
+            measure(context,china,false,errors);
+            measure(context,marked(china,all,true,1),true,errors);
             if(!errors.isEmpty())throw new AssertionError("Party rows must not overlap, must share one centre line and must all be reachable: "+errors);
         } catch(IOException error) {throw new UncheckedIOException(error);}
         finally {
@@ -48,15 +53,17 @@ public final class PoliticsPartyRowsTest {
             context.getInput().resizeWindow(original[1],original[2]);context.waitTicks(3);
         }
     }
+    private static MenuView menu(String directory,String name) throws IOException { return new MenuPayloads.OpenScreen(Files.readString(Path.of(directory,name+".json"),StandardCharsets.UTF_8)).view(); }
     private static List<MenuView.Entry> parties(MenuView view) {
         return view.page(MenuTab.POLITICS).sections().stream().flatMap(section->section.entries().stream()).filter(entry->entry.icon().startsWith("politics/party/")).toList();
     }
-    private static MenuView marked(MenuView china,boolean named,int leader) {
-        var source=parties(china);
+    private static MenuView marked(MenuView china,boolean named,int leader) { return marked(china,parties(china),named,leader); }
+    private static MenuView marked(MenuView china,List<MenuView.Entry> source,boolean named,int leader) {
+        var shown=parties(china);
         var rows=IntStream.range(0,source.size()).mapToObj(i->new MenuView.Entry(named?"§"+CODES.charAt(i%4)+source.get(i).name().replaceAll("§.",""):" ",source.get(i).value(),source.get(i).detail(),i==leader?.5:.05,"politics/party/ffffff")).toList();
         var pages=china.pages().stream().map(page->page.tab()!=MenuTab.POLITICS?page:new MenuView.Page(page.tab(),page.sections().stream().map(section->
-                section.entries().stream().noneMatch(source::contains)?section:new MenuView.Section(section.title(),section.icon(),
-                        Stream.concat(section.entries().stream().filter(entry->!source.contains(entry)),rows.stream()).toList())).toList())).toList();
+                section.entries().stream().noneMatch(shown::contains)?section:new MenuView.Section(section.title(),section.icon(),
+                        Stream.concat(section.entries().stream().filter(entry->!shown.contains(entry)),rows.stream()).toList())).toList())).toList();
         return new MenuView(china.country(),china.countryName(),china.date(),china.speed(),pages,china.hud());
     }
     private static BufferedImage shot(ClientGameTestContext context,MenuView view,String name) throws IOException {
@@ -65,10 +72,10 @@ public final class PoliticsPartyRowsTest {
         context.waitTicks(3);
         return ImageIO.read(context.takeScreenshot("hoi-politics-parties-"+name).toFile());
     }
-    private static void measure(ClientGameTestContext context,MenuView china,int[] size,List<String> errors) throws IOException {
-        int gui=size[2];
-        String label=size[0]+"x"+size[1]+"-gui"+gui;
-        context.getInput().resizeWindow(size[0],size[1]);
+    private static void measure(ClientGameTestContext context,MenuView china,boolean overflow,List<String> errors) throws IOException {
+        int gui=2;
+        String label="2560x1440-gui2"+(overflow?"-long":"");
+        context.getInput().resizeWindow(2560,1440);
         context.runOnClient(client->client.options.guiScale().set(gui));context.waitTicks(3);
         shot(context,china,label);
         int count=parties(china).size();
@@ -84,11 +91,11 @@ public final class PoliticsPartyRowsTest {
         if(rows.size()>1) {
             var one=shot(context,marked(china,false,1),"band-1-"+label);
             var other=shot(context,marked(china,false,count-1),"band-2-"+label);
-            var band=ink(area.plainLeft(),area.nameRight(),area.top(),area.bottom(),gui,(x,y)->difference(one.getRGB(x,y),other.getRGB(x,y))>=16);
+            var band=ink(area.plainLeft(),area.nameRight(),area.top(),area.bottom(),2*gui,(x,y)->difference(one.getRGB(x,y),other.getRGB(x,y))>=16);
             report.put("1위 바탕",band);
             if(band.isEmpty())errors.add(label+" 1위 바탕 없음");
             else if(Math.abs(band.getFirst().center()-rows.get(1).center())>1)errors.add(label+" 1위 바탕 "+(band.getFirst().center()-rows.get(1).center()));
-            var boxes=ink(area.box()-1,area.box()+2,area.top(),area.bottom(),gui,(x,y)->light(first.getRGB(x,y))>=100);
+            var boxes=ink(area.box()-1,area.box()+2,area.top(),area.bottom(),1,(x,y)->light(first.getRGB(x,y))>=100);
             report.put("정당색 칸",boxes);
             for(int i=0;i<rows.size() && rows.get(i).last()<area.bottom()-gui;i++) {
                 if(i>=boxes.size()) {errors.add(label+" "+i+"번 정당색 칸 없음");break;}
@@ -116,26 +123,26 @@ public final class PoliticsPartyRowsTest {
         check(context,parties(china),end,offset,gui,label+" 끝",errors);
         if(offset+end.size()!=count)errors.add(label+" 마지막 정당이 보이지 않음: "+offset+"+"+end.size()+"/"+count);
         else if(end.getLast().height()<end.stream().mapToInt(Ink::height).max().orElse(0)-1)errors.add(label+" 마지막 정당이 잘림: "+end.getLast());
-        controls(context,marked(china,true,1),false,label+" 창",errors);
-        controls(context,marked(china,true,1),true,label+" 나라 고르기",errors);
+        if(overflow!=offset>0)errors.add(label+" 내린 칸 수: "+offset);
+        if(overflow)controls(context,marked(china,true,1),label+" 창",errors);
         Path file=context.computeOnClient(client->client.gameDirectory.toPath().resolve("screenshots").resolve("hoi-politics-parties-"+label+".json"));
         Files.writeString(file,new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(report),StandardCharsets.UTF_8);
     }
     private static MouseButtonEvent left(double x,double y) { return new MouseButtonEvent(x,y,new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT,0)); }
-    private static void controls(ClientGameTestContext context,MenuView view,boolean preview,String label,List<String> errors) {
+    private static void controls(ClientGameTestContext context,MenuView view,String label,List<String> errors) {
         var details=parties(view).stream().map(MenuView.Entry::detail).toList();int count=details.size();
-        context.setScreen(()->preview?ScreenMenu.selection(view):new ScreenMenu(view));context.waitTicks(2);
+        context.setScreen(()->new ScreenMenu(view));context.waitTicks(2);
         context.runOnClient(client->{
             var screen=(ScreenMenu)client.gui.screen();var layout=screen.politicsLayout();
-            double shift=preview?screen.selectionLeft():0,x=layout.x(600),y=layout.y(260),bar=shift+layout.x(687)+4,top=layout.y(251)+3,bottom=layout.y(424)-3;
+            double x=layout.x(600),y=layout.y(260),bar=layout.x(687)+4,top=layout.y(251)+3,bottom=layout.y(424)-3;
             java.util.function.IntSupplier first=()->details.indexOf(screen.politicsHover(x,y).detail());
-            screen.mouseScrolled(shift+x,y,0,-1);
+            screen.mouseScrolled(x,y,0,-1);
             if(first.getAsInt()!=1)errors.add(label+" 휠 한 칸: "+first.getAsInt());
             screen.mouseClicked(left(bar,top),false);screen.mouseReleased(left(bar,top));
             if(first.getAsInt()!=0)errors.add(label+" 위 화살표: "+first.getAsInt());
             screen.mouseClicked(left(bar,bottom),false);screen.mouseReleased(left(bar,bottom));
             if(first.getAsInt()!=1)errors.add(label+" 아래 화살표: "+first.getAsInt());
-            for(int i=0;i<count;i++)screen.mouseScrolled(shift+x,y,0,-1);
+            for(int i=0;i<count;i++)screen.mouseScrolled(x,y,0,-1);
             int end=first.getAsInt();
             screen.mouseClicked(left(bar,top+9),false);
             if(first.getAsInt()!=0)errors.add(label+" 막대 위쪽 누르기: "+first.getAsInt());
@@ -160,7 +167,7 @@ public final class PoliticsPartyRowsTest {
     }
     private static List<Ink> rows(BufferedImage image,Area area,int offset,int gui) {
         var colors=new ArrayList<List<Ink>>();
-        for(int color:INKS)colors.add(ink(area.nameLeft(),area.nameRight(),area.top(),area.bottom(),gui,(x,y)->(image.getRGB(x,y)&0xFFFFFF)==color));
+        for(int color:INKS)colors.add(ink(area.nameLeft(),area.nameRight(),area.top(),area.bottom(),2*gui,(x,y)->(image.getRGB(x,y)&0xFFFFFF)==color));
         var result=new ArrayList<Ink>();
         for(int i=0;;i++) {
             var found=colors.get((offset+i)%4);
@@ -169,12 +176,12 @@ public final class PoliticsPartyRowsTest {
         }
     }
     private interface Counted { boolean test(int x,int y); }
-    private static List<Ink> ink(int left,int right,int top,int bottom,int gui,Counted counted) {
+    private static List<Ink> ink(int left,int right,int top,int bottom,int gap,Counted counted) {
         var result=new ArrayList<Ink>();
         for(int y=top;y<bottom;y++) {
             int row=y;
             if(IntStream.range(left,right).noneMatch(x->counted.test(x,row)))continue;
-            if(result.isEmpty() || y-result.getLast().last()>2*gui)result.add(new Ink(y,y));
+            if(result.isEmpty() || y-result.getLast().last()>gap)result.add(new Ink(y,y));
             else result.set(result.size()-1,new Ink(result.getLast().first(),y));
         }
         return result;

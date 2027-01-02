@@ -86,7 +86,7 @@ public final class TooltipDelayTest extends Screen {
     }
     private static Object late() {
         var client = Minecraft.getInstance();
-        return new dev.hoi.client.screen.decision.DecisionText().tooltip(new GuiGraphicsExtractor(client, new GuiRenderState(), 70, 80), client.font, ProtocolTooltip.DELAYED + "늦은 글", 70, 80, 640, 360, 0);
+        return new dev.hoi.client.screen.decision.DecisionText().tooltip(new GuiGraphicsExtractor(client, new GuiRenderState(), 70, 80), ProtocolTooltip.DELAYED + "늦은 글", 70, 80, 640, 360, 0);
     }
     private static void pause(long millis) {
         try { Thread.sleep(millis); } catch (InterruptedException e) { Thread.currentThread().interrupt(); throw new AssertionError(e); }

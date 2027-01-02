@@ -30,6 +30,7 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
     private ResearchView view;
     private ResearchLayout layout;
     private List<ResearchSourceLayout.ResearchConnection> referenceConnections = List.of();
+    private static final UiNativeFont YEAR = UiNativeFont.VCR02_24;
     private List<ResearchTreeLabels.ResearchLabel> referenceLabels = List.of();
     private String category = CATEGORIES[0], detail, focusedTech;
     private int selectedSlot, slotOffset, treeTop, treeBottom, treePadding, panelX, panelY, panelW, panelH, detailHeader, detailScroll, pending, hudScroll;
@@ -54,7 +55,7 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
         this(view, requests, HoiClient::openMenu);
     }
     public ResearchScreen(ResearchView view, java.util.function.Consumer<ResearchPayloads.Request> requests, java.util.function.Consumer<MenuTab> menus) {
-        super(Component.literal(UiCommandLabels.text("RESEARCH_RESEARCH", "연구"))); this.view = view; this.requests = requests; this.menus = menus;
+        super(net.minecraft.client.Minecraft.getInstance(), dev.hoi.client.ui.UiNativeFont.VCR02_14.font(), Component.literal(UiCommandLabels.text("RESEARCH_RESEARCH", "연구"))); this.view = view; this.requests = requests; this.menus = menus;
     }
     public String session() { return view.session(); }
     public void update(ResearchView next) {
@@ -132,7 +133,7 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
             if (team != null) {
                 int size = Math.round(64 * slotButton.sourceScale()), logoX = slotButton.sourceX(450) - size / 2, logoY = slotButton.sourceY(49) - size / 2;
                 var logo = new UiPanelButton(team.name(), logoX, logoY, size, size, () -> {}) {
-                    @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) { UiAssets.draw(g, team.icon(), getX(), getY(), getWidth(), getHeight()); if(isHovered())Tooltips.drawSourceScrollable(g,font,teamTooltip(team,slot.technology(),false),mx,my,ResearchScreen.this.width,ResearchScreen.this.height,0); }
+                    @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) { UiAssets.draw(g, team.icon(), getX(), getY(), getWidth(), getHeight()); if(isHovered())Tooltips.drawSourceScrollable(g,teamTooltip(team,slot.technology(),false),mx,my,ResearchScreen.this.width,ResearchScreen.this.height,0); }
                     @Override public boolean mouseClicked(MouseButtonEvent event, boolean twice) { return false; }
                 };
                 logo.setTooltip(null); addRenderableWidget(logo);
@@ -143,7 +144,7 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
         String slotText = slotTooltipAt(x,y);
         if (!slotText.equals(hoveredSlotTooltip)) { hoveredSlotTooltip = slotText; slotTooltipScroll = 0; slotTooltipMaximum = 0; }
         if (!slotText.isEmpty()) {
-            var tooltip = Tooltips.drawSourceScrollable(g,font,slotText,x,y,width,height,slotTooltipScroll,true);
+            var tooltip = Tooltips.drawSourceScrollable(g,slotText,x,y,width,height,slotTooltipScroll,true);
             slotTooltipScroll = tooltip.scroll();
             slotTooltipMaximum = tooltip.maxScroll();
             return;
@@ -153,7 +154,7 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
         String text="";
         if(x>=frame.x(55)&&x<frame.x(270))text=view.benefits().limitedTooltip().isEmpty()?"제한된 기술 혜택이 여기에 열거됩니다.":view.benefits().limitedTooltip();
         else if(x>=frame.x(300)&&x<frame.x(510))text=view.benefits().speedTooltip().isEmpty()?"§e연구 속도§r\n\n새로운 기술을 연구하는 시간이 감소합니다.":view.benefits().speedTooltip();
-        if(!text.isEmpty())dev.hoi.client.ui.tooltip.Tooltips.drawExact(g,font,text,x,y);
+        if(!text.isEmpty())dev.hoi.client.ui.tooltip.Tooltips.drawExact(g,text,x,y);
     }
     String slotTooltipAt(double x,double y) {
         if (!overview) return "";
@@ -192,7 +193,7 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
     private void relayout() {
         lineStates = ResearchTreeLines.states(view.technologies());
         layout = ResearchPresentation.apply(ResearchLayout.create(view.technologies(), category, ""), minecraft.getResourceManager(), width);
-        referenceLabels = ResearchSourceLayout.applies(layout) ? ResearchTreeLabels.create(layout, text -> font.width(treeLabel(text)), font.lineHeight) : List.of();
+        referenceLabels = ResearchSourceLayout.applies(layout) ? ResearchTreeLabels.create(layout, YEAR.font()::width, headingFont().font()::width, headingFont() == UiNativeFont.HOI_33 ? 13 : 9) : List.of();
         treePadding = layout.sourceTree() ? 0 : font.lineHeight + 3;
         layout = layout.withVerticalPadding(treePadding);
         nodesById.clear(); layout.nodes().forEach(n -> nodesById.put(n.tech().id(), n));
@@ -201,8 +202,8 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
         referenceConnections = ResearchSourceLayout.applies(layout) ? ResearchSourceLayout.connections(layout) : List.of();
         clampScroll();
     }
-    private static Component treeLabel(String text) {
-        return Component.literal(text).withStyle(style -> style.withBold(text.chars().allMatch(Character::isDigit)));
+    private UiNativeFont headingFont() {
+        return category.equals("ENGINEERING") || category.equals("INDUSTRY") ? UiNativeFont.HOI_22TECH : UiNativeFont.HOI_33;
     }
     private void clampScroll() {
         scrollX = ResearchLayout.clampScroll(scrollX, layout.width(), width);
@@ -214,15 +215,8 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
                 String art="research/detail/gfx_government_button/frame_0";
                 float center=(float)UiAssets.visibleCenter(art,0,getHeight());
                 UiAssets.draw(g,art,getX(),getY(),getWidth(),getHeight());
-                var text=getMessage().getString();
-                boolean hasTeam = !eligibleTeams().isEmpty();
-                var bounds=font.prepareText(Component.literal(text).getVisualOrderText(),0,0,0xFFFFFFFF,false,false,0).bounds();
-                float textY=bounds==null?center-font.lineHeight/2f:center-bounds.height()/2f-bounds.top();
-                g.pose().pushMatrix();
-                g.pose().translate(getX()+(getWidth()-font.width(text))/2f,getY()+textY);
-                g.text(font,text,0,0,0xFFFFFFFF,false);
-                g.pose().popMatrix();
-                if (hasTeam) UiAssets.drawContent(g,"mio/ui/gfx_design_team_icon/frame_0",getX()+getWidth()-13,getY()+1,11,getHeight()-2);
+                UiNativeFont.VCR02_16.draw(g,Component.literal(getMessage().getString()),getX(),getY()+center,getWidth(),0xFFFFFFFF,0);
+                if (!eligibleTeams().isEmpty()) UiAssets.drawContent(g,"mio/ui/gfx_design_team_icon/frame_0",getX()+getWidth()-13,getY()+1,11,getHeight()-2);
             }
         });
     }
@@ -361,7 +355,7 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
     }
     private void drawTeamDays(GuiGraphicsExtractor g,Tech tech,int savedDays){
         long original=tech.remainingDays(savedDays),days=teamDays(tech,savedDays);
-        boolean faster=days<original;String number=Long.toString(days);int textWidth=font.width(number)+font.width("일")+(faster?10:0),x=panelX+79+(112-textWidth)/2,y=panelY+33;
+        var font=UiNativeFont.VCR02_18.font();boolean faster=days<original;String number=Long.toString(days);int textWidth=font.width(number)+font.width("일")+(faster?10:0),x=panelX+79+(112-textWidth)/2,y=panelY+33;
         g.text(font,number,x,y,faster?0xFF55FF55:GOLD,false);x+=font.width(number);
         if(faster){UiAssets.draw(g,"research/source/gfx_increase_reversed_texticon/frame_0",x+2,y+1,7,7);x+=10;}
         g.text(font,"일",x,y,TEXT,false);
@@ -452,7 +446,7 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
         if (teamPicker) for (var widget : teamDetails) widget.extractRenderState(g,mouseX,mouseY,delta);
         if (teamPicker) for (var entry : teamRows.entrySet()) if (entry.getKey().isMouseOver(mouseX,mouseY) && teamDetails.stream().noneMatch(w -> w.isMouseOver(mouseX,mouseY))) {
             var team = view.designTeams().stream().filter(t -> t.id().equals(entry.getValue())).findFirst().orElseThrow();
-            Tooltips.drawSourceScrollable(g,font,teamTooltip(team,detail,true),mouseX,mouseY,width,height,0);
+            Tooltips.drawSourceScrollable(g,teamTooltip(team,detail,true),mouseX,mouseY,width,height,0);
         }
         HudMenuBar.drawTooltip(g, width, view.hud(), mouseY < menuBottom() ? mouseX : -1, mouseY, hudScroll);
     }
@@ -460,21 +454,21 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
         var frame = overviewFrame();
         int bottom = windowHeight();
         UiMenuStyle.window(g, WINDOW, frame, height);
-        UiMenuStyle.title(g, font, WINDOW, frame, "연구");
+        UiMenuStyle.title(g, WINDOW, frame, "연구");
         frame.art(g, "mio/ui/gfx_tab_large/frame_0", 150, 44);
-        UiText.marquee(g, font, Tooltips.officerText(UiCommandLabels.text("RESEARCH_TAB_SLOTS", "연구 슬롯")), frame.x(150), frame.y(65.5) - font.lineHeight / 2f, frame.size(258), 1, TEXT, true, 0);
+        UiNativeFont.VCR02_16.draw(g, Tooltips.officerText(UiCommandLabels.text("RESEARCH_TAB_SLOTS", "연구 슬롯")), frame.x(150), frame.y(65.5), frame.size(258), TEXT, 0);
         frame.tile(g, "commander/commands/tiled_bg/frame_0", 0, 80, 550, bottom - 85, 64, UiMenuStyle.TILE);
         frame.tile(g, "commander/commands/tiled_window_thin_border2/frame_0", 0, 220, 550, bottom - 226, 64, UiMenuStyle.TILE);
         if (!frame.art(g, "panel/research_banner", 5, 90)) ResearchIcons.fallback(g, "ENGINEERING", frame.ix(271) - 10, frame.iy(159) - 8, 0xFFBB98CD, 2);
         double researchSpeed = view.benefits().researchSpeed();
-        researchIndicator(g, frame, "제한된 혜택:", 55, 130, "research/limited_benefits", 185, Integer.toString(view.benefits().remainingUses()), 220, GOLD);
-        researchIndicator(g, frame, "연구 속도:", 300, 125, "research/speed", 427, dev.hoi.protocol.ProtocolNumberBounds.signedPercent(researchSpeed, 0), 460,
+        researchIndicator(g, font, frame, "제한된 혜택:", 55, 130, "research/limited_benefits", 185, Integer.toString(view.benefits().remainingUses()), 220, 50, GOLD);
+        researchIndicator(g, UiNativeFont.VCR02_16.font(), frame, "연구 속도:", 300, 125, "research/speed", 427, dev.hoi.protocol.ProtocolNumberBounds.signedPercent(researchSpeed, 0), 460, 84,
                 0xFF000000 | (researchSpeed >= 0 ? dev.hoi.client.ui.tooltip.Tooltips.GOOD : dev.hoi.client.ui.tooltip.Tooltips.BAD));
     }
-    private void researchIndicator(GuiGraphicsExtractor g, UiMenuStyle.Frame frame, String label, int labelX, int labelWidth, String icon, int iconX, String value, int valueX, int color) {
+    private void researchIndicator(GuiGraphicsExtractor g, net.minecraft.client.gui.Font face, UiMenuStyle.Frame frame, String label, int labelX, int labelWidth, String icon, int iconX, String value, int valueX, int valueWidth, int color) {
         frame.art(g, icon, iconX, 242 - UiAssets.visibleCenter(icon));
         UiText.marquee(g, font, Tooltips.officerText(label), frame.x(labelX), frame.y(242) - font.lineHeight / 2f, frame.size(Math.min(labelWidth, iconX - labelX - 4)), 1, TEXT, true, -1);
-        UiText.marquee(g, font, Component.literal(value), frame.x(valueX), UiText.centeredY(font, value, frame.y(242) - font.lineHeight / 2f, font.lineHeight, 1), frame.size(50), 1, color, true, -1);
+        UiText.marquee(g, face, Component.literal(value), frame.x(valueX), UiText.centeredY(face, value, frame.y(242), 0, 1), frame.size(valueWidth), 1, color, true, -1);
     }
     private void drawTree(GuiGraphicsExtractor g, int mx, int my) {
         g.enableScissor(0, treeTop, width, treeTop + treePadding + 16);
@@ -494,7 +488,7 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
         if(layout.sourceTree() && !reference) for(var guide:layout.yearGuides().entrySet()) {
             int gx=layout.vertical()?14:(int)(guide.getValue()-scrollX);
             int gy=layout.vertical()?(int)(treeTop+guide.getValue()-scrollY):treeTop+treePadding+2;
-            if(gy>=treeTop&&gy<treeBottom) g.text(font,treeLabel(String.valueOf(guide.getKey())),gx,gy,0xFFFFFFFF);
+            if(gy>=treeTop&&gy<treeBottom) YEAR.draw(g,Component.literal(String.valueOf(guide.getKey())),gx,gy+4.5,24,0xFFFFFFFF,-1);
         }
         var byId = nodesById;
         if (reference) drawReferenceConnections(g);
@@ -538,12 +532,12 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
         }
         for (var label : referenceLabels) {
             int x = (int)(label.x() - scrollX), y = (int)(treeTop + label.y() - scrollY);
-            g.text(font, treeLabel(label.text()), x, y, label.year() ? 0xFFFFFFFF : MUTED);
+            (label.year() ? YEAR : headingFont()).draw(g, Component.literal(label.text()), x, y + label.height() / 2.0, label.width(), label.year() ? 0xFFFFFFFF : MUTED, -1);
         }
         if (reference) drawReferenceCaptions(g);
         g.disableScissor();
         if (!hoveredTeams.isEmpty()) {
-            Tooltips.drawExact(g, font, hoveredTeams, mx, my);
+            Tooltips.drawExact(g, hoveredTeams, mx, my);
         } else if (hovered != null) {
             var t = hovered.tech();
             var child=subTechnologyAt(mx,my);
@@ -580,12 +574,8 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
             if (group.caption().isEmpty()) continue;
             int x = (int)(group.x() + group.width() - scrollX);
             int center = (int)(treeTop + group.y() + group.height() / 2 - scrollY);
-            var lines = dev.hoi.client.ui.tooltip.Tooltips.split(font,Component.literal(group.caption()), 90);
-            int y = center - lines.size() * font.lineHeight / 2;
-            for (var line : lines) {
-                g.text(font, line, x, y, TEXT);
-                y += font.lineHeight;
-            }
+            var lines = dev.hoi.client.ui.tooltip.Tooltips.split(UiNativeFont.HOI_20B.font(),Component.literal(group.caption()), 90);
+            UiText.middleRows(g, UiNativeFont.HOI_20B.font(), lines, x, center, 90, TEXT, -1);
         }
     }
     private boolean drawSourceBackground(GuiGraphicsExtractor g) {
@@ -668,12 +658,12 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
         g.enableScissor(panelX + 10, panelY + detailHeader + 2, panelX + panelW - 10, panelY + panelH - 10);
         detailBody(g, tech, panelY + detailHeader + 2 - detailScroll);
         g.disableScissor();
-        if (!cellTooltip.isEmpty()) Tooltips.drawSourceScrollable(g, font, cellTooltip, cellMouseX, cellMouseY, width, height, 0);
+        if (!cellTooltip.isEmpty()) Tooltips.drawSourceScrollable(g, cellTooltip, cellMouseX, cellMouseY, width, height, 0);
         detailBar = new dev.hoi.client.ui.UiScrollBar(panelX + 256, panelY + detailHeader + 2, panelY + panelH - 10, contentHeight, total);
         detailBar.draw(g, detailScroll);
     }
     private int sectionHeading(GuiGraphicsExtractor g, String text, int y, int height) {
-        if (g != null) g.centeredText(font, Tooltips.officerText(text, true), panelX + 133, y + 5, TEXT);
+        if (g != null) UiNativeFont.TYPEWRITER22.draw(g, Tooltips.officerText(text, true), panelX + 14, y + 9.5, 238, TEXT, 0);
         return y + height;
     }
     private int detailBody(GuiGraphicsExtractor g, Tech tech, int y) {
@@ -702,10 +692,10 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
                 var value = Tooltips.officerText(modifier.value());
                 var lines = font.split(label, 158);
                 if (g != null) {
-                    for (int i = 0; i < lines.size(); i++) g.text(font, lines.get(i), panelX + 38, y + i * 10, TEXT, false);
+                    for (int i = 0; i < lines.size(); i++) UiText.text(g, font, lines.get(i), panelX + 38, y + i * UiNativeFont.line(font), TEXT, false);
                     g.text(font, value, panelX + 222 - font.width(value), y, TEXT, false);
                 }
-                y += Math.max(10, lines.size() * 10);
+                y += Math.max(10, (int) Math.ceil(lines.size() * UiNativeFont.line(font)));
             }
         }
         if (!tech.upgrades().isEmpty()) {
@@ -752,13 +742,14 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
         for (int j = 0; j < 3; j++) if (values[j] != null) tooltip.append("\n").append(names[j]).append(": ").append(values[j] < 0 ? "§R" : "§G").append(String.format(Locale.ROOT, "%+.1f%%", values[j] * 100)).append("§!");
         cellTooltip = tooltip.toString();
     }
-    private int detailText(GuiGraphicsExtractor g, List<? extends Component> lines, int x, int y, int w, int color) {
+    private int detailText(GuiGraphicsExtractor g, List<? extends Component> lines, int x, int top, int w, int color) {
+        float y = top, pitch = UiNativeFont.line(font);
         for (var line : dev.hoi.client.ui.tooltip.TooltipText.collapseBlankLines(lines,row->dev.hoi.client.ui.tooltip.TooltipText.blank(row.getString()))) {
             var wrapped = dev.hoi.client.ui.tooltip.Tooltips.split(font,ResearchText.decorateEffect(line), w);
-            if (wrapped.isEmpty()) { y += 10; continue; }
-            for (var text : wrapped) { if (g != null) g.text(font, text, x, y, color); y += 10; }
+            if (wrapped.isEmpty()) { y += pitch; continue; }
+            for (var text : wrapped) { if (g != null) UiText.text(g, font, text, x, y, color, true); y += pitch; }
         }
-        return y;
+        return (int) Math.ceil(y);
     }
     public List<Component> detailLines(Tech tech) {
         var result = new ArrayList<Component>();

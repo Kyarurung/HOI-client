@@ -5,6 +5,7 @@ import dev.hoi.client.map.MapModeToggle;
 import dev.hoi.client.ui.hud.HudMenuBar;
 import dev.hoi.client.ui.hud.HudVisibility;
 import dev.hoi.client.ui.UiAssets;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.UiUnits;
 import dev.hoi.client.ui.country.CountryDisplays;
 import dev.hoi.client.ui.tooltip.Tooltips;
@@ -67,7 +68,7 @@ public final class CommanderUnitHud {
         ClientPlayNetworking.registerGlobalReceiver(Snapshot.TYPE,(packet,context)->accept(packet));
         CommanderUnitHover.register();
         ClientTickEvents.END_CLIENT_TICK.register(client->{tick();CommanderUnitHover.tick();});
-        HudVisibility.register("hoi:unit_hud",false,CommanderUnitHud::covers,(g,mx,my)->{draw(g);tooltip(g,mx,my);});
+        HudVisibility.register("hoi:unit_hud",CommanderUnitHud::covers,(g,mx,my)->{draw(g);tooltip(g,mx,my);});
         CommanderBattleMarkers.register();
     }
     public static void accept(Snapshot packet) {
@@ -135,7 +136,7 @@ public final class CommanderUnitHud {
         var forward=camera.forwardVector();
         Function<Vec3,float[]> project=point->CommanderBattleMarkers.project(g,matrix,camera.position(),forward,point);
         var result=new ArrayList<MapHit>();
-        var units=new UiUnits(g.guiWidth(),g.guiHeight());
+        var units=new UiUnits(g.guiWidth(),g.guiHeight(),Math.min(g.guiWidth()/1280f,g.guiHeight()/720f));
         int top=HudMenuBar.height(g.guiWidth())+4;
         g.enableScissor(0,top-4,g.guiWidth(),g.guiHeight());
         float scale=units.scale()*SIZE;if(snapshot!=null)group(client,camera.position().y,units.size(33*SIZE)/(double)g.guiHeight());
@@ -174,10 +175,13 @@ public final class CommanderUnitHud {
         String country=MapModeToggle.PLAYERS_ONLY.on()?ClientCampaignHud.country():"";if(now.equals(zoom)&&picked.equals(chosen)&&country.equals(only))return;
         zoom=now;chosen=picked;only=country;spots=CommanderCounterGroups.of(snapshot,zoom,chosen,only);
     }
-    private static float dots(float scale){return .5f*scale*Minecraft.getInstance().getWindow().getGuiScale();}
+    private static int gui(){return Minecraft.getInstance().getWindow().getGuiScale();}
+    private static float dots(float scale){return .5f*scale*gui();}
+    private static UiNativeFont face(FormattedCharSequence value,int room,float dots){return UiNativeFont.VCR02_14.scaled(2*dots/gui(),value,room*dots/gui());}
+    private static float width(FormattedCharSequence value,int room,float dots){return UiNativeFont.ink(face(value,room,dots).font(),value).width();}
     private static List<Picture> pictures(Line line,float dots) {
         if(line.coarse())return List.of();var c=line.counter();
-        boolean training=c.status()==Status.TRAINING,acting=c.action()!=Counter.NO_ACTION;int clear=c.navy()?0:Digits.of(text(label(c)),34,6,57,20,21,dots).end();
+        boolean training=c.status()==Status.TRAINING,acting=c.action()!=Counter.NO_ACTION;int clear=c.navy()?0:Math.round(45.5f*dots+width(text(label(c)),21,dots)*gui()/2);
         var list=new ArrayList<Picture>();
         if(c.attrition())list.add(new Picture(Part.ATTRITION,"attrition",-4,-1,16,16,0xFFFF4D4D).place(dots,clear));
         if(c.air()&&c.status()==Status.IDLE)list.add(new Picture(Part.MISSION,"no_orders",-10,8,12,14,0xFFFFFFFF).place(dots,clear));
@@ -221,20 +225,12 @@ public final class CommanderUnitHud {
             UiAssets.draw(g,flag,c.navy()||c.air()?4:5,flagY,10,7);
     }
     static void number(GuiGraphicsExtractor g,FormattedCharSequence value,int left,int top,int right,int bottom,int room,float dots) {
-        var font=Minecraft.getInstance().font;var bounds=font.prepareText(value,0,0,0xFFFFFFFF,false,false,0).bounds();if(bounds==null)return;
-        var digits=Digits.of(value,left,top,right,bottom,room,dots);
-        g.pose().pushMatrix();g.pose().translate(digits.x()/dots,digits.y()/dots);g.pose().scale(digits.size()/dots);
-        g.text(font,value,0,-bounds.top(),0xFFFFFFFF,false);
+        float gui=gui()/dots;var face=face(value,room,dots);var ink=UiNativeFont.ink(face.font(),value);
+        g.pose().pushMatrix();g.pose().translate((left+right)/2f,(top+bottom)/2f);g.pose().scale(gui);g.pose().translate(-(ink.left()+ink.right())/2,-face.digits());
+        g.text(face.font(),value,0,0,0xFFFFFFFF,false);
         g.pose().popMatrix();
     }
     static FormattedCharSequence text(String value){return Component.literal(value).getVisualOrderText();}
-    private record Digits(int x,int y,int end,int size) {
-        static Digits of(FormattedCharSequence value,int left,int top,int right,int bottom,int room,float dots) {
-            int width=Minecraft.getInstance().font.width(value)-1,size=Math.max(1,(int)Math.min(room*dots/Math.max(17,width),(bottom-top-3)*dots/7));
-            int x=(Math.round(left*dots)+Math.round(right*dots)-width*size)/2,y=(Math.round(top*dots)+Math.round(bottom*dots)-7*size)/2;
-            return new Digits(x,y,x+width*size,size);
-        }
-    }
     private static int tint(Counter counter) {
         return MapModeToggle.COUNTRY_COLORS.on()?0xFF000000|CountryDisplays.color(counter.country()):switch(counter.allegiance()) {
             case OURS -> 0xFF52B563;
@@ -258,6 +254,6 @@ public final class CommanderUnitHud {
         var top=hovered(mx,my);if(top instanceof Placed icon){hovered=icon.marker().id();CommanderBattleMarkers.tooltip(g,icon,mx,my);}
         if(!(top instanceof CommanderHudBox box))return;hovered=box.counter().stack();
         String text=CommanderUnitHover.point(box.line().hover(),box.part(mx,my),box.line().coarse());
-        if(!text.isEmpty())Tooltips.drawSourceScrollable(g,Minecraft.getInstance().font,text,mx,my,g.guiWidth(),g.guiHeight(),0);
+        if(!text.isEmpty())Tooltips.drawSourceScrollable(g,text,mx,my,g.guiWidth(),g.guiHeight(),0);
     }
 }

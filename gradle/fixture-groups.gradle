@@ -31,7 +31,7 @@ ext.hoiRendererFixtureGroups = [
         environment: 'HOI_POLITICS_ART_PREVIEW', property: 'hoiPoliticsArtPreview',
         producers: ['dev.hoi.fabric.diplomacy.DiplomacyCountryArtTest'],
         fixtures: ['prk-menu', 'kor-cabinet-menu'],
-        suites: ['all', 'politics']
+        suites: ['all', 'politics', 'politics-parties']
     ],
     decisions: [
         environment: 'HOI_DECISION_PREVIEW', property: 'hoiDecisionPreview',

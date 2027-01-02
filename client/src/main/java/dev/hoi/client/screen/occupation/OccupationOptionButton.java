@@ -26,7 +26,7 @@ final class OccupationOptionButton extends UiPanelButton {
         this.option = option; this.row = row; this.list = list; this.templates = templates; this.selected = selected; this.starts = starts; this.textScale = textScale;
     }
     static double[] starts(List<Option> options, boolean templates, float unit, float textScale) {
-        var font = Minecraft.getInstance().font;
+        var font = UiNativeFont.HOI_18MBS.font();
         var columns = templates ? TEMPLATE : LAW;
         var result = new double[columns.size()];
         double limit = 490;
@@ -58,7 +58,7 @@ final class OccupationOptionButton extends UiPanelButton {
         g.disableScissor();
     }
     private void text(GuiGraphicsExtractor g, Component value, double x, double width, int color) {
-        var font = Minecraft.getInstance().font;
+        var font = UiNativeFont.HOI_18MBS.font();
         var line = value.getVisualOrderText();
         float height = font.lineHeight * textScale;
         UiText.marquee(g, font, line, row.x(x), UiText.centeredY(font, line, row.y(MIDDLE) - height / 2, height, textScale), row.size(width), textScale, color, true, -1);

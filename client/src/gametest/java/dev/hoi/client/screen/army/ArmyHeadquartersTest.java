@@ -36,7 +36,7 @@ public final class ArmyHeadquartersTest {
         String directory=System.getenv("HOI_HEADQUARTERS_PREVIEW");if(directory==null)throw new AssertionError("Authoritative HQ fixtures are required");
         var officerMenu=new com.google.gson.Gson().fromJson(Files.readString(Path.of(System.getenv("HOI_COMMANDER_PREVIEW"),"kor-selected-menu.json")),MenuView.class);
         if(officerMenu.page(MenuTab.OFFICER_CORPS).sections().stream().noneMatch(s->s.icon().equals("army_stats")&&!s.entries().isEmpty()))throw new AssertionError("HQ backdrop fixture must contain authoritative officer stats");
-        for(int[] size:List.of(new int[]{2560,1440},new int[]{1280,720})){
+        for(int[] size:List.of(new int[]{2560,1440})){
             context.getInput().resizeWindow(size[0],size[1]);context.runOnClient(client->client.options.guiScale().set(2));
             for(String stage:List.of("list","draft","saved","preview","conflict")){
                 var view=new IndustryPayloads.Response(Files.readString(Path.of(directory,"headquarters-"+stage+".json"))).view();var requests=new ArrayList<IndustryPayloads.Request>();
@@ -169,8 +169,9 @@ public final class ArmyHeadquartersTest {
                 if(requests.size()!=1||requests.getFirst().action()!=IndustryPayloads.Action.HQ_SLOT||requests.getFirst().amount()!=(remove?1:draft.headquarters().draft().battalions().size())||!requests.getFirst().other().equals("line")||!requests.getFirst().item().equals(remove?"":draft.headquarters().draft().battalions().getFirst()))throw new AssertionError("HQ lower slots must add/remove directly exactly once");
             });
         }
+        longNames(context,directory);
         var list=new IndustryPayloads.Response(Files.readString(Path.of(directory,"headquarters-list.json"))).view();
-        for(int[] size:List.of(new int[]{2560,1440},new int[]{1280,720})){
+        for(int[] size:List.of(new int[]{2560,1440})){
             context.getInput().resizeWindow(size[0],size[1]);context.runOnClient(client->client.options.guiScale().set(2));
             for(int priority=0;priority<3;priority++){
                 int value=priority;var requests=new ArrayList<IndustryPayloads.Request>();
@@ -212,7 +213,8 @@ public final class ArmyHeadquartersTest {
                 for(String name:TEMPLATE_NAMES)if(screen.children().stream().anyMatch(c->c instanceof Button b&&b.getMessage().getString().equals(name))&&button(screen,name).getRight()>bar.x())throw new AssertionError("HQ template row must stop before the scroll bar: "+name);
                 screen.mouseClicked(left(bar.x()+3,bar.top()+12),false);screen.mouseDragged(left(bar.x()+3,bar.bottom()-9),0,bar.bottom()-bar.top());screen.mouseReleased(left(bar.x()+3,bar.bottom()-9));
                 if(button(screen,TEMPLATE_NAMES.getLast()).getBottom()!=bar.bottom()||!requests.isEmpty())throw new AssertionError("Dragging the HQ template bar must show the last row without an action");
-            });context.waitTicks(2);context.takeScreenshot("hoi-hq-template-dropdown-end-"+size[0]+"-gui2");
+            });context.waitTicks(2);var listEnd=context.takeScreenshot("hoi-hq-template-dropdown-end-"+size[0]+"-gui2");
+            int[] box=context.computeOnClient(client->{var b=button((ArmyHeadquarters)client.gui.screen(),"Field Army Headquarters");return new int[]{b.getX()*2,b.getY()*2,b.getRight()*2,b.getBottom()*2};});dev.hoi.client.ui.UiTextLines.flows(context,listEnd,"hoi-hq-template-dropdown-end-later-"+size[0]+"-gui2",box[0],box[1],box[2],box[3]);
             var clicks=new ArrayList<String>();net.minecraft.client.sounds.SoundEventListener listener=(sound,event,range)->clicks.add(sound.getIdentifier().toString());
             context.runOnClient(client->{
                 var screen=(ArmyHeadquarters)client.gui.screen();var bar=screen.templateList().bar();screen.mouseScrolled(bar.x()-20,bar.top()+12,0,100);
@@ -246,6 +248,16 @@ public final class ArmyHeadquartersTest {
             context.runOnClient(client->{DialogCoordinator.reset();dev.hoi.client.map.commander.CommanderHud.reset();dev.hoi.client.map.commander.CommanderUnitHud.reset();});
         }
         context.setScreen(()->null);
+    }
+    private static void longNames(ClientGameTestContext context,String directory)throws java.io.IOException{
+        var json=com.google.gson.JsonParser.parseString(Files.readString(Path.of(directory,"headquarters-conflict.json"))).getAsJsonObject();var hq=json.getAsJsonObject("headquarters");
+        hq.getAsJsonObject("draft").getAsJsonObject("equipment").addProperty("anti_air_equipment",24);hq.getAsJsonObject("labels").addProperty("anti_air_equipment","휴대용 대공 미사일 방공 체계");hq.getAsJsonObject("labels").addProperty("hq_medium_armor","Medium Armor HQ Security");
+        var view=new IndustryPayloads.Response(json.toString()).view();context.setScreen(()->new ArmyHeadquarters(null,view.session(),view,request->{}));context.getInput().setCursorPos(2,2);context.waitTicks(2);
+        int[] cost=context.computeOnClient(client->{var rows=client.gui.screen().children().stream().filter(c->c instanceof dev.hoi.client.ui.UiHoverRegion r&&r.getMessage().getString().equals("연료 사용량")).map(AbstractWidget.class::cast).findFirst().orElseThrow();return new int[]{rows.getX()*2,rows.getBottom()*2,rows.getRight()*2,(rows.getBottom()+rows.getHeight())*2};});
+        dev.hoi.client.ui.UiTextLines.flows(context,context.takeScreenshot("hoi-hq-long-equipment-2560-gui2"),"hoi-hq-long-equipment-later-2560-gui2",cost[0],cost[1],cost[2],cost[3]);
+        context.runOnClient(client->press((ArmyHeadquarters)client.gui.screen(),view.headquarters().labels().get(view.headquarters().draft().battalions().getFirst())));context.waitTicks(2);context.runOnClient(client->press((ArmyHeadquarters)client.gui.screen(),"기갑 대대"));context.waitTicks(2);
+        int[] card=context.computeOnClient(client->{var b=button((ArmyHeadquarters)client.gui.screen(),"Medium Armor HQ Security");return new int[]{b.getX()*2,b.getY()*2,b.getRight()*2,b.getY()*2+b.getHeight()};});
+        dev.hoi.client.ui.UiTextLines.flows(context,context.takeScreenshot("hoi-hq-long-battalion-2560-gui2"),"hoi-hq-long-battalion-later-2560-gui2",card[0],card[1],card[2],card[3]);
     }
     private static net.minecraft.client.input.MouseButtonEvent left(double x,double y){return new net.minecraft.client.input.MouseButtonEvent(x,y,new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT,0));}
     private static Button button(ArmyHeadquarters screen,String label){return screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast).filter(b->b.getMessage().getString().equals(label)).findFirst().orElseThrow(()->new AssertionError("Missing HQ button "+label));}

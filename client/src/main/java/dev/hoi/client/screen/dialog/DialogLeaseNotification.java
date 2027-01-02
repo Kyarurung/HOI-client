@@ -3,6 +3,7 @@ package dev.hoi.client.screen.dialog;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiMenuButton;
 import dev.hoi.client.ui.UiMenuStyle;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.dialog.DialogView;
@@ -54,16 +55,16 @@ public final class DialogLeaseNotification extends DialogScreen {
             UiAssets.draw(g, "map_detail/flag_frame", left + s(282), top + s(19), s(52), s(38));
         }
         int x = left + s(21), y = top + s(76), w = s(308), h = s(110);
-        var lines = Tooltips.split(font, Tooltips.officerText(view().body()), Math.max(1, (int)(w / UiText.scale(font))));
-        int pitch = UiText.MIN_HEIGHT + 1;
-        int visible = Math.min(h, s(160 - 76)) / pitch * pitch;
-        maximum = Math.max(0, lines.size() * pitch - visible);
+        var lines = Tooltips.split(font, Tooltips.officerText(view().body()), Math.max(1, w));
+        float pitch = line();
+        int visible = Math.min(h, s(160 - 76));
+        maximum = Math.max(0, (int)Math.ceil((lines.size() - (int)(visible / pitch)) * pitch));
         scroll = Math.clamp(scroll, 0, maximum);
         g.enableScissor(x, y, x + w, y + h);
         for (int i = 0; i < lines.size(); i++) {
-            int lineY = i * pitch - scroll;
-            if (lineY < 0 || lineY + UiText.MIN_HEIGHT > visible) continue;
-            UiText.text(g, font, lines.get(i), x + Math.round((w - font.width(lines.get(i)) * UiText.scale(font)) / 2), y + lineY, UiMenuStyle.TEXT);
+            float lineY = i * pitch - scroll;
+            if (lineY <= -1 || lineY + pitch > visible + 1) continue;
+            UiText.marquee(g, font, lines.get(i), x, UiNativeFont.cursor(font, y + lineY), w, 1, UiMenuStyle.TEXT, false, 0);
         }
         g.disableScissor();
         if (maximum > 0) {
@@ -83,20 +84,21 @@ public final class DialogLeaseNotification extends DialogScreen {
         for (var child : children()) if (child instanceof net.minecraft.client.gui.components.Renderable widget) widget.extractRenderState(g, mx, my, delta);
     }
     @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
-        scroll = Math.clamp(scroll - (int)(vertical * (UiText.MIN_HEIGHT + 1) * 3), 0, maximum);
+        scroll = Math.clamp(scroll - (int)Math.round(vertical * line() * 3), 0, maximum);
         return true;
     }
+    private float line() { return UiNativeFont.line(font); }
     private void moveScroll(double y) {
-        int pitch = UiText.MIN_HEIGHT + 1;
+        float pitch = line();
         double position = (y - top - s(76 + 16) - s(8)) / Math.max(1.0, s(110) - s(16) * 3);
-        scroll = Math.clamp((int)Math.round(position * maximum / pitch) * pitch, 0, maximum);
+        scroll = Math.clamp((int)Math.ceil(Math.round(position * maximum / pitch) * pitch), 0, maximum);
     }
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean twice) {
         if (maximum > 0 && event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT
                 && event.x() >= left + s(329) && event.x() < left + s(345)
                 && event.y() >= top + s(76) && event.y() < top + s(186)) {
-            if (event.y() < top + s(92)) scroll = Math.max(0, scroll - UiText.MIN_HEIGHT - 1);
-            else if (event.y() >= top + s(170)) scroll = Math.min(maximum, scroll + UiText.MIN_HEIGHT + 1);
+            if (event.y() < top + s(92)) scroll = Math.max(0, scroll - (int)Math.ceil(line()));
+            else if (event.y() >= top + s(170)) scroll = Math.min(maximum, scroll + (int)Math.ceil(line()));
             else { dragging = true; moveScroll(event.y()); }
             return true;
         }

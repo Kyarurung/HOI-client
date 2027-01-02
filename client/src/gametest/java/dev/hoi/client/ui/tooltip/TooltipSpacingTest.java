@@ -1,6 +1,7 @@
 package dev.hoi.client.ui.tooltip;
 
 import dev.hoi.client.ui.UiCommandLabels;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.politics.PoliticsTooltip;
 import java.util.*;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -11,7 +12,7 @@ public final class TooltipSpacingTest {
     private TooltipSpacingTest() {}
     public static void verify(ClientGameTestContext context,String text) {
         context.runOnClient(client->{
-            var font=client.font;
+            var font=UiNativeFont.TOOLTIP.font();
             var before=new ArrayList<FormattedCharSequence>();
             for(String line:TooltipText.colorLines(UiCommandLabels.withoutShortcuts(text))) {
                 if(TooltipText.blank(line))before.add(FormattedCharSequence.EMPTY);
@@ -55,11 +56,11 @@ public final class TooltipSpacingTest {
             var text=Component.literal("heading\n").withColor(0xFFBD00).append(Component.literal("\n§r\n---\n")).append(Component.literal("body 0.00%\n\n").withColor(0xA2B9CF));
             var normalized=Tooltips.sourceSpacing(text);
             if(!normalized.getString().equals("heading\n\nbody 0.00%\n\n"))throw new AssertionError("Component boundaries must collapse without trimming margins");
-            var lines=Tooltips.split(client.font,text,300);
+            var lines=Tooltips.split(UiNativeFont.TOOLTIP.font(),text,300);
             if(lines.stream().filter(line->!Tooltips.blank(line)).count()!=2)throw new AssertionError("Styled body rows were lost");
             if(lines.size()!=3||Tooltips.blank(lines.getFirst())||Tooltips.blank(lines.getLast()))throw new AssertionError("Tooltip margins must be removed");
             var separated=Component.literal("§f─").append(Component.literal(" — -§r\nheading\n§#123456— ─ -\nㅡㅡㅡ\n====\n\nbody 0.00%\n———"));
-            var normalizedLines=Tooltips.split(client.font,separated,300);
+            var normalizedLines=Tooltips.split(UiNativeFont.TOOLTIP.font(),separated,300);
             if(normalizedLines.size()!=3||!Tooltips.blank(normalizedLines.get(1)))throw new AssertionError("Mixed separators must collapse to one blank row");
             var shortcut=Component.literal("heading\n\n단축").withColor(0xFFBD00).append(Component.literal("키: Z\n\n\n").withColor(0xFF3232)).append(Component.literal("  body 0.00% 또는 £ctrl + £b").withColor(0xA2B9CF));
             var filtered=Tooltips.sourceSpacing(shortcut);
@@ -73,18 +74,18 @@ public final class TooltipSpacingTest {
             TooltipScreen(){super(Component.literal("Tooltip geometry regression"));}
             @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g,int mx,int my,float delta) {
                 g.fill(0,0,width,height,0xFF24212A);
-                shortTip=Tooltips.drawSourceScrollable(g,font,"§e연구§r",24,30,width,height,0);
-                longTip=Tooltips.drawSourceScrollable(g,font,"\n§f— ─ -§r\n§e조정치§r\n---\nㅡㅡㅡ\n====\n\n───\n공격: §a+5.00%§r\n방어: §c-12.50%§r\n————",24,100,width,height,0);
-                PoliticsTooltip.drawTextDetail(g,font,"§e연구§r",200,45,width,height,0);
+                shortTip=Tooltips.drawSourceScrollable(g,"§e연구§r",24,30,width,height,0);
+                longTip=Tooltips.drawSourceScrollable(g,"\n§f— ─ -§r\n§e조정치§r\n---\nㅡㅡㅡ\n====\n\n───\n공격: §a+5.00%§r\n방어: §c-12.50%§r\n————",24,100,width,height,0);
+                PoliticsTooltip.drawTextDetail(g, "§e연구§r",200,45,width,height,0);
             }
         }
         for(int[] size:List.of(new int[]{2560,1440},new int[]{1280,720})) {
             context.getInput().resizeWindow(size[0],size[1]);context.runOnClient(client->client.options.guiScale().set(2));
             var screen=context.computeOnClient(client->new TooltipScreen());context.setScreen(()->screen);context.waitTicks(3);
             context.runOnClient(client->{
-                if(screen.shortTip.width()!=client.font.width(Tooltips.officerText("§e연구§r")))throw new AssertionError("Short tooltip must match its text width");
-                var lines=Tooltips.sourceLines(client.font,"§f— ─ -§r\n§e조정치§r\n\n───\n공격: §a+5.00%§r\n방어: §c-12.50%§r\n————",184);
-                if(screen.longTip.width()!=lines.stream().mapToInt(client.font::width).max().orElseThrow()||screen.longTip.height()!=Tooltips.textHeight(4,client.font.lineHeight))throw new AssertionError("Tooltip width or separator height");
+                if(screen.shortTip.width()!=dev.hoi.client.ui.UiNativeFont.TOOLTIP.font().width(Tooltips.officerText("§e연구§r")))throw new AssertionError("Short tooltip must match its text width");
+                var lines=Tooltips.sourceLines(dev.hoi.client.ui.UiNativeFont.TOOLTIP.font(),"§f— ─ -§r\n§e조정치§r\n\n───\n공격: §a+5.00%§r\n방어: §c-12.50%§r\n————",184);
+                if(screen.longTip.width()!=lines.stream().mapToInt(dev.hoi.client.ui.UiNativeFont.TOOLTIP.font()::width).max().orElseThrow()||Tooltips.textHeight(0)!=0||Tooltips.textHeight(1)!=8||Tooltips.textHeight(20)!=150||screen.longTip.height()!=Tooltips.textHeight(4))throw new AssertionError("Tooltip width or separator height");
             });
             context.takeScreenshot("hoi-tooltip-width-separators-synthetic-"+size[0]+"-gui2");
         }

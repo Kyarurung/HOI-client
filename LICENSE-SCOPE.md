@@ -19,5 +19,9 @@ and bundled dependency JARs retain their own licenses and notices.
 External gameplay assets retain the rights recorded in
 [HOI-resourcepack](../HOI-resourcepack/LICENSE-SCOPE.md). Its BetterModel model
 notice applies to imported and derived assets, not to original HOI-client code.
+The loading screen pictures, textures, text and fonts embedded in the client JAR
+(`assets/hoi/loading`, `textures/gui/loading`, `textures/font`, `font/native_*`)
+are source-derived from HOI4, TFR, TFRKP and the Korean translation patch and are
+excluded as well; see `docs/loading-screen-provenance.json`.
 Material without an established ownership or license grant is excluded rather
 than relicensed.

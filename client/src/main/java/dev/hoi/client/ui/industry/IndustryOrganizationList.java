@@ -28,7 +28,6 @@ public final class IndustryOrganizationList {
         var button = new UiMenuButton(UiCommandLabels.text("INDUSTRIAL_ORG_OPEN_DETAILS_WINDOW", "세부 사항"), x + 200, y + 25, 46, 16,
                 () -> dev.hoi.client.map.commander.CommanderHud.open(new CommanderHudPayloads.Open(CommanderHudPayloads.Mode.ORGANIZATION, organization, List.of())))
                 .background(IndustryOrganizationRow.art("leader_selection_button"));
-        button.textScale(1f - 1f / font.lineHeight);
         button.setTooltip(Tooltips.createOfficer(ProtocolTooltip.delayed(UiCommandLabels.text("INDUSTRIAL_ORG_OPEN_DETAILS_WINDOW_TOOLTIP", "군수산업체 세부 사항 열기"), "\n\n", points == 0 ? "" :
                 UiCommandLabels.text("INDUSTRIAL_ORG_OPEN_DETAILS_WINDOW_TOOLTIP_DELAYED", "").replace("$NAME|Y$", "§Y" + name + "§!").replace("$NUMBER|Y0$", "§Y" + points + "§!"))));
         return button;

@@ -10,7 +10,7 @@ public record UiUnits(int width, int height, float minimumScale) {
         if (width <= 0 || height <= 0) throw new IllegalArgumentException("Viewport dimensions must be positive");
     }
     public float scale() {
-        return Math.max(minimumScale, Math.min(width / (float) REFERENCE_WIDTH, height / (float) REFERENCE_HEIGHT));
+        return Math.max(minimumScale, Math.min(1, Math.min(width / (float) REFERENCE_WIDTH, height / (float) REFERENCE_HEIGHT)));
     }
     public float length(double gui2) {
         return (float) (gui2 * scale());

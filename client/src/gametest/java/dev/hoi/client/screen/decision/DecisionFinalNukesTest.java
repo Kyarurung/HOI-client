@@ -48,7 +48,7 @@ final class DecisionFinalNukesTest {
         var pages=read(name+"-pages").getAsJsonArray();var detail=read(name+"-detail").getAsJsonObject();
         DecisionNamelessTest.open(context,pages,requests,id);
         int[] box=context.computeOnClient(client->{
-            var screen=(DecisionScreen)client.gui.screen();pictures(screen,client.font,pages);pictures(screen,client.font,detail);
+            var screen=(DecisionScreen)client.gui.screen();pictures(screen,screen.getFont(),pages);pictures(screen,screen.getFont(),detail);
             int[] found=DecisionNamelessTest.reach(screen,id);DecisionNamelessTest.detail(screen,id,detail);return found;
         });
         context.getInput().setCursorPos(box[0]*2+box[2],box[1]*2+box[3]);context.waitTicks(3);

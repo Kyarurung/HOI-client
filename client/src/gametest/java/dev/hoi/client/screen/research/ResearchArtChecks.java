@@ -39,7 +39,7 @@ public final class ResearchArtChecks {
                 g.fill(0, 0, width, height, 0xFF101B22);
                 for (int i = 0; i < ids.size(); i++) {
                     var tech = view.technology("hoi:tfr/technology/" + ids.get(i));
-                    g.text(font, tech.name(), 24, 22 + i * 96, 0xFFE5E7E8);
+                    g.text(dev.hoi.client.ui.UiNativeFont.VCR02_14.font(), tech.name(), 24, 22 + i * 96, 0xFFE5E7E8);
                     UiAssets.technology(g, "KOR", tech, 24, 40 + i * 96, 181, 65, 0xFFFFFFFF);
                 }
             }
