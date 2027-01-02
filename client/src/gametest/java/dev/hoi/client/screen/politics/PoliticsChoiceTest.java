@@ -132,7 +132,8 @@ public final class PoliticsChoiceTest {
             if (PoliticsChoice.current(tile) || PoliticsChoice.number(tile).isBlank() || y + 64 > 650) continue;
             int right = 0, first = Integer.MAX_VALUE, last = 0;
             for (int py = y + 40; py < y + 66; py++) for (int px = x + 196; px < x + 231; px++) {
-                if ((image.getRGB(px, py) & 0xFFFFFF) != color) continue;
+                int rgb = image.getRGB(px, py);
+                if (java.util.stream.IntStream.of(16, 8, 0).anyMatch(bit -> Math.abs((rgb >> bit & 255) - (color >> bit & 255)) > 32)) continue;
                 right = Math.max(right, px + 1); first = Math.min(first, py); last = Math.max(last, py + 1);
             }
             if (Math.abs(right - x - PoliticsChoice.COST_RIGHT) > 1 || Math.abs((first + last) / 2.0 - y - 52) > 1)

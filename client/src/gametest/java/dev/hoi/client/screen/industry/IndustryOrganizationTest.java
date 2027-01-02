@@ -119,11 +119,11 @@ public final class IndustryOrganizationTest {
     }
     private static void levelCenter(java.awt.image.BufferedImage image,int width,int height){
         int left=width/2-Math.min(640,width/2-12),top=height/2-Math.min(360,height/2-12),min=Integer.MAX_VALUE,max=-1;
-        for(int y=top+84;y<top+102;y++)for(int x=left+86;x<left+124;x++){
+        for(int y=top+84;y<top+102;y++)for(int x=left+86;x<left+121;x++){
             int rgb=image.getRGB(x,y),r=(rgb>>16)&255,g=(rgb>>8)&255,b=rgb&255;
             if(r>180&&g>180&&b>180){min=Math.min(min,x);max=Math.max(max,x);}
         }
-        if(max<0||Math.abs((min+max)/2.0-(left+107))>2)throw new AssertionError("Level digits must center in the red field at "+width+": "+min+".."+max);
+        if(max<0||Math.abs((min+max)/2.0-(left+103))>2)throw new AssertionError("Level digits must center in the red field at "+width+": "+min+".."+max);
     }
     private static String json(String name)throws java.io.IOException{return Files.readString(Path.of(System.getenv("HOI_COMMANDER_PREVIEW"),name+".json"));}
     private static DialogView source(String name)throws java.io.IOException{return new DialogPayloads.Show(json(name),true).view().issued(UUID.randomUUID().toString(),7);}

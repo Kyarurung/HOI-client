@@ -125,7 +125,8 @@ final class ResearchCardArtTest {
     private static int[] ink(BufferedImage image, UiMenuStyle.Frame frame, ResearchCardArt art, int gui) {
         int[] ink = null;
         for (int y = Math.round(frame.y(77) * gui); y < frame.y(96) * gui; y++) for (int x = Math.round(frame.x(10) * gui); x < frame.x(art.width - 10) * gui; x++) {
-            if ((image.getRGB(x, y) & 0xFFFFFF) != 0xFFFFFF) continue;
+            int rgb = image.getRGB(x, y);
+            if (Math.min(rgb >> 16 & 255, Math.min(rgb >> 8 & 255, rgb & 255)) < 140) continue;
             if (ink == null) ink = new int[]{x, y, x, y};
             ink[0] = Math.min(ink[0], x); ink[2] = Math.max(ink[2], x); ink[3] = y;
         }

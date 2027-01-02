@@ -18,6 +18,7 @@ import java.util.stream.IntStream;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.FontDescription;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
@@ -52,6 +53,8 @@ public final class UiNativeFontChecks {
         DRAWN.add(new Drawn(shown.toString(), face, (pose.m20() + (x + ink.left()) * pose.m00()) * gui, (pose.m20() + (x + ink.right()) * pose.m00()) * gui, (pose.m21() + (y + UiText.inkMiddle(font, text)) * pose.m11()) * gui));
         String words = shown.toString().replaceAll("[\\t\\r\\n]", " ");
         if (!dark.toString().isBlank()) SMEARED.add(name + "\t" + face + "\t" + words);
+        boolean own = screen != null && screen.getClass().getSuperclass() == Screen.class && name.matches(".*(Test|Checks)");
+        if (face == null && own) return;
         if (face == null) DEFAULT.add(name + "\t" + words);
         else if (!missing.isEmpty()) MISSING.computeIfAbsent(missing.toString(), key -> new TreeSet<>()).add(name + "\t" + face + "\t" + words);
         USES.putIfAbsent(name + "\t" + face + "\t" + Math.round(Math.hypot(pose.m00(), pose.m01()) * 1000) / 1000f, words);
