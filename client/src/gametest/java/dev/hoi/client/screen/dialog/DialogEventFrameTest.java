@@ -2,6 +2,8 @@ package dev.hoi.client.screen.dialog;
 
 import dev.hoi.client.ui.UiNativeFont;
 import com.google.gson.Gson;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.protocol.dialog.DialogView;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -30,6 +32,7 @@ public final class DialogEventFrameTest {
     public static void run(ClientGameTestContext context) {
         var input = Objects.requireNonNull(DialogEventFrameTest.class.getResourceAsStream("/event-frame-fixtures.json"));
         var examples = new Gson().fromJson(new InputStreamReader(input, StandardCharsets.UTF_8), Fixtures.class).cases();
+        var breaks = new Gson().fromJson(new InputStreamReader(Objects.requireNonNull(DialogEventFrameTest.class.getResourceAsStream("/event-line-breaks.json")), StandardCharsets.UTF_8), JsonObject.class);
         var measurements = new LinkedHashMap<String, Object>();
         DialogScreenChecks.choicePages(context);
         for (int[] size : new int[][]{{2560, 1440}, {1280, 720}}) {
@@ -60,6 +63,11 @@ public final class DialogEventFrameTest {
                     }
                     check(screen.bodyViewportHeight() >= screen.pitch(), "Visible body line must remain available");
                     int[] body = screen.eventBodyBounds(), picture = screen.eventPictureBounds(), title = screen.eventHeadingBounds();
+                    if (size[0] == 2560 && breaks.has(example.name())) {
+                        var original = breaks.getAsJsonArray(example.name()).asList().stream().map(JsonElement::getAsString).toList();
+                        var drawn = screen.bodyRows().stream().map(row -> written(row.line())).toList();
+                        check(drawn.equals(original), "The body breaks its lines where the original photo does: " + example.id() + " " + drawn);
+                    }
                     check(title[1] + title[3] <= (view.kind() == DialogView.Kind.GLOBAL_EVENT ? picture[1] : body[1]), "Title must clear body and picture");
                     check(screen.titleFace() == (view.kind() == DialogView.Kind.SUPER_EVENT ? UiNativeFont.VCR02_20 : view.kind() == DialogView.Kind.GLOBAL_EVENT ? UiNativeFont.KENYAN_28 : UiNativeFont.ELECTRO_20), "Event titles use their original font: " + example.id());
                     if (view.kind() != DialogView.Kind.SUPER_EVENT) check(title[3] >= screen.eventTitleHeight(title[2]), "National and news titles show every wrapped line: " + example.id());
@@ -207,6 +215,11 @@ public final class DialogEventFrameTest {
         context.setScreen(() -> null);
         context.getInput().resizeWindow(1600, 1000);
         context.waitTicks(3);
+    }
+    private static String written(net.minecraft.util.FormattedCharSequence line) {
+        var text = new StringBuilder();
+        line.accept((index, style, point) -> { text.appendCodePoint(point); return true; });
+        return text.toString().strip();
     }
     private record SuperText(String id, String title, String body, String button, String image) {
         DialogView view(int choices) {
