@@ -21,6 +21,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
+import java.util.stream.IntStream;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.client.Minecraft;
@@ -173,7 +174,7 @@ public final class LobbyScreenTest {
         onServer(game, player -> {
             send(player, state("KOR", false, false, false, 4));
             ServerPlayNetworking.send(player, preview("kor"));
-            ServerPlayNetworking.send(player, new LobbyPayloads.Outline(new MapAtlasScene.Page(UUID.randomUUID(), MAP.identifier().toString(), 0, 1, border())));
+            ServerPlayNetworking.send(player, new LobbyPayloads.Selection(new MapAtlasScene.Page(UUID.randomUUID(), MAP.identifier().toString(), 0, 1, land())));
         });
         game.waitFor(client -> LobbySession.country() != null);
         game.waitTicks(30);
@@ -401,10 +402,9 @@ public final class LobbyScreenTest {
         game.waitFor(client -> client.gui.screen() == null);
     }
     private static LobbyRoster rosterOf(Minecraft client) { return ((LobbyScreen)client.gui.screen()).roster(); }
-    private static List<MapAtlasScene.Box> border() {
-        return List.of(ribbon(170, 130, 60, 1), ribbon(170, 189, 60, 1), ribbon(170, 131, 1, 58), ribbon(229, 131, 1, 58));
+    private static List<MapAtlasScene.Box> land() {
+        return IntStream.range(130, 190).mapToObj(z -> new MapAtlasScene.Box(170, FLOOR + 1.03f, z, 60, .015f, 1, 0, MapAtlasScene.Material.SELECTION, 0xff000000)).toList();
     }
-    private static MapAtlasScene.Box ribbon(float x, float z, float wide, float deep) { return new MapAtlasScene.Box(x, FLOOR + 1.05f, z, wide, .01f, deep, 0, MapAtlasScene.Material.RIBBON, 0xffc9a13b); }
     private static MenuPayloads.SelectionPreview preview(String country) {
         try { return new MenuPayloads.SelectionPreview(Files.readString(Path.of(System.getenv("HOI_COUNTRY_SELECT_PREVIEW"), "selection-" + country + ".json"))); }
         catch (IOException missing) { throw new AssertionError(missing); }

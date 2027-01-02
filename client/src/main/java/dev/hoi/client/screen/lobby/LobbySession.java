@@ -34,7 +34,7 @@ public final class LobbySession {
         LobbyPayloads.registerPayloadTypes();
         ClientPlayNetworking.registerGlobalReceiver(LobbyPayloads.State.TYPE, (packet, context) -> accept(packet));
         ClientPlayNetworking.registerGlobalReceiver(MenuPayloads.SelectionPreview.TYPE, (packet, context) -> { if (!packet.json().isEmpty()) country(packet.view()); });
-        ClientPlayNetworking.registerGlobalReceiver(LobbyPayloads.Outline.TYPE, (packet, context) -> outline(packet.page()));
+        ClientPlayNetworking.registerGlobalReceiver(LobbyPayloads.Selection.TYPE, (packet, context) -> selection(packet.page()));
         ClientPlayNetworking.registerGlobalReceiver(LobbyPayloads.Refusal.TYPE, (packet, context) -> refuse(packet.reason()));
         ClientReceiveMessageEvents.CHAT.register((message, signed, sender, type, time) -> log(message));
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> { if (!overlay) log(message); });
@@ -69,10 +69,10 @@ public final class LobbySession {
         country = view;
         if (screen != null) screen.refresh();
     }
-    public static void outline(MapAtlasScene.Page page) {
+    public static void selection(MapAtlasScene.Page page) {
         if (!state.active()) return;
         var boxes = PAGES.accept(page);
-        if (boxes != null) SceneRenderer.outline(boxes);
+        if (boxes != null) SceneRenderer.selection(boxes);
     }
     static void refuse(String reason) {
         var text = Component.literal(reason);
@@ -92,7 +92,7 @@ public final class LobbySession {
     static void send(LobbyPayloads.Order order, UUID target) { send(new LobbyPayloads.Request(order, target)); }
     private static void release() {
         PAGES.clear();
-        SceneRenderer.outline(List.of());
+        SceneRenderer.selection(List.of());
     }
     private static void tick(Minecraft client) {
         if (!state.active() || client.player == null || LoadingScreen.shown()) return;

@@ -99,6 +99,13 @@ class SceneBandTest {
         assertEquals(Math.round(255*.6*MapBorderBand.BOTTOM_OPACITY),SceneBand.color(RED,.6,0)>>>24);assertEquals(Math.round(255*.6*MapBorderBand.TOP_OPACITY),SceneBand.color(RED,.6,1)>>>24);
         assertEquals(RED&0xffffff,SceneBand.color(RED,.6,.5f)&0xffffff);
     }
+    @Test void theChosenCountryPulsesLikeTheOriginalGradientBorder() {
+        assertEquals(Math.round(255*.55/2),SceneBand.selection(0xff000000,0)>>>24);
+        assertEquals(0,SceneBand.selection(0xff000000,449)>>>24);assertEquals(140,SceneBand.selection(0xff000000,1346)>>>24);
+        var tile=SceneMesh.build("hoi:army",List.of(new Box(0,64,0,3,.015f,1,0,Material.SELECTION,0xff000000))).tiles().getFirst();
+        var points=emitted(tile,new Vec3(1,90,0));
+        assertEquals(4,points.size());for(var point:points)assertEquals(70,point[3]);
+    }
     @Test void onlyFacesTowardsTheCameraAreDrawn() {
         var tile=SceneMesh.build("hoi:army",List.of(across(0,0,64,1,WHITE))).tiles().getFirst();
         assertEquals(Set.of(),drawn(tile,new Vec3(.5,80,0)));

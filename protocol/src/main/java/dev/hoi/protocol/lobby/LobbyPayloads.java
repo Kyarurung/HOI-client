@@ -65,11 +65,11 @@ public final class LobbyPayloads {
         });
         @Override public Type<State> type() { return TYPE; }
     }
-    public record Outline(MapAtlasScene.Page page) implements CustomPacketPayload {
-        public static final Type<Outline> TYPE = new Type<>(Identifier.fromNamespaceAndPath("hoi", "lobby_outline_v1"));
-        public static final StreamCodec<RegistryFriendlyByteBuf, Outline> CODEC = StreamCodec.of(
-                (b, p) -> MapAtlasScene.Page.CODEC.encode(b, p.page), b -> new Outline(MapAtlasScene.Page.CODEC.decode(b)));
-        @Override public Type<Outline> type() { return TYPE; }
+    public record Selection(MapAtlasScene.Page page) implements CustomPacketPayload {
+        public static final Type<Selection> TYPE = new Type<>(Identifier.fromNamespaceAndPath("hoi", "lobby_selection_v1"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Selection> CODEC = StreamCodec.of(
+                (b, p) -> MapAtlasScene.Page.CODEC.encode(b, p.page), b -> new Selection(MapAtlasScene.Page.CODEC.decode(b)));
+        @Override public Type<Selection> type() { return TYPE; }
     }
     public record Refusal(String reason) implements CustomPacketPayload {
         public Refusal {
@@ -98,7 +98,7 @@ public final class LobbyPayloads {
     public static synchronized void registerPayloadTypes() {
         if (registered) return;
         PayloadTypeRegistry.clientboundPlay().register(State.TYPE, State.CODEC);
-        PayloadTypeRegistry.clientboundPlay().register(Outline.TYPE, Outline.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(Selection.TYPE, Selection.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Refusal.TYPE, Refusal.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(Request.TYPE, Request.CODEC);
         registered = true;

@@ -46,7 +46,7 @@ public final class SceneRenderer {
     private static final RenderStateDataKey<SceneRenderFrame> FRAME = RenderStateDataKey.create(() -> "hoi:atlas_scene");
     private static final SceneAssembler ASSEMBLER = new SceneAssembler();
     private static SceneMesh active, deployment, layer, plans, band;
-    private static List<MapAtlasScene.Box> demilitarized=List.of(),decision=List.of(),outline=List.of();
+    private static List<MapAtlasScene.Box> demilitarized=List.of(),decision=List.of(),selection=List.of();
     private static String planCountry="";
     private static List<dev.hoi.protocol.commander.CommanderHudPayloads.AirArrow> air=List.of();
     private static List<dev.hoi.protocol.commander.CommanderHudPayloads.PlanPresentation> presentations=List.of();
@@ -154,10 +154,10 @@ public final class SceneRenderer {
     }
     public static void clearDeployment() {deployment = null; DEPLOYMENT.clear();}
     public static void decision(List<MapAtlasScene.Box> boxes) {if(!decision.equals(boxes)){decision=boxes;band=null;}}
-    public static void outline(List<MapAtlasScene.Box> boxes) {if(!outline.equals(boxes)){outline=boxes;band=null;}}
+    public static void selection(List<MapAtlasScene.Box> boxes) {if(!selection.equals(boxes)){selection=boxes;band=null;}}
     private static SceneMesh band(String dimension) {
         if(band==null||!band.dimension().equals(dimension)) {
-            var boxes=new ArrayList<>(decision);boxes.addAll(outline);if(active!=null&&dimension.equals(active.dimension()))boxes.addAll(demilitarized);
+            var boxes=new ArrayList<>(decision);boxes.addAll(selection);if(active!=null&&dimension.equals(active.dimension()))boxes.addAll(demilitarized);
             band=SceneMesh.build(dimension,boxes);
         }
         return band;
@@ -180,7 +180,7 @@ public final class SceneRenderer {
         planCountry=country;var complete=PLANS.accept(page,movement,arrows,presented);if(complete!=null){plans=SceneMesh.build(page.dimension(),complete.boxes(),complete.movement());air=complete.air();presentations=complete.plans();}
     }
     public static void clearPlans(){air=List.of();presentations=List.of();plans=null;planCountry="";PLANS.clear();}
-    public static void clear() { clearDeployment(); layer=null; LAYER.clear(); clearPlans(); CommanderAlliedPlans.clear(); decision=List.of();demilitarized=List.of();outline=List.of();band=null;active = null; resourcesReloaded(); visibleTiles=0;examinedTiles=0;ASSEMBLER.clear(); }
+    public static void clear() { clearDeployment(); layer=null; LAYER.clear(); clearPlans(); CommanderAlliedPlans.clear(); decision=List.of();demilitarized=List.of();selection=List.of();band=null;active = null; resourcesReloaded(); visibleTiles=0;examinedTiles=0;ASSEMBLER.clear(); }
     private static Identifier stripes(Material material) {
         var known=STRIPES.get(material);if(known!=null)return known;
         boolean ruins=material==Material.RUINS;int width=ruins?SceneMesh.RUIN_TEXELS:SceneMesh.STRIPE_TEXELS,height=ruins?1:width;
@@ -215,7 +215,7 @@ public final class SceneRenderer {
                 context.submitNodeCollector().order(tile.movement()?4+tile.arrow().ordinal():ruins?1:0).submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(tile.movement()?movementTexture(tile.arrow()):stripes(tile.material())),(matrix,consumer)->emit(tile,null,matrix,consumer,color,shift));
                 continue;
             }
-            if (tile.material() == Material.BAND || tile.material() == Material.RIBBON) {
+            if (tile.material() == Material.BAND || tile.material() == Material.SELECTION) {
                 ((SubmitNodeCollection)context.submitNodeCollector().order(0)).afterTerrain.submit(new CustomFeatureRenderer.Submit(pose.last().copy(), RenderTypes.debugQuads(), (matrix, consumer) -> SceneBand.emit(tile, camera, now, matrix, consumer)));
                 continue;
             }
