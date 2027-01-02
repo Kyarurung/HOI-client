@@ -22,6 +22,7 @@ import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.resources.Identifier;
 
 final class ResearchCardArtTest {
+    private static final int BORDER_STEPS = 18;
     private static final Map<String, Status> STATES = Map.ofEntries(Map.entry("infantry_weapons1", Status.COMPLETED), Map.entry("infantry_weapons2", Status.ACTIVE),
             Map.entry("infantry_weapons3", Status.AVAILABLE), Map.entry("infantry_weapons4", Status.LOCKED), Map.entry("infantry_rifle_upgrade", Status.COMPLETED),
             Map.entry("infantry_rifle_upgrade2", Status.ACTIVE), Map.entry("infantry_rifle_upgrade3", Status.AVAILABLE), Map.entry("infantry_rifle_upgrade4", Status.LOCKED),
@@ -51,10 +52,54 @@ final class ResearchCardArtTest {
         }
         if (width == 2560) for (var art : ResearchCardArt.values()) for (var status : Status.values())
             if (!seen.containsKey(art + " " + status)) throw new AssertionError("No " + art + " card was compared while " + status + ": " + seen);
+        borders(game, screen, width);
         subTechnologies(game, screen, width);
         keyboard(game, screen, width);
         longNames(game, screen, width);
         game.setScreen(() -> null);
+    }
+    private static void borders(ClientGameTestContext game, ResearchScreen screen, int width) throws IOException {
+        var tabs = Map.of("보병", List.of("infantry_rifle_upgrade2", "infantry_weapons2"), "해군", List.of("basic_ship_hull_light"));
+        var colors = new TreeMap<String, List<Integer>>();
+        for (var tab : tabs.entrySet()) {
+            open(game, screen, tab.getKey(), width);
+            for (int step = 0; step < BORDER_STEPS; step++) {
+                long time = Math.round(step * 600.0 / BORDER_STEPS);
+                game.runOnClient(client -> UiGlow.hold(time)); game.waitTicks(1);
+                var image = ImageIO.read(game.takeScreenshot("hoi-research-card-borders-" + (tab.getKey().equals("보병") ? "infantry-" : "navy-") + width + "-gui2-" + (100 + step)).toFile());
+                for (String id : tab.getValue()) colors.computeIfAbsent(id, ignored -> new ArrayList<>()).add(game.computeOnClient(client -> border(image, screen, id)));
+            }
+        }
+        var square = colors.get("infantry_rifle_upgrade2");
+        for (var each : colors.entrySet()) if (!each.getValue().equals(square)) throw new AssertionError("Every card under research must show the border color of the square card at the same time: " + each.getKey() + " " + each.getValue() + " / " + square);
+        int yellow = square.getFirst(), green = square.get(BORDER_STEPS * 8 / 9);
+        if ((yellow >> 16 & 255) <= (yellow >> 8 & 255) || (green >> 16 & 255) >= (green >> 8 & 255)) throw new AssertionError("The border must go from yellow to green: " + square);
+        open(game, screen, "보병", width);
+        double scroll = (double)game.computeOnClient(client -> field(screen, "scrollX"));
+        game.runOnClient(client -> {
+            UiGlow.clear(); UiGlow.hold(-1);
+            var nodes = tabs.get("보병").stream().map(id -> node(screen, id)).sorted(Comparator.comparingInt(ResearchLayout.ResearchNode::x)).toList();
+            if (nodes.getFirst().x() + nodes.getFirst().width() >= nodes.getLast().x()) throw new AssertionError("The two cards must not share a column");
+            scroll(screen, nodes.getLast().x() - 20.0);
+        });
+        game.waitTicks(7);
+        game.runOnClient(client -> scroll(screen, scroll)); game.waitTicks(2);
+        var live = ImageIO.read(game.takeScreenshot("hoi-research-card-borders-live-" + width + "-gui2").toFile());
+        game.runOnClient(client -> {
+            UiGlow.hold(0);
+            var found = tabs.get("보병").stream().map(id -> border(live, screen, id)).distinct().toList();
+            if (found.size() != 1) throw new AssertionError("A card that comes into view later must join the same color: " + found);
+        });
+        game.waitTicks(1);
+    }
+    private static int border(BufferedImage image, ResearchScreen screen, String id) {
+        var node = node(screen, id); var art = ResearchCardArt.of(node.tech()); var frame = art.frame(node, left(screen, node), top(screen, node));
+        int edge = switch (art) { case SMALL -> 0; case WIDE -> -1; case NAVAL -> -7; }, gui = (int)Minecraft.getInstance().getWindow().getGuiScale();
+        return image.getRGB(Math.round(frame.x(edge + 8) * gui), Math.round(frame.y(edge + 10) * gui)) & 0xFFFFFF;
+    }
+    private static void scroll(ResearchScreen screen, double x) {
+        try { var field = ResearchScreen.class.getDeclaredField("scrollX"); field.setAccessible(true); field.setDouble(screen, x); }
+        catch (ReflectiveOperationException error) { throw new AssertionError(error); }
     }
     static void genericNames(ClientGameTestContext game, ResearchView view, int width) throws IOException {
         var screen = game.computeOnClient(client -> new ResearchScreen(view, request -> {}));

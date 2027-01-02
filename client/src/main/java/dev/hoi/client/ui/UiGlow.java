@@ -51,6 +51,20 @@ public final class UiGlow {
         g.blit(RenderPipelines.GUI_TEXTURED, id, 0, 0, 0, 0, animation.width(), animation.height(), animation.width(), animation.height(), animation.width(), animation.height(), tint);
         g.pose().popMatrix();
     }
+    public static void border(GuiGraphicsExtractor g, String key, String path, double fps, float x, float y, int w, int h, int edge, float scale) {
+        var id = shown(g, key, path, fps);
+        if (id == null) return;
+        var animation = animation(path);
+        float u = (float)edge / animation.width(), v = (float)edge / animation.height();
+        int[] xs = {0, edge, w - edge, w}, ys = {0, edge, h - edge, h};
+        float[] us = {0, u, 1 - u, 1}, vs = {0, v, 1 - v, 1};
+        g.pose().pushMatrix();
+        g.pose().translate(x, y);
+        g.pose().scale(scale);
+        for (int row = 0; row < 3; row++) for (int col = 0; col < 3; col++)
+            if (row != 1 || col != 1) g.blit(id, xs[col], ys[row], xs[col + 1], ys[row + 1], us[col], us[col + 1], vs[row], vs[row + 1]);
+        g.pose().popMatrix();
+    }
     private static Identifier shown(GuiGraphicsExtractor g, String key, String path, double fps) {
         if (g != canvas) { canvas = g; now = Util.getMillis(); turn++; }
         long[] clock = CLOCKS.computeIfAbsent(key, ignored -> new long[]{now, 0});
