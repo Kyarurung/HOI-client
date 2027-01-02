@@ -34,6 +34,8 @@ public final class UiMenuButton extends Button {
     public UiMenuButton closes() { setTooltip(Tooltips.create(Component.literal(UiCommandLabels.text("CLOSE", "닫기")))); return this; }
     private static boolean isClose(String value) { return value.equals("×") || value.equals("x") || value.equals("X"); }
     public UiMenuButton background(String value) { background = value; return this; }
+    private String glow;
+    public UiMenuButton glow(String path) { glow = path; return this; }
     private float[] art;
     public UiMenuButton art(float x, float y, float w, float h) { art = new float[]{x, y, w, h}; return this; }
     public UiMenuButton(String label, int x, int y, int w, int h, Runnable action) {
@@ -55,6 +57,7 @@ public final class UiMenuButton extends Button {
         if (lines.size() * pitch > h) lines = java.util.List.of(captionText.getVisualOrderText());
         float top = UiText.middleY((centeredOnArt ? UiAssets.visibleCenter(background, art[1], art[3]) : y + h * middle) - (lines.size() - 1) * pitch / 2, 1);
         for (int i = 0; i < lines.size(); i++) UiText.marquee(g, font, lines.get(i), centeredOnArt ? art[0] + 3 : x + 3, top + i * pitch, centeredOnArt ? art[2] - 6 : w - 6, 1, color, false, 0);
+        if (glow != null) UiGlow.draw(g, glow, glow, x, y, w, h);
     }
     private boolean paint(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean colored) {
         if (background == null || UiAssets.imageSize(background)[0] <= 0) return false;

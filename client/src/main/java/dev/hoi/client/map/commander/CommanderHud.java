@@ -82,6 +82,7 @@ public final class CommanderHud {
             boolean pointable=training==null&&CommanderPanels.shift()&&(control!=null||NavalInvasionOrders.available(card.id()));
             if(pointable){enabled=true;reason="";}
             if(enabled)UiAssets.draw(g,icon,ex,ey,ew,eh);else UiAssets.drawGrayscale(g,icon,ex,ey,ew,eh);
+            if(!stop&&controls.stream().anyMatch(c->c.id().equals("DEACTIVATE")))UiAssets.draw(g,"commander/commands/active_battleplan_anim/frame_0",ex,ey+units.size(.5),units.size(22),units.size(10));
             list.add(new Box(ex,ey,ew,eh,enabled?new Open(Mode.ARMY_TOOLBAR,action,targets):null,CommanderAvailability.explain(pointable?UiCommandLabels.text("UNITS_VIEW_BTN_EXECUTE_POINT_OUT",""):control==null?"":control.tooltip(),reason),enabled?null:()->{}));
         }
         if(training==null)UiAssets.draw(g,"commander/commands/plan_value_strip/frame_"+(card.panel().planEvaluation()==null?0:card.panel().planEvaluation()+1),bx+units.size(group?22:19),ey+units.size(.5),units.size(8),units.size(11.5));
@@ -238,14 +239,14 @@ public final class CommanderHud {
         if(!navalBranch) {
             if(firstRow==0){
             int groupWidth=units.size(45),groupHeight=units.size(63),groupY=bottom-groupHeight;
-            UiAssets.draw(g,"commander/hud/group_background/frame_0",stripX+units.size(4.5),groupY+units.size(3),units.size(35),units.size(48));
+            UiAssets.draw(g,CommanderPanels.formationArmies().isEmpty()?"commander/hud/group_background/frame_0":"commander/commands/lg_select_group_marshal_btn/frame_0",stripX+units.size(4.5),groupY+units.size(3),units.size(35),units.size(48));
             UiAssets.draw(g,"commander/hud/group_frame/frame_0",stripX,groupY,groupWidth,groupHeight);
             creationBoxes.add(new Box(stripX,groupY,groupWidth,groupHeight,new Open(Mode.ARMY_GROUPS,""),creationTooltip(true)));
             }
             if(firstRow+shownRows==rows.size()){
             int armyY=bottomOf.applyAsInt(shown+1)-units.size(62.5);
             g.pose().pushMatrix();g.pose().translate(units.length(4.5)-units.size(4.5),0);
-            UiAssets.draw(g,"commander/hud/army_background/frame_0",addX+units.size(4.5),armyY+units.size(5),units.size(30.5),units.size(41.5));
+            UiAssets.draw(g,selected.stream().noneMatch(id->id.startsWith("unit/"))?"commander/hud/army_background/frame_0":"commander/commands/lg_select_group_btn/frame_0",addX+units.size(4.5),armyY+units.size(5),units.size(30.5),units.size(41.5));
             g.pose().popMatrix();
             UiAssets.draw(g,"commander/hud/army_frame/frame_0",addX,armyY,cardWidth,units.size(62.5));
             creationBoxes.add(new Box(addX,armyY,cardWidth,units.size(62.5),new Open(Mode.CREATE_ARMY,"",selected),creationTooltip(false)));

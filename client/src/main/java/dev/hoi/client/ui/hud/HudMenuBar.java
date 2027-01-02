@@ -25,7 +25,7 @@ public final class HudMenuBar {
     private static List<HudIndicator> cachedIndicators = List.of();
     private HudMenuBar() {}
     public static void clear() {
-        cachedHud = null; cachedIndicators = List.of(); seenDecisions.clear(); seenUnlocked = null; productionOpen = false; pressedControl = ""; hoveredControl = ""; behind = List.of(); behindKey = ""; HudTooltip.clear(); HudAlertBar.clear(); UiGlow.clear();
+        cachedHud = null; cachedIndicators = List.of(); seenDecisions.clear(); seenUnlocked = null; productionOpen = false; pressedControl = ""; hoveredControl = ""; behind = List.of(); behindKey = ""; tension = null; tensionRose = -1; HudTooltip.clear(); HudAlertBar.clear(); UiGlow.clear();
     }
     private static final java.util.Set<String> seenDecisions = new java.util.HashSet<>();
     private static Integer seenUnlocked;
@@ -55,7 +55,9 @@ public final class HudMenuBar {
     private static String suffix(UiDiplomacyAssets.State state) { return state == UiDiplomacyAssets.State.DOWN ? "_down" : state == UiDiplomacyAssets.State.OVER ? "_over" : ""; }
     private static final int[] TAB_X = {109, 164, 220, 275, 331, 387, 442, 497, 553};
     private static final int TAB_Y = 35, TAB_WIDTH = 55, TAB_HEIGHT = 41, FLAG_X = 1, FLAG_Y = 6, FLAG_WIDTH = 98, FLAG_HEIGHT = 67;
-    private static final int TENSION_WIDTH = 73, TENSION_HEIGHT = 93;
+    private static final int TENSION_WIDTH = 73, TENSION_HEIGHT = 93, TENSION_FRAMES = 33;
+    private static Double tension;
+    private static long tensionRose = -1;
     public static float scale(int width) { return Math.min(1f, (width - 23f) * 2 / (TAB_X[TAB_X.length - 1] + TAB_WIDTH + HudTimeControls.DEFCON_X + TENSION_WIDTH)); }
     public static int height(int width) { return (int)Math.ceil(41 * scale(width)); }
     public static float windowTop(int width) { return 39 * scale(width); }
@@ -135,8 +137,11 @@ public final class HudMenuBar {
     }
     public static void drawBackground(GuiGraphicsExtractor g, int width, CountryHud hud, int offset) {
         if (dev.hoi.client.screen.dialog.DialogCoordinator.renderingContent()) return;
+        UiPanelSlide.still(g, () -> background(g, width, hud, offset));
+    }
+    private static void background(GuiGraphicsExtractor g, int width, CountryHud supplied, int offset) {
         if (!HudVisibility.own(Minecraft.getInstance().gui.screen())) { pressedControl = ""; hoveredControl = ""; }
-        hud = snapshot(hud);
+        var hud = snapshot(supplied);
         topbar(g, width);
         var items = indicators(hud);
         int maxScroll = maximumScroll(width, hud), left = statsLeft(width) - Math.clamp(offset, 0, maxScroll);
@@ -204,6 +209,12 @@ public final class HudMenuBar {
         g.pose().scale(k, k);
         UiAssets.draw(g, "hud/defcon/background", 0, 0, TENSION_WIDTH, TENSION_HEIGHT);
         if (frame >= 0) UiAssets.draw(g, DEFCON + "/" + frame + suffix(DEFCON), 16, 25, 44, 34);
+        if (hud.worldTension() != null) {
+            if (tension != null && hud.worldTension() > tension) tensionRose = UiGlow.clock();
+            tension = hud.worldTension();
+        }
+        long step = tensionRose < 0 ? TENSION_FRAMES : (UiGlow.clock() - tensionRose) * 22 / 1000;
+        if (step >= 0 && step < TENSION_FRAMES) UiAssets.draw(g, "effect/world_tension/frame_" + step, 1, 10, 78, 78);
         g.pose().popMatrix();
         if (frame < 0) UiText.centered(g, font, "0", Math.round(left + 2 * s), Math.round(4.5f * s), Math.round(34 * s), Math.round(30 * s), UiMenuStyle.TEXT, false);
         UiText.digits(g, font, hud.worldTension() == null ? "0" : percent(hud.worldTension()), left + 3 * k, 82.5 * k, TENSION_WIDTH * k, UiMenuStyle.TEXT);
@@ -282,7 +293,7 @@ public final class HudMenuBar {
         return buttons(width, country, selected, select, Integer.MAX_VALUE);
     }
     public static List<Button> buttons(int width, String country, MenuTab selected, Consumer<MenuTab> select, int bottom) {
-        var buttons = new ArrayList<Button>(MenuTab.ORDER.stream().map(tab -> new HudTabButton(tab, country, selected == tab, width, () -> select.accept(tab))).toList());
+        var buttons = new ArrayList<Button>(MenuTab.ORDER.stream().map(tab -> new HudTabButton(tab, country, selected == tab, width, () -> { if (!UiPanelSlide.toggle(tab)) select.accept(tab); })).toList());
         float s = scale(width), left = tensionLeft(width);
         for (int part = 0; part < 2; part++) {
             boolean defcon = part == 0;

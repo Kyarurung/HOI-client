@@ -113,7 +113,7 @@ public final class CommanderNavalLossWindow {
         for (var item : items()) if (item.y() + item.h() >= scroll && item.y() <= scroll + listHeight()) item(g, font, item);
         g.disableScissor();
         bar().draw(g, Math.round(frame.size(scroll)));
-        if (!menu.isEmpty()) menu(g, font, mx, my);
+        dev.hoi.client.ui.UiWindowFade.slide("commander/losses/filter", dev.hoi.client.ui.UiSlideSource.NAVAL_LOSS_FILTER, 0, frame.scale(), g, () -> { if (!menu.isEmpty()) menu(g, font, mx, my); });
     }
     private void item(GuiGraphicsExtractor g, Font font, Item item) {
         double y = box(item).y();
@@ -221,6 +221,7 @@ public final class CommanderNavalLossWindow {
         if (!contains(mx, my) && (menu.isEmpty() || !gui(menuBox()).contains(mx, my))) { menu = ""; return false; }
         if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return true;
         if (!menu.isEmpty()) {
+            if (dev.hoi.client.ui.UiWindowFade.shift("commander/losses/filter").moved()) return true;
             boolean inside = gui(menuBox()).contains(mx, my);
             if (inside && menuMaximum() > 0 && menuBar().contains(mx, my)) { if (menuBar().arrow(my)) menuScroll = Math.clamp(menuScroll + (my < menuBar().top() + 8 ? -CHOICE : CHOICE), 0, menuMaximum()); else { menuDragging = true; menuDrag(my); } return true; }
             if (inside) {

@@ -47,6 +47,7 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
     private final UiScrollBar[] reportBars = new UiScrollBar[2];
     private int scrollingReport = -1;
     private Tooltips.ScrolledTooltip tooltipBounds;
+    private static final String SETUP = "raid/setup";
     private record Hit(int x, int y, int w, int h, String tooltip) {
         boolean contains(double px, double py) { return px >= x && px < x + w && py >= y && py < y + h; }
     }
@@ -102,7 +103,7 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
     private int windowHeight() { return report() ? 260 : 299; }
     private boolean insideWindow(double x, double y) { return windowShown() && x >= windowX && x < windowX + windowWidth() && y >= windowY && y < windowY + windowHeight(); }
     @Override public boolean covers(double x, double y) {
-        return insideWindow(x, y) || view != null && view.setup() != null && view.window() == null && raids() && x >= 3 && x < 123 && y >= setupY() && y < setupY() + 225
+        return insideWindow(x, y) || setupShown() && local(x, y) >= 3 && local(x, y) < 123 && y >= setupY() && y < setupY() + 225
                 || hits.stream().anyMatch(hit -> hit.contains(x, y));
     }
     private void centerWindow() {
@@ -183,6 +184,12 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
     private void action(GuiGraphicsExtractor g, Action action, String sprite, int frame, int x, int y, int w, int h) {
         button(g, action.item(), action.label(), action.tooltip(), sprite, frame, x, y, w, h, action.enabled() && pending == 0, () -> call(action.item(), List.of()));
     }
+    private boolean setupShown() { return view != null && view.setup() != null && view.window() == null && raids(); }
+    private double local(double x, double y) {
+        int dx = setupShown() ? dev.hoi.client.ui.UiWindowFade.shift(SETUP).x() : 0;
+        if (dx == 0 || x >= 123 || y < setupY() || y >= setupY() + 225) return x;
+        return x - dx < 123 ? x - dx : -1;
+    }
     private int setupY() { return Math.clamp(height / 2 - 100, HudMenuBar.height(width) + 2, Math.max(HudMenuBar.height(width) + 2, height - 225)); }
     private UiScrollBar setupBar() {
         int count = view == null || view.setup() == null ? 0 : sourceTab ? view.setup().sources().size() : view.setup().units().size();
@@ -193,9 +200,9 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
         categoryBars.clear();
         Arrays.fill(reportBars, null);
         if (view.window() == null && raids()) categories(g);
-        if (view.setup() != null && !raids()) return;
-        if (view.setup() != null && view.window() == null) setup(g);
-        if (view.window() != null) {
+        if (g != null) dev.hoi.client.ui.UiWindowFade.slide(SETUP, dev.hoi.client.ui.UiSlideSource.RAID_SETUP, 0, .5f, g, () -> { if (setupShown()) setup(g); });
+        else if (setupShown()) setup(null);
+        if (view.window() != null && (view.setup() == null || raids())) {
             if (view.window().feedback() != null) feedback(g); else window(g);
         }
     }
@@ -432,7 +439,8 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
                 !overlay || ICON_MODES.contains(MapModeHud.mode()));
     }
     public boolean coversMap(double x, double y) { return map.at(x, y) != null || map.interaction(x, y) != null || map.planContains(x, y); }
-    @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
+    @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) { extract(g, (int)local(mx, my), my, delta); }
+    private void extract(GuiGraphicsExtractor g, int mx, int my, float delta) {
         if (!overlay) extractMapState(g, covers(mx, my) ? -1 : mx, covers(mx, my) ? -1 : my);
         hits.clear();
         sources.hover("");
@@ -451,7 +459,8 @@ public final class RaidScreen extends Screen implements InputSidebarMovement.Inp
         tooltipBounds = tooltip.isEmpty() ? null : text.tooltip(g, tooltip, mx, my, width, height, tooltipScroll);
         if (tooltipBounds != null) tooltipScroll = tooltipBounds.scroll();
     }
-    @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+    @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) { return pressed(new MouseButtonEvent(local(event.x(), event.y()), event.y(), event.buttonInfo()), doubleClick); }
+    private boolean pressed(MouseButtonEvent event, boolean doubleClick) {
         if (event.y() < HudMenuBar.height(width)) return false;
         if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) {
             if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT && view != null && view.window() == null

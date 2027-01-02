@@ -5,6 +5,7 @@ import dev.hoi.client.mixin.loading.LoadingConnection;
 import dev.hoi.client.mixin.loading.LoadingReload;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiNativeFont;
+import dev.hoi.client.ui.UiPanelSlide;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.hud.HudMenuBar;
 import dev.hoi.client.ui.hud.HudVisibility;
@@ -138,6 +139,7 @@ public final class LoadingScreen {
         hide();
         connection = null;
         LoadingPicture.prepare();
+        UiPanelSlide.rest();
         if (client.gui.screen() != null) return;
         KeyMapping.setAll();
         KeyMapping.restoreToggleStatesOnScreenClosed();

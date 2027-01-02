@@ -20,7 +20,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import static dev.hoi.protocol.industry.IndustryPayloads.Action.*;
 
-public final class ArmyHeadquarters extends Screen implements InputSidebarMovement.InputMovementScreen, HudVisibility.HudWindow {
+public final class ArmyHeadquarters extends Screen implements InputSidebarMovement.InputMovementScreen, HudVisibility.HudWindow, dev.hoi.client.ui.UiPanelSlide.SlidePanel {
     private final Screen parent;
     private final String token;
     private final Consumer<IndustryPayloads.Request> transport;
@@ -256,6 +256,9 @@ public final class ArmyHeadquarters extends Screen implements InputSidebarMoveme
     private void finishClose(){if(closed)return;transport.accept(new IndustryPayloads.Request(CLOSE,token,view==null?0:view.revision(),"","",0));closed=true;DialogCoordinator.setContent(parent);}
     @Override public void onClose(){requestClose(draft()==null);}
     @Override public Screen backdrop(){return parent;}
+    @Override public java.util.List<dev.hoi.client.ui.UiSlideWindow> slideWindows() {
+        return java.util.List.of(new dev.hoi.client.ui.UiSlideWindow(dev.hoi.client.ui.UiSlideSource.ARMY_HEADQUARTERS, listWidth / 375f, listLeft, top, listLeft + listWidth, bottom));
+    }
     @Override public boolean covers(double x,double y){
         return x>=listLeft&&x<listLeft+listWidth&&y>=top&&y<bottom||draft()!=null&&x>=left&&x<left+designerWidth&&y>=designerTop&&y<designerTop+designerHeight;
     }

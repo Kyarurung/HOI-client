@@ -180,6 +180,9 @@ public final class HudTimeControlsTest {
             game.runOnClient(c -> check(CommanderHud.overviewShown(Tab.AIR) && opened(overviews, Tab.AIR), "The air button switches to the air overview"));
             game.setScreen(() -> new ScreenMenu(menu)); game.waitTicks(3);
             checkTab(game, sounds, MenuTab.LOGISTICS, 2, "gui2");
+            int[] officers = tab(game, MenuTab.OFFICER_CORPS, 2);
+            game.getInput().setCursorPos((officers[0] + officers[2]) / 2.0, (officers[1] + officers[3]) / 2.0); game.waitTicks(1);
+            game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT); game.waitTicks(3);
             checkFlag(game, sounds);
             game.setScreen(MapCursor::new); game.waitTicks(3);
             checkDefcon(game, sounds);

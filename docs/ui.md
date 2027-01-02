@@ -522,7 +522,7 @@ HQ 설계 하단에는 원본 `GFX_button_221x34` 저장 단추만 둔다(x487/y
 - **능력치 칸**: 값이 바뀐 능력치만 두 열로 적습니다. 화살표는 오름·내림과 이로움·해로움에 따라 네 그림을 씁니다.
 - **저장 단추**: 바뀐 단계와 군수산업체가 없으면 「이름 바꾸기」이고, 이름까지 같으면 회색이며 `DESIGNER_NO_CHANGES`를 띄웁니다. 단계나 군수산업체가 바뀌면 경험치 값을 적은 저장 단추이고, 경험치가 모자라면 회색이며 `DESIGNER_EXPENSIVE`를 띄웁니다.
 - **목록의 아이콘**: 탭이 아니라 장비가 정합니다. 모듈 칸이 있으면 함선·전차·항공기 그림이고, 없으면 강화 항목이 있을 때 렌치와 계급장(`variant_armor`), 없을 때 자와 연필(`variant`)입니다. 서버가 `DesignInfo.plain`과 `upgradable`로 알려 줍니다.
-- **원본과 다른 점**: 「모델 선택」 단추는 없습니다. 원본은 `armor`·항공기·함선 종류에서 고를 3D 모델이 셋 이상일 때만 이 단추를 보이는데(`0x141feec02`), 이 모드에는 장비별 3D 모델 목록이 없습니다. 창이 열릴 때의 0.5초 페이드도 없습니다.
+- **원본과 다른 점**: 「모델 선택」 단추는 없습니다. 원본은 `armor`·항공기·함선 종류에서 고를 3D 모델이 셋 이상일 때만 이 단추를 보이는데(`0x141feec02`), 이 모드에는 장비별 3D 모델 목록이 없습니다.
 
 `-PhoiTestSuite=variant-window`가 서버가 만든 8가지 입력(동력형 외골격, AS-21, K-30 비호, 수송기, AH-1S, 수송선, 단계를 바꾼 AS-21, 저장한 파생형)으로 배치·툴팁·클릭·이름 바꾸기·저장을 GUI2 2560×1440과 1280×720에서 검사합니다. 입력은 HOI `IndustryEquipmentVariantsTest`가 만들고 Gradle이 `HOI_VARIANT_PREVIEW`로 넘깁니다.
 
@@ -2980,6 +2980,84 @@ TFR 타일(`tiled_window_thin_border2`·`tiled_window2_1b_border`·`tiled_plain_
 수입 우선순위 창 `auto_import_priority_window`는 원작 화면 (762,75)(무역 창 기준 (768,−3)) 295×640이며 끌어서 옮긴다(원작 20261119021257). 제목 (0,12), 닫기 (−38,8), 설명 (10,42) 폭 260, 연료 체크 (10,108)·라벨 (44,113)이고 설명이 길어지면 아래 요소를 그만큼 내린다. 항목 260×53은 순번 원 (10,18) 1.3배, 아이콘 (40,13), 이름 (72,8) 폭 82, −/+ `GFX_subtract_one`/`GFX_add_one` (168,14)/(228,14)(Ctrl 5·Shift 10), 값 (192,18) 폭 36이며 끌어서 순서를 바꾼다. 초기화는 (86,−44) 123×34, Esc는 무역 화면보다 이 창을 먼저 닫는다. 표 칸 툴팁의 엔진 배정은 공개되지 않아 원문 키의 의미로 배정했다: 추출 `TRADEVIEW_RES_PRODUCED_DETAILS`, 수입 `TRADEVIEW_IMPORT_DETAILS_*`, 수출 `TRADEVIEW_RES_EXPORT_*`, 생산 `TRADEVIEW_RES_USED_DETAILS`, 잔액 `RESOURCE_DETAILS_NET_*`, 잉여분 `RESOURCE_DETAILS_SURPLUS/DEFICIT/FUEL`. 주별 추출 줄과 생산 라인별 소비 줄은 서버 값이 없어 넣지 않았다. 지역 필터를 여러 개 고르면 합집합이며 원작 동작은 확인하지 못했다. 무역 제안 창의 무역 상대국 칸은 원본 자리 (294,80) 220×176의 원본 창 조각이고, 수입량 막대의 바탕은 원본 `slider_track`(300×12)이다. `trade` 묶음(`IndustryTradeTest`)이 배치·자동 수입·슬라이더·우선순위 창 입력·필터·정렬·수입 취소·휠·작은 창 경계를 검사한다.
 
 경제 하위 탭은 서버가 보낸 TFR `econ_tab_window_gui` 패널(`IndustryView.economyPanel`)을 결정 화면과 같은 `DecisionPanel` 렌더러로 무역 창 (0,40)에 폭 624 원본 좌표 그대로 그리고 창 아래 끝에서 자른다. 탭이 열리면 `ECONOMY` 1, 무역 탭으로 돌아가면 0을 보내며, 화면을 닫거나 다른 국가 군수 보기로 바뀌면 서버가 구독을 지운다. 패널 단추는 보이지 않는 클릭 영역(효과음 `ui.click`)으로 `ECONOMY_CLICK`에 원본 요소 이름(목록 행은 `이름@행번호`)을 보내고 비활성 단추는 누를 수 없다. 툴팁은 결정 패널과 같은 `DecisionText` 툴팁이다. 원본 모서리 타일(`corneredTileSpriteType`)은 팩 `decision_assets.json`의 `cornered` 테두리(`GFX_tiled_plain_bg` 64, `GFX_tiled_peace_upper_bar` 52)와 `tilingCenter`로 원본 엔진처럼 그린다. 모서리와 변은 원본 픽셀 크기 그대로 두고, 칸이 테두리 두 배보다 작으면(경제 행동 막대 높이 62 < 104) 위·왼쪽 조각 다음에 아래·오른쪽 조각을 그려 겹친 곳을 덮는다. 가운데는 `tilingCenter = yes`면 원본 크기로 반복한다. 원본 20261103062724_1의 첫 행동 막대(2560 기준 x59/y630)에 이 규칙을 맞추면 평균 RGB 오차가 4.8(JPEG)이고, 예전처럼 테두리를 칸 절반으로 줄이면 16.9다. 이런 `background`는 HOI4처럼 부모 창 크기를 채운다. 컨테이너 `margin`(경제 행동 목록 `top = 2 bottom = 22`)은 배경을 뺀 자식의 원점을 안쪽으로 옮긴다. 그래서 행동 막대와 이름이 원본처럼 2px 내려가며, 2560 GUI2의 이름 잉크 윗줄은 원본과 같은 645/702/759px이다. 음수 크기는 부모 크기에서 빼며, 원본 `maxHeight`가 글자 한 줄보다 낮은 칸(`자동 상환`의 10)은 한 줄 높이까지 그린다. 목록 행처럼 원본 단추가 겹치는 곳(경제 행동 행 간격 57·단추 62, 두 투자 단추 2px)은 나중에 그린 단추가 겹친 부분을 맡도록 앞 단추의 클릭 영역을 자른다. 내용이 창보다 길면 휠로 마지막 단추까지 스크롤한다. 패널 fixture는 `DecisionPresentationTest`가 `decision-economy-panel.json`으로 내보내며 `trade` 묶음도 `HOI_DECISION_PREVIEW`를 쓴다. `IndustryTradeTest`가 구독 요청, 대출/상환 단추의 활성 상태와 위치, GDP 칸 글자, 대출 클릭 요청, 해제 요청을 검사한다. 첫 경제 행동 이름이 `경제 수지` 머리글 아래 원본 145px(목록 margin 포함)에 있는지, 막대의 원본 윗 광택 아래 어두운 안쪽에서 시작하는지, 글자 높이가 잘리지 않는지도 검사한다. 화면 폭이 800GUI 이상이면 무역 창의 실제 폭은 화면의 620/2560이다. 원본 크기로 한 줄인 칸(`명목 GDP: 1.707조`, `부채`, `은행 유동성`, `자유시장 자본주의`)은 [결정 패널 규칙](decisions.md)대로 한 줄로 두고 칸 안에서 가로 스크롤하며, 경제 유형은 투자 단추 위에 머문다. `trade` 묶음은 경제 탭의 값 일곱 칸(명목·실질 GDP, 부채, 인플레이션, 유동성, 은행 유동성, 경제 유형)이 원본 칸의 첫 줄에서 시작하는지, 값 색이 보이는지, 넘친 만큼 정확히 스크롤해 마지막 글자가 칸 안에 들어오는지, 경제 유형 둘째 줄 자리에 글자가 없는지 검사한다. 무역 탭과 우선순위 창은 `IndustryScreen`이 GUI 글꼴 1배로 그리는 문구라 이 규칙과 무관하다.
+
+### 패널이 미끄러져 나오고 들어가는 움직임
+
+사용자 요청(2027-01-01, 「메뉴 버튼들과 개요 버튼을 누를때 왼쪽 패널이 나오는데 원본처럼 인/아웃 효과가 나오게 해주세요」). 메뉴 단추 11개와 육·해·공 개요, 점령지 창, 그 옆에 붙는 창은 원본 gui의 숨은 자리(`position`)와 보이는 자리(`show_position`) 사이를 0.3초 동안 움직인다. 모두 나올 때 `decelerated`, 들어갈 때 `accelerated`, `animation_time = 300`이다.
+
+| 창 | 숨은 x → 보이는 x (y) | 원본 |
+| --- | --- | --- |
+| 정치 | −606 → −5 (78) | TFR `countrypoliticsview.gui:651` |
+| 외교 | −606 → −6 (78) | TFR `countrydiplomacyview.gui:151` |
+| 연구 개요 | −606 → −6 (78) | TFR `countrytechnologyview.gui:34` |
+| 결정 | −606 → −6 (78) | TFRKP `countrydecisionview.gui:3` |
+| 무역 | −600 → −6 (78) | TFR `countrytradeview.gui:20` |
+| 건설 | −606 → −9 (78) | TFR `countryconstructionsview.gui:3` |
+| 생산 / 모병 및 배치 / 군수 | −606 → −6 (78) | TFR `countryproductionlineview.gui:10`, `countrydeploymentview.gui:3`, `countrylogisticsview.gui:3` |
+| 장교단 / 정보기관 | −606 → −6 (78) | TFR `countryofficercorpview.gui:334`, `countryintelligenceagencyview.gui:3` |
+| 육·해·공 개요 | −606 → −6 (78) | TFR `countryarmyview.gui:156` |
+| 점령지 | −606 → −6 (78) | TFR `countryoccupationview.gui:3` |
+| 정치: 법·인물 고르기 | −350 → 710 (80) | TFR `countrypoliticsview.gui:1448` |
+| 정치: 권력의 균형 | (45,0) → (717,2) | TFR `powerbalanceview.gui:16` |
+| 모병: 사단 편제 | −356 → 538 (78) | TFR `countrydeploymentview.gui:94` |
+| 군수: 장비 정보 / 연료 정보 | −356 → 539 (78) | TFR `countrylogisticsview.gui:647`, `:885` |
+| 생산: 장비 목록 / 함선 수리 / 배치 | −356 → 539 / 542 / 540 (78) | TFR `countryproductionlineview.gui:1020`, `:675`, `:1404` |
+| 장비 개요 | −356 → 540 (78) | TFR `equipmentoverview.gui:3` |
+| 장교단: 육군 사령부 편제 | −356 → 538 (83) | TFR `countryofficercorpview.gui:2630` |
+| 점령지: 법 고르기 | 400 → 539 (120) | TFR `countryoccupationview.gui:902` |
+
+곡선은 `hoi4.exe` 1.20.2.1의 `0x14234c560`이다: 자리 = 목표 − 버림((1 − f(t)) × (목표 − 출발)). `decelerated`는 f(t) = (1 − (1+4t)^−2) ÷ (1 − 5^−2), `accelerated`는 f(t) = t⁴다. 움직이는 도중에 방향이 바뀌면 지금 자리에서 새로 0.3초를 센다. 창을 바꿀 때는 원본 `0x140bc4f20`처럼 옛 창이 들어가는 것과 새 창이 나오는 것을 같은 때 시작한다. 두 창이 겹칠 때 어느 쪽이 위인지는 원본에서 확인하지 못했고, 여기서는 들어가는 창이 아래다.
+
+- **만드는 곳은 한 곳이다.** `ui/UiPanelSlide`가 프레임마다 열린 화면과 바로 앞 프레임을 견주어 나오고 들어가는 창을 정한다. 화면은 `slideWindows()`로 자기 창의 종류와 자리만 알린다. 값은 `UiSlideSource`, 식은 `UiSlideMotion`에 있다. 창마다 움직임을 따로 만들지 않는다.
+- **한 덩어리로 움직인다.** `UiSlideRecording`이 화면이 그린 것을 모두 받아 두었다가 창의 자리만큼 옮겨 다시 그린다. 잘림 영역도 함께 옮기고 화면 안으로 자른다. 위쪽 막대와 떠 있는 알림 창은 `UiPanelSlide.still`로 감싸 제자리에 둔다. 들어가는 창은 마지막으로 그린 것을 옮겨 그리며, 툴팁이 없다.
+- **입력은 보이는 자리를 따른다.** 마우스는 `InputPanelSlide`에서 창이 밀린 만큼 되돌려 화면에 넘긴다. 들어가는 창은 입력을 받지 않고 그 아래(지도나 새 창)로 넘긴다.
+- **시간은 실제 시간이다.** 메뉴를 누르면 서버 답을 기다리지 않고 바탕과 머리 그림만 있는 창이 먼저 나오고, 답이 오면 그 자리에서 내용이 채워진다. 연구·국가중점·교리처럼 화면을 다 쓰는 창이 열려 있으면 그 위에 나온다. 자료가 새로 와도 움직임을 다시 시작하지 않는다. 월드를 나가거나 창 크기가 바뀌면 움직임 없이 제자리에 둔다. [로딩 화면](#로딩-화면)이 걷힐 때도 `LoadingScreen.finish`가 `UiPanelSlide.rest`를 불러, 열려 있던 패널과 창은 다시 미끄러지거나 흐려지지 않고 멈춘 자리에 바로 나온다.
+- 이미 열린 메뉴의 단추를 다시 누르면 닫힌다(원본 `0x140bc4f20`). 소리는 움직임과 상관없이 지금까지 내던 자리에서 한 번 낸다.
+- 전체 화면인 국가중점과 연구 계통도는 원본에 자리 움직임이 없으므로 미끄러지지 않는다.
+
+검사는 `UiSlideMotionTest`(0·75·150·225·300 ms의 자리, 도중에 방향 바꾸기, 나가는 창의 입력)와 `-PhoiTestSuite=panel-slide`(`UiPanelSlideTest`, 2560×1440의 창 15개를 시작·중간·끝으로 찍고 눌러 봄)다. 로딩 화면 앞뒤의 자리는 `-PhoiTestSuite=loading`이 프레임마다 본다. 다른 화면 시험은 `UiPanelSlideTest.settle()`로 움직임이 끝난 모습을 찍는다.
+
+### 창이 흐려지며 나오고 들어가는 움직임
+
+같은 요청의 덧붙임(2027-01-01, 「만약 제가 확인하지 못한 다른 효과도 있다면 그것도 추가로 넣습니다.」). 원본 gui의 `fade_time`이 있는 창은 `UiWindowFade`가 투명도를 바꾸며 그린다.
+
+- **시간:** 대화 창·확인 창·음악 창·세계 긴장도 창·군수산업체 특성 확인 창 200, 함선·사단·공군 창과 방어 구역 설정 300, 손실 창 400, 명단·특성·교리·설계·정보기관·연구·중점 상세 창 500이다. 사건 창과 무기 대여 창은 원본에 시간이 없어 바로 나온다.
+- **빠르기:** 원본은 프레임마다 지난 시간을 더하므로 적힌 시간보다 빨리 끝난다. 초당 60장이면 200 ms가 82 ms, 500이 129 ms, 1000이 183 ms 걸린다. 클라이언트는 프레임 수와 상관없이 이 시간을 쓴다. 원본 정의에 적힌 `fade_type = linear`도 같은 식이다.
+- **함께 미끄러지는 창:** 지휘 막대, 함대·부대 목록, 주·해역 정보, 평화 회담 양쪽, 습격 준비, 해군 손실 거르기 창이다. 자리는 `UiSlideSource`에 있다.
+- **결정 창:** `DecisionPanelWindows.fade`(100~280 ms)와 `DecisionPanelWindows.source`가 창 이름으로 정한다. 정의당 중점 창과 카드 선택 창은 위(y −1000)로, 「무궁화 계획」은 위(y −6000)에서 700 ms, 대민 인식관리 창은 아래에서 250 ms, 통제실의 서명 판은 아래에서 150 ms 동안 흐려지며 움직인다. 앞의 두 창과 대민 인식관리 창은 원본에 나가는 자리만 있어, 들어올 때도 그 자리에서 시작한다. 원본의 110%는 세로 1440의 110%인 1584로 둔다. 움직이는 동안 단추는 멈출 자리에서 눌린다.
+- 지휘 막대와 카드의 앞뒤 순서는 원본에서 확인하지 못해 전부터 있던 순서를 그대로 둔다.
+
+검사는 `UiWindowFadeTest`, `UiSlideMotionTest`, `-PhoiTestSuite=window-fade`(창 21개, 뒤 화면이 함께 흐려지지 않는지도 봄), `-PhoiTestSuite=window-slide`이다.
+
+### 그림 위로 흐르는 무늬와 반짝임
+
+`UiSpriteMotion`은 원본 `sprite_animation.fxh`의 네 가지 움직임(흐르기·양쪽 돌기·밝아졌다 어두워지기)을 셰이더 `hoi:core/sprite_motion`으로 그린다. 무늬는 가림 그림과 곱해 밑 그림에 더한다. 그림은 HOI-resourcepack의 `textures/gui/effect/`에 있다.
+
+| 자리 | 움직임 | 원본 |
+| --- | --- | --- |
+| 진행 중인 중점의 이름 칸 | 한 바퀴 20초(시계 방향)와 15초(반대), 사이에 0.2초 쉼 | `GFX_focus_current`. 정보기관의 진행 중인 개선은 20초짜리 하나만(`GFX_agency_upgrade_btn_current`) |
+| 끝난 중점, 끝난 정보기관 개선 | 26초에 한 번 흐름 | `GFX_focus_completed`, `GFX_agency_upgrade_btn_completed` |
+| 시작할 수 있는 중점의 그림 | 0.75초 동안 빛 두 줄이 지나감. 10~20초마다, 중점마다 (x+y)×0.03초 늦게, 마우스를 올릴 때도 | `NATIONAL_FOCUS_PULSE_*` |
+| 정치 창의 중점 그림 | 같은 빛. 10~20초마다 | `POLITICAL_PULSE_*` |
+| 암호 해독 단추 | 5초에 한 번 밝아짐 | `GFX_crypto_decryption_activate_button_animated` |
+| 결정 창의 진행 중인 중점·부대 정보 단추 | 2초에 한 번 밝아짐(0.2초 쉼), 2초마다 빛 두 줄 | `GFX_plp_focus_on_active`, `GFX_unitlist_unitinfo_button_plp` |
+
+`UiGlow`는 여러 장 그림을 돌린다. 원본이 `buttonstate_blendframes.lua`를 쓰는 그림은 앞뒤 장을 섞고, 나머지는 장을 바로 바꾼다. 자리마다의 장 수와 속도는 `UiGlow.STEPPED`·`BLENDED`에 있다. 아래는 상태가 바뀔 때만 보인다.
+
+- **세계 긴장도:** 긴장도가 오를 때 33장을 초당 22장으로 한 번 돌린다.
+- **생산 칸:** 빈 공장이 있고 그 줄에 더 넣을 수 있을 때 1초 간격으로 반짝인다. 공장 칸이 한 줄·두 줄·세 줄인지에 따라 그림이 다르다.
+- **새 건설 줄:** 대기열에 새로 들어온 줄만 0.67초 동안 한 번 빛난다. 창을 처음 열 때는 빛나지 않는다.
+- **군수산업체 고르기:** 지금 맡은 곳이 아닌 줄의 「세부 사항」 단추가 반짝인다.
+- **권력의 균형 단추:** 늘 은은하게 밝기가 바뀐다.
+- **군 카드와 지휘 막대:** 훈련 중이면 카드·지휘 막대의 훈련 단추·전구 목록의 군 그림에 훈련 그림이 돈다. 계획을 실행하는 중이면 실행 단추 위에 `GFX_active_battleplan_anim`이 돈다.
+- **새 군·새 집단군 빈 칸:** 사단을 골랐을 때 새 군 칸이, 군을 골랐을 때 새 집단군 칸이 반짝인다.
+- **전구 목록의 기동부대:** 훈련 중이면 `GFX_NV_training_anim_strip`이 돈다.
+- **새 비행단 단추:** 비행단을 만들 수 있을 때만 반짝인다.
+- **공작원 상태 막대:** 잡힌 공작원에게만 붉은 경고가 반짝인다.
+
+서버가 새 장비·새 해군 장비 여부, 보상 결과, 쓰는 중인 능력, 본부 전투력, 기동부대가 적을 찾는 중인지를 보내지 않아 `GFX_prod_new_equipment_glow`, `GFX_new_equipment_glow_large`, `GFX_new_naval_equipment_glow`, `reward_icon_bonus`, 능력의 `_animated` 그림, `GFX_hq_alert`, `GFX_NV_spotting_anim_strip`은 그리지 않는다. 원본이 창을 열자마자 중점 그림에 빛을 지나가게 하는지는 확인하지 못했다.
+
+검사는 `UiSpriteMotionTest`와 `-PhoiTestSuite=sprite-motion`(`UiSpriteMotionScreenTest`)이다. 뒤의 시험은 무늬 일곱 가지를 원본 식으로 다시 계산한 그림과 픽셀로 견주고, 창과 지도 위 표시 열여덟 곳을 시각을 멈춰 찍어, 움직여야 할 곳만 움직이는지 본다.
 
 ## 실패·거부·안내 메시지
 

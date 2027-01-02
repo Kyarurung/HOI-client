@@ -244,27 +244,31 @@ public final class AgencyHud {
             x += 40;
         }
         var operative = current.operatives().stream().filter(value -> value.id().equals(selected)).findFirst().orElse(null);
-        if (operative != null) {
-            int barX = (g.guiWidth() - 201) / 2, barY = g.guiHeight() - 105;
-            UiAssets.draw(g, sprite("operative_missionbar_bg") + "/frame_0", barX, barY, 201, 40);
-            var missionItem = current.items().stream().filter(item -> item.id().equals("mission:" + operative.id())).findFirst().orElse(null);
-            for (int i = 0; i < MISSIONS.length; i++) {
-                int buttonX = barX + Math.round(MISSION_X[i] / 2f), buttonY = barY + 12;
-                String assignmentId = "assign:" + operative.id() + ":" + MISSIONS[i];
-                var assignment = current.items().stream().filter(value -> value.id().equals(assignmentId)).findFirst().orElse(null);
-                boolean enabled = assignment != null && assignment.enabled() && !ordering();
-                String mission = MISSIONS[i];
-                var choice = missionItem == null || missionItem.parameters().isEmpty() ? null : missionItem.parameters().getFirst().choices().stream()
-                        .filter(value -> value.value().equals(mission)).findFirst().orElse(null);
-                boolean currentMission = assignment != null && assignment.value().equals("현재 임무") || choice != null && operative.mission().equals(choice.label());
-                UiAssets.drawLeaderControl(g, sprite("operative_mission_button_background") + "/frame_" + (currentMission ? 1 : 0), buttonX, buttonY, 24, 24, enabled);
-                UiAssets.draw(g, sprite("operative_mission_icons") + "/frame_" + MISSION_FRAMES[i], buttonX + 4, buttonY + 4, 17, 17);
-                UiAssets.draw(g, sprite("operative_mission_active") + "/frame_" + (currentMission ? 1 : 0), buttonX, buttonY, 24, 24);
-                String key = mission.equals("BUILD_NETWORK") ? "BUILD_INTEL_NETWORK" : mission.equals("QUIET_NETWORK") ? "QUIET_INTEL_NETWORK" : mission;
-                regions.add(new Hit(buttonX, buttonY, 24, 24, "", assignment == null ? "" : assignment.id(), assignment == null
-                        ? UiCommandLabels.text("OPERATIVE_MISSION_" + key + "_TITLE", MISSION_TITLES[i]) : "§H" + assignment.title() + "§!\n\n" + assignment.detail()));
+        int first = regions.size();
+        var shift = dev.hoi.client.ui.UiWindowFade.slide("agency/missions", dev.hoi.client.ui.UiSlideSource.OPERATIVE_COMMAND, 0, .5f, g, () -> {
+            if (operative != null) {
+                int barX = (g.guiWidth() - 201) / 2, barY = g.guiHeight() - 105;
+                UiAssets.draw(g, sprite("operative_missionbar_bg") + "/frame_0", barX, barY, 201, 40);
+                var missionItem = current.items().stream().filter(item -> item.id().equals("mission:" + operative.id())).findFirst().orElse(null);
+                for (int i = 0; i < MISSIONS.length; i++) {
+                    int buttonX = barX + Math.round(MISSION_X[i] / 2f), buttonY = barY + 12;
+                    String assignmentId = "assign:" + operative.id() + ":" + MISSIONS[i];
+                    var assignment = current.items().stream().filter(value -> value.id().equals(assignmentId)).findFirst().orElse(null);
+                    boolean enabled = assignment != null && assignment.enabled() && !ordering();
+                    String mission = MISSIONS[i];
+                    var choice = missionItem == null || missionItem.parameters().isEmpty() ? null : missionItem.parameters().getFirst().choices().stream()
+                            .filter(value -> value.value().equals(mission)).findFirst().orElse(null);
+                    boolean currentMission = assignment != null && assignment.value().equals("현재 임무") || choice != null && operative.mission().equals(choice.label());
+                    UiAssets.drawLeaderControl(g, sprite("operative_mission_button_background") + "/frame_" + (currentMission ? 1 : 0), buttonX, buttonY, 24, 24, enabled);
+                    UiAssets.draw(g, sprite("operative_mission_icons") + "/frame_" + MISSION_FRAMES[i], buttonX + 4, buttonY + 4, 17, 17);
+                    UiAssets.draw(g, sprite("operative_mission_active") + "/frame_" + (currentMission ? 1 : 0), buttonX, buttonY, 24, 24);
+                    String key = mission.equals("BUILD_NETWORK") ? "BUILD_INTEL_NETWORK" : mission.equals("QUIET_NETWORK") ? "QUIET_INTEL_NETWORK" : mission;
+                    regions.add(new Hit(buttonX, buttonY, 24, 24, "", assignment == null ? "" : assignment.id(), assignment == null
+                            ? UiCommandLabels.text("OPERATIVE_MISSION_" + key + "_TITLE", MISSION_TITLES[i]) : "§H" + assignment.title() + "§!\n\n" + assignment.detail()));
+                }
             }
-        }
+        });
+        if (shift.moved()) for (int i = first; i < regions.size(); i++) { var hit = regions.get(i); regions.set(i, new Hit(hit.x() + shift.x(), hit.y() + shift.y(), hit.width(), hit.height(), hit.operative(), hit.item(), hit.tooltip())); }
         if (operative != null && left == 0) {
             int top = HudMenuBar.height(g.guiWidth()) + 2;
             UiAssets.draw(g, sprite("operative_leader_badge") + "/frame_0", 2, top, 219, 55);
@@ -291,6 +295,7 @@ public final class AgencyHud {
             g.blit(Identifier.parse(activityPath + "_background/frame_0.png"), 0, 0, 270, 17, 0, 1, 0, 1);
             int fill = (int)Math.round(270 * operative.activityProgress());
             if (fill > 0) g.blit(Identifier.parse(activityPath + "_fill/frame_0.png"), 0, 0, fill, 17, 0, fill / 270f, 0, 1);
+            if (operative.activity().equals("captured")) UiAssets.draw(g, sprite("operative_activity_captured_alert") + "/frame_0", -1, -12, 273, 44);
             g.pose().popMatrix();
             int missionFrame = missionFrame(current, operative);
             if (missionFrame >= 0) UiAssets.draw(g, sprite("operative_mission_icons_small") + "/frame_" + missionFrame, 81, top + 40, 10, 10);

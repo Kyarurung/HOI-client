@@ -119,7 +119,7 @@ public final class DialogStack extends Screen implements HudVisibility.HudWindow
         contentPass = dev.hoi.client.ClientCampaignHud.visible() && !contentOwnsHud;
         try {
             for (var screen : layers()) {
-                screen.extractRenderState(g, screen == target ? mx : -1, screen == target ? my : -1, delta);
+                dev.hoi.client.ui.UiPanelSlide.render(screen, g, () -> screen.extractRenderState(g, screen == target ? mx : -1, screen == target ? my : -1, delta));
                 g.nextStratum();
             }
         } finally { contentPass = false; }

@@ -17,7 +17,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-public final class PoliticsChoice extends DialogScreen {
+public final class PoliticsChoice extends DialogScreen implements dev.hoi.client.ui.UiPanelSlide.SlidePanel {
     public static final String VACANT = "hoi:politics/vacant";
     static final int COST_RIGHT = 221;
     private static final String APPLIED = "적용 중", WINDOW = "politics/choice/window/frame_0", UNAVAILABLE = "keywords/agency_trigger_no";
@@ -189,6 +189,9 @@ public final class PoliticsChoice extends DialogScreen {
         for (var child : children()) if (child instanceof net.minecraft.client.gui.components.Renderable widget) widget.extractRenderState(g, mx, my, delta);
     }
     @Override public Screen backdrop() { return parent; }
+    @Override public java.util.List<dev.hoi.client.ui.UiSlideWindow> slideWindows() {
+        return frame == null ? java.util.List.of() : java.util.List.of(dev.hoi.client.ui.UiSlideWindow.at(dev.hoi.client.ui.UiSlideSource.POLITICAL_IDEAS, frame, left, top, pane, bottom));
+    }
     @Override public boolean covers(double x, double y) { return x >= left && x < left + pane && y >= top && y < bottom; }
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean twice) {
         if (parent != null && event.x() < left) {

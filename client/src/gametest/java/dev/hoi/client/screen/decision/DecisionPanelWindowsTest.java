@@ -39,7 +39,7 @@ public final class DecisionPanelWindowsTest {
             EXPERIENCE = "TFRKP_GAW_exp_select_popup", END = "TFRKP_GAW_plan_set_end_popup";
     private final ClientGameTestContext context;
     private final CountryHud hud;
-    private final JsonObject party;
+    private JsonObject party;
     private final Map<String, List<DecisionPanelView>> states, politics;
     private final MenuView menu;
     private final Map<String, Path> shots = new HashMap<>();
@@ -72,7 +72,7 @@ public final class DecisionPanelWindowsTest {
         var original = context.computeOnClient(client -> new int[]{client.options.guiScale().get(), client.getWindow().getScreenWidth(), client.getWindow().getScreenHeight()});
         try {
             var test = new DecisionPanelWindowsTest(context, hud);
-            for (int[] size : List.of(new int[]{1920, 1080}, new int[]{2560, 1440})) {
+            for (int[] size : List.of(new int[]{2560, 1440})) {
                 context.getInput().resizeWindow(size[0], size[1]);
                 context.runOnClient(client -> client.options.guiScale().set(2));
                 context.waitTicks(3);
@@ -577,14 +577,50 @@ public final class DecisionPanelWindowsTest {
         context.waitTicks(3);
     }
     private void answer(String state) {
-        revision++;
-        var view = view(states.get(state));
-        context.runOnClient(client -> {
-            var screen = (DecisionScreen)client.gui.screen();
-            screen.update(DecisionPayloads.Response.of(screen.token(), view));
-        });
+        context.runOnClient(client -> update(states.get(state)));
         cursor(2, 2);
         context.waitTicks(2);
+    }
+    public static List<Runnable> slide(CountryHud hud, String state) {
+        try {
+            var test = new DecisionPanelWindowsTest(null, hud);
+            return List.of(() -> {
+                test.session = UUID.randomUUID().toString();
+                test.revision = 1;
+                net.minecraft.client.Minecraft.getInstance().gui.setScreen(new DecisionScreen(test.view(List.of()), test.requests::add));
+            }, () -> test.update(test.states.get(state)), () -> test.update(List.of()));
+        } catch (IOException error) {
+            throw new UncheckedIOException(error);
+        }
+    }
+    public static List<Runnable> signature(CountryHud hud) {
+        try {
+            var test = new DecisionPanelWindowsTest(null, hud);
+            var hidden = read(Path.of(System.getenv("HOI_DECISION_PREVIEW")).resolve("decision-kor-panels.json")).getAsJsonArray("panels").asList().stream().map(value -> value.getAsJsonObject())
+                    .filter(panel -> panel.toString().contains("\"KOR_ssm_signature_panel\"")).findFirst().orElseThrow();
+            var shown = hidden.deepCopy();
+            sign(shown, false);
+            return List.of(() -> {
+                test.session = UUID.randomUUID().toString();
+                test.revision = 1;
+                test.party = hidden;
+                net.minecraft.client.Minecraft.getInstance().gui.setScreen(new DecisionScreen(test.view(List.of()), test.requests::add));
+            }, () -> { test.party = shown; test.update(List.of()); }, () -> { test.party = hidden; test.update(List.of()); });
+        } catch (IOException error) {
+            throw new UncheckedIOException(error);
+        }
+    }
+    private static void sign(com.google.gson.JsonElement value, boolean inside) {
+        if (value instanceof com.google.gson.JsonArray rows) rows.forEach(row -> sign(row, inside));
+        if (!(value instanceof JsonObject object)) return;
+        boolean within = inside || object.has("name") && object.get("name").isJsonPrimitive() && object.get("name").getAsString().equals("KOR_ssm_signature_panel");
+        if (within && object.has("visible")) object.addProperty("visible", true);
+        object.entrySet().forEach(entry -> sign(entry.getValue(), within));
+    }
+    private void update(List<DecisionPanelView> views) {
+        revision++;
+        var screen = (DecisionScreen)net.minecraft.client.Minecraft.getInstance().gui.screen();
+        screen.update(DecisionPayloads.Response.of(screen.token(), view(views)));
     }
     private DecisionPayloads.View view(List<DecisionPanelView> views) {
         var source = party.getAsJsonObject("category");

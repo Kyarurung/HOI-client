@@ -26,7 +26,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
-public final class CommanderOverview extends Screen implements InputSidebarMovement.InputMovementScreen {
+public final class CommanderOverview extends Screen implements InputSidebarMovement.InputMovementScreen, dev.hoi.client.ui.UiPanelSlide.SlidePanel {
     static final UiMenuStyle.Window WINDOW = new UiMenuStyle.Window("commander/commands/tiled_window_1b_border/frame_0", 550, -6, 5, 7, 45, 370, 507, 10, true, dev.hoi.client.ui.UiNativeFont.VCR02_26);
     static final int ROW_X = 13, ROW_WIDTH = 511, ROW_HEIGHT = 35, LIST_MARGIN = 40;
     record Layout(int strip, int typesX, int typesY, int slotHeight, int sortY, int panelY, int rowY, List<Column> columns) {}
@@ -151,6 +151,13 @@ public final class CommanderOverview extends Screen implements InputSidebarMovem
     @Override public boolean isInGameUi() { return true; }
     @Override public boolean allowsMovement() { return !(getFocused() instanceof EditBox); }
     @Override public int unitHudLeft() { return frame == null ? 0 : frame.ix(550); }
+    @Override public java.util.List<dev.hoi.client.ui.UiSlideWindow> slideWindows() {
+        if (frame == null) return List.of();
+        var main = dev.hoi.client.ui.UiSlideWindow.panel(dev.hoi.client.ui.UiSlideSource.FORCES, frame, frame.ix(550), height);
+        if (equipment == null || equipment.frame() == null) return List.of(main);
+        var at = equipment.frame();
+        return List.of(main, dev.hoi.client.ui.UiSlideWindow.at(dev.hoi.client.ui.UiSlideSource.EQUIPMENT_OVERVIEW, at, at.ix(0), at.iy(0), at.len(CommanderFieldEquipmentWindow.WIDTH), Math.round((float)equipment.bottom())));
+    }
     @Override public boolean covers(double x, double y) { return details != null && details.contains(x, y) || losses != null && losses.contains(x, y) || equipment != null && equipment.contains(x, y) || headquarters != null && headquarters.contains(x, y); }
     private void tooltipOver(GuiGraphicsExtractor g, String text, int mx, int my) {
         if (text.isEmpty()) return;
@@ -162,12 +169,15 @@ public final class CommanderOverview extends Screen implements InputSidebarMovem
             equipment.draw(g, UiNativeFont.HOI_18MBS.font());
             if ((headquarters == null || !headquarters.contains(mx, my)) && (details == null || !details.contains(mx, my))) tooltipOver(g, equipment.tooltip(mx, my), mx, my);
         }
+        dev.hoi.client.ui.UiPanelSlide.still(g, () -> drawFloating(g, mx, my));
+    }
+    private void drawFloating(GuiGraphicsExtractor g, int mx, int my) {
         if (headquarters != null) {
             headquarters.draw(g, UiNativeFont.HOI_18MBS.font(), this::label);
             tooltipOver(g, TooltipDelay.visible(headquarters.source(mx, my, this::label)), mx, my);
         }
         if (losses != null) {
-            losses.draw(g, UiNativeFont.HOI_18MBS.font(), mx, my);
+            dev.hoi.client.ui.UiWindowFade.draw("commander/losses", 400, g, () -> losses.draw(g, UiNativeFont.HOI_18MBS.font(), mx, my));
             String text = losses.tooltip(mx, my);
             if (!text.isEmpty()) { g.nextStratum(); Tooltips.drawSourceScrollable(g, text, mx, my, g.guiWidth(), g.guiHeight(), 0); }
         }

@@ -3,6 +3,7 @@ package dev.hoi.client.map;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.hoi.client.loading.LoadingScreen;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.Minecraft;
 import org.joml.Matrix4f;
@@ -51,6 +52,7 @@ public final class MapCountryNamePlacementTest {
                 server.runCommand("execute in hoi:atlas_distant_test run worldborder center " + width / 2.0 + " " + depth / 2.0);
                 server.runCommand("execute as @a in hoi:atlas_distant_test run tp @s " + width / 2.0 + " " + height + " " + depth / 2.0 + " 180 90");
                 context.waitFor(c -> c.level != null && MapCountryNameVisibility.atlas(c.level));
+                context.waitFor(c -> !LoadingScreen.shown(), 400);
                 context.waitTicks(20);
                 server.runCommand("kill @e[type=minecraft:text_display]");
                 for (int y = 65; y <= 67; y++) for (int x = 0; x < clearWidth; x += 128) for (int z = 0; z < clearDepth; z += 128)

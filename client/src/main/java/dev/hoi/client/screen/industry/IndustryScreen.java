@@ -19,6 +19,7 @@ import dev.hoi.client.ui.UiPanelLayout;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiCommandLabels;
+import dev.hoi.client.ui.UiGlow;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.protocol.*;
 import dev.hoi.protocol.industry.IndustryView.*;
@@ -36,8 +37,9 @@ import net.minecraft.network.chat.Component;
 import java.util.*;
 import java.util.function.Consumer;
 
-public final class IndustryScreen extends Screen implements InputSidebarMovement.InputMovementScreen {
+public final class IndustryScreen extends Screen implements InputSidebarMovement.InputMovementScreen, dev.hoi.client.ui.UiPanelSlide.SlidePanel {
     private final net.minecraft.client.gui.Font wide = UiNativeFont.VCR02_16.font();
+    private static final int PRODUCTION_CELLS = 15;
     private static final int TEXT = UiMenuStyle.TEXT, MUTED = UiMenuStyle.MUTED;
     private static final int GOOD = 0xFF000000 | Tooltips.GOOD, BAD = 0xFF000000 | Tooltips.BAD, GOLD = 0xFF000000 | Tooltips.GOLD;
     private final String token;
@@ -231,6 +233,11 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
     private int bottom() { return height - 25; }
     private int rightWidth() { return Math.min(188, width - pane - 8); }
     private boolean modal() { return tankDesigner() && !variant() || designer || !picker.isEmpty() || !partner.isEmpty(); }
+    private void floating(GuiGraphicsExtractor g, String part, Runnable draw) {
+        if (!modal() || dockedProductionPicker()) { draw.run(); return; }
+        int fade = tankDesigner() && !variant() || designer ? 500 : partner.isEmpty() ? 0 : 200;
+        dev.hoi.client.ui.UiPanelSlide.still(g, () -> { if (fade > 0) dev.hoi.client.ui.UiWindowFade.draw(part, fade, g, draw); else draw.run(); });
+    }
     private int productionPickerWidth() { return Math.min(width-16,Math.round(pane*(picker.equals("repairs")?444f:picker.equals("naval_ports")?375f:495f)/550)); }
     private boolean dockedProductionPicker() { return (!tankDesigner() || variant()) && tab==MenuTab.PRODUCTION && (picker.equals("equipment")||picker.equals("repairs")||picker.equals("naval_ports")) && width-pane>=productionPickerWidth()+(manufacturerEquipment.isEmpty()?4:280); }
     private boolean overDivisionPicker(int x, int y) {
@@ -304,16 +311,18 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             if (background) for (var widget : passiveWidgets) widget.extractRenderState(g, -1, -1, delta);
             for (var widget : behindWidgets) widget.extractRenderState(g, mx, my, delta);
             background = false;
-            if (tankDesigner() && !variant()) layoutEquipmentDesigner();
-            else if (designer) layoutDesigner();
-            else if (!partner.isEmpty()) layoutContract();
-            else if (!picker.isEmpty()) layoutPicker();
+            floating(g, "industry/window", () -> {
+                if (tankDesigner() && !variant()) layoutEquipmentDesigner();
+                else if (designer) layoutDesigner();
+                else if (!partner.isEmpty()) layoutContract();
+                else if (!picker.isEmpty()) layoutPicker();
+            });
         }
         var movingWidgets = productionMoved && !draggedProduction.isEmpty() ? productionWidgets.getOrDefault(draggedProduction,List.of()).stream().filter(widget->widget.visible).toList() : List.<net.minecraft.client.gui.components.AbstractWidget>of();
         for (var widget : movingWidgets) widget.visible = false;
         for (var widget : divisionOptions) widget.visible = false;
         if (variant()) for (var widget : variantWindow.widgets()) widget.visible = false;
-        super.extractRenderState(g, belowX, belowY, delta);
+        floating(g, "industry/controls", () -> super.extractRenderState(g, belowX, belowY, delta));
         if (variant()) for (var widget : variantWindow.widgets()) widget.visible = true;
         for (var widget : divisionOptions) widget.visible = true;
         for (var widget : movingWidgets) widget.visible = true;
@@ -334,7 +343,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         if (variant()) {
             boolean covered = overManufacturers(mx, my);
             mouseX = covered ? -1 : mx; mouseY = covered ? -1 : my;
-            variantWindow.extract(g, mouseX, mouseY, delta);
+            dev.hoi.client.ui.UiWindowFade.draw("industry/variant", 500, g, () -> variantWindow.extract(g, mouseX, mouseY, delta));
         }
         mouseX = mx; mouseY = my;
         if (designerManufacturer || !manufacturerEquipment.isEmpty() && !equipment(manufacturerEquipment).manufacturers().isEmpty()) {
@@ -707,7 +716,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
                     });
             if (scaleButton != null) scaleButton.setTooltip(Tooltips.create(Tooltips.officerText(step == multiplier ? UiCommandLabels.text("PRODUCTION_FACTORY_SCALE_DOWN", "") : UiCommandLabels.text("PRODUCTION_FACTORY_SCALE_UP", "").replace("$SCALE$", Integer.toString(multiplier)))));
         }
-        for (int cell = 0; cell < 15; cell++) {
+        for (int cell = 0; cell < PRODUCTION_CELLS; cell++) {
             int fx = x.applyAsInt(317 + cell % 5 * 29), fy = dy.applyAsInt(33 + cell / 5 * 23);
             factoryCell(line, e, cell, step, limit, y, fx, fy, Math.round(28 * scale), Math.round(22 * scale));
         }
@@ -833,6 +842,12 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         String name = line.id() + " · " + (e.naval() ? "조선소" : "공장") + " " + (cell + 1) + "칸";
         var button = new UiPanelButton(name, x, y, w, h, () -> send(ASSIGN, line.id(), "", target)) {
             @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
+                if (cell == PRODUCTION_CELLS - 1 && line.factories() < limit) {
+                    int rows = e.factoryLimit() <= 5 ? 1 : e.factoryLimit() <= 10 ? 2 : 3;
+                    String glow = "effect/prod_line_glow" + (rows == 1 ? "_small" : rows == 2 ? "_medium" : "");
+                    float scale = IndustryScreen.this.frame.scale();
+                    UiGlow.draw(g, glow, glow, productionLeft() + 315 * scale, lineY + 31 * scale, 148 * scale, (10 + 20 * rows) * scale);
+                }
                 if (start >= e.factoryLimit()) return;
                 UiAssets.draw(g, "production/line/factory_bg", x, y, w, h);
                 float scale=IndustryScreen.this.frame.scale();
@@ -2297,6 +2312,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
         manufacturerScroll = Math.clamp(manufacturerScroll, 0, Math.max(0, entry + rows.size() * entry - (listEnd - start)));
         manufacturerScrollbar=new UiScrollBar(x+w-11,start,listEnd,listEnd-start,entry+rows.size()*entry);
         if(graphics!=null)manufacturerScrollbar.draw(graphics,manufacturerScroll);
+        var chosen = designTeam != null ? designTeam.assigned() : offer == null ? line.manufacturer() : null;
         int emptyY = start - manufacturerScroll;
         if(emptyY>=start&&emptyY+entry<=listEnd){
             if(graphics!=null)IndustryOrganizationList.empty(graphics,font,designTeam != null ? designTeam.empty() : offer == null ? line.manufacturerEmpty() : offer.manufacturerEmpty(),x+8,emptyY);
@@ -2307,7 +2323,7 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             if (ry < start || ry + entry > listEnd) continue;
             if (graphics != null) IndustryOrganizationRow.draw(graphics, row.icon(), row.size(), row.name(), row.type(), row.equipment(), x + 8, ry, entryWidth);
             if (graphics == null) {
-                var details = IndustryOrganizationList.details(font, row.id(), x + 8, ry);
+                var details = IndustryOrganizationList.choice(font, row.id(), chosen == null ? "" : chosen.id(), x + 8, ry);
                 details.active = pending == 0; addRenderableWidget(details);
                 var select = new UiPanelButton(row.name(), x + 8, ry, entryWidth, entry, () -> selectManufacturer(row.id())) {
                     @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {}
@@ -3648,6 +3664,17 @@ public final class IndustryScreen extends Screen implements InputSidebarMovement
             }
         }
         return super.mouseClicked(event, twice);
+    }
+    @Override public java.util.List<dev.hoi.client.ui.UiSlideWindow> slideWindows() {
+        if (selectingDeployment || frame == null) return List.of();
+        var main = dev.hoi.client.ui.UiSlideWindow.panel(dev.hoi.client.ui.UiSlideSource.of(tab), frame, pane, height);
+        int from = frame.iy(0), lower = from + Math.round((height - from) * .7f);
+        if (tab == MenuTab.RECRUITMENT) return List.of(main, dev.hoi.client.ui.UiSlideWindow.at(dev.hoi.client.ui.UiSlideSource.TEMPLATES, frame, pane + 3, from, rightWidth(), height));
+        if (tab == MenuTab.LOGISTICS && (fuelWindow || !logisticsInfo.isEmpty()))
+            return List.of(main, dev.hoi.client.ui.UiSlideWindow.at(fuelWindow ? dev.hoi.client.ui.UiSlideSource.FUEL_INFO : dev.hoi.client.ui.UiSlideSource.EQUIPMENT_INFO, frame, frame.ix(FUEL_WINDOW), from, frame.len(395), lower));
+        if (!dockedProductionPicker()) return List.of(main);
+        int wide = productionPickerWidth(), x = manufacturerEquipment.isEmpty() ? pane + 2 : Math.max(4, Math.min(pane + 2, width - wide - 278));
+        return List.of(main, dev.hoi.client.ui.UiSlideWindow.at(picker.equals("repairs") ? dev.hoi.client.ui.UiSlideSource.NAVAL_REPAIR : picker.equals("naval_ports") ? dev.hoi.client.ui.UiSlideSource.PRODUCTION_DEPLOYMENT : dev.hoi.client.ui.UiSlideSource.EQUIPMENT_LIST, frame, x, from, wide, bottom()));
     }
     @Override public int unitHudLeft(){return tab==MenuTab.RECRUITMENT?pane+3+rightWidth():pane;}
     @Override public boolean covers(double x, double y) { return coveredByOverlay((int)x, (int)y, 1, 1) || overDivisionPicker((int)x, (int)y) || overManufacturers(x, y)

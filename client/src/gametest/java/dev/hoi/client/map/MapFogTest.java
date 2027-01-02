@@ -1,6 +1,7 @@
 package dev.hoi.client.map;
 
 import dev.hoi.client.ClientCampaignHud;
+import dev.hoi.client.loading.LoadingScreen;
 import dev.hoi.client.map.scene.SceneArrowMesh;
 import dev.hoi.client.map.scene.SceneRenderer;
 import dev.hoi.protocol.commander.CommanderHudPayloads;
@@ -180,7 +181,7 @@ public final class MapFogTest {
     }
     private static void look(ClientGameTestContext game,Consumer<String> command,String dimension,double y,int yaw,int pitch,int fov) {
         game.runOnClient(client->client.options.fov().set(fov));command.accept("execute as @a in "+dimension+" run tp @s "+X+" "+y+" "+Z+" "+yaw+" "+pitch);
-        game.waitFor(client->client.level!=null&&client.level.dimension().identifier().toString().equals(dimension)&&client.gui.screen()==null&&client.gameRenderer.mainCamera().xRot()==pitch&&Math.abs(client.gameRenderer.mainCamera().position().y-y-1.62)<.01);
+        game.waitFor(client->client.level!=null&&client.level.dimension().identifier().toString().equals(dimension)&&client.gui.screen()==null&&client.gameRenderer.mainCamera().xRot()==pitch&&Math.abs(client.gameRenderer.mainCamera().position().y-y-1.62)<.01);game.waitFor(client->!LoadingScreen.shown(),400);
     }
     private static BufferedImage picture(ClientGameTestContext game,String name) {
         return game.computeOnClient(client->{try(var input=client.getResourceManager().open(Identifier.parse("hoi:textures/fog/"+name+".png"))){return ImageIO.read(input);}catch(IOException error){throw new UncheckedIOException(error);}});

@@ -1,6 +1,7 @@
 package dev.hoi.client.map.scene;
 
 import dev.hoi.client.ClientCampaignHud;
+import dev.hoi.client.loading.LoadingScreen;
 import dev.hoi.client.map.MapModeToggle;
 import dev.hoi.client.map.MapNight;
 import dev.hoi.protocol.hud.HudPayloads;
@@ -34,7 +35,7 @@ public final class SceneNightTest {
             for(String dimension:List.of("minecraft:overworld",ATLAS)) {
                 boolean map=dimension.equals(ATLAS);
                 command.accept("execute as @a in "+dimension+" run tp @s 500 112 500 180 90");
-                game.waitFor(client->client.level!=null&&client.level.dimension().identifier().toString().equals(dimension)&&client.gui.screen()==null&&client.gameRenderer.mainCamera().xRot()==90);world.getConnection().waitForClientboundPackets();world.getConnection().waitForChunksRender();
+                game.waitFor(client->client.level!=null&&client.level.dimension().identifier().toString().equals(dimension)&&client.gui.screen()==null&&client.gameRenderer.mainCamera().xRot()==90);game.waitFor(client->!LoadingScreen.shown(),400);world.getConnection().waitForClientboundPackets();world.getConnection().waitForChunksRender();
                 for(String line:List.of("fill 480 99 486 520 99 514 minecraft:white_concrete","fill 497 99 504 504 99 511 minecraft:black_concrete","summon minecraft:block_display 499 100 494.5 {block_state:\"minecraft:white_concrete\",brightness:{block:1,sky:15},transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[2f,1f,2f]}}",
                         "summon minecraft:block_display 503.5 100 494.5 {block_state:\"minecraft:white_concrete\",brightness:{block:15,sky:15},transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[2f,1f,2f]}}",
                         "summon minecraft:text_display 500.5 100.5 508 {brightness:{sky:15,block:15},billboard:\"fixed\",background:0,text:{text:\"일\",color:\"#FFFFFF\",font:\"hoi:country_names\"},line_width:1024,transformation:{left_rotation:[-0.70710677f,0f,0f,0.70710677f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,1.6f],scale:[14f,14f,14f]},see_through:1b,view_range:64f}"))command.accept("execute in "+dimension+" run "+line);

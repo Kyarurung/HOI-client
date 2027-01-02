@@ -15,7 +15,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import java.util.*;
 
-public final class MapDetail extends DialogScreen implements InputSidebarMovement.InputMovementScreen {
+public final class MapDetail extends DialogScreen implements InputSidebarMovement.InputMovementScreen, UiPanelSlide.SlidePanel {
     private int pane, tall, sharedScroll;
     private double scale;
     private final CountryFlagStack ownerFlags = new CountryFlagStack(), claimFlags = new CountryFlagStack();
@@ -30,6 +30,7 @@ public final class MapDetail extends DialogScreen implements InputSidebarMovemen
         if (next.token().equals(view().token()) && next.revision() > view().revision()) accessPendingRevision = -1;
         super.update(next);
     }
+    @Override public List<UiSlideWindow> slideWindows() { return pane == 0 ? List.of() : List.of(new UiSlideWindow(sea() ? UiSlideSource.SEA_REGION : UiSlideSource.STATE, (float)scale, panelLeft(), panelTop(), panelLeft() + pane, panelTop() + tall)); }
     private boolean sea() { return view().image().equals("map_detail/sea"); }
     @Override public int panelLeft() { return 0; }
     @Override public int panelTop() { return height - tall; }

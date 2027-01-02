@@ -23,7 +23,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import java.util.*;
 
-public final class ResearchScreen extends Screen implements InputSidebarMovement.InputMovementScreen {
+public final class ResearchScreen extends Screen implements InputSidebarMovement.InputMovementScreen, dev.hoi.client.ui.UiPanelSlide.SlidePanel {
     private static final String[] CATEGORIES = {"INFANTRY", "SUPPORT", "ARMOR", "ARTILLERY", "NAVY", "NAVAL_SUPPORT", "AIR", "ENGINEERING", "INDUSTRY"};
     private static final String[] LABELS = {"보병", "지상 & 항공 지원", "기갑", "포", "해군", "해군 지원 장비", "공군", "공학", "산업"};
     private static final int GOLD = 0xFFFFAA00, TEXT = 0xFFE0E6E8, MUTED = 0xFF9BABB4;
@@ -399,6 +399,7 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
             if (i == 0) sort.caption("");
             sort.setTooltip(null); addRenderableWidget(sort);
         }
+        String chosen = view.slots().stream().filter(slot -> slot.technology().equals(detail)).findFirst().map(ResearchView.Slot::designTeam).orElse("");
         int entry = IndustryOrganizationList.ENTRY_HEIGHT;
         var rows = sortedTeams(); int start = teamY + IndustryOrganizationList.LIST_TOP, end = teamY + teamHeight - 10;
         teamScroll = Math.clamp(teamScroll, 0, Math.max(0, entry + rows.size() * entry - (end - start)));
@@ -408,7 +409,7 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
         for (int i = 0; i < rows.size(); i++) {
             var team = rows.get(i); int y = start + entry + i * entry - teamScroll;
             if (y < start || y + entry > end) continue;
-            teamDetails.add(addRenderableWidget(IndustryOrganizationList.details(font, team.id(), teamX + 8, y)));
+            teamDetails.add(addRenderableWidget(IndustryOrganizationList.choice(font, team.id(), chosen, teamX + 8, y)));
             var row = addRenderableWidget(new UiPanelButton(team.name(), teamX + 8, y, IndustryOrganizationList.ENTRY_WIDTH, entry, () -> selectTeam(team.id())) {
                 @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
                     IndustryOrganizationRow.draw(g,team.icon(),team.size(),team.name(),team.type(),team.equipment(),getX(),getY(),getWidth(),teamText("cost").replace("$VALUE$",String.format(Locale.ROOT,"%.2f",team.dailyCost())));
@@ -438,12 +439,14 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
         if (detail != null) {
             boolean covered = overDetailWindows(mouseX, mouseY);
             for (var button : baseButtons) button.extractRenderState(g, covered ? -1 : mouseX, covered ? -1 : mouseY, delta);
-            hoveredTeam = teamRows.entrySet().stream().filter(e -> e.getKey().isMouseOver(mouseX, mouseY)).map(Map.Entry::getValue).findFirst().orElse(""); drawDetail(g);
-        }
-        if (teamPicker) { for(var widget:teamBackdrop){widget.visible=true;widget.extractRenderState(g,-1,-1,delta);widget.visible=false;} drawTeams(g); }
-        if (detail == null) super.extractRenderState(g, mouseX, mouseY, delta);
-        else for (var child : children()) if (child instanceof net.minecraft.client.gui.components.Renderable widget && !baseButtons.contains(child)) widget.extractRenderState(g, mouseX, mouseY, delta);
-        if (teamPicker) for (var widget : teamDetails) widget.extractRenderState(g,mouseX,mouseY,delta);
+            hoveredTeam = teamRows.entrySet().stream().filter(e -> e.getKey().isMouseOver(mouseX, mouseY)).map(Map.Entry::getValue).findFirst().orElse("");
+            dev.hoi.client.ui.UiWindowFade.draw("research/detail", 500, g, () -> {
+                drawDetail(g);
+                if (teamPicker) { for(var widget:teamBackdrop){widget.visible=true;widget.extractRenderState(g,-1,-1,delta);widget.visible=false;} drawTeams(g); }
+                for (var child : children()) if (child instanceof net.minecraft.client.gui.components.Renderable widget && !baseButtons.contains(child)) widget.extractRenderState(g, mouseX, mouseY, delta);
+                if (teamPicker) for (var widget : teamDetails) widget.extractRenderState(g,mouseX,mouseY,delta);
+            });
+        } else super.extractRenderState(g, mouseX, mouseY, delta);
         if (teamPicker) for (var entry : teamRows.entrySet()) if (entry.getKey().isMouseOver(mouseX,mouseY) && teamDetails.stream().noneMatch(w -> w.isMouseOver(mouseX,mouseY))) {
             var team = view.designTeams().stream().filter(t -> t.id().equals(entry.getValue())).findFirst().orElseThrow();
             Tooltips.drawSourceScrollable(g,teamTooltip(team,detail,true),mouseX,mouseY,width,height,0);
@@ -917,6 +920,9 @@ public final class ResearchScreen extends Screen implements InputSidebarMovement
         return super.keyReleased(event);
     }
     @Override public int unitHudLeft(){return overview?overviewWidth():width;}
+    @Override public java.util.List<dev.hoi.client.ui.UiSlideWindow> slideWindows() {
+        return overview ? java.util.List.of(dev.hoi.client.ui.UiSlideWindow.panel(dev.hoi.client.ui.UiSlideSource.RESEARCH, overviewFrame(), overviewWidth(), height)) : java.util.List.of();
+    }
     @Override public boolean allowsMovement() { return overview && detail == null; }
     @Override public void removed() { InputSidebarMovement.release(minecraft); if (DialogCoordinator.suspending()) return; waitingTeamSlot = -1; waitingTeam = ""; waitingTechnology = ""; requests.accept(new ResearchPayloads.Request(ResearchPayloads.Action.CLOSE, view.session(), 0, -1, "")); }
     @Override public boolean isPauseScreen() { return false; }

@@ -36,6 +36,7 @@ public final class CommanderAirOrganization {
                     creation = base.id();
                     CommanderHud.open(new Open(Mode.AIR_CREATE, creation));
                 }, !open);
+        if (open) UiAssets.drawExact(g, "commander/commands/air_base_create_new_glow/frame_0", x, y + 1, 30.4f, 30.4f);
     }
     public static boolean create(List<String> rows) {
         var values = new ArrayList<>(List.of("base/" + creation));

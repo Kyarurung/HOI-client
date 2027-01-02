@@ -3,6 +3,7 @@ package dev.hoi.client.screen.raid;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.hoi.client.ClientCampaignHud;
+import dev.hoi.client.loading.LoadingScreen;
 import dev.hoi.protocol.hud.HudPayloads;
 import dev.hoi.protocol.raid.RaidPayloads;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -28,6 +29,7 @@ public final class RaidMapTest {
         });
         context.waitFor(client -> move.isDone()); move.join();
         context.waitFor(client -> client.level.dimension().identifier().toString().equals("hoi:atlas_ui_test") && client.level.hasChunk(0, 0));
+        context.waitFor(client -> !LoadingScreen.shown(), 400);
         try {
             var json = JsonParser.parseString(Files.readString(Path.of(directory, "kor-raids-map.json"))).getAsJsonObject();
             var target = json.getAsJsonArray("targets").asList().stream().map(value -> value.getAsJsonObject()).filter(value -> value.get("allowed").getAsBoolean()).findFirst().orElseThrow().deepCopy();

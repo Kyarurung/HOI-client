@@ -7,6 +7,7 @@ import dev.hoi.client.screen.ScreenMenu;
 import dev.hoi.client.screen.dialog.DialogCoordinator;
 import dev.hoi.client.screen.dialog.DialogStack;
 import dev.hoi.client.screen.map.MapCursor;
+import dev.hoi.client.ui.UiPanelSlideTest;
 import dev.hoi.client.ui.hud.HudAlertBarTest;
 import dev.hoi.client.ui.hud.HudFrameChecks;
 import dev.hoi.client.ui.hud.HudFrameChecks.Frame;
@@ -175,6 +176,37 @@ public final class LoadingScreenTest {
         expect(pixels == 0, "refused: " + pixels + " pixels changed");
         System.out.println("LOADING-REFUSED " + ticks + " ticks, " + pixels + " pixels changed");
     }
+    private static void panel(ClientGameTestContext game, MenuView menu) {
+        game.runOnClient(client -> UiPanelSlideTest.live());
+        game.setScreen(MapCursor::new);
+        game.waitTicks(20);
+        game.runOnClient(client -> HudFrameChecks.start());
+        game.setScreen(() -> new ScreenMenu(menu));
+        game.waitFor(client -> UiPanelSlideTest.places().equals("{POLITICS=0}"));
+        game.waitTicks(2);
+        var opened = places(game.computeOnClient(client -> HudFrameChecks.stop()));
+        expect(opened.size() > 3 && opened.getLast().equals("{POLITICS=0}"), "panel: the panel must slide in when it is opened " + opened);
+        game.runOnClient(client -> HudFrameChecks.start());
+        game.runOnClient(client -> MapModeHud.request("navy", "", null));
+        game.waitFor(client -> at(client, "navy"));
+        game.waitTicks(20);
+        var changed = places(game.computeOnClient(client -> HudFrameChecks.stop()));
+        expect(changed.equals(List.of("{POLITICS=0}")), "panel: the open panel must not slide in again after the loading screen " + changed);
+        LoadingServerChecks.ignored = true;
+        game.runOnClient(client -> MapModeHud.request("air", "", null));
+        game.waitFor(client -> LoadingScreen.covers());
+        game.waitTicks(5);
+        game.setScreen(MapCursor::new);
+        game.runOnClient(client -> HudFrameChecks.start());
+        LoadingServerChecks.ignored = false;
+        LoadingServerChecks.onPlayer(game, player -> LoadingServerChecks.move(player, "air"));
+        game.waitFor(client -> at(client, "air"));
+        game.waitTicks(20);
+        var closed = places(game.computeOnClient(client -> HudFrameChecks.stop().stream().filter(frame -> !frame.loading()).toList()));
+        expect(closed.equals(List.of("{}")), "panel: a panel closed under the loading screen must not slide out after it " + closed);
+        game.runOnClient(client -> UiPanelSlideTest.settle());
+    }
+    private static List<String> places(List<Frame> frames) { return frames.stream().map(Frame::panels).distinct().toList(); }
     private static void arriving(ClientGameTestContext game, MenuView menu) {
         game.setScreen(() -> new ScreenMenu(menu));
         game.waitTicks(3);
@@ -277,6 +309,7 @@ public final class LoadingScreenTest {
         game.getInput().typeChars("대한민국");
         game.waitTick();
         change(game, "typed", "army", true);
+        panel(game, menu);
         arriving(game, menu);
         repeated(game);
         refused(game);

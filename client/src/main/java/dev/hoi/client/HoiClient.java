@@ -38,6 +38,7 @@ public final class HoiClient implements ClientModInitializer {
         ClientCampaignHud.register();
         dev.hoi.client.screen.peace.PeaceScreen.register();
         dev.hoi.client.map.MapCountryNameRender.register();
+        dev.hoi.client.ui.UiSpriteMotion.register();
         dev.hoi.client.map.MapSkyRender.register(); dev.hoi.client.map.MapEdgeRender.register();
         dev.hoi.client.map.MapNightLight.register();
         dev.hoi.client.map.MapFogRender.register();

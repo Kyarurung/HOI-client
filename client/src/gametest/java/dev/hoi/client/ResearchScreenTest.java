@@ -56,7 +56,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
         dev.hoi.client.ui.UiNativeFontChecks.check();
     }
     private static void suites(ClientGameTestContext context) {
-        context.runOnClient(client -> { dev.hoi.client.ui.UiText.holdMarquee(true); dev.hoi.client.ui.UiGlow.hold(0); });
+        context.runOnClient(client -> { dev.hoi.client.ui.UiText.holdMarquee(true); dev.hoi.client.ui.UiPanelSlideTest.settle(); dev.hoi.client.ui.UiGlow.hold(0); });
         dev.hoi.client.ui.hud.HudFrameChecks.server(true);
         context.runOnClient(client -> {
             var dispatcher = new com.mojang.brigadier.CommandDispatcher<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource>();
@@ -146,6 +146,22 @@ public final class ResearchScreenTest implements FabricClientGameTest {
         if (Set.of("all", "window-behind").contains(System.getProperty("hoi.testSuite", "all"))) {
             try (var world = context.worldBuilder().create()) { dev.hoi.client.ui.hud.HudBehindScreenTest.run(context, fixtureMenu()); }
             if (System.getProperty("hoi.testSuite", "all").equals("window-behind")) return;
+        }
+        if (Set.of("all", "panel-slide").contains(System.getProperty("hoi.testSuite", "all"))) {
+            try (var world = context.worldBuilder().create()) { dev.hoi.client.ui.UiPanelSlideTest.run(context); }
+            if (System.getProperty("hoi.testSuite", "all").equals("panel-slide")) return;
+        }
+        if (Set.of("all", "window-slide").contains(System.getProperty("hoi.testSuite", "all"))) {
+            try (var world = context.worldBuilder().create()) { dev.hoi.client.ui.UiWindowSlideScreenTest.run(context); }
+            if (System.getProperty("hoi.testSuite", "all").equals("window-slide")) return;
+        }
+        if (Set.of("all", "sprite-motion").contains(System.getProperty("hoi.testSuite", "all"))) {
+            try (var world = context.worldBuilder().create()) { dev.hoi.client.ui.UiSpriteMotionScreenTest.run(context); }
+            if (System.getProperty("hoi.testSuite", "all").equals("sprite-motion")) return;
+        }
+        if (Set.of("all", "window-fade").contains(System.getProperty("hoi.testSuite", "all"))) {
+            try (var world = context.worldBuilder().create()) { dev.hoi.client.ui.UiWindowFadeScreenTest.run(context); }
+            if (System.getProperty("hoi.testSuite", "all").equals("window-fade")) return;
         }
         if (Set.of("all", "country-select").contains(System.getProperty("hoi.testSuite", "all"))) {
             try (var world = context.worldBuilder().create()) { dev.hoi.client.screen.lobby.LobbyScreenTest.run(context); }
@@ -1040,7 +1056,7 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             }
             click(context, MenuTab.OFFICER_CORPS.label() + " 메뉴");
             context.waitTicks(2); context.takeScreenshot("hoi-menu-officers-gui2");
-            for (var tab : List.of(MenuTab.OFFICER_CORPS, MenuTab.POLITICS)) {
+            for (var tab : List.of(MenuTab.POLITICS, MenuTab.OFFICER_CORPS)) {
                 click(context, tab.label() + " 메뉴");
                 context.runOnClient(client -> {
                     var screen = (ScreenMenu)client.gui.screen(); checkToolbar(screen);

@@ -53,8 +53,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerConfigurationPacketListenerImpl;
 
 public final class ClientSessionResetTest {
-    private static final Set<String> KEPT = Set.of("map.MapEffectRender.drawn", "map.MapNight.drawn", "map.MapOccupationHud.age", "map.commander.CommanderOrders.generation", "screen.decision.DecisionPreferences.current", "screen.decision.DecisionText.shared", "ui.UiAssets.DIMENSIONS", "ui.UiAssets.LIT_BOUNDS",
-            "ui.UiAssets.VISIBLE_CENTERS", "ui.UiAssets.eventImageSizes", "ui.UiCommandLabels.labels", "ui.UiNativeFont.metrics", "ui.UiStoryAssets.assets", "ui.UiText.marqueeScreen", "ui.industry.IndustryEquipmentDesigns.TOOLTIPS",
+    private static final Set<String> KEPT = Set.of("map.MapEffectRender.drawn", "map.MapNight.drawn", "map.MapOccupationHud.age", "map.commander.CommanderOrders.generation", "screen.decision.DecisionPreferences.current", "screen.decision.DecisionText.shared", "ui.UiAssets.DIMENSIONS",
+            "ui.UiAssets.VISIBLE_CENTERS", "ui.UiAssets.eventImageSizes", "ui.UiAssets.LIT_BOUNDS", "ui.UiCommandLabels.labels", "ui.UiNativeFont.metrics", "ui.UiPanelSlide.fresh", "ui.UiPanelSlide.now", "ui.UiStoryAssets.assets", "ui.UiText.marqueeScreen", "ui.UiWindowFade.fresh", "ui.UiWindowFade.now", "ui.UiWindowFade.turn", "ui.industry.IndustryEquipmentDesigns.TOOLTIPS",
             "ui.industry.IndustryEquipmentDesigns.details", "ui.tooltip.TooltipDelay.FULL", "ui.tooltip.TooltipDelay.HOVERS", "ui.tooltip.TooltipKeywordIcons.bindings", "ui.tooltip.TooltipKeywordIcons.flags", "ui.tooltip.TooltipKeywordIcons.tokens");
     private static final List<Class<?>> TYPES = types();
     private static final List<String> FAILURES = new ArrayList<>();

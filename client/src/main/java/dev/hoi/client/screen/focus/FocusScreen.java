@@ -20,6 +20,7 @@ import java.util.function.Consumer;
 
 public final class FocusScreen extends Screen {
     private static final int NODE_W=84,NODE_H=72,X_PITCH=48,SOURCE_GRID_X=25,SOURCE_NAME_W=167;
+    private static final double SHINE_DISTANCE=.03;
     private static final float Y_PITCH=72.5f;
     private final String token=UUID.randomUUID().toString();
     private final Consumer<FocusPayloads.Request> sender;
@@ -31,6 +32,9 @@ public final class FocusScreen extends Screen {
     private FocusPayloads.View view;
     private FocusPayloads.Detail detail;
     private final Map<String,FocusPayloads.Detail> hoverDetails=new HashMap<>();
+    private final UiSpriteMotion.Wave shineWave=new UiSpriteMotion.Wave();
+    private String shineTarget="";
+    private long shineSince;
     private String hoverTarget="",hoverQuery="",hoverText="";
     private EditBox search;
     private UiMenuButton searchClear;
@@ -183,11 +187,14 @@ public final class FocusScreen extends Screen {
         for(var child:children())if(child instanceof net.minecraft.client.gui.components.Renderable widget && child!=detailClose && child!=detailStart)widget.extractRenderState(g,overDetail?-1:mx,overDetail?-1:my,delta);
         g.nextStratum();
         if(!selected.isEmpty()) {
-            detailPanel.draw(g,font,selectedNode(),detail,extended && detail==null,mx,my);
-            detailClose.extractRenderState(g,mx,my,delta);detailStart.extractRenderState(g,mx,my,delta);
+            dev.hoi.client.ui.UiWindowFade.draw("focus/detail",500,g,()->{
+                detailPanel.draw(g,font,selectedNode(),detail,extended && detail==null,mx,my);
+                detailClose.extractRenderState(g,mx,my,delta);detailStart.extractRenderState(g,mx,my,delta);
+            });
         }
         hoverTarget="";hoverText="";
         if(!widgetAt(mx,my) && (selected.isEmpty() || !detailPanel.bounds().contains(mx,my))) {var node=at(mx,my);if(node!=null){hoverTarget=node.id();hoverText=TooltipDelay.visible(token+"/"+node.id()+(hoverDetails.containsKey(node.id())?"/detail":""),hoverTooltip(node));var pictured=detailPanel.pictured(hoverText);if(pictured!=null)pictured.tooltip(g, hoverText,mx,my,width,height,0);else g.setTooltipForNextFrame(font,Tooltips.tooltipLines(hoverText,width),mx,my);}}
+        if(!hoverTarget.equals(shineTarget)){shineTarget=hoverTarget;shineSince=UiGlow.clock();}
         HudMenuBar.drawTooltip(g,width,view==null?CountryHud.UNKNOWN:view.hud(),my<HudMenuBar.height(width)?mx:-1,my,0);
     }
     String hoverTooltip(FocusPayloads.Node node) {
@@ -218,16 +225,19 @@ public final class FocusScreen extends Screen {
         if(n.status().equals("진행 중"))UiGlow.draw(g,"focus/running","agency/ui/glow",6.75f,8,70.5f,57.5f);
         if(match && !query.isBlank())UiGlow.draw(g,"focus/highlight","focus/highlight",6.75f,8,70.5f,57.5f);
         UiAssets.drawTinted(g,"focus/"+state,0,48,NODE_W,25,tint);
+        if(state.equals("completed") || n.status().equals("진행 중"))UiSpriteMotion.draw(g,state.equals("completed")?UiSpriteMotion.COMPLETED:UiSpriteMotion.FOCUS_CURRENT,"focus/"+state,0,48,NODE_W,25);
+        long shine=!match || !state.equals("available") || n.status().equals("진행 중")?-1:n.id().equals(shineTarget) && UiGlow.clock()-shineSince<UiSpriteMotion.SHINE_TIME?UiGlow.clock()-shineSince:shineWave.shown((n.x()+n.y())*SHINE_DISTANCE);
         String art=n.icon().matches("[A-Za-z0-9_]+")?"politics/art/"+n.icon().toLowerCase(Locale.ROOT):"";
-        boolean drawn=!art.isEmpty() && picture(g,art,tint);
-        if(!drawn && !art.isEmpty() && !n.icon().startsWith("GFX_"))drawn=picture(g,"politics/art/gfx_"+n.icon().toLowerCase(Locale.ROOT),tint);
-        if(!drawn)picture(g,"politics/empty/focus",tint);
+        boolean drawn=!art.isEmpty() && picture(g,art,tint,shine);
+        if(!drawn && !art.isEmpty() && !n.icon().startsWith("GFX_"))drawn=picture(g,"politics/art/gfx_"+n.icon().toLowerCase(Locale.ROOT),tint,shine);
+        if(!drawn)picture(g,"politics/empty/focus",tint,shine);
         g.pose().popMatrix();
     }
-    private static boolean picture(GuiGraphicsExtractor g,String art,int tint) {
+    private static boolean picture(GuiGraphicsExtractor g,String art,int tint,long shine) {
         int[] size=UiAssets.imageSize(art);
         g.pose().pushMatrix();g.pose().translate(NODE_W/2f,38);g.pose().scale(.5f);
         boolean drawn=UiAssets.drawTinted(g,art,-size[0]/2,-size[1]/2,size[0],size[1],tint);
+        if(drawn)UiSpriteMotion.draw(g,UiSpriteMotion.SHINE,art,-size[0]/2,-size[1]/2,size[0],size[1],shine);
         g.pose().popMatrix();
         return drawn;
     }

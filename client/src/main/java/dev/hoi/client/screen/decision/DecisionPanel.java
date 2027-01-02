@@ -3,10 +3,14 @@ package dev.hoi.client.screen.decision;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiMenuStyle;
 import dev.hoi.client.ui.UiNativeFont;
+import dev.hoi.client.ui.UiSlideSource;
+import dev.hoi.client.ui.UiSpriteMotion;
 import dev.hoi.client.ui.UiText;
+import dev.hoi.client.ui.UiWindowFade;
 import dev.hoi.protocol.decision.DecisionPanelView;
 import java.io.DataInputStream;
 import java.util.*;
+import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -47,6 +51,7 @@ public final class DecisionPanel {
     record Ink(double left,double right,double bottom,double below,double top) {}
     record Lines(List<FormattedCharSequence> text,double[] tops) {}
     static final String MIDDLE_TITLE="TFR_KOR_LJS_blue_marble_map_title_container_textbox",MIDDLE_LINE="KOR_special_strategic_materials_grouped_variant_desc";
+    private static final String SIGNATURE="KOR_ssm_signature_panel";
     private static final double SOURCE=2;
     private static final Rect MIDDLE_LINE_HEAD=new Rect(0,32,560,31),MIDDLE_LINE_BAND=new Rect(0,77,560,26);
     private static final int WINDOW_BLEED=16;
@@ -170,7 +175,8 @@ public final class DecisionPanel {
         var hits=new ArrayList<Hit>();
         var areas=new ArrayList<Area>();
         var hitNames=new HashMap<String,Integer>();
-        for(var draw:flowed) {
+        var whole=canvas;double originX=x;
+        Consumer<Draw> paint=draw -> {
             var element=draw.element();var rectangle=draw.bounds();
             var face=face(draw,scale);var font=face.font();
             double crisp=1/scale,above=above(face)*crisp,below=below(face)*crisp,first=first(draw,scale),lift=element.kind().equals("text")?Math.min(0,first+above):0,enlarged=crisp/SOURCE;
@@ -180,11 +186,11 @@ public final class DecisionPanel {
                 if(draw.box()!=null && (element.layout().height()==null || fixedRows.tops().length==1))enlarged=Math.max(enlarged,(fixedRows.tops()[fixedRows.tops().length-1]+below)/draw.box().height());
             }
             var drawClip=draw.visible(enlarged,lift);
-            var clipped=rectangle.intersect(drawClip).intersect(canvas);
-            if(clipped.width()<=0 || clipped.height()<=0)continue;
-            int left=(int)Math.floor(x+(clipped.x()-ox)*scale),start=(int)Math.floor(y+(clipped.y()-oy)*scale);
+            var clipped=rectangle.intersect(drawClip).intersect(whole);
+            if(clipped.width()<=0 || clipped.height()<=0)return;
+            int left=(int)Math.floor(originX+(clipped.x()-ox)*scale),start=(int)Math.floor(y+(clipped.y()-oy)*scale);
             int wide=Math.max(1,(int)Math.ceil(clipped.width()*scale)),high=Math.max(1,(int)Math.ceil(clipped.height()*scale));
-            if(window && Boolean.TRUE.equals(element.layout().scroll()))areas.add(new Area(element,left,start,wide,high,x+(rectangle.x()-ox)*scale,y+(rectangle.y()-oy)*scale));
+            if(window && Boolean.TRUE.equals(element.layout().scroll()))areas.add(new Area(element,left,start,wide,high,originX+(rectangle.x()-ox)*scale,y+(rectangle.y()-oy)*scale));
             var tooltip=element.tooltip();
             boolean button=element.kind().equals("button") && Boolean.TRUE.equals(element.clickable());
             if((tooltip!=null || button) && !Boolean.TRUE.equals(element.layout().alwaysTransparent())) {
@@ -194,17 +200,17 @@ public final class DecisionPanel {
                 String hitId=element.name()+(instance==0?"":"#"+instance);
                 var mask=pierced.contains(element.sprite()) && !draw.path().isEmpty()?masks.computeIfAbsent(draw.path(),DecisionPanel::mask):null;
                 var fraction=fractions.get(element.sprite());
-                var pierce=mask==null?null:new Pierce(mask,x+(rectangle.x()-ox)*scale,y+(rectangle.y()-oy)*scale,rectangle.width()*scale,rectangle.height()*scale,
+                var pierce=mask==null?null:new Pierce(mask,originX+(rectangle.x()-ox)*scale,y+(rectangle.y()-oy)*scale,rectangle.width()*scale,rectangle.height()*scale,
                         fraction==null?0:frame(element)*fraction.frameWidth(),fraction==null?mask.width():fraction.frameWidth());
                 if(!immediate.isEmpty() || !delayed.isEmpty() || button)hits.add(new Hit(hitId,immediate,delayed,left,start,wide,high,
                         button?element.name():"",Boolean.TRUE.equals(element.enabled()),element.layout(),pierce));
             }
-            if(graphics==null)continue;
+            if(graphics==null)return;
             var clip=drawClip.intersect(new Rect(painted.x(),painted.y()+lift,painted.width(),painted.height()-lift));
-            graphics.enableScissor((int)Math.floor(x+(clip.x()-ox)*scale),(int)Math.floor(y+(clip.y()-oy)*scale),
-                    (int)Math.ceil(x+(clip.x()+clip.width()-ox)*scale),(int)Math.ceil(y+(clip.y()+clip.height()-oy)*scale));
+            graphics.enableScissor((int)Math.floor(originX+(clip.x()-ox)*scale),(int)Math.floor(y+(clip.y()-oy)*scale),
+                    (int)Math.ceil(originX+(clip.x()+clip.width()-ox)*scale),(int)Math.ceil(y+(clip.y()+clip.height()-oy)*scale));
             graphics.pose().pushMatrix();
-            graphics.pose().translate((float)(x+(rectangle.x()-ox)*scale),(float)(y+(rectangle.y()-oy)*scale));
+            graphics.pose().translate((float)(originX+(rectangle.x()-ox)*scale),(float)(y+(rectangle.y()-oy)*scale));
             graphics.pose().scale((float)scale);
             int tint=inks.getOrDefault(Objects.requireNonNullElse(element.layout().font(),""),-1);
             if(element.kind().equals("text") && fixedRows!=null)draw(graphics,font,text,fixedRows,rectangle.width(),crisp,Objects.requireNonNullElse(element.layout().alignment(),"left"),draw.box()!=null,tint);
@@ -280,7 +286,11 @@ public final class DecisionPanel {
             } else if(!draw.path().isEmpty()) {
                 int w=Math.max(1,(int)Math.round(rectangle.width())),h=Math.max(1,(int)Math.round(rectangle.height()));
                 if(element.kind().equals("button") && Boolean.FALSE.equals(element.enabled()))UiAssets.drawGrayscale(graphics,draw.path(),0,0,w,h);
-                else if(draw.rows()==null || !stretched(graphics,draw.path(),w,draw.rows()))UiAssets.draw(graphics,draw.path(),0,0,w,h);
+                else {
+                    if(draw.rows()==null || !stretched(graphics,draw.path(),w,draw.rows()))UiAssets.draw(graphics,draw.path(),0,0,w,h);
+                    if("GFX_plp_focus_on_active".equals(element.sprite()))UiSpriteMotion.draw(graphics,UiSpriteMotion.DECISION_FOCUS,draw.path(),0,0,w,h);
+                    else if("GFX_unitlist_unitinfo_button_plp".equals(element.sprite()))UiSpriteMotion.draw(graphics,UiSpriteMotion.DECISION_UNIT,draw.path(),0,0,w,h);
+                }
             } else if(element.kind().equals("radial") || element.frameVariable()!=null && element.frame()==null) {
                 unknown(graphics,rectangle,scale);
             }
@@ -303,6 +313,12 @@ public final class DecisionPanel {
             }
             graphics.pose().popMatrix();
             graphics.disableScissor();
+        };
+        var panel=graphics==null?null:flowed.stream().map(Draw::element).filter(element->element.name().equals(SIGNATURE)).findFirst().orElse(null);
+        var signature=panel==null?List.<Draw>of():flowed.stream().filter(draw->draw.element()==panel || panel.children().stream().anyMatch(child->child==draw.element())).toList();
+        for(var draw:flowed) {
+            if(!signature.contains(draw))paint.accept(draw);
+            else if(signature.getFirst()==draw)UiWindowFade.slide("decision/"+SIGNATURE,UiSlideSource.DECISION_SIGNATURE,150,(float)scale,graphics,()->signature.forEach(paint));
         }
         return new Result((int)Math.ceil((embedded?frame.y()+frame.height():canvas.height())*scale),List.copyOf(hits),List.copyOf(areas));
     }

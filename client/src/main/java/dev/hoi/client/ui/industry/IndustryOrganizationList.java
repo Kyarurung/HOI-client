@@ -24,6 +24,10 @@ public final class IndustryOrganizationList {
         return new UiMenuButton("×", x + width - 19, y + 2, 16, 17, action).caption("").background(IndustryOrganizationRow.art("closebutton")).sound("ui.close");
     }
     public static UiMenuButton details(Font font, String organization, int x, int y) { return details(font, organization, "", 0, x, y); }
+    public static UiMenuButton choice(Font font, String organization, String chosen, int x, int y) {
+        var button = details(font, organization, x, y);
+        return organization.equals(chosen) ? button : button.glow("effect/leader_selection_button_glow");
+    }
     public static UiMenuButton details(Font font, String organization, String name, int points, int x, int y) {
         var button = new UiMenuButton(UiCommandLabels.text("INDUSTRIAL_ORG_OPEN_DETAILS_WINDOW", "세부 사항"), x + 200, y + 25, 46, 16,
                 () -> dev.hoi.client.map.commander.CommanderHud.open(new CommanderHudPayloads.Open(CommanderHudPayloads.Mode.ORGANIZATION, organization, List.of())))

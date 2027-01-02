@@ -50,6 +50,7 @@ import dev.hoi.protocol.commander.CommanderOrderPayloads;
 import dev.hoi.protocol.commander.CommanderOverviewPayloads;
 import dev.hoi.protocol.commander.CommanderRecordPayloads;
 import dev.hoi.protocol.commander.CommanderShipPayloads;
+import dev.hoi.protocol.country.CountryHud;
 import dev.hoi.protocol.country.CountryPayloads;
 import dev.hoi.protocol.country.CountryView;
 import dev.hoi.protocol.decision.DecisionPayloads;
@@ -147,7 +148,7 @@ public final class HudBehindScreenTest {
             catch (IllegalAccessException failure) { throw new AssertionError(failure); }
         throw new AssertionError(target + " has no field " + name);
     }
-    private static void call(Object target, String name, Object... values) {
+    public static void call(Object target, String name, Object... values) {
         for (Class<?> type = target instanceof Class<?> owner ? owner : target.getClass(); type != null; type = type.getSuperclass())
             for (var method : type.getDeclaredMethods()) if (method.getName().equals(name) && fits(method.getParameterTypes(), values))
                 try { method.setAccessible(true); method.invoke(Modifier.isStatic(method.getModifiers()) ? null : target, values); return; }
@@ -207,13 +208,14 @@ public final class HudBehindScreenTest {
     private static DecisionScreen decisions() {
         return new DecisionScreen(new DecisionPayloads.View("KOR", UUID.randomUUID().toString(), 1, "", 0, 0, menu.hud(), List.of()), request -> {});
     }
-    private static void overview() {
+    private static void overview() { overview(CommanderOverviewPayloads.Tab.ARMY); }
+    private static void overview(CommanderOverviewPayloads.Tab tab) {
         var tokens = new ArrayList<String>();
         CommanderOverview.requestObserver = request -> tokens.add(request.token());
-        var screen = new CommanderOverview(CommanderOverviewPayloads.Tab.ARMY);
+        var screen = new CommanderOverview(tab);
         show(screen);
         screen.open();
-        var view = gson("kor-overview-army", CommanderOverviewPayloads.View.class);
+        var view = gson("kor-overview-" + tab.name().toLowerCase(java.util.Locale.ROOT), CommanderOverviewPayloads.View.class);
         call(screen, "accept", new CommanderOverviewPayloads.View(tokens.getLast(), view.tab(), view.country(), view.total(), view.secondary(), view.special(), view.specialTooltip(), view.modifiers(), view.types(), view.rows(), view.footer(), view.labels(), view.error()));
     }
     private static void volunteers() {
@@ -269,7 +271,7 @@ public final class HudBehindScreenTest {
         CommanderDivisionHud.accept(new CommanderDivisionPayloads.Snapshot(token(read("kor-division"), tokens.getLast())).view());
     }
     private static CommanderHudPayloads.View command(String name) {
-        var view = new CommanderHudPayloads.Snapshot(read(name)).view();
+        var view = new CommanderHudPayloads.Snapshot(read(name).replace("NAVAL_TASK_FORCES", "NAVAL_ORGANIZE").replace("NAVAL_SETTINGS", "NAVAL_TOOLBAR").replace("NAVAL_INVASION_PLANS", "ARMY_TOOLBAR")).view();
         return new CommanderHudPayloads.View(view.country(), client().level.dimension().identifier().toString(), view.branch(), view.cards(), view.wings(), true, view.theaters());
     }
     private static void insignia() {
@@ -288,12 +290,11 @@ public final class HudBehindScreenTest {
         CommanderAirWingHud.open(wing.id());
         CommanderAirWingHud.accept(CommanderAirWingWindowTest.view(tokens.getLast(), wing));
     }
-    private static IndustryScreen undesigned() {
+    private static IndustryView undesigned(int later) {
         var data = JsonParser.parseString(read("kor-variant-mechanized")).getAsJsonObject();
         data.remove("tankDesigner");
-        data.addProperty("revision", data.get("revision").getAsLong() - 1);
-        var view = new IndustryPayloads.Response(data.toString()).view();
-        return new IndustryScreen(MenuTab.PRODUCTION, view.session(), view, request -> {});
+        data.addProperty("revision", data.get("revision").getAsLong() + later);
+        return new IndustryPayloads.Response(data.toString()).view();
     }
     private static String token(String json, String token) {
         var data = JsonParser.parseString(json).getAsJsonObject();
@@ -365,7 +366,7 @@ public final class HudBehindScreenTest {
         result.add(new Scene("함선 창 + 정치 패널", () -> { map(); ship(); }, politics, false));
         result.add(new Scene("사단 창 + 정치 패널", () -> { map(); division(); }, politics, false));
         result.add(new Scene("장교단 패널 + 선호 전술 확인창", () -> { officers.run(); dialog("kor-leader-tactics-choices"); }, () -> dialog(Path.of(java.util.Objects.requireNonNull(System.getenv("HOI_TACTIC_PREVIEW"), "HOI_TACTIC_PREVIEW"), "leader-tactic-confirm").toString()), false));
-        result.add(new Scene("생산 패널 + 장비 설계 창", over(HudBehindScreenTest::undesigned), () -> ((IndustryScreen) shown()).update(industry("kor-variant-mechanized")), false));
+        result.add(new Scene("생산 패널 + 장비 설계 창", over(() -> new IndustryScreen(MenuTab.PRODUCTION, undesigned(-1).session(), undesigned(-1), request -> {})), () -> ((IndustryScreen) shown()).update(industry("kor-variant-mechanized")), false));
         result.add(new Scene("화면 없음 + 사건 창", () -> show(null), () -> dialog("../leader-event-fixtures/event-korea-21"), false));
         result.add(new Scene("화면 없음 + 지휘관 특성 창", () -> show(null), () -> dialog("kor-marshal-trait-tree"), false));
         result.add(new Scene("지도 + 계급장 창", map, HudBehindScreenTest::insignia, false));
@@ -381,6 +382,53 @@ public final class HudBehindScreenTest {
         result.add(new Scene("정치 패널 + 교리 알림", politics, () -> dialog("kor-doctrine-reward-notification"), false));
         return result;
     }
+    public static java.util.LinkedHashMap<String, Runnable> panels() {
+        folder = Path.of(java.util.Objects.requireNonNull(System.getenv("HOI_COMMANDER_PREVIEW"), "HOI_COMMANDER_PREVIEW"));
+        menu = new MenuPayloads.OpenScreen(read("kor-selected-menu")).view();
+        var result = new java.util.LinkedHashMap<String, Runnable>();
+        var names = new java.util.LinkedHashMap<String, String>();
+        names.put("정치 패널", "politics"); names.put("외교 일본국", "diplomacy"); names.put("결정 패널", "decisions"); names.put("연구 패널", "research"); names.put("무역 패널", "trade"); names.put("건설 패널", "construction"); names.put("생산 패널", "production");
+        names.put("모병 패널", "recruitment"); names.put("군수 패널", "logistics"); names.put("장교단 패널", "officers"); names.put("정보기관 패널", "agency"); names.put("점령지 패널", "occupation");
+        for (var scene : scenes()) if (names.containsKey(scene.name())) result.put(names.get(scene.name()), scene.open());
+        for (var tab : CommanderOverviewPayloads.Tab.values()) result.put("overview-" + tab.name().toLowerCase(java.util.Locale.ROOT), () -> overview(tab));
+        return result;
+    }
+    public static java.util.LinkedHashMap<String, List<Runnable>> windows() {
+        panels();
+        var result = new java.util.LinkedHashMap<String, List<Runnable>>();
+        for (var scene : scenes()) result.put(scene.name(), List.of(scene.base(), scene.open()));
+        result.compute("모병 패널 + 사단 설계 창", (name, scene) -> List.of(scene.getFirst(), scene.getLast(), () -> press("편제 창 닫기")));
+        result.compute("생산 패널 + 장비 설계 창", (name, scene) -> List.of(scene.getFirst(), scene.getLast(), () -> ((IndustryScreen) shown()).update(undesigned(1))));
+        return result;
+    }
+    public static void closeWindows() { close(false); }
+    public static java.util.LinkedHashMap<String, List<Runnable>> parts() {
+        panels();
+        var result = new java.util.LinkedHashMap<String, List<Runnable>>();
+        Runnable cards = () -> { call(CommanderPanels.class, "closeSelection"); map(); };
+        for (var bar : java.util.Map.of("command/army", "kor-command-panel-army-two-theaters", "command/navy", "kor-command-panel-navy", "command/forces", "kor-command-panel-navy").entrySet())
+            result.put(bar.getKey(), List.of(() -> {
+                map();
+                CommanderOrders.selectionObserver = ignored -> {};
+                CommanderOrders.accept(new CommanderOrderPayloads.Context(UUID.randomUUID().toString(), 1, "KOR", client().level.dimension().identifier().toString(), ""));
+                CommanderHud.accept(command(bar.getValue()));
+                call(CommanderPanels.class, "closeSelection");
+            }, () -> call(CommanderPanels.class, "select", bar.getKey().equals("command/army") ? "mil_2" : command(bar.getValue()).cards().stream().filter(card -> card.panel() != null && !card.panel().members().isEmpty()).findFirst().orElseThrow().id(), false), cards));
+        Runnable raid = () -> show(raidScreen("kor-raids-map"));
+        result.put("raid/setup", List.of(raid, () -> ((dev.hoi.client.screen.raid.RaidScreen)shown()).update(raidView("kor-raids-setup")), () -> ((dev.hoi.client.screen.raid.RaidScreen)shown()).update(raidView("kor-raids-map"))));
+        for (String side : List.of("peace/left", "peace/right")) result.put(side, List.of(HudBehindScreenTest::map, () -> {
+            show(dev.hoi.client.screen.peace.PeaceScreenTest.screen(read("../peace-fixtures/peace-take")));
+        }));
+        return result;
+    }
+    private static dev.hoi.protocol.raid.RaidView raidView(String name) {
+        var data = JsonParser.parseString(read(name)).getAsJsonObject();
+        data.addProperty("session", "raid"); data.addProperty("revision", ++raidRevision);
+        return new RaidPayloads.Response(data.toString()).view();
+    }
+    private static Screen raidScreen(String name) { var view = raidView(name); return new dev.hoi.client.screen.raid.RaidScreen(view.session(), view, request -> {}); }
+    public static CountryHud hud() { return menu.hud(); }
+    public static void equipmentList() { over(() -> industry(MenuTab.PRODUCTION, "kor-production-mio-offer")).run(); picker(); }
     private static Vec3 at(double x, double y) {
         var camera = client().gameRenderer.mainCamera();
         var window = client().getWindow();

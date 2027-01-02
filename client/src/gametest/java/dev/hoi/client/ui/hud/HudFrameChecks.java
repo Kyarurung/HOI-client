@@ -21,7 +21,7 @@ import net.minecraft.data.AtlasIds;
 import net.minecraft.resources.Identifier;
 
 public final class HudFrameChecks {
-    public record Frame(long time, String screen, String dimension, boolean loading, boolean arrived, boolean button, Set<String> art) {
+    public record Frame(long time, String screen, String dimension, boolean loading, boolean arrived, boolean button, Set<String> art, String panels) {
         public boolean vanilla() { return !loading && screen.equals("LevelLoadingScreen"); }
         public boolean has(List<String> prefixes) { return art.stream().anyMatch(name -> prefixes.stream().anyMatch(name::startsWith)); }
     }
@@ -72,7 +72,7 @@ public final class HudFrameChecks {
         int middle = client.getWindow().getGuiScaledWidth() / 2, bottom = client.getWindow().getGuiScaledHeight();
         state.forEachItem(item -> { var bounds = item.bounds(); if (bounds != null && bounds.top() >= bottom - 22 && bounds.left() >= middle - 91 && bounds.right() <= middle + 91) art.add(ITEM); });
         frames.add(new Frame(System.nanoTime(), client.gui.screen() == null ? "" : client.gui.screen().getClass().getSimpleName(),
-                client.level == null ? "" : client.level.dimension().identifier().toString(), LoadingScreen.covers(), CommanderHud.arrived(), button[0], Set.copyOf(art)));
+                client.level == null ? "" : client.level.dimension().identifier().toString(), LoadingScreen.covers(), CommanderHud.arrived(), button[0], Set.copyOf(art), dev.hoi.client.ui.UiPanelSlideTest.places()));
     }
     static String name(Object view) {
         String name = names.get(view);
