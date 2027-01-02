@@ -39,8 +39,14 @@ public final class LobbySession {
         ClientReceiveMessageEvents.CHAT.register((message, signed, sender, type, time) -> log(message));
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> { if (!overlay) log(message); });
         ClientTickEvents.END_CLIENT_TICK.register(LobbySession::tick);
+        HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, original -> (g, delta) -> { if (!state.active()) original.extractRenderState(g, delta); });
         HudElementRegistry.replaceElement(VanillaHudElements.CHAT, original -> (g, delta) -> {
-            if (!(HudVisibility.base() instanceof LobbyScreen lobby) || !lobby.chats()) original.extractRenderState(g, delta);
+            var lobby = HudVisibility.base() instanceof LobbyScreen shown ? shown : null;
+            if (lobby != null && lobby.listed()) return;
+            g.pose().pushMatrix();
+            if (lobby != null) g.pose().translate(0, -lobby.chatLift());
+            original.extractRenderState(g, delta);
+            g.pose().popMatrix();
         });
     }
     public static LobbyPayloads.State state() { return state; }

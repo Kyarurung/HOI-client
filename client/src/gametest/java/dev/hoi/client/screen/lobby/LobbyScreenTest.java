@@ -1,5 +1,6 @@
 package dev.hoi.client.screen.lobby;
 
+import com.mojang.authlib.GameProfile;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.hoi.client.loading.LoadingScreen;
 import dev.hoi.client.screen.commander.CommanderConfirmation;
@@ -26,18 +27,20 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 public final class LobbyScreenTest {
     private static final ResourceKey<Level> MAP = ResourceKey.create(Registries.DIMENSION, Identifier.parse("hoi:atlas_army_test"));
-    private static final int WIDTH = 400, DEPTH = 300, FLOOR = 64;
+    private static final int WIDTH = 400, DEPTH = 300, FLOOR = 64, OTHER = 900_001;
     private static final String SELF = "Haneul_07";
     private static final List<String> NAMES = List.of("pinetree22", "moonlit_fox", "river_stone", "BlueFinch", "sora_0314", "Maple_Leaf7", "greenteacup", "NorthWind", "jaemin_k", "quiet_harbor", "SnowOwl", "dawn_runner",
             "Hyacinth9", "lake_side", "OakBarrel", "minseo_00", "RedKite", "paperboat", "WinterSea", "dohyun_lee", "stonebridge", "Marigold3", "evergreen_s");
@@ -83,7 +86,14 @@ public final class LobbyScreenTest {
         }
         expect(loading, "Entering the selection map must show the loading screen");
         expect(listed, "The selection screen must open when loading ends");
+        game.runOnClient(client -> {
+            var other = new RemotePlayer(client.level, new GameProfile(id(NAMES.getFirst()), NAMES.getFirst()));
+            other.setId(OTHER);
+            other.snapTo(client.player.position(), 180, 90);
+            client.level.addEntity(other);
+        });
         game.waitTicks(25);
+        expect(!drawn(game), "The body of another player at the same place must not cover the map");
         expect(!game.computeOnClient(client -> client.mouseHandler.isMouseGrabbed()), "The cursor must be free on the selection screen");
         expect(ready(game).getMessage().getString().equals("준비되셨습니까?") && !ready(game).active, "A participant without a country cannot be ready");
         photo(game, "waiting");
@@ -109,6 +119,7 @@ public final class LobbyScreenTest {
         expect(left.x < -1 && Math.abs(left.z) < .01 && Math.abs(left.y) < .01, "A moves to the left side of the screen: " + left);
         var right = walk(game, InputConstants.KEY_D);
         expect(right.x > 1 && Math.abs(right.z) < .01 && Math.abs(right.y) < .01, "D moves to the right side of the screen: " + right);
+        rest(game);
         game.getInput().setCursorPos(2000, 760);
         var before = place(game);
         game.getInput().scroll(-3);
@@ -153,7 +164,7 @@ public final class LobbyScreenTest {
         press(game, 2200, 800);
         settle(game);
         expect(clicks.size() == 2 && clicks.getLast().x() > middle.x(), "East is on the right side of the screen: " + clicks);
-        for (int[] covered : new int[][]{{600, 400}, {600, 520}, {300, 700}, {1300, 30}, {1300, 1400}, {200, 1390}}) press(game, covered[0], covered[1]);
+        for (int[] covered : new int[][]{{600, 400}, {600, 520}, {300, 700}, {1300, 30}, {1300, 1400}, {200, 1390}, {200, 1390}}) press(game, covered[0], covered[1]);
         settle(game);
         expect(clicks.size() == 2, "Clicks on the bars and the player window must not reach the map: " + clicks.size());
         game.runOnClient(client -> ((LobbyScreen)client.gui.screen()).onClose());
@@ -325,6 +336,8 @@ public final class LobbyScreenTest {
         press(game, button(game, "대기실"));
         settle(game);
         expect(game.computeOnClient(client -> !((LobbyScreen)client.gui.screen()).listed()), "The lobby button hides the player window");
+        onServer(game, player -> ServerPlayNetworking.send(player, new LobbyPayloads.Refusal("이미 다른 플레이어가 선택한 국가입니다. 국가당 한 명만 참여할 수 있습니다.")));
+        game.waitTicks(5);
         photo(game, "list-hidden");
         press(game, 600, 520);
         settle(game);
@@ -374,6 +387,11 @@ public final class LobbyScreenTest {
         game.runOnClient(client -> { client.player.setYRot(30); client.player.setXRot(40); });
         game.waitTicks(5);
         expect(game.computeOnClient(client -> client.player.getYRot() == 30 && client.player.getXRot() == 40), "Starting the game frees the camera");
+        game.runOnClient(client -> client.level.getEntity(OTHER).snapTo(client.player.getEyePosition().add(client.player.getLookAngle().scale(6))));
+        game.waitTicks(3);
+        expect(drawn(game), "Starting the game shows the other players again");
+        photo(game, "released-player");
+        game.runOnClient(client -> client.level.removeEntity(OTHER, Entity.RemovalReason.DISCARDED));
         onServer(game, player -> { send(player, state("KOR", false, false, false, 4)); ServerPlayNetworking.send(player, preview("kor")); });
         game.waitFor(client -> client.gui.screen() instanceof LobbyScreen);
         game.waitTicks(2);
@@ -384,10 +402,9 @@ public final class LobbyScreenTest {
     }
     private static LobbyRoster rosterOf(Minecraft client) { return ((LobbyScreen)client.gui.screen()).roster(); }
     private static List<MapAtlasScene.Box> border() {
-        int color = 0xffc9a13b;
-        return List.of(new MapAtlasScene.Box(170, FLOOR + 1, 130, 60, .1f, 1, 0, MapAtlasScene.Material.BAND, color), new MapAtlasScene.Box(170, FLOOR + 1, 170, 60, .1f, 1, 0, MapAtlasScene.Material.BAND, color),
-                new MapAtlasScene.Box(170, FLOOR + 1, 130, 1, .1f, 40, 0, MapAtlasScene.Material.BAND, color), new MapAtlasScene.Box(230, FLOOR + 1, 130, 1, .1f, 40, 0, MapAtlasScene.Material.BAND, color));
+        return List.of(ribbon(170, 130, 60, 1), ribbon(170, 189, 60, 1), ribbon(170, 131, 1, 58), ribbon(229, 131, 1, 58));
     }
+    private static MapAtlasScene.Box ribbon(float x, float z, float wide, float deep) { return new MapAtlasScene.Box(x, FLOOR + 1.05f, z, wide, .01f, deep, 0, MapAtlasScene.Material.RIBBON, 0xffc9a13b); }
     private static MenuPayloads.SelectionPreview preview(String country) {
         try { return new MenuPayloads.SelectionPreview(Files.readString(Path.of(System.getenv("HOI_COUNTRY_SELECT_PREVIEW"), "selection-" + country + ".json"))); }
         catch (IOException missing) { throw new AssertionError(missing); }
@@ -404,7 +421,8 @@ public final class LobbyScreenTest {
     }
     private static void send(ServerPlayer player, LobbyPayloads.State state) { ServerPlayNetworking.send(player, state); }
     private static void enter(ServerPlayer player) {
-        player.setGameMode(GameType.SPECTATOR);
+        player.setGameMode(GameType.SURVIVAL);
+        player.getAbilities().mayfly = player.getAbilities().flying = true;
         player.getAbilities().setFlyingSpeed(.15f);
         player.onUpdateAbilities();
         player.teleportTo(player.level().getServer().getLevel(MAP), 200, FLOOR + 32, 150, Set.of(), 180, 90, false);
@@ -414,6 +432,13 @@ public final class LobbyScreenTest {
         game.waitFor(client -> client.player.position().distanceTo(to) < .5);
         game.waitTicks(3);
     }
+    private static boolean drawn(ClientGameTestContext game) {
+        return game.computeOnClient(client -> {
+            var camera = client.gameRenderer.mainCamera();
+            var at = camera.position();
+            return client.getEntityRenderDispatcher().shouldRender(client.level.getEntity(OTHER), camera.getCullFrustum(), at.x, at.y, at.z, 0);
+        });
+    }
     private static void settle(ClientGameTestContext game) { game.waitTicks(4); }
     private static void onServer(ClientGameTestContext game, Consumer<ServerPlayer> action) {
         var server = game.computeOnClient(Minecraft::getSingleplayerServer);
@@ -421,6 +446,7 @@ public final class LobbyScreenTest {
         game.waitFor(client -> pending.isDone());
         pending.join();
     }
+    private static void rest(ClientGameTestContext game) { game.waitFor(client -> client.player.getDeltaMovement().length() < .003); }
     private static Vec3 place(ClientGameTestContext game) { return game.computeOnClient(client -> client.player.position()); }
     private static void locked(ClientGameTestContext game, String when) {
         var turn = game.computeOnClient(client -> new float[]{client.player.getYRot(), client.player.getXRot(), client.options.getCameraType().isFirstPerson() ? 1 : 0});

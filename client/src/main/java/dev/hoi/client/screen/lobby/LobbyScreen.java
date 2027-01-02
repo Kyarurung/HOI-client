@@ -27,7 +27,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
 
 public final class LobbyScreen extends Screen implements InputSidebarMovement.InputMovementScreen {
-    static final int BAR = 128, TOP_SHOWN = -30, TOP_TRAVEL = 50, BOTTOM_SHOWN = 100, SLIDE = 1000, EDGE = 70, READY_WIDTH = 241, READY_HEIGHT = 60;
+    static final int BAR = 128, TOP_SHOWN = -30, TOP_TRAVEL = 50, BOTTOM_SHOWN = 100, SLIDE = 1000, EDGE = 70, READY_WIDTH = 241, READY_HEIGHT = 60, READY_TEXT = 166;
     public static Consumer<DialogPayloads.MapClick> clickObserver;
     private final LobbyRoster roster = new LobbyRoster();
     private final LobbyCountry details = new LobbyCountry();
@@ -42,7 +42,7 @@ public final class LobbyScreen extends Screen implements InputSidebarMovement.In
         double left = 1 - Math.clamp(elapsed / (double)SLIDE, 0, 1);
         return left * left;
     }
-    boolean chats() { return listed; }
+    float chatLift() { return BOTTOM_SHOWN * scale - 38; }
     LobbyRoster roster() { return roster; }
     public boolean listed() { return listed; }
     private double span() { return width / scale * 1.02; }
@@ -66,6 +66,7 @@ public final class LobbyScreen extends Screen implements InputSidebarMovement.In
         float x = bottom.x(span() - 300), y = bottom.y(BAR - 100), w = bottom.size(READY_WIDTH), h = bottom.size(READY_HEIGHT);
         ready = new UiMenuButton(host ? "시작" : prepared ? "준비 완료!" : "준비되셨습니까?", Math.round(x), Math.round(y), Math.round(w), Math.round(h), this::press)
                 .background(prepared ? "none" : "raids/gfx_play_button/frame_0").art(x, y, w, h).face(UiNativeFont.VCR02_26).sound("");
+        if (!host && !prepared) ready.captionedByScreen();
         ready.active = host ? LobbySession.state().startable() : chosen;
         addRenderableWidget(ready);
         var stats = stats();
@@ -122,7 +123,7 @@ public final class LobbyScreen extends Screen implements InputSidebarMovement.In
     private void drawTop(GuiGraphicsExtractor g, int mx, int my, float delta) {
         var frame = top();
         double right = span();
-        frame.tile(g, "lobby/upper_bar", -10, 0, (int)Math.ceil(right), BAR, EDGE, 484);
+        frame.tile(g, "lobby/upper_bar", -10, 0, (int)Math.ceil(right), BAR, EDGE, 0);
         String chosen = LobbySession.chosen();
         var view = LobbySession.country();
         if (!chosen.isEmpty()) CountryFlags.draw(g, "country/" + chosen.toLowerCase(java.util.Locale.ROOT) + "/flag", "medium", frame.x(right - 489), frame.y(42.5), frame.size(82), frame.size(52));
@@ -135,11 +136,12 @@ public final class LobbyScreen extends Screen implements InputSidebarMovement.In
     private void drawBottom(GuiGraphicsExtractor g, int mx, int my, float delta) {
         var frame = bottom();
         double right = span();
-        frame.tile(g, "lobby/lower_bar", -10, 0, (int)Math.ceil(right), BAR, EDGE, 484);
+        frame.tile(g, "lobby/lower_bar", -10, 0, (int)Math.ceil(right), BAR, EDGE, 0);
         var self = LobbySession.self();
         boolean host = self != null && self.host(), prepared = self != null && self.ready() && !host;
         if (prepared) LobbyReadyGlow.draw(g, Util.getMillis() - opened, frame.x(right - 300), frame.y(BAR - 100), frame.size(READY_WIDTH), frame.size(READY_HEIGHT));
         ready.extractRenderState(g, mx, my, delta);
+        if (!host && !prepared) UiNativeFont.VCR02_26.draw(g, ready.getMessage(), frame.x(right - 281), frame.y(BAR - 100 + READY_HEIGHT / 2.0), frame.size(READY_TEXT), UiMenuStyle.BUTTON, 0);
         if (!host) frame.art(g, "lobby/checkbox/frame_" + (prepared ? 1 : 0), right - 112, BAR - 85);
     }
     private void drawStats(GuiGraphicsExtractor g) {
@@ -178,7 +180,7 @@ public final class LobbyScreen extends Screen implements InputSidebarMovement.In
         return true;
     }
     @Override public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-        if (listed && roster.drag(event.y(), dx, dy)) refresh();
+        if (listed && roster.drag(event.x(), event.y())) refresh();
         return super.mouseDragged(event, dx, dy);
     }
     @Override public boolean mouseReleased(MouseButtonEvent event) {

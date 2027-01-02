@@ -27,7 +27,7 @@ final class LobbyRoster {
     final LobbyChat chat = new LobbyChat();
     private final List<AbstractWidget> widgets = new ArrayList<>();
     private Frame frame = UiMenuStyle.SCREEN;
-    private double tall, shiftX, shiftY;
+    private double tall, shiftX, shiftY, grabX, grabY;
     private int scroll;
     private boolean moving, dragging;
     private static List<Member> members() { return LobbySession.state().members(); }
@@ -82,13 +82,15 @@ final class LobbyRoster {
             return scrollTo(bar.offset(y));
         }
         if (!chat.press(chat(), tall - HEADER - 40, x, y)) moving = y < frame.y(HEADER);
+        grabX = x / frame.scale() - shiftX;
+        grabY = y / frame.scale() - shiftY;
         return false;
     }
-    boolean drag(double y, double dx, double dy) {
+    boolean drag(double x, double y) {
         if (dragging) return scrollTo(bar().offset(y));
         if (chat.drag(chat(), tall - HEADER - 40, y) || !moving) return false;
-        shiftX += dx / frame.scale();
-        shiftY += dy / frame.scale();
+        shiftX = x / frame.scale() - grabX;
+        shiftY = y / frame.scale() - grabY;
         return true;
     }
     void release() {
