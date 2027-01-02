@@ -29,18 +29,15 @@ public abstract class LoadingCover {
             original.call(delta, level, resources);
             return;
         }
-        var window = minecraft.getWindow();
-        int mx = (int)minecraft.mouseHandler.getScaledXPos(window), my = (int)minecraft.mouseHandler.getScaledYPos(window);
-        float ticks = delta.getGameTimeDeltaTicks();
         if (overlay != null) {
             guiRenderState.reset();
-            overlay.extractRenderState(new GuiGraphicsExtractor(minecraft, guiRenderState, -1, -1), -1, -1, ticks);
+            overlay.extractRenderState(new GuiGraphicsExtractor(minecraft, guiRenderState, -1, -1), -1, -1, delta.getGameTimeDeltaTicks());
             if (overlay instanceof LoadingOverlay loading && ((LoadingReload)loading).hoiFinished() > -1) setOverlay(null);
         }
         guiRenderState.reset();
-        var g = new GuiGraphicsExtractor(minecraft, guiRenderState, mx, my);
-        LoadingScreen.draw(g, mx, my, ticks);
-        g.applyCursor(window);
+        var g = new GuiGraphicsExtractor(minecraft, guiRenderState, -1, -1);
+        LoadingScreen.draw(g);
+        g.applyCursor(minecraft.getWindow());
     }
     @Redirect(method = "update", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/toasts/ToastManager;update()V"))
     private void hoiKeepToasts(ToastManager toasts) { if (!LoadingScreen.covers()) toasts.update(); }

@@ -3,7 +3,8 @@ package dev.hoi.client.loading;
 import java.util.OptionalLong;
 import net.minecraft.util.HttpUtil;
 
-public record LoadingDownload(HttpUtil.DownloadProgressListener original) implements HttpUtil.DownloadProgressListener {
+public record LoadingDownload(HttpUtil.DownloadProgressListener original, boolean hoi) implements HttpUtil.DownloadProgressListener {
+    public static final int SILENCE = 30_000;
     private static volatile boolean active;
     private static volatile long received, total;
     static boolean active() { return active; }

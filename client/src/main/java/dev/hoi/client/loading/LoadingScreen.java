@@ -15,7 +15,6 @@ import net.fabricmc.fabric.impl.networking.ChannelInfoHolder;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.DisconnectedScreen;
@@ -32,14 +31,14 @@ import net.minecraft.util.FormattedCharSequence;
 public final class LoadingScreen {
     private enum Stage { LOADING_DATABASES, LOADING_GUI, LOADING_HISTORY, LOADING_MAP_SPRITES }
     private static final long TURN = 15_000_000_000L;
-    private static final int STALL = 200;
+    private static final int STALL = 200, WAIT = 1200;
     private static boolean shown, joining;
     private static Connection connection;
     private static String tip = "";
     private static long changed;
     private static Stage stage = Stage.LOADING_DATABASES;
     private static float progress;
-    private static int stalled, loaded;
+    private static int stalled, waited, loaded;
     private LoadingScreen() {}
     public static void register() {
         ClientConfigurationConnectionEvents.INIT.register((handler, client) -> client.execute(() -> connection = ((LoadingConnection)handler).hoiConnection()));
@@ -47,7 +46,14 @@ public final class LoadingScreen {
             if (shown || connection == null) return;
             if (hoi()) join(); else connection = null;
         });
-        ClientTickEvents.END_CLIENT_TICK.register(client -> { if (shown && client.level != null && client.gui.overlay() == null) stalled++; });
+        ClientTickEvents.END_CLIENT_TICK.register(LoadingScreen::tick);
+    }
+    private static void tick(Minecraft client) {
+        if (!shown) return;
+        boolean working = client.gui.overlay() != null;
+        if (client.level != null && !working) stalled++;
+        if (client.level != null || working || !covers() || LoadingDownload.active()) waited = 0;
+        else if (++waited >= WAIT) connection.disconnect(Component.translatable("disconnect.timeout"));
     }
     public static boolean shown() { return shown; }
     public static boolean covers() {
@@ -57,7 +63,6 @@ public final class LoadingScreen {
         return client.level == null ? screen == null || connecting(screen) || screen instanceof LevelLoadingScreen
                 : !(screen instanceof ConfirmScreen) && !(screen instanceof DisconnectedScreen);
     }
-    public static boolean blocks() { return covers() && !connecting(Minecraft.getInstance().gui.screen()); }
     public static boolean keeps(Screen screen) { return shown && !joining && !(screen instanceof LevelLoadingScreen); }
     private static boolean connecting(Screen screen) { return screen instanceof ConnectScreen || screen instanceof ServerReconfigScreen; }
     public static void travel() {
@@ -72,8 +77,8 @@ public final class LoadingScreen {
     }
     public static boolean update() {
         var client = Minecraft.getInstance();
-        if (connection != null && !connection.isConnected()) reset();
-        if (!shown && connection != null && client.level == null && hoi()) {
+        if (connection != null && !connection.isConnected() && !(shown && client.gui.screen() instanceof LoadingConnection waiting && waiting.hoiConnection() == connection)) reset();
+        if (!shown && client.level == null && hoi()) {
             LoadingPicture.prepare();
             if (LoadingPicture.prepared()) join();
         }
@@ -85,8 +90,8 @@ public final class LoadingScreen {
         }
         return covers();
     }
-    private static boolean hoi() {
-        return ((ChannelInfoHolder)connection).fabric_getPendingChannelsNames(ConnectionProtocol.PLAY).stream().anyMatch(id -> id.getNamespace().equals("hoi"));
+    public static boolean hoi() {
+        return connection != null && ((ChannelInfoHolder)connection).fabric_getPendingChannelsNames(ConnectionProtocol.PLAY).stream().anyMatch(id -> id.getNamespace().equals("hoi"));
     }
     private static void join() {
         joining = true;
@@ -143,7 +148,7 @@ public final class LoadingScreen {
         changed = 0;
         stage = Stage.LOADING_DATABASES;
         progress = 0;
-        stalled = loaded = 0;
+        stalled = waited = loaded = 0;
         LoadingMap.reset();
         LoadingDownload.reset();
         LoadingPicture.release();
@@ -155,13 +160,7 @@ public final class LoadingScreen {
         LoadingInput.reset();
         LoadingPicture.discard();
     }
-    public static void draw(GuiGraphicsExtractor g, int mx, int my, float delta) {
-        HudVisibility.draw(() -> paint(g));
-        var screen = Minecraft.getInstance().gui.screen();
-        if (!connecting(screen)) return;
-        g.nextStratum();
-        for (var child : screen.children()) if (child instanceof AbstractWidget button) button.extractRenderState(g, mx, my, delta);
-    }
+    public static void draw(GuiGraphicsExtractor g) { HudVisibility.draw(() -> paint(g)); }
     private static void paint(GuiGraphicsExtractor g) {
         int width = g.guiWidth(), height = g.guiHeight();
         float scale = HudMenuBar.scale(width);

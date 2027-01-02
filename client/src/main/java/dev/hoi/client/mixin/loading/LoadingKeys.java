@@ -20,7 +20,7 @@ public abstract class LoadingKeys {
         else LoadingInput.global(event, action);
     }
     @WrapMethod(method = "charTyped")
-    private void hoiBlockText(long window, CharacterEvent event, Operation<Void> original) { if (!LoadingScreen.blocks()) original.call(window, event); }
+    private void hoiBlockText(long window, CharacterEvent event, Operation<Void> original) { if (!LoadingScreen.covers()) original.call(window, event); }
     @WrapMethod(method = "textEditing")
-    private void hoiBlockEditing(long window, PreeditEvent event, Operation<Void> original) { if (!LoadingScreen.blocks()) original.call(window, event); }
+    private void hoiBlockEditing(long window, PreeditEvent event, Operation<Void> original) { if (!LoadingScreen.covers()) original.call(window, event); }
 }

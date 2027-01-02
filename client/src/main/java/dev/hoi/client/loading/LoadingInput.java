@@ -12,7 +12,7 @@ public final class LoadingInput {
     static void reset() { HELD.clear(); }
     public static boolean swallows(InputConstants.Key key, int action) {
         if (action == InputConstants.RELEASE) return HELD.remove(key);
-        if (!LoadingScreen.blocks()) return HELD.contains(key);
+        if (!LoadingScreen.covers()) return HELD.contains(key);
         if (action == InputConstants.PRESS) HELD.add(key);
         return true;
     }

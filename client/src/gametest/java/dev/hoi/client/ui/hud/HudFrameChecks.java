@@ -21,13 +21,14 @@ import net.minecraft.data.AtlasIds;
 import net.minecraft.resources.Identifier;
 
 public final class HudFrameChecks {
-    public record Frame(long time, String screen, String dimension, boolean loading, boolean arrived, Set<String> art) {
+    public record Frame(long time, String screen, String dimension, boolean loading, boolean arrived, boolean button, Set<String> art) {
         public boolean vanilla() { return !loading && screen.equals("LevelLoadingScreen"); }
         public boolean has(List<String> prefixes) { return art.stream().anyMatch(name -> prefixes.stream().anyMatch(name::startsWith)); }
     }
     public static final String HOTBAR = "vanilla:hud/hotbar", ITEM = "vanilla:item";
     private static final String GUI = "hoi:textures/gui/";
     private static final List<String> SPRITES = List.of("hud/hotbar", "hud/hotbar_selection", "hud/heart/container", "hud/food_empty", "hud/armor_empty", "hud/air", "hud/experience_bar_background", "hud/locator_bar_background");
+    private static final List<String> BUTTONS = List.of("widget/button", "widget/button_disabled", "widget/button_highlighted");
     private static final Map<Object, String> names = new IdentityHashMap<>();
     private static List<Frame> frames;
     static java.util.function.Consumer<GuiRenderState> observer;
@@ -51,6 +52,7 @@ public final class HudFrameChecks {
         var client = Minecraft.getInstance();
         var atlas = client.getAtlasManager().getAtlasOrThrow(AtlasIds.GUI);
         var art = new HashSet<String>();
+        var button = new boolean[1];
         state.forEachElement(element -> {
             var view = element.textureSetup().texure0();
             if (view == null) return;
@@ -61,11 +63,16 @@ public final class HudFrameChecks {
                     var sprite = atlas.getSprite(Identifier.withDefaultNamespace(path));
                     if (blit.u0() == sprite.getU0() && blit.v0() == sprite.getV0()) art.add("vanilla:" + path);
                 }
+            if (name.equals(atlas.location().toString()) && element instanceof BlitRenderState blit)
+                for (String path : BUTTONS) {
+                    var sprite = atlas.getSprite(Identifier.withDefaultNamespace(path));
+                    if (blit.u0() == sprite.getU0() && blit.v0() == sprite.getV0()) button[0] = true;
+                }
         }, GuiRenderState.TraverseRange.ALL);
         int middle = client.getWindow().getGuiScaledWidth() / 2, bottom = client.getWindow().getGuiScaledHeight();
         state.forEachItem(item -> { var bounds = item.bounds(); if (bounds != null && bounds.top() >= bottom - 22 && bounds.left() >= middle - 91 && bounds.right() <= middle + 91) art.add(ITEM); });
         frames.add(new Frame(System.nanoTime(), client.gui.screen() == null ? "" : client.gui.screen().getClass().getSimpleName(),
-                client.level == null ? "" : client.level.dimension().identifier().toString(), LoadingScreen.covers(), CommanderHud.arrived(), Set.copyOf(art)));
+                client.level == null ? "" : client.level.dimension().identifier().toString(), LoadingScreen.covers(), CommanderHud.arrived(), button[0], Set.copyOf(art)));
     }
     static String name(Object view) {
         String name = names.get(view);

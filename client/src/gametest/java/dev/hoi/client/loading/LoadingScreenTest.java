@@ -41,18 +41,24 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.DisconnectedScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.multiplayer.ServerReconfigScreen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.client.sounds.SoundEventListener;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.network.ServerConfigurationPacketListenerImpl;
 
 public final class LoadingScreenTest {
+    private enum Web { WHOLE, BROKEN, SILENT }
+    private static volatile Web web = Web.WHOLE;
+    private static boolean buttons;
     private static final List<String> problems = new ArrayList<>();
     private LoadingScreenTest() {}
     private static void expect(boolean held, String problem) { if (!held) problems.add(problem); }
@@ -148,6 +154,13 @@ public final class LoadingScreenTest {
         game.waitTicks(40);
         String mode = game.computeOnClient(client -> MapModeHud.mode());
         var before = picture(game, "refused-1-before");
+        for (int i = 0, moved = 1; moved > 0; i++) {
+            if (i == 5) throw new AssertionError("refused: the map itself must stop changing before the comparison");
+            game.waitTicks(200);
+            var later = picture(game, "refused-1-before");
+            moved = different(before, later);
+            before = later;
+        }
         LoadingServerChecks.ignored = true;
         game.runOnClient(client -> { HudFrameChecks.start(); MapModeHud.request("supply", "", null); });
         game.waitTicks(20);
@@ -302,13 +315,82 @@ public final class LoadingScreenTest {
         System.out.println("LOADING-JOIN " + name + " " + order);
         expect(frames.stream().noneMatch(Frame::vanilla) || !shown, name + ": the vanilla loading screen was drawn " + order);
         expect(frames.stream().anyMatch(Frame::loading) == shown, name + ": the loading screen must " + (shown ? "" : "not ") + "be drawn " + order);
-        for (var frame : frames) if (frame.loading()) for (String art : frame.art()) expect(art.startsWith("loading/"), name + ": " + art + " is drawn with the loading screen");
+        boolean covered = false;
+        for (var frame : frames) {
+            covered |= frame.loading();
+            expect(!covered || frame.loading() || !List.of("ConnectScreen", "ServerReconfigScreen").contains(frame.screen()), name + ": the vanilla screen came back from under the loading screen " + order);
+            if (frame.loading()) for (String art : frame.art()) expect(art.startsWith("loading/"), name + ": " + art + " is drawn with the loading screen");
+            expect(!frame.loading() || !frame.button(), name + ": a button is drawn on the loading screen");
+            buttons |= !frame.loading() && frame.button() && frame.screen().equals("ConnectScreen");
+        }
     }
     private static void leave(ClientGameTestContext game) {
         game.runOnClient(client -> client.disconnectFromWorld(Component.empty()));
         game.waitFor(client -> client.level == null && client.getConnection() == null);
         game.waitTicks(5);
         expect(!game.computeOnClient(client -> LoadingScreen.shown()), "The loading screen must not stay after leaving");
+    }
+    private static void press(ClientGameTestContext game, String name) {
+        var screen = game.computeOnClient(client -> client.gui.screen());
+        var place = game.computeOnClient(client -> {
+            var button = screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast).findFirst().orElseThrow();
+            if (!button.active) throw new AssertionError(name + ": the hidden button must be one that could be pressed");
+            int scale = client.getWindow().getGuiScale();
+            return new int[]{(button.getX() + button.getWidth() / 2) * scale, (button.getY() + button.getHeight() / 2) * scale};
+        });
+        var input = game.getInput();
+        input.setCursorPos(place[0], place[1]);
+        game.waitTick();
+        input.pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        for (int key : new int[]{InputConstants.KEY_TAB, InputConstants.KEY_RETURN, InputConstants.KEY_TAB, InputConstants.KEY_SPACE, InputConstants.KEY_NUMPADENTER, InputConstants.KEY_ESCAPE}) input.pressKey(key);
+        game.waitTicks(2);
+        game.runOnClient(client -> {
+            expect(client.gui.screen() == screen && LoadingScreen.covers(), name + ": pressing the place of the button changed the screen to " + client.gui.screen());
+            expect(screen.getFocused() == null, name + ": Tab reached the hidden button");
+        });
+    }
+    private static void enter(ClientGameTestContext game) {
+        for (int i = 0; i < 2400 && !game.computeOnClient(client -> client.player != null && !HudFrameChecks.loading(client)); i++) { game.waitTick(); game.tryClickScreenButton("gui.proceed"); }
+        expect(game.computeOnClient(client -> client.player != null), "The world must open");
+    }
+    private static void undelivered(ClientGameTestContext game, int port, Web answer) {
+        String name = "pack-" + answer.name().toLowerCase(java.util.Locale.ROOT);
+        web = answer;
+        connect(game, port);
+        game.waitFor(client -> client.gui.screen() instanceof ConfirmScreen, 1200);
+        game.clickScreenButton("gui.proceed");
+        game.waitFor(client -> LoadingScreen.covers() && LoadingDownload.active(), 1200);
+        long start = System.nanoTime();
+        int ticks = game.waitFor(client -> {
+            if (System.nanoTime() - start > 60_000_000_000L) throw new AssertionError(name + ": the loading screen stays when the pack does not arrive");
+            return !LoadingDownload.active();
+        }, ClientGameTestContext.NO_TIMEOUT);
+        System.out.println("LOADING-LEFT " + name + " " + ticks + " ticks " + (System.nanoTime() - start) / 1_000_000 + " ms");
+        enter(game);
+        web = Web.WHOLE;
+        game.waitTicks(30);
+        photo(game, name);
+        joined(name, game.computeOnClient(client -> HudFrameChecks.stop()), true);
+        leave(game);
+    }
+    private static void hold(ClientGameTestContext game, int port) {
+        LoadingServerChecks.held = true;
+        connect(game, port);
+        game.waitFor(client -> LoadingScreen.covers() && client.gui.screen() instanceof ConnectScreen, 1200);
+        game.waitTicks(3);
+    }
+    private static void failed(ClientGameTestContext game, String name) {
+        long start = System.nanoTime();
+        int ticks = game.waitFor(client -> {
+            if (System.nanoTime() - start > 100_000_000_000L) throw new AssertionError(name + ": the loading screen stays");
+            return !LoadingScreen.shown() && client.gui.screen() instanceof DisconnectedScreen;
+        }, ClientGameTestContext.NO_TIMEOUT);
+        LoadingServerChecks.held = false;
+        System.out.println("LOADING-LEFT " + name + " " + ticks + " ticks " + (System.nanoTime() - start) / 1_000_000 + " ms");
+        game.waitFor(client -> client.gui.overlay() == null, 1200);
+        game.waitTicks(3);
+        photo(game, name);
+        joined(name, game.computeOnClient(client -> HudFrameChecks.stop()), true);
     }
     public static void join(ClientGameTestContext game, CountryHud hud) {
         try { joining(game, hud); } catch (IOException | java.security.NoSuchAlgorithmException failure) { throw new AssertionError(failure); }
@@ -318,25 +400,32 @@ public final class LoadingScreenTest {
         game.getInput().resizeWindow(2560, 1440);
         game.runOnClient(client -> client.options.guiScale().set(2));
         var zip = pack();
-        var web = com.sun.net.httpserver.HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        var site = com.sun.net.httpserver.HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         var workers = Executors.newCachedThreadPool(Thread.ofPlatform().daemon().factory());
-        web.setExecutor(workers);
-        web.createContext("/", exchange -> {
+        site.setExecutor(workers);
+        site.createContext("/", exchange -> {
             exchange.sendResponseHeaders(200, zip.length);
             try (var output = exchange.getResponseBody()) {
-                for (int i = 0; i < zip.length; i += 1 << 17) { output.write(zip, i, Math.min(1 << 17, zip.length - i)); output.flush(); Thread.sleep(60); }
+                for (int i = 0; i < zip.length; i += 1 << 17) {
+                    output.write(zip, i, Math.min(1 << 17, zip.length - i)); output.flush(); Thread.sleep(120);
+                    if (i < zip.length / 2 || web == Web.WHOLE) continue;
+                    if (web == Web.BROKEN) return;
+                    while (web == Web.SILENT) Thread.sleep(50);
+                    return;
+                }
             } catch (InterruptedException stop) { Thread.currentThread().interrupt(); }
         });
-        web.start();
+        site.start();
         var properties = new Properties();
         int port;
         try (var socket = new ServerSocket(0)) { port = socket.getLocalPort(); }
         properties.setProperty("server-port", String.valueOf(port));
-        properties.setProperty("resource-pack", "http://127.0.0.1:" + web.getAddress().getPort() + "/pack.zip");
+        properties.setProperty("resource-pack", "http://127.0.0.1:" + site.getAddress().getPort() + "/pack.zip");
         properties.setProperty("resource-pack-sha1", HexFormat.of().formatHex(MessageDigest.getInstance("SHA-1").digest(zip)));
         properties.setProperty("require-resource-pack", "true");
         LoadingServerChecks.register();
-        try (var server = game.worldBuilder().createServer(properties)) {
+        LoadingServerChecks.holding();
+        try (var server = game.worldBuilder().createServer(properties); var cut = new LoadingRelay(port); var silent = new LoadingRelay(port)) {
             connect(game, port);
             game.waitFor(client -> client.gui.screen() instanceof ConfirmScreen, 1200);
             game.waitTicks(3);
@@ -347,21 +436,15 @@ public final class LoadingScreenTest {
             photo(game, "join-2-declined");
             expect(!game.computeOnClient(client -> LoadingScreen.shown()), "declined: the loading screen must leave");
             game.runOnClient(client -> HudFrameChecks.stop());
+            undelivered(game, port, Web.BROKEN);
+            undelivered(game, port, Web.SILENT);
             connect(game, port);
             game.waitFor(client -> client.gui.screen() instanceof ConfirmScreen, 1200);
             game.clickScreenButton("gui.proceed");
             game.waitFor(client -> LoadingScreen.covers() && LoadingDownload.progress() > .3f, 1200);
             photo(game, "join-3-download");
-            System.out.println("LOADING-CANCEL " + game.computeOnClient(client -> client.gui.screen() == null ? "" : client.gui.screen().getClass().getSimpleName()));
-            game.clickScreenButton("gui.cancel");
-            game.waitFor(client -> !LoadingScreen.shown() && client.gui.screen() != null);
-            game.waitTicks(3);
-            photo(game, "join-4-cancelled");
-            game.runOnClient(client -> HudFrameChecks.stop());
-            game.waitTicks(40);
-            connect(game, port);
-            game.waitFor(client -> client.gui.screen() instanceof ConfirmScreen, 1200);
-            game.clickScreenButton("gui.proceed");
+            press(game, "connecting");
+            photo(game, "join-4-pressed");
             boolean[] seen = new boolean[2];
             for (int i = 0; i < 2400 && !game.computeOnClient(client -> client.player != null && !HudFrameChecks.loading(client)); i++) {
                 game.waitTick();
@@ -383,14 +466,37 @@ public final class LoadingScreenTest {
             photo(game, "kicked-while-loading");
             expect(!game.computeOnClient(client -> LoadingScreen.shown()) && game.computeOnClient(client -> client.gui.screen() instanceof DisconnectedScreen), "kicked: the reason must be shown without the loading screen");
             LoadingServerChecks.ignored = false;
+            hold(game, cut.port());
+            cut.cut();
+            failed(game, "connection-cut");
+            hold(game, silent.port());
+            silent.silence();
+            failed(game, "server-silent");
+            connect(game, port);
+            enter(game);
+            game.runOnClient(client -> HudFrameChecks.stop());
+            LoadingServerChecks.held = true;
+            server.runOnServer(s -> s.getPlayerList().getPlayers().getFirst().connection.switchToConfig());
+            game.waitFor(client -> client.gui.screen() instanceof ServerReconfigScreen);
+            game.runOnClient(client -> HudFrameChecks.start());
+            for (boolean[] started = new boolean[1]; !started[0]; game.waitTick()) server.runOnServer(s -> s.getConnection().getConnections().forEach(connection -> {
+                if (connection.getPacketListener() instanceof ServerConfigurationPacketListenerImpl listener) { listener.startConfiguration(); started[0] = true; }
+            }));
+            game.waitFor(client -> LoadingScreen.covers());
+            game.waitFor(client -> client.gui.screen().children().stream().anyMatch(child -> child instanceof Button button && button.active), 700);
+            press(game, "reconfiguring");
+            failed(game, "server-never-finishes");
             HudFrameChecks.server(false);
             connect(game, port);
-            for (int i = 0; i < 2400 && !game.computeOnClient(client -> client.player != null && !HudFrameChecks.loading(client)); i++) { game.waitTick(); game.tryClickScreenButton("gui.proceed"); }
+            enter(game);
             game.waitTicks(5);
             joined("other server", game.computeOnClient(client -> HudFrameChecks.stop()), false);
+            expect(buttons, "The check must see the button of the vanilla connecting screen");
             leave(game);
         } finally {
-            web.stop(0);
+            web = Web.WHOLE;
+            LoadingServerChecks.held = false;
+            site.stop(0);
             workers.shutdownNow();
             HudFrameChecks.server(true);
             game.setScreen(TitleScreen::new);

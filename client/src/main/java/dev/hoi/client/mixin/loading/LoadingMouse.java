@@ -20,10 +20,10 @@ public abstract class LoadingMouse {
         if (window != Minecraft.getInstance().getWindow().handle() || !LoadingInput.swallows(InputConstants.Type.MOUSE.getOrCreate(button.button()), action)) original.call(window, button, action);
     }
     @WrapMethod(method = "onScroll")
-    private void hoiBlockScroll(long window, double horizontal, double vertical, Operation<Void> original) { if (!LoadingScreen.blocks()) original.call(window, horizontal, vertical); }
+    private void hoiBlockScroll(long window, double horizontal, double vertical, Operation<Void> original) { if (!LoadingScreen.covers()) original.call(window, horizontal, vertical); }
     @WrapMethod(method = "handleAccumulatedMovement")
     private void hoiBlockMovement(Operation<Void> original) {
-        if (LoadingScreen.blocks()) accumulatedDX = accumulatedDY = 0;
+        if (LoadingScreen.covers()) accumulatedDX = accumulatedDY = 0;
         original.call();
     }
 }
