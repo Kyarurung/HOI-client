@@ -75,12 +75,12 @@ final class ResearchCardArtTest {
         int yellow = square.getFirst(), green = square.get(BORDER_STEPS * 8 / 9);
         if ((yellow >> 16 & 255) <= (yellow >> 8 & 255) || (green >> 16 & 255) >= (green >> 8 & 255)) throw new AssertionError("The border must go from yellow to green: " + square);
         open(game, screen, "보병", width);
-        double scroll = (double)game.computeOnClient(client -> field(screen, "scrollX"));
+        double scroll = (double)game.computeOnClient(client -> field(screen, "scrollY"));
         game.runOnClient(client -> {
             UiGlow.clear(); UiGlow.hold(-1);
-            var nodes = tabs.get("보병").stream().map(id -> node(screen, id)).sorted(Comparator.comparingInt(ResearchLayout.ResearchNode::x)).toList();
-            if (nodes.getFirst().x() + nodes.getFirst().width() >= nodes.getLast().x()) throw new AssertionError("The two cards must not share a column");
-            scroll(screen, nodes.getLast().x() - 20.0);
+            var nodes = tabs.get("보병").stream().map(id -> node(screen, id)).sorted(Comparator.comparingInt(ResearchLayout.ResearchNode::y)).toList();
+            if (nodes.getFirst().y() + nodes.getFirst().height() >= nodes.getLast().y() - 10) throw new AssertionError("The two cards must not share a row");
+            scroll(screen, nodes.getLast().y() - 10.0);
         });
         game.waitTicks(7);
         game.runOnClient(client -> scroll(screen, scroll)); game.waitTicks(2);
@@ -97,8 +97,8 @@ final class ResearchCardArtTest {
         int edge = switch (art) { case SMALL -> 0; case WIDE -> -1; case NAVAL -> -7; }, gui = (int)Minecraft.getInstance().getWindow().getGuiScale();
         return image.getRGB(Math.round(frame.x(edge + 8) * gui), Math.round(frame.y(edge + 10) * gui)) & 0xFFFFFF;
     }
-    private static void scroll(ResearchScreen screen, double x) {
-        try { var field = ResearchScreen.class.getDeclaredField("scrollX"); field.setAccessible(true); field.setDouble(screen, x); }
+    private static void scroll(ResearchScreen screen, double y) {
+        try { var field = ResearchScreen.class.getDeclaredField("scrollY"); field.setAccessible(true); field.setDouble(screen, y); }
         catch (ReflectiveOperationException error) { throw new AssertionError(error); }
     }
     static void genericNames(ClientGameTestContext game, ResearchView view, int width) throws IOException {
