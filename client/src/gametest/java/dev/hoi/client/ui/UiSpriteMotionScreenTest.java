@@ -3,7 +3,6 @@ package dev.hoi.client.ui;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.hoi.client.ClientCampaignHud;
-import dev.hoi.client.loading.LoadingScreen;
 import dev.hoi.client.map.commander.CommanderHud;
 import dev.hoi.client.map.commander.CommanderOrders;
 import dev.hoi.client.map.commander.CommanderPanels;
@@ -260,7 +259,6 @@ public final class UiSpriteMotionScreenTest {
         try {
             game.getInput().resizeWindow(2560, 1440);
             game.getInput().setCursorPos(2552, 720);
-            game.waitFor(client -> !LoadingScreen.shown(), 400);
             game.waitTicks(3);
             formula(game);
             var scenes = game.computeOnClient(client -> scenes());

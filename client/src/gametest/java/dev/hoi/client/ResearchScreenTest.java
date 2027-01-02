@@ -32,6 +32,8 @@ import dev.hoi.protocol.research.*;
 import net.minecraft.network.chat.Component;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldBuilder;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.resources.Identifier;
@@ -52,8 +54,18 @@ public final class ResearchScreenTest implements FabricClientGameTest {
     private static final KeyEvent ESCAPE = new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE, 0, 0);
     @Override public void runTest(ClientGameTestContext context) {
         dev.hoi.client.ui.UiNativeFontChecks.watch(context);
-        try { suites(context); } finally { dev.hoi.client.ui.UiNativeFontChecks.finish(context); }
+        try { suites((ClientGameTestContext)settled(context, context)); } finally { dev.hoi.client.ui.UiNativeFontChecks.finish(context); }
         dev.hoi.client.ui.UiNativeFontChecks.check();
+    }
+    private static Object settled(ClientGameTestContext game, Object real) {
+        var type = real instanceof ClientGameTestContext ? ClientGameTestContext.class : TestWorldBuilder.class;
+        return java.lang.reflect.Proxy.newProxyInstance(ResearchScreenTest.class.getClassLoader(), new Class<?>[]{type}, (proxy, method, values) -> {
+            Object result;
+            try { result = method.invoke(real, values); }
+            catch (java.lang.reflect.InvocationTargetException failure) { throw failure.getCause(); }
+            if (result instanceof TestSingleplayerContext) game.waitFor(client -> !dev.hoi.client.loading.LoadingScreen.shown(), 400);
+            return result == real ? proxy : result instanceof TestWorldBuilder ? settled(game, result) : result;
+        });
     }
     private static void suites(ClientGameTestContext context) {
         context.runOnClient(client -> { dev.hoi.client.ui.UiText.holdMarquee(true); dev.hoi.client.ui.UiPanelSlideTest.settle(); dev.hoi.client.ui.UiGlow.hold(0); });
