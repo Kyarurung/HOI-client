@@ -6,6 +6,7 @@ import dev.hoi.client.screen.commander.CommanderOfficerRoster;
 import dev.hoi.client.screen.commander.CommanderRoster;
 import dev.hoi.client.screen.commander.CommanderRosterNumbersTest;
 import dev.hoi.client.screen.dialog.DialogCoordinator;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.hud.HudMenuGlowTest;
 import dev.hoi.client.ui.tooltip.TooltipDelay;
 import dev.hoi.client.ui.tooltip.Tooltips;
@@ -21,7 +22,9 @@ import java.nio.file.Path;
 import java.util.*;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -117,6 +120,7 @@ public final class ScreenOfficerButtonsTest {
             game.waitTicks(3);
             away(game);
             game.takeScreenshot("hoi-officer-window-" + name + suffix);
+            game.runOnClient(client -> check(searchFace(client.gui.screen()) == UiNativeFont.VCR02_18, "The search box uses its original font: " + name));
             if (name.equals("officer")) {
                 game.runOnClient(client -> check(client.gui.screen() instanceof CommanderOfficerRoster roster && roster.backdrop() == screen && roster.covers(270, 41) && !roster.covers(269, 41) && !roster.covers(270, 39), "The officers open at their original place beside the officer corps"));
                 continue;
@@ -141,6 +145,12 @@ public final class ScreenOfficerButtonsTest {
                 check(sent.size() == 1 && sent.getFirst().choice().equals(name.equals("commander") ? officers : "remove"), "The button sends its issued choice: " + sent);
             });
         }
+    }
+    private static UiNativeFont searchFace(Screen screen) {
+        try {
+            var field = EditBox.class.getDeclaredField("font"); field.setAccessible(true);
+            return UiNativeFont.of((Font)field.get(screen.children().stream().filter(EditBox.class::isInstance).findFirst().orElseThrow()));
+        } catch (ReflectiveOperationException error) { throw new AssertionError(error); }
     }
     private static void numbers(ClientGameTestContext game, String suffix) throws IOException {
         var menu = menu("kor-officer-corps");

@@ -9,6 +9,7 @@ public final class UiImageButton extends UiPanelButton {
     private final float artX, artY;
     private final int[] size;
     private boolean offered = true;
+    private UiNativeFont face = UiNativeFont.VCR02_14;
     public UiImageButton(String label, String caption, String image, float x, float y, Runnable action) {
         int[] size = UiAssets.imageSize(image);
         int boxX = (int)Math.floor(x + 1), boxY = (int)Math.floor(y + 1);
@@ -26,10 +27,11 @@ public final class UiImageButton extends UiPanelButton {
         return widget;
     }
     public UiImageButton offered(boolean value) { offered = value; return this; }
+    public UiImageButton face(UiNativeFont value) { face = value; return this; }
     public String image() { return image; }
     @Override protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         new UiMenuStyle.Frame(artX, artY, .5f).art(g, image, 0, 0, offered);
         if (caption.isEmpty()) return;
-        UiText.marquee(g, UiNativeFont.VCR02_14.font(), Tooltips.officerText(caption), artX + 2, UiText.middleY(UiAssets.visibleCenter(image, artY, size[1] / 2f), 1), size[0] / 2f - 4, 1, UiMenuStyle.BUTTON, false, 0);
+        UiText.marquee(g, face.font(), Tooltips.officerText(caption), artX + 2, UiText.middleY(UiAssets.visibleCenter(image, artY, size[1] / 2f), 1), size[0] / 2f - 4, 1, UiMenuStyle.BUTTON, false, 0);
     }
 }

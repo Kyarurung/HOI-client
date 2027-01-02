@@ -272,6 +272,8 @@ HQ 설계 하단에는 원본 `GFX_button_221x34` 저장 단추만 둔다(x487/y
 | 특성 계통도 왼쪽의 제목·특성 이름 / 효과 | `traittreewindow_common.gui`, `armytraittreewindow.gui` `hoi_20b` / `hoi4_typewriter16_inverted` | `HOI_20B` / `TYPEWRITER16` | 제목은 양옆 점선의 가운데 줄, 이름 (35,-4), 효과 (36,12), 줄 간격 16, 다음 특성까지 28 + 16 × 효과 수, 검정 글자. 효과 글은 같은 줄의 아이콘과 중앙선이 같다 |
 | 포획된 지휘관 줄의 직책·이름 / 기술 / 능력치 / 수용량 | `unitleaderwindow.gui` `capturedarmyleaderentry` `hoi4_typewriter16` / `hoi_30header` / `hoi_16mbs` / `hoi_18mbs` | `TYPEWRITER16` / `HOI_30HEADER` / `HOI_16MBS` / `HOI_18MBS` | 직책과 이름은 검은 글자, 숫자 셋은 흰 글자 |
 | 사단 설계와 육군 사령부 설계의 능력치 세 묶음의 제목 / 이름·값 | `divisiondesignerview.gui` `base_stats_label` 등 `hoi4_typewriter22` / `designer_stat_entry` `hoi4_typewriter16_inverted` | `TYPEWRITER22` / `TYPEWRITER16` | 제목은 묶음의 가운데, 이름은 왼쪽, 값은 오른쪽. 모두 검은 글자 |
+| 지휘관·제독·야전 장교 명단의 검색 칸 / 포획된 지휘관의 검색 칸 | `unitleaderwindow.gui` `leader_view_search` `VCR02_18` / `hoi_20b` | `VCR02_18` / `HOI_20B` | 글자 시작 x 201, 상하는 검색 칸의 가운데 |
+| 제독 명단의 「함선 지휘관 보기」 / 줄의 「세부 사항」 | `navyleaderwindow` `show_ship_captains_button` `hoi_18mbs` / `navyleaderentry` `traits_btn` `hoi_16mbs` | `HOI_18MBS` / `HOI_16MBS` | 단추의 상하좌우 가운데. 지휘관과 야전 장교 명단의 같은 단추는 `VCR02_12`라 `VCR02_14` |
 | 평화 알림의 제목·본문 / 「닫기」 | `TFR_peace_popup.gui` `VCR02_20` / `VCR02_18` | `VCR02_20` / `VCR02_18` | 제목은 x 100 너비 340, 두 국기 틀의 가운데 줄. 본문은 x 50 너비 460, 설명과 끝말(간격 96)을 한 덩어리로 보아 국기 틀의 아래 끝과 단추의 위 끝 사이 가운데. 제목·본문·「닫기」는 흰 글자이고 나라 이름의 색은 그대로 둔다 |
 | 지도 육상 전투 표시(원, 도시는 오각형)의 숫자 | `mapicons.gui` `land_combat_mapicon`의 `combat_progress` `VCR02_14` | `VCR02_14` | 35×34 틀의 (3,16), 너비 30, 좌우 가운데, 흰 글자. 숫자의 흰 부분은 틀의 세로 18~27픽셀이고, 두 자리 숫자는 가로 11~24픽셀이다. 원본 사진 `20261202184304_1.jpg`(24)·`20261220160842_1.jpg`(33)와 같다. 서버가 보내는 값은 0~100의 정수뿐이다 |
 

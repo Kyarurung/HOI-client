@@ -69,7 +69,7 @@ public final class CommanderCaptivity extends Screen implements InputSidebarMove
         header("기술 정렬","","skill",8,"skill").setTooltip(Tooltips.createOfficer(UiCommandLabels.text("UNIT_LEADER_SORT_SKILL","")));
         String name=UiCommandLabels.text("UNIT_LEADER_NAME_SORT","이름"),capacity=UiCommandLabels.text("UNIT_LEADER_CAPACITY_SORT","수용량");
         header(name,name,"up_down_button_83x29",47.5f,"name");header(capacity,capacity,"up_down_button_83x29",220,"capacity");
-        search=new EditBox(font,left+100,top+23,57,13,Component.literal("검색"));search.setBordered(false);search.setMaxLength(64);search.setValue(query);search.setHint(Component.literal("검색").withStyle(net.minecraft.ChatFormatting.WHITE));search.setResponder(value->{query=value;dirty=true;editTicks=0;});addRenderableWidget(search);if(focused)setFocused(search);
+        search=new EditBox(UiNativeFont.HOI_20B.font(),left+100,top+23,57,13,Component.literal("검색"));search.setBordered(false);search.setMaxLength(64);search.setValue(query);search.setHint(Component.literal("검색").withStyle(net.minecraft.ChatFormatting.WHITE));search.setResponder(value->{query=value;dirty=true;editTicks=0;});addRenderableWidget(search);if(focused)setFocused(search);
         for(int i=0;i<4;i++)header(List.of("공격","방어","계획","군수").get(i)+" 정렬","",List.of("attack","defense","planning","supply").get(i)+"_trait",161.5f+i*13,List.of("attack","defense","planning","logistics").get(i));
         button("우리의 실종된 지휘관",left+6,top+36,129,21,()->tab(true)).background("officer/hq/captured_tab/frame_"+(ours?0:1));
         button("우리에게 포획된 지휘관",left+133,top+36,129,21,()->tab(false)).background("officer/hq/captured_tab/frame_"+(ours?1:0));

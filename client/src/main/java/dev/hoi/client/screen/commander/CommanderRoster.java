@@ -55,7 +55,7 @@ public final class CommanderRoster extends DialogScreen implements dev.hoi.clien
     }
     private void rowButton(String id,String label,String tooltip,float x,float y){
         boolean offered=view().choices().stream().anyMatch(c->c.id().equals(id));
-        var button=UiImageButton.clip(new UiImageButton(label,label,"commander/commands/leader_selection_button/frame_0",x,y,()->submit(id)).offered(offered),listTop,bottom-30);
+        var button=UiImageButton.clip(new UiImageButton(label,label,"commander/commands/leader_selection_button/frame_0",x,y,()->submit(id)).offered(offered).face(admirals()?UiNativeFont.HOI_16MBS:UiNativeFont.VCR02_14),listTop,bottom-30);
         button.active=!pending&&offered;
         button.setTooltip(Tooltips.createOfficer(tooltip));choiceButtons.put(id,button);addRenderableWidget(button);
     }
@@ -77,7 +77,7 @@ public final class CommanderRoster extends DialogScreen implements dev.hoi.clien
         header(name,name,"up_down_button_83x29",47.5f,1);header(capacity,capacity,"up_down_button_83x29",220,6);
         boolean navy=admirals()||view().tiles().stream().anyMatch(t->t.leader()!=null&&t.leader().role().equals("제독"));
         for(int i=0;i<4;i++)header(List.of("공격","방어",navy?"기동":"계획",navy?"협동":"군수").get(i)+" 정렬","",List.of("attack","defense",navy?"maneuvering":"planning",navy?"coordination":"supply").get(i)+"_trait",161.5f+i*13,2+i);
-        search=new EditBox(font,left+100,top+22,58,11,Component.literal("검색"));search.setMaxLength(128);search.setBordered(false);search.setHint(Component.literal("검색").withStyle(net.minecraft.ChatFormatting.WHITE));search.setValue(query);
+        search=new EditBox(UiNativeFont.VCR02_18.font(),left+100,top+22,58,11,Component.literal("검색"));search.setMaxLength(128);search.setBordered(false);search.setHint(Component.literal("검색").withStyle(net.minecraft.ChatFormatting.WHITE));search.setValue(query);
         search.setResponder(v->{query=v;scroll=0;rebuildWidgets();setFocused(search);});addRenderableWidget(search);
         Comparator<DialogView.Tile> order=switch(sort){case 1->Comparator.comparing(DialogView.Tile::name);case 7->Comparator.<DialogView.Tile>comparingInt(t->t.leader().advisorState()).thenComparingInt(t->t.leader().skill());case 6->Comparator.comparingInt(t->t.leader().capacity());case 2,3,4,5->Comparator.comparingInt(t->t.leader().abilities().get(sort-2));default->Comparator.comparingInt(t->t.leader().skill());};
         if(descending)order=order.reversed();String lower=query.toLowerCase(Locale.ROOT);
@@ -87,7 +87,7 @@ public final class CommanderRoster extends DialogScreen implements dev.hoi.clien
             order=view().image().equals("commander/group")?order.thenComparing(rank):rank.thenComparing(order);
         }
         rows=view().tiles().stream().filter(t->t.leader()!=null&&(showAssigned||!t.leader().assigned())&&t.name().toLowerCase(Locale.ROOT).contains(lower)).sorted(order).toList();
-        var officers=new UiMenuButton(admirals()?"함선 지휘관 보기":"야전 장교 보기",left+pane-268,bottom-25,131,17,()->submit(admirals()?"captains":"officers")).background("mio/ui/gfx_button_261x34/frame_0");officers.active=!pending&&view().choices().stream().anyMatch(c->c.id().equals(admirals()?"captains":"officers"));choiceButtons.put(admirals()?"captains":"officers",officers);addRenderableWidget(officers);
+        var officers=new UiMenuButton(admirals()?"함선 지휘관 보기":"야전 장교 보기",left+pane-268,bottom-25,131,17,()->submit(admirals()?"captains":"officers")).face(admirals()?UiNativeFont.HOI_18MBS:UiNativeFont.VCR02_14).background("mio/ui/gfx_button_261x34/frame_0");officers.active=!pending&&view().choices().stream().anyMatch(c->c.id().equals(admirals()?"captains":"officers"));choiceButtons.put(admirals()?"captains":"officers",officers);addRenderableWidget(officers);
         var remove=new UiMenuButton("배정 해제",left+pane-125,bottom-25,111,18,()->submit("remove")).background("mio/ui/gfx_button_221x34/frame_0").art(left+pane-125,bottom-25,110.5f,18);remove.active=!pending;view().tiles().stream().filter(t->t.section().equals("remove")).findFirst().ifPresent(t->remove.setTooltip(Tooltips.createOfficer(UiCommandLabels.withoutShortcuts(t.detail()))));if(!overview()||admirals()){choiceButtons.put("remove",remove);addRenderableWidget(remove);}
         int end=bottom-30;scroll=Math.clamp(scroll,0,maximumScroll());
         for(int i=0;i<rows.size();i++){
