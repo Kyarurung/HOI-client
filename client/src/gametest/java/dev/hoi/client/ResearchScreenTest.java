@@ -32,8 +32,6 @@ import dev.hoi.protocol.research.*;
 import net.minecraft.network.chat.Component;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldBuilder;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.resources.Identifier;
@@ -54,18 +52,8 @@ public final class ResearchScreenTest implements FabricClientGameTest {
     private static final KeyEvent ESCAPE = new KeyEvent(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE, 0, 0);
     @Override public void runTest(ClientGameTestContext context) {
         dev.hoi.client.ui.UiNativeFontChecks.watch(context);
-        try { suites((ClientGameTestContext)settled(context, context)); } finally { dev.hoi.client.ui.UiNativeFontChecks.finish(context); }
+        try { suites(context); } finally { dev.hoi.client.ui.UiNativeFontChecks.finish(context); }
         dev.hoi.client.ui.UiNativeFontChecks.check();
-    }
-    private static Object settled(ClientGameTestContext game, Object real) {
-        var type = real instanceof ClientGameTestContext ? ClientGameTestContext.class : TestWorldBuilder.class;
-        return java.lang.reflect.Proxy.newProxyInstance(ResearchScreenTest.class.getClassLoader(), new Class<?>[]{type}, (proxy, method, values) -> {
-            Object result;
-            try { result = method.invoke(real, values); }
-            catch (java.lang.reflect.InvocationTargetException failure) { throw failure.getCause(); }
-            if (result instanceof TestSingleplayerContext) game.waitFor(client -> !dev.hoi.client.loading.LoadingScreen.shown(), 400);
-            return result == real ? proxy : result instanceof TestWorldBuilder ? settled(game, result) : result;
-        });
     }
     private static void suites(ClientGameTestContext context) {
         context.runOnClient(client -> { dev.hoi.client.ui.UiText.holdMarquee(true); dev.hoi.client.ui.UiPanelSlideTest.settle(); dev.hoi.client.ui.UiGlow.hold(0); });
@@ -484,6 +472,16 @@ public final class ResearchScreenTest implements FabricClientGameTest {
         }
         if(System.getProperty("hoi.testSuite","all").equals("all")){
             try(var world=context.worldBuilder().create()){dev.hoi.client.map.commander.CommanderLeaderControlsTest.run(context,fixtureMenu());}
+        }
+        if(Set.of("all","officer-buttons").contains(System.getProperty("hoi.testSuite","all"))){
+            try(var world=context.worldBuilder().create()){
+                dev.hoi.client.screen.ScreenOfficerButtonsTest.run(context);
+                if(System.getProperty("hoi.testSuite","all").equals("officer-buttons")){
+                    dev.hoi.client.screen.commander.CommanderRosterTest.run(context);dev.hoi.client.screen.commander.CommanderAdmiralSourceTest.run(context);
+                    dev.hoi.client.screen.commander.CommanderOfficerContractTest.run(context);dev.hoi.client.screen.commander.CommanderContractTest.run(context);
+                    dev.hoi.client.screen.ScreenOfficerSourceTest.run(context);dev.hoi.client.screen.ScreenOfficerSpiritTest.run(context);return;
+                }
+            }
         }
         if(System.getProperty("hoi.testSuite","all").equals("commander-layout")){
             try(var world=context.worldBuilder().create()){dev.hoi.client.screen.commander.CommanderRosterTest.run(context);dev.hoi.client.screen.commander.CommanderTraitTreeTest.run(context);dev.hoi.client.screen.commander.CommanderAdmiralSourceTest.run(context);dev.hoi.client.map.commander.CommanderLeaderControlsTest.run(context,fixtureMenu());dev.hoi.client.screen.diplomacy.DiplomacyActionsTest.run(context);dev.hoi.client.map.commander.CommanderHudTest.runTraitOverlay(context,fixtureMenu());}

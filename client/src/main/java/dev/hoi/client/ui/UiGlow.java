@@ -44,22 +44,20 @@ public final class UiGlow {
     public static long shown(String key) { return CLOCKS.containsKey(key) ? CLOCKS.get(key)[1] : 0; }
     public static int frames(String path) { return animation(path).frames().size(); }
     public static void draw(GuiGraphicsExtractor g, String key, String path, float x, float y, float w, float h) { draw(g, key, path, 1, x, y, w, h, 0xFFFFFFFF); }
+    public static void drawSmooth(GuiGraphicsExtractor g, String key, String path, float x, float y, float w, float h) {
+        var id = shown(g, key, path, 1);
+        if (id != null) UiAssets.smooth(g, id, x, y, w, h);
+    }
     public static void draw(GuiGraphicsExtractor g, String key, String path, double fps, float x, float y, float w, float h, int tint) {
-        begin(g);
-        long[] clock = CLOCKS.computeIfAbsent(key, ignored -> new long[]{now, 0});
-        clock[1] += Math.min(now - clock[0], LONGEST_STEP);
-        clock[0] = now;
-        int frames = frames(path);
-        if (frames > 0) still(g, path, (held < 0 ? clock[1] : held) * fps / 1000 % frames, x, y, w, h, tint);
+        var id = shown(g, key, path, fps);
+        if (id != null) paint(g, id, animation(path), x, y, w, h, tint);
     }
     public static void still(GuiGraphicsExtractor g, String path, double phase, float x, float y, float w, float h) {
         begin(g);
-        still(g, path, phase, x, y, w, h, 0xFFFFFFFF);
-    }
-    private static void still(GuiGraphicsExtractor g, String path, double phase, float x, float y, float w, float h, int tint) {
         var animation = animation(path);
-        if (animation.frames().isEmpty()) return;
-        var id = blend(path, animation, phase);
+        if (!animation.frames().isEmpty()) paint(g, blend(path, animation, phase), animation, x, y, w, h, 0xFFFFFFFF);
+    }
+    private static void paint(GuiGraphicsExtractor g, Identifier id, Animation animation, float x, float y, float w, float h, int tint) {
         g.pose().pushMatrix();
         g.pose().translate(x, y);
         g.pose().scale(w / animation.width(), h / animation.height());
@@ -76,6 +74,28 @@ public final class UiGlow {
         if (fps == null || frames(strip) == 0) return still;
         begin(g);
         return blend(strip, animation(strip), clock() * fps / 1000 % frames(strip));
+    }
+    public static void border(GuiGraphicsExtractor g, String key, String path, double fps, float x, float y, int w, int h, int edge, float scale) {
+        var id = shown(g, key, path, fps);
+        if (id == null) return;
+        var animation = animation(path);
+        float u = (float)edge / animation.width(), v = (float)edge / animation.height();
+        int[] xs = {0, edge, w - edge, w}, ys = {0, edge, h - edge, h};
+        float[] us = {0, u, 1 - u, 1}, vs = {0, v, 1 - v, 1};
+        g.pose().pushMatrix();
+        g.pose().translate(x, y);
+        g.pose().scale(scale);
+        for (int row = 0; row < 3; row++) for (int col = 0; col < 3; col++)
+            if (row != 1 || col != 1) g.blit(id, xs[col], ys[row], xs[col + 1], ys[row + 1], us[col], us[col + 1], vs[row], vs[row + 1]);
+        g.pose().popMatrix();
+    }
+    private static Identifier shown(GuiGraphicsExtractor g, String key, String path, double fps) {
+        begin(g);
+        long[] clock = CLOCKS.computeIfAbsent(key, ignored -> new long[]{now, 0});
+        clock[1] += Math.min(now - clock[0], LONGEST_STEP);
+        clock[0] = now;
+        var animation = animation(path);
+        return animation.frames().isEmpty() ? null : blend(path, animation, (held < 0 ? clock[1] : held) * fps / 1000 % animation.frames().size());
     }
     public static int blendTexel(int from, int to, int step) {
         int out = 0;

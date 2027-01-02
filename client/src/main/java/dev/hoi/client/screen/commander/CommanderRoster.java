@@ -19,12 +19,14 @@ import java.util.*;
 import java.util.function.Consumer;
 
 public final class CommanderRoster extends DialogScreen implements dev.hoi.client.input.InputSidebarMovement.InputMovementScreen {
-    private static final Set<String> LISTS=Set.of("commander/view","commander/group","navy/admirals");
+    private static final Set<String> LISTS=Set.of("commander/view","commander/group","navy/admirals","commander/roster","navy/roster");
     private static final int ROW=49;
     private final Screen parent;
     private final Consumer<DialogPayloads.Action> sender;
     private boolean pending,descending=true,showAssigned=true;
     public static boolean matches(DialogView view){return view.kind()==DialogView.Kind.COMMANDER&&LISTS.contains(view.image());}
+    private boolean overview(){return view().image().endsWith("/roster");}
+    private boolean admirals(){return view().image().startsWith("navy/");}
     private String leaderChoice(String prefix,DialogView.Tile tile){return prefix+(tile.section().startsWith("admiral/")?tile.section().substring(8):tile.section());}
     private int left,top,pane,bottom,scroll,listTop,sort;
     private boolean dragging;
@@ -53,7 +55,7 @@ public final class CommanderRoster extends DialogScreen implements dev.hoi.clien
     }
     private void rowButton(String id,String label,String tooltip,float x,float y){
         boolean offered=view().choices().stream().anyMatch(c->c.id().equals(id));
-        var button=UiImageButton.clip(new UiImageButton(label,label,"commander/commands/leader_selection_button/frame_0",x,y,()->submit(id)).offered(offered),listTop,bottom-30);
+        var button=UiImageButton.clip(new UiImageButton(label,label,"commander/commands/leader_selection_button/frame_0",x,y,()->submit(id)).offered(offered).face(admirals()?UiNativeFont.HOI_16MBS:UiNativeFont.VCR02_14),listTop,bottom-30);
         button.active=!pending&&offered;
         button.setTooltip(Tooltips.createOfficer(tooltip));choiceButtons.put(id,button);addRenderableWidget(button);
     }
@@ -65,7 +67,7 @@ public final class CommanderRoster extends DialogScreen implements dev.hoi.clien
     }
     @Override protected void init(){
         choiceButtons.clear();
-        pane=Math.min(275,width-12);left=Math.clamp(width/2-113,6,Math.max(6,width-pane-6));top=Math.max(HudMenuBar.height(width),height/2-148);bottom=Math.min(height-8,top+304);listTop=top+38;
+        pane=Math.min(275,width-12);left=Math.clamp(overview()?270:width/2-113,6,Math.max(6,width-pane-6));top=overview()?40:Math.max(HudMenuBar.height(width),height/2-148);bottom=Math.min(height-8,top+304);listTop=top+38;
         addRenderableWidget(UiMenuStyle.close(left+pane-19,top+2,this::onClose));
         var assigned=new UiMenuButton("임명된 지휘관 보기",left+pane-85,top+3,64,14,()->{showAssigned=!showAssigned;scroll=0;rebuildWidgets();}).caption("").background("none").sound("ui.checkbox");
         assigned.setTooltip(Tooltips.createOfficer("임명된 지휘관 보기"));addRenderableWidget(assigned);
@@ -73,20 +75,20 @@ public final class CommanderRoster extends DialogScreen implements dev.hoi.clien
         header("고문 역할 정렬","","adviser",21,7).setTooltip(Tooltips.createOfficer(UiCommandLabels.text("UNIT_LEADER_SORT_ADVISOR","")));
         String name=UiCommandLabels.text("UNIT_LEADER_NAME_SORT","이름"),capacity=UiCommandLabels.text("UNIT_LEADER_CAPACITY_SORT","수용량");
         header(name,name,"up_down_button_83x29",47.5f,1);header(capacity,capacity,"up_down_button_83x29",220,6);
-        boolean navy=view().image().equals("navy/admirals")||view().tiles().stream().anyMatch(t->t.leader()!=null&&t.leader().role().equals("제독"));
+        boolean navy=admirals()||view().tiles().stream().anyMatch(t->t.leader()!=null&&t.leader().role().equals("제독"));
         for(int i=0;i<4;i++)header(List.of("공격","방어",navy?"기동":"계획",navy?"협동":"군수").get(i)+" 정렬","",List.of("attack","defense",navy?"maneuvering":"planning",navy?"coordination":"supply").get(i)+"_trait",161.5f+i*13,2+i);
-        search=new EditBox(font,left+100,top+22,58,11,Component.literal("검색"));search.setMaxLength(128);search.setBordered(false);search.setHint(Component.literal("검색").withStyle(net.minecraft.ChatFormatting.WHITE));search.setValue(query);
+        search=new EditBox(UiNativeFont.VCR02_18.font(),left+100,top+22,58,11,Component.literal("검색"));search.setMaxLength(128);search.setBordered(false);search.setHint(Component.literal("검색").withStyle(net.minecraft.ChatFormatting.WHITE));search.setValue(query);
         search.setResponder(v->{query=v;scroll=0;rebuildWidgets();setFocused(search);});addRenderableWidget(search);
         Comparator<DialogView.Tile> order=switch(sort){case 1->Comparator.comparing(DialogView.Tile::name);case 7->Comparator.<DialogView.Tile>comparingInt(t->t.leader().advisorState()).thenComparingInt(t->t.leader().skill());case 6->Comparator.comparingInt(t->t.leader().capacity());case 2,3,4,5->Comparator.comparingInt(t->t.leader().abilities().get(sort-2));default->Comparator.comparingInt(t->t.leader().skill());};
         if(descending)order=order.reversed();String lower=query.toLowerCase(Locale.ROOT);
-        if(sort!=7&&(view().image().equals("commander/group")||view().image().equals("commander/view"))) {
+        if(sort!=7&&!admirals()) {
             String preferred=view().image().equals("commander/group")?"원수":"장군";
             var rank=Comparator.<DialogView.Tile>comparingInt(t->t.leader().role().equals(preferred)?0:1);
             order=view().image().equals("commander/group")?order.thenComparing(rank):rank.thenComparing(order);
         }
         rows=view().tiles().stream().filter(t->t.leader()!=null&&(showAssigned||!t.leader().assigned())&&t.name().toLowerCase(Locale.ROOT).contains(lower)).sorted(order).toList();
-        var officers=new UiMenuButton(view().image().equals("navy/admirals")?"함선 지휘관 보기":"야전 장교 보기",left+pane-268,bottom-25,131,17,()->submit(view().image().equals("navy/admirals")?"captains":"officers")).background("mio/ui/gfx_button_261x34/frame_0");officers.active=!pending&&view().choices().stream().anyMatch(c->c.id().equals(view().image().equals("navy/admirals")?"captains":"officers"));choiceButtons.put(view().image().equals("navy/admirals")?"captains":"officers",officers);addRenderableWidget(officers);
-        var remove=new UiMenuButton("배정 해제",left+pane-125,bottom-25,111,18,()->submit("remove")).background("mio/ui/gfx_button_221x34/frame_0").art(left+pane-125,bottom-25,110.5f,18);remove.active=!pending;view().tiles().stream().filter(t->t.section().equals("remove")).findFirst().ifPresent(t->remove.setTooltip(Tooltips.createOfficer(UiCommandLabels.withoutShortcuts(t.detail()))));choiceButtons.put("remove",remove);addRenderableWidget(remove);
+        var officers=new UiMenuButton(admirals()?"함선 지휘관 보기":"야전 장교 보기",left+pane-268,bottom-25,131,17,()->submit(admirals()?"captains":"officers")).face(admirals()?UiNativeFont.HOI_18MBS:UiNativeFont.VCR02_14).background("mio/ui/gfx_button_261x34/frame_0");officers.active=!pending&&view().choices().stream().anyMatch(c->c.id().equals(admirals()?"captains":"officers"));choiceButtons.put(admirals()?"captains":"officers",officers);addRenderableWidget(officers);
+        var remove=new UiMenuButton("배정 해제",left+pane-125,bottom-25,111,18,()->submit("remove")).background("mio/ui/gfx_button_221x34/frame_0").art(left+pane-125,bottom-25,110.5f,18);remove.active=!pending;view().tiles().stream().filter(t->t.section().equals("remove")).findFirst().ifPresent(t->remove.setTooltip(Tooltips.createOfficer(UiCommandLabels.withoutShortcuts(t.detail()))));if(!overview()||admirals()){choiceButtons.put("remove",remove);addRenderableWidget(remove);}
         int end=bottom-30;scroll=Math.clamp(scroll,0,maximumScroll());
         for(int i=0;i<rows.size();i++){
             var tile=rows.get(i);int y=listTop+i*ROW-scroll;if(y+ROW<=listTop||y>=end)continue;
@@ -125,18 +127,17 @@ public final class CommanderRoster extends DialogScreen implements dev.hoi.clien
                 if(!leader.abilityTooltips().isEmpty()&&mx>=left+161&&mx<left+213&&my>=y+3&&my<y+25)hovered=leader.abilityTooltips().get((mx-left-161)/13);
             }
             String background=leader.role().equals("제독")?"navy":leader.role().equals("원수")?"marshal":"army";
-            if(leader.assigned())background+="_assigned";else if(background.equals("army")&&view().choices().stream().noneMatch(c->c.id().equals(tile.section())))background="army_unavailable";
+            if(leader.assigned())background+="_assigned";else if(!overview()&&background.equals("army")&&view().choices().stream().noneMatch(c->c.id().equals(tile.section())))background="army_unavailable";
             UiAssets.draw(g,"commander/ui/"+background,left+6,y,255,49);
-            UiText.level(g,UiNativeFont.VCR01_36_GLOW,leader.skill(),left+6.5f,y+9.5f,25,0xFFFFFFFF);
+            UiText.level(g,UiNativeFont.VCR01_36_GLOW,leader.skill(),left+7.5f,y+9.5f,25,0xFFFFFFFF);
             UiAssets.draw(g,tile.icon(),left+34,y+3,33,44);
             label(g,Tooltips.officerText(leader.role(),true),left+70,y+6,85,9,0xFFFFFFFF);label(g,Tooltips.officerText(tile.name(),true),left+70,y+15,85,9,0xFFFFFFFF);
             for(int a=0;a<4;a++){
                 UiAssets.draw(g,"commander/ui/"+List.of("attack","defense",leader.role().equals("제독")?"maneuver":"planning",leader.role().equals("제독")?"coordination":"logistics").get(a),left+161+a*13,y+5,14,13);
-                UiText.level(g,UiNativeFont.VCR02_14,leader.abilities().get(a),left+160+a*13,y+14.5f,15,0xFFFFFFFF);
+                UiText.level(g,UiNativeFont.VCR02_14,leader.abilities().get(a),left+160.5f+a*13,y+14.5f,15,0xFFFFFFFF);
             }
-            String capacity=Integer.toString(leader.capacity());
-            if(leader.role().equals("제독"))UiText.centered(g,font,capacity,left+224,y+5,34,19,0xFFFFFFFF,false);
-            else {g.text(font,capacity,left+245-font.width(capacity),y+9,0xFFFFFFFF,false);g.pose().pushMatrix();g.pose().translate(left+246,y+7);g.pose().scale(.375f);UiAssets.draw(g,"commander/commands/medal_collection/frame_0",0,0,16,28);g.pose().popMatrix();}
+            UiText.centeredInk(g,font,Integer.toString(leader.capacity()),left+(leader.role().equals("제독")?239.5:240),y+13.5,0xFFFFFFFF);
+            if(!leader.role().equals("제독")){g.pose().pushMatrix();g.pose().translate(left+246,y+7);g.pose().scale(.375f);UiAssets.draw(g,"commander/commands/medal_collection/frame_0",0,0,16,28);g.pose().popMatrix();}
             for(int traitIndex=0;traitIndex<leader.traitDetails().size();traitIndex++) {
                 var trait=leader.traitDetails().get(traitIndex);int traitX=CountryFlagStack.left(traitIndex,leader.traitDetails().size(),left+70,94,12),visibleWidth=CountryFlagStack.visibleWidth(traitIndex,leader.traitDetails().size(),left+70,94,12);
                 if(!trait.icon().isEmpty())UiAssets.draw(g,trait.icon(),traitX,y+28,12,16);

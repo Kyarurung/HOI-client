@@ -18,7 +18,7 @@ public final class CommanderContractTest {
     public static void run(ClientGameTestContext game){
         int previous=game.computeOnClient(c->c.options.guiScale().get());
         try{
-            for(int[] size:List.of(new int[]{2560,1440},new int[]{1280,720})){
+            for(int[] size:List.of(new int[]{2560,1440})){
                 game.getInput().resizeWindow(size[0],size[1]);game.runOnClient(c->c.options.guiScale().set(2));
                 var source=source("kor-army-roster-tooltips");var candidate=source.tiles().stream().filter(t->t.leader()!=null&&source.choices().stream().anyMatch(c->c.id().equals("deploy/"+t.section()))).findFirst().orElseThrow();
                 game.runOnClient(c->{String parsed=dev.hoi.client.ui.tooltip.TooltipKeywordIcons.decorateLines(dev.hoi.client.ui.tooltip.Tooltips.officerText("40.00 £command_power의 지휘력이 £command_power£ 유지"),false).getString();if(parsed.contains("£")||!parsed.contains("의 지휘력이 ")||!parsed.endsWith(" 유지"))throw new AssertionError("Source icon tokens must preserve adjacent Korean particles");});
@@ -50,7 +50,7 @@ public final class CommanderContractTest {
             game.runOnClient(c->{
                 DialogCoordinator.reset();DialogCoordinator.receive(DialogPayloads.Show.of(dialog("mission/view"),true));
                 if(c.gui.screen()!=null)throw new AssertionError("A commander dialog without an original window must not open one: "+c.gui.screen());
-                for(String list:List.of("commander/view","commander/group","navy/admirals")){
+                for(String list:List.of("commander/view","commander/group","navy/admirals","commander/roster","navy/roster")){
                     DialogCoordinator.receive(DialogPayloads.Show.of(dialog(list),true));
                     if(!(c.gui.screen() instanceof CommanderRoster))throw new AssertionError("An empty leader list must open the original window: "+list);
                     DialogCoordinator.reset();

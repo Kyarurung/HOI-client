@@ -173,8 +173,8 @@ public final class CommanderOverview extends Screen implements InputSidebarMovem
     }
     private void drawFloating(GuiGraphicsExtractor g, int mx, int my) {
         if (headquarters != null) {
-            headquarters.draw(g, UiNativeFont.HOI_18MBS.font(), view);
-            tooltipOver(g, TooltipDelay.visible(headquarters.source(mx, my, view)), mx, my);
+            headquarters.draw(g, UiNativeFont.HOI_18MBS.font(), this::label);
+            tooltipOver(g, TooltipDelay.visible(headquarters.source(mx, my, this::label)), mx, my);
         }
         if (losses != null) {
             dev.hoi.client.ui.UiWindowFade.draw("commander/losses", 400, g, () -> losses.draw(g, UiNativeFont.HOI_18MBS.font(), mx, my));
