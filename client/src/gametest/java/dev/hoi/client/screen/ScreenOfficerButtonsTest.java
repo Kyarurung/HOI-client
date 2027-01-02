@@ -119,13 +119,14 @@ public final class ScreenOfficerButtonsTest {
             game.runOnClient(client -> { DialogCoordinator.reset(); DialogCoordinator.receive(DialogPayloads.Show.of(view, true)); });
             game.waitTicks(3);
             away(game);
-            game.takeScreenshot("hoi-officer-window-" + name + suffix);
+            var shot = HudMenuGlowTest.read(game, "hoi-officer-window-" + name + suffix);
             game.runOnClient(client -> check(searchFace(client.gui.screen()) == UiNativeFont.VCR02_18, "The search box uses its original font: " + name));
             if (name.equals("officer")) {
                 game.runOnClient(client -> check(client.gui.screen() instanceof CommanderOfficerRoster roster && roster.backdrop() == screen && roster.covers(270, 41) && !roster.covers(269, 41) && !roster.covers(270, 39), "The officers open at their original place beside the officer corps"));
                 continue;
             }
             game.runOnClient(client -> check(client.gui.screen() instanceof CommanderRoster roster && roster.backdrop() == screen, "The list opens beside the officer corps: " + client.gui.screen()));
+            for (int row = 0; row < 4; row++) CommanderRosterNumbersTest.levels(shot, 552, 156 + row * 98);
             var sent = new ArrayList<DialogPayloads.Action>();
             var roster = game.computeOnClient(client -> new CommanderRoster(view, screen, sent::add));
             game.setScreen(() -> roster);

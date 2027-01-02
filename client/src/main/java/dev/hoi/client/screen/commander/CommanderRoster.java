@@ -129,12 +129,12 @@ public final class CommanderRoster extends DialogScreen implements dev.hoi.clien
             String background=leader.role().equals("제독")?"navy":leader.role().equals("원수")?"marshal":"army";
             if(leader.assigned())background+="_assigned";else if(!overview()&&background.equals("army")&&view().choices().stream().noneMatch(c->c.id().equals(tile.section())))background="army_unavailable";
             UiAssets.draw(g,"commander/ui/"+background,left+6,y,255,49);
-            UiText.level(g,UiNativeFont.VCR01_36_GLOW,leader.skill(),left+6.5f,y+9.5f,25,0xFFFFFFFF);
+            UiText.level(g,UiNativeFont.VCR01_36_GLOW,leader.skill(),left+7.5f,y+9.5f,25,0xFFFFFFFF);
             UiAssets.draw(g,tile.icon(),left+34,y+3,33,44);
             label(g,Tooltips.officerText(leader.role(),true),left+70,y+6,85,9,0xFFFFFFFF);label(g,Tooltips.officerText(tile.name(),true),left+70,y+15,85,9,0xFFFFFFFF);
             for(int a=0;a<4;a++){
                 UiAssets.draw(g,"commander/ui/"+List.of("attack","defense",leader.role().equals("제독")?"maneuver":"planning",leader.role().equals("제독")?"coordination":"logistics").get(a),left+161+a*13,y+5,14,13);
-                UiText.level(g,UiNativeFont.VCR02_14,leader.abilities().get(a),left+160+a*13,y+14.5f,15,0xFFFFFFFF);
+                UiText.level(g,UiNativeFont.VCR02_14,leader.abilities().get(a),left+160.5f+a*13,y+14.5f,15,0xFFFFFFFF);
             }
             UiText.centeredInk(g,font,Integer.toString(leader.capacity()),left+(leader.role().equals("제독")?239.5:240),y+13.5,0xFFFFFFFF);
             if(!leader.role().equals("제독")){g.pose().pushMatrix();g.pose().translate(left+246,y+7);g.pose().scale(.375f);UiAssets.draw(g,"commander/commands/medal_collection/frame_0",0,0,16,28);g.pose().popMatrix();}
