@@ -37,19 +37,27 @@ public final class UiGlow {
     public static long shown(String key) { return CLOCKS.containsKey(key) ? CLOCKS.get(key)[1] : 0; }
     public static int frames(String path) { return animation(path).frames().size(); }
     public static void draw(GuiGraphicsExtractor g, String key, String path, float x, float y, float w, float h) { draw(g, key, path, 1, x, y, w, h, 0xFFFFFFFF); }
+    public static void drawSmooth(GuiGraphicsExtractor g, String key, String path, float x, float y, float w, float h) {
+        var id = shown(g, key, path, 1);
+        if (id != null) UiAssets.smooth(g, id, x, y, w, h);
+    }
     public static void draw(GuiGraphicsExtractor g, String key, String path, double fps, float x, float y, float w, float h, int tint) {
-        if (g != canvas) { canvas = g; now = Util.getMillis(); turn++; }
-        long[] clock = CLOCKS.computeIfAbsent(key, ignored -> new long[]{now, 0});
-        clock[1] += Math.min(now - clock[0], LONGEST_STEP);
-        clock[0] = now;
+        var id = shown(g, key, path, fps);
+        if (id == null) return;
         var animation = animation(path);
-        if (animation.frames().isEmpty()) return;
-        var id = blend(path, animation, (held < 0 ? clock[1] : held) * fps / 1000 % animation.frames().size());
         g.pose().pushMatrix();
         g.pose().translate(x, y);
         g.pose().scale(w / animation.width(), h / animation.height());
         g.blit(RenderPipelines.GUI_TEXTURED, id, 0, 0, 0, 0, animation.width(), animation.height(), animation.width(), animation.height(), animation.width(), animation.height(), tint);
         g.pose().popMatrix();
+    }
+    private static Identifier shown(GuiGraphicsExtractor g, String key, String path, double fps) {
+        if (g != canvas) { canvas = g; now = Util.getMillis(); turn++; }
+        long[] clock = CLOCKS.computeIfAbsent(key, ignored -> new long[]{now, 0});
+        clock[1] += Math.min(now - clock[0], LONGEST_STEP);
+        clock[0] = now;
+        var animation = animation(path);
+        return animation.frames().isEmpty() ? null : blend(path, animation, (held < 0 ? clock[1] : held) * fps / 1000 % animation.frames().size());
     }
     public static int blendTexel(int from, int to, int step) {
         int out = 0;

@@ -1,5 +1,7 @@
 package dev.hoi.client.ui;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.textures.FilterMode;
 import dev.hoi.client.screen.research.ResearchDetails;
 import dev.hoi.client.screen.research.ResearchIcons;
 import dev.hoi.protocol.research.ResearchView;
@@ -354,6 +356,24 @@ public final class UiAssets {
         g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,id,0,0,0,0,size[0],size[1],size[0],size[1],size[0],size[1],tint);
         g.pose().popMatrix();
         return true;
+    }
+    public static boolean drawSmooth(GuiGraphicsExtractor g, String path, float x, float y, float w, float h, UiDiplomacyAssets.Effect effect, UiDiplomacyAssets.State state) {
+        path = CountryDisplays.texture(path);
+        var id = Identifier.tryParse("hoi:textures/gui/" + path + ".png");
+        if (id == null || w <= 0 || h <= 0) return false;
+        int[] size = DIMENSIONS.computeIfAbsent(id, UiAssets::dimensions);
+        if (size[0] <= 0 || size[1] <= 0) return false;
+        if (effect != UiDiplomacyAssets.Effect.NONE && state != UiDiplomacyAssets.State.UP && (id = shaded(id, effect, state)) == null) return false;
+        smooth(g, id, x, y, w, h);
+        return true;
+    }
+    static void smooth(GuiGraphicsExtractor g, Identifier id, float x, float y, float w, float h) {
+        var texture = Minecraft.getInstance().getTextureManager().getTexture(id);
+        g.pose().pushMatrix();
+        g.pose().translate(x, y);
+        g.pose().scale(w, h);
+        g.blit(texture.getTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR), 0, 0, 1, 1, 0, 1, 0, 1);
+        g.pose().popMatrix();
     }
     public static void verticalBar(GuiGraphicsExtractor g,String background,String fill,float x,float y,int w,int h,double ratio) {
         int filled=(int)Math.round(h*Math.clamp(ratio,0,1));

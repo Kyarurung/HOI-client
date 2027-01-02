@@ -163,8 +163,8 @@ public final class CommanderOverview extends Screen implements InputSidebarMovem
             if ((headquarters == null || !headquarters.contains(mx, my)) && (details == null || !details.contains(mx, my))) tooltipOver(g, equipment.tooltip(mx, my), mx, my);
         }
         if (headquarters != null) {
-            headquarters.draw(g, UiNativeFont.HOI_18MBS.font(), view);
-            tooltipOver(g, TooltipDelay.visible(headquarters.source(mx, my, view)), mx, my);
+            headquarters.draw(g, UiNativeFont.HOI_18MBS.font(), this::label);
+            tooltipOver(g, TooltipDelay.visible(headquarters.source(mx, my, this::label)), mx, my);
         }
         if (losses != null) {
             losses.draw(g, UiNativeFont.HOI_18MBS.font(), mx, my);

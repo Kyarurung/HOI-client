@@ -457,6 +457,16 @@ public final class ResearchScreenTest implements FabricClientGameTest {
         if(System.getProperty("hoi.testSuite","all").equals("all")){
             try(var world=context.worldBuilder().create()){dev.hoi.client.map.commander.CommanderLeaderControlsTest.run(context,fixtureMenu());}
         }
+        if(Set.of("all","officer-buttons").contains(System.getProperty("hoi.testSuite","all"))){
+            try(var world=context.worldBuilder().create()){
+                dev.hoi.client.screen.ScreenOfficerButtonsTest.run(context);
+                if(System.getProperty("hoi.testSuite","all").equals("officer-buttons")){
+                    dev.hoi.client.screen.commander.CommanderRosterTest.run(context);dev.hoi.client.screen.commander.CommanderAdmiralSourceTest.run(context);
+                    dev.hoi.client.screen.commander.CommanderOfficerContractTest.run(context);dev.hoi.client.screen.commander.CommanderContractTest.run(context);
+                    dev.hoi.client.screen.ScreenOfficerSourceTest.run(context);dev.hoi.client.screen.ScreenOfficerSpiritTest.run(context);return;
+                }
+            }
+        }
         if(System.getProperty("hoi.testSuite","all").equals("commander-layout")){
             try(var world=context.worldBuilder().create()){dev.hoi.client.screen.commander.CommanderRosterTest.run(context);dev.hoi.client.screen.commander.CommanderTraitTreeTest.run(context);dev.hoi.client.screen.commander.CommanderAdmiralSourceTest.run(context);dev.hoi.client.map.commander.CommanderLeaderControlsTest.run(context,fixtureMenu());dev.hoi.client.screen.diplomacy.DiplomacyActionsTest.run(context);dev.hoi.client.map.commander.CommanderHudTest.runTraitOverlay(context,fixtureMenu());}
             return;
