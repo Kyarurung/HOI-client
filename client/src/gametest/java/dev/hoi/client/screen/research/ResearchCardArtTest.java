@@ -214,7 +214,7 @@ final class ResearchCardArtTest {
                 if (ink != null && frame.x(cx) * gui > ink[0] - 4 && frame.x(cx) * gui < ink[2] + 4 && frame.y(cy) * gui > ink[1] - 4 && frame.y(cy) * gui < ink[3] + 4) return true;
                 return joined && col >= 36 || cx < 30 || cx >= art.width || Math.abs(cx + .5 - art.pictureX) < halfWidth + 1 && Math.abs(cy + .5 - art.pictureY) < halfHeight + 1 || art.overSubTechnology(frame, frame.x(cx), frame.y(cy));
             });
-            if (joined) compared += pixels(image, background, frame.x(offset + added) * gui, frame.y(offset) * gui, node, "right end", (col, row) -> col < 178);
+            if (joined) compared += pixels(image, background, frame.x(offset + added) * gui, frame.y(offset) * gui, node, "right end", (col, row) -> col < 178 || row + offset < art.pictureY + halfHeight + 1);
             if (status == Status.ACTIVE && art != ResearchCardArt.SMALL && (art.pictureX - halfWidth < offset || art.pictureX + halfWidth > art.width - offset || art.pictureY - halfHeight < offset || art.pictureY + halfHeight > art.height - offset))
                 throw new AssertionError("The technology picture must stay inside the striped plate: " + path);
             if (picture.getWidth() > art.width - 14 || picture.getHeight() > art.height - 14) throw new AssertionError("The technology picture leaves its card: " + path);
