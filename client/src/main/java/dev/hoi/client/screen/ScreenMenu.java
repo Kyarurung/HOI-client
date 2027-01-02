@@ -53,9 +53,8 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
     CommanderNavalHeadquartersWindow navalHeadquarters() { return navalHeadquarters; }
     public void captivityCounts(int missing,int held){captivityCounts=new int[]{missing,held};}
     private void openCaptivity(boolean ours){var screen=new CommanderCaptivity(this,ours);DialogCoordinator.setContent(screen);screen.open();}
-    @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice){if(navalHeadquarters!=null&&navalHeadquarters.mouseClicked(event,()->navalHeadquarters=null))return true;if(politicsWindows()&&balanceWindow.windowClicked(event))return true;if(overArt(event.x(),event.y()))return true;if(balanceOpen&&selected==MenuTab.POLITICS&&view.balance()!=null&&balanceWindow.contains(balanceFrame(),event.x(),event.y())){if(super.mouseClicked(event,twice))return true;if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)balanceWindow.click(event.x(),event.y());return true;}if(manufacturerGroup!=null&&event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&manufacturerScrollbar().contains(event.x(),event.y())){if(manufacturerScrollbar().arrow(event.y())){manufacturerScroll=manufacturerScrollbar().step(event.y(),manufacturerScroll,IndustryOrganizationList.ENTRY_HEIGHT);rebuildWidgets();}else{manufacturerDragging=true;dragManufacturer(event.y());}return true;}if(!selectionPreview&&selected==MenuTab.OFFICER_CORPS&&capturedButton!=null&&capturedButton.active&&capturedButton.isMouseOver(event.x(),event.y())&&event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT){AudioUiSounds.play("ui.click");openCaptivity(false);return true;}if(!selectionPreview&&(selected==MenuTab.POLITICS||selected==MenuTab.OFFICER_CORPS)&&listScrollbar().contains(event.x(),event.y())){if(event.button()!=com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)return true;var bar=listScrollbar();if(bar.arrow(event.y()))scroll=bar.step(event.y(),scroll,40);else{listDragging=true;scroll=bar.offset(event.y());}rebuildWidgets();return true;}if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&overPartyScrollbar(event.x(),event.y())){var bar=partyScrollbar(politicsLayout());partyDragging=!bar.arrow(event.y());partyScroll=partyDragging?bar.offset(event.y()):bar.step(event.y(),partyScroll,1);return true;}if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&pressSpirits(event.x(),event.y()))return true;return super.mouseClicked(event,twice);}
+    @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice){if(navalHeadquarters!=null&&navalHeadquarters.mouseClicked(event,()->navalHeadquarters=null))return true;if(politicsWindows()&&balanceWindow.windowClicked(event))return true;if(overArt(event.x(),event.y()))return true;if(balanceOpen&&selected==MenuTab.POLITICS&&view.balance()!=null&&balanceWindow.contains(balanceFrame(),event.x(),event.y())){if(super.mouseClicked(event,twice))return true;if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)balanceWindow.click(event.x(),event.y());return true;}if(manufacturerGroup!=null&&event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&manufacturerScrollbar().contains(event.x(),event.y())){if(manufacturerScrollbar().arrow(event.y())){manufacturerScroll=manufacturerScrollbar().step(event.y(),manufacturerScroll,IndustryOrganizationList.ENTRY_HEIGHT);rebuildWidgets();}else{manufacturerDragging=true;dragManufacturer(event.y());}return true;}if(selected==MenuTab.OFFICER_CORPS&&capturedButton!=null&&capturedButton.active&&capturedButton.isMouseOver(event.x(),event.y())&&event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT){AudioUiSounds.play("ui.click");openCaptivity(false);return true;}if((selected==MenuTab.POLITICS||selected==MenuTab.OFFICER_CORPS)&&listScrollbar().contains(event.x(),event.y())){if(event.button()!=com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT)return true;var bar=listScrollbar();if(bar.arrow(event.y()))scroll=bar.step(event.y(),scroll,40);else{listDragging=true;scroll=bar.offset(event.y());}rebuildWidgets();return true;}if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&overPartyScrollbar(event.x(),event.y())){var bar=partyScrollbar(politicsLayout());partyDragging=!bar.arrow(event.y());partyScroll=partyDragging?bar.offset(event.y()):bar.step(event.y(),partyScroll,1);return true;}if(event.button()==com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT&&pressSpirits(event.x(),event.y()))return true;return super.mouseClicked(event,twice);}
     private MenuView view;
-    private boolean selectionPreview;
     private final Runnable researchOpen;
     private final java.util.function.Consumer<dev.hoi.protocol.dialog.DialogPayloads.PoliticsOpen> officerOpen;
     private final String token = UUID.randomUUID().toString();
@@ -76,7 +75,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
     public float[] artBounds(dev.hoi.protocol.country.CountryView.Art shown) { return dev.hoi.client.screen.diplomacy.DiplomacyArt.politics(shown, politicsLayout()); }
     private boolean overArt(double x, double y) { return politicsWindows() && dev.hoi.client.screen.diplomacy.DiplomacyArt.at(view.art(), this::artBounds, x, y) != null; }
     public boolean decisionResponse(dev.hoi.protocol.decision.DecisionPayloads.Response packet) { return balanceWindow.update(packet); }
-    private boolean politicsWindows() { return !selectionPreview && selected == MenuTab.POLITICS; }
+    private boolean politicsWindows() { return selected == MenuTab.POLITICS; }
     private String balanceCategory() { return view.balance() == null ? "" : view.balance().category(); }
     public UiMenuStyle.Frame balanceFrame() { return dev.hoi.client.screen.decision.DecisionBalanceWindow.frame(politicsLayout(), width); }
     private MenuView.Entry hoveredPolitics;
@@ -86,7 +85,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
     private UiMenuStyle.Frame frame;
     private int pane, top, scroll, total, hudScroll, pointerX, pointerY;
     private List<MenuView.Entry> parties = List.of();
-    private final List<int[]> partySpans = new ArrayList<>();
+    private List<PoliticsPartyChart.Span> partySpans = List.of();
     private static final String[] POLITICS_IDS = {"government", "economic_laws", "military_laws", "social_laws", "development", "military_staff", "research_production"};
     private static final String[] POLITICS_NAMES = {"정부", "경제법", "군법", "사회법", "발전도", "군사 참모", "연구 & 생산"};
     private static final int POLITICS_COLUMNS = 7;
@@ -100,18 +99,9 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         super(net.minecraft.client.Minecraft.getInstance(), UiNativeFont.VCR02_14.font(), Component.literal("HOI · 국가 메뉴"));
         this.view = Objects.requireNonNull(view); this.selected = selected; this.researchOpen = researchOpen;this.officerOpen=officerOpen;
     }
-    public static ScreenMenu selection(MenuView view) {
-        var screen = new ScreenMenu(view);
-        screen.selectionPreview = true;
-        return screen;
-    }
-    public boolean selectionPreview() { return selectionPreview; }
-    public int selectionLeft() { return (width - pane) / 2; }
-    public int selectionTop() { return top; }
-    public int selectionHeight() { return politicsLayout().contentTop() - top; }
     public String token() { return token; }
     public void update(MenuView next) {
-        if (selectionPreview || next.equals(view)) return;
+        if (next.equals(view)) return;
         if (!view.country().equals(next.country())) { selected = MenuTab.POLITICS; manufacturerGroup = null; }
         boolean sameCountry = view.country().equals(next.country());
         view = next;captivityCounts=null;
@@ -123,23 +113,12 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
     public MenuTab selectedTab() { return selected; }
     public int panelWidth() { return pane; }
     @Override public int unitHudLeft(){return pane;}
-    @Override public boolean allowsMovement() { return !selectionPreview && manufacturerGroup == null; }
+    @Override public boolean allowsMovement() { return manufacturerGroup == null; }
     @Override protected void init() {
         officerTooltips.clear();capturedButton=null;
         pane = UiPanelLayout.width(selected, width);
         frame = UiMenuStyle.frame(UiMenuStyle.window(selected), width, pane);
         top = Math.round(frame.y());
-        if (selectionPreview) {
-            pane = Math.min(width - 16, 726 / Math.max(1, minecraft.getWindow().getGuiScale()));
-            while (pane > 160 && new PoliticsLayout(pane, 0).contentTop() > height - 16) pane--;
-            top = (height - (new PoliticsLayout(pane, 0).contentTop())) / 2;
-            preparePartyChart();
-            spirits = view.page(MenuTab.POLITICS).sections().stream().filter(s -> s.title().equals("국가 정신"))
-                    .flatMap(s -> s.entries().stream()).filter(e -> !e.name().equals("없음")).toList();
-            spiritScroll = Math.clamp(spiritScroll, 0, maximumSpiritScroll());
-            addRenderableWidget(UiMenuStyle.close(selectionLeft() + pane - 21.5f, top + 3, this::onClose));
-            return;
-        }
         HudMenuBar.buttons(width, view.country(), selected, tab -> {
             if (tab == MenuTab.RESEARCH) { researchOpen.run(); return; }
             if (tab != MenuTab.POLITICS && tab != MenuTab.OFFICER_CORPS) { HoiClient.openMenu(tab); return; }
@@ -415,27 +394,25 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         politicsArt(g, layout, person.icon().isEmpty() ? "politics/empty/leader" : person.icon(), 13, 55, 156, 210);
         politicsArt(g, layout, "politics/leader_frame", 6, 49, 172, 258);
         politicsText(g, layout, person.value(), 15, 285, 155, TEXT, 0);
-        if (!selectionPreview) {
-            politicsArt(g, layout, "politics/focus_background", 187, 52, 359, 107);
-            politicsArt(g, layout, "politics/focus_select", 280, 64, 258, 83);
-            var focus = politicsFocus();
-            if (focus.progress() >= 0) {
-                politicsArt(g, layout, "politics/focus_progress_bg", 302, 122, 212, 6);
-                double fraction = Math.clamp(focus.progress(), 0, 1);
-                if (fraction > 0) {
-                    g.pose().pushMatrix(); g.pose().translate(layout.x(302), layout.y(122)); g.pose().scale((float)layout.scale());
-                    g.blit(net.minecraft.resources.Identifier.fromNamespaceAndPath("hoi", "textures/gui/politics/focus_progress.png"),
-                            0, 0, (int)Math.round(212 * fraction), 6, 0, (float)fraction, 3f / 18, 15f / 18);
-                    g.pose().popMatrix();
-                }
+        politicsArt(g, layout, "politics/focus_background", 187, 52, 359, 107);
+        politicsArt(g, layout, "politics/focus_select", 280, 64, 258, 83);
+        var focus = politicsFocus();
+        if (focus.progress() >= 0) {
+            politicsArt(g, layout, "politics/focus_progress_bg", 302, 122, 212, 6);
+            double fraction = Math.clamp(focus.progress(), 0, 1);
+            if (fraction > 0) {
+                g.pose().pushMatrix(); g.pose().translate(layout.x(302), layout.y(122)); g.pose().scale((float)layout.scale());
+                g.blit(net.minecraft.resources.Identifier.fromNamespaceAndPath("hoi", "textures/gui/politics/focus_progress.png"),
+                        0, 0, (int)Math.round(212 * fraction), 6, 0, (float)fraction, 3f / 18, 15f / 18);
+                g.pose().popMatrix();
             }
-            String art = focus.icon().isEmpty() ? "politics/empty/focus" : focus.icon();
-            int[] size = UiAssets.imageSize(art);
-            if (size[0] > 0 && size[1] > 0) politicsArt(g, layout, art, 237 - size[0] / 2.0, 105 - size[1] / 2.0, size[0], size[1]);
-            boolean chosen = !focus.value().equals("국가 중점 선택");
-            if (chosen) politicsText(g, layout, focus.value(), 307, 105, 200, GOLD, 0);
-            else politicsText(g, layout, focus.value(), 280, 105.5, 258, 0xFFFFFFFF, 0);
         }
+        String art = focus.icon().isEmpty() ? "politics/empty/focus" : focus.icon();
+        int[] size = UiAssets.imageSize(art);
+        if (size[0] > 0 && size[1] > 0) politicsArt(g, layout, art, 237 - size[0] / 2.0, 105 - size[1] / 2.0, size[0], size[1]);
+        boolean chosen = !focus.value().equals("국가 중점 선택");
+        if (chosen) politicsText(g, layout, focus.value(), 307, 105, 200, GOLD, 0);
+        else politicsText(g, layout, focus.value(), 280, 105.5, 258, 0xFFFFFFFF, 0);
         politicsCell(g, "경제-정치 연합", layout.union());
         var ideology = politicsEntry("이념");
         String ideologyArt = ideology.icon();
@@ -457,25 +434,25 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         if (!government.value().equals("정보 없음")) politicsText(g, layout, government.value(), 253, 368.5, 125, TEXT, 0);
         String election = politicsEntry("다음 선거").value();
         politicsText(g, UiNativeFont.VCR02_10.font(), layout, election.equals("선거 없음") ? election : "다음 선거 §e" + election, 192, 305, 140, election.equals("선거 없음") ? MUTED : TEXT, -1);
-        if (!selectionPreview && view.balance() != null) {
+        if (view.balance() != null) {
             var balance = view.balance();
             politicsArt(g, layout, "politics/bop/button", 379, 253, 129, 57);
             String side = balance.value() < 0 ? balance.leftIcon() : balance.rightIcon();
-            int[] size = UiAssets.imageSize(side);
-            if (size[0] > 0) politicsArt(g, layout, side, 391, 248, size[0] * .7, size[1] * .7);
+            int[] pole = UiAssets.imageSize(side);
+            if (pole[0] > 0) politicsArt(g, layout, side, 391, 248, pole[0] * .7, pole[1] * .7);
             politicsText(g, layout, Math.round(Math.abs(balance.value()) * 100) + "%", 420, 281, 100, TEXT, 0);
         }
         politicsCell(g, "경제 모델", layout.economy());
         String economy = politicsEntry("경제 모델").value();
         if (!economy.equals("정보 없음")) politicsText(g, layout, economy, 13, 410.5, 162, TEXT, 0);
         politicsCell(g, "세력", layout.faction());
-        for (int i = 0; !selectionPreview && i < 2; i++) {
+        for (int i = 0; i < 2; i++) {
             var entry = politicsEntry(i == 0 ? "점령지" : "협력정부");
             drawPoliticalArt(g, "politics/" + (i == 0 ? "occupied" : "collaboration") + (entry.progress() > 0 ? "_active" : "_inactive"), layout.status(i));
         }
-        if (!selectionPreview) politicsArt(g, layout, "politics/ui/rules", 625, 7, 38, 42);
+        politicsArt(g, layout, "politics/ui/rules", 625, 7, 38, 42);
         var chart = layout.partyChart();
-        for (int[] span : partySpans) g.fill(chart.x() + span[0], chart.y() + span[1], chart.x() + span[2], chart.y() + 1 + span[1], span[3]);
+        for (var span : partySpans) g.fill(chart.x() + span.left(), chart.y() + span.row(), chart.x() + span.right(), chart.y() + 1 + span.row(), span.color());
         politicsArt(g, layout, "politics/pie_overlay", 398, 327, 90, 87);
         drawPartyRows(g, layout);
     }
@@ -495,7 +472,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
             double center = partyCenter(layout, row);
             if (party == leading) politicsArt(g, layout, "politics/party_leading", 510, center - 7.5, 196, 15);
             politicsArt(g, layout, "commander/commands/pol_party_colour_bg/frame_0", 507, center - 10.5, 21, 21);
-            UiAssets.drawTinted(g, "commander/commands/pol_party_colour/frame_0", Math.round(layout.x(511)), Math.round(layout.y(center - 6.5)), (int)Math.round(13 * layout.scale()), (int)Math.round(13 * layout.scale()), partyColor(party.icon()));
+            UiAssets.drawTinted(g, "commander/commands/pol_party_colour/frame_0", Math.round(layout.x(511)), Math.round(layout.y(center - 6.5)), (int)Math.round(13 * layout.scale()), (int)Math.round(13 * layout.scale()), PoliticsPartyChart.color(party.icon()));
         }
         for (int row = 0; row <= visible && partyScroll + row < parties.size(); row++) {
             var party = parties.get(partyScroll + row);
@@ -508,7 +485,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         return new dev.hoi.client.ui.UiScrollBar(Math.round(layout.x(687)), Math.round(layout.y(251)), Math.round(layout.y(424)), visibleParties(layout), parties.size());
     }
     private boolean overPartyScrollbar(double x, double y) {
-        return selected == MenuTab.POLITICS && manufacturerGroup == null && partyScrollbar(politicsLayout()).contains(selectionPreview ? x - selectionLeft() : x, y);
+        return selected == MenuTab.POLITICS && manufacturerGroup == null && partyScrollbar(politicsLayout()).contains(x, y);
     }
     private void spiritScrollbar(GuiGraphicsExtractor g, PoliticsLayout layout) {
         g.pose().pushMatrix(); g.pose().translate(layout.x(281), layout.y(233)); g.pose().scale((float)layout.scale());
@@ -527,7 +504,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         else spiritScroll = Math.clamp(spiritScroll + (px < 302 ? -1 : 1) * spiritPitch(), 0, maximumSpiritScroll());
         return true;
     }
-    private double spiritBar(double x) { return ((selectionPreview ? x - selectionLeft() : x) - politicsLayout().x(0)) / politicsLayout().scale(); }
+    private double spiritBar(double x) { return (x - politicsLayout().x(0)) / politicsLayout().scale(); }
     private void dragSpirits(double x) { spiritScroll = (int)Math.round(Math.clamp((spiritBar(x) - 313) / SPIRIT_TRAVEL, 0, 1) * maximumSpiritScroll()); }
     private static PoliticsLayout.PoliticsBox square(PoliticsLayout.PoliticsBox box) {
         int size = Math.min(box.width(), box.height());
@@ -557,46 +534,10 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         var cell = square(new PoliticsLayout.PoliticsBox(x, y, w, h));
         UiAssets.draw(g, icon, cell.x() + inset - (label.equals("경제-정치 연합") ? 1 : 0), cell.y() + inset, cell.width() - inset * 2, cell.height() - inset * 2);
     }
-    private static int partyColor(String icon) {
-        if (icon.matches("politics/party/[0-9a-fA-F]{6}")) return 0xFF000000 | Integer.parseInt(icon.substring(icon.lastIndexOf('/') + 1), 16);
-        return switch (icon) {
-            case "politics/ideology/democratic" -> 0xFF4267CE;
-            case "politics/ideology/communist" -> 0xFFB52C39;
-            case "politics/ideology/fascist" -> 0xFF97652F;
-            default -> 0xFF939393;
-        };
-    }
     private void preparePartyChart() {
-        parties = view.page(MenuTab.POLITICS).sections().stream().flatMap(s -> s.entries().stream())
-                .filter(e -> (e.icon().startsWith("politics/ideology/") || e.icon().startsWith("politics/party/")) && e.progress() >= 0).toList();
-        partySpans.clear();
+        parties = PoliticsPartyChart.parties(view);
         int size = politicsLayout().partyChart().width();
-        for (int y = 0; y < size; y++) {
-            int start = 0, previous = 0;
-            for (int x = 0; x <= size; x++) {
-                int color = x == size ? 0 : partyPixel(x, y, size);
-                if (color != previous) {
-                    if (previous != 0) partySpans.add(new int[]{start, y, x, previous});
-                    start = x; previous = color;
-                }
-            }
-        }
-    }
-    private int partyPixel(int x, int y, int size) {
-        int samples = 0, red = 0, green = 0, blue = 0;
-        double radius = PoliticsPartyChart.radius(size);
-        for (int sy = 0; sy < 4; sy++) for (int sx = 0; sx < 4; sx++) {
-            double dx = x + (sx + .5) / 4 - PoliticsPartyChart.centerX(size), dy = y + (sy + .5) / 4 - PoliticsPartyChart.centerY(size);
-            if (Math.hypot(dx, dy) > radius) continue;
-            int color = 0xFF34363A;
-            double angle = PoliticsPartyChart.angle(dx, dy), sum = 0;
-            for (var party : parties) {
-                sum += party.progress();
-                if (angle < sum) { color = partyColor(party.icon()); break; }
-            }
-            samples++; red += (color >> 16) & 255; green += (color >> 8) & 255; blue += color & 255;
-        }
-        return samples == 0 ? 0 : (samples * 255 / 16 << 24) | (red / samples << 16) | (green / samples << 8) | blue / samples;
+        partySpans = PoliticsPartyChart.spans(parties, size, PoliticsPartyChart.centerX(size), PoliticsPartyChart.centerY(size), PoliticsPartyChart.radius(size));
     }
     private void layoutPolitics(boolean widgets, GuiGraphicsExtractor g) {
         if (widgets) policies.clear();
@@ -649,7 +590,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         if (ClientPlayNetworking.canSend(MenuPayloads.Refresh.TYPE)) ClientPlayNetworking.send(new MenuPayloads.Refresh(token));
     }
     @Override public void tick() {
-        if (!selectionPreview && ++refreshTicks % 40 == 0) requestRefresh();
+        if (++refreshTicks % 40 == 0) requestRefresh();
         balanceWindow.tick();
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
@@ -661,17 +602,6 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         boolean covered = navalHeadquarters != null && navalHeadquarters.contains(mouseX, mouseY) || politicsWindows() && balanceWindow.covers(mouseX, mouseY) || overArt(mouseX, mouseY);
         int mx = covered ? -1 : mouseX, my = covered ? -1 : mouseY;
         pointerX = mx; pointerY = my;
-        if (selectionPreview) {
-            g.pose().pushMatrix();
-            g.pose().translate(selectionLeft(), 0);
-            UiAssets.tiledNineSlice(g, UiMenuStyle.window(MenuTab.POLITICS).tile(), 0, top, pane, selectionHeight(), 64, .5);
-            UiNativeFont.VCR02_24.draw(g, Tooltips.officerText(CountryDisplays.name(view.country(), view.countryName())), 10, top + 13.5, pane - 44, 0xFFFFFFFF, -1);
-            drawPoliticsBanner(g);
-            g.pose().popMatrix();
-            super.extractRenderState(g, mx, my, delta);
-            drawPoliticsTooltip(g, mx - selectionLeft(), my, mx);
-            return;
-        }
         HudMenuBar.draw(g, width, view.hud(), mx, my, hudScroll);
         var window = UiMenuStyle.window(selected);
         UiMenuStyle.window(g, window, frame, height);
@@ -684,7 +614,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         if (balanceOpen && selected == MenuTab.POLITICS && view.balance() != null) drawBalance(g, mx, my);
         super.extractRenderState(g, mx, my, delta);
         if (balanceOpen && selected == MenuTab.POLITICS && view.balance() != null) balanceWindow.drawTooltip(g, font, mx, my);
-        drawPoliticsTooltip(g, mx, my, mx);
+        drawPoliticsTooltip(g, mx, my);
         if(manufacturerGroup!=null&&children().stream().noneMatch(c->c instanceof dev.hoi.client.ui.UiMenuButton b&&b.getMessage().getString().equals("세부 사항")&&b.isMouseOver(mx,my)))manufacturerTooltips.entrySet().stream().filter(e->Tooltips.contains(e.getKey(),mx,my)).findFirst().ifPresent(e->Tooltips.drawSourceScrollable(g,e.getValue(),mx,my,width,height,0));
         if (selected != MenuTab.POLITICS) {
             String text = officerTooltips.entrySet().stream().filter(entry -> entry.getKey().isMouseOver(mx, my))
@@ -693,30 +623,18 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
             if (!text.isEmpty()) tooltipScroll = Tooltips.drawSourceScrollable(g, text, mx, my, width, height, tooltipScroll).scroll();
         }
     }
-    private void drawPoliticsTooltip(GuiGraphicsExtractor g, int mx, int my, int screenX) {
+    private void drawPoliticsTooltip(GuiGraphicsExtractor g, int mx, int my) {
         var hovered = politicsHover(mx, my);
         if (!Objects.equals(hovered, hoveredPolitics)) tooltipScroll = 0;
         hoveredPolitics = hovered;
         if (hovered != null && hovered.name().equals("지도자")) {
-            tooltipScroll = PoliticsTooltip.drawLeader(g, hovered, view.country(), CountryDisplays.name(view.country(), view.countryName()), screenX, my, width, height, tooltipScroll);
+            tooltipScroll = PoliticsTooltip.drawLeader(g, hovered, view.country(), CountryDisplays.name(view.country(), view.countryName()), mx, my, width, height, tooltipScroll);
         } else if (hovered != null && hovered.name().equals("세력") && hovered.value().equals("미가입")) {
-            tooltipScroll = PoliticsTooltip.drawCountryDetail(g, hovered, view.country(), screenX, my, width, height, tooltipScroll);
+            tooltipScroll = PoliticsTooltip.drawCountryDetail(g, hovered, view.country(), mx, my, width, height, tooltipScroll);
         } else if (hovered != null && (hovered.name().equals("점령지") || hovered.name().equals("협력정부") || hovered.icon().startsWith("politics/party/") || hovered.icon().startsWith("politics/ideology/"))) {
-            Tooltips.drawExact(g, hovered.detail(), screenX, my);
-        } else if (hovered != null && hovered.detail().contains("[image:")) {
-            tooltipScroll = PoliticsTooltip.draw(g, hovered, screenX, my, width, height, tooltipScroll);
+            Tooltips.drawExact(g, hovered.detail(), mx, my);
         } else if (hovered != null) {
-            boolean party = hovered.icon().startsWith("politics/party/") || hovered.icon().startsWith("politics/ideology/");
-            String title = party || hovered.value().isBlank() ? hovered.name() : hovered.value();
-            var lines = new ArrayList<net.minecraft.util.FormattedCharSequence>();
-            lines.addAll(font.split(Component.literal(title).withColor(Tooltips.GOLD),Tooltips.width(width)));
-            if (party) lines.addAll(font.split(Component.literal(hovered.value()),Tooltips.width(width)));
-            String detail = dev.hoi.client.ui.tooltip.TooltipDelay.visible(hovered.detail());
-            if (!detail.isBlank()) lines.addAll(spirits.contains(hovered) ? Tooltips.tooltipLines(detail, width) : Tooltips.lines(font, detail, Tooltips.width(width)+24));
-            lines=new ArrayList<>(Tooltips.collapseBlankLines(lines));
-            int count = Math.max(1, (int) ((height - 48) / UiNativeFont.line(font)));
-            tooltipScroll = Math.clamp(tooltipScroll, 0, Math.max(0, lines.size() - count));
-            g.setTooltipForNextFrame(font, lines.subList(tooltipScroll, Math.min(lines.size(), tooltipScroll + count)), screenX, my);
+            tooltipScroll = PoliticsTooltip.drawEntry(g, hovered, spirits.contains(hovered), mx, my, width, height, tooltipScroll);
         }
     }
     private PoliticsLayout.PoliticsBox balanceButton() {
@@ -729,7 +647,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
                 .replace("[root.GetActiveSideName]", balance.value() < 0 ? balance.left() : balance.right());
         balanceWindow.draw(g, font, balanceFrame(), balance, tooltip, mx, my);
     }
-    public PoliticsLayout politicsLayout() { return new PoliticsLayout(pane, top, selectionPreview || frame == null ? 0 : frame.x()); }
+    public PoliticsLayout politicsLayout() { return new PoliticsLayout(pane, top, frame == null ? 0 : frame.x()); }
     int spiritPitch() { return Math.max(1, (int)Math.round(68 * politicsLayout().scale())); }
     private int maximumSpiritScroll() { return Math.max(0, (int)Math.round((spirits.size() * 68 - 418) * politicsLayout().scale())); }
     private int spiritStart() { return Math.round(politicsLayout().x(291)); }
@@ -747,7 +665,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         if (layout.ideology().contains(x, y)) return politicsEntry("이념");
         if (layout.economy().contains(x, y)) return politicsEntry("경제 모델");
         if (layout.government().contains(x, y)) return politicsEntry("정치 체제");
-        if (!selectionPreview) for (int i=0;i<2;i++) if (layout.status(i).contains(x,y)) return politicsEntry(i==0?"점령지":"협력정부");
+        for (int i=0;i<2;i++) if (layout.status(i).contains(x,y)) return politicsEntry(i==0?"점령지":"협력정부");
         var chart=layout.partyChart();
         var party=PoliticsPartyChart.at(parties,x-chart.x()-PoliticsPartyChart.centerX(chart.width()),y-chart.y()-PoliticsPartyChart.centerY(chart.width()),PoliticsPartyChart.radius(chart.width()));
         if(party!=null)return party;
@@ -757,7 +675,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
             if (index < parties.size()) return parties.get(index);
         }
         if (layout.faction().contains(x, y)) return politicsEntry("세력");
-        if (!selectionPreview && y >= contentTop() && y < contentBottom())
+        if (y >= contentTop() && y < contentBottom())
             for (var policy : policies) if (policy.box().contains(x, y)) return policy.entry();
         return null;
     }
@@ -822,14 +740,6 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         if (selected == MenuTab.OFFICER_CORPS && officerTooltips.keySet().stream().anyMatch(widget -> widget.isMouseOver(hoverX, hoverY))
                 && com.mojang.blaze3d.platform.InputConstants.isKeyDown(com.mojang.blaze3d.platform.InputConstants.KEY_LSHIFT)) {
             tooltipScroll -= (int)(vertical * 30); return true;
-        }
-        if (selectionPreview) {
-            x -= selectionLeft();
-            if (politicsLayout().spirits().contains(x, y)) {
-                spiritScroll = Math.clamp(spiritScroll - (int)((horizontal != 0 ? horizontal : vertical) * spiritPitch()), 0, maximumSpiritScroll());
-            } else if (politicsLayout().parties().contains(x, y)) scrollParties(-(int)Math.signum(vertical));
-            else if (politicsHover(x, y) != null) tooltipScroll -= (int)(vertical * 3);
-            return true;
         }
         if (selected == MenuTab.POLITICS && manufacturerGroup == null && politicsLayout().parties().contains(x, y)) {
             scrollParties(-(int)Math.signum(vertical));
