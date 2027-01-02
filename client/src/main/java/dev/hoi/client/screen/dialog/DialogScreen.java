@@ -190,7 +190,7 @@ public class DialogScreen extends Screen implements HudVisibility.HudWindow {
         double imageScale = original[0] > 0 && original[1] > 0 ? Math.min(1,
                 Math.min((wide ? 1001.0 : news ? 400.0 : 526.0) / original[0], (wide ? 609.0 : news ? 150.0 : 300.0) / original[1])) : 0;
         int imageWidth = units(original[0] * imageScale), imageHeight = units(original[1] * imageScale);
-        bodyWidth = units(wide ? 500 : news ? 560 : 526);
+        bodyWidth = units(wide ? 500 : news ? 560 : 540);
         int pitch = pitch();
         total = (int)Math.ceil(bodyRows().stream().mapToDouble(row -> row.rowHeight(UiNativeFont.line(font))).sum());
         int headingWidth = units(wide ? 490 : news ? 460 : 455), titleHeight = eventTitleHeight(headingWidth), oneLine = (int)Math.ceil(titleFace().line());

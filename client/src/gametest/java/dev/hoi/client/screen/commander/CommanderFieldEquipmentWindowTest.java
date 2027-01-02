@@ -101,8 +101,8 @@ final class CommanderFieldEquipmentWindowTest {
         game.runOnClient(client -> {
             var window = overview.headquarters(); var frame = window.frame();
             check(frame.x(CommanderNavalHeadquartersWindow.WIDTH) <= client.getWindow().getGuiScaledWidth() + .5 && frame.y(CommanderNavalHeadquartersWindow.HEIGHT) <= client.getWindow().getGuiScaledHeight() + .5, "The headquarters stay inside the screen");
-            check(window.source(frame.x(288), frame.y(76), view).equals(view.label("NAVAL_HEADQUARTER_ACTIVE_TT")) && view.label("NAVAL_HEADQUARTER_ACTIVE").contains("0") && view.label("NAVAL_HEADQUARTER_ACTIVE").contains("3"), "The assigned count shows its original text: " + view.label("NAVAL_HEADQUARTER_ACTIVE"));
-            check(window.source(frame.x(CommanderNavalHeadquartersWindow.WIDTH - 27), frame.y(26), view).equals(view.label("CLOSE")), "The close button shows its tooltip");
+            check(window.source(frame.x(288), frame.y(76), view::label).equals(view.label("NAVAL_HEADQUARTER_ACTIVE_TT")) && view.label("NAVAL_HEADQUARTER_ACTIVE").contains("0") && view.label("NAVAL_HEADQUARTER_ACTIVE").contains("3"), "The assigned count shows its original text: " + view.label("NAVAL_HEADQUARTER_ACTIVE"));
+            check(window.source(frame.x(CommanderNavalHeadquartersWindow.WIDTH - 27), frame.y(26), view::label).equals(view.label("CLOSE")), "The close button shows its tooltip");
             overview.mouseScrolled(frame.x(200), frame.y(300), 0, -2);
             check(window.scroll() == 74, "The wheel scrolls the list picture like the original: " + window.scroll());
             overview.mouseScrolled(frame.x(200), frame.y(300), 0, 100);
