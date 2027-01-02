@@ -68,7 +68,7 @@ public final class CommanderUnitHud {
         ClientPlayNetworking.registerGlobalReceiver(Snapshot.TYPE,(packet,context)->accept(packet));
         CommanderUnitHover.register();
         ClientTickEvents.END_CLIENT_TICK.register(client->{tick();CommanderUnitHover.tick();});
-        HudVisibility.register("hoi:unit_hud",false,CommanderUnitHud::covers,(g,mx,my)->{draw(g);tooltip(g,mx,my);});
+        HudVisibility.register("hoi:unit_hud",CommanderUnitHud::covers,(g,mx,my)->{draw(g);tooltip(g,mx,my);});
         CommanderBattleMarkers.register();
     }
     public static void accept(Snapshot packet) {

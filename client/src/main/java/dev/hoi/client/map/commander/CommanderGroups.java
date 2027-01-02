@@ -9,7 +9,7 @@ final class CommanderGroups {
     private String scope="";
     void clear(){expanded.clear();foldedRows.clear();scope="";}
     void accept(View view){
-        String next=view.country()+"/"+view.dimension()+"/"+(view.branch()==Mode.AIR?Mode.ARMY:view.branch());if(!next.equals(scope)){clear();scope=next;}
+        String next=view.country()+"/"+(view.branch()==Mode.AIR?Mode.ARMY:view.branch());if(!next.equals(scope)){clear();scope=next;}
         var ids=view.cards().stream().map(Card::id).collect(java.util.stream.Collectors.toSet());expanded.keySet().retainAll(ids);foldedRows.retainAll(ids);view.cards().stream().filter(c->c.role()==Mode.ARMY_GROUP).forEach(c->expanded.putIfAbsent(c.id(),true));
     }
     boolean expanded(String id){return expanded.getOrDefault(id,false);}

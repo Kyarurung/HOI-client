@@ -9,7 +9,6 @@ import dev.hoi.protocol.map.MapModePayloads;
 import java.util.List;
 import java.util.Set;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
-import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -50,7 +49,7 @@ final class CommanderVanillaHudTest {
                 var map=server.getLevel(ResourceKey.create(Registries.DIMENSION,Identifier.parse("hoi:atlas_army_test")));if(map==null)throw new AssertionError("Synthetic army atlas test dimension must load");
                 player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);player.teleportTo(map,0,80,0,Set.of(),0,0,false);
             });
-            game.waitFor(client->MapModeHud.atlas()&&!(client.gui.screen() instanceof LevelLoadingScreen));
+            game.waitFor(client->MapModeHud.atlas()&&!HudFrameChecks.loading(client));
             hidden(game,false,"Atlas vanilla HUD and messages must stay hidden before commander snapshot arrival");
             game.runOnClient(client->{client.gui.hud.setOverlayMessage(Component.literal("Atlas actionbar probe"),false);});
             game.runOnClient(client->{MapModeHud.accept(new MapModePayloads.State(true));CommanderHud.accept(new CommanderHudPayloads.View(source.country(),client.level.dimension().identifier().toString(),source.branch(),source.cards(),source.wings(),true));CommanderPanels.select("A",false);});game.setScreen(MapCursor::new);game.waitTicks(3);
@@ -74,7 +73,7 @@ final class CommanderVanillaHudTest {
         }finally{
             game.runOnClient(client->{client.gui.hud.setOverlayMessage(Component.empty(),false);var board=client.level.getScoreboard();var objective=board.getObjective("hoi_map_preview");if(objective!=null)board.removeObjective(objective);MapModeHud.reset();});
             onServer(game,server,()->{player.setGameMode(gameMode);player.teleportTo(server.getLevel(dimension),position.x,position.y,position.z,Set.of(),0,0,false);});
-            game.waitFor(client->!MapModeHud.atlas()&&!(client.gui.screen() instanceof LevelLoadingScreen));game.setScreen(MapCursor::new);
+            game.waitFor(client->!MapModeHud.atlas()&&!HudFrameChecks.loading(client));game.setScreen(MapCursor::new);
         }
     }
 }

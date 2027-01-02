@@ -27,7 +27,7 @@ public final class AgencyIdeologyWindow {
     private static double grabX, grabY;
     private AgencyIdeologyWindow() {}
     public static void register() {
-        HudVisibility.register("hoi:ideology_window", false, AgencyIdeologyWindow::covers, AgencyIdeologyWindow::draw);
+        HudVisibility.register("hoi:ideology_window", AgencyIdeologyWindow::covers, AgencyIdeologyWindow::draw);
     }
     public static void update(AgencyView view) {
         var client = Minecraft.getInstance();

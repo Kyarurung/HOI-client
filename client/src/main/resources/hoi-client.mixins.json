@@ -42,7 +42,15 @@
     "atlas.AtlasLabelText",
     "atlas.AtlasLabelFont",
     "atlas.AtlasChunkFade",
-    "atlas.AtlasSodiumChunkFade"
+    "atlas.AtlasSodiumChunkFade",
+    "loading.LoadingConnection",
+    "loading.LoadingReload",
+    "loading.LoadingCover",
+    "loading.LoadingLevel",
+    "loading.LoadingKeys",
+    "loading.LoadingMouse",
+    "loading.LoadingPack",
+    "loading.LoadingRequest"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -18,7 +18,7 @@ public final class CommanderAirWingHud {
     public static void register() {
         CommanderAirWingPayloads.registerPayloadTypes();
         ClientPlayNetworking.registerGlobalReceiver(Snapshot.TYPE,(packet,context)->accept(packet.view()));
-        HudVisibility.register("hoi:air_wing_window",false,CommanderAirWingHud::covers,CommanderAirWingHud::draw);
+        HudVisibility.register("hoi:air_wing_window",CommanderAirWingHud::covers,CommanderAirWingHud::draw);
     }
     static void send(Request request){if(requestObserver!=null)requestObserver.accept(request);else if(ClientPlayNetworking.canSend(Request.TYPE))ClientPlayNetworking.send(request);}
     public static CommanderAirWingWindow window(){return window;}

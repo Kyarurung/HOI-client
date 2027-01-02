@@ -89,7 +89,6 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -585,7 +584,7 @@ public final class HudBehindScreenTest {
             player.setGameMode(GameType.SPECTATOR);
             return player.teleportTo(server.getLevel(key(mode)), .5, 90, .5, Set.of(), 0, 70, false);
         });
-        game.waitFor(client -> mode.equals(MapModeHud.mode()) && !(client.gui.screen() instanceof LevelLoadingScreen));
+        game.waitFor(client -> mode.equals(MapModeHud.mode()) && !HudFrameChecks.loading(client));
         game.waitTicks(5);
     }
     private static boolean windowed(int x, int y) { return HudVisibility.windowed(x, y); }
@@ -704,7 +703,7 @@ public final class HudBehindScreenTest {
                 player.setGameMode(gameMode);
                 return player.teleportTo(server.getLevel(home), position.x, position.y, position.z, Set.of(), 0, 0, false);
             });
-            game.waitFor(client -> client.level.dimension().equals(home) && !(client.gui.screen() instanceof LevelLoadingScreen));
+            game.waitFor(client -> client.level.dimension().equals(home) && !HudFrameChecks.loading(client));
         }
         if (!broken.isEmpty()) throw new AssertionError("These windows did not open:\n" + String.join("\n", broken));
         if (!problems.isEmpty()) throw new AssertionError(problems.size() + " texts or pictures outside the opened window change:\n" + String.join("\n", problems.subList(0, Math.min(60, problems.size()))));

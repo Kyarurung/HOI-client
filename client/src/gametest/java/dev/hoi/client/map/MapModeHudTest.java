@@ -40,7 +40,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.WidgetTooltipHolder;
-import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.sounds.SoundEventListener;
@@ -121,7 +120,7 @@ public final class MapModeHudTest {
     }
     private static MapModeHud.MapModeButton button(int width,int height,String label){return MapModeHud.buttons(width,height).stream().filter(button->button.getMessage().getString().equals(label)).findFirst().orElseThrow();}
     private static void arrive(ClientGameTestContext game,String mode){
-        try{game.waitFor(client->mode.equals(MapModeHud.mode())&&MapModeHud.pending().isEmpty()&&client.gui.screen() instanceof MapCursor);}
+        try{game.waitFor(client->mode.equals(MapModeHud.mode())&&MapModeHud.pending().isEmpty()&&!dev.hoi.client.ui.hud.HudFrameChecks.loading(client)&&client.gui.screen() instanceof MapCursor);}
         catch(AssertionError error){throw new AssertionError("Map "+mode+" never arrived: "+game.computeOnClient(client->"mode="+MapModeHud.mode()+" pending="+MapModeHud.pending()+" screen="+client.gui.screen()),error);}
         game.waitTicks(2);
     }
@@ -221,7 +220,7 @@ public final class MapModeHudTest {
                 MapModeHud.transport=mode->{requests.add(mode);Runnable move=()->{var level=server.getLevel(key(mode));if(level!=null)player.teleportTo(level,.5,90,.5,Set.of(),0,70,false);};if(hold[0])deferred.add(move);else server.execute(move);};
             });
             onServer(game,server,()->{player.setGameMode(GameType.SPECTATOR);return player.teleportTo(server.getLevel(key("army")),.5,90,.5,Set.of(),0,70,false);});
-            game.waitFor(client->"army".equals(MapModeHud.mode())&&!(client.gui.screen() instanceof LevelLoadingScreen));
+            game.waitFor(client->"army".equals(MapModeHud.mode())&&!dev.hoi.client.ui.hud.HudFrameChecks.loading(client));
             game.setScreen(MapCursor::new);game.getInput().setCursorPos(1280,700);game.waitTicks(3);
             var hidden=shot(game,"hoi-map-modes-hidden-2560x1440-gui2");
             var bar=MapModeHud.bar(1280,720,549,0,87,249);
@@ -380,11 +379,13 @@ public final class MapModeHudTest {
             game.runOnClient(client->hold[0]=true);
             cursor(game,supply,2);game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);cursor(game,armySlot,2);game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
             game.runOnClient(client->{
-                check(heard.subList(played,heard.size()).equals(List.of("ui.map.supply@army","ui.map.army@army")),"Every accepted click sounds at the click while the map is still changing: "+heard);
+                check(heard.subList(played,heard.size()).equals(List.of("ui.map.supply@army")),"Only the click before the loading screen sounds: "+heard);
                 hold[0]=false;deferred.forEach(server::execute);deferred.clear();
             });
+            arrive(game,"supply");
+            game.runOnClient(client->check(requests.subList(before,requests.size()).equals(List.of("supply")),"A click under the loading screen asks for nothing: "+requests.subList(before,requests.size())));
+            cursor(game,armySlot,2);game.waitTicks(2);game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
             arrive(game,"army");
-            game.runOnClient(client->check(requests.subList(before,requests.size()).equals(List.of("supply","army")),"The last of two quick clicks wins: "+requests.subList(before,requests.size())));
             edges(game);
             game.runOnClient(client->MapModeHud.accept(new MapModePayloads.State(false)));game.waitTicks(2);
             var off=shot(game,"hoi-map-modes-before-start-2560x1440-gui2");
@@ -411,7 +412,7 @@ public final class MapModeHudTest {
         }finally{
             game.setScreen(()->null);
             onServer(game,server,()->{player.setGameMode(gameMode);return player.teleportTo(server.getLevel(home),position.x,position.y,position.z,Set.of(),0,0,false);});
-            game.waitFor(client->client.level.dimension().equals(home)&&!(client.gui.screen() instanceof LevelLoadingScreen));
+            game.waitFor(client->client.level.dimension().equals(home)&&!dev.hoi.client.ui.hud.HudFrameChecks.loading(client));
             game.runOnClient(client->{client.getSoundManager().removeListener(listener);MapModeHud.transport=previousTransport;MapModeHud.alliedTransport=previousAllied;only(previousToggles);CountryDisplays.clear();raidTransport(previousRaids);MapModeHud.reset();AgencyRaidHud.reset();CommanderOverview.requestObserver=null;ClientCampaignHud.accept(previousHud);client.options.guiScale().set(2);});
             game.getInput().resizeWindow(2560,1440);
         }

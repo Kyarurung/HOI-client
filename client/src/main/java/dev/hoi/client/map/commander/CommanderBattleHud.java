@@ -20,7 +20,7 @@ public final class CommanderBattleHud {
     public static void register() {
         CommanderBattlePayloads.registerPayloadTypes();
         ClientPlayNetworking.registerGlobalReceiver(Snapshot.TYPE, (packet, context) -> accept(packet));
-        HudVisibility.register("hoi:battle_windows", false, CommanderBattleHud::covers, CommanderBattleHud::draw);
+        HudVisibility.register("hoi:battle_windows", CommanderBattleHud::covers, CommanderBattleHud::draw);
     }
     public static void send(Request request) {
         if (requestObserver != null) requestObserver.accept(request);

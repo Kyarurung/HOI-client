@@ -48,6 +48,13 @@ public final class CommanderPanels {
     static boolean pressScroll(double x,double y){var bar=scrollbar;if(bar==null||x<bar.x()||x>=bar.x()+bar.width()||y<bar.y()||y>=bar.y()+bar.height())return false;double top=bar.thumbY();scrollGrab=y>=top&&y<top+bar.thumb()?y-top:bar.thumb()/2.;return dragScroll(y);}
     static boolean dragScroll(double y){var bar=scrollbar;if(scrollGrab<0||bar==null)return false;scroll=(int)Math.round(Math.clamp((y-bar.y()-scrollGrab)/Math.max(1,bar.height()-bar.thumb()),0,1)*bar.maximum());return true;}
     static boolean releaseScroll(){boolean active=scrollGrab>=0;scrollGrab=-1;return active;}
+    record Kept(View view,Set<String> keys,Set<String> cards,Set<String> fullCards,Set<String> manualKeys,Set<String> forces,Set<String> wings,Set<String> listGroups,String template,String menu,int scroll,boolean specificForces,boolean airCards,boolean wingList,boolean posture,boolean proximity,boolean cohesion,boolean navalTargets) {}
+    static Kept keep(){return current==null?null:new Kept(current,CommanderUnitHud.selectedKeys(),new LinkedHashSet<>(selected),Set.copyOf(fullArmyCards),Set.copyOf(manualArmyKeys),new LinkedHashSet<>(selectedForces),new LinkedHashSet<>(selectedWings),Set.copyOf(armyListGroups),templateCard,navalMenu,scroll,specificForces,airCardSelection,wingList,postureMenu,proximityMenu,cohesionMenu,navalTargetMenu);}
+    static void restore(Kept kept){
+        CommanderUnitHud.replaceKeys(kept.keys());selected.addAll(kept.cards());fullArmyCards.addAll(kept.fullCards());manualArmyKeys.addAll(kept.manualKeys());selectedForces.addAll(kept.forces());selectedWings.addAll(kept.wings());armyListGroups.addAll(kept.listGroups());
+        templateCard=kept.template();navalMenu=navalMenuLast=kept.menu();scroll=kept.scroll();specificForces=kept.specificForces();airCardSelection=kept.airCards();wingList=kept.wingList();postureMenu=kept.posture();proximityMenu=kept.proximity();cohesionMenu=kept.cohesion();navalTargetMenu=kept.navalTargets();
+        accept(current);
+    }
     private CommanderPanels() {}
     static void accept(View view) {
         plainTips.clear();

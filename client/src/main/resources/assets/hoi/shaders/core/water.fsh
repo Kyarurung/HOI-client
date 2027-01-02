@@ -54,40 +54,47 @@ vec2 ripples(vec2 at, float pixel) {
     return total * 0.055;
 }
 
+vec3 probe(vec3 from, vec3 at, vec2 size) {
+    vec4 clip = TextureMat * vec4(at, 1.0);
+    if (clip.w <= 0.0) return vec3(2.0, 2.0, 0.0);
+    vec2 screen = clip.xy / clip.w;
+    if (any(greaterThan(abs(screen), vec2(1.0)))) return vec3(screen, 0.0);
+    ivec2 cell = ivec2((screen * 0.5 + 0.5) * size);
+    float depth = texelFetch(Depth, cell, 0).r;
+    if (depth <= 0.0) return vec3(screen, 0.0);
+    vec3 seen = place((vec2(cell) + 0.5) / size * 2.0 - 1.0, depth);
+    return vec3(screen, seen.y > from.y + 0.02 ? length(at) - length(seen) : 0.0);
+}
+
 vec4 shore(vec3 from, vec3 ray) {
     float far = min(TALLEST / ray.y, REACH);
     vec2 size = vec2(textureSize(Depth, 0));
     float before = 0.0;
+    bool hidden = false;
     for (int i = 1; i <= STEPS; i++) {
-        float along = far * float(i * i) / float(STEPS * STEPS);
-        float low = before, high = along;
-        vec2 found = vec2(-2.0);
+        float low = before, high = far * float(i * i) / float(STEPS * STEPS);
+        before = high;
+        vec3 found = probe(from, from + ray * high, size);
+        if (any(greaterThan(abs(found.xy), vec2(1.0)))) return vec4(0.0);
+        if (found.z <= 0.0 || hidden) {
+            hidden = found.z > 0.0;
+            continue;
+        }
         for (int j = 0; j < 6; j++) {
-            vec3 at = from + ray * along;
-            vec4 clip = TextureMat * vec4(at, 1.0);
-            if (clip.w <= 0.0) return vec4(0.0);
-            vec2 screen = clip.xy / clip.w;
-            if (any(greaterThan(abs(screen), vec2(1.0)))) return vec4(0.0);
-            ivec2 cell = ivec2((screen * 0.5 + 0.5) * size);
-            float depth = texelFetch(Depth, cell, 0).r;
-            vec3 seen = depth > 0.0 ? place((vec2(cell) + 0.5) / size * 2.0 - 1.0, depth) : at * 2.0;
-            float behind = length(at) - length(seen);
-            bool hit = behind > 0.0 && behind < 1.5 + (high - low) && seen.y > from.y + 0.02;
-            if (hit) {
-                found = screen;
-                high = along;
-            } else if (j == 0) {
-                break;
+            float middle = (low + high) * 0.5;
+            vec3 next = probe(from, from + ray * middle, size);
+            if (next.z > 0.0) {
+                found = next;
+                high = middle;
             } else {
-                low = along;
+                low = middle;
             }
-            along = (low + high) * 0.5;
         }
-        if (found.x >= -1.0) {
-            vec2 rim = smoothstep(vec2(0.0), vec2(0.12), 1.0 - abs(found));
-            return vec4(texelFetch(Scene, ivec2((found * 0.5 + 0.5) * size), 0).rgb, rim.x * rim.y);
+        if (found.z < 0.05 + (high - low) * 2.0 + length(from) * 0.002) {
+            vec2 rim = smoothstep(vec2(0.0), vec2(0.12), 1.0 - abs(found.xy));
+            return vec4(texelFetch(Scene, ivec2((found.xy * 0.5 + 0.5) * size), 0).rgb, rim.x * rim.y);
         }
-        before = far * float(i * i) / float(STEPS * STEPS);
+        hidden = true;
     }
     return vec4(0.0);
 }
