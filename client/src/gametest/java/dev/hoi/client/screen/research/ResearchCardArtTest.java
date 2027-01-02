@@ -49,8 +49,8 @@ final class ResearchCardArtTest {
             var later = ImageIO.read(game.takeScreenshot(name + "-later").toFile());
             game.runOnClient(client -> UiGlow.hold(0));
             String active = RESEARCHED.get(tab).getLast();
-            var plate = game.computeOnClient(client -> card(screen, active));
-            if (same(image, later, plate)) throw new AssertionError("The card under research must move like the original strip: " + active);
+            var area = game.computeOnClient(client -> card(screen, active));
+            if (same(image, later, area)) throw new AssertionError("The border of the card under research must keep changing its color: " + active);
         }
         if (width == 2560) for (var art : ResearchCardArt.values()) for (var status : Status.values())
             if (!seen.containsKey(art + " " + status)) throw new AssertionError("No " + art + " card was compared while " + status + ": " + seen);
@@ -64,12 +64,16 @@ final class ResearchCardArtTest {
         var colors = new TreeMap<String, List<Integer>>();
         for (var tab : RESEARCHED.entrySet()) {
             open(game, screen, tab.getKey(), width);
+            BufferedImage first = null;
             for (int step = 0; step < BORDER_STEPS; step++) {
                 long time = Math.round(step * 600.0 / BORDER_STEPS);
                 game.runOnClient(client -> UiGlow.hold(time)); game.waitTicks(1);
                 var image = ImageIO.read(game.takeScreenshot("hoi-research-card-borders-" + TABS.get(tab.getKey()) + width + "-gui2-" + (100 + step)).toFile());
-                for (String id : tab.getValue()) colors.computeIfAbsent(id, ignored -> new ArrayList<>()).add(game.computeOnClient(client -> border(image, screen, id)));
-                if (tab.getKey().equals("해군")) game.runOnClient(client -> stripes(image, screen, "basic_ship_hull_light"));
+                var before = first == null ? image : first; first = before;
+                for (String id : tab.getValue()) {
+                    colors.computeIfAbsent(id, ignored -> new ArrayList<>()).add(game.computeOnClient(client -> border(image, screen, id)));
+                    game.runOnClient(client -> plain(before, image, screen, id));
+                }
             }
         }
         var square = colors.get("infantry_rifle_upgrade2");
@@ -99,20 +103,15 @@ final class ResearchCardArtTest {
         int edge = art == ResearchCardArt.SMALL ? 0 : -1, gui = (int)Minecraft.getInstance().getWindow().getGuiScale();
         return image.getRGB(Math.round(frame.x(edge + 8) * gui), Math.round(frame.y(edge + 10) * gui)) & 0xFFFFFF;
     }
-    private static void stripes(BufferedImage image, ResearchScreen screen, String id) {
-        var node = node(screen, id); var art = ResearchCardArt.of(node.tech()); var frame = art.frame(node, left(screen, node), top(screen, node));
-        int gui = (int)Minecraft.getInstance().getWindow().getGuiScale(), left = Math.round(frame.x(16) * gui), right = Math.round(frame.x(art.width - 16) * gui), top = Math.round(frame.y(78) * gui), rows = 12;
-        int[] ink = ink(image, frame, art, gui);
-        for (int x = left; x < right - 20; x++) {
-            if (x + 20 > ink[0] - 4 && x < ink[2] + 4) continue;
-            double apart = 0;
-            for (int y = top; y < top + rows; y++) apart += Math.abs(light(image, x, y) - light(image, x + 20, y));
-            if (apart / rows > 20) throw new AssertionError("The stripes of the naval plate must repeat every 20 pixels without a break: " + (x - left) + " " + apart / rows);
-        }
-    }
-    private static double light(BufferedImage image, int x, int y) {
-        int rgb = image.getRGB(x, y);
-        return ((rgb >> 16 & 255) + (rgb >> 8 & 255) + (rgb & 255)) / 3.0;
+    private static void plain(BufferedImage first, BufferedImage image, ResearchScreen screen, String id) {
+        var node = node(screen, id); var art = ResearchCardArt.of(node.tech());
+        if (art == ResearchCardArt.SMALL) return;
+        var frame = art.frame(node, left(screen, node), top(screen, node));
+        int gui = (int)Minecraft.getInstance().getWindow().getGuiScale(), left = Math.round(frame.x(0) * gui), top = Math.round(frame.y(0) * gui);
+        if (!same(first, image, new int[]{left + 10, top + 78, art.width - 20, 16}) || !same(first, image, new int[]{left + 11, top + 11, art.width - 22, 65}))
+            throw new AssertionError("Nothing inside the border of the card under research may move: " + id);
+        for (int x = left + 30; x < left + art.width * 3 / 4; x++) for (int y = top + 76; y < top + 78; y++) if (!List.of(image.getRGB(x - 1, y + 18), image.getRGB(x, y + 18), image.getRGB(x + 1, y + 18)).contains(image.getRGB(x, y)))
+            throw new AssertionError("The line over the name must have the color of the border at the same time: " + id + " " + (x - left) + "," + (y - top));
     }
     private static void scroll(ResearchScreen screen, double y) {
         try { var field = ResearchScreen.class.getDeclaredField("scrollY"); field.setAccessible(true); field.setDouble(screen, y); }
@@ -147,7 +146,7 @@ final class ResearchCardArtTest {
             int gui = (int)client.getWindow().getGuiScale(), count = 0;
             for (var node : visible(screen)) {
                 var art = ResearchCardArt.of(node.tech()); String name = art.name(node.tech());
-                if (name.isEmpty() || node.tech().status() == Status.ACTIVE) continue;
+                if (name.isEmpty()) continue;
                 var frame = art.frame(node, left(screen, node), top(screen, node));
                 boolean wide = UiNativeFont.VCR02_14.font().width(name) > frame.size(art.width - 20), moved = false;
                 for (int y = (int)(frame.y(78) * gui); y < frame.y(94) * gui; y++) for (int x = (int)(frame.x(0) * gui); x < frame.x(art.width) * gui; x++) {
@@ -177,7 +176,7 @@ final class ResearchCardArtTest {
             if (ink == null != name.isEmpty()) throw new AssertionError(node.tech().id() + " must " + (name.isEmpty() ? "have an empty band" : "show " + name));
             if (ink == null) continue;
             result.add(name);
-            double middle = (ink[1] + ink[3] + 1) / 2.0, wanted = frame.y(art.bandCenter(node.tech().status())) * gui;
+            double middle = (ink[1] + ink[3] + 1) / 2.0, wanted = frame.y(ResearchCardArt.BAND_CENTER) * gui;
             if (Math.abs(middle - wanted) > 1) throw new AssertionError(name + " must sit in the middle of its band: " + middle + " / " + wanted);
             double center = (ink[0] + ink[2] + 1) / 2.0;
             if (UiNativeFont.VCR02_14.font().width(name) <= frame.size(art.width - 20) && Math.abs(center - frame.x(art.width / 2.0) * gui) > 2) throw new AssertionError(name + " must be centred: " + center);
@@ -202,21 +201,17 @@ final class ResearchCardArtTest {
             int[] ink = art == ResearchCardArt.SMALL ? null : ink(image, frame, art, gui);
             if (frame.scale() * gui != 1) throw new AssertionError("Research cards are drawn at their natural size at GUI scale 2: " + frame.scale());
             var background = read(client, art.background(status) + "/frame_0");
-            int offset = status == Status.ACTIVE && art != ResearchCardArt.SMALL ? 10 : 0;
-            boolean joined = status == Status.ACTIVE && art == ResearchCardArt.NAVAL;
-            int added = art.width - 2 * offset - background.getWidth();
+            boolean bordered = status == Status.ACTIVE && art != ResearchCardArt.SMALL;
             String path = UiAssets.technologyPath(country, node.tech());
             if (path.isEmpty()) continue;
             var picture = read(client, path);
             double halfWidth = picture.getWidth() / 2.0, halfHeight = picture.getHeight() / 2.0;
-            int compared = pixels(image, background, frame.x(offset) * gui, frame.y(offset) * gui, node, "background", (col, row) -> {
-                double cx = col + offset, cy = row + offset;
+            int compared = pixels(image, background, frame.x(0) * gui, frame.y(0) * gui, node, "background", (cx, cy) -> {
                 if (ink != null && frame.x(cx) * gui > ink[0] - 4 && frame.x(cx) * gui < ink[2] + 4 && frame.y(cy) * gui > ink[1] - 4 && frame.y(cy) * gui < ink[3] + 4) return true;
-                return joined && col >= 36 || cx < 30 || cx >= art.width || Math.abs(cx + .5 - art.pictureX) < halfWidth + 1 && Math.abs(cy + .5 - art.pictureY) < halfHeight + 1 || art.overSubTechnology(frame, frame.x(cx), frame.y(cy));
+                return bordered && (cx >= art.width - 11 || cy < 11 || cy >= 94 || cy == 76 || cy == 77) || cx < 30 || Math.abs(cx + .5 - art.pictureX) < halfWidth + 1 && Math.abs(cy + .5 - art.pictureY) < halfHeight + 1 || art.overSubTechnology(frame, frame.x(cx), frame.y(cy));
             });
-            if (joined) compared += pixels(image, background, frame.x(offset + added) * gui, frame.y(offset) * gui, node, "right end", (col, row) -> col < 178 || row + offset < art.pictureY + halfHeight + 1);
-            if (status == Status.ACTIVE && art != ResearchCardArt.SMALL && (art.pictureX - halfWidth < offset || art.pictureX + halfWidth > art.width - offset || art.pictureY - halfHeight < offset || art.pictureY + halfHeight > art.height - offset))
-                throw new AssertionError("The technology picture must stay inside the striped plate: " + path);
+            if (bordered && (art.pictureX - halfWidth < 10 || art.pictureX + halfWidth > art.width - 10 || art.pictureY - halfHeight < 10 || art.pictureY + halfHeight > art.height - 10))
+                throw new AssertionError("The technology picture must stay inside the border: " + path);
             if (picture.getWidth() > art.width - 14 || picture.getHeight() > art.height - 14) throw new AssertionError("The technology picture leaves its card: " + path);
             compared += pixels(image, picture, frame.x(art.pictureX - halfWidth) * gui, frame.y(art.pictureY - halfHeight) * gui, node, "picture", (col, row) -> row >= picture.getHeight() * 2 / 3 || col < 24 || col >= picture.getWidth() - 48);
             if (compared < 400) throw new AssertionError("Too few pixels compared for " + node.tech().id() + ": " + compared);
