@@ -70,7 +70,7 @@ public final class CommanderPanels {
         pendingArmyDivisions=Set.of();previousArmyCards=Set.of();
         if(created.size()==1)select(created.getFirst().id(),false);
     }
-    static void reset(){dragNavySelection=false;detailHover="";detailedTooltips.clear();pendingArmyDivisions=Set.of();previousArmyCards=Set.of();airCardSelection=false;dragArmySelection=false;templateCard="";armyListGroups.clear();if(current!=null)CommanderUnitHud.clearSelection();fullArmyCards.clear();manualArmyKeys.clear();current=null;divisionDetails=List.of();selected.clear();selectedForces.clear();specificForces=false;selectedWings.clear();hits=List.of();scrollbar=null;scrollGrab=-1;scroll=0;wingList=false;postureMenu=false;proximityMenu=false;cohesionMenu=false;navalTargetMenu=false;navalMenu="";navalMenuLast="";}
+    static void reset(){dragNavySelection=false;detailHover="";detailedTooltips.clear();plainTips.clear();pendingArmyDivisions=Set.of();previousArmyCards=Set.of();airCardSelection=false;dragArmySelection=false;templateCard="";armyListGroups.clear();if(current!=null)CommanderUnitHud.clearSelection();fullArmyCards.clear();manualArmyKeys.clear();current=null;divisionDetails=List.of();selected.clear();selectedForces.clear();specificForces=false;selectedWings.clear();hits=List.of();scrollbar=null;scrollGrab=-1;scroll=0;wingList=false;postureMenu=false;proximityMenu=false;cohesionMenu=false;navalTargetMenu=false;navalMenu="";navalMenuLast="";}
     static boolean selected(String id){return selected.contains(id);}
     static Set<String> selectedCards(){return Set.copyOf(selected);}
     static Set<String> selectedWingIds(){return Set.copyOf(selectedWings);}
