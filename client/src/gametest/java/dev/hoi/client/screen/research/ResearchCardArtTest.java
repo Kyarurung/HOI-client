@@ -90,7 +90,7 @@ final class ResearchCardArtTest {
             var found = tabs.get("보병").stream().map(id -> border(live, screen, id)).distinct().toList();
             if (found.size() != 1) throw new AssertionError("A card that comes into view later must join the same color: " + found);
         });
-        game.waitTicks(1);
+        open(game, screen, "해군", width);
     }
     private static int border(BufferedImage image, ResearchScreen screen, String id) {
         var node = node(screen, id); var art = ResearchCardArt.of(node.tech()); var frame = art.frame(node, left(screen, node), top(screen, node));
