@@ -1,6 +1,7 @@
 package dev.hoi.client.map;
 
 import dev.hoi.client.ClientCampaignHud;
+import dev.hoi.client.loading.LoadingScreen;
 import dev.hoi.protocol.hud.HudPayloads;
 import dev.hoi.protocol.menu.MenuView;
 import java.awt.image.BufferedImage;
@@ -116,7 +117,7 @@ public final class MapBlastTest {
     }
     private static void look(ClientGameTestContext game,Consumer<String> command,String dimension,double yaw) {
         command.accept(String.format(Locale.ROOT,"execute as @a in %s run tp @s 500.0 85 512.0 %.2f 25",dimension,yaw));
-        game.waitFor(client->client.level!=null&&client.level.dimension().identifier().toString().equals(dimension)&&client.gui.screen()==null&&Math.abs(net.minecraft.util.Mth.wrapDegrees(client.gameRenderer.mainCamera().yRot()-yaw))<.01&&Math.abs(client.gameRenderer.mainCamera().position().z-512)<.01);game.waitTicks(10);
+        game.waitFor(client->client.level!=null&&client.level.dimension().identifier().toString().equals(dimension)&&client.gui.screen()==null&&Math.abs(net.minecraft.util.Mth.wrapDegrees(client.gameRenderer.mainCamera().yRot()-yaw))<.01&&Math.abs(client.gameRenderer.mainCamera().position().z-512)<.01);game.waitFor(client->!LoadingScreen.shown(),400);game.waitTicks(10);
     }
     private static void check(boolean passed,String message){if(!passed)throw new AssertionError(message);}
 }

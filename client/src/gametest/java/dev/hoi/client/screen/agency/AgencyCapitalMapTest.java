@@ -1,6 +1,7 @@
 package dev.hoi.client.screen.agency;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.hoi.client.loading.LoadingScreen;
 import dev.hoi.protocol.agency.AgencyPayloads;
 import dev.hoi.protocol.agency.AgencyView;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -48,7 +49,7 @@ public final class AgencyCapitalMapTest {
             return blocks;
         });context.waitFor(client->move.isDone());var blocks=move.join();
         context.waitFor(client->client.level.dimension().identifier().toString().equals("hoi:atlas_ui_test")&&Math.abs(client.player.getX()-.5)<.1&&client.level.hasChunk(0,0)
-                    &&blocks.keySet().stream().filter(pos->pos.getX()==0).allMatch(pos->client.level.getBlockState(pos).is(net.minecraft.world.level.block.Blocks.STONE)));context.waitTicks(5);
+                    &&blocks.keySet().stream().filter(pos->pos.getX()==0).allMatch(pos->client.level.getBlockState(pos).is(net.minecraft.world.level.block.Blocks.STONE)));context.waitFor(client->!LoadingScreen.shown(),400);context.waitTicks(5);
         try { runOnMap(context); }
         finally {
             context.setScreen(()->null);

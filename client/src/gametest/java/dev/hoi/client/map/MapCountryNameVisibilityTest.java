@@ -1,5 +1,6 @@
 package dev.hoi.client.map;
 
+import dev.hoi.client.loading.LoadingScreen;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -20,6 +21,7 @@ public final class MapCountryNameVisibilityTest {
             world.getServer().runCommand("execute as @a in hoi:atlas_distant_test run tp @s 32 128 0 0 0");
             world.getServer().runCommand("execute in hoi:atlas_distant_test run worldborder center 1024 1024");
             context.waitFor(c -> c.level != null && MapCountryNameVisibility.atlas(c.level));
+            context.waitFor(c -> !LoadingScreen.shown(), 400);
             context.runOnClient(c -> { label(c, 900001, true); label(c, 900002, false); });
             context.waitTicks(15);
             context.runOnClient(c -> {

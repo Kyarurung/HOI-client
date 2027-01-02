@@ -1,6 +1,7 @@
 package dev.hoi.client.map;
 
 import dev.hoi.client.ClientCampaignHud;
+import dev.hoi.client.loading.LoadingScreen;
 import dev.hoi.protocol.hud.HudPayloads;
 import dev.hoi.protocol.menu.MenuView;
 import java.awt.image.BufferedImage;
@@ -118,7 +119,7 @@ public final class MapSkyTest {
     private static Vector3f fog(net.minecraft.client.Minecraft client){var color=MapSkyRender.fog(client.level,client.gameRenderer.mainCamera().position().y,client.options.getEffectiveRenderDistance());return color==null?null:new Vector3f(color);}
     private static void look(ClientGameTestContext game,Consumer<String> command,String dimension,int z,int face) {
         command.accept("execute as @a in "+dimension+" run tp @s 500 100 "+z+" "+LOOKS[face][0]+" "+LOOKS[face][1]);
-        game.waitFor(client->client.level!=null&&client.level.dimension().identifier().toString().equals(dimension)&&client.gui.screen()==null&&client.gameRenderer.mainCamera().xRot()==LOOKS[face][1]&&Math.abs(client.gameRenderer.mainCamera().position().z-z)<1);game.waitTicks(5);
+        game.waitFor(client->client.level!=null&&client.level.dimension().identifier().toString().equals(dimension)&&client.gui.screen()==null&&client.gameRenderer.mainCamera().xRot()==LOOKS[face][1]&&Math.abs(client.gameRenderer.mainCamera().position().z-z)<1);game.waitFor(client->!LoadingScreen.shown(),400);game.waitTicks(5);
     }
     private static double difference(ClientGameTestContext game,Consumer<String> command,String dimension,int face,float night){return difference(game,command,dimension,500,face,night);}
     private static double difference(ClientGameTestContext game,Consumer<String> command,String dimension,int z,int face,float night) {

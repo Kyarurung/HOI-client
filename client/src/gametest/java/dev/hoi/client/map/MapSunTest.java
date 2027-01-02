@@ -1,6 +1,7 @@
 package dev.hoi.client.map;
 
 import dev.hoi.client.ClientCampaignHud;
+import dev.hoi.client.loading.LoadingScreen;
 import dev.hoi.protocol.hud.HudPayloads;
 import dev.hoi.protocol.menu.MenuView;
 import java.awt.image.BufferedImage;
@@ -91,7 +92,7 @@ public final class MapSunTest {
     }
     private static void look(ClientGameTestContext game,Consumer<String> command,String dimension,double z,double yaw,double pitch) {
         command.accept(String.format(Locale.ROOT,"execute as @a in %s run tp @s 500.0 100 %.4f %.4f %.4f",dimension,z,yaw,pitch));
-        game.waitFor(client->client.level!=null&&client.level.dimension().identifier().toString().equals(dimension)&&client.gui.screen()==null&&Math.abs(client.gameRenderer.mainCamera().xRot()-pitch)<.01&&Math.abs(client.gameRenderer.mainCamera().position().z-z)<.01);game.waitTicks(5);
+        game.waitFor(client->client.level!=null&&client.level.dimension().identifier().toString().equals(dimension)&&client.gui.screen()==null&&Math.abs(client.gameRenderer.mainCamera().xRot()-pitch)<.01&&Math.abs(client.gameRenderer.mainCamera().position().z-z)<.01);game.waitFor(client->!LoadingScreen.shown(),400);game.waitTicks(5);
     }
     private static void check(boolean passed,String message){if(!passed)throw new AssertionError(message);}
 }
