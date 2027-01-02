@@ -5,6 +5,7 @@ import dev.hoi.client.input.InputSidebarMovement;
 import dev.hoi.client.screen.dialog.DialogStack;
 import dev.hoi.client.ui.UiPanelSlide;
 import dev.hoi.client.ui.UiWindowFade;
+import dev.hoi.protocol.map.MapModePayloads;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -28,7 +29,7 @@ public final class HudVisibility {
     private static boolean drawing;
     private HudVisibility() {}
     public static boolean connected() {
-        return Minecraft.getInstance().getConnection() != null && ClientPlayNetworking.getSendable().stream().anyMatch(id -> id.getNamespace().equals("hoi"));
+        return ClientPlayNetworking.canSend(MapModePayloads.Select.TYPE);
     }
     public static boolean own(Screen screen) { return screen != null && screen.getClass().getPackageName().startsWith("dev.hoi.client."); }
     public static Screen base() {
