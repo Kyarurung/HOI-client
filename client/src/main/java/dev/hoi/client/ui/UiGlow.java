@@ -51,18 +51,17 @@ public final class UiGlow {
         g.blit(RenderPipelines.GUI_TEXTURED, id, 0, 0, 0, 0, animation.width(), animation.height(), animation.width(), animation.height(), animation.width(), animation.height(), tint);
         g.pose().popMatrix();
     }
-    public static void border(GuiGraphicsExtractor g, String key, String path, double fps, float x, float y, int w, int h, int edge, float scale) {
+    public static void border(GuiGraphicsExtractor g, String key, String path, double fps, float x, float y, int w, int h, int inset, int edge, int foot, float scale) {
         var id = shown(g, key, path, fps);
         if (id == null) return;
         var animation = animation(path);
-        float u = (float)edge / animation.width(), v = (float)edge / animation.height();
-        int[] xs = {0, edge, w - edge, w}, ys = {0, edge, h - edge, h};
-        float[] us = {0, u, 1 - u, 1}, vs = {0, v, 1 - v, 1};
+        int right = animation.width() - inset, bottom = animation.height() - inset - edge + foot;
+        int[] xs = {0, edge, w - edge, w}, ys = {0, edge, h - foot, h}, us = {inset, inset + edge, right - edge, right}, vs = {inset, inset + edge, bottom - foot, bottom};
         g.pose().pushMatrix();
         g.pose().translate(x, y);
         g.pose().scale(scale);
         for (int row = 0; row < 3; row++) for (int col = 0; col < 3; col++)
-            if (row != 1 || col != 1) g.blit(id, xs[col], ys[row], xs[col + 1], ys[row + 1], us[col], us[col + 1], vs[row], vs[row + 1]);
+            if (row != 1 || col != 1) g.blit(id, xs[col], ys[row], xs[col + 1], ys[row + 1], us[col] / (float)animation.width(), us[col + 1] / (float)animation.width(), vs[row] / (float)animation.height(), vs[row + 1] / (float)animation.height());
         g.pose().popMatrix();
     }
     private static Identifier shown(GuiGraphicsExtractor g, String key, String path, double fps) {
@@ -100,28 +99,6 @@ public final class UiGlow {
         blend.texture.upload();
         blend.shade = shade;
         return blend.id;
-    }
-    public static String widened(String path, int width, int stripe, int end, int corner, int rim) {
-        var source = animation(path);
-        String name = path + "/" + width;
-        ANIMATIONS.computeIfAbsent(name, ignored -> new Animation(width, source.height(), widened(source.frames(), source.width(), source.height(), width, stripe, end, corner, rim), new ArrayList<>()));
-        return name;
-    }
-    static List<int[]> widened(List<int[]> frames, int from, int height, int width, int stripe, int end, int corner, int rim) {
-        int extra = width - from, turns = Math.ceilDiv(extra, stripe), late = Math.round((float)(extra % stripe) * frames.size() / stripe);
-        var result = new ArrayList<int[]>();
-        for (int frame = 0; frame < frames.size(); frame++) {
-            int[] shown = frames.get(frame), side = frames.get(Math.floorMod(frame - late, frames.size())), pixels = new int[width * height];
-            for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) {
-                int row = y * from;
-                if (x >= width - rim || x >= width - end && Math.min(y, height - 1 - y) < corner) { pixels[y * width + x] = side[row + x - extra]; continue; }
-                double turn = Math.clamp((x - end - stripe) * (double)turns / (width - 2 * end - stripe), 0, turns);
-                int whole = Math.min((int)turn, turns - 1), left = x - whole * stripe;
-                pixels[y * width + x] = blendTexel(shown[row + Math.min(left, from - 1)], shown[row + Math.max(left - stripe, 0)], (int)Math.round((turn - whole) * 255));
-            }
-            result.add(pixels);
-        }
-        return result;
     }
     private static Animation animation(String path) { return ANIMATIONS.computeIfAbsent(path, UiGlow::load); }
     private static Animation load(String path) {
