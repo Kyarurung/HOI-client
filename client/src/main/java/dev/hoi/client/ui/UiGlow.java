@@ -125,6 +125,28 @@ public final class UiGlow {
         blend.shade = shade;
         return blend.id;
     }
+    public static String widened(String path, int width, int stripe, int end, int corner, int rim) {
+        var source = animation(path);
+        String name = path + "/" + width;
+        ANIMATIONS.computeIfAbsent(name, ignored -> new Animation(width, source.height(), widened(source.frames(), source.width(), source.height(), width, stripe, end, corner, rim), new ArrayList<>()));
+        return name;
+    }
+    static List<int[]> widened(List<int[]> frames, int from, int height, int width, int stripe, int end, int corner, int rim) {
+        int extra = width - from, turns = Math.ceilDiv(extra, stripe), late = Math.round((float)(extra % stripe) * frames.size() / stripe);
+        var result = new ArrayList<int[]>();
+        for (int frame = 0; frame < frames.size(); frame++) {
+            int[] shown = frames.get(frame), side = frames.get(Math.floorMod(frame - late, frames.size())), pixels = new int[width * height];
+            for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) {
+                int row = y * from;
+                if (x >= width - rim || x >= width - end && Math.min(y, height - 1 - y) < corner) { pixels[y * width + x] = side[row + x - extra]; continue; }
+                double turn = Math.clamp((x - end - stripe) * (double)turns / (width - 2 * end - stripe), 0, turns);
+                int whole = Math.min((int)turn, turns - 1), left = x - whole * stripe;
+                pixels[y * width + x] = blendTexel(shown[row + Math.min(left, from - 1)], shown[row + Math.max(left - stripe, 0)], (int)Math.round((turn - whole) * 255));
+            }
+            result.add(pixels);
+        }
+        return result;
+    }
     private static Animation animation(String path) { return ANIMATIONS.computeIfAbsent(path, UiGlow::load); }
     private static Animation load(String path) {
         var frames = new ArrayList<int[]>();

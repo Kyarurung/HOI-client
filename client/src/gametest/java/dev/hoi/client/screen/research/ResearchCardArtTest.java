@@ -23,13 +23,15 @@ import net.minecraft.resources.Identifier;
 
 final class ResearchCardArtTest {
     private static final int BORDER_STEPS = 18;
+    private static final Map<String, String> TABS = Map.of("보병", "infantry-", "공군", "air-", "해군", "navy-");
+    private static final Map<String, List<String>> RESEARCHED = Map.of("보병", List.of("infantry_rifle_upgrade2", "infantry_weapons2"), "공군", List.of("improved_small_airframe"), "해군", List.of("basic_ship_hull_light"));
     private static final Map<String, Status> STATES = Map.ofEntries(Map.entry("infantry_weapons1", Status.COMPLETED), Map.entry("infantry_weapons2", Status.ACTIVE),
             Map.entry("infantry_weapons3", Status.AVAILABLE), Map.entry("infantry_weapons4", Status.LOCKED), Map.entry("infantry_rifle_upgrade", Status.COMPLETED),
             Map.entry("infantry_rifle_upgrade2", Status.ACTIVE), Map.entry("infantry_rifle_upgrade3", Status.AVAILABLE), Map.entry("infantry_rifle_upgrade4", Status.LOCKED),
             Map.entry("mechanised_infantry1", Status.COMPLETED), Map.entry("amphibious_mechanized_infantry", Status.ACTIVE), Map.entry("mechanised_infantry3", Status.AVAILABLE),
             Map.entry("amphibious_mechanized_infantry_2", Status.LOCKED), Map.entry("early_ship_hull_light", Status.COMPLETED), Map.entry("basic_ship_hull_light", Status.ACTIVE),
             Map.entry("improved_ship_hull_light", Status.AVAILABLE), Map.entry("advanced_ship_hull_light", Status.LOCKED), Map.entry("basic_ship_hull_heavy", Status.COMPLETED),
-            Map.entry("ship_hull_super_heavy", Status.AVAILABLE));
+            Map.entry("ship_hull_super_heavy", Status.AVAILABLE), Map.entry("improved_small_airframe", Status.ACTIVE));
     static void run(ClientGameTestContext game, ResearchView source, int width) throws IOException {
         var technologies = source.technologies().stream().map(tech -> new ResearchView.Tech(tech.id(), tech.category(), tech.name(), tech.year(), tech.tier(), tech.baseDays(), tech.progress(), tech.dailyRate(),
                 tech.prerequisites(), tech.effects(), tech.unlocks(), STATES.getOrDefault(tech.source().id(), tech.status()), tech.source(), tech.tooltipOnlyEffects(), tech.upgrades(), tech.units(), tech.modifiers())).toList();
@@ -38,15 +40,15 @@ final class ResearchCardArtTest {
         game.setScreen(() -> screen); game.waitTicks(3);
         game.runOnClient(client -> { screen.showDetail(technologies.getFirst().id()); escape(screen); });
         var seen = new TreeMap<String, Integer>();
-        for (var tab : List.of("보병", "해군")) {
-            String name = "hoi-research-cards-" + (tab.equals("보병") ? "infantry-" : "navy-") + width + "-gui2";
+        for (var tab : List.of("보병", "공군", "해군")) {
+            String name = "hoi-research-cards-" + TABS.get(tab) + width + "-gui2";
             open(game, screen, tab, width);
             var image = ImageIO.read(game.takeScreenshot(name).toFile());
             if (width == 2560) game.runOnClient(client -> compare(client, screen, view.country(), image, seen));
             game.runOnClient(client -> UiGlow.hold(200)); game.waitTicks(2);
             var later = ImageIO.read(game.takeScreenshot(name + "-later").toFile());
             game.runOnClient(client -> UiGlow.hold(0));
-            String active = tab.equals("보병") ? "infantry_weapons2" : "basic_ship_hull_light";
+            String active = RESEARCHED.get(tab).getLast();
             var plate = game.computeOnClient(client -> card(screen, active));
             if (same(image, later, plate)) throw new AssertionError("The card under research must move like the original strip: " + active);
         }
@@ -59,15 +61,15 @@ final class ResearchCardArtTest {
         game.setScreen(() -> null);
     }
     private static void borders(ClientGameTestContext game, ResearchScreen screen, int width) throws IOException {
-        var tabs = Map.of("보병", List.of("infantry_rifle_upgrade2", "infantry_weapons2"), "해군", List.of("basic_ship_hull_light"));
         var colors = new TreeMap<String, List<Integer>>();
-        for (var tab : tabs.entrySet()) {
+        for (var tab : RESEARCHED.entrySet()) {
             open(game, screen, tab.getKey(), width);
             for (int step = 0; step < BORDER_STEPS; step++) {
                 long time = Math.round(step * 600.0 / BORDER_STEPS);
                 game.runOnClient(client -> UiGlow.hold(time)); game.waitTicks(1);
-                var image = ImageIO.read(game.takeScreenshot("hoi-research-card-borders-" + (tab.getKey().equals("보병") ? "infantry-" : "navy-") + width + "-gui2-" + (100 + step)).toFile());
+                var image = ImageIO.read(game.takeScreenshot("hoi-research-card-borders-" + TABS.get(tab.getKey()) + width + "-gui2-" + (100 + step)).toFile());
                 for (String id : tab.getValue()) colors.computeIfAbsent(id, ignored -> new ArrayList<>()).add(game.computeOnClient(client -> border(image, screen, id)));
+                if (tab.getKey().equals("해군")) game.runOnClient(client -> stripes(image, screen, "basic_ship_hull_light"));
             }
         }
         var square = colors.get("infantry_rifle_upgrade2");
@@ -78,7 +80,7 @@ final class ResearchCardArtTest {
         double scroll = (double)game.computeOnClient(client -> field(screen, "scrollY"));
         game.runOnClient(client -> {
             UiGlow.clear(); UiGlow.hold(-1);
-            var nodes = tabs.get("보병").stream().map(id -> node(screen, id)).sorted(Comparator.comparingInt(ResearchLayout.ResearchNode::y)).toList();
+            var nodes = RESEARCHED.get("보병").stream().map(id -> node(screen, id)).sorted(Comparator.comparingInt(ResearchLayout.ResearchNode::y)).toList();
             if (nodes.getFirst().y() + nodes.getFirst().height() >= nodes.getLast().y() - 10) throw new AssertionError("The two cards must not share a row");
             scroll(screen, nodes.getLast().y() - 10.0);
         });
@@ -87,15 +89,30 @@ final class ResearchCardArtTest {
         var live = ImageIO.read(game.takeScreenshot("hoi-research-card-borders-live-" + width + "-gui2").toFile());
         game.runOnClient(client -> {
             UiGlow.hold(0);
-            var found = tabs.get("보병").stream().map(id -> border(live, screen, id)).distinct().toList();
+            var found = RESEARCHED.get("보병").stream().map(id -> border(live, screen, id)).distinct().toList();
             if (found.size() != 1) throw new AssertionError("A card that comes into view later must join the same color: " + found);
         });
         open(game, screen, "해군", width);
     }
     private static int border(BufferedImage image, ResearchScreen screen, String id) {
         var node = node(screen, id); var art = ResearchCardArt.of(node.tech()); var frame = art.frame(node, left(screen, node), top(screen, node));
-        int edge = switch (art) { case SMALL -> 0; case WIDE -> -1; case NAVAL -> -7; }, gui = (int)Minecraft.getInstance().getWindow().getGuiScale();
+        int edge = art == ResearchCardArt.SMALL ? 0 : -1, gui = (int)Minecraft.getInstance().getWindow().getGuiScale();
         return image.getRGB(Math.round(frame.x(edge + 8) * gui), Math.round(frame.y(edge + 10) * gui)) & 0xFFFFFF;
+    }
+    private static void stripes(BufferedImage image, ResearchScreen screen, String id) {
+        var node = node(screen, id); var art = ResearchCardArt.of(node.tech()); var frame = art.frame(node, left(screen, node), top(screen, node));
+        int gui = (int)Minecraft.getInstance().getWindow().getGuiScale(), left = Math.round(frame.x(16) * gui), right = Math.round(frame.x(art.width - 16) * gui), top = Math.round(frame.y(78) * gui), rows = 12;
+        int[] ink = ink(image, frame, art, gui);
+        for (int x = left; x < right - 20; x++) {
+            if (x + 20 > ink[0] - 4 && x < ink[2] + 4) continue;
+            double apart = 0;
+            for (int y = top; y < top + rows; y++) apart += Math.abs(light(image, x, y) - light(image, x + 20, y));
+            if (apart / rows > 20) throw new AssertionError("The stripes of the naval plate must repeat every 20 pixels without a break: " + (x - left) + " " + apart / rows);
+        }
+    }
+    private static double light(BufferedImage image, int x, int y) {
+        int rgb = image.getRGB(x, y);
+        return ((rgb >> 16 & 255) + (rgb >> 8 & 255) + (rgb & 255)) / 3.0;
     }
     private static void scroll(ResearchScreen screen, double y) {
         try { var field = ResearchScreen.class.getDeclaredField("scrollY"); field.setAccessible(true); field.setDouble(screen, y); }
@@ -185,7 +202,9 @@ final class ResearchCardArtTest {
             int[] ink = art == ResearchCardArt.SMALL ? null : ink(image, frame, art, gui);
             if (frame.scale() * gui != 1) throw new AssertionError("Research cards are drawn at their natural size at GUI scale 2: " + frame.scale());
             var background = read(client, art.background(status) + "/frame_0");
-            int offset = status == Status.ACTIVE && art == ResearchCardArt.WIDE ? 10 : 0;
+            int offset = status == Status.ACTIVE && art != ResearchCardArt.SMALL ? 10 : 0;
+            boolean joined = status == Status.ACTIVE && art == ResearchCardArt.NAVAL;
+            int added = art.width - 2 * offset - background.getWidth();
             String path = UiAssets.technologyPath(country, node.tech());
             if (path.isEmpty()) continue;
             var picture = read(client, path);
@@ -193,8 +212,11 @@ final class ResearchCardArtTest {
             int compared = pixels(image, background, frame.x(offset) * gui, frame.y(offset) * gui, node, "background", (col, row) -> {
                 double cx = col + offset, cy = row + offset;
                 if (ink != null && frame.x(cx) * gui > ink[0] - 4 && frame.x(cx) * gui < ink[2] + 4 && frame.y(cy) * gui > ink[1] - 4 && frame.y(cy) * gui < ink[3] + 4) return true;
-                return cx < 30 || cx >= art.width || Math.abs(cx + .5 - art.pictureX) < halfWidth + 1 && Math.abs(cy + .5 - art.pictureY) < halfHeight + 1 || art.overSubTechnology(frame, frame.x(cx), frame.y(cy));
+                return joined && col >= 36 || cx < 30 || cx >= art.width || Math.abs(cx + .5 - art.pictureX) < halfWidth + 1 && Math.abs(cy + .5 - art.pictureY) < halfHeight + 1 || art.overSubTechnology(frame, frame.x(cx), frame.y(cy));
             });
+            if (joined) compared += pixels(image, background, frame.x(offset + added) * gui, frame.y(offset) * gui, node, "right end", (col, row) -> col < 178 || row + offset < art.pictureY + halfHeight + 1);
+            if (status == Status.ACTIVE && art != ResearchCardArt.SMALL && (art.pictureX - halfWidth < offset || art.pictureX + halfWidth > art.width - offset || art.pictureY - halfHeight < offset || art.pictureY + halfHeight > art.height - offset))
+                throw new AssertionError("The technology picture must stay inside the striped plate: " + path);
             if (picture.getWidth() > art.width - 14 || picture.getHeight() > art.height - 14) throw new AssertionError("The technology picture leaves its card: " + path);
             compared += pixels(image, picture, frame.x(art.pictureX - halfWidth) * gui, frame.y(art.pictureY - halfHeight) * gui, node, "picture", (col, row) -> row >= picture.getHeight() * 2 / 3 || col < 24 || col >= picture.getWidth() - 48);
             if (compared < 400) throw new AssertionError("Too few pixels compared for " + node.tech().id() + ": " + compared);
