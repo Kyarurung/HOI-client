@@ -65,6 +65,21 @@ public final class UiGlowTest {
             image.setRGB(px, py, HudMenuGlowTest.composite(picture.texels()[row * picture.width() + column], image.getRGB(px, py)));
         }
     }
+    public static void smooth(BufferedImage image, Picture picture, double x, double y, double width, double height) {
+        for (int py = Math.max(0, (int)Math.ceil(y - .5)); py < Math.min(image.getHeight(), y + height - .5); py++) for (int px = Math.max(0, (int)Math.ceil(x - .5)); px < Math.min(image.getWidth(), x + width - .5); px++) {
+            double column = (px + .5 - x) * picture.width() / width - .5, row = (py + .5 - y) * picture.height() / height - .5;
+            int left = (int)Math.floor(column), top = (int)Math.floor(row);
+            double[] mixed = new double[4];
+            for (int dy = 0; dy < 2; dy++) for (int dx = 0; dx < 2; dx++) {
+                int texel = picture.texels()[Math.clamp(top + dy, 0, picture.height() - 1) * picture.width() + Math.clamp(left + dx, 0, picture.width() - 1)];
+                double weight = (dx == 0 ? 1 - column + left : column - left) * (dy == 0 ? 1 - row + top : row - top);
+                for (int channel = 0; channel < 4; channel++) mixed[channel] += weight * (texel >>> 8 * channel & 0xFF);
+            }
+            int texel = 0;
+            for (int channel = 0; channel < 4; channel++) texel |= (int)Math.round(mixed[channel]) << 8 * channel;
+            image.setRGB(px, py, HudMenuGlowTest.composite(texel, image.getRGB(px, py)));
+        }
+    }
     public static double error(BufferedImage expected, BufferedImage shown, List<int[]> covered) {
         long sum = 0;
         int count = 0;
