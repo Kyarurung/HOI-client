@@ -9,6 +9,7 @@ import dev.hoi.client.map.commander.CommanderInsigniaWindow;
 import dev.hoi.client.map.commander.CommanderPanels;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiDiplomacyAssets;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.hud.HudMenuBar;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.tooltip.Tooltips;
@@ -16,6 +17,7 @@ import dev.hoi.protocol.diplomacy.DiplomacyVolunteerPayloads;
 import dev.hoi.protocol.diplomacy.DiplomacyVolunteerView;
 import dev.hoi.client.screen.dialog.DialogCoordinator;
 import dev.hoi.client.ui.hud.HudVisibility;
+import net.minecraft.client.gui.Font;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -65,7 +67,7 @@ public final class DiplomacyVolunteers extends Screen implements InputSidebarMov
     }
     public DiplomacyVolunteers(Screen parent, DiplomacyVolunteerView initial,
                                     Consumer<DiplomacyVolunteerPayloads.Request> transport) {
-        super(Component.literal(Objects.requireNonNull(initial).title()));
+        super(net.minecraft.client.Minecraft.getInstance(), dev.hoi.client.ui.UiNativeFont.HOI_18MBS.font(), Component.literal(Objects.requireNonNull(initial).title()));
         this.parent = parent;
         this.view = initial;
         this.transport = Objects.requireNonNull(transport);
@@ -268,23 +270,18 @@ public final class DiplomacyVolunteers extends Screen implements InputSidebarMov
     private static String asset(String path) {
         return path.startsWith("hoi:textures/gui/") && path.endsWith(".png") ? path.substring(17, path.length() - 4) : path;
     }
-    private void text(GuiGraphicsExtractor g, String text, float x, float y, float width, float height, int align) {
+    private void text(GuiGraphicsExtractor g, String text, float x, float y, float width, float height, int align) { text(g, font, text, x, y, width, height, align); }
+    private static void text(GuiGraphicsExtractor g, Font font, String text, float x, float y, float width, float height, int align) {
         UiText.marqueeCell(g, font, Tooltips.officerText(text.replace("§T", "§W")), x, y, width, height, 0xFFFFFFFF, true, align);
     }
-    private float textScale() { return Math.min(1f, (float)(18 * scale / font.lineHeight)); }
     List<FormattedCharSequence> description() {
         String text = view.summaryText() + (view.capText().isEmpty() ? "" : "\n" + view.capText()) + view.threatText() + view.sourceDescription();
-        return Tooltips.sourceLines(font, text.replace("§T", "§W"), Math.max(1, (int)(s(470) / textScale())) + 24);
+        return Tooltips.sourceLines(font, text.replace("§T", "§W"), Math.max(1, s(470)) + 24);
     }
     private void paragraph(GuiGraphicsExtractor g, List<FormattedCharSequence> lines, int x, int y, int width, int height) {
         if (lines.isEmpty()) return;
-        var tops = DiplomacyConfirmation.lineTops(font, lines, height / textScale());
-        float fitted = Math.min(textScale(), height / tops[lines.size()]);
-        g.pose().pushMatrix();
-        g.pose().translate(x, y);
-        g.pose().scale(fitted);
-        for (int index = 0; index < lines.size(); index++) g.text(font, lines.get(index), Math.round((width / fitted - font.width(lines.get(index))) / 2), Math.round(tops[index]), 0xFFFFFFFF);
-        g.pose().popMatrix();
+        var tops = DiplomacyConfirmation.lineTops(font, lines, height);
+        for (int index = 0; index < lines.size(); index++) UiText.marquee(g, font, lines.get(index), x, UiNativeFont.cursor(font, y + tops[index]), width, 1, 0xFFFFFFFF, false, 0);
     }
     private void row(GuiGraphicsExtractor g, DiplomacyVolunteerView.ArmyRow row, int rowY) {
         int rowX = x(13), rowTop = y(rowY);
@@ -298,17 +295,17 @@ public final class DiplomacyVolunteers extends Screen implements InputSidebarMov
             UiAssets.drawExact(g, CommanderInsigniaWindow.armyShield(shield), (float)(rowX + 5 * scale), (float)(rowTop + 4 * scale), (float)(33 * scale), (float)(32 * scale), CommanderInsigniaWindow.armyTint(shield, row.color()));
         }
         boolean wide = row.divisionText().length() > 2;
-        text(g, row.divisionText(), rowX + s(wide ? -5 : 15), rowTop + s(4), s(wide ? 45 : 28), s(32), wide ? 1 : 0);
+        text(g, wide ? UiNativeFont.HOI_16MBS.font() : font, row.divisionText(), rowX + s(wide ? -5 : 15), rowTop + s(4), s(wide ? 45 : 28), s(32), wide ? 1 : 0);
         if (!row.commanderSkillText().isEmpty()) {
             UiAssets.draw(g, "diplomacy/volunteers/skill", rowX + s(43), rowTop + s(2), s(25), s(35));
-            text(g, row.commanderSkillText(), rowX + s(43), rowTop + s(2), s(25), s(35), 0);
+            dev.hoi.client.ui.UiText.level(g, UiNativeFont.HOI_18MBS, Tooltips.officerText(row.commanderSkillText().replace("§T", "§W")), (float)(rowX + 40 * scale), (float)(rowTop + 5 * scale), (float)(30 * scale), 0xFFFFFFFF);
         }
         g.pose().pushMatrix();
         g.pose().translate((float)(rowX + (83 - 156 * .17 / 2) * scale), (float)(rowTop + (19 - 210 * .17 / 2) * scale));
         g.pose().scale((float)(.17 * scale));
         UiAssets.draw(g, asset(row.commanderPortrait()), 0, 0, 156, 210);
         g.pose().popMatrix();
-        text(g, row.name(), rowX + s(106), rowTop, s(178), s(20), -1);
+        text(g, UiNativeFont.HOI_16MBS.font(), row.name(), rowX + s(106), rowTop, s(178), s(20), -1);
         text(g, row.commanderName(), rowX + s(106), rowTop + s(18), s(178), s(20), -1);
         var units = row.unitCounts().stream().sorted(Comparator.comparingInt((DiplomacyVolunteerView.UnitCount unit) -> Integer.parseInt(unit.text())).reversed()).toList();
         var widths = new float[units.size()];
@@ -342,7 +339,7 @@ public final class DiplomacyVolunteers extends Screen implements InputSidebarMov
         assets.beginFrame();
         HudVisibility.behind(g, this, mx, my, delta);
         UiAssets.draw(g, "diplomacy/volunteers/background", left, top, s(527), s(612));
-        UiText.centeredSingleLine(g, font, Tooltips.officerText(view.title(), true), x(-3), y(29), s(530), s(20), 0xFFFFFFFF);
+        UiText.centeredSingleLine(g, UiNativeFont.HOI_24HEADER.font(), Tooltips.officerText(view.title()), x(-3), y(29), s(530), s(20), 0xFFFFFFFF);
         UiAssets.draw(g, "diplomacy/volunteers/time/frame_0", x(60), y(80), s(46), s(46));
         text(g, view.transferText(), x(110), y(91), s(100), s(24), -1);
         text(g, label("AIR_VOLUNTEERS"), x(370), y(91), s(150), s(24), -1);
@@ -367,7 +364,7 @@ public final class DiplomacyVolunteers extends Screen implements InputSidebarMov
         if (hovered.isEmpty()) { tooltip = null; tooltipText = ""; tooltipScroll = 0; }
         else {
             if (!hovered.equals(tooltipText)) { tooltipText = hovered; tooltipScroll = 0; }
-            tooltip = Tooltips.drawSourceScrollable(g, font, tooltipText.replace("§T", "§W"), mx, my, width, height, tooltipScroll);
+            tooltip = Tooltips.drawSourceScrollable(g, tooltipText.replace("§T", "§W"), mx, my, width, height, tooltipScroll);
             tooltipScroll = tooltip.scroll();
         }
     }
@@ -388,7 +385,7 @@ public final class DiplomacyVolunteers extends Screen implements InputSidebarMov
                         : Tooltips.contains(this, mx, my) ? UiDiplomacyAssets.State.OVER : UiDiplomacyAssets.State.UP;
                 assets.button(g, texture + ":" + getMessage().getString(), texture, getX(), getY(), getWidth(), getHeight(), effect, state);
             }
-            if (!icon) text(g, getMessage().getString(), getX() + 1, getY(), getWidth() - 2, getHeight(), 0);
+            if (!icon) text(g, UiNativeFont.HOI_16MBS.font(), getMessage().getString(), getX() + 1, getY(), getWidth() - 2, getHeight(), 0);
         }
     }
 }

@@ -21,8 +21,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
 
 public final class HudTimeControls {
-    static final int DEFCON_X = 289, DEFCON_Y = 3, STEPS = 5, DATE_RIGHT = 249, DATE_TOP = 20;
-    static final FontDescription CLOCK = new FontDescription.Resource(Identifier.fromNamespaceAndPath("hoi", "clock"));
+    static final int DEFCON_X = 289, DEFCON_Y = 3, STEPS = 5, DATE_CENTER = 187, DATE_TOP = 20;
+    public static final FontDescription CLOCK = new FontDescription.Resource(Identifier.fromNamespaceAndPath("hoi", "clock"));
     static final String PAUSE = "hud/topbar/pause_background", STEP = "hud/topbar/speed_step/";
     record HudBranch(String sprite, String label, Tab tab, int x) {}
     static final List<HudBranch> BRANCHES = List.of(new HudBranch("army", "TOPBAR_ARMY", Tab.ARMY, 124),
@@ -74,9 +74,10 @@ public final class HudTimeControls {
             UiAssets.draw(g, sprite + "/frame_0" + HudMenuBar.suffix(sprite), branch.x(), 46, 38, 38);
         }
         UiAssets.draw(g, HudMusicButton.TOGGLE + HudMenuBar.suffix(HudMusicButton.TOGGLE), 88, 48, 33, 33);
-        var font = Minecraft.getInstance().font;
+        var font = dev.hoi.client.ui.UiNativeFont.VCR02_14.font();
         var date = Component.literal(clock.date()).withStyle(style -> style.withFont(CLOCK));
-        g.text(font, date, DATE_RIGHT - font.width(date), DATE_TOP, 0xFFFFFFFF, false);
+        int room = font.width(Component.literal(clock.date().replaceFirst("^[0-9]+", "00")).withStyle(date.getStyle()));
+        g.text(font, date, DATE_CENTER + (room - 1) / 2 - font.width(date), DATE_TOP, 0xFFFFFFFF, false);
         g.pose().popMatrix();
     }
     public static java.util.function.Consumer<String> commandObserver;

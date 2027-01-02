@@ -56,7 +56,7 @@ public final class AgencyIntelLedger {
         if (domain == AgencyIntelDomain.CIVILIAN) {
             for (int i = 0; i < RESOURCES.size(); i++) {
                 image(source("resources_strip", i), 46 + i * 69, 10, 27, 27);
-                add(RESOURCES.get(i), 31 + i * 69, 36, 56, 24, false, new Box(31 + i * 69, 10, 56, 71));
+                add(RESOURCES.get(i), 29 + i * 69, 36, 60, 24, false, new Box(31 + i * 69, 10, 56, 71));
             }
             String[] names = {"총 공장", "가용 인력", "사용 가능한 연료", "총 수송선", "트럭 비축량", "열차 비축량", "보급 충족"};
             String[] icons = {source("industrial_capacity_icon", 0), source("manpower_icon", 0), source("fuel_state", 0), source("topbar_convoys", 0), source("intel_ledger_truck_icon", 0), source("intel_ledger_train_icon", 0), source("equipment_icon", 0)};
@@ -64,7 +64,7 @@ public final class AgencyIntelLedger {
                 int x = 30 + i * 50;
                 image(source("vanilla_diplo_unity_bg", 0), x, 101, 42, 62);
                 image(icons[i], x + 3, 105, 36, 25);
-                add(names[i], x + 1, 130, 40, 31, false, new Box(x, 101, 42, 62));
+                add(names[i], x - 1, 128, 44, 34, false, new Box(x, 101, 42, 62));
             }
             String[] factories = {"민간공장", "군수공장", "조선소"};
             String[] factoryIcons = {"endgame_civ_industry_button", "endgame_industry_button", "endgame_naval_industry_button"};
@@ -72,34 +72,34 @@ public final class AgencyIntelLedger {
                 int y = 190 + i * 60;
                 image(source("generic_text_bg_108", 0), 40, y, 108, 27);
                 image(source(factoryIcons[i], 0), 25, y - 10, 51, 52);
-                add(factories[i], 80, y, 65, 27, false, new Box(25, y - 10, 123, 52));
-                field("손상된 " + factories[i] + " 비율", source("building_status_overlay", 2), 150, y, 60, 20);
+                add(factories[i], 75, y, 70, 27, false, new Box(25, y - 10, 123, 52));
+                field("손상된 " + factories[i] + " 비율", source("building_status_overlay", 2), 150, y, 60, 20, 14, 50);
             }
-            field("무역에 사용 중인 민간공장", "", 415, 190, 88, 0);
+            field("무역에 사용 중인 민간공장", "", 415, 190, 88, 0, -5, 100);
             image("construction/ui/traded_factories", 380, 183, 41, 43);
             String[] production = {"군사 장비 생산에 사용 중인 군수공장", "기갑 장비에 생산에 사용 중인 군수공장", "비행기 생산에 사용 중인 군수공장", "주력함 생산에 사용 중인 조선소", "보조함 생산에 사용 중인 조선소", "다른 함선 생산에 사용 중인 조선소"};
             String[] productionIcons = {"eq", "armor", "air", "capital", "navy", "other"};
-            for (int i = 0; i < production.length; i++) field(production[i], source("intel_ledger_" + productionIcons[i] + "_icon", 0), 225 + i % 3 * 95, 250 + i / 3 * 60, 88, 25);
+            for (int i = 0; i < production.length; i++) field(production[i], source("intel_ledger_" + productionIcons[i] + "_icon", 0), 225 + i % 3 * 95, 250 + i / 3 * 60, 88, 25, 30, 75);
         } else if (domain == AgencyIntelDomain.ARMY) {
             image(source("generic_text_bg_108", 0), 50, 37, 108, 27);
             image(source("endgame_army_button", 0), 30, 25, 51, 52);
             add("icon", 30, 25, 51, 52, false);
-            add("총 사단 수", 85, 37, 70, 27, false);
-            field("총 특수부대 수", source("special_forces_icon", 2), 200, 37, 88, 25);
-            field("배치한 병력", source("manpower_icon", 0), 300, 37, 108, 25);
-            field("배치한 육군 장비", source("equipment_icon", 0), 420, 37, 88, 25);
+            add("총 사단 수", 75, 37, 80, 27, false);
+            field("총 특수부대 수", source("special_forces_icon", 2), 200, 37, 88, 25, 25, 60);
+            field("배치한 병력", source("manpower_icon", 0), 300, 37, 108, 25, 25, 80);
+            field("배치한 육군 장비", source("equipment_icon", 0), 420, 37, 88, 25, 25, 60);
         } else if (domain == AgencyIntelDomain.NAVY) {
             image(source("endgame_navy_button", 0), 30, 33, 51, 52);
             add("icon", 30, 33, 51, 52, false);
-            add("함대 수", 90, 37, 190, 20, true);
-            add("태스크 포스 수", 90, 57, 190, 20, true);
-            field("배치한 인력", source("manpower_icon", 0), 280, 43, 108, 25);
-            field("총 함선 수", source("repair_ships_icon", 0), 400, 43, 88, 25);
+            add("함대 수", 90, 37, 200, 20, true);
+            add("태스크 포스 수", 90, 57, 200, 20, true);
+            field("배치한 인력", source("manpower_icon", 0), 280, 43, 108, 25, 25, 80);
+            field("총 함선 수", source("repair_ships_icon", 0), 400, 43, 88, 25, 25, 60);
         } else {
             image(source("endgame_air_button", 0), 30, 33, 51, 52);
             add("icon", 30, 33, 51, 52, false);
             add("총 항공기 수", 90, 47, 240, 27, true);
-            field("배치한 공군 인력", source("manpower_icon", 0), 380, 43, 108, 25);
+            field("배치한 공군 인력", source("manpower_icon", 0), 380, 43, 108, 25, 25, 80);
         }
         int i = 0;
         for (String name : RESEARCH_ORDER) for (var entry : report.entries()) if (TooltipKeywordIcons.plain(entry.name()).equals(name)) {
@@ -121,11 +121,11 @@ public final class AgencyIntelLedger {
             });
     }
     private void image(String icon, int x, int y, int width, int height) { art.add(new Art(icon, x, y, width, height, false)); }
-    private void field(String name, String icon, int x, int y, int width, int iconWidth) {
+    private void field(String name, String icon, int x, int y, int width, int iconWidth, int textX, int textWidth) {
         if (report.entries().stream().noneMatch(entry -> TooltipKeywordIcons.plain(entry.name()).equals(name))) return;
         image(source("generic_text_bg_" + width, 0), x, y, width, 27);
         if (!icon.isEmpty()) image(icon, x + 2, y, iconWidth, 27);
-        add(name, x + iconWidth + 2, y, width - iconWidth - 5, 27, false, new Box(x, y, width, 27));
+        add(name, x + textX, y, textWidth, 27, false, new Box(x, y, width, 27));
     }
     public void addHoverRegions(Consumer<AbstractWidget> consumer) {
         Consumer<AbstractWidget> add = widget -> { widgets.add(widget); widget.setX(widget.getX() + left); widget.visible = widget.getY() >= viewportTop && widget.getBottom() <= viewportBottom; consumer.accept(widget); };
@@ -136,7 +136,7 @@ public final class AgencyIntelLedger {
                 var button = new UiPanelButton(label, at(15 + 250 * i), top + at(82), at(250), at(43), () -> selectedSection = id) {
                     @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
                         UiAssets.draw(g, source("tab_intel_ledger_2", selectedSection.equals(id) ? 0 : 1), getX(), getY(), getWidth(), getHeight());
-                        UiText.centered(g, net.minecraft.client.Minecraft.getInstance().font, label, getX(), getY(), getWidth(), getHeight(), UiMenuStyle.BUTTON);
+                        UiText.centered(g, UiNativeFont.VCR02_14.font(), label, getX(), getY(), getWidth(), getHeight(), UiMenuStyle.BUTTON);
                     }
                 };
                 button.setTooltip(null);
@@ -167,7 +167,7 @@ public final class AgencyIntelLedger {
                 var button = new UiPanelButton(label, at(172 + index * 80), top + at(520), at(76), at(31), () -> history = period) {
                     @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
                         UiAssets.draw(g, source("chart_history_level_button", history == period ? 1 : 0), getX(), getY(), getWidth(), getHeight());
-                        UiText.centered(g, net.minecraft.client.Minecraft.getInstance().font, label, getX(), getY(), getWidth(), getHeight(), UiMenuStyle.BUTTON);
+                        UiText.centered(g, UiNativeFont.VCR02_10.font(), label, getX(), getY(), getWidth(), getHeight(), UiMenuStyle.BUTTON);
                     }
                 };
                 button.setTooltip(null);
@@ -378,7 +378,8 @@ public final class AgencyIntelLedger {
             }
             if (army) UiAssets.draw(g, source("generic_text_bg_108", 0), at(395), rowY + at(12), at(108), at(27));
             UiText.scrollingCell(g, font, net.minecraft.network.chat.Component.literal(row.name()), at(nameX), rowY + at(4), at(385 - nameX), height - at(8), UiMenuStyle.TEXT, false, net.minecraft.util.Util.getMillis() - openedAt);
-            value(g, font, row.value(), at(395), rowY, at(105), height);
+            if (army) value(g, font, row.value(), at(395), rowY, at(105), height);
+            else UiText.marqueeCell(g, font, net.minecraft.network.chat.Component.literal(row.value()), at(387), rowY, at(100), height, UiMenuStyle.TEXT, false, 1);
             rowY += height;
         }
     }
@@ -435,7 +436,7 @@ public final class AgencyIntelLedger {
                     int part = total == 0 ? 2 : angle < values[0] / total ? 0 : angle < (values[0] + values[1]) / total ? 1 : 2;
                     g.fill(at(x + col), top + at(58 + row), at(x + col + 1), top + at(59 + row), colors[part]);
                 }
-                UiAssets.draw(g, source("mini_piechart_overlay", 0), at(47 + index * 69), top + at(56), at(25), at(25));
+                UiAssets.drawExact(g, source("mini_piechart_overlay", 0), (47 + index * 69) * scale, top + 56 * scale, 25 * scale, 25 * scale);
             }
             index++;
         }
@@ -468,14 +469,16 @@ public final class AgencyIntelLedger {
         drawFooter(g);
         UiAssets.draw(g, source("intel_ledger_tech", 0), at(26), bottom - at(70), at(490), at(69));
         for (var image : art) {
-            if (image.disabled()) UiAssets.drawGrayscale(g, image.icon(), at(image.x()), top + at(image.y()), at(image.width()), at(image.height()));
-            else UiAssets.draw(g, image.icon(), at(image.x()), top + at(image.y()), at(image.width()), at(image.height()));
+            int[] size = UiAssets.imageSize(image.icon());
+            if (size[0] <= 0) continue;
+            float fit = Math.min(1, Math.min(image.width() / (float)size[0], image.height() / (float)size[1])), w = size[0] * fit, h = size[1] * fit;
+            UiAssets.drawExact(g, image.icon(), (image.x() + (int)((image.width() - w) / 2)) * scale, top + (image.y() + (int)((image.height() - h) / 2)) * scale, w * scale, h * scale, !image.disabled());
         }
         for (var cell : cells) {
             int x = at(cell.x()), y = top + at(cell.y()), w = at(cell.width()), h = at(cell.height());
             if (RESEARCH.containsKey(TooltipKeywordIcons.plain(cell.entry().name()))) continue;
             if (cell.left()) UiText.scrollingCell(g, font, net.minecraft.network.chat.Component.literal(cell.entry().name() + ": " + cell.entry().value()), x, y, w, h, UiMenuStyle.TEXT, false, net.minecraft.util.Util.getMillis() - openedAt);
-            else value(g, font, cell.entry().value(), x, y, w, h);
+            else value(g, cell.width() == 44 ? UiNativeFont.VCR02_10.font() : font, cell.entry().value(), x, y, w, h);
         }
         g.disableScissor();
         bodyBar().draw(g, viewportTop - top);

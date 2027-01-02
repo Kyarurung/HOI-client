@@ -85,7 +85,7 @@ public final class CommanderBattleHud {
     }
     private static void render(GuiGraphicsExtractor g) {
         layout();
-        for (var window : windows) window.draw(g, Minecraft.getInstance().font);
+        for (var window : windows) window.draw(g, dev.hoi.client.ui.UiNativeFont.HOI_16MBS.font());
     }
     public static boolean click(MouseButtonEvent event) {
         var window = visible() ? at(event.x(), event.y()) : null;

@@ -12,7 +12,7 @@ import net.minecraft.client.gui.components.AbstractWidget;
 public final class DecisionMarqueeTest {
     private DecisionMarqueeTest() {}
     public static void run(ClientGameTestContext game,CountryHud hud) {
-        var names=List.of("§H협치:§! £GFX_KOR_DemocraticParty_texticon §P더불어민주당§!에게 거국적 협력을 요구","§OPDTO§!: §Y인도네시아 공화국§!에 영향력 지원");
+        var names=List.of("하지라에 고마쓰-라르센 앤드 투브로 합작 경전차 공장 설립","§OPDTO§!: §Y인도네시아 공화국§!에 영향력 지원");
         var rows=new ArrayList<DecisionPayloads.Row>();
         for(int index=0;index<2;index++)rows.add(new DecisionPayloads.Row("cost"+index+(index==1?"@c:INS":""),"category","비상시국","",names.get(index),"",index==0?"democracy":"GFX_decision_KOR_pdto_icon",25.0,0,"",index==0,"£command_power §W25§!","","READY",null,index==1?new DecisionPayloads.Target("country","INS","인도네시아 공화국",""):null,List.of(),index==1,""));
         var view=new DecisionPayloads.View("KOR",UUID.randomUUID().toString(),1,"",0,2,hud,rows,List.of(new DecisionPayloads.Category("category","비상시국","","","","",false)),1);
@@ -25,14 +25,14 @@ public final class DecisionMarqueeTest {
                     try{var pane=DecisionScreen.class.getDeclaredField("pane");pane.setAccessible(true);if(pane.getInt(screen)!=275)throw new AssertionError("Decision width must match the original 550 pixels at GUI2");}
                     catch(ReflectiveOperationException error){throw new AssertionError(error);}
                     var text=new DecisionText();
-                    if(text.component(names.getFirst()).getString().contains("£"))throw new AssertionError("Marquee text icons must use the keyword font");
+                    if(text.component("§H협치:§! £GFX_KOR_DemocraticParty_texticon §P더불어민주당§!에게 거국적 협력을 요구").getString().contains("£"))throw new AssertionError("Marquee text icons must use the keyword font");
                     try {
                         var asset=DecisionScreen.class.getDeclaredMethod("asset",String.class,String.class);asset.setAccessible(true);
                         if(dev.hoi.client.ui.UiAssets.imageHeight((String)asset.invoke(screen,"democracy","icon"),20)>0)throw new AssertionError("The missing source democracy sprite must not be invented");
                         if(dev.hoi.client.ui.UiAssets.imageHeight((String)asset.invoke(screen,rows.get(1).icon(),"icon"),20)<=0)throw new AssertionError("The image row requires its actual original sprite");
                     } catch(ReflectiveOperationException error){throw new AssertionError(error);}
                     var button=screen.children().stream().filter(w->w instanceof AbstractWidget b&&b.getMessage().getString().equals(text.component(names.getFirst()).getString())).map(AbstractWidget.class::cast).findFirst().orElseThrow();
-                    return new int[]{33,button.getY(),60,button.getHeight(),193,220};
+                    return new int[]{33,button.getY(),60,button.getHeight(),196,220};
                 });
                 var first=ImageIO.read(game.takeScreenshot("hoi-decisions-marquee-a-"+width+"-gui2").toFile());
                 int substituted=0;

@@ -52,7 +52,7 @@ public final class CommanderShipHud {
         String tooltip = window.tooltip(mx, my);
         if (!tooltip.isEmpty()) CommanderHud.drawTooltip(g, mx, my, TooltipDelay.visible(tooltip));
     }
-    private static void render(GuiGraphicsExtractor g) { layout(); window.draw(g, Minecraft.getInstance().font); }
+    private static void render(GuiGraphicsExtractor g) { layout(); window.draw(g, dev.hoi.client.ui.UiNativeFont.VCR02_14.font()); }
     public static boolean click(MouseButtonEvent event) { return visible() && window.mouseClicked(event, CommanderShipHud::close); }
     public static boolean drag(MouseButtonEvent event) {
         if (!visible() || !window.mouseDragged(event)) return false;

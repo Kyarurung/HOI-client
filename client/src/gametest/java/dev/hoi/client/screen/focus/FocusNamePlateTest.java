@@ -53,6 +53,7 @@ public final class FocusNamePlateTest {
         var zooms=new TreeSet<Double>();
         for(int step=-11;step<=7;step++)zooms.add(Math.clamp(Math.pow(1.1,step),.35,1.8));
         for(int step=-8;step<=5;step++)zooms.add(Math.clamp(Math.pow(1.15,step),.35,1.8));
+        boolean[][] smallest=null;int compared=0;
         for(double zoom:zooms) {
             String label="hoi-focus-name-tree-"+String.format(Locale.ROOT,"%.4f",zoom).replace(".","_");
             var pan=new float[3];var shots=new ArrayList<Path>();
@@ -74,7 +75,16 @@ public final class FocusNamePlateTest {
                 var node=node(named,id);double x=pan[0]+node.x()*48*pan[2],upper=pan[1]+node.y()*72.5*pan[2];
                 measure(context,label+" "+node.name(),shots.get(0),shots.get(1),(x-42*pan[2])*2,(x+42*pan[2])*2,(upper+48*pan[2])*2,25*pan[2]*2,"focus/unavailable",Math.max(1,(int)Math.round(pan[2]*2)));
             }
+            var first=node(named,NAMES.getFirst());double x=pan[0]+first.x()*48*pan[2],upper=pan[1]+first.y()*72.5*pan[2];
+            var drawn=strokes(shots.get(0),shots.get(1),(x-42*pan[2])*2,(x+42*pan[2])*2,(upper+48*pan[2])*2,25*pan[2]*2);
+            if(smallest==null)smallest=drawn;
+            int size=drawn.length/smallest.length;
+            if(drawn.length%smallest.length!=0)continue;
+            compared++;
+            for(int row=0;row<drawn.length;row++)for(int column=0;column<drawn[row].length;column++)
+                check(drawn[row].length==smallest[0].length*size&&drawn[row][column]==smallest[row/size][column/size],"Shrunken focus names must keep every stroke of the full-size name: "+label+" "+column+","+row);
         }
+        check(compared>20&&smallest!=null,"Small and full-size focus names must be compared: "+compared);
     }
     private void politics(ClientGameTestContext context) {
         var shots=new ArrayList<Path>();
@@ -100,6 +110,19 @@ public final class FocusNamePlateTest {
             String line=String.format(Locale.ROOT,"%s letters %d..%d centre %.2f plate %.2f difference %.2f margins %.2f %.2f",label,first,last,(first+last+1)/2.0,centre,gap,above,below);
             System.out.println(line);
             if(Math.abs(gap)>1||letter>0&&15*letter+1<=36*height/50&&Math.min(above,below)<0)failures.add(line);
+        } catch(IOException failure) {throw new UncheckedIOException(failure);}
+    }
+    private static boolean[][] strokes(Path named,Path blank,double left,double right,double top,double height) {
+        try {
+            var text=ImageIO.read(named.toFile());var empty=ImageIO.read(blank.toFile());var lit=new TreeSet<Integer>();var columns=new TreeSet<Integer>();var rows=new TreeSet<Integer>();
+            for(int y=(int)top;y<top+height;y++)for(int x=(int)Math.ceil(left);x<right;x++) {
+                int color=text.getRGB(x,y);
+                if(color!=empty.getRGB(x,y)&&Math.max(color>>16&255,Math.max(color>>8&255,color&255))>200) {lit.add(y*10000+x);columns.add(x);rows.add(y);}
+            }
+            check(!lit.isEmpty(),"The focus name must be drawn: "+named.getFileName());
+            var mask=new boolean[rows.last()-rows.first()+1][columns.last()-columns.first()+1];
+            for(int point:lit)mask[point/10000-rows.first()][point%10000-columns.first()]=true;
+            return mask;
         } catch(IOException failure) {throw new UncheckedIOException(failure);}
     }
     private static int[] plate(Minecraft client,String art) {

@@ -1,5 +1,6 @@
 package dev.hoi.client.screen.politics;
 
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.hud.HudMenuBar;
 import dev.hoi.client.ui.UiMenuButton;
 import dev.hoi.client.ui.UiMenuStyle;
@@ -82,7 +83,7 @@ public final class PoliticsChoice extends DialogScreen {
         frame.tile(g, "commander/commands/tiled_plain_bg/frame_0", 0, 0, 500, height, 64, UiMenuStyle.TILE);
         frame.tile(g, "officer/" + branch + "/spirit", 5 * shift - 20, 50, new int[]{520, 508, 500}[shift], 66, 228, 0);
         frame.art(g, "officer/medal/" + (name.contains("사관학교") ? "academy" : name.contains("사령부") ? "command" : branch), 201, 32, 109 * .75, 115 * .75);
-        UiMenuStyle.title(g, font, frame, name, 36, 11.5, 410, 0, 0xFFFFFFFF);
+        UiMenuStyle.title(g, UiNativeFont.VCR02_20.font(), frame, name, 36, 11.5, 410, 0, 0xFFFFFFFF);
         UiMenuStyle.text(g, font, frame, Tooltips.officerText(view().subtitle()), 36, 31, 410, 0, 0xFFFFFFFF);
         frame.tile(g, "diplomacy/dialog/panel_dark", 0, 108, 500, height - 112, 64, UiMenuStyle.TILE);
     }
@@ -94,7 +95,7 @@ public final class PoliticsChoice extends DialogScreen {
             frame = new UiMenuStyle.Frame(Math.min(540 * unit, width - 500 * unit), HudMenuBar.windowTop(width) + 2 * unit, unit);
             bottom = Math.min(frame.iy(658), height - 3);
         } else {
-            left = width * 710 / 2560;
+            left = 355;
             pane = Math.min(250, width - left - 6);
             if (pane < 170) { pane = Math.min(250, width - 12); left = width - pane - 6; }
             frame = new UiMenuStyle.Frame(left, 40, pane / 500f);
@@ -128,7 +129,7 @@ public final class PoliticsChoice extends DialogScreen {
         frame.tile(g, WINDOW, 0, 0, 500, height, 64, UiMenuStyle.TILE);
         frame.tile(g, WINDOW, 0, list, 500, shown, 64, UiMenuStyle.TILE);
         frame.tile(g, "politics/choice/overlay/frame_0", -1, list, 500, shown, 144, 0);
-        UiMenuStyle.title(g, font, frame, view().title(), 50, advisor() ? 14 : 16, 400, 0, 0xFFFFFFFF);
+        UiMenuStyle.title(g, UiNativeFont.VCR02_20.font(), frame, view().title(), 50, advisor() ? 14 : 16, 400, 0, 0xFFFFFFFF);
         UiMenuStyle.text(g, font, frame, Tooltips.officerText(view().subtitle()), 50, 37, 400, 0, 0xFFFFFFFF);
         if (advisor()) frame.art(g, "politics/choice/header/frame_" + switch (view().image().substring(8)) { case "navy_chief" -> 1; case "air_chief" -> 2; case "high_command" -> 3; default -> 0; }, 1, 45);
         if (view().tiles().isEmpty()) UiMenuStyle.text(g, font, frame, Tooltips.officerText(view().body()), 12, rows().y() + 33, 476, -1, UiMenuStyle.MUTED);
@@ -162,7 +163,7 @@ public final class PoliticsChoice extends DialogScreen {
             String text = officerTooltips.entrySet().stream().filter(entry -> dev.hoi.client.ui.tooltip.Tooltips.contains(entry.getKey(),mx,my))
                     .map(java.util.Map.Entry::getValue).findFirst().orElse("");
             if (!text.equals(hoveredOfficer)) {hoveredOfficer=text;tooltipScroll=0;}
-            tooltipBounds=text.isEmpty()?null:dev.hoi.client.ui.tooltip.Tooltips.drawSourceScrollable(g,font,text,mx,my,width,height,tooltipScroll);
+            tooltipBounds=text.isEmpty()?null:dev.hoi.client.ui.tooltip.Tooltips.drawSourceScrollable(g,text,mx,my,width,height,tooltipScroll);
             if(tooltipBounds!=null)tooltipScroll=tooltipBounds.scroll();
         }
     }

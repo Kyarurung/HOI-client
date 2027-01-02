@@ -67,7 +67,7 @@ public abstract class CommanderForceWindow {
         }
         if (shown() == null) return;
         open.layout();
-        open.paint(g, Minecraft.getInstance().font, member);
+        open.paint(g, dev.hoi.client.ui.UiNativeFont.VCR02_14.font(), member);
         String tip = open.tooltip(mx, my, member);
         if (tip.isEmpty() && open.at(mx, my, open.closeX, open.closeY, 31, 31)) tip = text("CLOSE");
         if (!tip.isEmpty()) CommanderHud.drawTooltip(g, mx, my, TooltipDelay.visible(tip));

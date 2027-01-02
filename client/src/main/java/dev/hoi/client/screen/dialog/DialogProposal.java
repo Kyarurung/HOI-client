@@ -5,6 +5,7 @@ import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiDiplomacyAssets;
 import dev.hoi.client.ui.UiMenuButton;
 import dev.hoi.client.ui.UiMenuStyle;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.country.CountryFlags;
 import dev.hoi.client.ui.hud.HudMenuBar;
@@ -68,14 +69,13 @@ public final class DialogProposal extends DialogScreen {
     }
     @Override public void removed() { assets.close(); }
     private List<FormattedCharSequence> lines(int width) {
-        return Tooltips.split(font, Tooltips.officerText(view().body()), Math.max(1, (int)(width / UiText.scale(font))));
+        return Tooltips.split(font, Tooltips.officerText(view().body()), Math.max(1, width));
     }
-    private int pitch() { return UiText.MIN_HEIGHT + 1; }
     private int visible() { return s(TEXT_HEIGHT) / pitch() * pitch(); }
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
         assets.tile(g, "diplomacy/lease/popup_background", left, top, s(584), s(320), 64, 64, scale);
         UiAssets.draw(g, "diplomacy/lease/popup_header", x(0), y(8), s(584), s(87));
-        UiText.centeredSingleLine(g, font, Tooltips.officerText(view().title()), x(132), y(22), s(320), s(43), UiMenuStyle.TEXT);
+        UiText.centeredSingleLine(g, UiNativeFont.HOI_24HEADER.font(), Tooltips.officerText(view().title()), x(132), y(22), s(320), s(43), UiMenuStyle.TEXT);
         side(g, 0, 20, 15, 12);
         side(g, 1, 466, 449, 445);
         var lines = lines(s(TEXT_WIDTH));
@@ -86,8 +86,8 @@ public final class DialogProposal extends DialogScreen {
         g.enableScissor(textX, textY, textX + textWidth, textY + s(TEXT_HEIGHT));
         for (int i = 0; i < lines.size(); i++) {
             int lineY = i * pitch() - scroll;
-            if (lineY < 0 || lineY + UiText.MIN_HEIGHT > visible()) continue;
-            UiText.text(g, font, lines.get(i), textX + Math.round((textWidth - font.width(lines.get(i)) * UiText.scale(font)) / 2), textY + lineY, UiMenuStyle.TEXT);
+            if (lineY < 0 || lineY + pitch() > visible()) continue;
+            UiText.marquee(g, font, lines.get(i), textX, textY + lineY, textWidth, 1, UiMenuStyle.TEXT, false, 0);
         }
         g.disableScissor();
         if (maximum > 0) {

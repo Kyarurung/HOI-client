@@ -88,7 +88,7 @@ abstract class CommanderAirDialog extends DialogScreen {
     }
     @Override protected void init() {
         int menu = HudMenuBar.height(width);
-        float scale = Math.min(new UiUnits(width, height, 1).scale() * .5f, Math.min((width - 8f) / sheet.width(), (height - menu - 8f) / sheet.height()));
+        float scale = Math.min(.5f, Math.min((width - 8f) / sheet.width(), (height - menu - 8f) / sheet.height()));
         frame = new UiMenuStyle.Frame(Math.clamp(width / 2f + sheet.x() * scale, 0, width - sheet.width() * scale), Math.clamp(height / 2f + sheet.y() * scale, menu, height - sheet.height() * scale), scale);
         buttons.clear();
         tooltipBounds = null;
@@ -109,7 +109,7 @@ abstract class CommanderAirDialog extends DialogScreen {
             hovered = tip;
             tooltipScroll = 0;
         }
-        tooltipBounds = tip.isEmpty() ? null : Tooltips.drawSourceScrollable(g, font, tip, mx, my, width, height, tooltipScroll);
+        tooltipBounds = tip.isEmpty() ? null : Tooltips.drawSourceScrollable(g, tip, mx, my, width, height, tooltipScroll);
         if (tooltipBounds != null) tooltipScroll = tooltipBounds.scroll();
     }
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean twice) {
@@ -159,7 +159,7 @@ abstract class CommanderAirDialog extends DialogScreen {
         submit("");
         minecraft.gui.setScreen(parent);
     }
-    final void text(GuiGraphicsExtractor g, String text, double x, double center, double width, int align) {
-        UiMenuStyle.text(g, font, frame, Tooltips.officerText(text), x, center, width, align, UiMenuStyle.TEXT);
+    final void text(GuiGraphicsExtractor g, UiNativeFont face, String text, double x, double center, double width, int align) {
+        UiMenuStyle.text(g, face.font(), frame, Tooltips.officerText(text), x, center, width, align, UiMenuStyle.TEXT);
     }
 }

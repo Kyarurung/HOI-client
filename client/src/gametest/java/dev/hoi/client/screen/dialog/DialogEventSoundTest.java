@@ -112,7 +112,7 @@ public final class DialogEventSoundTest {
     }
     private static DialogView view(DialogView.Kind kind, String presentation) {
         return new DialogView(UUID.randomUUID().toString(), 1, kind, "새로운 10년", "", "서울특별시 종로구 종로 54에 위치한 보신각에서 제야의 종소리가 울려 퍼졌습니다.", "", "", "", List.of(),
-                List.of(new DialogView.Choice("ok", "올해는 좀 좋아지겠지.")), presentation);
+                kind == DialogView.Kind.DIPLOMACY && presentation.isEmpty() ? List.of(new DialogView.Choice("reject", "거부"), new DialogView.Choice("accept", "승인")) : List.of(new DialogView.Choice("ok", "올해는 좀 좋아지겠지.")), presentation);
     }
     private static void check(boolean condition, String message) { if (!condition) throw new AssertionError(message); }
 }

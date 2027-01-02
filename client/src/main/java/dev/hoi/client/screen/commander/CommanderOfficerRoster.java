@@ -59,7 +59,7 @@ public final class CommanderOfficerRoster extends DialogScreen {
         int pageX=left+6;
         for(var choice:view().choices())if(choice.id().startsWith("page/")){
             var button=new UiMenuButton(choice.label(),pageX,bottom-14,62,14,()->choose(choice.id())).background("none");
-            button.setTooltip(null);button.textScale(.9f);button.textShadow(false);buttons.put(choice.id(),button);addRenderableWidget(button);pageX+=65;
+            button.setTooltip(null);buttons.put(choice.id(),button);addRenderableWidget(button);pageX+=65;
         }
         if(pending)for(var child:children())if(child instanceof AbstractWidget widget)widget.active=false;
     }
@@ -72,7 +72,7 @@ public final class CommanderOfficerRoster extends DialogScreen {
         HudVisibility.behind(g,this,mx,my,delta);
         int mouseX=mx,mouseY=my;if(details(mx,my)){mx=-1;my=-1;}
         UiAssets.draw(g,"commander/officers/gfx_leader_selection_bg/frame_0",left,top,pane,bottom-top);
-        UiText.leftSingleLine(g,font,Tooltips.officerText(view().title(),true),left+10,top+4,pane-33,14,UiMenuStyle.TEXT);
+        UiText.leftSingleLine(g,UiNativeFont.VCR02_16.font(),Tooltips.officerText(view().title(),true),left+10,top+4,pane-33,14,UiMenuStyle.TEXT);
         for(var child:children())if(child instanceof net.minecraft.client.gui.components.Renderable renderable&&(!buttons.containsValue(child)||((AbstractWidget)child).getY()>=bottom-14))renderable.extractRenderState(g,mx,my,delta);
         UiAssets.draw(g,"commander/commands/unit_level/frame_0",left+20,top+20,14,14);
         g.enableScissor(left+5,top+38,left+pane-12,bottom-25);
@@ -100,7 +100,7 @@ public final class CommanderOfficerRoster extends DialogScreen {
         }
         g.disableScissor();
         scrollbar().draw(g,scroll);
-        if(my>=top+38&&my<bottom-25&&!tooltip.isEmpty())Tooltips.drawSourceScrollable(g,font,tooltip,mx,my,width,height,0);
+        if(my>=top+38&&my<bottom-25&&!tooltip.isEmpty())Tooltips.drawSourceScrollable(g,tooltip,mx,my,width,height,0);
         g.nextStratum();CommanderDivisionHud.draw(g,mouseX,mouseY);CommanderShipHud.draw(g,mouseX,mouseY);
     }
     @Override public boolean mouseScrolled(double x,double y,double h,double v){if(x<left||x>=left+pane)return false;scroll=Math.clamp(scroll-(int)(v*49),0,maximumScroll());rebuildWidgets();return true;}

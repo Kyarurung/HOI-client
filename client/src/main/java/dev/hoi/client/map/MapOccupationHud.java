@@ -51,7 +51,8 @@ public final class MapOccupationHud {
             if(x<20||y<top+22||x>g.guiWidth()-20||y>g.guiHeight()-14)continue;
             var effects=(view.compliance()?row.complianceEffects():row.resistanceEffects()).stream().filter(Effect::active).toList();
             String value=percentage(view.compliance()?row.compliance():row.resistance());
-            int numberWidth=Math.max(36,c.font.width(value)+6),effectWidth=effects.size()*18;
+            var font=UiNativeFont.VCR02_16.font();
+            int numberWidth=Math.max(36,font.width(value)+6),effectWidth=effects.size()*18;
             int boxWidth=Math.max(numberWidth,effectWidth),boxHeight=effects.isEmpty()?14:35;
             Label position=null;
             for(int offset:new int[]{0,16,-16,32,-32,48,-48,64,-64}) {
@@ -64,11 +65,11 @@ public final class MapOccupationHud {
             if(position==null)continue;
             placed.add(position);
             int start=x-effects.size()*9;
-            for(int i=0;i<effects.size();i++){var e=effects.get(i);int ex=start+i*18;UiAssets.drawContent(g,e.icon(),ex,y-21,17,17);result.add(new Hit(ex,y-21,17,17,e.tooltip()));}
-            UiText.centered(g,c.font,value,x-numberWidth/2,y-2,numberWidth,12,view.compliance()?OccupationPayloads.COMPLIANCE_COLOR:OccupationPayloads.RESISTANCE_COLOR);
+            for(int i=0;i<effects.size();i++){var e=effects.get(i);int ex=start+i*18;UiAssets.drawExact(g,e.icon(),ex+.75f,y-20.25f,15.5f,15.5f);result.add(new Hit(ex,y-21,17,17,e.tooltip()));}
+            UiText.centered(g,font,value,x-numberWidth/2,y-2,numberWidth,12,view.compliance()?OccupationPayloads.COMPLIANCE_COLOR:OccupationPayloads.RESISTANCE_COLOR);
             result.add(new Hit(x-numberWidth/2,y-3,numberWidth,14,"§e"+row.name()+"§r\n\n"+(view.compliance()?row.complianceTooltip():row.resistanceTooltip())));
         }
         hits=List.copyOf(result);labels=List.copyOf(placed);
     }
-    private static void tooltip(GuiGraphicsExtractor g,int x,int y){for(var hit:hits.reversed())if(hit.contains(x,y)){Tooltips.drawExact(g,Minecraft.getInstance().font,hit.tooltip(),x,y);return;}}
+    private static void tooltip(GuiGraphicsExtractor g,int x,int y){for(var hit:hits.reversed())if(hit.contains(x,y)){Tooltips.drawExact(g,hit.tooltip(),x,y);return;}}
 }

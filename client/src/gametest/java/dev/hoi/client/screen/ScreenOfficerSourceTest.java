@@ -1,5 +1,8 @@
 package dev.hoi.client.screen;
 
+import dev.hoi.client.ui.UiNativeFont;
+import dev.hoi.client.ui.UiStatCell;
+import dev.hoi.client.ui.UiTextLines;
 import dev.hoi.client.ui.tooltip.TooltipDelay;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.client.screen.commander.CommanderOfficerComparisonTest;
@@ -23,8 +26,8 @@ public final class ScreenOfficerSourceTest {
             CommanderOfficerComparisonTest.verifySpecialBanner(context,new MenuPayloads.OpenScreen(Files.readString(Path.of(directory,"kor-initial.json"))).view());
             context.getInput().resizeWindow(2560,1440);
             context.runOnClient(client -> {
-                var lines = Tooltips.sourceLines(client.font,"§H제목§!\n---\n§G+0.01§! £doctrine_mastery\n\n  조건",324);
-                if (lines.size() != 5 || client.font.width(lines.get(1)) != 0 || client.font.width(lines.get(3)) != 0)
+                var lines = Tooltips.sourceLines(UiNativeFont.TOOLTIP.font(),"§H제목§!\n---\n§G+0.01§! £doctrine_mastery\n\n  조건",324);
+                if (lines.size() != 5 || UiNativeFont.TOOLTIP.font().width(lines.get(1)) != 0 || UiNativeFont.TOOLTIP.font().width(lines.get(3)) != 0)
                     throw new AssertionError("Officer source separators must retain one empty line without a visible rule");
                 var colors = new HashSet<Integer>(); var glyph = new boolean[1];
                 for (var line : lines) line.accept((index,style,codepoint) -> {
@@ -46,8 +49,8 @@ public final class ScreenOfficerSourceTest {
                 if (stats.size() != 47) throw new AssertionError("Incomplete source grid: " + name);
                 context.runOnClient(client -> {
                     for (var stat : stats) {
-                        var lines = Tooltips.exactLines(client.font, stat.detail(), 324);
-                        if (lines.isEmpty() || lines.stream().anyMatch(line -> client.font.width(line) > 300))
+                        var lines = Tooltips.exactLines(UiNativeFont.TOOLTIP.font(), stat.detail(), 324);
+                        if (lines.isEmpty() || lines.stream().anyMatch(line -> UiNativeFont.TOOLTIP.font().width(line) > 300))
                             throw new AssertionError("Unrenderable source tooltip: " + stat.name());
                     }
                 });
@@ -74,7 +77,23 @@ public final class ScreenOfficerSourceTest {
                             .anyMatch(widget -> removed.contains(widget.getMessage().getString())))
                         throw new AssertionError("Removed officer-corps entry button remains reachable");
                 });
-                context.takeScreenshot("hoi-officer-" + name + "-gui2");
+                var image = UiTextLines.image(context.takeScreenshot("hoi-officer-" + name + "-gui2"));
+                var branches = List.of("army", "navy", "air", "special");
+                for (int b = 0; b < branches.size(); b++) {
+                    String branch = branches.get(b);
+                    boolean special = branch.equals("special");
+                    int top = ScreenMenu.OFFICER_TOPS[b] + (special ? 67 : 189), columns = special ? 5 : 7, first = special ? 25 : b == 0 ? 17 : 20, pitch = special || b == 0 ? 72 : 71;
+                    var cells = view.page(MenuTab.OFFICER_CORPS).sections().stream().filter(s -> s.icon().equals(branch + "_stats")).flatMap(s -> s.entries().stream()).toList();
+                    for (int i = 0; i < cells.size(); i++) {
+                        int x = first + i % columns * pitch, y = top + i / columns * 33;
+                        String value = cells.get(i).value();
+                        double[] cell = context.computeOnClient(client -> {
+                            var screen = (ScreenMenu)client.gui.screen();
+                            return new double[]{screen.officerX(x) * 2, screen.officerY(y) * 2, UiStatCell.textWidth(UiNativeFont.VCR02_14.font(), value, .5f) * 2};
+                        });
+                        UiTextLines.statCell(image, name + " " + branch + " " + cells.get(i).name() + " " + value, cell[0], cell[1], cell[2]);
+                    }
+                }
                 if (name.equals("kor-initial")) {
                     var sections = view.page(MenuTab.OFFICER_CORPS).sections();
                     var armyEntries = sections.stream().filter(s -> s.icon().equals("army")).findFirst().orElseThrow().entries();
@@ -100,9 +119,9 @@ public final class ScreenOfficerSourceTest {
                         context.runOnClient(client -> {
                             String shown = ((ScreenMenu)client.gui.screen()).hoveredOfficerTooltip();
                             if (!shown.equals(entry.getValue())) throw new AssertionError("Officer tooltip must show the server text without an added title: " + entry.getKey() + " -> " + shown);
-                            var lines = Tooltips.sourceLines(client.font, shown, 324);
+                            var lines = Tooltips.sourceLines(UiNativeFont.TOOLTIP.font(), shown, 324);
                             for (int index = 1; index < lines.size(); index++)
-                                if (client.font.width(lines.get(index)) == 0 && client.font.width(lines.get(index - 1)) == 0)
+                                if (UiNativeFont.TOOLTIP.font().width(lines.get(index)) == 0 && UiNativeFont.TOOLTIP.font().width(lines.get(index - 1)) == 0)
                                     throw new AssertionError("Officer tooltip must not stack blank lines: " + entry.getKey());
                         });
                         context.takeScreenshot("hoi-officer-native-tooltip-" + shot++ + "-gui2");

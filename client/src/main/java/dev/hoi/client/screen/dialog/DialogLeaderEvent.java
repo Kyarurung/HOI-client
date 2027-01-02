@@ -2,6 +2,7 @@ package dev.hoi.client.screen.dialog;
 
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiMenuButton;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.UiScrollBar;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.protocol.dialog.DialogView;
@@ -27,9 +28,10 @@ final class DialogLeaderEvent extends DialogScreen {
     @Override public int scrollOffset() { return scroll; }
     @Override UiScrollBar bodyBar() { return new UiScrollBar(left + units(548), bodyTop, bodyBottom, bodyViewportHeight(), total); }
     @Override void scrollTo(int value) { scroll = value; }
+    @Override UiNativeFont titleFace() { return UiNativeFont.TYPEWRITER22; }
     private int units(double value) { return (int)Math.round(value * scale); }
     int[] bounds(double x, double y, double w, double h) { return new int[]{left + units(x), top + units(y), units(w), units(h)}; }
-    @Override int[] eventHeadingBounds() { return new int[]{left + units(14), top + units(70), units(551), titleHeight}; }
+    @Override int[] eventHeadingBounds() { return new int[]{left + units(45), top + units(70), units(489), titleHeight}; }
     @Override int[] eventBodyBounds() { return new int[]{left + units(198), bodyTop, units(350), bodyBottom - bodyTop}; }
     int[] portraitBounds() { int[] portrait = bounds(43, 125, 156 * .85, 210 * .85); portrait[1] += shift; return portrait; }
     String portraitPath() { return UiAssets.imageHeight(view().image(), 156) > 0 ? view().image() : "politics/empty/leader"; }
@@ -46,13 +48,12 @@ final class DialogLeaderEvent extends DialogScreen {
     }
     @Override protected void init() {
         resetChoiceTooltips();
-        double screenScale = Math.min(width / 1280.0, height / 720.0);
-        pane = Math.min(width - 16, Math.max(240, (int)Math.round(605 * .5 * screenScale)));
-        scale = pane / 605.0;
-        titleHeight = Math.max(units(32), eventTitleHeight(units(551)));
-        shift = Math.max(0, units(70) + titleHeight + 12 - units(121));
-        total = dev.hoi.client.ui.tooltip.Tooltips.split(font,bodyText(), Math.max(1, (int)(units(350) / textScale()))).size() * 12;
-        int buttonHeight = Math.max(units(48), view().choices().stream().mapToInt(c -> UiMenuButton.labelHeight(font, c.label(), units(352), textScale(), true)).max().orElse(0));
+        scale = Math.min(.5, (width - 16) / 605.0);
+        pane = (int)Math.ceil(605 * scale);
+        titleHeight = Math.max(units(32), eventTitleHeight(units(489)));
+        shift = Math.max(0, units(70) + titleHeight + pitch() - units(121));
+        total = dev.hoi.client.ui.tooltip.Tooltips.split(font, bodyText(), Math.max(1, units(350))).size() * pitch();
+        int buttonHeight = Math.max(units(48), view().choices().stream().mapToInt(c -> UiMenuButton.labelHeight(UiNativeFont.HOI_20BS.font(), c.label(), units(352))).max().orElse(0));
         boolean wrapped = buttonHeight > units(48);
         int slotHeight = wrapped ? buttonHeight + 2 : units(47);
         int available = Math.max(1, height - 16 - units(121 + 68) - shift);
@@ -104,12 +105,12 @@ final class DialogLeaderEvent extends DialogScreen {
         UiAssets.draw(g, portraitPath(), portrait[0], portrait[1], portrait[2], portrait[3]);
         UiAssets.draw(g, "events/leader/frame", frame[0], frame[1] + shift, frame[2], frame[3]);
         int[] title = eventHeadingBounds();
-        eventTitle(g, title[0], title[1], title[2], title[3], 0xff000000, false);
+        eventTitle(g, title[0], title[1], title[2], title[3], 0xff000000);
         g.enableScissor(left + units(198), bodyTop, left + units(548), bodyBottom);
         int y = bodyTop - scroll;
-        for (var line : dev.hoi.client.ui.tooltip.Tooltips.split(font,bodyText(), Math.max(1, (int)(units(350) / textScale())))) {
+        for (var line : dev.hoi.client.ui.tooltip.Tooltips.split(font, bodyText(), Math.max(1, units(350)))) {
             UiText.text(g, font, line, left + units(198), y, 0xff000000, false);
-            y += 12;
+            y += pitch();
         }
         g.disableScissor();
         bodyBar().drawText(g, scroll);

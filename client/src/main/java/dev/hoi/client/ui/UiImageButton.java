@@ -1,7 +1,6 @@
 package dev.hoi.client.ui;
 
 import dev.hoi.client.ui.tooltip.Tooltips;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 
@@ -31,8 +30,6 @@ public final class UiImageButton extends UiPanelButton {
     @Override protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         new UiMenuStyle.Frame(artX, artY, .5f).art(g, image, 0, 0, offered);
         if (caption.isEmpty()) return;
-        var font = Minecraft.getInstance().font;
-        float scale = UiText.scale(font);
-        UiText.marquee(g, font, Tooltips.officerText(caption), artX + 2, UiText.middleY(UiAssets.visibleCenter(image, artY, size[1] / 2f), scale), size[0] / 2f - 4, scale, UiMenuStyle.BUTTON, false, 0);
+        UiText.marquee(g, UiNativeFont.VCR02_14.font(), Tooltips.officerText(caption), artX + 2, UiText.middleY(UiAssets.visibleCenter(image, artY, size[1] / 2f), 1), size[0] / 2f - 4, 1, UiMenuStyle.BUTTON, false, 0);
     }
 }

@@ -40,7 +40,12 @@ public final class CommanderPresentationTest {
                 game.takeScreenshot("hoi-presentation-unassigned-synthetic-"+size[0]+"-gui2");
                 game.runOnClient(c->CommanderPanels.select(unassigned.id(),false));game.waitTicks(2);
                 game.runOnClient(c->{if(before())return;if(CommanderPanels.hits().stream().anyMatch(h->h.icon().equals("army_leader_advisor")))throw new AssertionError("An unassigned army panel cannot expose commander controls from a stale panel");CommanderPanels.hits().stream().filter(h->h.icon().equals("army_leader_details")).findFirst().orElseThrow().action().run();if(!requests.equals(List.of(new Open(Mode.ASSIGN_ARMY,unassigned.id()))))throw new AssertionError("The details button of an unassigned army must only open the commander assignment: "+requests);requests.clear();});
-                game.takeScreenshot("hoi-presentation-unassigned-panel-synthetic-"+size[0]+"-gui2");
+                var resting=game.takeScreenshot("hoi-presentation-unassigned-panel-synthetic-"+size[0]+"-gui2");
+                if(!before()) {
+                    float unit=game.computeOnClient(c->CommanderLayout.units(c.getWindow().getGuiScaledWidth(),c.getWindow().getGuiScaledHeight()).scale()*.5f);
+                    float top=2*dev.hoi.client.ui.hud.HudMenuBar.windowTop(size[0]/2);
+                    if(!dev.hoi.client.ui.UiTextLines.rows(resting,0,top+40*unit,Math.floor(10*unit),top+230*unit,215).isEmpty())throw new AssertionError("The assignment hint must stay inside the army window");
+                }
                 game.runOnClient(c->CommanderHud.accept(view(assigned)));
                 game.waitTicks(2);game.takeScreenshot("hoi-presentation-assigned-border-"+size[0]+"-gui2");
                 game.runOnClient(c->CommanderHud.accept(view(unassigned)));

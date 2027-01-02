@@ -258,7 +258,7 @@ public final class MapModeHud {
             UiAssets.draw(g,"map_modes/small_"+(selected?"selected":"deselected")+"/frame_"+mode.frame(),142,y+2,20,18);
         }
         g.pose().popMatrix();
-        var font=Minecraft.getInstance().font;float scale=UiText.scale(font);
+        var font=dev.hoi.client.ui.UiNativeFont.HOI_16MBS.font();float scale=UiText.scale(font);
         for(int i=0;i<MODES.size();i++){
             var box=list(width,height,-4,5+22*i,140,19);String name=MODES.get(i).name();
             UiText.marquee(g,font,name,box.x(),UiText.centeredY(font,name,box.y(),box.height(),scale),box.width(),scale,0xFFFFFFFF,true,1);

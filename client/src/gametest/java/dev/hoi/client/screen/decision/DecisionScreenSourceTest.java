@@ -87,17 +87,17 @@ public final class DecisionScreenSourceTest {
                 if(!text.component("£command_power의 지휘력").getString().endsWith("의 지휘력"))
                     throw new AssertionError("Native icon parsing must preserve adjacent Korean particles");
                 String wrappedPadding="§Y제목§!\n\n\n"+" ".repeat(400)+"§G효과: +0.00%§!\n\n§!\n끝\n\n\n";
-                DecisionPanelTest.verifyTooltipSpacing(client.font,text,wrappedPadding);
+                DecisionPanelTest.verifyTooltipSpacing(dev.hoi.client.ui.UiNativeFont.TOOLTIP.font(),text,wrappedPadding);
                 String padded="앞\n\n§r\n---\n[KOR.GetFlag]\n\n\n\n뒤";
                 if(text.sourceRows(padded).size()!=9 || text.rows(padded).size()!=5
                         || !text.sourceRows(padded).get(2).getString().isEmpty())
                     throw new AssertionError("Source layout padding must remain available before paragraph spacing is collapsed");
                 for(String tag:List.of("KOR","PRC","JAP","NEP","BHU","SRL")) {
                     var flag=text.component("["+tag+".GetFlag]");
-                    if(flag.getString().length()!=1 || client.font.width(flag)!=15)
+                    if(flag.getString().length()!=1 || dev.hoi.client.ui.UiNativeFont.VCR02_14.font().width(flag)!=15)
                         throw new AssertionError("Decision flag must match text height and its original 82:52 aspect ratio: "+tag);
-                    var lines=text.lines(client.font,"§Y앞§!["+tag+".GetFlag]§C뒤§!\n\n끝",22);
-                    if(lines.stream().anyMatch(line->client.font.width(line)>22) || lines.stream().noneMatch(line->line==net.minecraft.util.FormattedCharSequence.EMPTY))
+                    var lines=text.lines(dev.hoi.client.ui.UiNativeFont.VCR02_14.font(),"§Y앞§!["+tag+".GetFlag]§C뒤§!\n\n끝",22);
+                    if(lines.stream().anyMatch(line->dev.hoi.client.ui.UiNativeFont.VCR02_14.font().width(line)>22) || lines.stream().noneMatch(line->line==net.minecraft.util.FormattedCharSequence.EMPTY))
                         throw new AssertionError("Flag wrapping must preserve paragraph breaks and bounded width");
                 }
                 if(!text.component("[QQQ.GetFlag]").getString().equals("[QQQ.GetFlag]"))
@@ -522,16 +522,17 @@ public final class DecisionScreenSourceTest {
         if (screen.scrollOffset() != 0) throw new AssertionError("Source preview margin scroll was consumed by a tooltip");
     }
     private static void countryOutlinePreview(ClientGameTestContext context,int[] size) throws IOException {
+        var face=dev.hoi.client.ui.UiNativeFont.VCR02_14.font();
         var tags=List.of("pol","tur","raj","aus","egy","chi");
         String multiline=tags.stream().map(tag->"K2 £GFX_KOR_"+tag+"_texticon "+tag).collect(java.util.stream.Collectors.joining("\n"));
         var metrics=context.computeOnClient(client->{
             var result=new LinkedHashMap<String,int[]>();
             for(String value:java.util.stream.Stream.concat(java.util.stream.Stream.of("K2"),tags.stream().map(tag->"£GFX_KOR_"+tag+"_texticon")).toList()) {
                 var text=dev.hoi.client.ui.tooltip.Tooltips.officerText(value);
-                var bounds=client.font.prepareText(text.getVisualOrderText(),0,0,0xFFFFFFFF,false,false,0).bounds();
-                result.put(value,new int[]{client.font.width(text),bounds.left(),bounds.top(),bounds.width(),bounds.height(),client.font.width("K2 ")});
+                var bounds=face.prepareText(text.getVisualOrderText(),0,0,0xFFFFFFFF,false,false,0).bounds();
+                result.put(value,new int[]{face.width(text),bounds.left(),bounds.top(),bounds.width(),bounds.height(),face.width("K2 ")});
             }
-            if(dev.hoi.client.ui.tooltip.Tooltips.sourceLines(client.font,multiline,300).size()!=6)
+            if(dev.hoi.client.ui.tooltip.Tooltips.sourceLines(face,multiline,300).size()!=6)
                 throw new AssertionError("Native country outlines must preserve six source text lines");
             return result;
         });
@@ -540,10 +541,10 @@ public final class DecisionScreenSourceTest {
                 g.fill(0,0,300,230,0xFF101010);
                 for(int index=0;index<tags.size();index++) {
                     String label="K2 £GFX_KOR_"+tags.get(index)+"_texticon "+tags.get(index);
-                    g.text(font,dev.hoi.client.ui.tooltip.Tooltips.officerText(label),10,10+index*20,0xFFFFFFFF,false);
+                    g.text(face,dev.hoi.client.ui.tooltip.Tooltips.officerText(label),10,10+index*20,0xFFFFFFFF,false);
                 }
-                var lines=dev.hoi.client.ui.tooltip.Tooltips.sourceLines(font,multiline,300);
-                for(int index=0;index<lines.size();index++)g.text(font,lines.get(index),10,150+index*(font.lineHeight+1),0xFFFFFFFF,false);
+                var lines=dev.hoi.client.ui.tooltip.Tooltips.sourceLines(face,multiline,300);
+                for(int index=0;index<lines.size();index++)g.text(face,lines.get(index),10,150+index*8,0xFFFFFFFF,false);
             }
         });
         context.waitTicks(3);

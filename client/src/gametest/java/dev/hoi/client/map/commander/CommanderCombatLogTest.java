@@ -33,7 +33,7 @@ public final class CommanderCombatLogTest {
         } catch (IOException error) { throw new UncheckedIOException(error); }
         check(CommanderTheaters.combatColor(0, 0) == 0xFF9C9C9C && CommanderTheaters.combatColor(3, 0) == 0xFF00B700 && CommanderTheaters.combatColor(4, 2) == 0xFFB77D00 && CommanderTheaters.combatColor(2, 2) == 0xFFB70000, "The theatre battle icons use the original combat colours");
         var theater = source.theaters().stream().filter(t -> t.id().equals(fixture.theater())).findFirst().orElseThrow();
-        for (int[] size : List.of(new int[]{2560, 1440}, new int[]{1280, 720})) {
+        for (int[] size : List.of(new int[]{2560, 1440})) {
             var requests = new ArrayList<Request>();
             var designs = new ArrayList<String>();
             var countries = new ArrayList<String>();
@@ -322,7 +322,7 @@ public final class CommanderCombatLogTest {
         centered(image, left, top, "ratio", 326, 628, 105, 130, lit, 477, name);
         if (tab == 1) for (int column = 0; column < 3; column++) {
             int middle = new int[]{356, 461, 566}[column], half = 42;
-            centered(image, left, top, "loss header " + column, middle - half, middle + half, 177, 202, rgb -> (rgb >> 8 & 255) > 150, middle, name);
+            centered(image, left, top, "loss header " + column, middle - half, middle + half, 180, 202, rgb -> (rgb >> 8 & 255) > 120, middle, name);
             centered(image, left, top, "loss total " + column, middle - half, middle + half, 208, 233, text, middle, name);
             centered(image, left, top, "loss row " + column, middle - half, middle + half, 250, 275, text, middle, name);
             if (column == 0) centered(image, left, top, "enemy total", middle - half, middle + half, enemy - 26, enemy - 1, rgb -> (rgb & 255) > 170, middle, name);

@@ -469,8 +469,8 @@ public final class DoctrineScreenSourceTest {
         var image = javax.imageio.ImageIO.read(shot.toFile());
         int right = 0, first = Integer.MAX_VALUE, last = 0;
         for (int py = y + 36; py < y + 70; py++) for (int px = x + 212; px < x + 244; px++) {
-            int rgb = image.getRGB(px, py) & 0xFFFFFF;
-            if (rgb != 0xE7C779 && rgb != 0xC85F5C) continue;
+            int rgb = image.getRGB(px, py), red = rgb >> 16 & 255, green = rgb >> 8 & 255;
+            if (red < 96 || Math.abs(green / (double)red - 0xC7 / (double)0xE7) > .05) continue;
             right = Math.max(right, px + 1); first = Math.min(first, py); last = Math.max(last, py + 1);
         }
         if (Math.abs(right - x - DoctrineScreen.COST_RIGHT) > 1 || Math.abs((first + last) / 2.0 - y - DoctrineScreen.COST_CENTER) > 1)
@@ -693,7 +693,7 @@ public final class DoctrineScreenSourceTest {
             var longTrack = selected.tracks().stream().filter(t -> t.id().equals("combat_support")).findFirst().orElseThrow();
             var longChoice = longTrack.candidates().stream().filter(c -> c.id().equals("overwhelming_barrage")).findFirst().orElseThrow();
             click(context, position(context, longTrack.name()));
-            context.getInput().resizeWindow(2560, 600); context.waitTicks(2);
+            context.getInput().resizeWindow(2560, 480); context.waitTicks(2);
             var compactPosition = position(context, longChoice.name());
             context.getInput().setCursorPos(compactPosition[0] * 2, compactPosition[1] * 2); context.waitTicks(2);
             context.takeScreenshot("hoi-doctrine-engineering-percent-tooltip-short-viewport-gui2");

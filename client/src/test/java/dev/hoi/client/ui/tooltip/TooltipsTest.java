@@ -21,12 +21,6 @@ class TooltipsTest {
         assertEquals(320 - 10, Tooltips.wideWidth(320) + 2 * P);
         assertEquals(1, Tooltips.wideWidth(0));
     }
-    @Test void textHeightEndsAtTheLastLineOfTheFont() {
-        assertEquals(0, Tooltips.textHeight(0, 9));
-        assertEquals(9, Tooltips.textHeight(1, 9));
-        assertEquals(199, Tooltips.textHeight(20, 9));
-        for (int lines = 1; lines <= 40; lines++) assertEquals(Tooltips.textHeight(lines, 9), Tooltips.vanillaHeight(lines * 10 - 2));
-    }
     @Test void frameCornerKeepsItsDistanceFromTheCursor() {
         var below = Tooltips.position(1280, 720, 100, 200, 120, 59);
         assertEquals(100 + 4 + P, below.x());

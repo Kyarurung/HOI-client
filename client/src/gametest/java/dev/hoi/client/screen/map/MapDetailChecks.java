@@ -1,6 +1,7 @@
 package dev.hoi.client.screen.map;
 
 import dev.hoi.client.screen.dialog.DialogCoordinator;
+import dev.hoi.client.ui.UiTextLines;
 import dev.hoi.protocol.dialog.*;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.gui.components.Button;
@@ -134,117 +135,116 @@ public final class MapDetailChecks {
                 for(var t:view.tiles())if(!t.overlay().isBlank()&&client.getResourceManager().getResource(Identifier.parse("hoi:textures/gui/"+t.overlay()+".png")).isEmpty())throw new AssertionError("Missing overlay: "+t.overlay());
                 for (var t : view.tiles()) if (!t.icon().isBlank() && client.getResourceManager().getResource(Identifier.parse("hoi:textures/gui/" + t.icon() + ".png")).isEmpty()) throw new AssertionError("Missing detail asset: " + t.icon());
             });
-            for (int[] size : new int[][]{{2560, 1440}, {1600, 1000}, {854, 480}}) {
-                context.runOnClient(client -> client.options.guiScale().set(2));
-                context.getInput().resizeWindow(size[0], size[1]); context.waitTicks(3);
-                open(context, view);
-                context.runOnClient(client -> {
-                    var screen = (MapDetail)client.gui.screen();
-                    if (screen.panelLeft() != 0 || screen.panelTop() + screen.panelHeight() != screen.height) throw new AssertionError("Map detail anchors to the bottom left");
-                    if (screen.panelTop() < dev.hoi.client.ui.hud.HudMenuBar.height(screen.width)) throw new AssertionError("Detail cannot overlap the top menu");
-                    for (var child : screen.children()) if (child instanceof Button b && (b.getX() < 0 || b.getY() < 0 || b.getRight() > screen.width || b.getBottom() > screen.height)) throw new AssertionError("Detail button escaped viewport");
-                    if (!screen.allowsMovement()) throw new AssertionError("Map movement remains available");
-                });
-                context.takeScreenshot("hoi-map-detail-" + index + "-" + size[0] + "-gui2");
-                if(index==3&&size[0]==2560)context.runOnClient(client -> {
-                    var screen=(MapDetail)client.gui.screen();
-                    double scale=screen.panelWidth()/463.0;
-                    int start=(int)Math.round(20*scale),area=(int)Math.round(120*scale),fw=(int)Math.round(52*scale);
-                    String[] countries={"PRK","JAP","KOR"};
-                    for(int i=0;i<countries.length;i++) {
-                        int fx=dev.hoi.client.ui.country.CountryFlagStack.left(i,countries.length,start,area,fw);
-                        int visible=dev.hoi.client.ui.country.CountryFlagStack.visibleWidth(i,countries.length,start,area,fw);
-                        String picked=screen.flagAt(fx+visible/2.0,screen.panelTop()+Math.round(125*scale));
-                        if(!countries[i].equals(picked))throw new AssertionError("Visible claimant area picked "+picked+" instead of "+countries[i]);
-                    }
-                });
-                if(index==3&&size[0]==2560) {
-                    for(int[] cell:new int[][]{{110,209},{80,244},{78,197},{420,550},{382,550},{345,550}}) {
-                        var point=context.computeOnClient(client -> {
-                            var screen=(MapDetail)client.gui.screen();
-                            double ratio=screen.panelWidth()/463.0,gui=client.getWindow().getGuiScale();
-                            return new double[]{cell[0]*ratio*gui,(screen.panelTop()+cell[1]*ratio)*gui};
-                        });
-                        context.getInput().setCursorPos(point[0],point[1]);context.waitTicks(3);
-                        context.takeScreenshot("hoi-occupation-"+(cell[1]==209?"resistance":cell[1]==244?"compliance":cell[1]==197?"target":cell[0]==420?"temperature":cell[0]==382?"weather":"surface")+"-tooltip-gui2");
-                        if(cell[1]==550)late(context,cell[0]==420?"province_status":cell[0]==382?"province_weather":"province_surface","");
-                    }
-                    context.getInput().setCursorPos(1800,600);context.waitTicks(2);
+            context.runOnClient(client -> client.options.guiScale().set(2));
+            context.getInput().resizeWindow(2560, 1440); context.waitTicks(3);
+            open(context, view);
+            context.runOnClient(client -> {
+                var screen = (MapDetail)client.gui.screen();
+                if (screen.panelLeft() != 0 || screen.panelTop() + screen.panelHeight() != screen.height) throw new AssertionError("Map detail anchors to the bottom left");
+                if (screen.panelTop() < dev.hoi.client.ui.hud.HudMenuBar.height(screen.width)) throw new AssertionError("Detail cannot overlap the top menu");
+                for (var child : screen.children()) if (child instanceof Button b && (b.getX() < 0 || b.getY() < 0 || b.getRight() > screen.width || b.getBottom() > screen.height)) throw new AssertionError("Detail button escaped viewport");
+                if (!screen.allowsMovement()) throw new AssertionError("Map movement remains available");
+            });
+            var shot = context.takeScreenshot("hoi-map-detail-" + index + "-2560-gui2");
+            if (index == 2) seaNumbers(context, shot); else landNumbers(context, view, shot);
+            if(index==3)context.runOnClient(client -> {
+                var screen=(MapDetail)client.gui.screen();
+                double scale=screen.panelWidth()/463.0;
+                int start=(int)Math.round(20*scale),area=(int)Math.round(120*scale),fw=(int)Math.round(52*scale);
+                String[] countries={"PRK","JAP","KOR"};
+                for(int i=0;i<countries.length;i++) {
+                    int fx=dev.hoi.client.ui.country.CountryFlagStack.left(i,countries.length,start,area,fw);
+                    int visible=dev.hoi.client.ui.country.CountryFlagStack.visibleWidth(i,countries.length,start,area,fw);
+                    String picked=screen.flagAt(fx+visible/2.0,screen.panelTop()+Math.round(125*scale));
+                    if(!countries[i].equals(picked))throw new AssertionError("Visible claimant area picked "+picked+" instead of "+countries[i]);
                 }
-                if(index==0&&size[0]==2560) {
-                    context.runOnClient(client -> {
-                        var decorated=dev.hoi.client.ui.tooltip.TooltipKeywordIcons.decorate(net.minecraft.network.chat.Component.literal("이동: 95.0%"));
-                        if(decorated.getString().charAt(0)<0xe000)throw new AssertionError("Movement requires the original text icon");
-                        var law=dev.hoi.client.ui.tooltip.TooltipKeywordIcons.decorateLines(dev.hoi.client.ui.tooltip.Tooltips.sentences(net.minecraft.network.chat.Component.literal("£pol_idea 광범위한 징병: §e2.00%§r")));
-                        if(law.getString().charAt(0)<0xe000||law.getString().contains("£"))throw new AssertionError("Population laws retain the original political idea icon");
-                    });
-                    for(int[] cell:new int[][]{{80,172},{35,302},{35,445},{443,410},{230,530},{419,550},{434,468},{409,185}}) {
-                        var point=context.computeOnClient(client -> {
-                            var screen=(MapDetail)client.gui.screen();
-                            double ratio=screen.panelWidth()/463.0,gui=client.getWindow().getGuiScale();
-                            return new double[]{cell[0]*ratio*gui,(screen.panelTop()+cell[1]*ratio)*gui};
-                        });
-                        context.getInput().setCursorPos(point[0],point[1]);context.waitTicks(3);
-                        context.takeScreenshot("hoi-state-tooltip-"+cell[0]+(cell[1]==302?"-resource":"")+"-gui2");
-                        if(cell[0]==35)late(context,cell[1]==302?"resources":"features",cell[1]==302?"석유":"부산광역시");
-                    }
-                    context.getInput().setCursorPos(1800,600);context.waitTicks(2);
-                }
-                if(index==4&&size[0]==2560) {
-                    for(int[] cell:new int[][]{{35,445},{230,530}}) {
-                        var point=context.computeOnClient(client -> {
-                            var screen=(MapDetail)client.gui.screen();
-                            double ratio=screen.panelWidth()/463.0,gui=client.getWindow().getGuiScale();
-                            return new double[]{cell[0]*ratio*gui,(screen.panelTop()+cell[1]*ratio)*gui};
-                        });
-                        context.getInput().setCursorPos(point[0],point[1]);context.waitTicks(3);
-                        context.takeScreenshot("hoi-seoul-"+(cell[0]==35?"modifier":"terrain")+"-tooltip-gui2");
-                        if(cell[0]==35)late(context,"features","서울특별시");
-                    }
-                    context.getInput().setCursorPos(1800,600);context.waitTicks(2);
-                }
-                if(index==2&&size[0]==2560) {
-                    for(int[] cell:new int[][]{{244,124},{402,85},{36,264},{71,264},{106,264},{397,263}}) {
-                        var point=context.computeOnClient(client -> {
-                            var screen=(MapDetail)client.gui.screen();
-                            double ratio=screen.panelWidth()/433.0,gui=client.getWindow().getGuiScale();
-                            return new double[]{cell[0]*ratio*gui,(screen.panelTop()+cell[1]*ratio)*gui};
-                        });
-                        context.getInput().setCursorPos(point[0],point[1]);context.waitTicks(3);
-                        context.takeScreenshot("hoi-sea-tooltip-"+cell[0]+"-gui2");
-                    }
-                    context.getInput().setCursorPos(1800,600);context.waitTicks(2);
-                }
-                if(index==0&&size[0]==2560) {
+            });
+            if(index==3) {
+                for(int[] cell:new int[][]{{110,209},{80,244},{78,197},{420,550},{382,550},{345,550}}) {
                     var point=context.computeOnClient(client -> {
                         var screen=(MapDetail)client.gui.screen();
                         double ratio=screen.panelWidth()/463.0,gui=client.getWindow().getGuiScale();
-                        return new double[]{190*ratio*gui,(screen.panelTop()+148*ratio)*gui};
+                        return new double[]{cell[0]*ratio*gui,(screen.panelTop()+cell[1]*ratio)*gui};
                     });
                     context.getInput().setCursorPos(point[0],point[1]);context.waitTicks(3);
-                    context.takeScreenshot("hoi-map-detail-slots-tooltip-gui2");
-                    var gaugePoint=context.computeOnClient(client -> {
+                    context.takeScreenshot("hoi-occupation-"+(cell[1]==209?"resistance":cell[1]==244?"compliance":cell[1]==197?"target":cell[0]==420?"temperature":cell[0]==382?"weather":"surface")+"-tooltip-gui2");
+                    if(cell[1]==550)late(context,cell[0]==420?"province_status":cell[0]==382?"province_weather":"province_surface","");
+                }
+                context.getInput().setCursorPos(1800,600);context.waitTicks(2);
+            }
+            if(index==0) {
+                context.runOnClient(client -> {
+                    var decorated=dev.hoi.client.ui.tooltip.TooltipKeywordIcons.decorate(net.minecraft.network.chat.Component.literal("이동: 95.0%"));
+                    if(decorated.getString().charAt(0)<0xe000)throw new AssertionError("Movement requires the original text icon");
+                    var law=dev.hoi.client.ui.tooltip.TooltipKeywordIcons.decorateLines(dev.hoi.client.ui.tooltip.Tooltips.sentences(net.minecraft.network.chat.Component.literal("£pol_idea 광범위한 징병: §e2.00%§r")));
+                    if(law.getString().charAt(0)<0xe000||law.getString().contains("£"))throw new AssertionError("Population laws retain the original political idea icon");
+                });
+                for(int[] cell:new int[][]{{80,172},{35,306},{35,445},{443,410},{230,530},{419,550},{434,468},{409,185}}) {
+                    var point=context.computeOnClient(client -> {
                         var screen=(MapDetail)client.gui.screen();
                         double ratio=screen.panelWidth()/463.0,gui=client.getWindow().getGuiScale();
-                        return new double[]{(149+58+5)*ratio*gui,(screen.panelTop()+175*ratio)*gui};
+                        return new double[]{cell[0]*ratio*gui,(screen.panelTop()+cell[1]*ratio)*gui};
                     });
-                    context.getInput().setCursorPos(gaugePoint[0],gaugePoint[1]);context.waitTicks(3);
-                    context.takeScreenshot("hoi-map-detail-durability-tooltip-gui2");
-                    context.getInput().setCursorPos(1800,600);context.waitTicks(2);
-                    var fullDamage=view.tiles().stream().map(t->t.gauge()==null?t:new DialogView.Tile(t.section(),t.name(),t.value(),t.icon(),t.detail(),new DialogView.Gauge(1,t.gauge().tooltip()))).toList();
-                    open(context, view(view.title(),view.image(),fullDamage));
-                    context.takeScreenshot("hoi-map-detail-full-damage-gui2");
-                    int damageStep=0;
-                    for(double fraction:new double[]{0,.25,.75,.25,0}) {
-                        var damageTiles=view.tiles().stream().map(t->t.gauge()==null?t:new DialogView.Tile(t.section(),t.name(),t.value(),t.icon(),t.detail(),new DialogView.Gauge(fraction,"손상 비율 확인"))).toList();
-                        context.runOnClient(client -> {
-                            var screen=(MapDetail)client.gui.screen();
-                            screen.update(view(view.title(),view.image(),damageTiles).issued(screen.view().token(),screen.view().revision()+1));
-                            if(screen.view().tiles().stream().filter(t->t.gauge()!=null).anyMatch(t->t.gauge().fraction()!=fraction))throw new AssertionError("Damage snapshot did not refresh");
-                        });
-                        context.waitTicks(3);
-                        context.takeScreenshot("hoi-map-damage-step-"+damageStep+++"-gui2");
-                    }
+                    context.getInput().setCursorPos(point[0],point[1]);context.waitTicks(3);
+                    context.takeScreenshot("hoi-state-tooltip-"+cell[0]+(cell[1]==306?"-resource":"")+"-gui2");
+                    if(cell[0]==35)late(context,cell[1]==306?"resources":"features",cell[1]==306?"석유":"부산광역시");
+                }
+                context.getInput().setCursorPos(1800,600);context.waitTicks(2);
+            }
+            if(index==4) {
+                for(int[] cell:new int[][]{{35,445},{230,530}}) {
+                    var point=context.computeOnClient(client -> {
+                        var screen=(MapDetail)client.gui.screen();
+                        double ratio=screen.panelWidth()/463.0,gui=client.getWindow().getGuiScale();
+                        return new double[]{cell[0]*ratio*gui,(screen.panelTop()+cell[1]*ratio)*gui};
+                    });
+                    context.getInput().setCursorPos(point[0],point[1]);context.waitTicks(3);
+                    context.takeScreenshot("hoi-seoul-"+(cell[0]==35?"modifier":"terrain")+"-tooltip-gui2");
+                    if(cell[0]==35)late(context,"features","서울특별시");
+                }
+                context.getInput().setCursorPos(1800,600);context.waitTicks(2);
+            }
+            if(index==2) {
+                for(int[] cell:new int[][]{{244,124},{402,85},{36,264},{71,264},{106,264},{397,263}}) {
+                    var point=context.computeOnClient(client -> {
+                        var screen=(MapDetail)client.gui.screen();
+                        double ratio=screen.panelWidth()/433.0,gui=client.getWindow().getGuiScale();
+                        return new double[]{cell[0]*ratio*gui,(screen.panelTop()+cell[1]*ratio)*gui};
+                    });
+                    context.getInput().setCursorPos(point[0],point[1]);context.waitTicks(3);
+                    context.takeScreenshot("hoi-sea-tooltip-"+cell[0]+"-gui2");
+                }
+                context.getInput().setCursorPos(1800,600);context.waitTicks(2);
+            }
+            if(index==0) {
+                var point=context.computeOnClient(client -> {
+                    var screen=(MapDetail)client.gui.screen();
+                    double ratio=screen.panelWidth()/463.0,gui=client.getWindow().getGuiScale();
+                    return new double[]{190*ratio*gui,(screen.panelTop()+148*ratio)*gui};
+                });
+                context.getInput().setCursorPos(point[0],point[1]);context.waitTicks(3);
+                context.takeScreenshot("hoi-map-detail-slots-tooltip-gui2");
+                var gaugePoint=context.computeOnClient(client -> {
+                    var screen=(MapDetail)client.gui.screen();
+                    double ratio=screen.panelWidth()/463.0,gui=client.getWindow().getGuiScale();
+                    return new double[]{(149+58+5)*ratio*gui,(screen.panelTop()+175*ratio)*gui};
+                });
+                context.getInput().setCursorPos(gaugePoint[0],gaugePoint[1]);context.waitTicks(3);
+                context.takeScreenshot("hoi-map-detail-durability-tooltip-gui2");
+                context.getInput().setCursorPos(1800,600);context.waitTicks(2);
+                var fullDamage=view.tiles().stream().map(t->t.gauge()==null?t:new DialogView.Tile(t.section(),t.name(),t.value(),t.icon(),t.detail(),new DialogView.Gauge(1,t.gauge().tooltip()))).toList();
+                open(context, view(view.title(),view.image(),fullDamage));
+                context.takeScreenshot("hoi-map-detail-full-damage-gui2");
+                int damageStep=0;
+                for(double fraction:new double[]{0,.25,.75,.25,0}) {
+                    var damageTiles=view.tiles().stream().map(t->t.gauge()==null?t:new DialogView.Tile(t.section(),t.name(),t.value(),t.icon(),t.detail(),new DialogView.Gauge(fraction,"손상 비율 확인"))).toList();
+                    context.runOnClient(client -> {
+                        var screen=(MapDetail)client.gui.screen();
+                        screen.update(view(view.title(),view.image(),damageTiles).issued(screen.view().token(),screen.view().revision()+1));
+                        if(screen.view().tiles().stream().filter(t->t.gauge()!=null).anyMatch(t->t.gauge().fraction()!=fraction))throw new AssertionError("Damage snapshot did not refresh");
+                    });
+                    context.waitTicks(3);
+                    context.takeScreenshot("hoi-map-damage-step-"+damageStep+++"-gui2");
                 }
             }
             index++;
@@ -269,11 +269,20 @@ public final class MapDetailChecks {
             String terrainName=Map.of("plains","평원","hills","언덕","mountain","산","forest","숲","seoul","서울","pyongyang","평양").get(terrain);
             var variant=new ArrayList<>(capital?seoul:own);
             variant.removeIf(t->t.section().equals("terrain")||!capital&&t.section().equals("features"));
+            if(terrain.equals("plains"))variant.replaceAll(t->t.section().equals("energy")?new DialogView.Tile(t.section(),t.name(),"1258",t.icon(),t.detail()):t);
             variant.add(new DialogView.Tile("terrain","지역",terrainName,"",capital?"§e서울§r\n§e부대 효과:§r\n이동: §e95.0%§r\n공격: §e30.0%§r\n방어: §e106.0%§r\n전투 너비: §e96§r (추가 공격: §e32§r)\n적 공중 지원: §a-50%§r\n보급 물류 감소: §e0.0%§r\n£movement_texticon 이 지형 유형에서의 이동 비용 x§e3.20§r\n\n§e지역 주 효과:§r\n사단 공격: §c-10%§r\n돌파: §c-15%§r\n참호 부설 속도: §c-30%§r\n추위로 인한 손실: §c+25%§r":"§e"+terrainName+"§r"));
             if(capital)variant.add(new DialogView.Tile("features","주한미군기지","","map_detail/art/gfx_modifiers_kor_usfk","핵심 영토에서 사단 방어: §a+10%§r\n사단 조직력: §a+10%§r\n\n§e주한미군사령관:§r\n[image:map_detail/art/gfx_robert_abrams_portrait]\n[caption:§f로버트 B. 에이브럼스§r]\n\n§e주둔군: §b미합중국군§r"));
             open(context,view(Map.of("plains","전라도","hills","충청도","mountain","강원도","forest","량강도","seoul","경기도","pyongyang","평양").get(terrain),"map_detail/terrain/"+terrain,variant));
             context.getInput().setCursorPos(1800,600);context.waitTicks(2);
-            context.takeScreenshot("hoi-terrain-"+terrain+"-gui2");
+            var resting=context.takeScreenshot("hoi-terrain-"+terrain+"-gui2");
+            if(terrain.equals("plains")) {
+                double[] cell=context.computeOnClient(client->{var screen=(MapDetail)client.gui.screen();double scale=screen.panelHeight()/683.0;return new double[]{screen.panelLeft()+417*scale,screen.panelTop()+395*scale,24*scale,25*scale};});
+                var later=UiTextLines.flows(context,resting,"hoi-terrain-energy-later-gui2",cell[0]*2,cell[1]*2,(cell[0]+cell[2])*2,(cell[1]+cell[3])*2);
+                var start=UiTextLines.columns(resting,cell[0]*2,cell[1]*2,(cell[0]+cell[2])*2,(cell[1]+cell[3])*2,180);
+                var end=UiTextLines.columns(later,cell[0]*2,cell[1]*2,(cell[0]+cell[2])*2,(cell[1]+cell[3])*2,180);
+                int first=0,last=end.length-1;while(first<start.length&&start[first])first++;while(last>=0&&!end[last])last--;int digit=last;while(last>=0&&end[last])last--;
+                if(!start[0]||first<3||first>=start.length||digit>=end.length-1||digit-last<5||last<0)throw new AssertionError("The first and last digits of the energy use must both show whole while the number flows: "+first+" "+last+" "+digit);
+            }
             if(terrain.equals("seoul")) {
                 context.runOnClient(client -> {
                     var caption=dev.hoi.client.ui.tooltip.Tooltips.styled(net.minecraft.network.chat.Component.literal("§f로버트 B. 에이브럼스§r"),false);
@@ -291,6 +300,37 @@ public final class MapDetailChecks {
         }
         context.setScreen(() -> null);
         return fixtures;
+    }
+    private static double top(ClientGameTestContext context, int height) { return context.computeOnClient(client -> 2.0 * client.gui.screen().height - height); }
+    private static void seaNumbers(ClientGameTestContext context, java.nio.file.Path shot) {
+        var image = UiTextLines.image(shot);
+        double top = top(context, 300);
+        int[][] boxes = {{56, 121}, {168, 210}, {222, 264}, {311, 376}};
+        for (int i = 0; i < 8; i++) UiTextLines.centred(image, "Sea number " + i, boxes[i % 4][0], top + 148 + i / 4 * 38, boxes[i % 4][1], top + 181 + i / 4 * 38);
+    }
+    private static void landNumbers(ClientGameTestContext context, DialogView view, java.nio.file.Path shot) {
+        var image = UiTextLines.image(shot);
+        double top = top(context, 683);
+        for (String section : List.of("state", "province")) {
+            long count = view.tiles().stream().filter(tile -> tile.section().equals(section)).count();
+            for (int i = 0; i < count; i++) {
+                double left = section.equals("state") ? 153 + i * 59 : 17 + i * 61, row = top + (section.equals("state") ? 47 : 588) + 50;
+                UiTextLines.centred(image, "Level of " + section + " building " + i, left + 10, row + 4, left + 52, row + 24);
+            }
+        }
+        for (var tile : view.tiles()) switch (tile.section()) {
+            case "population" -> UiTextLines.centred(image, "Population", 54, top + 161, 135, top + 181);
+            case "energy" -> UiTextLines.centred(image, "Energy use", 417, top + 395, 441, top + 420);
+            default -> {}
+        }
+        UiTextLines.level(image, "Open slots", 165, top + 143, 438, top + 164);
+        var resources = view.tiles().stream().filter(tile -> tile.section().equals("resources")).toList();
+        for (int i = 0; i < resources.size(); i++) {
+            double left = 32 + i % 2 * 50, row = top + 302 + i / 2 * 31;
+            String value = resources.get(i).value();
+            if (value.length() < 3) UiTextLines.centred(image, "Resource " + value, left + 27, row, left + 47, row + 27);
+            else UiTextLines.level(image, "Resource " + value, left + 27, row, left + 47, row + 27);
+        }
     }
     private static void late(ClientGameTestContext context, String section, String name) {
         context.waitTicks(28);

@@ -3,6 +3,7 @@ package dev.hoi.client.screen.dialog;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiImageButton;
 import dev.hoi.client.ui.UiMenuStyle;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.hud.HudVisibility;
 import dev.hoi.client.ui.tooltip.Tooltips;
@@ -50,7 +51,7 @@ public final class DialogCompletion extends DialogScreen {
         if (agency) frame.art(g, "completion/research", 13, 75);
         else if (focus) frame.art(g, "completion/focus", 15, 72);
         frame.art(g, "completion/header", 1, 8);
-        UiText.marqueeCell(g, font, Tooltips.officerText(research ? "연구 완료!" : agency ? "첩보기관 개선 완료!" : "국가중점 완료", true), frame.x(focus ? 98 : 72), frame.y(TITLE) - font.lineHeight / 2f, frame.size(focus ? 300 : 350), font.lineHeight, UiMenuStyle.TEXT, true, 0);
+        UiText.marqueeCell(g, UiNativeFont.HOI_24HEADER.font(), Tooltips.officerText(research ? "연구 완료!" : agency ? "첩보기관 개선 완료!" : "국가중점 완료", true), frame.x(focus ? 98 : 72), frame.y(TITLE) - font.lineHeight / 2f, frame.size(focus ? 300 : 350), font.lineHeight, UiMenuStyle.TEXT, true, 0);
         symbol(g, research && UiAssets.imageSize(view.image())[0] == 0 ? "menu/research" : view.image(), 250);
         if (research) view.tiles().stream().filter(tile -> tile.section().equals("design_team") && !tile.icon().isEmpty()).findFirst().ifPresent(team -> symbol(g, team.icon(), 400));
         g.nextStratum();

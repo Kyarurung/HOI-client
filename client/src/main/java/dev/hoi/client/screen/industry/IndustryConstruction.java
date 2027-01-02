@@ -7,6 +7,7 @@ import dev.hoi.client.ui.UiPriorityControls;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.hud.HudMenuBar;
 import dev.hoi.client.ui.UiMenuStyle;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.UiPanelLayout;
 import dev.hoi.client.ui.industry.IndustryEquipmentDesigns;
 import dev.hoi.client.ui.tooltip.Tooltips;
@@ -19,6 +20,7 @@ import dev.hoi.client.screen.dialog.DialogCoordinator;
 import dev.hoi.protocol.industry.*;
 import dev.hoi.protocol.menu.*;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -60,7 +62,7 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
         this(UUID.randomUUID().toString(),null,r->{if(ClientPlayNetworking.canSend(IndustryConstructionPayloads.Request.TYPE))ClientPlayNetworking.send(r);});
     }
     IndustryConstruction(String token,IndustryConstructionView fixture,Consumer<IndustryConstructionPayloads.Request> transport) {
-        super(Component.literal("건설"));this.token=token;this.view=fixture;this.transport=transport;
+        super(net.minecraft.client.Minecraft.getInstance(), dev.hoi.client.ui.UiNativeFont.VCR02_14.font(), Component.literal("건설"));this.token=token;this.view=fixture;this.transport=transport;
     }
     public void open(){send(IndustryConstructionPayloads.Action.OPEN,"",0,null);}
     public void update(IndustryConstructionView next) {
@@ -108,8 +110,10 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
     private void art(GuiGraphicsExtractor g,UiMenuStyle.Frame at,String path,double sx,double sy,double sw,double sh,double offset,int tint) {
         UiAssets.drawExact(g,path,at.x(sx),at.y(sy)-(float)offset,at.size(sw),at.size(sh),tint);
     }
-    private void label(GuiGraphicsExtractor g,String value,float x,float center,float width,int color,int align) {
-        UiText.marquee(g,font,Tooltips.officerText(value),x,center-font.lineHeight/2f,width,1,color,true,align);
+    private void label(GuiGraphicsExtractor g,String value,float x,float center,float width,int color,int align) { label(g,font,value,x,center,width,color,align); }
+    private static void label(GuiGraphicsExtractor g,Font face,String value,float x,float center,float width,int color,int align) {
+        var line=Tooltips.officerText(value).getVisualOrderText();
+        UiText.marquee(g,face,line,x,UiText.centeredY(face,line,center,0,1),width,1,color,false,align);
     }
     private static String ongoing(){return "construction/ui/ongoing/frame_"+(UiText.marqueeMillis()*24/1000%12);}
     @Override protected void init() {
@@ -284,7 +288,7 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
         int pointerX=mx,pointerY=my;
         if(insideRepairWindow(mx,my))mx=my=-1;
         UiMenuStyle.window(g,WINDOW,frame,height);
-        UiMenuStyle.title(g,font,frame,UiCommandLabels.text("CONSTRUCTION_VIEW_LABLE","건설"),WINDOW.titleX()+2,WINDOW.headerY()+17,WINDOW.titleWidth()-2,-1,UiMenuStyle.TEXT);
+        UiMenuStyle.title(g,WINDOW.face().font(),frame,UiCommandLabels.text("CONSTRUCTION_VIEW_LABLE","건설"),WINDOW.titleX()+2,WINDOW.headerY()+17,WINDOW.titleWidth()-2,-1,UiMenuStyle.TEXT);
         HudMenuBar.draw(g,width,view == null ? dev.hoi.client.ClientCampaignHud.hud() : view.hud(),mx,my,hudScroll);
         if(view!=null) {
             drawSummary(g,mx,my);
@@ -333,7 +337,7 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
         art(g,frame,"construction/summary/civilian_factory_repair",333,14,27,23,0,0xFFFFFFFF);
         label(g,Integer.toString(s.repairPriority()),frame.x(380),frame.y(26),frame.size(50),UiMenuStyle.TEXT,0);
         if(hover(mx,my,frame,333,13,112,26,0)&&children().stream().noneMatch(c->c instanceof Button b&&Tooltips.contains(b,mx,my)))
-            Tooltips.drawExact(g,font,source("REPAIR_ASSIGNMENT_INFO_FACTORIES","건설보다 건물 수리를 우선하는 §H공장§! 숫자입니다."),mx,my);
+            Tooltips.drawExact(g,source("REPAIR_ASSIGNMENT_INFO_FACTORIES","건설보다 건물 수리를 우선하는 §H공장§! 숫자입니다."),mx,my);
         art(g,frame,"construction/summary/civilian_factory",17,57,27,23,0,0xFFFFFFFF);
         int assigned=s.used()+s.repair()+s.consumer()+s.reserved();
         label(g,assigned+"/"+s.total(),frame.x(38),frame.y(69),frame.size(87),assigned==s.total()?0xFF000000|Tooltips.GOOD:0xFF000000|Tooltips.GOLD,0);
@@ -360,11 +364,11 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
             if(hover(mx,my,frame,14,104,426,20,0)) {
                 double source=(mx-frame.x(0))/frame.scale();
                 String header=source<175?"location":source<255?"task":source<325?"factories":"priority";
-                Tooltips.drawExact(g,font,Component.translatable("hoi.construction.header."+header).getString(),mx,my);
+                Tooltips.drawExact(g,Component.translatable("hoi.construction.header."+header).getString(),mx,my);
             }
-            if(hover(mx,my,frame,17,50,104,30,0))Tooltips.drawExact(g,font,calculation(s.factoryCalculation(),"사용 중인 공장"),mx,my);
-            else if(hover(mx,my,frame,264,56,86,30,0))Tooltips.drawExact(g,font,calculation(s.speedCalculation(),"건설 속도"),mx,my);
-            else if(hover(mx,my,frame,353,56,70,30,0))Tooltips.drawExact(g,font,calculation(s.energyCalculation(),"사용 가능한 에너지"),mx,my);
+            if(hover(mx,my,frame,17,50,104,30,0))Tooltips.drawExact(g,calculation(s.factoryCalculation(),"사용 중인 공장"),mx,my);
+            else if(hover(mx,my,frame,264,56,86,30,0))Tooltips.drawExact(g,calculation(s.speedCalculation(),"건설 속도"),mx,my);
+            else if(hover(mx,my,frame,353,56,70,30,0))Tooltips.drawExact(g,calculation(s.energyCalculation(),"사용 가능한 에너지"),mx,my);
         }
     }
     private boolean hover(int mx,int my,UiMenuStyle.Frame at,double sx,double sy,double sw,double sh,double offset) {
@@ -380,7 +384,7 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
             int[] icon=UiAssets.imageSize("construction/ui/group_"+name);
             art(g,frame,"construction/ui/group_"+name,443,GROUP_ICON_Y[group],icon[0],icon[1],paletteScroll,0xFFFFFFFF);
             if(my>=top&&hover(mx,my,frame,443,GROUP_ICON_Y[group],icon[0],icon[1],paletteScroll))
-                Tooltips.drawExact(g,font,Component.translatable("hoi.construction.group."+name).getString(),mx,my);
+                Tooltips.drawExact(g,Component.translatable("hoi.construction.group."+name).getString(),mx,my);
         }
         g.disableScissor();
         if(paletteScrollbar!=null&&paletteScrollbar.maximum()>0)paletteScrollbar.draw(g,paletteScroll);
@@ -425,8 +429,8 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
                 int[] size=UiAssets.imageSize(icon);
                 double centerY=entry.kind().equals("trade")?25:26;
                 UiAssets.drawExact(g,icon,(float)rx.applyAsDouble(210-size[0]/2.0),(float)ry.applyAsDouble(centerY-size[1]/2.0),size[0]*s,size[1]*s,0xFFFFFFFF);
-                label(g,Integer.toString(count),(float)rx.applyAsDouble(254),(float)ry.applyAsDouble(26),50*s,UiMenuStyle.TEXT,0);
-                if(mx>=x&&mx<rx.applyAsDouble(402)&&my>=y&&my<ry.applyAsDouble(ROW))Tooltips.drawExact(g,font,detail==null?name:detail,mx,my);
+                label(g,entry.kind().equals("consumer")?font:UiNativeFont.HOI_18.font(),Integer.toString(count),(float)rx.applyAsDouble(254),(float)ry.applyAsDouble(26),50*s,UiMenuStyle.TEXT,0);
+                if(mx>=x&&mx<rx.applyAsDouble(402)&&my>=y&&my<ry.applyAsDouble(ROW))Tooltips.drawExact(g,detail==null?name:detail,mx,my);
             }
             case "repair" -> {
                 var r=view.repairs().get(entry.index());
@@ -435,31 +439,31 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
                 UiAssets.drawExact(g,"construction/"+r.building(),(float)rx.applyAsDouble(172),(float)ry.applyAsDouble(5),45*s,45*s,0xFFFFFFFF);
                 UiGlow.draw(g,"construction/repair/"+entry.index(),"construction/ui/repair",1.5,(float)rx.applyAsDouble(174),(float)ry.applyAsDouble(7),42*s,42*s,0xFFFFFFFF);
                 if(r.factories()>0)UiAssets.drawExact(g,ongoing(),(float)rx.applyAsDouble(254),(float)ry.applyAsDouble(9),54*s,20*s,0xFFFFFFFF);
-                label(g,r.factories()+"/"+LINE_FACTORIES,(float)rx.applyAsDouble(254),(float)ry.applyAsDouble(19),50*s,UiMenuStyle.TEXT,0);
+                label(g,UiNativeFont.HOI_18.font(),r.factories()+"/"+LINE_FACTORIES,(float)rx.applyAsDouble(251),(float)ry.applyAsDouble(19),60*s,UiMenuStyle.TEXT,0);
                 progress(g,x,y,r.level()<=0?0:Math.clamp((r.level()-r.damage())/r.level(),0,1));
                 if(r.pinned())UiAssets.drawExact(g,"production/designer/locked",(float)rx.applyAsDouble(345),(float)ry.applyAsDouble(6),76*s,42*s,0xFFFFFFFF);
                 UiAssets.drawExact(g,"construction/ui/number_circle",(float)rx.applyAsDouble(372),(float)ry.applyAsDouble(16),22.1f*s,22.1f*s,0xFFFFFFFF);
                 label(g,Integer.toString(r.order()),(float)rx.applyAsDouble(373),(float)ry.applyAsDouble(29),20*s,UiMenuStyle.TEXT,0);
                 if(mx>=rx.applyAsDouble(372)&&mx<rx.applyAsDouble(394)&&my>=ry.applyAsDouble(16)&&my<ry.applyAsDouble(38))
-                    Tooltips.drawExact(g,font,source("REPAIR_ORDER_LINE_NUMBER_TOOLTIP","§Y수리 우선순위 대기열§!에서 이 수리 항목이 차지하는 위치입니다. 해당 위치는 자동으로 관리됩니다. 수동으로 배치하려면 같은 유형의 수리 항목들과 떨어진 위치로 드래그하십시오."),mx,my);
+                    Tooltips.drawExact(g,source("REPAIR_ORDER_LINE_NUMBER_TOOLTIP","§Y수리 우선순위 대기열§!에서 이 수리 항목이 차지하는 위치입니다. 해당 위치는 자동으로 관리됩니다. 수동으로 배치하려면 같은 유형의 수리 항목들과 떨어진 위치로 드래그하십시오."),mx,my);
                 else if(r.pinned()&&mx>=rx.applyAsDouble(360)&&mx<rx.applyAsDouble(372)&&my>=ry.applyAsDouble(14)&&my<ry.applyAsDouble(40))
-                    Tooltips.drawExact(g,font,source("CONSTRUCTION_MANUALLY_PLACED_TOOLTIP","이 수리 항목은 수동으로 배치되어 지정된 우선순위를 유지합니다. 자동 수리 우선순위 규칙에 맡기려면 같은 유형의 수리 항목들 사이로 다시 드래그하십시오."),mx,my);
+                    Tooltips.drawExact(g,source("CONSTRUCTION_MANUALLY_PLACED_TOOLTIP","이 수리 항목은 수동으로 배치되어 지정된 우선순위를 유지합니다. 자동 수리 우선순위 규칙에 맡기려면 같은 유형의 수리 항목들 사이로 다시 드래그하십시오."),mx,my);
                 else if(mx>=x&&mx<rx.applyAsDouble(402)&&my>=y&&my<ry.applyAsDouble(ROW))
-                    Tooltips.drawExact(g,font,source("PRODUCTION_DRAG_N_DROP","§G드래그 앤 드롭§!으로 §Y우선순위§!를 변경할 수 있습니다."),mx,my);
+                    Tooltips.drawExact(g,source("PRODUCTION_DRAG_N_DROP","§G드래그 앤 드롭§!으로 §Y우선순위§!를 변경할 수 있습니다."),mx,my);
             }
             default -> {
                 var p=view.projects().get(entry.index());
                 UiAssets.drawExact(g,"construction/ui/entry",x,y,402*s,54*s,0xFFFFFFFF);
                 label(g,p.name(),(float)rx.applyAsDouble(20),(float)ry.applyAsDouble(27),150*s,UiMenuStyle.TEXT,-1);
                 UiAssets.drawExact(g,"construction/"+p.building(),(float)rx.applyAsDouble(172),(float)ry.applyAsDouble(5),45*s,45*s,0xFFFFFFFF);
-                label(g,Integer.toString(p.levels()),(float)rx.applyAsDouble(162),(float)ry.applyAsDouble(39),50*s,UiMenuStyle.TEXT,1);
+                label(g,UiNativeFont.HOI_18.font(),Integer.toString(p.levels()),(float)rx.applyAsDouble(162),(float)ry.applyAsDouble(39),50*s,UiMenuStyle.TEXT,1);
                 if(p.factories()>0)UiAssets.drawExact(g,ongoing(),(float)rx.applyAsDouble(254),(float)ry.applyAsDouble(9),54*s,20*s,0xFFFFFFFF);
-                label(g,p.factories()+"/"+LINE_FACTORIES,(float)rx.applyAsDouble(254),(float)ry.applyAsDouble(19),50*s,UiMenuStyle.TEXT,0);
+                label(g,UiNativeFont.HOI_18.font(),p.factories()+"/"+LINE_FACTORIES,(float)rx.applyAsDouble(251),(float)ry.applyAsDouble(19),60*s,UiMenuStyle.TEXT,0);
                 progress(g,x,y,p.cost()==0?0:p.progress()/p.cost());
-                if(mx>=rx.applyAsDouble(172)&&mx<rx.applyAsDouble(214)&&my>=ry.applyAsDouble(5)&&my<ry.applyAsDouble(50)&&p.taskTooltip()!=null)Tooltips.drawExact(g,font,p.taskTooltip(),mx,my);
-                else if(mx>=rx.applyAsDouble(249)&&mx<rx.applyAsDouble(311)&&my>=y&&my<ry.applyAsDouble(ROW)&&p.tooltip()!=null)Tooltips.drawExact(g,font,p.tooltip(),mx,my);
+                if(mx>=rx.applyAsDouble(172)&&mx<rx.applyAsDouble(214)&&my>=ry.applyAsDouble(5)&&my<ry.applyAsDouble(50)&&p.taskTooltip()!=null)Tooltips.drawExact(g,p.taskTooltip(),mx,my);
+                else if(mx>=rx.applyAsDouble(249)&&mx<rx.applyAsDouble(311)&&my>=y&&my<ry.applyAsDouble(ROW)&&p.tooltip()!=null)Tooltips.drawExact(g,p.tooltip(),mx,my);
                 else if(mx>=x&&mx<rx.applyAsDouble(402)&&my>=y&&my<ry.applyAsDouble(ROW)&&children().stream().noneMatch(child->child instanceof net.minecraft.client.gui.components.AbstractWidget widget&&Tooltips.contains(widget,mx,my)))
-                    Tooltips.drawExact(g,font,source("PRODUCTION_DRAG_N_DROP","§G드래그 앤 드롭§!으로 §Y우선순위§!를 변경할 수 있습니다."),mx,my);
+                    Tooltips.drawExact(g,source("PRODUCTION_DRAG_N_DROP","§G드래그 앤 드롭§!으로 §Y우선순위§!를 변경할 수 있습니다."),mx,my);
             }
         }
     }
@@ -473,8 +477,8 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
         g.nextStratum();
         at.tile(g,"commander/commands/tiled_plain_bg/frame_0",0,0,295,640,64,UiMenuStyle.TILE);
         label(g,UiCommandLabels.text("REPAIR_ORDER_HEADER","수리 우선순위"),at.x(0),at.y(19),at.size(295),UiMenuStyle.TEXT,0);
-        paragraph(g,Tooltips.officerText(source("REPAIR_ORDER_WINDOW_DESCRIPTION","먼저 수리할 건물의 우선순위를 설정합니다.")),at.ix(10),at.iy(42),Math.round(at.size(260)),UiMenuStyle.TEXT);
-        paragraph(g,Tooltips.officerText(source("REPAIR_ORDER_WINDOW_INSTRUCTION","건설 목록의 건물을 §G클릭§!하여 §Y이 대기열에 추가§!\n§G우클릭§!하여 §Y이 대기열에서 제거§!")),at.ix(10),at.iy(86),Math.round(at.size(260)),UiMenuStyle.TEXT);
+        paragraph(g,UiNativeFont.VCR02_14,Tooltips.officerText(source("REPAIR_ORDER_WINDOW_DESCRIPTION","먼저 수리할 건물의 우선순위를 설정합니다.")),at.ix(10),at.iy(42),Math.round(at.size(260)),UiMenuStyle.TEXT);
+        paragraph(g,UiNativeFont.VCR02_10,Tooltips.officerText(source("REPAIR_ORDER_WINDOW_INSTRUCTION","건설 목록의 건물을 §G클릭§!하여 §Y이 대기열에 추가§!\n§G우클릭§!하여 §Y이 대기열에서 제거§!")),at.ix(10),at.iy(86),Math.round(at.size(260)),UiMenuStyle.TEXT);
         var order=view.repairOrder();
         int listTop=Math.round(at.y(REPAIR_LIST_TOP)),listBottom=Math.round(at.y(600-12));
         g.enableScissor(at.ix(0),listTop,at.ix(296),listBottom);
@@ -491,8 +495,8 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
             g.pose().popMatrix();
         }
     }
-    private void paragraph(GuiGraphicsExtractor g,Component text,int x,int y,int width,int color) {
-        for(var line:font.split(text,Math.max(1,width))){UiText.text(g,font,line,x,y,color);y+=font.lineHeight;}
+    private static void paragraph(GuiGraphicsExtractor g,UiNativeFont face,Component text,int x,float y,int width,int color) {
+        for(var line:face.font().split(text,Math.max(1,width))){UiText.text(g,face.font(),line,x,face.cursor(y),color,false);y+=UiNativeFont.line(face.font());}
     }
     private int displayOrder(int index) {
         if(!orderMoved||draggedOrder.isEmpty())return index;
@@ -514,7 +518,7 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
         String name=type.equals("railway_gun")?UiCommandLabels.text("REPAIR_ORDER_RAILWAY_GUN","열차포"):view.buildings().stream().filter(b->b.id().equals(type)).map(Building::name).findFirst().orElse(type);
         label(g,name,at.x(132),at.y(base+27)-repairScroll,at.size(130),UiMenuStyle.TEXT,-1);
         if(mx>=at.x(12)&&mx<at.x(272)&&my>=at.y(base)-repairScroll&&my<at.y(base+REPAIR_ENTRY)-repairScroll&&repairWidgets.stream().noneMatch(widget->Tooltips.contains(widget,mx,my)))
-            Tooltips.drawExact(g,font,source("PRODUCTION_DRAG_N_DROP","§G드래그 앤 드롭§!으로 §Y우선순위§!를 변경할 수 있습니다."),mx,my);
+            Tooltips.drawExact(g,source("PRODUCTION_DRAG_N_DROP","§G드래그 앤 드롭§!으로 §Y우선순위§!를 변경할 수 있습니다."),mx,my);
     }
     @Override public Optional<net.minecraft.client.gui.components.events.GuiEventListener> getChildAt(double x,double y) {
         if(!insideRepairWindow(x,y))return super.getChildAt(x,y);
@@ -542,7 +546,7 @@ public final class IndustryConstruction extends Screen implements InputSidebarMo
             UiText.cell(g,font,Integer.toString(state.civilian()),x+26,y+3,18,20,0xFFFFFFFF,false);
             UiText.cell(g,font,Integer.toString(state.military()),x+62,y+3,16,20,0xFFFFFFFF,false);
             UiAssets.draw(g,"construction/conversion_military",x+78,y+3,20,20);
-            if(mx>=x&&mx<x+106&&my>=y&&my<y+26)Tooltips.drawExact(g,font,state.name()+"\n"+conversionTooltip(mx<x+53),mx,my);
+            if(mx>=x&&mx<x+106&&my>=y&&my<y+26)Tooltips.drawExact(g,state.name()+"\n"+conversionTooltip(mx<x+53),mx,my);
         }
         conversionBoxes=List.copyOf(boxes);
     }

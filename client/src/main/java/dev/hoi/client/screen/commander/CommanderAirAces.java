@@ -30,7 +30,7 @@ public final class CommanderAirAces extends CommanderAirDialog {
     }
     @Override String paint(GuiGraphicsExtractor g, int mx, int my) {
         frame.tile(g, ART + "tiled_window_w_close/frame_0", 0, 0, 500, 510, 64, UiMenuStyle.TILE);
-        text(g, view().title(), 16, 25, 330, 0);
+        text(g, UiNativeFont.HOI_18MBS, view().title(), 16, 25, 330, 0);
         String tip = "";
         clip(g, 0);
         for (int i = 0; i < view().tiles().size(); i++) {
@@ -40,12 +40,12 @@ public final class CommanderAirAces extends CommanderAirDialog {
             frame.art(g, ART + "aces_view_bg/frame_" + (ace.current() ? 1 : 0), 16, y);
             frame.art(g, CommanderAcePortraits.picture(ClientCampaignHud.country(), pilot.section().substring(6)), 27, y + 40);
             if (!ace.alive()) frame.art(g, ART + "ace_kia/frame_0", 27, y + 40);
-            text(g, pilot.name(), 22, y + 15, 330, -1);
+            text(g, UiNativeFont.HOI_18MBS, pilot.name(), 22, y + 15, 330, -1);
             var effects = ace.effects().split("\n");
-            for (int line = 0; line < effects.length; line++) text(g, effects[line], 80, y + 38.5 + 18 * line, 170, -1);
+            for (int line = 0; line < effects.length; line++) text(g, UiNativeFont.HOI_16MBS, effects[line], 80, y + 38.5 + 18 * line, 170, -1);
             int[] size = UiAssets.imageSize(pilot.icon());
             if (size[0] > 0) frame.art(g, pilot.icon(), 340 - size[0] / 2.0, y + 53 - size[1] / 2.0);
-            text(g, pilot.value(), 246, y + 75.5, 210, 0);
+            text(g, UiNativeFont.HOI_16MBS, pilot.value(), 246, y + 75.5, 210, 0);
             var groups = groups(ace);
             for (int n = 0; n < groups.size(); n++) frame.art(g, ART + "wing_types_own/frame_" + groups.get(n), 423 - 30 * n, y + 3);
             if (!over(0, mx, my) || !at(mx, my, 16, y, 450, 101)) continue;

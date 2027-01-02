@@ -42,6 +42,6 @@ final class IndustryNavalTargetButton extends UiPanelButton {
         if (fleet.insignia() != null && fleet.color() != null) UiAssets.drawExact(g, CommanderInsigniaWindow.fleetShield(fleet.insignia()), x, y, 33 * scale, 32 * scale, CommanderInsigniaWindow.fleetTint(fleet.insignia(), fleet.color()));
     }
     private void text(GuiGraphicsExtractor g, Component value, double x, double middle, double width) {
-        UiMenuStyle.text(g, Minecraft.getInstance().font, row, value, x, middle, width, 0, UiMenuStyle.TEXT);
+        UiMenuStyle.text(g, UiNativeFont.VCR02_14.font(), row, value, x, middle, width, 0, UiMenuStyle.TEXT);
     }
 }

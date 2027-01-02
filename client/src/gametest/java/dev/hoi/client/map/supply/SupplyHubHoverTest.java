@@ -1,6 +1,7 @@
 package dev.hoi.client.map.supply;
 
 import dev.hoi.client.ResearchScreenTest;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.dialog.DialogPayloads;
 import dev.hoi.protocol.map.MapSupplyHover;
@@ -24,7 +25,7 @@ public final class SupplyHubHoverTest {
         SupplyHubHoverPreview() { super(Component.literal("보급 중심지")); }
         @Override public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
             graphics.fill(0, 0, width, height, 0xFF2F4A3A);
-            Tooltips.drawSourceScrollable(graphics, font, TEXT + "\n\n" + DELAYED, 40, 30, width, height, 0);
+            Tooltips.drawSourceScrollable(graphics, TEXT + "\n\n" + DELAYED, 40, 30, width, height, 0);
         }
         @Override public boolean isPauseScreen() { return false; }
     }
@@ -71,7 +72,7 @@ public final class SupplyHubHoverTest {
         context.waitFor(client -> Util.getMillis() - shown[0] > SupplyHubHover.DELAY_MILLIS + 100);
         context.runOnClient(client -> {
             if (!SupplyHubHover.text().equals(TEXT + "\n\n" + DELAYED)) throw new AssertionError("The delayed description follows one blank line");
-            var lines = Tooltips.sourceLines(client.font, SupplyHubHover.text(), client.getWindow().getGuiScaledWidth());
+            var lines = Tooltips.sourceLines(UiNativeFont.TOOLTIP.font(), SupplyHubHover.text(), client.getWindow().getGuiScaledWidth());
             int blanks = 0; boolean previousBlank = false;
             for (var line : lines) {
                 var plain = new StringBuilder(); line.accept((index, style, codePoint) -> { plain.appendCodePoint(codePoint); return true; });

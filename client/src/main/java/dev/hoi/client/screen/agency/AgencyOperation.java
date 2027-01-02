@@ -21,7 +21,7 @@ public final class AgencyOperation extends Screen implements HudVisibility.HudWi
     private int x, y, w, h, scroll, contentHeight, rewardScroll, rewardHeight, choosing = -1;
     private boolean scrolling, rewardScrolling, dragging, submitted, positioned;
     AgencyOperation(AgencyScreen parent, AgencyView.Item item, Consumer<List<String>> submit) {
-        super(Component.literal(item.title()));
+        super(net.minecraft.client.Minecraft.getInstance(), dev.hoi.client.ui.UiNativeFont.VCR02_14.font(), Component.literal(item.title()));
         this.parent = parent;
         this.item = item;
         this.submit = submit;
@@ -274,18 +274,16 @@ public final class AgencyOperation extends Screen implements HudVisibility.HudWi
     private UiScrollBar rewardBar() { return new UiScrollBar(x + w - 12, y + h - 57, y + h - 29, 28, rewardHeight); }
     private int text(GuiGraphicsExtractor g, String value, int tx, int ty, int width) {
         var lines = Tooltips.split(font, TooltipKeywordIcons.decorateLines(Tooltips.officerText(value.replaceAll("\\bGFX_(text_infiltrate_(?:civilian|army|navy|air)_token)\\b", "£$1£")), false), Math.max(1, width));
-        for (var line : lines) {
-            g.text(font, line, tx, ty, UiMenuStyle.TEXT, false); ty += 10;
-        }
-        return ty;
+        float pitch = UiNativeFont.line(font);
+        for (int i = 0; i < lines.size(); i++) UiText.text(g, font, lines.get(i), tx, ty + i * pitch, UiMenuStyle.TEXT, false);
+        return ty + (int) Math.ceil(lines.size() * pitch);
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
         HudVisibility.behind(g, this, mx, my, delta);
         var frame = new UiMenuStyle.Frame(x, y, .5f);
         frame.tile(g, sprite("GFX_tiled_window"), 0, 0, w * 2, h * 2, 64, UiMenuStyle.TILE);
         frame.tile(g, sprite("GFX_tiled_header"), 3, 3, w * 2, 41, 61, 0);
-        g.pose().pushMatrix(); g.pose().translate(x + 23, y + 4); g.pose().scale(1.5f);
-        g.text(font, Tooltips.officerText(item.title()), 0, 0, UiMenuStyle.TEXT, false); g.pose().popMatrix();
+        UiNativeFont.VCR02_24.draw(g, Tooltips.officerText(item.title()), x + 23, y + 10.75, w - 50, UiMenuStyle.TEXT, -1);
         g.pose().pushMatrix(); g.pose().translate(x + 7.5f, y + 23); g.pose().scale(.5f);
         UiAssets.draw(g, sprite("GFX_container_target_info_bg"), 0, 0, 254, 94);
         UiAssets.draw(g, texture(item.texture()), 10, 3, 85, 85);
@@ -295,7 +293,7 @@ public final class AgencyOperation extends Screen implements HudVisibility.HudWi
         String countryName = parent.snapshot().items().stream().flatMap(value -> value.parameters().stream())
                 .flatMap(parameter -> parameter.choices().stream()).filter(choice -> choice.value().equals(country()))
                 .map(AgencyView.Choice::label).findFirst().orElse(CountryDisplays.name(country(), country()));
-        UiText.marquee(g, font, countryName, x + 57, y + 46, 70, 1, UiMenuStyle.TEXT, false, -1);
+        UiText.marquee(g, font, countryName, x + 57, y + 46, 75, 1, UiMenuStyle.TEXT, false, -1);
         int clipboard = w * 2 - 280, clipboardBottom = h * 2 - 120;
         g.pose().pushMatrix(); g.pose().translate(frame.x(265), y); g.pose().scale(.5f);
         g.blit(net.minecraft.resources.Identifier.parse("hoi:textures/gui/" + sprite("GFX_operations_clipboard_top_bg") + ".png"),
@@ -318,7 +316,7 @@ public final class AgencyOperation extends Screen implements HudVisibility.HudWi
                 int px = x + 11 + i % 4 * 30, py = y + 72 + i / 4 * 38;
                 portrait(g, id, px, py);
                 if (operation.resume().contains(id) && mx >= px + 7 && mx < px + 21 && my >= py + 25 && my < py + 39)
-                    g.setTooltipForNextFrame(font, Tooltips.tooltipLines(font, UiCommandLabels.text("OPERATIVE_RESUME_MISSION_AFTER_OPERATION_INDICATOR_TOOLTIP", "이 요원은 작전이 시작했을 때 배정받은 임무를 재개할 것입니다."), g.guiWidth()), mx, my);
+                    g.setTooltipForNextFrame(font, Tooltips.tooltipLines(UiCommandLabels.text("OPERATIVE_RESUME_MISSION_AFTER_OPERATION_INDICATOR_TOOLTIP", "이 요원은 작전이 시작했을 때 배정받은 임무를 재개할 것입니다."), g.guiWidth()), mx, my);
             }
         }
         int days = operation != null ? operation.total() - operation.days() : offer != null ? offer.days() : 0;
@@ -395,7 +393,8 @@ public final class AgencyOperation extends Screen implements HudVisibility.HudWi
             }
             if (completed) cy = text(g, operation.description(), right() + 3, cy + 15, area() - 12) + 8;
             else for (var phase : phases) {
-                UiAssets.draw(g, sprite(phase.icon()), right() - 3, cy - 3, 36, 36);
+                int[] size = UiAssets.imageSize(sprite(phase.icon()));
+                UiAssets.drawExact(g, sprite(phase.icon()), right(), cy, size[0] / 2f, size[1] / 2f);
                 cy = Math.max(cy + 35, text(g, phase.description(), right() + 35, cy + 2, area() - 43) + 6);
             }
         } else {
@@ -415,10 +414,10 @@ public final class AgencyOperation extends Screen implements HudVisibility.HudWi
         rewardBar().draw(g, rewardScroll);
         super.extractRenderState(g, mx, my, delta);
         if (!outlook.isEmpty() && mx >= x + 9 && mx < x + 129 && my >= outlookY && my < outlookY + 18) {
-            g.setTooltipForNextFrame(font, Tooltips.tooltipLines(font, dev.hoi.client.ui.tooltip.TooltipDelay.visible(outlook), g.guiWidth()), mx, my);
+            g.setTooltipForNextFrame(font, Tooltips.tooltipLines(dev.hoi.client.ui.tooltip.TooltipDelay.visible(outlook), g.guiWidth()), mx, my);
         }
         if (!preparation.detail().isEmpty() && mx >= x + 9 && mx < x + 129 && my >= preparationY && my < preparationY + 20)
-            g.setTooltipForNextFrame(font, Tooltips.tooltipLines(font, preparation.detail(), g.guiWidth()), mx, my);
+            g.setTooltipForNextFrame(font, Tooltips.tooltipLines(preparation.detail(), g.guiWidth()), mx, my);
     }
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return true;

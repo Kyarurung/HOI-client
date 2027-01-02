@@ -5,6 +5,7 @@ import dev.hoi.client.audio.AudioUiSounds;
 import dev.hoi.client.map.commander.CommanderCombatLogHud;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiMenuStyle;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.UiScrollBar;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.tooltip.TooltipDelay;
@@ -85,7 +86,7 @@ public final class CommanderFieldEquipmentWindow {
             g.disableScissor();
         }
         frame.art(g, "commander/equipment/header", 8, 7);
-        UiMenuStyle.title(g, font, frame, label("EQUIPMENT_IN_USE_HEADER"), 14, 33, 288, 0, UiMenuStyle.TEXT);
+        UiMenuStyle.title(g, UiNativeFont.HOI_30HEADER.font(), frame, label("EQUIPMENT_IN_USE_HEADER"), 14, 33, 288, 0, UiMenuStyle.TEXT);
         if (!shown()) return;
         for (int i = 0; i < Math.min(layout().cells().size(), equipment.totals().size()); i++) {
             var cell = layout().cells().get(i); var total = equipment.totals().get(i);
@@ -98,10 +99,10 @@ public final class CommanderFieldEquipmentWindow {
         double x = box(entry).x(), y = box(entry).y();
         if (entry.item() == null) {
             frame.art(g, "commander/commands/unit_stats_list_entry_bg2/frame_0", x, y, ENTRY, ROW);
-            double amount = width(font, entry.row().amount(), 190);
+            double amount = width(UiNativeFont.HOI_16MBS.font(), entry.row().amount(), 190);
             text(g, font, entry.row().name(), x + 12, y, entry.row().carrier() ? 130 : ENTRY - 30 - amount, ROW, -1);
             if (entry.row().carrier()) frame.art(g, "commander/commands/airwing_carrier_icon/frame_0", x + 145, y + 5);
-            text(g, font, entry.row().amount(), x + ENTRY - 10 - amount, y, amount, ROW, 1);
+            text(g, UiNativeFont.HOI_16MBS.font(), entry.row().amount(), x + ENTRY - 10 - amount, y, amount, ROW, 1);
             return;
         }
         nine(g, "commander/commands/mini_tooltip/frame_0", x, y, ENTRY, entry.h(), 12);

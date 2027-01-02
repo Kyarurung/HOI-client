@@ -2,6 +2,7 @@ package dev.hoi.client.ui.tooltip;
 
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiCommandLabels;
+import dev.hoi.client.ui.UiNativeFont;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.Font;
@@ -30,9 +31,7 @@ public final class Tooltips {
     public static org.joml.Vector2ic sidePosition(int width,int height,int mouseX,int mouseY,int textWidth,int textHeight) {
         return inside(width,height,mouseX+8,mouseY-16,textWidth,textHeight);
     }
-    public static int textHeight(int lines,int lineHeight) {
-        return Math.max(0,lines*(lineHeight+1)-1);
-    }
+    public static int textHeight(int lines) { return (int)Math.ceil(lines*UiNativeFont.TOOLTIP.line()); }
     public static int vanillaHeight(int height) {
         return height+1;
     }
@@ -138,46 +137,47 @@ public final class Tooltips {
     public static int width(int viewportWidth) {
         return Math.max(1, Math.min(MAX_WIDTH, viewportWidth - 10) - 2 * PADDING);
     }
-    public static List<FormattedCharSequence> tooltipLines(Font font, String text, int viewportWidth) {
-        return formattedLines(font, officerCodes(text), width(viewportWidth) + 24, true, false, true);
+    public static List<FormattedCharSequence> tooltipLines(String text, int viewportWidth) {
+        return formattedLines(UiNativeFont.TOOLTIP.font(), officerCodes(text), width(viewportWidth) + 24, true, false, true);
     }
     public record ScrolledTooltip(int x, int y, int width, int height, int scroll, int maxScroll) {
         public boolean contains(double pointX, double pointY) {
             return pointX >= x - PADDING && pointX < x + width + PADDING && pointY >= y - PADDING && pointY < y + height + PADDING;
         }
     }
-    public static ScrolledTooltip drawOfficerScrollable(GuiGraphicsExtractor graphics, Font font, String text,
+    public static ScrolledTooltip drawOfficerScrollable(GuiGraphicsExtractor graphics, String text,
             int mouseX, int mouseY, int viewportWidth, int viewportHeight, int scroll) {
-        return drawSourceScrollable(graphics,font,text,mouseX,mouseY,viewportWidth,viewportHeight,scroll);
+        return drawSourceScrollable(graphics,text,mouseX,mouseY,viewportWidth,viewportHeight,scroll);
     }
-    public static ScrolledTooltip drawSourceScrollable(GuiGraphicsExtractor graphics, Font font, String text,
+    public static ScrolledTooltip drawSourceScrollable(GuiGraphicsExtractor graphics, String text,
             int mouseX, int mouseY, int viewportWidth, int viewportHeight, int scroll) {
-        return drawSourceScrollable(graphics,font,text,mouseX,mouseY,viewportWidth,viewportHeight,scroll,false);
+        return drawSourceScrollable(graphics,text,mouseX,mouseY,viewportWidth,viewportHeight,scroll,false);
     }
-    public static ScrolledTooltip drawSourceScrollable(GuiGraphicsExtractor graphics, Font font, String text,
+    public static ScrolledTooltip drawSourceScrollable(GuiGraphicsExtractor graphics, String text,
             int mouseX, int mouseY, int viewportWidth, int viewportHeight, int scroll, boolean inferIcons) {
         String content = officerCodes(TooltipDelay.visible(text));
-        var lines = formattedLines(font, content, width(viewportWidth) + 24, true, inferIcons, true);
-        return drawLinesScrollable(graphics, font, lines, mouseX, mouseY, viewportWidth, viewportHeight, scroll);
+        var lines = formattedLines(UiNativeFont.TOOLTIP.font(), content, width(viewportWidth) + 24, true, inferIcons, true);
+        return drawLinesScrollable(graphics, lines, mouseX, mouseY, viewportWidth, viewportHeight, scroll);
     }
-    public static ScrolledTooltip drawLinesScrollable(GuiGraphicsExtractor graphics, Font font, List<FormattedCharSequence> lines,
+    public static ScrolledTooltip drawLinesScrollable(GuiGraphicsExtractor graphics, List<FormattedCharSequence> lines,
             int mouseX, int mouseY, int viewportWidth, int viewportHeight, int scroll) {
+        var font = UiNativeFont.TOOLTIP.font();
         int width = Math.min(Math.max(1, viewportWidth - 2 * MARGIN), Math.max(1, lines.stream().mapToInt(font::width).max().orElse(1)));
-        int lineHeight = font.lineHeight + 1;
-        int total = textHeight(lines.size(), font.lineHeight);
+        float lineHeight = UiNativeFont.TOOLTIP.line();
+        int total = textHeight(lines.size());
         int height = Math.min(total, Math.max(1, viewportHeight - 2 * MARGIN));
         int maxScroll = Math.max(0, total - height);
         scroll = Math.clamp(scroll, 0, maxScroll);
         var position = position(viewportWidth, viewportHeight, mouseX, mouseY, width, height);
         int x = position.x(), y = position.y(), offset = scroll;
-        if(lines.isEmpty()||TooltipLayer.defer(graphics,()->drawLinesScrollable(graphics,font,lines,mouseX,mouseY,viewportWidth,viewportHeight,offset)))return new ScrolledTooltip(x,y,width,height,scroll,maxScroll);
+        if(lines.isEmpty()||TooltipLayer.defer(graphics,()->drawLinesScrollable(graphics,lines,mouseX,mouseY,viewportWidth,viewportHeight,offset)))return new ScrolledTooltip(x,y,width,height,scroll,maxScroll);
         graphics.nextStratum();
         frame(graphics, x, y, width, height);
         graphics.enableScissor(x, y, x + width, y + height);
-        for (int i = Math.max(0, scroll / lineHeight); i < lines.size(); i++) {
-            int top = y + i * lineHeight - scroll;
+        for (int i = Math.max(0, (int)(scroll / lineHeight)); i < lines.size(); i++) {
+            float top = y + i * lineHeight - scroll;
             if (top >= y + height) break;
-            graphics.text(font, lines.get(i), x, top, 0xFFE0E0E0, false);
+            dev.hoi.client.ui.UiText.text(graphics, font, lines.get(i), x, UiNativeFont.TOOLTIP.cursor(top), 0xFFE0E0E0, false);
         }
         graphics.disableScissor();
         if (maxScroll > 0) {
@@ -288,14 +288,14 @@ public final class Tooltips {
     public static void frame(GuiGraphicsExtractor graphics,int x,int y,int width,int height) {
         UiAssets.nineSlice(graphics,"production/tooltip",x-PADDING,y-PADDING,width+2*PADDING,height+2*PADDING,2*PADDING,.5);
     }
-    public static void drawExact(GuiGraphicsExtractor graphics,Font font,String text,int x,int y) {
-        graphics.setTooltipForNextFrame(font,formattedLines(font,officerCodes(TooltipDelay.visible(text)),width(graphics.guiWidth())+24,true,false,true),x,y);
+    public static void drawExact(GuiGraphicsExtractor graphics,String text,int x,int y) {
+        graphics.setTooltipForNextFrame(UiNativeFont.TOOLTIP.font(),formattedLines(UiNativeFont.TOOLTIP.font(),officerCodes(TooltipDelay.visible(text)),width(graphics.guiWidth())+24,true,false,true),x,y);
     }
     public static int wideWidth(int viewportWidth) {
         return Math.max(1, Math.min(MAX_WIDTH, viewportWidth - 10 - 2 * PADDING));
     }
-    public static void drawWide(GuiGraphicsExtractor graphics,Font font,String text,int x,int y) {
-        graphics.setTooltipForNextFrame(font,formattedLines(font,officerCodes(TooltipDelay.visible(text)),wideWidth(graphics.guiWidth())+24,true,false,true),x,y);
+    public static void drawWide(GuiGraphicsExtractor graphics,String text,int x,int y) {
+        graphics.setTooltipForNextFrame(UiNativeFont.TOOLTIP.font(),formattedLines(UiNativeFont.TOOLTIP.font(),officerCodes(TooltipDelay.visible(text)),wideWidth(graphics.guiWidth())+24,true,false,true),x,y);
     }
     public static List<FormattedCharSequence> exactLines(Font font,String text,int viewportWidth) {
         return formattedLines(font,text,viewportWidth,true,false,false);
@@ -359,7 +359,7 @@ public final class Tooltips {
         while(low<high){int middle=(low+high)/2;var trial=font.split(text,middle);if(trial.size()==lines.size()){best=trial;high=middle;}else low=middle+1;}
         return best;
     }
-    public static void draw(GuiGraphicsExtractor graphics, Font font, String text, int x, int y) {
-        graphics.setTooltipForNextFrame(font, lines(font, TooltipDelay.visible(text), width(graphics.guiWidth())+24), x, y);
+    public static void draw(GuiGraphicsExtractor graphics, String text, int x, int y) {
+        graphics.setTooltipForNextFrame(UiNativeFont.TOOLTIP.font(), lines(UiNativeFont.TOOLTIP.font(), TooltipDelay.visible(text), width(graphics.guiWidth())+24), x, y);
     }
 }

@@ -36,8 +36,8 @@ public final class AgencyScreenSourceTest {
                         long expected = detail.chars().filter(c -> c == '£').count();
                         long actual = decorated.getString().chars().filter(c -> c >= 0xe000 && c <= 0xf8ff).count();
                         if (actual != expected) throw new AssertionError("Missing original tooltip icons: " + item.id() + " " + actual + "/" + expected);
-                        var lines = Tooltips.exactLines(client.font, detail, 199);
-                        if (lines.stream().anyMatch(line -> client.font.width(line) > 175)) throw new AssertionError("Tooltip overflow: " + item.id());
+                        var lines = Tooltips.exactLines(UiNativeFont.TOOLTIP.font(), detail, 199);
+                        if (lines.stream().anyMatch(line -> UiNativeFont.TOOLTIP.font().width(line) > 175)) throw new AssertionError("Tooltip overflow: " + item.id());
                     }
                 });
                 if (stage == 0) {
@@ -75,8 +75,8 @@ public final class AgencyScreenSourceTest {
                         var item = view.items().stream().filter(v -> v.id().equals(id)).findFirst().orElseThrow();
                         if (item.detail().isBlank()) throw new AssertionError("Missing issued sidebar tooltip: " + id);
                         context.runOnClient(client -> {
-                            var lines = Tooltips.exactLines(client.font, TooltipDelay.full(item.detail()), 199);
-                            if (lines.stream().anyMatch(line -> client.font.width(line) > 175)) throw new AssertionError("Sidebar tooltip overflow: " + id);
+                            var lines = Tooltips.exactLines(UiNativeFont.TOOLTIP.font(), TooltipDelay.full(item.detail()), 199);
+                            if (lines.stream().anyMatch(line -> UiNativeFont.TOOLTIP.font().width(line) > 175)) throw new AssertionError("Sidebar tooltip overflow: " + id);
                         });
                         context.getInput().setCursorPos(xs[i] * 2, (HudMenuBar.height(1280) + ys[i]) * 2);
                         context.waitTicks(3);

@@ -426,7 +426,7 @@ public final class FocusScreenTest {
             int[] bounds = screen.detailBounds();
             int before = screen.detailScroll();
             screen.mouseScrolled(bounds[0] + bounds[2] / 2.0, bounds[1] + bounds[3] / 2.0, 0, -100);
-            check(screen.detailScroll() > before, "Long detail body must scroll inside its panel");
+            check(pixelWidth < 2560 ? screen.detailScroll() > before : screen.detailScroll() == before, "A detail body longer than its panel must scroll inside it and a fitting one must stay");
             check(screen.sourceDetailText().contains(exact), "Scrolling must preserve the complete exact source text");
             preservedScroll[0] = screen.detailScroll();
             var graph = new ArrayList<>(initial.nodes());

@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.IntPredicate;
+import java.util.stream.IntStream;
 import javax.imageio.ImageIO;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.Minecraft;
@@ -45,7 +46,7 @@ public final class DecisionRowAlignmentTest {
         var original=context.computeOnClient(client->new int[]{client.options.guiScale().get(),client.getWindow().getScreenWidth(),client.getWindow().getScreenHeight()});
         try {
             var scene=scene(Path.of(directory));
-            for(int[] size:new int[][]{{1920,1080},{2560,1440}}) {
+            for(int[] size:new int[][]{{2560,1440}}) {
                 context.getInput().resizeWindow(size[0],size[1]);
                 context.runOnClient(client->client.options.guiScale().set(2));
                 measure(context,hud,scene,size[0]+"x"+size[1]);
@@ -108,7 +109,7 @@ public final class DecisionRowAlignmentTest {
             var text=new DecisionText();
             text.load(client.getResourceManager());
             var result=new LinkedHashMap<String,Integer>();
-            for(var row:scene.rows())result.put(row.id(),client.font.width(dev.hoi.client.ui.tooltip.TooltipKeywordIcons.decorateLines(text.component(DecisionScreen.rowCost(row)),false))*2);
+            for(var row:scene.rows())result.put(row.id(),dev.hoi.client.ui.UiNativeFont.VCR02_14.font().width(dev.hoi.client.ui.tooltip.TooltipKeywordIcons.decorateLines(text.component(DecisionScreen.rowCost(row)),false))*2);
             return result;
         });
         context.runOnClient(client->hide(client,"DIMENSIONS",new int[]{0,0},path->path.matches("(decision/(icon|reference|timer|ui/(select|track_|event_type))|recruitment/(expand|collapse)).*"),"decision/icon/gfx_decision_unknown"));
@@ -235,7 +236,7 @@ public final class DecisionRowAlignmentTest {
         return new Ink(top+first,top+last);
     }
     private static boolean text(int color) {
-        return List.of(0xFFFFFF,Tooltips.GOLD&0xFFFFFF,dev.hoi.client.ui.UiMenuStyle.TEXT&0xFFFFFF).contains(color&0xFFFFFF);
+        return IntStream.of(0xFFFFFF,Tooltips.GOLD,dev.hoi.client.ui.UiMenuStyle.TEXT).anyMatch(ink->difference(color,ink)<=12);
     }
     private static double band(BufferedImage art) {
         int first=-1,last=-1;

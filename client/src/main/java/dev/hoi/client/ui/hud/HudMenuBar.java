@@ -197,7 +197,7 @@ public final class HudMenuBar {
     }
     private static void drawTension(GuiGraphicsExtractor g, int width, CountryHud hud) {
         float s = scale(width), k = s / 2, left = tensionLeft(width);
-        var font = Minecraft.getInstance().font;
+        var font = UiNativeFont.VCR02_14.font();
         int frame = defconFrame(hud.worldTension());
         g.pose().pushMatrix();
         g.pose().translate(left, 0);
@@ -206,7 +206,7 @@ public final class HudMenuBar {
         if (frame >= 0) UiAssets.draw(g, DEFCON + "/" + frame + suffix(DEFCON), 16, 25, 44, 34);
         g.pose().popMatrix();
         if (frame < 0) UiText.centered(g, font, "0", Math.round(left + 2 * s), Math.round(4.5f * s), Math.round(34 * s), Math.round(30 * s), UiMenuStyle.TEXT, false);
-        UiText.centered(g, font, hud.worldTension() == null ? "0" : percent(hud.worldTension()), Math.round(left + s), Math.round(36.5f * s), Math.round(36.5f * s), Math.round(9 * s), UiMenuStyle.TEXT, false);
+        UiText.digits(g, font, hud.worldTension() == null ? "0" : percent(hud.worldTension()), left + 3 * k, 82.5 * k, TENSION_WIDTH * k, UiMenuStyle.TEXT);
     }
     public static int defconFrame(Double tension) {
         if (tension == null) return -1;
@@ -240,12 +240,17 @@ public final class HudMenuBar {
     private static void stat(GuiGraphicsExtractor g, HudIndicator item, int x) {
         int w = item.width(), h = STATS_HEIGHT - STATS_TOP;
         UiAssets.nineSlice(g, "commander/commands/generic_box_smallest/frame_0", x, STATS_TOP, w - 1, h, 6, .5);
-        UiAssets.draw(g, "hud/" + icon(item), x + 2, STATS_TOP + (h - 10) / 2, 11, 10);
-        var font = Minecraft.getInstance().font;
+        String picture = "hud/" + icon(item);
+        int[] size = UiAssets.imageSize(picture);
+        int pw = Math.min(11, size[0] / 2), ph = Math.min(10, size[1] / 2);
+        UiAssets.draw(g, picture, x + 2 + (11 - pw) / 2, STATS_TOP + (h - ph) / 2, pw, ph);
+        var font = UiNativeFont.VCR02_14.font();
         String value = item.value();
         int color = indicatorColor(item);
-        UiText.cell(g, font, value, x + 15, STATS_TOP, w - 18, item.ratio() == null ? h : 8, color, false);
-        if (item.ratio() == null) return;
+        boolean bar = item.ratio() != null;
+        float from = bar ? x + 15 : x + 3.5f + (11 - pw) / 2 + UiAssets.litBounds(picture)[4] * pw / (float)Math.max(1, size[0]);
+        UiText.digits(g, font, value, from, STATS_TOP + (bar ? 4.25 : h / 2.0), x + w - 3 - from, color);
+        if (!bar) return;
         g.pose().pushMatrix();
         g.pose().translate(x + 15, STATS_TOP + 8);
         g.pose().scale(.5f);
@@ -321,9 +326,9 @@ public final class HudMenuBar {
             drawTab(g, tab, country, selected, state("menu/" + tab.id()), screenWidth, snapshot(null));
             if (tab == MenuTab.POLITICS && hovered) {
                 String name = CountryDisplays.name(country, "");
-                if (!name.isBlank()) Tooltips.drawExact(g, Minecraft.getInstance().font, flagTooltip(name), mx, my);
+                if (!name.isBlank()) Tooltips.drawExact(g, flagTooltip(name), mx, my);
             }
-            if (tab == MenuTab.DECISIONS && hovered) Tooltips.drawExact(g, Minecraft.getInstance().font, decisionTooltip(snapshot(null), country), mx, my);
+            if (tab == MenuTab.DECISIONS && hovered) Tooltips.drawExact(g, decisionTooltip(snapshot(null), country), mx, my);
         }
         @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
             boolean right = event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT;
@@ -394,15 +399,15 @@ public final class HudMenuBar {
             }
         }
         g.pose().popMatrix();
-        var font = Minecraft.getInstance().font;
+        var font = UiNativeFont.VCR02_14.font();
         int[] bounds = bounds(tab, s);
         if (!drawn) UiAssets.missingButton(g, tab.label(), "menu/" + tab.id(), bounds[0], bounds[1], bounds[2], bounds[3]);
         if (tab != MenuTab.DECISIONS) return;
         var alerts = hud.decisionAlerts();
         int timeouts = alerts == null ? 0 : alerts.timeouts().size();
         Integer count = alerts == null ? hud.availableDecisions() : (Integer) trackedDecisions(alerts, country).size();
-        int x = Math.round(57 * s), size = Math.round(10 * s);
-        if (timeouts > 0) badge(g, font, 1, timeouts, x, Math.round(18 * s), size, 0xFF000000 | Tooltips.BAD);
+        int x = Math.round(59 * s), size = Math.round(8 * s);
+        if (timeouts > 0) badge(g, font, 1, timeouts, x, Math.round(20 * s), size, 0xFF000000 | Tooltips.BAD);
         if (count != null && count > 0) badge(g, font, 0, count, x, Math.round(28 * s), size, 0xFFFFFFFF);
     }
     private static void badge(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font, int frame, int amount, int x, int y, int size, int color) {

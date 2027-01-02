@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.hoi.client.audio.AudioUiSounds;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiMenuStyle;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.UiScrollBar;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.tooltip.Tooltips;
@@ -45,7 +46,7 @@ public final class CommanderNavalHeadquartersWindow {
         g.disableScissor();
         bar().draw(g, Math.round(frame.size(scroll)));
         frame.art(g, "commander/equipment/headquarters_header", 1, 0);
-        UiMenuStyle.title(g, font, frame, view.label("NAVAL_HEADQIARTER_HEADER"), 60, 31, 456, 0, UiMenuStyle.TEXT);
+        UiMenuStyle.title(g, UiNativeFont.HOI_30HEADER.font(), frame, view.label("NAVAL_HEADQIARTER_HEADER"), 60, 31, 456, 0, UiMenuStyle.TEXT);
         var line = net.minecraft.locale.Language.getInstance().getVisualOrder(Tooltips.panelText(view.label("NAVAL_HEADQUARTER_ACTIVE")));
         float scale = UiText.scale(font);
         UiText.marquee(g, font, line, frame.x(120), UiText.centeredY(font, line, frame.y(64), frame.size(23), scale), frame.size(334), scale, UiMenuStyle.TEXT, false, 0);

@@ -41,7 +41,7 @@ public final class CommanderAirWingHud {
     public static boolean covers(double x,double y){return visible()&&window.contains(x,y);}
     public static void draw(GuiGraphicsExtractor g,int mx,int my) {
         if(!visible())return;
-        layout();window.draw(g,Minecraft.getInstance().font);
+        layout();window.draw(g,dev.hoi.client.ui.UiNativeFont.VCR02_14.font());
         String tooltip=window.tooltip(mx,my);if(!tooltip.isEmpty())CommanderHud.drawTooltip(g,mx,my,TooltipDelay.visible(tooltip));
     }
     public static boolean click(MouseButtonEvent event){return visible()&&window.mouseClicked(event,CommanderAirWingHud::close);}

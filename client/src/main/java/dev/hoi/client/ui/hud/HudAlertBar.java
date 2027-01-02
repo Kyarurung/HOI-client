@@ -255,7 +255,7 @@ public final class HudAlertBar {
                 int hovered = active ? slotAt(screenWidth, alerts.size(), mx, my) : -1;
                 for (int slot = 0; slot < alerts.size(); slot++) HudMenuBar.hover(control(alerts.get(slot).index()), slot == hovered, "ui.menu_over");
                 draw(g, screenWidth, alerts);
-                if (hovered >= 0) Tooltips.drawExact(g, Minecraft.getInstance().font, tooltip(alerts.get(hovered), hud, country), mx, my);
+                if (hovered >= 0) Tooltips.drawExact(g, tooltip(alerts.get(hovered), hud, country), mx, my);
             }
             @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
                 if (!active || !visible) return false;

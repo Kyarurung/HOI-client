@@ -2,74 +2,146 @@ package dev.hoi.client.ui;
 
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
+import com.mojang.blaze3d.font.GlyphInfo;
+import dev.hoi.client.mixin.gui.GuiFontAccess;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.io.IOException;
-import java.util.HashMap;
+import java.util.Comparator;
+import java.util.EnumSet;
+import java.util.List;
 import java.util.Map;
-import java.util.Optional;
+import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GlyphSource;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.font.TextRenderable;
+import net.minecraft.client.gui.font.glyphs.BakedGlyph;
+import net.minecraft.client.gui.font.glyphs.EffectGlyph;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FontDescription;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.RandomSource;
+import org.joml.Matrix3x2f;
 
 public enum UiNativeFont {
-    VCR_14("native_vcr02_14"), VCR_18("native_vcr02_18"), VCR_20("native_vcr02_20"), HOI_20B("native_hoi_20b"), TYPEWRITER_16("native_typewriter16_inverted");
-    private record Metrics(int left, Map<Integer, String> adjust) {}
+    VCR02_10("vcr02_10"), VCR02_14("vcr02_14"), VCR02_16("vcr02_16"), VCR02_18("vcr02_18"), VCR02_20("vcr02_20"), VCR02_24("vcr02_24"), VCR02_26("vcr02_26"), VCR02_36("vcr02_36"),
+    VCR01_36_GLOW("vcr01_36_glow"), VCR01_72_GLOW("vcr01_72_wt_glow"), ELECTRO("electro_0"), ELECTRO_20("electro_20"), KENYAN_28("kenya28"), PROTOTYPE("prototype"),
+    HOI_16MBS("hoi_16mbs"), HOI_18MBS("hoi_18mbs"), HOI_18("hoi_18"), HOI_20B("hoi_20b"), HOI_20BS("hoi_20bs"), HOI_22TECH("hoi_22tech"), HOI_24HEADER("hoi_24header"),
+    HOI_30HEADER("hoi_30header"), HOI_33("hoi_33"), HOI_36HEADER("hoi_36header"), TYPEWRITER16("hoi4_typewriter16_inverted"), TYPEWRITER22("hoi4_typewriter22"),
+    MAIN_14("garamond_14"), ARIAL12("arial12");
+    public static final UiNativeFont TOOLTIP = VCR02_14;
+    private static final List<List<UiNativeFont>> FAMILIES = List.of(List.of(VCR02_10, VCR02_14, VCR02_16, VCR02_18, VCR02_20, VCR02_24, VCR02_26, VCR02_36),
+            List.of(HOI_16MBS, HOI_18MBS, HOI_20BS, HOI_20B, HOI_24HEADER, HOI_30HEADER, HOI_36HEADER));
+    private static final Set<UiNativeFont> BORDERED = EnumSet.of(VCR02_10, VCR02_14, VCR02_16, VCR02_18, VCR02_20, VCR02_24, VCR02_26, VCR01_36_GLOW,
+            HOI_16MBS, HOI_18MBS, HOI_20BS, HOI_22TECH, HOI_24HEADER, HOI_30HEADER, HOI_33, HOI_36HEADER);
     public static final int WHITE = 0xFFFFFFFF;
-    private static final int STEP = 0xE140;
-    private static final Map<UiNativeFont, Map<Integer, String>> GLYPHS = new HashMap<>();
+    public static final float MIDDLE = 4.5f;
+    public record Ink(float left, float right, float advance) { public float width() { return right - left; } }
+    private record Metrics(int left, int top, int line, int height, float digits, Map<String, String> glyphs) {}
+    private static final Metrics MISSING = new Metrics(0, 0, 2 * (UiText.MIN_HEIGHT + 1), 14, 9, Map.of());
     private static Map<String, Metrics> metrics;
     public final FontDescription description;
-    UiNativeFont(String name) { description = new FontDescription.Resource(Identifier.fromNamespaceAndPath("hoi", name)); }
-    public static boolean original(FontDescription font) {
-        for (var value : values()) if (value.description.equals(font)) return true;
-        return false;
+    private final String name;
+    private final Face font = new Face();
+    private Style style, nativeStyle;
+    private Int2ObjectOpenHashMap<Letter> letters;
+    UiNativeFont(String face) {
+        name = "native_" + face;
+        description = new FontDescription.Resource(Identifier.fromNamespaceAndPath("hoi", name));
     }
-    public static void clear() { metrics = null; GLYPHS.clear(); }
-    private static Map<String, Metrics> metrics() {
-        if (metrics != null) return metrics;
-        try (var reader = Minecraft.getInstance().getResourceManager().openAsReader(Identifier.parse("hoi:ui/native_fonts.json"))) {
+    public Font font() { return font; }
+    public GlyphSource source() { return ((GuiFontAccess)(Font)font).getProvider().glyphs(FontDescription.DEFAULT); }
+    public static UiNativeFont of(Font font) { return font instanceof Face face ? face.face() : null; }
+    public static void clear() { metrics = null; for (var face : values()) face.letters = null; }
+    private Metrics metrics() {
+        if (metrics == null) try (var reader = Minecraft.getInstance().getResourceManager().openAsReader(Identifier.parse("hoi:ui/native_fonts.json"))) {
             metrics = new Gson().fromJson(reader, new TypeToken<Map<String, Metrics>>() {}.getType());
         } catch (IOException missing) { metrics = Map.of(); }
-        return metrics;
+        return metrics.getOrDefault(name, MISSING);
     }
-    private static String step(int pixels) { return Character.toString(STEP + pixels); }
-    private Map<Integer, String> glyphs() {
-        return GLYPHS.computeIfAbsent(this, font -> {
-            var found = new HashMap<Integer, String>();
-            var source = metrics().get(((FontDescription.Resource)description).id().getPath());
-            if (source == null) return found;
-            found.put((int)' ', " ");
-            source.adjust().forEach((adjust, characters) -> characters.codePoints().forEach(code -> found.put(code, step(-source.left()) + Character.toString(code) + step(adjust))));
-            return found;
+    private Int2ObjectOpenHashMap<Letter> glyphs() {
+        if (letters != null) return letters;
+        var found = new Int2ObjectOpenHashMap<Letter>();
+        float left = metrics().left() / 2f;
+        metrics().glyphs().forEach((shape, characters) -> {
+            int[] edges = java.util.Arrays.stream(shape.split(" ")).mapToInt(Integer::parseInt).toArray();
+            characters.codePoints().forEach(code -> found.put(code, new Letter(this, code, edges[0] / 2f, left, edges[1] / 2f, edges[2] / 2f)));
         });
+        return letters = found;
     }
-    public void draw(GuiGraphicsExtractor g, Font font, Component text, float x, double middle, float width, int color, int align) {
-        UiText.marquee(g, font, text(text).getVisualOrderText(), UiText.pixelY(x), UiText.middleY(middle, 1), width, 1, color, false, align);
+    private float hangul() { return glyphs().get('가').advance(); }
+    public UiNativeFont scaled(double ratio) {
+        if (ratio < 1.06 || FAMILIES.stream().noneMatch(family -> family.contains(this))) return this;
+        double target = hangul() * ratio;
+        return FAMILIES.stream().filter(family -> family.contains(this)).flatMap(List::stream).min(Comparator.comparingDouble(face -> Math.abs(face.hangul() - target))).orElse(this);
     }
+    public UiNativeFont scaled(double ratio, FormattedCharSequence text, double width) {
+        var largest = scaled(ratio);
+        var family = FAMILIES.stream().filter(faces -> faces.contains(this)).findFirst().orElseThrow();
+        return family.subList(0, family.indexOf(largest) + 1).stream().filter(face -> face != VCR02_16 && ink(face.font, text).width() <= width).reduce((smaller, larger) -> larger).orElse(family.getFirst());
+    }
+    public boolean bordered() { return BORDERED.contains(this); }
     public boolean covers(int code) { return glyphs().containsKey(code); }
-    public Component text(String text) { return text(Component.literal(text)); }
-    public Component text(Component text) {
-        var result = Component.empty();
-        text.visit((style, part) -> {
-            if (!FontDescription.DEFAULT.equals(style.getFont())) { result.append(Component.literal(part).withStyle(style)); return Optional.empty(); }
-            var run = new StringBuilder();
-            boolean[] original = {false};
-            part.codePoints().forEach(code -> {
-                String glyph = glyphs().get(code);
-                if (original[0] != (glyph != null)) { append(result, run, style, original[0]); original[0] = glyph != null; }
-                if (glyph == null) run.appendCodePoint(code); else run.append(glyph);
-            });
-            append(result, run, style, original[0]);
-            return Optional.empty();
-        }, Style.EMPTY);
-        return result;
+    public float line() { return metrics().line() / 2f; }
+    public float top() { return metrics().top() / 2f; }
+    public float letters() { return metrics().height() / 2f; }
+    public float digits() { return metrics().digits() / 2f; }
+    public float cursor(double lineTop) { return (float)lineTop - top(); }
+    public static float line(Font font) {
+        var face = of(font);
+        return face == null ? font.lineHeight + 1 : face.line();
     }
-    private void append(MutableComponent result, StringBuilder run, Style style, boolean original) {
-        if (!run.isEmpty()) result.append(Component.literal(run.toString()).withStyle(original ? style.withFont(description).withBold(false) : style));
-        run.setLength(0);
+    public static float cursor(Font font, double lineTop) {
+        var face = of(font);
+        return face == null ? (float)lineTop : face.cursor(lineTop);
+    }
+    public static Ink ink(Font font, FormattedCharSequence text) {
+        var provider = ((GuiFontAccess)font).getProvider();
+        float[] edges = {0, Float.MAX_VALUE, -Float.MAX_VALUE};
+        text.accept((index, style, code) -> {
+            var info = provider.glyphs(style.getFont()).getGlyph(code).info();
+            float advance = info.getAdvance(style.isBold()), from = info instanceof Letter letter ? letter.from() : 0, to = info instanceof Letter letter ? letter.to() : advance - 1;
+            if (to > from) { edges[1] = Math.min(edges[1], edges[0] + from); edges[2] = Math.max(edges[2], edges[0] + to); }
+            edges[0] += advance;
+            return true;
+        });
+        return edges[1] > edges[2] ? new Ink(0, edges[0], edges[0]) : new Ink(edges[1], edges[2], edges[0]);
+    }
+    public static void snap(Matrix3x2f pose) {
+        if (pose.m01 != 0 || pose.m10 != 0) return;
+        pose.m20 = UiText.pixel(pose.m20);
+        pose.m21 = UiText.pixel(pose.m21);
+    }
+    public void draw(GuiGraphicsExtractor g, Component text, float x, double middle, float width, int color, int align) {
+        UiText.marquee(g, font, text, x, UiText.middleY(middle, 1), width, 1, color, false, align);
+    }
+    private static Font.Provider base() { return ((GuiFontAccess)Minecraft.getInstance().font).getProvider(); }
+    private Style styled(Style value) {
+        if (value != style) { style = value; nativeStyle = value.withFont(description).withBold(false); }
+        return nativeStyle;
+    }
+    private final class Face extends Font {
+        Face() { super(new Letters()); }
+        UiNativeFont face() { return UiNativeFont.this; }
+    }
+    private final class Letters implements Font.Provider, GlyphSource {
+        @Override public GlyphSource glyphs(FontDescription requested) { return FontDescription.DEFAULT.equals(requested) ? this : base().glyphs(requested); }
+        @Override public EffectGlyph effect() { return base().effect(); }
+        @Override public BakedGlyph getGlyph(int code) {
+            var letter = UiNativeFont.this.glyphs().get(code);
+            return letter == null ? base().glyphs(FontDescription.DEFAULT).getGlyph(code) : letter;
+        }
+        @Override public BakedGlyph getRandomGlyph(RandomSource random, int width) { return base().glyphs(FontDescription.DEFAULT).getRandomGlyph(random, width); }
+    }
+    private record Letter(UiNativeFont face, int code, float advance, float left, float from, float to) implements BakedGlyph, GlyphInfo {
+        @Override public GlyphInfo info() { return this; }
+        @Override public float getAdvance() { return advance; }
+        @Override public float getBoldOffset() { return 0; }
+        @Override public TextRenderable.Styled createGlyph(float x, float y, int color, int shadowColor, Style style, float boldOffset, float shadowOffset) {
+            return base().glyphs(face.description).getGlyph(code).createGlyph(x - left, y, color, shadowColor, face.styled(style), 0, shadowOffset);
+        }
     }
 }

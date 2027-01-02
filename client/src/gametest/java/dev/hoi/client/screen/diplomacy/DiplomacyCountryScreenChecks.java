@@ -140,7 +140,7 @@ public final class DiplomacyCountryScreenChecks {
                 context.setScreen(() -> new net.minecraft.client.gui.screens.Screen(net.minecraft.network.chat.Component.literal(country.getKey())) {
                     @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g, int mx, int my, float delta) {
                         g.fill(0, 0, width, height, 0xFF202226);
-                        dev.hoi.client.ui.politics.PoliticsTooltip.draw(g, font, entry, 20, 30, width, height, 0);
+                        dev.hoi.client.ui.politics.PoliticsTooltip.draw(g, entry, 20, 30, width, height, 0);
                     }
                 });
                 context.waitTicks(1);

@@ -58,7 +58,7 @@ public final class AirRadarHover {
     }
     private static void draw(GuiGraphicsExtractor g,int mx,int my) {
         hover(at(g,mx,my));String shown=tooltip();
-        if(!shown.isEmpty())Tooltips.drawSourceScrollable(g,Minecraft.getInstance().font,shown,mx,my,g.guiWidth(),g.guiHeight(),0);
+        if(!shown.isEmpty())Tooltips.drawSourceScrollable(g,shown,mx,my,g.guiWidth(),g.guiHeight(),0);
     }
     private static int at(GuiGraphicsExtractor g,int mx,int my) {
         var client=Minecraft.getInstance();

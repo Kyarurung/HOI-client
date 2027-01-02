@@ -32,7 +32,7 @@ public final class SupplyHubHover {
             var client = Minecraft.getInstance();
             if (client.gui.screen() == null) return;
             update(client, mx, my, g.guiWidth(), g.guiHeight(), mx >= 0 && !(HudVisibility.base() instanceof MapCursor cursor && cursor.selecting()));
-            draw(g, client.font, mx, my, g.guiWidth(), g.guiHeight());
+            draw(g, dev.hoi.client.ui.UiNativeFont.VCR02_14.font(), mx, my, g.guiWidth(), g.guiHeight());
         });
     }
     public static boolean supplyMap(Minecraft client) {
@@ -89,6 +89,6 @@ public final class SupplyHubHover {
     }
     public static void draw(GuiGraphicsExtractor graphics, Font font, int mouseX, int mouseY, int width, int height) {
         String value = text();
-        if (!value.isEmpty()) Tooltips.drawSourceScrollable(graphics, font, value, mouseX, mouseY, width, height, 0);
+        if (!value.isEmpty()) Tooltips.drawSourceScrollable(graphics, value, mouseX, mouseY, width, height, 0);
     }
 }

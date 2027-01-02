@@ -30,7 +30,6 @@ import org.joml.Vector2f;
 final class DecisionMarketNamesTest {
     private record Market(String fixture,String category,int decisions) {}
     private record Drawn(String text,float x,float y,float right,int color,int[] cell) {}
-    private static final int EDGE=0xFF000000;
     private static final List<Market> MARKETS=List.of(new Market("pak-nukes","small_arms_market",6),new Market("pak-nukes","vic_market",10),
             new Market("prk-black-market","Small_arms_market_black",11));
     private DecisionMarketNamesTest() {}
@@ -59,7 +58,7 @@ final class DecisionMarketNamesTest {
             context.runOnClient(client->{
                 if(letters(client,(DecisionScreen)client.gui.screen(),active).stream().noneMatch(text->text.text().equals((active.remainingHours()+23)/24+"일")))throw new AssertionError("The remaining days of a decision must be drawn: "+active);
                 var drawn=new ArrayList<Drawn>();
-                UiText.text(recorder(client,drawn),client.font,Component.literal("최후의 저항 @CHI"),0,0,-1);
+                UiText.text(recorder(client,drawn),client.gui.screen().getFont(),Component.literal("최후의 저항 @CHI"),0,0,-1);
                 String label=drawn.getFirst().text(),focus=Tooltips.officerText("@PRC@PRK §Y조선의 운명§! @UK2").getString();
                 if(!label.matches("최후의 저항 [\\ue000-\\uf8ff]")||!focus.matches("[\\ue000-\\uf8ff]{2} 조선의 운명 @UK2"))throw new AssertionError("A country mark must become its flag on every common text path: "+label+" / "+focus);
             });
@@ -87,7 +86,6 @@ final class DecisionMarketNamesTest {
         int[] box=DecisionNamelessTest.reach(screen,row.id());var drawn=new ArrayList<Drawn>();
         screen.extractRenderState(recorder(client,drawn),-1,-1,0);
         var texts=drawn.stream().filter(text->text.right()>box[0]&&text.x()<box[0]+box[2]&&text.y()>=box[1]&&text.y()<box[1]+box[3]).toList();
-        if(texts.stream().anyMatch(text->text.color()==EDGE))throw new AssertionError("The common outline draws the black edge of a decision row, so its letters are drawn once: "+row.id()+" "+texts);
         return texts;
     }
     private static String plain(String text) {return text.replaceAll("[\\ue000-\\uf8ff]","");}

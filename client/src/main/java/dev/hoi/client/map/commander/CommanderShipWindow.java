@@ -5,6 +5,7 @@ import dev.hoi.client.audio.AudioUiSounds;
 import dev.hoi.client.network.NetworkScreens;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiMenuStyle;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.UiScrollBar;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.hud.HudMenuBar;
@@ -73,34 +74,34 @@ public final class CommanderShipWindow {
         for (int i = 0; i < TABS.length; i++) {
             var box = tabBox(i);
             frame.art(g, "commander/commands/unit_stats_view_tabs/frame_" + (tab == i ? 0 : 1), box.x(), box.y(), box.w(), box.h());
-            text(g, font, label(TABS[i]), box.x(), box.y() + 2, box.w(), box.h() - 4, 0, UiMenuStyle.BUTTON);
+            text(g, UiNativeFont.VCR02_16.font(), label(TABS[i]), box.x(), box.y() + 2, box.w(), box.h() - 4, 0, UiMenuStyle.BUTTON);
         }
-        UiMenuStyle.title(g, font, frame, label("SHIP_UNIT_STATS"), 35, 17.5, 330, -1, UiMenuStyle.TEXT);
+        UiMenuStyle.title(g, UiNativeFont.VCR02_24.font(), frame, label("SHIP_UNIT_STATS"), 35, 17.5, 330, -1, UiMenuStyle.TEXT);
         frame.art(g, "commander/commands/nv_btn_delete/frame_0", 560, 3, 31, 31);
         frame.art(g, "commander/commands/nv_btn_close/frame_0", 822, 3, 31, 31);
         if (view == null || !view.error().isEmpty()) return;
         frame.art(g, view.type(), 17, 43);
-        text(g, font, view.name(), 114, 42, 262, 20, -1, UiMenuStyle.TEXT);
-        text(g, font, label("UNIT_VIEW_NAVAL_EXPERIENCE"), 385, 42, 108, 20, -1, UiMenuStyle.TEXT);
+        text(g, UiNativeFont.HOI_20B.font(), view.name(), 114, 42, 262, 20, -1, UiMenuStyle.TEXT);
+        text(g, UiNativeFont.VCR02_16.font(), label("UNIT_VIEW_NAVAL_EXPERIENCE"), 385, 42, 108, 20, -1, UiMenuStyle.TEXT);
         frame.art(g, "commander/commands/unit_level/frame_" + view.level(), 496, 38, 27, 27);
         frame.art(g, "commander/commands/fuel/frame_0", 735, 6, 24, 24);
-        text(g, font, view.fuel(), 762, 8, 47, 19, 0, UiMenuStyle.TEXT);
+        text(g, UiNativeFont.HOI_18MBS.font(), view.fuel(), 762, 8, 47, 19, 0, UiMenuStyle.TEXT);
         var officer = view.officer();
         if (officer != null) {
             frame.art(g, "commander/commands/unit_stats_list_entry_bg2/frame_0", 562, 34, 268, 32);
-            text(g, font, label("CAPTAIN_TITLE_TEXT"), 574, 39, 160, 20, -1, UiMenuStyle.TEXT);
+            text(g, UiNativeFont.HOI_18MBS.font(), label("CAPTAIN_TITLE_TEXT"), 574, 39, 160, 20, -1, UiMenuStyle.TEXT);
             if (officer.promotable()) frame.art(g, PROMOTE, 740, 34, 90, 31);
             else UiAssets.drawGrayscale(g, PROMOTE, frame.ix(740), frame.iy(34), frame.len(90), frame.len(31));
-            text(g, font, label("PROMOTE"), 740, 34, 90, 31, 0, UiMenuStyle.BUTTON);
+            text(g, UiNativeFont.HOI_16MBS.font(), label("PROMOTE"), 740, 34, 90, 31, 0, UiMenuStyle.BUTTON);
             frame.art(g, officer.portrait(), 574, 68, 46, 62);
-            text(g, font, officer.title() + " " + officer.name(), 632, 72, 190, 20, -1, UiMenuStyle.TEXT);
+            text(g, UiNativeFont.HOI_18MBS.font(), officer.title() + " " + officer.name(), 632, 72, 190, 20, -1, UiMenuStyle.TEXT);
         }
         wings(g, font);
         if (tab == 0) stats(g, font); else history(g, font);
     }
     private void stats(GuiGraphicsExtractor g, Font font) {
         for (int c = 0; c < COLUMN_X.length; c++) {
-            UiMenuStyle.title(g, font, frame, label(TITLES[c]), TITLE_X[c], 86.5, 160, -1, UiMenuStyle.TEXT);
+            UiMenuStyle.title(g, UiNativeFont.VCR02_18.font(), frame, label(TITLES[c]), TITLE_X[c], 86.5, 160, -1, UiMenuStyle.TEXT);
             var stats = stats(c);
             for (int r = 0; r < Math.min(ROWS.length, stats.size()); r++) {
                 var stat = stats.get(r);
@@ -113,7 +114,7 @@ public final class CommanderShipWindow {
                 text(g, font, value, x + VALUE_RIGHT - width, y, width, 20, 1, stat.id().equals("hit_profile") ? UiMenuStyle.TEXT : Tooltips.GOLD | 0xFF000000);
             }
         }
-        text(g, font, view.designName(), 148, 284, 245, 20, 0, UiMenuStyle.TEXT);
+        text(g, UiNativeFont.VCR02_18.font(), view.designName(), 148, 284, 245, 20, 0, UiMenuStyle.TEXT);
         int[] size = UiAssets.contentSize(view.image());
         if (size[0] > 0 && size[1] > 0) {
             var box = imageBox();
@@ -121,18 +122,18 @@ public final class CommanderShipWindow {
             UiAssets.drawContent(g, view.image(), Math.round(frame.x(box.x() + (box.w() - size[0] * scale) / 2)), Math.round(frame.y(box.y() + (box.h() - size[1] * scale) / 2)), Math.round(frame.size(size[0] * scale)), Math.round(frame.size(size[1] * scale)));
         }
         frame.art(g, "commander/commands/manpower_icon/frame_0", 20, 364, 27, 27);
-        text(g, font, view.manpower(), 50, 367.5, 61, 20, 0, UiMenuStyle.TEXT);
+        text(g, UiNativeFont.VCR02_16.font(), view.manpower(), 50, 367.5, 61, 20, 0, UiMenuStyle.TEXT);
     }
     private void history(GuiGraphicsExtractor g, Font font) {
         frame.tile(g, "commander/commands/tiled_paper_w_frame_one_border_2/frame_0", 0, 98, 557, 310, 50, 192);
         frame.art(g, "commander/commands/deployment_binding/frame_0", 6, 70, 533, 35);
-        text(g, font, label("INSTANCED_MEDALS"), 25, 76.5, 100, 20, -1, UiMenuStyle.TEXT);
-        text(g, font, view.tooltip("history"), 236, 76.5, 250, 20, 1, UiMenuStyle.TEXT);
+        text(g, UiNativeFont.HOI_18MBS.font(), label("INSTANCED_MEDALS"), 25, 76.5, 100, 20, -1, UiMenuStyle.TEXT);
+        text(g, UiNativeFont.HOI_18MBS.font(), view.tooltip("history"), 236, 76.5, 250, 20, 1, UiMenuStyle.TEXT);
     }
     private void wings(GuiGraphicsExtractor g, Font font) {
         if (view.wingTotal().isEmpty()) return;
         frame.art(g, "commander/commands/unit_stats_list_entry_bg2/frame_0", 562, 124, 268, 32);
-        text(g, font, label("AIR_WINGS") + " " + view.wingTotal(), 574, 129, 244, 20, 0, UiMenuStyle.TEXT);
+        text(g, UiNativeFont.VCR02_16.font(), label("AIR_WINGS") + " " + view.wingTotal(), 574, 129, 244, 20, 0, UiMenuStyle.TEXT);
         g.enableScissor(frame.ix(WING_X), frame.iy(WING_Y), frame.ix(WING_X + WING_W - 20), frame.iy(WING_Y + WING_H));
         for (int i = 0; i < view.wings().size(); i++) {
             double y = WING_Y + i * WING - scroll;
@@ -144,8 +145,8 @@ public final class CommanderShipWindow {
                 double scale = Math.min(64.0 / size[0], 36.0 / size[1]);
                 UiAssets.drawContent(g, wing.icon(), Math.round(frame.x(WING_X + 42 - size[0] * scale / 2)), Math.round(frame.y(y + 22.5 - size[1] * scale / 2)), Math.round(frame.size(size[0] * scale)), Math.round(frame.size(size[1] * scale)));
             }
-            text(g, font, wing.name(), WING_X + 80, y + 2, 182, 20, -1, UiMenuStyle.TEXT);
-            text(g, font, wing.amount(), WING_X + 80, y + 23, 100, 20, -1, UiMenuStyle.TEXT);
+            text(g, UiNativeFont.VCR02_16.font(), wing.name(), WING_X + 80, y + 2, 182, 20, -1, UiMenuStyle.TEXT);
+            text(g, UiNativeFont.VCR02_16.font(), wing.amount(), WING_X + 80, y + 23, 100, 20, -1, UiMenuStyle.TEXT);
         }
         g.disableScissor();
         if (maxScroll() > 0) bar().draw(g, Math.round(frame.size(scroll)));

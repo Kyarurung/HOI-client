@@ -76,7 +76,7 @@ final class FocusInlays {
         for(char character:plain.toCharArray()){
             var glyph=glyphs.getAsJsonObject(String.valueOf(character));
             if(glyph==null){
-                var font=Minecraft.getInstance().font;
+                var font=dev.hoi.client.ui.UiNativeFont.VCR02_14.font();
                 var text=new DecisionText().component(value);
                 float textScale=metrics.get("size").getAsFloat()/font.lineHeight;
                 float ink=font.width(text)*textScale,offset=offset(box,ink);

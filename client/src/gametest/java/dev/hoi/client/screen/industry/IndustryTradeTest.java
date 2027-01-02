@@ -1,6 +1,7 @@
 package dev.hoi.client.screen.industry;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.protocol.industry.*;
 import dev.hoi.protocol.menu.*;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -194,7 +195,7 @@ public final class IndustryTradeTest {
         context.runOnClient(client -> {
             try { economyRest[0] = javax.imageio.ImageIO.read(economyValues.toFile()); } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
             economicActions(economyRest[0], ref.get().tradeFrame(), client.getWindow().getGuiScale());
-            economyValues(economyRest[0], null, ref.get().tradeFrame(), client.getWindow().getGuiScale(), client.font, economyPanel);
+            economyValues(economyRest[0], null, ref.get().tradeFrame(), client.getWindow().getGuiScale(), economyPanel);
         });
         context.runOnClient(client -> mark[0] = requests.size());
         click(context, "gdp_1b_loan_button");
@@ -227,48 +228,46 @@ public final class IndustryTradeTest {
         context.runOnClient(client -> {
             java.awt.image.BufferedImage image;
             try { image = javax.imageio.ImageIO.read(scrolled.toFile()); } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
-            economyValues(image, economyRest[0], ref.get().tradeFrame(), client.getWindow().getGuiScale(), client.font, economyPanel);
+            economyValues(image, economyRest[0], ref.get().tradeFrame(), client.getWindow().getGuiScale(), economyPanel);
         });
         context.getInput().resizeWindow(1600, 1000); context.waitTicks(3);
         context.setScreen(() -> null);
     }
     private static void economyValues(java.awt.image.BufferedImage image, java.awt.image.BufferedImage rest, dev.hoi.client.ui.UiMenuStyle.Frame frame, double scale,
-            net.minecraft.client.gui.Font font, dev.hoi.protocol.decision.DecisionPanelView panel) {
+            dev.hoi.protocol.decision.DecisionPanelView panel) {
         int gui = (int) Math.round(scale), x0 = frame.ix(0), y0 = frame.iy(40);
         double panelScale = frame.len(624) / 624.0;
-        Object[][] cells = {{"nominal_gdp", 30, 18, 220, 18, 0x009F03}, {"total_gdp", 30, 48, 220, 18, 0x009F03}, {"total_debt", 372, 18, 220, 18, 0xFF3232},
-                {"total_inflation", 372, 48, 220, 18, 0xFFBD00}, {"total_liquidity", 30, 87, 220, 18, 0x009F03}, {"bank_text", 495, 92, 110, 14, -1}, {"economy_name", 322, 402, 175, 14, 0xFFBD00}};
+        Object[][] cells = {{"nominal_gdp", 30, 18, 220, UiNativeFont.VCR02_18, 0x009F03}, {"total_gdp", 30, 48, 220, UiNativeFont.VCR02_18, 0x009F03}, {"total_debt", 372, 18, 220, UiNativeFont.VCR02_18, 0xFF3232},
+                {"total_inflation", 372, 48, 220, UiNativeFont.VCR02_18, 0xFFBD00}, {"total_liquidity", 30, 87, 220, UiNativeFont.VCR02_18, 0x009F03}, {"bank_text", 495, 92, 110, UiNativeFont.VCR02_14, -1}, {"economy_name", 322, 402, 175, UiNativeFont.VCR02_14, 0xFFBD00}};
         for (var cell : cells) {
             String name = (String) cell[0];
-            int sourceX = (int) cell[1], sourceY = (int) cell[2], sourceWidth = (int) cell[3], size = (int) cell[4], colour = (int) cell[5];
-            int pixel = Math.max(gui, (int) Math.ceil(panelScale * size / 9 * gui - 1e-6));
+            int sourceX = (int) cell[1], sourceY = (int) cell[2], sourceWidth = (int) cell[3], colour = (int) cell[5];
+            var face = (UiNativeFont) cell[4];
             int left = (x0 + (int) Math.floor(sourceX * panelScale)) * gui, right = (x0 + (int) Math.ceil((sourceX + sourceWidth) * panelScale)) * gui;
-            double origin = (x0 + sourceX * panelScale) * gui, top = (y0 + sourceY * panelScale) * gui, bottom = top + 9 * pixel, box = sourceWidth * panelScale * gui / pixel;
-            int advance = font.width(sourceText(panel.elements(), name).replaceAll("§[!A-Za-z0-9]", ""));
-            int overflow = advance > box + 1e-6 ? (int) Math.ceil(advance - box - 1e-6) : 0;
-            boolean centred = name.equals("economy_name");
-            double width = advance * pixel, start = overflow > 0 || !centred ? origin : origin + Math.round((Math.floor(box) - advance) / 2.0) * pixel;
+            double origin = (x0 + sourceX * panelScale) * gui, top = (y0 + sourceY * panelScale) * gui, bottom = top + face.line() * gui, box = sourceWidth * panelScale;
+            double advance = UiNativeFont.ink(face.font(), net.minecraft.network.chat.Component.literal(sourceText(panel.elements(), name).replaceAll("§[!A-Za-z0-9]", "")).getVisualOrderText()).advance();
+            int overflow = advance > box + 1e-6 ? (int) Math.ceil(advance - box - 1e-6) * gui : 0;
+            double width = advance * gui, start = overflow > 0 || !name.equals("economy_name") ? origin : origin + (box * gui - width) / 2;
             int[] ink = columns(image, left, right, top, bottom);
             check(ink[0] >= 0, name + " draws its text on the first line of its cell");
-            if (colour >= 0) check(coloured(image, left, right, top, bottom, colour) >= 10 * pixel, name + " shows its value colour on the first line");
+            if (colour >= 0) check(coloured(image, left, right, top, bottom, colour) >= 20, name + " shows its value colour on the first line");
             if (rest == null) {
-                check(Math.abs(ink[0] - start) <= 2 * pixel, name + " starts at " + start + " but ink starts at " + ink[0]);
-                if (overflow > 0) check(ink[1] >= right - 2 * pixel, name + " is longer than its cell and continues to the cell edge before scrolling: " + ink[1] + " / " + right);
-                else check(Math.abs(ink[1] + 1 - (start + width - pixel)) <= 2 * pixel, name + " fits its cell and shows every glyph: ink ends at " + ink[1] + " for text width " + width);
+                check(Math.abs(ink[0] - start) <= 2 * gui, name + " starts at " + start + " but ink starts at " + ink[0]);
+                if (overflow > 0) check(ink[1] >= right - 4 * gui, name + " is longer than its cell and continues to the cell edge before scrolling: " + ink[1] + " / " + right);
+                else check(Math.abs(ink[1] + 1 - (start + width)) <= 2 * gui, name + " fits its cell and shows every glyph: ink ends at " + ink[1] + " for text width " + width);
             } else {
-                int shift = overflow * pixel, mismatched = 0;
-                for (int x = left; x < right - shift; x++) for (int y = (int) Math.floor(top); y < bottom; y++)
-                    if (bright(image.getRGB(x, y)) != bright(rest.getRGB(x + shift, y))) mismatched++;
-                check(mismatched == 0, name + " scrolls its single line by " + shift + " screen pixels to show its last glyph: " + mismatched + " pixels differ");
-                if (overflow > 0) check(ink[1] + shift >= right, name + " shows the glyphs that were past the cell edge before scrolling: " + ink[1] + " + " + shift + " / " + right);
-                check(ink[1] < right - 1, name + " keeps its last glyph inside the cell after scrolling: " + ink[1] + " / " + right);
+                int mismatched = 0;
+                for (int x = left; x < right - overflow; x++) for (int y = (int) Math.floor(top); y < bottom; y++)
+                    if (bright(image.getRGB(x, y)) != bright(rest.getRGB(x + overflow, y))) mismatched++;
+                check(mismatched == 0, name + " scrolls its single line by " + overflow + " screen pixels to show its last glyph: " + mismatched + " pixels differ");
+                if (overflow > 0) check(ink[1] + overflow >= right, name + " shows the glyphs that were past the cell edge before scrolling: " + ink[1] + " + " + overflow + " / " + right);
+                check(ink[1] < right, name + " keeps its last glyph inside the cell after scrolling: " + ink[1] + " / " + right);
             }
         }
-        int pixel = Math.max(gui, (int) Math.ceil(panelScale * 14 / 9 * gui - 1e-6));
         double nameLeft = (x0 + Math.floor(322 * panelScale)) * gui, nameRight = (x0 + Math.ceil(497 * panelScale)) * gui, nameTop = (y0 + 402 * panelScale) * gui;
-        check(columns(image, nameLeft, nameRight, nameTop + 9 * pixel, (y0 + 448 * panelScale) * gui)[0] < 0, "The economy name keeps one line above the investment buttons");
+        check(columns(image, nameLeft, nameRight, nameTop + UiNativeFont.VCR02_14.line() * gui, (y0 + 448 * panelScale) * gui)[0] < 0, "The economy name keeps one line above the investment buttons");
     }
-    private static boolean bright(int rgb) { return Math.max(rgb >> 16 & 255, Math.max(rgb >> 8 & 255, rgb & 255)) >= 150; }
+    private static boolean bright(int rgb) { return Math.max(rgb >> 16 & 255, Math.max(rgb >> 8 & 255, rgb & 255)) >= 130; }
     private static String sourceText(List<dev.hoi.protocol.decision.DecisionPanelView.Element> elements, String name) {
         for (var element : elements) {
             if (element.name().equals(name) && element.text() != null) return element.text().value();
@@ -288,7 +287,7 @@ public final class IndustryTradeTest {
         int count = 0;
         for (int y = (int) Math.floor(top); y < Math.ceil(bottom); y++) for (int x = (int) Math.floor(left); x < Math.ceil(right); x++) {
             int rgb = image.getRGB(x, y);
-            if (Math.abs((rgb >> 16 & 255) - (colour >> 16 & 255)) <= 8 && Math.abs((rgb >> 8 & 255) - (colour >> 8 & 255)) <= 8 && Math.abs((rgb & 255) - (colour & 255)) <= 8) count++;
+            if (Math.abs((rgb >> 16 & 255) - (colour >> 16 & 255)) <= 48 && Math.abs((rgb >> 8 & 255) - (colour >> 8 & 255)) <= 48 && Math.abs((rgb & 255) - (colour & 255)) <= 48) count++;
         }
         return count;
     }

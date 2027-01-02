@@ -5,6 +5,7 @@ import dev.hoi.client.HoiClient;
 import dev.hoi.client.audio.AudioUiSounds;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiMenuStyle;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.UiScrollBar;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.country.CountryFlags;
@@ -117,6 +118,9 @@ public abstract class CommanderBattleWindow {
     }
     void text(GuiGraphicsExtractor g, Font font, String value, double x, double center, double w, int align) {
         if (!value.isEmpty()) UiMenuStyle.text(g, font, frame, Tooltips.panelText(value), x, center, w, align, UiMenuStyle.TEXT);
+    }
+    void level(GuiGraphicsExtractor g, UiNativeFont face, String value, double x, double lineTop) {
+        if (!value.isEmpty()) UiMenuStyle.source(g, face, frame, Tooltips.panelText(value), x, lineTop, 30, 0, UiMenuStyle.TEXT);
     }
     double width(Font font, String value) { return font.width(value) * UiText.scale(font) / frame.scale(); }
     void nine(GuiGraphicsExtractor g, String path, double x, double y, double w, double h, int border) {

@@ -8,6 +8,7 @@ import dev.hoi.protocol.diplomacy.*;
 import dev.hoi.protocol.menu.*;
 import dev.hoi.client.ui.hud.*;
 import dev.hoi.client.ui.tooltip.*;
+import net.minecraft.client.gui.Font;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -41,8 +42,8 @@ public final class DiplomacyWorldTension extends Screen implements HudVisibility
     private final boolean fixture;
     private final List<Hit> hits = new ArrayList<>();
     private final Set<String> collapsed = new HashSet<>();
-    public DiplomacyWorldTension(DiplomacyWorldTensionView.Sort sort) { super(Component.literal(label("THREAT_WINDOW_NAME", "세계 긴장도 이력"))); this.sort = sort; fixture = false; }
-    public DiplomacyWorldTension(DiplomacyWorldTensionView view) { super(Component.literal(label("THREAT_WINDOW_NAME", "세계 긴장도 이력"))); this.view = view; fixture = true; pending = false; }
+    public DiplomacyWorldTension(DiplomacyWorldTensionView.Sort sort) { super(net.minecraft.client.Minecraft.getInstance(), dev.hoi.client.ui.UiNativeFont.HOI_16MBS.font(), Component.literal(label("THREAT_WINDOW_NAME", "세계 긴장도 이력"))); this.sort = sort; fixture = false; }
+    public DiplomacyWorldTension(DiplomacyWorldTensionView view) { super(net.minecraft.client.Minecraft.getInstance(), dev.hoi.client.ui.UiNativeFont.HOI_16MBS.font(), Component.literal(label("THREAT_WINDOW_NAME", "세계 긴장도 이력"))); this.view = view; fixture = true; pending = false; }
     private static String label(String key, String fallback) { return UiCommandLabels.text(key, fallback); }
     String token() { return token; }
     DiplomacyWorldTensionView view() { return view; }
@@ -85,7 +86,7 @@ public final class DiplomacyWorldTension extends Screen implements HudVisibility
     }
     @Override protected void init() {
         boolean detail = war() != null;
-        scale = Math.min(Math.max(.5f, width / 2560f), Math.min((width-12f)/(detail?1167:527),(height-HudMenuBar.height(width)-12f)/(detail?780:534)));
+        scale = Math.min(.5f, Math.min((width-12f)/(detail?1167:527),(height-HudMenuBar.height(width)-12f)/(detail?780:534)));
         panelWidth = detail ? 1167 : 527; panelHeight = detail ? 780 : 534;
         x = (width - s(panelWidth))/2; y = Math.max(HudMenuBar.height(width)+5,(height-s(panelHeight))/2);
         HudMenuBar.buttons(width,view==null?"":view.viewer(),null,tab -> { if (tab==MenuTab.RESEARCH) HoiClient.open(); else HoiClient.openMenu(tab); }).forEach(this::addRenderableWidget);
@@ -146,6 +147,7 @@ public final class DiplomacyWorldTension extends Screen implements HudVisibility
         });
     }
     private int s(int value) { return Math.round(value*scale); }
+    private Font face() { return war()==null?font:UiNativeFont.HOI_18MBS.font(); }
     private float fontScale() { return 1f/scale; }
     private int lineHeight() { return Math.round(font.lineHeight*fontScale()); }
     private void begin(GuiGraphicsExtractor g) { g.pose().pushMatrix(); g.pose().translate(x,y); g.pose().scale(scale); }
@@ -153,13 +155,13 @@ public final class DiplomacyWorldTension extends Screen implements HudVisibility
     private void text(GuiGraphicsExtractor g,String value,int px,int py,int w,int color,boolean centered) {
         text(g,value,px,py,w,color,centered,false);
     }
-    private void text(GuiGraphicsExtractor g,String value,int px,int py,int w,int color,boolean centered,boolean bold) {
-        UiText.marquee(g,font,Tooltips.officerText(value,bold),px,py,w,fontScale(),color,true,centered?0:-1);
+    private void text(GuiGraphicsExtractor g,String value,int px,int py,int w,int color,boolean centered,boolean title) {
+        UiText.marquee(g,title?UiNativeFont.HOI_24HEADER.font():face(),Tooltips.officerText(value),px,py,w,fontScale(),color,true,centered?0:-1);
     }
     private void marquee(GuiGraphicsExtractor g,String value,int px,int py,int w,int color,boolean centered) {
         float fontScale=fontScale();
         g.pose().pushMatrix(); g.pose().translate(px,py); g.pose().scale(fontScale);
-        UiText.scrollingCell(g,font,Tooltips.officerText(value,false),0,0,Math.max(1,(int)(w/fontScale)),font.lineHeight+1,color,centered);
+        UiText.scrollingCell(g,face(),Tooltips.officerText(value,false),0,0,Math.max(1,(int)(w/fontScale)),font.lineHeight+1,color,centered);
         g.pose().popMatrix();
     }
     private void rightText(GuiGraphicsExtractor g,String value,int px,int py,int w,int color) {
@@ -174,7 +176,7 @@ public final class DiplomacyWorldTension extends Screen implements HudVisibility
         scrollbars(g);
         super.extractRenderState(g,mx,my,delta);
         String tip=tooltip((mx-x)/scale,(my-y)/scale);
-        if(!tip.isEmpty()) Tooltips.drawWide(g,font,tip,mx,my);
+        if(!tip.isEmpty()) Tooltips.drawWide(g,tip,mx,my);
     }
     String tooltip(double px,double py) {
         String header=war()==null?"":headerTooltip(px,py);
@@ -199,7 +201,7 @@ public final class DiplomacyWorldTension extends Screen implements HudVisibility
         boolean wars=sort==DiplomacyWorldTensionView.Sort.WARS;
         var warPage=page(view.wars()); var entryPage=page(view.entries());
         int count=wars?warPage.size():entryPage.size();
-        if(count<=0) text(g,label("NO_THREAT_SOURCES_WINDOW","이력 사항 없음"),13,176,500,0xFFE0E0DA,true);
+        if(count<=0) UiText.marquee(g,UiNativeFont.HOI_18MBS.font(),Tooltips.officerText(label("NO_THREAT_SOURCES_WINDOW","이력 사항 없음")),13,176,500,fontScale(),0xFFE0E0DA,true,0);
         for(int i=0;i<Math.min(7,count);i++) {
             int px=LIST_X, py=LIST_Y+i*44;
             if(wars) {
@@ -223,8 +225,8 @@ public final class DiplomacyWorldTension extends Screen implements HudVisibility
                     rightText(g,percent(e.current()),px+185,py+20,50,0xFFC5C7BF);
                 } else rightText(g,percent(e.current()),px+185,py+11,50,e.current()>0?0xFFCF4545:e.current()<0?0xFF6DAD64:0xFFC5C7BF);
                 var lines=Tooltips.split(font,Component.literal(e.reason()),(int)(203/fontScale()));
-                int reasons=Math.min(2,lines.size());
-                for(int j=0;j<reasons;j++) { g.pose().pushMatrix();g.pose().translate(px+240,py+20+j*lineHeight()-reasons*lineHeight()/2f);g.pose().scale(fontScale());g.text(font,lines.get(j),0,0,0xFFE0E0DA);g.pose().popMatrix(); }
+                int reasons=Math.min(2,lines.size());float pitch=UiNativeFont.line(font)*fontScale();
+                for(int j=0;j<reasons;j++) { g.pose().pushMatrix();g.pose().translate(px+240,py+20+(j-(reasons-1)/2f)*pitch-UiNativeFont.MIDDLE*fontScale());g.pose().scale(fontScale());g.text(font,lines.get(j),0,0,0xFFE0E0DA);g.pose().popMatrix(); }
             }
         }
     }

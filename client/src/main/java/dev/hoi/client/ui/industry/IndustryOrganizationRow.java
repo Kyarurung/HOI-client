@@ -17,12 +17,12 @@ public final class IndustryOrganizationRow {
         draw(g,logo,size,name,type,equipment,x,y,width,"");
     }
     public static void draw(GuiGraphicsExtractor g,String logo,int size,String name,String type,List<MenuView.ManufacturerEquipment> equipment,int x,int y,int width,String cost){
-        var font = Minecraft.getInstance().font;
+        var font = UiNativeFont.VCR02_14.font();
         UiAssets.nineSlice(g, art("mio_entry_bg"), x, y, width, 50, 8, .5);
         int[] logoSize = UiAssets.imageSize(logo);
         UiAssets.draw(g, logo, x + 5, y + 10, (logoSize[0] + 1) / 2, (logoSize[1] + 1) / 2);
         UiAssets.draw(g, art("land_battle_leader_skill_bg"), x + 40, y + 10, 18, 25);
-        UiText.centeredSingleLine(g, font, Tooltips.officerText(Integer.toString(size), true), x + 40, y + 13, 18, 10, UiMenuStyle.TEXT);
+        UiText.level(g, UiNativeFont.HOI_20BS, size, x + 40, y + 13, 18, UiMenuStyle.TEXT);
         UiText.leftSingleLine(g, font, net.minecraft.network.chat.Component.literal(name), x + 63, y + 6, Math.min(130, width - 70), 10, UiMenuStyle.TEXT);
         UiText.leftSingleLine(g, font, net.minecraft.network.chat.Component.literal(type), x + 63, y + 16, Math.min(130, width - 70), 10, 0xFFFFD060);
         if (!cost.isEmpty()) {
@@ -34,7 +34,7 @@ public final class IndustryOrganizationRow {
         for (int i = 0; i < count; i++) {
             var item = equipment.get(i); int ex = x + 60 + i * pitch;
             UiAssets.draw(g, equipment(item.token()), ex, y + 25, 19, 19);
-            UiText.leftSingleLine(g, font, net.minecraft.network.chat.Component.literal(Integer.toString(item.traits())), ex + 21, y + 33, 12, 10, UiMenuStyle.TEXT);
+            UiText.marquee(g, UiNativeFont.HOI_20BS.font(), Integer.toString(item.traits()), ex + 21, UiNativeFont.HOI_20BS.cursor(y + 32.5), 15, 1, UiMenuStyle.TEXT, false, -1);
         }
     }
 }
