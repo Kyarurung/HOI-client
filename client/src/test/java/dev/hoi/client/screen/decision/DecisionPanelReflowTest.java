@@ -14,7 +14,7 @@ class DecisionPanelReflowTest {
         var element = new DecisionPanelView.Element(name, kind, "korea/interface/test.gui", 1,
                 new DecisionPanelView.Layout(x, y, null, null, null, null, null, null, null, null, null, null),
                 plain ? null : "GFX_" + name, null, null, kind.equals("text") ? new DecisionPanelView.Text(name, true) : null, null, true, null, List.of());
-        return new DecisionPanel.Draw(element, new DecisionPanel.Rect(x, y, width, height), ALL, null, "", 1, 15, null);
+        return new DecisionPanel.Draw(element, new DecisionPanel.Rect(x, y, width, height), ALL, null, "", 15, null);
     }
     private static List<DecisionPanel.Draw> reflow(Map<String, DecisionPanel.Ink> inks, DecisionPanel.Draw... draws) {
         return DecisionPanel.reflow(List.of(draws), draw -> inks.get(draw.element().name()));

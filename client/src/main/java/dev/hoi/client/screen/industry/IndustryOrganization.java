@@ -58,7 +58,7 @@ public final class IndustryOrganization extends DialogScreen {
     private List<DialogView.Tile> tiles(String prefix){return view().tiles().stream().filter(t->t.section().startsWith(prefix)).toList();}
     private List<DialogView.Tile> queued(){return tiles("trait/").stream().filter(t->!t.value().isEmpty()).sorted(Comparator.comparingInt(t->Integer.parseInt(t.value()))).toList();}
     private void button(String id,String label,int x,int y,int w,int h,boolean enabled,Runnable action){
-        var b=new UiMenuButton(label,x,y,w,h,action).textShadow(false);b.setTooltip(null);b.active=enabled;buttons.put(id,b);addRenderableWidget(b);
+        var b=new UiMenuButton(label,x,y,w,h,action);b.setTooltip(null);b.active=enabled;buttons.put(id,b);addRenderableWidget(b);
     }
     private void clipped(String id,String label,int x,int y,int w,int h,int from,int to,boolean enabled,Runnable action){
         int start=Math.max(from,y),end=Math.min(to,y+h);
@@ -90,7 +90,7 @@ public final class IndustryOrganization extends DialogScreen {
         if(confirmation.isEmpty())return;
         clearWidgets();
         int x=popupX(),y=popupY();
-        popupLines=font.split(TooltipKeywordIcons.decorateLines(Tooltips.officerText(view().choices().stream().filter(c->c.id().equals(confirmation)).findFirst().orElseThrow().tooltip()),false),215);
+        popupLines=CommanderConfirmation.split(TooltipKeywordIcons.decorateLines(Tooltips.officerText(view().choices().stream().filter(c->c.id().equals(confirmation)).findFirst().orElseThrow().tooltip()),false),215);
         button("cancel-confirm",UiCommandLabels.text("CANCEL","취소"),x+45,y+125,74,18,true,()->{confirmation="";rebuildWidgets();});
         ((UiMenuButton)buttons.get("cancel-confirm")).background(art("button_148x34")).sound("ui.close");
         button("ok-confirm","OK",x+130,y+125,74,18,!pending,()->{String id=confirmation;confirmation="";send(id);rebuildWidgets();});
@@ -131,7 +131,7 @@ public final class IndustryOrganization extends DialogScreen {
         for(var t:traits){if(t.traitNode()==null)continue;String token=t.section().substring(6);nodes.put(token,t);clipped(t.section(),t.name(),nodeX(t),nodeY(t),32,40,treeTop(),treeBottom(),false,()->{});if(buttons.containsKey(t.section()))buttons.get(t.section()).setTooltip(Tooltips.createOfficer(t.detail()));}
     }
     private void funds(GuiGraphicsExtractor g,DialogView.Tile summary){
-        g.pose().pushMatrix();g.pose().translate(left+68,top+53);g.pose().scale(.5f);
+        g.pose().pushMatrix();g.pose().translate(left+64.5f,top+53);g.pose().scale(.5f);
         UiAssets.draw(g,art("leader_exp_bg"),0,0,171,11);
         UiAssets.draw(g,art("leader_exp_fg_mid_background"),0,-1,171,11);
         if(summary.gauge()!=null){
@@ -144,7 +144,8 @@ public final class IndustryOrganization extends DialogScreen {
     }
     private int nodeX(DialogView.Tile t){return left+170+t.traitNode().column()*44;}
     private int nodeY(DialogView.Tile t){return top+56+t.traitNode().row()*56-scroll;}
-    private void text(GuiGraphicsExtractor g,String value,int x,int y,int w,int h,int color){UiText.leftSingleLine(g,font,TooltipKeywordIcons.decorateLines(Tooltips.officerText(value),false),x,y,w,h,color);}
+    private void text(GuiGraphicsExtractor g,String value,int x,int y,int w,int h,int color){text(g,UiNativeFont.VCR02_14,value,x,y,w,h,color);}
+    private static void text(GuiGraphicsExtractor g,UiNativeFont face,String value,int x,int y,int w,int h,int color){UiText.leftSingleLine(g,face.font(),TooltipKeywordIcons.decorateLines(Tooltips.officerText(value),false),x,y,w,h,color);}
     private boolean over(DialogView.Tile t,int mx,int my){int x=nodeX(t),y=nodeY(t);return mx>=x&&mx<x+32&&my>=Math.max(treeTop(),y)&&my<Math.min(treeBottom(),y+40);}
     private void queueFrame(GuiGraphicsExtractor g,DialogView.Tile t,int x,int y){
         String token=t.section().substring(6);int position=Integer.parseInt(t.value());
@@ -159,30 +160,30 @@ public final class IndustryOrganization extends DialogScreen {
         String hovered="";int tipX=mx,tipY=my;boolean traitTooltip=false;
         var frame=new UiMenuStyle.Frame(left,top,.5f);
         if(!queueOpen){frame.tile(g,art("tiled_plain_bg"),0,0,pane*2,panelHeight*2,64,UiMenuStyle.TILE);
-        if(policies()){frame.tile(g,art("tiled_plain_bg"),0,0,pane*2,100,64,UiMenuStyle.TILE);frame.tile(g,art("tiled_window2_1b_border"),0,100,pane*2,panelHeight*2-100,64,UiMenuStyle.TILE);g.pose().pushMatrix();g.pose().translate(left+pane/2f,top+7);g.pose().scale(1.25f);g.centeredText(font,Tooltips.officerText(view().title(),true),0,0,0xFFFFFFFF);g.pose().popMatrix();}else {var title=Tooltips.officerText(view().subtitle(),true);g.pose().pushMatrix();g.pose().translate(left+10,top+10);g.pose().scale(1.25f);UiText.marquee(g,font,title,0,0,184,1,0xFFFFFFFF,false,-1);g.pose().popMatrix();}
+        if(policies()){frame.tile(g,art("tiled_plain_bg"),0,0,pane*2,100,64,UiMenuStyle.TILE);frame.tile(g,art("tiled_window2_1b_border"),0,100,pane*2,panelHeight*2-100,64,UiMenuStyle.TILE);UiNativeFont.HOI_36HEADER.draw(g,Tooltips.officerText(view().title()),left+10,top+12.6,pane-20,0xFFFFFFFF,0);}else UiNativeFont.VCR02_26.draw(g,Tooltips.officerText(view().subtitle()),left+10,top+15.6,230,0xFFFFFFFF,-1);
         hovered=!policies()&&mx>=left+160&&mx<left+pane-6&&my>=top+26&&my<top+panelHeight-6?view().body():"";
         if(policies()){
-            UiText.centered(g,font,view().subtitle(),left+10,top+26,pane-20,16,UiMenuStyle.TEXT,false);var rows=tiles("policy/");g.enableScissor(left+5,top+55,left+265,top+panelHeight-8);
+            UiText.centered(g,UiNativeFont.HOI_18MBS.font(),view().subtitle(),left+10,top+26,pane-20,16,UiMenuStyle.TEXT,false);var rows=tiles("policy/");g.enableScissor(left+5,top+55,left+265,top+panelHeight-8);
             for(int i=0;i<rows.size();i++){
                 var t=rows.get(i);int y=policyRow(i);boolean offered=offered("attach/"+t.section().substring(7))||t.overlay().equals("current");
                 var row=new UiMenuStyle.Frame(left+5,y,.5f);row.art(g,art("mio_entry_bg"),0,0,offered);
                 String icon=t.icon();if(UiAssets.imageSize(icon)[0]==0&&icon.startsWith("mio/country/"))icon="mio/ui/"+icon.split("/",4)[3];
                 row.art(g,icon,15,25,offered);
-                text(g,t.name(),left+59,y+16,pane-125,18,t.overlay().equals("current")?0xFF80DD80:UiMenuStyle.TEXT);text(g,"£GFX_pol_power_icon §Y"+t.value(),left+213,y+16,50,18,UiMenuStyle.ACCENT);
+                text(g,UiNativeFont.HOI_20BS,t.name(),left+59,y+16,pane-125,18,t.overlay().equals("current")?0xFF80DD80:UiMenuStyle.TEXT);text(g,UiNativeFont.HOI_18MBS,"£GFX_pol_power_icon §Y"+t.value(),left+213,y+16,50,18,UiMenuStyle.ACCENT);
                 if(mx>=left+5&&mx<left+265&&my>=Math.max(top+55,y)&&my<Math.min(top+panelHeight-8,y+50))hovered=t.detail();
             }
             g.disableScissor();scrollbar(0).draw(g,scroll);
         }else{
             frame.tile(g,art("tiled_plain_bg"),5,50,310,100,64,UiMenuStyle.TILE);
-            frame.tile(g,art("tiled_window2_1b_border"),5,150,310,panelHeight*2-160,64,UiMenuStyle.TILE);var summary=tile("summary");if(summary!=null){UiAssets.draw(g,summary.icon(),left+10,top+33,32,30);UiAssets.draw(g,art("land_battle_leader_skill_bg"),left+43,top+38,21,30);UiText.centered(g,font,summary.value(),left+43,top+38,21,30,UiMenuStyle.TEXT,false);var points=tile("points");if(points!=null)text(g,points.name(),left+68,top+38,86,10,UiMenuStyle.TEXT);funds(g,summary);if(summary.gauge()!=null&&mx>=left+68&&mx<left+154&&my>=top+50&&my<top+63)hovered=summary.gauge().tooltip();else if(points!=null&&mx>=left+68&&mx<left+154&&my>=top+38&&my<top+48)hovered=points.detail();else if(mx>=left+43&&mx<left+64&&my>=top+38&&my<top+68)hovered=summary.detail();}
+            frame.tile(g,art("tiled_window2_1b_border"),5,150,310,panelHeight*2-160,64,UiMenuStyle.TILE);var summary=tile("summary");if(summary!=null){UiAssets.draw(g,summary.icon(),left+10,top+33,32,30);UiAssets.drawExact(g,art("land_battle_leader_skill_bg"),left+43,top+38,17.5f,25);UiText.level(g,UiNativeFont.VCR02_18,Tooltips.officerText(summary.value()),left+43,top+41,17,UiMenuStyle.TEXT);var points=tile("points");if(points!=null)text(g,points.name(),left+65,top+38,86,10,UiMenuStyle.TEXT);funds(g,summary);if(summary.gauge()!=null&&mx>=left+64&&mx<left+150&&my>=top+50&&my<top+63)hovered=summary.gauge().tooltip();else if(points!=null&&mx>=left+64&&mx<left+150&&my>=top+38&&my<top+48)hovered=points.detail();else if(mx>=left+43&&mx<left+61&&my>=top+38&&my<top+63)hovered=summary.detail();}
             int sideTop=top+108,sideBottom=top+panelHeight-50;
             int content=sideContentHeight(),visible=sideBottom-sideTop;
             sideScroll=Math.clamp(sideScroll,0,Math.max(0,content-visible));
             g.enableScissor(left+8,sideTop,left+154,sideBottom);int y=sideTop-sideScroll;
-            UiText.centered(g,font,Tooltips.officerText("속성",true),left+12,y,135,16,UiMenuStyle.TEXT,false);y+=19;
+            UiText.centered(g,UiNativeFont.VCR02_16.font(),Tooltips.officerText("속성",true),left+12,y,135,16,UiMenuStyle.TEXT,false);y+=19;
             for(var t:tiles("attribute/")){String value=t.section().endsWith("assign_cost")?"£GFX_pol_power_icon "+t.value()+"/일":t.value();text(g,t.name()+": "+(t.icon().equals("good")?"§G":"§Y")+value,left+12,y,137,14,UiMenuStyle.TEXT);if(mx>=left+8&&mx<left+154&&my>=Math.max(sideTop,y)&&my<Math.min(sideBottom,y+14))hovered=t.detail();y+=15;}
-            UiText.centered(g,font,Tooltips.officerText("장비 혜택",true),left+12,y,135,16,UiMenuStyle.TEXT,false);y+=18;var type=tile("type");if(type!=null){UiText.left(g,font,type.name(),left+12,y,135,typeHeight()-3,0xFFFFAA00);y+=typeHeight();}
-            for(var t:tiles("equipment/")){UiAssets.draw(g,equipmentIcon(t.section().substring(10)),left+12,y+5,23,23);text(g,t.name(),left+38,y,110,14,UiMenuStyle.TEXT);var counts=t.value().split("/",-1);if(counts.length==2){UiAssets.draw(g,art("design_team_icon"),left+39,y+17,10,10);text(g,counts[0],left+52,y+16,30,12,UiMenuStyle.TEXT);UiAssets.draw(g,art("industrial_manufacturer_icon"),left+83,y+17,10,10);text(g,counts[1],left+96,y+16,30,12,UiMenuStyle.TEXT);}if(mx>=left+8&&mx<left+154&&my>=Math.max(sideTop,y)&&my<Math.min(sideBottom,y+37))hovered=t.detail();y+=37;}
+            UiText.centered(g,UiNativeFont.VCR02_16.font(),Tooltips.officerText("장비 혜택",true),left+12,y,135,16,UiMenuStyle.TEXT,false);y+=18;var type=tile("type");if(type!=null){UiText.left(g,font,type.name(),left+12,y,135,typeHeight()-3,0xFFFFAA00);y+=typeHeight();}
+            for(var t:tiles("equipment/")){UiAssets.draw(g,equipmentIcon(t.section().substring(10)),left+12,y+5,23,23);text(g,t.name(),left+38,y,110,14,UiMenuStyle.TEXT);var counts=t.value().split("/",-1);if(counts.length==2){UiAssets.draw(g,art("design_team_icon"),left+39,y+17,10,10);text(g,UiNativeFont.VCR02_18,counts[0],left+52,y+16,30,12,UiMenuStyle.TEXT);UiAssets.draw(g,art("industrial_manufacturer_icon"),left+83,y+17,10,10);text(g,UiNativeFont.VCR02_18,counts[1],left+96,y+16,30,12,UiMenuStyle.TEXT);}if(mx>=left+8&&mx<left+154&&my>=Math.max(sideTop,y)&&my<Math.min(sideBottom,y+37))hovered=t.detail();y+=37;}
             g.disableScissor();if(content>visible)scrollbar(1).draw(g,sideScroll);g.enableScissor(left+160,top+25,left+pane-5,top+panelHeight-5);
                 frame.art(g,art("mio_details_background"),320,50);
                 UiAssets.tiledNineSlice(g,art("mio_header_transparent"),left+160,top+25,pane-166,22,16,.5);
@@ -205,21 +206,21 @@ public final class IndustryOrganization extends DialogScreen {
             g.disableScissor();g.disableScissor();
         }
         for(var entry:buttons.entrySet())if(!entry.getKey().startsWith("trait/")&&!entry.getKey().startsWith("attach/")&&!entry.getKey().endsWith("-confirm"))((net.minecraft.client.gui.components.Renderable)entry.getValue()).extractRenderState(g,mx,my,delta);
-        if(!policies()&&tile("policy")!=null&&!tile("policy").name().isEmpty()){var policy=tile("policy");icon(g,policy.icon(),left+15,top+panelHeight-44,28,28);text(g,policy.name(),left+48,top+panelHeight-45,93,16,UiMenuStyle.BUTTON);text(g,policy.value(),left+48,top+panelHeight-29,93,14,UiMenuStyle.ACCENT);}
+        if(!policies()&&tile("policy")!=null&&!tile("policy").name().isEmpty()){var policy=tile("policy");icon(g,policy.icon(),left+15,top+panelHeight-44,28,28);text(g,UiNativeFont.VCR02_18,policy.name(),left+48,top+panelHeight-45,93,16,UiMenuStyle.BUTTON);text(g,policy.value(),left+48,top+panelHeight-29,93,14,UiMenuStyle.ACCENT);}
         }
         if(queueOpen){
             int x=queueX(),y=queueY();g.nextStratum();frame=new UiMenuStyle.Frame(x,y,.5f);
             frame.tile(g,art("tiled_plain_bg"),0,0,495,queueHeight()*2,64,UiMenuStyle.TILE);frame.tile(g,art("tiled_plain_bg"),0,0,495,140,64,UiMenuStyle.TILE);
             frame.tile(g,art("tiled_window2_1b_border"),0,135,495,queueHeight()*2-136,64,UiMenuStyle.TILE);
-            g.pose().pushMatrix();g.pose().translate(x+124,y+7);g.pose().scale(1.25f);g.centeredText(font,net.minecraft.network.chat.Component.literal("특성 대기열").withStyle(net.minecraft.ChatFormatting.BOLD),0,0,0xFFFFFFFF);g.pose().popMatrix();
-            int instructionY=y+22;for(var line:Tooltips.sourceLines(font,"이 제조사가 특성 점수를 가지고 있다면, 이 대기열의 사용 가능한 첫 특성이 획득 완료됩니다.\n특성을 §GShift + 클릭§!하여 §Y이 대기열에 추가§!\n§G끌어 놓기§!로 §Y대기열 순서 변경§!",238)){g.text(font,line,x+(248-font.width(line))/2,instructionY,UiMenuStyle.TEXT,false);instructionY+=11;}
+            UiNativeFont.VCR02_26.draw(g,net.minecraft.network.chat.Component.literal("특성 대기열"),x,y+12.6,248,0xFFFFFFFF,0);
+            UiText.rows(g,font,Tooltips.sourceLines(font,"이 제조사가 특성 점수를 가지고 있다면, 이 대기열의 사용 가능한 첫 특성이 획득 완료됩니다.\n특성을 §GShift + 클릭§!하여 §Y이 대기열에 추가§!\n§G끌어 놓기§!로 §Y대기열 순서 변경§!",238),x,y+22,248,UiMenuStyle.TEXT,0);
             hovered="";
             var order=queued();g.enableScissor(x,y+72,x+248,y+queueHeight()-6);
             for(int i=0;i<order.size();i++){
                 var t=order.get(i);String token=t.section().substring(6);var b=buttons.get("queue-row/"+token);if(b==null)continue;
                 int row=queueRow(i);UiAssets.draw(g,t.icon(),x+25,row+4,23,23);queueFrame(g,t,x+14,row+8);
-                UiText.centered(g,font,t.value(),x+14,row+8,14,13,UiMenuStyle.TEXT,false);
-                text(g,t.name(),x+58,row+7,154,16,UiMenuStyle.TEXT);if(Tooltips.contains(b,mx,my))hovered=t.detail();
+                UiText.centered(g,UiNativeFont.HOI_16MBS.font(),t.value(),x+14,row+8,14,13,UiMenuStyle.TEXT,false);
+                text(g,UiNativeFont.HOI_20BS,t.name(),x+58,row+7,154,16,UiMenuStyle.TEXT);if(Tooltips.contains(b,mx,my))hovered=t.detail();
                 if(buttons.get("unqueue/"+token) instanceof UiMenuButton remove)remove.extractRenderState(g,mx,my,delta);
             }
             g.disableScissor();buttons.get("close-queue").extractRenderState(g,mx,my,delta);
@@ -228,20 +229,20 @@ public final class IndustryOrganization extends DialogScreen {
         if(!confirmation.isEmpty()){
             g.nextStratum();
             dev.hoi.client.ui.UiWindowFade.draw("industry/trait",200,g,()->{
-                CommanderConfirmation.drawWindow(g,font,popupX(),popupY(),240,161,view().choices().stream().filter(c->c.id().equals(confirmation)).findFirst().orElseThrow().label(),popupLines,popupScroll);scrollbar(3).draw(g,popupScroll);
+                CommanderConfirmation.drawWindow(g,UiNativeFont.HOI_24HEADER,popupX(),popupY(),240,161,view().choices().stream().filter(c->c.id().equals(confirmation)).findFirst().orElseThrow().label(),popupLines,popupScroll);scrollbar(3).draw(g,popupScroll);
                 for(String id:List.of("cancel-confirm","ok-confirm"))buttons.get(id).extractRenderState(g,popupMouseX,popupMouseY,delta);
             });
         }
         if(!hovered.equals(hoveredText)){hoveredText=hovered;tooltipScroll=0;}
-        tooltipBounds=hovered.isEmpty()?null:Tooltips.drawSourceScrollable(g,font,hovered,tipX,tipY,width,height,tooltipScroll,traitTooltip);
+        tooltipBounds=hovered.isEmpty()?null:Tooltips.drawSourceScrollable(g,hovered,tipX,tipY,width,height,tooltipScroll,traitTooltip);
     }
-    private int typeHeight(){var type=tile("type");return type==null?0:Math.max(19,font.split(net.minecraft.network.chat.Component.literal(type.name()),135).size()*(UiText.MIN_HEIGHT+1)+3);}
+    private int typeHeight(){var type=tile("type");return type==null?0:Math.max(19,font.split(net.minecraft.network.chat.Component.literal(type.name()),135).size()*(int)Math.ceil(UiNativeFont.line(font))+3);}
     private int sideContentHeight(){return tiles("attribute/").size()*15+tiles("equipment/").size()*37+38+typeHeight();}
     private UiScrollBar scrollbar(int area){
         return switch(area){
             case 1->new UiScrollBar(left+148,top+92,top+panelHeight-42,panelHeight-158,sideContentHeight());
             case 2->new UiScrollBar(queueX()+237,queueY()+70,queueY()+queueHeight()-5,queueHeight()-78,queued().size()*27);
-            case 3->new UiScrollBar(popupX()+227,popupY()+37,popupY()+125,72,popupLines.size()*10);
+            case 3->new UiScrollBar(popupX()+227,popupY()+37,popupY()+125,72,CommanderConfirmation.height(popupLines));
             default->new UiScrollBar(left+pane-10,top+55,top+panelHeight-8,panelHeight-63,tiles("policy/").size()*50);
         };
     }

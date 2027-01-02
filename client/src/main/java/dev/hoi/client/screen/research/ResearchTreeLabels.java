@@ -14,18 +14,20 @@ public final class ResearchTreeLabels {
                     && y < other.y + other.height + gap && y + height + gap > other.y;
         }
     }
+    static final int LINE = 9;
     private ResearchTreeLabels() {}
     static int clearLeft(ResearchSourceLayout.ResearchGroup group, List<ResearchLabel> labels) {
         return labels.stream().filter(label -> label.year() && label.x() < group.x() + group.width() / 2 && label.x() + label.width() >= group.x()
                         && label.y() < group.y() + group.height() && label.y() + label.height() > group.y())
                 .mapToInt(label -> label.x() + label.width() + 1).max().orElse(group.x());
     }
-    public static List<ResearchLabel> create(ResearchLayout layout, ToIntFunction<String> textWidth, int lineHeight) {
+    public static List<ResearchLabel> create(ResearchLayout layout, ToIntFunction<String> yearWidth, ToIntFunction<String> headingWidth, int headingHeight) {
         var occupied = new ArrayList<ResearchLabelBox>();
         for (var node : layout.nodes()) occupied.add(new ResearchLabelBox(node.x(), node.y(), node.width(), node.height()));
         var result = new ArrayList<ResearchLabel>();
-        place(ResearchSourceLayout.yearLabels(layout), true, layout.vertical(), textWidth, lineHeight, occupied, result, 4);
-        place(centeredHeadings(layout), false, false, textWidth, lineHeight, occupied, result,
+        place(ResearchSourceLayout.yearLabels(layout), true, layout.vertical(), yearWidth, LINE, occupied, result, 4);
+        place(centeredHeadings(layout).stream().map(label -> new ResearchSourceLayout.ResearchSourceLabel(label.text(), label.x(), label.y() - (headingHeight - LINE) / 2)).toList(),
+                false, false, headingWidth, headingHeight, occupied, result,
                 layout.nodes().isEmpty() || java.util.Set.of("ENGINEERING", "INDUSTRY").contains(layout.nodes().getFirst().tech().category()) ? 4 : 2);
         return List.copyOf(result);
     }
@@ -55,7 +57,7 @@ public final class ResearchTreeLabels {
                 if (box.y() - lineHeight - gap >= 2) candidates.add(box.y() - lineHeight - gap);
                 candidates.add(box.y() + box.height() + gap);
             }
-            int y = candidates.stream().filter(top -> year || top <= anchor.y()).filter(top -> occupied.stream()
+            int y = candidates.stream().filter(top -> year || top <= Math.max(2, anchor.y())).filter(top -> occupied.stream()
                     .noneMatch(box -> box.overlaps(new ResearchLabelBox(x, top, width, lineHeight), left ? 2 : gap, gap))).findFirst().orElseThrow();
             occupied.add(new ResearchLabelBox(x, y, width, lineHeight));
             result.add(new ResearchLabel(anchor.text(), x, y, width, lineHeight, year));

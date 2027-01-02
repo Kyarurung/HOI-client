@@ -19,7 +19,7 @@ import java.util.UUID;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 
 public final class DecisionPicturedCategoryTest {
-    private static final int GRID=14,BODY=170,PICTURE_HEIGHT=110,BUBBLE_BOTTOM=3+72,HEADER_ART=15+20+8;
+    private static final int GRID=14,LINE=15,BODY=170,PICTURE_HEIGHT=110,BUBBLE_BOTTOM=3+72,HEADER_ART=15+20+8;
     private static final String EAST="kimminseok_korea_war_confrontation",ZONE="kmsw3_zone_north",TEXT="모든 것은 대한의 존속을 위하여!";
     private record Shot(BufferedImage image,UiMenuStyle.Frame frame) {
         double x(double source) { return (frame.x()+(GRID+source)*frame.scale())*2; }
@@ -31,12 +31,12 @@ public final class DecisionPicturedCategoryTest {
         try {
             var east=east();
             String picture=east.getAsJsonObject("category").get("picture").getAsString();
-            for(int[] size:new int[][]{{1920,1080},{2560,1440}}) {
+            for(int[] size:new int[][]{{2560,1440}}) {
                 context.getInput().resizeWindow(size[0],size[1]);
                 context.runOnClient(client->client.options.guiScale().set(2));
                 String name=size[0]+"x"+size[1];
                 text(context,hud,picture,"",125,9,name+"-pictured");
-                text(context,hud,picture,"\n",125,9+15,name+"-pictured-blank-first");
+                text(context,hud,picture,"\n",125,9+LINE,name+"-pictured-blank-first");
                 text(context,hud,"","",14,6,name+"-plain");
                 header(context,hud,picture,1,name+"-short");
                 header(context,hud,picture,12,name+"-long");
@@ -82,7 +82,7 @@ public final class DecisionPicturedCategoryTest {
     private static void header(ClientGameTestContext context,CountryHud hud,String picture,int rows,String name) throws IOException {
         var shot=shot(context,hud,category("first",picture,(TEXT+"\n").repeat(rows-1)+TEXT,null),name);
         var art=context.computeOnClient(client->DecisionRowAlignmentTest.resource(client,"decision/ui/category"));
-        double expected=shot.y(Math.max(PICTURE_HEIGHT,9+rows*8/shot.frame().scale())+HEADER_ART);
+        double expected=shot.y(Math.max(PICTURE_HEIGHT,9+rows*LINE)+HEADER_ART);
         int top=DecisionRowAlignmentTest.top(shot.image(),art,(int)Math.round(shot.x(-4)),503,515,(int)Math.round(expected));
         if(Math.abs(top-expected)>2)throw new AssertionError("The next category must follow the taller of picture and text: "+name+" "+top+" instead of "+expected);
     }

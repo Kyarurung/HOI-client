@@ -2,6 +2,7 @@ package dev.hoi.client.screen.diplomacy;
 
 import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.client.map.commander.CommanderAirVolunteersTest;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.protocol.diplomacy.DiplomacyVolunteerPayloads;
 import dev.hoi.protocol.diplomacy.DiplomacyVolunteerView;
 import dev.hoi.protocol.hud.HudPayloads;
@@ -58,7 +59,7 @@ public final class DiplomacyVolunteersTest {
                     check(screen.canSubmit() == view.submitEnabled(), "Submit permission differs from source quote");
                     check(!screen.allowsMovement(), "Volunteer dialog leaked movement input");
                     var lines = screen.description();
-                    check(DiplomacyConfirmation.lineTops(client.font, lines, 101)[lines.size()] <= 101, "The description must fit above the buttons without shrinking: " + lines.size());
+                    check(DiplomacyConfirmation.lineTops(UiNativeFont.HOI_18MBS.font(), lines, 101)[lines.size()] <= 101, "The description must fit above the buttons without shrinking: " + lines.size());
                     for (var child : screen.children()) if (child instanceof AbstractWidget widget)
                         check(widget.getX() >= 0 && widget.getY() >= 0 && widget.getX() + widget.getWidth() <= screen.width
                                 && widget.getY() + widget.getHeight() <= screen.height, "Volunteer control escaped viewport");

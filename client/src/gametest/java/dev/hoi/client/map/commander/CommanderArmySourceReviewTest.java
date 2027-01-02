@@ -1,5 +1,6 @@
 package dev.hoi.client.map.commander;
 
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.protocol.commander.CommanderHudPayloads.*;
 import java.nio.file.*;
 import java.util.*;
@@ -116,7 +117,7 @@ final class CommanderArmySourceReviewTest {
         var box=game.computeOnClient(client->{String tip=CommanderHud.cardTooltip(card);if(card.tooltip().isEmpty()||!tip.endsWith(card.tooltip())||!card.tooltip().contains("기술:"))throw new AssertionError("Card must append authoritative commander tooltip");return CommanderHud.boxes().stream().filter(b->b.tip().equals(tip)).findFirst().orElseThrow();});
         game.getInput().setCursorPos((box.x()+box.width()/2.)*2,(box.y()+box.height()/2.)*2);game.waitTicks(3);
         game.runOnClient(client->{String text=CommanderHud.renderedTooltip();if(!text.equals(dev.hoi.client.ui.tooltip.TooltipDelay.summary(box.tip()))||text.contains("기술:"))throw new AssertionError("Card tooltip must start with the click hints and keep the commander for later: "+text);});game.waitTicks(28);
-        game.runOnClient(client->{if(!CommanderHud.renderedTooltip().equals(dev.hoi.client.ui.tooltip.TooltipDelay.full(box.tip())))throw new AssertionError("Card tooltip content changed");var bounds=CommanderHud.tooltipBounds();if(bounds==null||bounds.x()<0||bounds.y()<0||bounds.x()+bounds.width()>client.getWindow().getGuiScaledWidth()||bounds.y()+bounds.height()>client.getWindow().getGuiScaledHeight())throw new AssertionError("Card tooltip escaped GUI2 viewport");var lines=dev.hoi.client.ui.tooltip.Tooltips.sourceLines(client.font,CommanderHud.renderedTooltip(),client.getWindow().getGuiScaledWidth());for(var line:lines){var text=new StringBuilder();line.accept((index,style,code)->{text.appendCodePoint(code);return true;});if(text.toString().contains("----"))throw new AssertionError("Source separator must render as a blank line");}});
+        game.runOnClient(client->{if(!CommanderHud.renderedTooltip().equals(dev.hoi.client.ui.tooltip.TooltipDelay.full(box.tip())))throw new AssertionError("Card tooltip content changed");var bounds=CommanderHud.tooltipBounds();if(bounds==null||bounds.x()<0||bounds.y()<0||bounds.x()+bounds.width()>client.getWindow().getGuiScaledWidth()||bounds.y()+bounds.height()>client.getWindow().getGuiScaledHeight())throw new AssertionError("Card tooltip escaped GUI2 viewport");var lines=dev.hoi.client.ui.tooltip.Tooltips.sourceLines(UiNativeFont.TOOLTIP.font(),CommanderHud.renderedTooltip(),client.getWindow().getGuiScaledWidth());for(var line:lines){var text=new StringBuilder();line.accept((index,style,code)->{text.appendCodePoint(code);return true;});if(text.toString().contains("----"))throw new AssertionError("Source separator must render as a blank line");}});
         game.takeScreenshot("hoi-army-source-review-"+name+"-"+size[0]+"x"+size[1]+"-gui2");
     }
     private static void capture(ClientGameTestContext game,int[] size,String name){game.getInput().setCursorPos(size[0]/2.,size[1]/2.);game.waitTicks(2);game.takeScreenshot("hoi-army-source-review-"+name+"-"+size[0]+"x"+size[1]+"-gui2");}

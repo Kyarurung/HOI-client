@@ -1,6 +1,7 @@
 package dev.hoi.client.map.commander;
 
 import dev.hoi.client.map.commander.CommanderUnitHud.CommanderHudBox;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.tooltip.TooltipDelay;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.unit.UnitHud.*;
@@ -79,22 +80,23 @@ final class CommanderUnitHudPicturesTest {
         context.setScreen(CommanderUnitHudNumbersTest.CommanderTestBackdrop::new);context.getInput().setCursorPos(1,1);context.waitTicks(2);
         context.runOnClient(client->{CommanderUnitHud.reset();CommanderUnitHud.accept(snapshot(client,cases));});context.waitTicks(3);
         var boxes=context.computeOnClient(client->CommanderUnitHud.boxes());int pixels=context.computeOnClient(client->client.getWindow().getGuiScale());
-        var font=texture(context,"minecraft:textures/font/ascii.png");var image=CommanderUnitHudNumbersTest.read(context.takeScreenshot("hoi-unit-hud-pictures-"+name));
+        var image=CommanderUnitHudNumbersTest.read(context.takeScreenshot("hoi-unit-hud-pictures-"+name));
         for(var test:cases) {
             String label=test.counter().stack()+" ";var box=boxes.stream().filter(row->row.counter().stack().equals(test.counter().stack())).findFirst().orElse(null);
             if(box==null){failures.add(label+"is not on the screen");continue;}
             var names=box.pictures().stream().map(CommanderUnitHud.Picture::name).toList();
             if(!names.equals(test.shown().stream().map(Shown::name).toList())){failures.add(label+"shows "+names);continue;}
-            double dots=.5*box.scale()*pixels;int clear=CommanderUnitHudNumbersTest.edge(57,dots);
+            double dots=.5*box.scale()*pixels;int clear=CommanderUnitHudNumbersTest.edge(57,dots);String shownNumber=test.counter().unknown()?"?":Integer.toString(test.counter().count());
+            double numberEnd=test.counter().navy()?0:45.5*dots+context.computeOnClient(client->UiNativeFont.ink(CommanderUnitHudNumbersTest.face(box,shownNumber).font(),CommanderUnitHud.text(shownNumber)).width())*pixels/2;
             for(int i=0;i<names.size();i++) {
                 var shown=test.shown().get(i);var drawn=box.pictures().get(i);boolean covered=i+1<names.size()&&shown==TRAINING;
-                if(!covered)picture(image,texture(context,"hoi:textures/gui/"+(shown.name().startsWith("commander/")?"":"unit_hud/")+shown.name()+".png"),box,pixels,shown,test.counter()).forEach(text->failures.add(label+shown.name()+" "+text));
+                if(!covered)picture(image,texture(context,"hoi:textures/gui/"+(shown.name().startsWith("commander/")?"":"unit_hud/")+shown.name()+".png"),box,pixels,shown,numberEnd).forEach(text->failures.add(label+shown.name()+" "+text));
                 if(drawn.part()!=shown.part())failures.add(label+shown.name()+" answers for "+drawn.part());
                 if(shown.x()>0)clear=Math.min(clear,drawn.x());
             }
             if(!test.counter().navy()||names.isEmpty())edge(context,image,box,pixels).forEach(text->failures.add(label+text));
             if(test.counter().unknown())concealed(context,image,box,pixels).forEach(text->failures.add(label+text));
-            if(!test.counter().navy())CommanderUnitHudNumbersTest.number(image,font,box,pixels,test.counter().unknown()?"?":Integer.toString(test.counter().count()),34,6,57,20,clear).forEach(text->failures.add(label+text));
+            if(!test.counter().navy())CommanderUnitHudNumbersTest.number(context,image,box,pixels,shownNumber,34,6,57,20,clear).forEach(text->failures.add(label+text));
         }
         if(hover)pointing(context,cases,boxes,pixels,name).forEach(failures::add);
         context.runOnClient(client->failures.addAll(answers(client)));
@@ -125,21 +127,17 @@ final class CommanderUnitHudPicturesTest {
         }
         return marked<3*dots*dots||bars<48*dots*dots?List.of("shows only "+marked+" pixels of the question mark and "+bars+" pixels without bars"):List.of();
     }
-    private static List<String> picture(BufferedImage image,BufferedImage source,CommanderHudBox box,int pixels,Shown shown,Counter counter) {
+    private static List<String> picture(BufferedImage image,BufferedImage source,CommanderHudBox box,int pixels,Shown shown,double numberEnd) {
         double dots=.5*box.scale()*pixels;int size=Math.max(1,(int)Math.round(dots)),reach=(int)Math.ceil(6*dots);
         double x=box.x()*pixels+shown.x()*dots+shown.width()*(dots-size)/2,y=box.y()*pixels+shown.y()*dots+shown.height()*(dots-size)/2;
+        if(shown.x()>0)x=Math.max(x,box.x()*pixels+numberEnd);
         double best=Double.MAX_VALUE;int[] at=null;
         for(int top=(int)y-reach;top<=y+reach;top++)for(int left=(int)x-reach;left<=x+reach;left++)if(same(image,source,left,top,size,shown.tint())) {
             double distance=Math.abs(left-x)+Math.abs(top-y);if(distance<best){best=distance;at=new int[]{left,top};}
         }
         if(at==null)return List.of("is not drawn with whole "+size+" pixel dots");
-        if(counter.count()>99&&shown.x()>0)for(int left=at[0];left>x;left--)if(!clear(image,box,pixels,dots,left-1)){x=left;break;}
         if(Math.abs(at[0]-x)>1||Math.abs(at[1]-y)>1)return List.of("is "+(at[0]-x)+", "+(at[1]-y)+" pixels away from its place");
         return List.of();
-    }
-    private static boolean clear(BufferedImage image,CommanderHudBox box,int pixels,double dots,int x) {
-        for(int y=CommanderUnitHudNumbersTest.edge(6,dots);y<CommanderUnitHudNumbersTest.edge(20,dots);y++)if(CommanderUnitHudNumbersTest.white(image.getRGB(x,box.y()*pixels+y)))return false;
-        return true;
     }
     private static boolean same(BufferedImage image,BufferedImage source,int left,int top,int size,int tint) {
         if(left<0||top<0||left+source.getWidth()*size>image.getWidth()||top+source.getHeight()*size>image.getHeight())return false;

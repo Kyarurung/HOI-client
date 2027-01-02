@@ -148,11 +148,16 @@ public final class UiSpriteMotionScreenTest {
         show(new ScreenMenu(menu, MenuTab.POLITICS, () -> {}));
     }
     static void focus() {
-        var nodes = new ArrayList<FocusPayloads.Node>();
-        var states = List.of("완료", "진행 중", "선택 가능", "선택 가능", "잠김");
-        for (int i = 0; i < states.size(); i++) nodes.add(new FocusPayloads.Node("motion-" + i, "북방 외교 " + (i + 1), "", "", 2 + 2 * i, 1, List.of(), List.of(), states.get(i), i == 1 ? 240 : 0, i < 4));
-        var view = new FocusPayloads.View("KOR", "대한민국", "test-tree", UUID.randomUUID().toString(), 1, "", HudBehindScreenTest.hud(), nodes, false);
-        show(new FocusScreen(view, request -> {}));
+        var states = Map.of("KOR_a_new_decade_of_the_twentyonest_century", "완료", "KOR_covid_crisis_materialized", "완료", "KOR_conducting_epidemiological_investigation", "진행 중", "KOR_discussion_of_covid_response_measures", "선택 가능");
+        FocusPayloads.View view;
+        try { view = new com.google.gson.Gson().fromJson(Files.readString(Path.of(java.util.Objects.requireNonNull(System.getenv("HOI_FOCUS_PREVIEW"), "HOI_FOCUS_PREVIEW"), "kor-start-view.json")), FocusPayloads.View.class); }
+        catch (IOException failure) { throw new UncheckedIOException(failure); }
+        var nodes = view.nodes().stream().map(node -> {
+            String state = states.getOrDefault(node.id(), node.status());
+            return new FocusPayloads.Node(node.id(), node.name(), node.description(), node.icon(), node.x(), node.y(), node.parents(), node.exclusive(), state, state.equals("진행 중") ? 240 : 0, state.equals("선택 가능"));
+        }).toList();
+        if (nodes.stream().filter(node -> states.containsKey(node.id())).count() != states.size()) throw new AssertionError("원본 중점 자료에 네 중점이 모두 있어야 함");
+        show(new FocusScreen(new FocusPayloads.View(view.country(), view.name(), view.tree(), view.session(), view.revision(), "", HudBehindScreenTest.hud(), nodes, false), request -> {}));
     }
     private static void build() {
         try {

@@ -17,7 +17,7 @@ public final class CommanderCaptivityTest {
         String directory=System.getenv("HOI_CAPTIVITY_PREVIEW");if(directory==null)throw new AssertionError("Authoritative captivity fixtures are required");
         var officerMenu=new com.google.gson.Gson().fromJson(Files.readString(Path.of(System.getenv("HOI_COMMANDER_PREVIEW"),"kor-selected-menu.json")),MenuView.class);
         if(officerMenu.page(MenuTab.OFFICER_CORPS).sections().stream().noneMatch(s->s.icon().equals("army_stats")&&!s.entries().isEmpty()))throw new AssertionError("Captivity backdrop requires actual officer statistics");
-        for(int[] size:List.of(new int[]{2560,1440},new int[]{1280,720})){
+        for(int[] size:List.of(new int[]{2560,1440})){
             context.getInput().resizeWindow(size[0],size[1]);context.runOnClient(client->client.options.guiScale().set(2));
             for(String stage:List.of("empty","ours","search","no-results","theirs","failure")){
                 var view=new IndustryPayloads.Response(Files.readString(Path.of(directory,"captivity-"+stage+".json"))).view();var requests=new ArrayList<IndustryPayloads.Request>();

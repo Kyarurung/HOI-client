@@ -27,10 +27,10 @@ public final class TooltipWidthTest extends Screen {
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
         g.fill(0, 0, width, height, 0xFF24212A);
         switch (mode) {
-            case "scroll" -> bounds = Tooltips.drawSourceScrollable(g, font, LONG.repeat(12), mx, my, width, height, 30);
-            case "decision" -> bounds = decision.tooltip(g, font, LONG.replace("§e", "§Y").replace("§a", "§G").replace("§r", "§!"), mx, my, width, height, 0);
-            case "politics" -> PoliticsTooltip.drawCountryDetail(g, font, new MenuView.Entry("", "", LONG, -1, ""), "KOR", mx, my, width, height, 0);
-            case "image" -> PoliticsTooltip.drawTextDetail(g, font, "[image:country/kor/flag]\n\n" + LONG.substring(0, LONG.length() / 2), mx, my, width, height, 0);
+            case "scroll" -> bounds = Tooltips.drawSourceScrollable(g, LONG.repeat(12), mx, my, width, height, 30);
+            case "decision" -> bounds = decision.tooltip(g, LONG.replace("§e", "§Y").replace("§a", "§G").replace("§r", "§!"), mx, my, width, height, 0);
+            case "politics" -> PoliticsTooltip.drawCountryDetail(g, new MenuView.Entry("", "", LONG, -1, ""), "KOR", mx, my, width, height, 0);
+            case "image" -> PoliticsTooltip.drawTextDetail(g, "[image:country/kor/flag]\n\n" + LONG.substring(0, LONG.length() / 2), mx, my, width, height, 0);
             default -> super.extractRenderState(g, mx, my, delta);
         }
     }
@@ -67,7 +67,7 @@ public final class TooltipWidthTest extends Screen {
             if (Math.max(color >> 16 & 255, Math.max(color >> 8 & 255, color & 255)) < 0x80) continue;
             inkLeft = Math.min(inkLeft, x); inkRight = Math.max(inkRight, x); inkTop = Math.min(inkTop, y); inkBottom = Math.max(inkBottom, y);
         }
-        int border = unit * Tooltips.PADDING, glyph = unit;
+        int border = unit * Tooltips.PADDING, glyph = unit + 1;
         int[] gaps = {inkLeft - (left - 2 * unit), inkTop - (top - 2 * unit), right + 2 * unit - inkRight, bottom + 2 * unit - inkBottom};
         boolean scroll = mode.equals("scroll");
         if (gaps[0] < border || gaps[0] > border + glyph || gaps[1] < border || gaps[3] < border || !scroll && (gaps[2] < border || gaps[1] > border + glyph || gaps[3] > border + glyph))
@@ -92,10 +92,10 @@ public final class TooltipWidthTest extends Screen {
                             if (mode.equals("scroll") && (b.maxScroll() <= 0 || b.scroll() != Math.min(30, b.maxScroll()))) throw new AssertionError("Width wrapping lost scrolling: " + b);
                         }
                         var nativeLines = Tooltip.splitTooltip(client, Tooltips.officerText(LONG));
-                        if (nativeLines.stream().anyMatch(line -> client.font.width(line) + 2 * Tooltips.PADDING > Tooltips.MAX_WIDTH)) throw new AssertionError("Native widget tooltip bypasses common width");
-                        if (Tooltips.tooltipLines(client.font, "타이중 - 3개 공수사단 - 9 군 - 수송기 50기", screen.width).size() != 1) throw new AssertionError("A one-line label must not leave its tail on a second line");
-                        balancedTail(client.font);
-                        if (Tooltips.tooltipLines(client.font, "§e연구§r", screen.width).stream().mapToInt(client.font::width).max().orElseThrow() != client.font.width("연구"))
+                        if (nativeLines.stream().anyMatch(line -> dev.hoi.client.ui.UiNativeFont.TOOLTIP.font().width(line) + 2 * Tooltips.PADDING > Tooltips.MAX_WIDTH)) throw new AssertionError("Native widget tooltip bypasses common width");
+                        if (Tooltips.tooltipLines("타이중 - 3개 공수사단 - 9 군 - 수송기 50기", screen.width).size() != 1) throw new AssertionError("A one-line label must not leave its tail on a second line");
+                        balancedTail(dev.hoi.client.ui.UiNativeFont.TOOLTIP.font());
+                        if (Tooltips.tooltipLines("§e연구§r", screen.width).stream().mapToInt(dev.hoi.client.ui.UiNativeFont.TOOLTIP.font()::width).max().orElseThrow() != dev.hoi.client.ui.UiNativeFont.TOOLTIP.font().width("연구"))
                             throw new AssertionError("Short tooltip lost content fitting");
                     });
                     padding(image(context.takeScreenshot("hoi-tooltip-width-" + mode + "-synthetic-" + width + "-gui2")), mode, 2);

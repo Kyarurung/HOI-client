@@ -186,6 +186,10 @@ public final class IndustryEquipmentDesigns {
         var descriptions=object(details(),"statDescriptions");
         return descriptions.has(id)?sourceText(descriptions.get(id).getAsString()):"";
     }
+    public static String changeArrow(String id, double change) {
+        boolean beneficial = beneficial(id, change);
+        return change > 0 ? beneficial ? "production/design/controls/stat_increase" : "keywords/source/decrease_reversed_texticon" : "keywords/source/" + (beneficial ? "increase_reversed" : "decrease") + "_texticon";
+    }
     public static boolean beneficial(String id,double change) {
         var formats=object(details(),"statDiffFormats");
         return formats.has(id)&&formats.get(id).getAsString().contains("|=-")?change<0:change>=0;
@@ -321,8 +325,8 @@ public final class IndustryEquipmentDesigns {
     public static void overlays(GuiGraphicsExtractor g,IndustryTankDesigner design,String hovered,int x,int y,int width,int height) {
         var slots=object(object(object(details(),"chassis"),design.chassis()),"slots");
         var modules=object(details(),"modules");
-        float scale=Math.min(width/512f,height/260f);
-        int left=x+Math.round((width-512*scale)/2),top=y+Math.round((height-260*scale)/2);
+        float scale=Math.min(width/508f,height/248f);
+        int left=x+Math.round((width-508*scale)/2),top=y+Math.round((height-248*scale)/2);
         g.enableScissor(x,y,x+width,y+height);
         for(var slot:design.slots()) {
             var choices=object(slots,slot.id());var module=object(modules,slot.selected());

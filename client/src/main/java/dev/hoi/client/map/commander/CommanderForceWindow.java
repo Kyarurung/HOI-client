@@ -40,7 +40,7 @@ public abstract class CommanderForceWindow {
     boolean contains(double x, double y) { return at(x, y, 0, 0, width, height()); }
     void slide(double y) {}
     void wheel(double vertical) {}
-    public static void register() { HudVisibility.register("hoi:force_window", false, CommanderForceWindow::covers, CommanderForceWindow::draw); }
+    public static void register() { HudVisibility.register("hoi:force_window", CommanderForceWindow::covers, CommanderForceWindow::draw); }
     static CommanderForceWindow window() { return window; }
     static void show(CommanderForceWindow next) { window = next; }
     static void reset() { window = null; }
@@ -51,7 +51,7 @@ public abstract class CommanderForceWindow {
     }
     private static CommanderForceWindow shown() {
         var client = Minecraft.getInstance();
-        return window == null || client.level == null || client.gui.hud.isHidden() || AgencyHud.active() || !HudVisibility.world() || !window.ready() ? null : window;
+        return window == null || CommanderHud.view() == null || client.level == null || client.gui.hud.isHidden() || AgencyHud.active() || !HudVisibility.world() || !window.ready() ? null : window;
     }
     public static boolean covers(double x, double y) {
         var open = shown();
@@ -67,7 +67,7 @@ public abstract class CommanderForceWindow {
         }
         if (shown() == null) return;
         open.layout();
-        open.paint(g, Minecraft.getInstance().font, member);
+        open.paint(g, dev.hoi.client.ui.UiNativeFont.VCR02_14.font(), member);
         String tip = open.tooltip(mx, my, member);
         if (tip.isEmpty() && open.at(mx, my, open.closeX, open.closeY, 31, 31)) tip = text("CLOSE");
         if (!tip.isEmpty()) CommanderHud.drawTooltip(g, mx, my, TooltipDelay.visible(tip));

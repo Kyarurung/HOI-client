@@ -2,6 +2,7 @@ package dev.hoi.client.screen.dialog;
 
 import dev.hoi.client.HoiClient;
 import dev.hoi.client.audio.AudioSuperEvent;
+import dev.hoi.client.loading.LoadingScreen;
 import dev.hoi.client.screen.agency.*;
 import dev.hoi.client.screen.army.ArmyDivisionTemplates;
 import dev.hoi.client.screen.commander.*;
@@ -10,11 +11,11 @@ import dev.hoi.client.screen.industry.IndustryOrganization;
 import dev.hoi.client.screen.map.MapAirDetail;
 import dev.hoi.client.screen.map.MapDetail;
 import dev.hoi.client.screen.politics.PoliticsChoice;
-import dev.hoi.client.ui.hud.HudVisibility;
 import dev.hoi.protocol.dialog.*;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.*;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.gui.screens.Screen;
 import java.util.*;
 
@@ -68,7 +69,7 @@ public final class DialogCoordinator {
         ClientPlayNetworking.registerGlobalReceiver(DialogPayloads.Close.TYPE, (p, c) -> close(p.token()));
         ClientPlayNetworking.registerGlobalReceiver(DialogPayloads.Details.TYPE, (p, c) -> details(p));
         ClientTickEvents.END_CLIENT_TICK.register(c -> {
-            if (canOverlay(c.gui.screen())) {
+            if (!LoadingScreen.shown() && canOverlay(c.gui.screen())) {
                 for (var view : List.copyOf(pending.values())) show(view);
                 showNotifications();
             }
@@ -113,9 +114,10 @@ public final class DialogCoordinator {
         if (!packet.open()) { if (old != null) pending.put(view.token(), view); return; }
         if (pending.size() >= 64) return;
         pending.put(view.token(), view);
+        if (LoadingScreen.shown()) return;
         if(view.kind()==DialogView.Kind.SUPER_EVENT)AudioSuperEvent.play(view.token(),view.sound());
         var client = Minecraft.getInstance();
-        if (canOverlay(client.gui.screen()) || !notification(view) || view.completion() && client.level != null && !HudVisibility.loading()) show(view);
+        if (canOverlay(client.gui.screen()) || !notification(view) || view.completion() && client.level != null && !(client.gui.screen() instanceof LevelLoadingScreen)) show(view);
     }
     static void details(DialogPayloads.Details packet) {
         var window = find(packet.token());
@@ -161,11 +163,6 @@ public final class DialogCoordinator {
                 notifications.backdrop(screen); screen.init(notifications.width, notifications.height);
             } else client.gui.setScreen(screen);
         }
-    }
-    public static Screen over(Screen window) {
-        if (notifications == null || !notifications.hasVisibleWindows()) return window;
-        notifications.backdrop(window);
-        return notifications;
     }
     private static void showNotifications() {
         var client = Minecraft.getInstance();

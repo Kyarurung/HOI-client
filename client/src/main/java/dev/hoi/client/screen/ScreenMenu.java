@@ -1,5 +1,6 @@
 package dev.hoi.client.screen;
 
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.UiScrollBar;
 import dev.hoi.client.HoiClient;
 import dev.hoi.client.audio.AudioUiSounds;
@@ -10,7 +11,6 @@ import dev.hoi.client.ui.politics.PoliticsLayout;
 import dev.hoi.client.ui.UiMenuButton;
 import dev.hoi.client.ui.UiMenuStyle;
 import dev.hoi.client.ui.UiPanelLayout;
-import dev.hoi.client.ui.UiTextOutline;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiGlow;
 import dev.hoi.client.ui.UiSpriteMotion;
@@ -85,14 +85,14 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
     private static final String[] POLITICS_IDS = {"government", "economic_laws", "military_laws", "social_laws", "development", "military_staff", "research_production"};
     private static final String[] POLITICS_NAMES = {"정부", "경제법", "군법", "사회법", "발전도", "군사 참모", "연구 & 생산"};
     private static final int POLITICS_COLUMNS = 7;
-    private static final UiMenuStyle.Window IDEAS = new UiMenuStyle.Window("research/source/gfx_tiled_window_2b_border/frame_0", PoliticsLayout.WIDTH, UiMenuStyle.NO_HEADER, 0);
+    private static final UiMenuStyle.Window IDEAS = new UiMenuStyle.Window("research/source/gfx_tiled_window_2b_border/frame_0", PoliticsLayout.WIDTH, UiMenuStyle.NO_HEADER, 0, UiNativeFont.VCR02_20);
     public ScreenMenu(MenuView view) { this(view, MenuTab.POLITICS, HoiClient::open); }
     public ScreenMenu(MenuView view, MenuTab selected, Runnable researchOpen) {
         this(view,selected,researchOpen,null);
     }
     ScreenMenu(MenuView view,MenuTab selected,Runnable researchOpen,
                java.util.function.Consumer<dev.hoi.protocol.dialog.DialogPayloads.PoliticsOpen> officerOpen) {
-        super(Component.literal("HOI · 국가 메뉴"));
+        super(net.minecraft.client.Minecraft.getInstance(), UiNativeFont.VCR02_14.font(), Component.literal("HOI · 국가 메뉴"));
         this.view = Objects.requireNonNull(view); this.selected = selected; this.researchOpen = researchOpen;this.officerOpen=officerOpen;
     }
     public static ScreenMenu selection(MenuView view) {
@@ -195,8 +195,8 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
     private void layoutRows(boolean widgets, GuiGraphicsExtractor g) {
         if (selected == MenuTab.POLITICS) layoutPolitics(widgets, g); else layoutOfficers(widgets, g);
     }
-    private float officerX(double px) { return frame.x(px); }
-    private float officerY(double py) { return frame.y(py) - scroll; }
+    float officerX(double px) { return frame.x(px); }
+    float officerY(double py) { return frame.y(py) - scroll; }
     private void officerArt(GuiGraphicsExtractor g, String path, double x, double y, double w, double h) {
         UiAssets.drawExact(g, path, officerX(x), officerY(y), frame.size(w), frame.size(h));
     }
@@ -226,13 +226,13 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
             g.disableScissor();
             frame.art(g, "officer/hq/hq_button", 23, 121);
             frame.art(g, "officer/hq/captured_button", 306, 116);
-            dev.hoi.client.ui.UiText.marquee(g, font, Tooltips.officerText("육군 사령부 편제"), frame.x(35), frame.y(145.5) - font.lineHeight / 2f, frame.size(176), 1, UiMenuStyle.BUTTON, true, 0);
+            dev.hoi.client.ui.UiText.marquee(g, UiNativeFont.HOI_16MBS.font(), Tooltips.officerText("육군 사령부 편제"), frame.x(35), frame.y(145.5) - font.lineHeight / 2f, frame.size(176), 1, UiMenuStyle.BUTTON, true, 0);
             if (deployed != null) {
                 frame.art(g, "officer/hq/badge", 223, 135);
-                dev.hoi.client.ui.UiText.marquee(g, font, Component.literal(deployed.value()), frame.x(243), frame.y(145.5) - font.lineHeight / 2f, frame.size(60), 1, TEXT, true, -1);
+                dev.hoi.client.ui.UiText.marquee(g, UiNativeFont.HOI_18MBS.font(), Component.literal(deployed.value()), frame.x(243), dev.hoi.client.ui.UiText.centeredY(UiNativeFont.HOI_18MBS.font(), deployed.value(), frame.y(145.5) - font.lineHeight / 2f, font.lineHeight, 1), frame.size(60), 1, TEXT, true, -1);
             }
-            dev.hoi.client.ui.UiText.marquee(g, font, Tooltips.officerText("포획된 지휘관"), frame.x(361), frame.y(147) - font.lineHeight / 2f, frame.size(155), 1, UiMenuStyle.BUTTON, true, 0);
-            dev.hoi.client.ui.UiText.marquee(g, font, Component.literal(held), frame.x(346), dev.hoi.client.ui.UiText.centeredY(font, held, frame.y(161.5) - font.lineHeight / 2f, font.lineHeight, 1), frame.size(19), 1, GOLD, false, 0);
+            dev.hoi.client.ui.UiText.marquee(g, UiNativeFont.HOI_16MBS.font(), Tooltips.officerText("포획된 지휘관"), frame.x(361), frame.y(147) - font.lineHeight / 2f, frame.size(155), 1, UiMenuStyle.BUTTON, true, 0);
+            dev.hoi.client.ui.UiText.marquee(g, UiNativeFont.HOI_18MBS.font(), Component.literal(held), frame.x(346), dev.hoi.client.ui.UiText.centeredY(UiNativeFont.HOI_18MBS.font(), held, frame.y(161.5) - font.lineHeight / 2f, font.lineHeight, 1), frame.size(19), 1, GOLD, false, 0);
         }
         if (widgets) {
             var headquarters=new UiMenuButton("육군 사령부 편제",frame.ix(23),frame.iy(121),frame.len(200),frame.len(49),()->{var screen=new ArmyHeadquarters(this);DialogCoordinator.setContent(screen);screen.open();}).caption("").background("none");
@@ -241,7 +241,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
             var button=new UiMenuButton("포획된 지휘관",frame.ix(306),frame.iy(116),frame.len(218),frame.len(62),()->openCaptivity(true)).caption("").background("none");button.setTooltip(null);capturedButton=button;officerTooltips.put(button,capturedTip);addRenderableWidget(button);
         }
     }
-    private static final int[] OFFICER_TOPS = {191, 451, 712, 973};
+    static final int[] OFFICER_TOPS = {191, 451, 712, 973};
     private void layoutOfficers(boolean widgets, GuiGraphicsExtractor g) {
         var sections = view.page(MenuTab.OFFICER_CORPS).sections();
         String[] branches = {"army", "navy", "air", "special"};
@@ -260,7 +260,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
                 g.pose().popMatrix();
                 officerArt(g, "officer/" + artBranch + "/header", 13, t - 12, 516, 242);
                 officerArt(g, "officer/" + branch + "/banner", air ? 13 : 9, t - (special ? 4 : air ? 6 : 7), 119, 66);
-                dev.hoi.client.ui.UiText.marquee(g, font, Component.literal(section.title()).withStyle(net.minecraft.ChatFormatting.BOLD), officerX(123), officerY(t + 14.5) - font.lineHeight / 2f, frame.size(240), 1, TEXT, true, -1);
+                dev.hoi.client.ui.UiText.marquee(g, UiNativeFont.VCR02_18.font(), Component.literal(section.title()), officerX(123), officerY(t + 14.5) - font.lineHeight / 2f, frame.size(240), 1, TEXT, true, -1);
             }
             if (!special && !entries.isEmpty()) {
                 var chief = entries.getFirst();
@@ -268,7 +268,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
                 if (g != null) {
                     if (chief.alert()) alertGlow(g, "officer/" + chief.name(), chief.icon(), officerX(cx), officerY(cy), frame.scale());
                     advisor(g, chief, officerX(cx), officerY(cy), false);
-                    if (!vacant(chief)) dev.hoi.client.ui.UiText.marquee(g, font, Component.literal(chief.value()), officerX(cx + 65), officerY(cy + 18) - font.lineHeight / 2f, frame.size(110), 1, TEXT, true, -1);
+                    if (!vacant(chief)) dev.hoi.client.ui.UiText.marquee(g, UiNativeFont.VCR02_16.font(), Component.literal(chief.value()), officerX(cx + 65), officerY(cy + 18) - font.lineHeight / 2f, frame.size(110), 1, TEXT, true, -1);
                 }
                 officerControl(widgets, chief, branch, 0, Math.round(officerX(cx)), Math.round(officerY(cy)), frame.len(176), frame.len(68), true);
             }
@@ -368,7 +368,8 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
     private void politicsArt(GuiGraphicsExtractor g, PoliticsLayout layout, String art, double x, double y, double w, double h) {
         UiAssets.drawExact(g, art, layout.x(x), layout.y(y), (float)(w * layout.scale()), (float)(h * layout.scale()));
     }
-    private void politicsText(GuiGraphicsExtractor g, PoliticsLayout layout, String text, double x, double center, double width, int color, int align) {
+    private void politicsText(GuiGraphicsExtractor g, PoliticsLayout layout, String text, double x, double center, double width, int color, int align) { politicsText(g, font, layout, text, x, center, width, color, align); }
+    private void politicsText(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font, PoliticsLayout layout, String text, double x, double center, double width, int color, int align) {
         dev.hoi.client.ui.UiText.marquee(g, font, dev.hoi.client.ui.tooltip.Tooltips.officerText(text), layout.x(x), layout.y(center) - font.lineHeight / 2f, (float)(width * layout.scale()), 1, color, true, align);
     }
     private void drawPoliticsBanner(GuiGraphicsExtractor g) {
@@ -422,7 +423,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         var government = politicsEntry("정치 체제");
         if (!government.value().equals("정보 없음")) politicsText(g, layout, government.value(), 253, 368.5, 125, TEXT, 0);
         String election = politicsEntry("다음 선거").value();
-        politicsText(g, layout, election.equals("선거 없음") ? election : "다음 선거 §e" + election, 192, 305, 140, election.equals("선거 없음") ? MUTED : TEXT, -1);
+        politicsText(g, UiNativeFont.VCR02_10.font(), layout, election.equals("선거 없음") ? election : "다음 선거 §e" + election, 192, 305, 140, election.equals("선거 없음") ? MUTED : TEXT, -1);
         if (!selectionPreview && view.balance() != null) {
             var balance = view.balance();
             politicsArt(g, layout, "politics/bop/button", 379, 253, 129, 57);
@@ -446,7 +447,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         politicsArt(g, layout, "politics/pie_overlay", 398, 327, 90, 87);
         drawPartyRows(g, layout);
     }
-    private double partyPitch(PoliticsLayout layout) { return Math.max(16, (font.lineHeight - 1) / layout.scale()); }
+    private double partyPitch(PoliticsLayout layout) { return Math.max(15, UiNativeFont.VCR02_14.line() / layout.scale()); }
     private double partyCenter(PoliticsLayout layout, int row) { return 251 + Math.max(12.5, partyPitch(layout) / 2) + row * partyPitch(layout); }
     private int visibleParties(PoliticsLayout layout) { return Math.max(1, (int)((424 - partyCenter(layout, 0)) / partyPitch(layout) + .5)); }
     private int partyRight(PoliticsLayout layout) { return parties.size() > visibleParties(layout) ? 687 : 710; }
@@ -464,14 +465,10 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
             politicsArt(g, layout, "commander/commands/pol_party_colour_bg/frame_0", 507, center - 10.5, 21, 21);
             UiAssets.drawTinted(g, "commander/commands/pol_party_colour/frame_0", Math.round(layout.x(511)), Math.round(layout.y(center - 6.5)), (int)Math.round(13 * layout.scale()), (int)Math.round(13 * layout.scale()), partyColor(party.icon()));
         }
-        Runnable names = () -> {
-            for (int row = 0; row <= visible && partyScroll + row < parties.size(); row++) {
-                var party = parties.get(partyScroll + row);
-                politicsText(g, layout, party.name() + " (" + Math.round(party.progress() * 100) + ")", 530, partyCenter(layout, row), partyRight(layout) - 530, TEXT, -1);
-            }
-        };
-        names.run();
-        UiTextOutline.letters(names);
+        for (int row = 0; row <= visible && partyScroll + row < parties.size(); row++) {
+            var party = parties.get(partyScroll + row);
+            politicsText(g, layout, party.name() + " (" + Math.round(party.progress() * 100) + ")", 530, partyCenter(layout, row), partyRight(layout) - 530, TEXT, -1);
+        }
         g.disableScissor();
         partyScrollbar(layout).draw(g, partyScroll);
     }
@@ -583,7 +580,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
                 String icon = "politics/header/" + new int[]{2, 1, 4, 5, 6, 7, 8}[i];
                 int[] size = UiAssets.imageSize(icon);
                 UiAssets.drawExact(g, icon, layout.x(36), y + (float)(8 * scale), (float)(size[0] * scale), (float)(size[1] * scale));
-                UiMenuStyle.heading(g, font, section.title(), Math.round(layout.x(102)), Math.round(y + (float)(25.5 * scale) - 4.5f * (font.lineHeight + 2f) / font.lineHeight) + 1, (int)Math.round(300 * scale), TEXT);
+                UiNativeFont.VCR02_18.draw(g, Tooltips.officerText(section.title()), layout.x(102), y + 25.5 * scale, (float)(300 * scale), 0xFFFFFFFF, -1);
             }
             var entries = section.entries();
             int count = Math.max(1, Math.min(POLITICS_COLUMNS, entries.size())), firstColumn = section.icon().equals("research_production") ? 1 : 0;
@@ -636,7 +633,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
             g.pose().pushMatrix();
             g.pose().translate(selectionLeft(), 0);
             UiAssets.tiledNineSlice(g, UiMenuStyle.window(MenuTab.POLITICS).tile(), 0, top, pane, selectionHeight(), 64, .5);
-            UiMenuStyle.heading(g, font, CountryDisplays.name(view.country(), view.countryName()), 10, top + 9, pane - 44, TEXT);
+            UiNativeFont.VCR02_24.draw(g, Tooltips.officerText(CountryDisplays.name(view.country(), view.countryName())), 10, top + 13.5, pane - 44, 0xFFFFFFFF, -1);
             drawPoliticsBanner(g);
             g.pose().popMatrix();
             super.extractRenderState(g, mx, my, delta);
@@ -646,7 +643,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         HudMenuBar.draw(g, width, view.hud(), mx, my, hudScroll);
         var window = UiMenuStyle.window(selected);
         UiMenuStyle.window(g, window, frame, height);
-        UiMenuStyle.title(g, font, window, frame, selected == MenuTab.POLITICS ? "정치" : selected.label());
+        UiMenuStyle.title(g, window, frame, selected == MenuTab.POLITICS ? "정치" : selected.label());
         if (selected == MenuTab.POLITICS) { drawPoliticsBanner(g); frame.tile(g, IDEAS.tile(), 0, PoliticsLayout.IDEAS_Y, PoliticsLayout.WIDTH, windowHeight() - PoliticsLayout.IDEAS_Y, 64, UiMenuStyle.TILE); }
         else { frame.tile(g, "diplomacy/dialog/panel_dark", 0, 173, 550, windowHeight() - 173, 64, UiMenuStyle.TILE); officerHeader(false, g); }
         g.enableScissor(0, contentTop(), frame.ix(selected == MenuTab.POLITICS ? PoliticsLayout.WIDTH - 23 : 527), contentBottom()); layoutRows(false, g); g.disableScissor();
@@ -656,12 +653,12 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         super.extractRenderState(g, mx, my, delta);
         if (balanceOpen && selected == MenuTab.POLITICS && view.balance() != null) balanceWindow.drawTooltip(g, font, mx, my);
         drawPoliticsTooltip(g, mx, my, mx);
-        if(manufacturerGroup!=null&&children().stream().noneMatch(c->c instanceof dev.hoi.client.ui.UiMenuButton b&&b.getMessage().getString().equals("세부 사항")&&b.isMouseOver(mx,my)))manufacturerTooltips.entrySet().stream().filter(e->Tooltips.contains(e.getKey(),mx,my)).findFirst().ifPresent(e->Tooltips.drawSourceScrollable(g,font,e.getValue(),mx,my,width,height,0));
+        if(manufacturerGroup!=null&&children().stream().noneMatch(c->c instanceof dev.hoi.client.ui.UiMenuButton b&&b.getMessage().getString().equals("세부 사항")&&b.isMouseOver(mx,my)))manufacturerTooltips.entrySet().stream().filter(e->Tooltips.contains(e.getKey(),mx,my)).findFirst().ifPresent(e->Tooltips.drawSourceScrollable(g,e.getValue(),mx,my,width,height,0));
         if (selected != MenuTab.POLITICS) {
             String text = officerTooltips.entrySet().stream().filter(entry -> entry.getKey().isMouseOver(mx, my))
                     .map(Map.Entry::getValue).findFirst().orElse("");
             if (!text.equals(hoveredOfficer)) { hoveredOfficer = text; tooltipScroll = 0; }
-            if (!text.isEmpty()) tooltipScroll = Tooltips.drawSourceScrollable(g, font, text, mx, my, width, height, tooltipScroll).scroll();
+            if (!text.isEmpty()) tooltipScroll = Tooltips.drawSourceScrollable(g, text, mx, my, width, height, tooltipScroll).scroll();
         }
     }
     private void drawPoliticsTooltip(GuiGraphicsExtractor g, int mx, int my, int screenX) {
@@ -669,13 +666,13 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         if (!Objects.equals(hovered, hoveredPolitics)) tooltipScroll = 0;
         hoveredPolitics = hovered;
         if (hovered != null && hovered.name().equals("지도자")) {
-            tooltipScroll = PoliticsTooltip.drawLeader(g, font, hovered, view.country(), CountryDisplays.name(view.country(), view.countryName()), screenX, my, width, height, tooltipScroll);
+            tooltipScroll = PoliticsTooltip.drawLeader(g, hovered, view.country(), CountryDisplays.name(view.country(), view.countryName()), screenX, my, width, height, tooltipScroll);
         } else if (hovered != null && hovered.name().equals("세력") && hovered.value().equals("미가입")) {
-            tooltipScroll = PoliticsTooltip.drawCountryDetail(g, font, hovered, view.country(), screenX, my, width, height, tooltipScroll);
+            tooltipScroll = PoliticsTooltip.drawCountryDetail(g, hovered, view.country(), screenX, my, width, height, tooltipScroll);
         } else if (hovered != null && (hovered.name().equals("점령지") || hovered.name().equals("협력정부") || hovered.icon().startsWith("politics/party/") || hovered.icon().startsWith("politics/ideology/"))) {
-            Tooltips.drawExact(g, font, hovered.detail(), screenX, my);
+            Tooltips.drawExact(g, hovered.detail(), screenX, my);
         } else if (hovered != null && hovered.detail().contains("[image:")) {
-            tooltipScroll = PoliticsTooltip.draw(g, font, hovered, screenX, my, width, height, tooltipScroll);
+            tooltipScroll = PoliticsTooltip.draw(g, hovered, screenX, my, width, height, tooltipScroll);
         } else if (hovered != null) {
             boolean party = hovered.icon().startsWith("politics/party/") || hovered.icon().startsWith("politics/ideology/");
             String title = party || hovered.value().isBlank() ? hovered.name() : hovered.value();
@@ -683,9 +680,9 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
             lines.addAll(font.split(Component.literal(title).withColor(Tooltips.GOLD),Tooltips.width(width)));
             if (party) lines.addAll(font.split(Component.literal(hovered.value()),Tooltips.width(width)));
             String detail = dev.hoi.client.ui.tooltip.TooltipDelay.visible(hovered.detail());
-            if (!detail.isBlank()) lines.addAll(spirits.contains(hovered) ? Tooltips.tooltipLines(font, detail, width) : Tooltips.lines(font, detail, Tooltips.width(width)+24));
+            if (!detail.isBlank()) lines.addAll(spirits.contains(hovered) ? Tooltips.tooltipLines(detail, width) : Tooltips.lines(font, detail, Tooltips.width(width)+24));
             lines=new ArrayList<>(Tooltips.collapseBlankLines(lines));
-            int count = Math.max(1, (height - 48) / (font.lineHeight + 1));
+            int count = Math.max(1, (int) ((height - 48) / UiNativeFont.line(font)));
             tooltipScroll = Math.clamp(tooltipScroll, 0, Math.max(0, lines.size() - count));
             g.setTooltipForNextFrame(font, lines.subList(tooltipScroll, Math.min(lines.size(), tooltipScroll + count)), screenX, my);
         }
@@ -845,7 +842,7 @@ public final class ScreenMenu extends Screen implements InputSidebarMovement.Inp
         if (!politicsWindows()) { art.leave(); return; }
         art.draw(g, view.art(), this::artBounds);
         balanceWindow.drawWindows(g, font, politicsLayout(), width, height, mx, my);
-        if (balanceWindow.covers(mx, my)) art.leave(); else art.tooltip(g, font, view.art(), this::artBounds, mx, my);
+        if (balanceWindow.covers(mx, my)) art.leave(); else art.tooltip(g, view.art(), this::artBounds, mx, my);
     }
     @Override public boolean isPauseScreen() { return false; }
     @Override public boolean isInGameUi() { return true; }

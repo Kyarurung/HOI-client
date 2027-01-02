@@ -62,7 +62,7 @@ final class AgencyCapitalMap {
         UiAssets.draw(g, "agency/map/" + icon, x + 6, y + 5, 20, 21);
         if (progress >= 0) {
             UiAssets.draw(g, "agency/map/cartouche/frame_0", x - 6, y + 26, 42, 14);
-            UiText.centered(g, Minecraft.getInstance().font, cipher != null ? cipher.status() : String.format(Locale.ROOT, "%.0f%%", progress * 100), x - 7, y + 29, 47, 10, 0xFFE0E3DD);
+            UiText.centered(g, dev.hoi.client.ui.UiNativeFont.VCR02_14.font(), cipher != null ? cipher.status() : String.format(Locale.ROOT, "%.0f%%", progress * 100), x - 7, y + 29, 47, 10, 0xFFE0E3DD);
         }
     }
     Hit at(double x, double y) {
@@ -75,6 +75,6 @@ final class AgencyCapitalMap {
             hovered = country;
             if (!country.isEmpty()) dev.hoi.client.audio.AudioUiSounds.play("ui.agency.decrypt.hover");
         }
-        if (hit != null) Tooltips.drawExact(g, Minecraft.getInstance().font, hit.cipher() != null ? hit.cipher().activateTooltip() : !hit.capital().tooltip().isEmpty() ? hit.capital().tooltip() : hit.item().detail(), x, y);
+        if (hit != null) Tooltips.drawExact(g, hit.cipher() != null ? hit.cipher().activateTooltip() : !hit.capital().tooltip().isEmpty() ? hit.capital().tooltip() : hit.item().detail(), x, y);
     }
 }

@@ -11,6 +11,7 @@ import dev.hoi.client.screen.map.MapCursor;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiCommandLabels;
 import dev.hoi.client.ui.UiDiplomacyAssets;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.UiScrollBar;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.country.CountryDisplays;
@@ -72,7 +73,7 @@ public final class PeaceScreen extends Screen {
     private GuiGraphicsExtractor g;
     private float k = .5f, wide = 1920, high = 1080, clipTop = Float.NEGATIVE_INFINITY, clipBottom = Float.POSITIVE_INFINITY, popupX = Float.NaN, popupY;
     PeaceScreen() {
-        super(Component.empty());
+        super(net.minecraft.client.Minecraft.getInstance(), dev.hoi.client.ui.UiNativeFont.VCR02_14.font(), Component.empty());
         var view = latest;
         conference = view.conference();
         turn = view.turn();
@@ -271,7 +272,7 @@ public final class PeaceScreen extends Screen {
         hovered = hit == null && popup == Popup.NONE && area != null ? area.placeAt(mx, my, width, height, colors.keySet()) : -1;
         if (area != null) area.paint(colors, hovered);
         String tooltip = hit != null ? hit.tooltip().get() : hovered >= 0 ? placeTooltip(view, hovered) : "";
-        if (!tooltip.isEmpty()) Tooltips.draw(g, font, tooltip, mx, my);
+        if (!tooltip.isEmpty()) Tooltips.draw(g, tooltip, mx, my);
     }
     private void sliding(String key, dev.hoi.client.ui.UiSlideSource source, int list, Runnable draw) {
         int first = hits.size();
@@ -334,7 +335,7 @@ public final class PeaceScreen extends Screen {
         var me = view.winner(view.country());
         if (me == null || me.left()) return;
         boolean taken = me.done() || !SELECTION.picks().isEmpty();
-        button("mio/ui/gfx_button_261x34/frame_0", window - 340, 37, 261, 34, label("PEACE_DONE"), !taken && !waiting,
+        button(UiNativeFont.VCR02_16, "mio/ui/gfx_button_261x34/frame_0", window - 340, 37, 261, 34, label("PEACE_DONE"), !taken && !waiting,
                 (taken ? label("PEACE_DONE_HAS_TAKEN_ACTION") + "\n" : "") + label("PEACE_DONE_DESC"), () -> {
                     AudioUiSounds.play("ui.confirm");
                     leave();
@@ -356,7 +357,7 @@ public final class PeaceScreen extends Screen {
         blockTile("diplomacy/dialog/panel_plain", -3, 87, 340, 290, 64);
         blocker(-3, 87, 340, 290);
         image(ART + "header", 7, 97);
-        text(label(switch (view.role()) {
+        text(UiNativeFont.VCR02_16, label(switch (view.role()) {
             case WINNER -> "PEACE_MAKE_DEMANDS_LABEL";
             case LOSER -> "PEACE_DEFEATED_ACTIONS_LABEL";
             case OTHER -> "PEACE_THIRDPARTY_ACTIONS_LABEL";
@@ -420,7 +421,7 @@ public final class PeaceScreen extends Screen {
         blocker(-3, 370, 340, high - 447);
         image(ART + "bottom", -5, high - 84);
         blocker(-5, high - 84, 341, 83);
-        button("commander/commands/button_148x34/frame_0", 90, high - 60, 148, 36, label("PEACE_RESET_DEMAND"), view.acting(),
+        button(UiNativeFont.VCR02_14, "commander/commands/button_148x34/frame_0", 90, high - 60, 148, 36, label("PEACE_RESET_DEMAND"), view.acting(),
                 label("PEACE_CONFERENCE_RESET"), () -> {
                     AudioUiSounds.play("ui.confirm");
                     SELECTION.clear();
@@ -542,7 +543,7 @@ public final class PeaceScreen extends Screen {
         blockTile("diplomacy/dialog/panel_dark", wide - 338, 157, 343, high - 167, 64);
         blockTile("politics/choice/overlay/frame_0", wide - 338, 157, 343, high - 167, 144);
         image(ART + "header", wide - 330, 167);
-        text(label("PEACE_CURRENT_DEMANDS_LABEL"), wide - 330, 173, 319, 29, 0, WHITE);
+        text(UiNativeFont.VCR02_16, label("PEACE_CURRENT_DEMANDS_LABEL"), wide - 330, 173, 319, 29, 0, WHITE);
         float y = begin(RIGHT, 213, bottom, wide - 325, 305);
         y = beneficiaries ? beneficiaries(view, receivers, y) : winners(view, y);
         end(RIGHT, 213, bottom, y, wide - 18);
@@ -600,7 +601,7 @@ public final class PeaceScreen extends Screen {
         text(String.valueOf(contests), ex + 135, y + 49, 35, 20, -1, WHITE);
         hit(ex + 115, y + 47, 55, 25, label("PEACE_COUNTRY_NB_CONTESTED_BIDS", "TAG", tag, "COUNTRY", name, "AMOUNT", contests), select, null);
         image(ART + "war_score", ex + 175, y + 50);
-        text(ratio, ex + 196, y + 49, 60, 20, -1, WHITE);
+        text(UiNativeFont.HOI_18MBS, ratio, ex + 196, y + 49, 60, 20, -1, WHITE);
         hit(ex + 175, y + 47, 80, 25, label("PEACE_COUNTRY_WAR_PARTICIPATION_RATIO", "TAG", tag, "COUNTRY", name, "RATIO", ratio), select, null);
         expander(key, open, ex + 280, y + 50);
     }
@@ -738,7 +739,7 @@ public final class PeaceScreen extends Screen {
         String caption = open > 0 ? label("PEACE_END_TURN_UNRESOLVED_CONTEST", "NUM", open) : picks == 0 ? label("PEACE_PASS") : label(expected ? "PEACE_END_TURN_EXPECTED_CONTEST" : "PEACE_END_TURN", "COST", spent);
         String tooltip = open > 0 ? label("PEACE_HAS_UNRESOLVED_ACTIONS") : expensive ? label("PEACE_CONFERENCE_COST_TOO_HIGH") : picks == 0 ? label("PEACE_PASS_DESC")
                 : label("PEACE_END_TURN_DESC", "NUM", picks) + (expected ? "\n\n" + label("PEACE_END_TURN_EXPECTED_CONTEST_DESC") : "");
-        button(ART + "end_turn/frame_0", wide - 308, high - 60, 288, 36, caption, view.acting() && !waiting && (open > 0 || !expensive), tooltip, () -> {
+        button(UiNativeFont.VCR02_14, ART + "end_turn/frame_0", wide - 308, high - 60, 288, 36, caption, view.acting() && !waiting && (open > 0 || !expensive), tooltip, () -> {
             AudioUiSounds.play("ui.confirm");
             if (open > 0) {
                 show(Popup.CONTESTED);
@@ -758,7 +759,7 @@ public final class PeaceScreen extends Screen {
         float wx = wide / 2 - 200, wy = high / 2 - 50;
         tile("commander/commands/tiled_window/frame_0", wx, wy, 400, 100, 64);
         blocker(wx, wy, 400, 100);
-        text(label("WAIT_END_TURN"), wx, wy + 40, 400, 20, 0, WHITE);
+        text(UiNativeFont.HOI_36HEADER, label("WAIT_END_TURN"), wx, wy + 40, 400, 20, 0, WHITE);
         paragraph(label("PEACE_WAITING_FOR_PLAYERS", "PLAYERS", String.join("\n", others)), wx - 10, wy + 100, 370, 0, WHITE);
     }
     private void popup(PeaceView view) {
@@ -777,9 +778,9 @@ public final class PeaceScreen extends Screen {
         image("tension/background", px, py, 527, 534);
         blocker(px, py, 527, 534);
         hit(px, py, 527, 60, "", () -> moving = true, null);
-        text(label(contest ? "PEACE_BIDDINGS_POPUP_CONTESTED_TITLE" : "PEACE_BIDDINGS_POPUP_SELECTED_TITLE"), px, py + 20, 527, 42, 0, WHITE);
+        text(UiNativeFont.HOI_24HEADER, label(contest ? "PEACE_BIDDINGS_POPUP_CONTESTED_TITLE" : "PEACE_BIDDINGS_POPUP_SELECTED_TITLE"), px, py + 20, 527, 42, 0, WHITE);
         boolean all = !offers.isEmpty() && checked.size() == offers.size();
-        button("commander/commands/button_148x34/frame_0", px + 40, py + 84, 148, 36, label(all ? "PEACE_BIDDINGS_POPUP_UNSELECT_ALL" : "PEACE_BIDDINGS_POPUP_SELECT_ALL"), !offers.isEmpty(), "", () -> {
+        button(UiNativeFont.VCR02_14, "commander/commands/button_148x34/frame_0", px + 40, py + 84, 148, 36, label(all ? "PEACE_BIDDINGS_POPUP_UNSELECT_ALL" : "PEACE_BIDDINGS_POPUP_SELECT_ALL"), !offers.isEmpty(), "", () -> {
             AudioUiSounds.play("ui.confirm");
             if (all) checked.clear(); else checked.addAll(places);
         });
@@ -796,17 +797,17 @@ public final class PeaceScreen extends Screen {
         var selected = offers.stream().filter(offer -> checked.contains(offer.demand().place())).toList();
         long price = selected.stream().mapToLong(offer -> SELECTION.price(view, offer)).sum();
         String footer = "diplomacy/dialog/footer_button/frame_0";
-        button(footer, px + 40, py + 475, 123, 36, label("PEACE_BIDDINGS_POPUP_CLOSE"), true, label("PEACE_BIDDINGS_POPUP_TOOLTIP_CLOSE"), () -> {
+        button(UiNativeFont.HOI_16MBS, footer, px + 40, py + 475, 123, 36, label("PEACE_BIDDINGS_POPUP_CLOSE"), true, label("PEACE_BIDDINGS_POPUP_TOOLTIP_CLOSE"), () -> {
             AudioUiSounds.play("ui.close");
             popup = Popup.NONE;
             checked.clear();
         });
-        button(footer, px + 202, py + 475, 123, 36, label("PEACE_BIDDINGS_POPUP_FORFEIT"), view.acting(), label("PEACE_BIDDINGS_POPUP_TOOLTIP_FORFEIT"), () -> {
+        button(UiNativeFont.HOI_16MBS, footer, px + 202, py + 475, 123, 36, label("PEACE_BIDDINGS_POPUP_FORFEIT"), view.acting(), label("PEACE_BIDDINGS_POPUP_TOOLTIP_FORFEIT"), () -> {
             AudioUiSounds.play("ui.close");
             SELECTION.forfeit(selected);
             checked.clear();
         });
-        if (contest) button(footer, px + 364, py + 475, 123, 36, label("PEACE_BIDDINGS_POPUP_BID", "PRICE", price), view.acting() && !offers.isEmpty(),
+        if (contest) button(UiNativeFont.HOI_16MBS, footer, px + 364, py + 475, 123, 36, label("PEACE_BIDDINGS_POPUP_BID", "PRICE", price), view.acting() && !offers.isEmpty(),
                 label("PEACE_BIDDINGS_POPUP_TOOLTIP_BID"), () -> {
                     AudioUiSounds.play("ui.close");
                     if (price <= SELECTION.score(view)) SELECTION.bid(selected);
@@ -836,7 +837,7 @@ public final class PeaceScreen extends Screen {
         text("£victory_points " + (!contest && pick != null ? pick.cost() : SELECTION.price(view, offer)), ox + 21, y + 11, 47 + shift, 20, 1, WHITE);
         flag(offer.demand().target(), ox + 78 + shift, y + 13);
         text(actionName(view, view.country(), offer.demand()), ox + 105 + shift, y + 4, 220 - shift, 18, -1, WHITE);
-        text(view.places().get(place).name(), ox + 105 + shift, y + 23, 220 - shift, 18, -1, WHITE);
+        text(UiNativeFont.HOI_16MBS, view.places().get(place).name(), ox + 105 + shift, y + 23, 220 - shift, 18, -1, WHITE);
         if (offer.goal()) image(ART + "conf_icons/frame_1", ox + 330, y + 11);
         if (!contest) return;
         var bidders = view.claims().stream().filter(claim -> claim.demand().place() == place).map(Claim::country).distinct().sorted(Comparator.comparing(tag -> !tag.equals(view.country()))).toList();
@@ -938,9 +939,9 @@ public final class PeaceScreen extends Screen {
             case TAKE_NAVY -> label("PEACE_TAKE_NAVY_LABEL");
         };
     }
-    private void button(String path, double ox, double oy, double ow, double oh, String caption, boolean enabled, String tooltip, Runnable action) {
+    private void button(UiNativeFont face, String path, double ox, double oy, double ow, double oh, String caption, boolean enabled, String tooltip, Runnable action) {
         if (enabled) image(path, ox, oy); else gray(path, ox, oy);
-        text(caption, ox, oy, ow, oh, 0, WHITE);
+        text(face, caption, ox, oy, ow, oh, 0, WHITE);
         hit(ox, oy, ow, oh, tooltip, enabled ? action : null, null);
     }
     private float x(double value) { return (float) (value * k); }
@@ -966,9 +967,10 @@ public final class PeaceScreen extends Screen {
         scaled(ox, oy, () -> UiAssets.tiledNineSlice(g, path, 0, 0, (int) Math.round(ow), (int) Math.round(oh), border, 1, (size[0] + 3) / 4 * 4, (size[1] + 3) / 4 * 4));
     }
     private void framed(String tag, double ox, double oy) { scaled(ox, oy, () -> CountryFlags.framed(g, CountryDisplays.flag(tag), "tension/flag_frame", 0, 0, 41, 26)); }
-    private void text(String value, double ox, double oy, double ow, double oh, int align, int color) {
+    private void text(String value, double ox, double oy, double ow, double oh, int align, int color) { text(UiNativeFont.VCR02_14, value, ox, oy, ow, oh, align, color); }
+    private void text(UiNativeFont face, String value, double ox, double oy, double ow, double oh, int align, int color) {
         float height = Math.max(UiText.MIN_HEIGHT, x(oh));
-        UiText.marqueeCell(g, font, Tooltips.officerText(value), x(ox), x(oy) + (x(oh) - height) / 2, x(ow), height, color, false, align);
+        UiText.marqueeCell(g, face.font(), Tooltips.officerText(value), x(ox), x(oy) + (x(oh) - height) / 2, x(ow), height, color, false, align);
     }
     private float span(String value) {
         Component text = Tooltips.officerText(value);
@@ -977,16 +979,7 @@ public final class PeaceScreen extends Screen {
     }
     private float column() { return Math.max(122, 64 + span("£victory_points 9999")); }
     private void paragraph(String value, double ox, double oy, double ow, int align, int color) {
-        float scale = UiText.scale(font), y = x(oy);
-        for (var line : Tooltips.split(font, TooltipKeywordIcons.decorateLines(Tooltips.officerText(value), false), Math.round(x(ow) / scale))) {
-            float width = font.width(line) * scale, left = align < 0 ? x(ox) : align == 0 ? x(ox) + (x(ow) - width) / 2 : x(ox) + x(ow) - width;
-            g.pose().pushMatrix();
-            g.pose().translate(left, y);
-            g.pose().scale(scale, scale);
-            UiText.text(g, font, line, 0, 0, color, false);
-            g.pose().popMatrix();
-            y += UiText.MIN_HEIGHT + 1;
-        }
+        UiText.rows(g, font, Tooltips.split(font, TooltipKeywordIcons.decorateLines(Tooltips.officerText(value), false), Math.round(x(ow))), x(ox), x(oy), x(ow), color, align);
     }
     private void flag(String tag, double ox, double oy) { CountryFlags.draw(g, CountryDisplays.flag(tag), "small", x(ox), x(oy), x(20), x(17)); }
     private void blocker(double ox, double oy, double ow, double oh) { hit(ox, oy, ow, oh, "", null, null); }

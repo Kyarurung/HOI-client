@@ -2,6 +2,7 @@ package dev.hoi.client.map.commander;
 
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiMenuStyle;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.protocol.commander.CommanderBattlePayloads.*;
 import java.util.List;
 import net.minecraft.client.gui.Font;
@@ -33,7 +34,7 @@ public final class CommanderNavalBattleWindow extends CommanderBattleWindow {
         if (naval == null || !naval.error().isEmpty()) { closeButton(g, "menu/close", 727, 11, 32, 33, ""); return; }
         frame.art(g, ART + "weather_none", 323, 55);
         hit(323, 55, 486, 63, naval.conditions());
-        UiMenuStyle.title(g, font, frame, naval.title(), 335, 27, 360, 0, UiMenuStyle.TEXT);
+        UiMenuStyle.title(g, UiNativeFont.HOI_24HEADER.font(), frame, naval.title(), 335, 27, 360, 0, UiMenuStyle.TEXT);
         if (!naval.weather().isEmpty()) { frame.art(g, naval.weather(), 697, 5); hit(703, 14, 27, 27, naval.conditions()); }
         closeButton(g, "menu/close", 727, 11, 32, 33, naval.label("CLOSE"));
         progress(g);
@@ -60,17 +61,17 @@ public final class CommanderNavalBattleWindow extends CommanderBattleWindow {
         for (int i = 0; i < fleet.skills().size(); i++) {
             double x = (wide ? attacker ? LEFT_WIDE : RIGHT_WIDE : attacker ? LEFT_SKILL : RIGHT_SKILL)[i];
             frame.art(g, "commander/commands/trait_" + SKILLS[i] + "/frame_0", x, 57);
-            text(g, font, fleet.skills().get(i), x - 2, 90, 30, 0);
+            level(g, UiNativeFont.HOI_16MBS, fleet.skills().get(i), x - 2, 80);
             hit(x, 57, 27, 42, fleet.statTooltips().getOrDefault("skill_" + i, ""));
         }
         traits(g, fleet.traits(), attacker ? 225 : 830, 130, 24, 32, 6, !attacker);
-        text(g, font, fleet.leader(), attacker ? 149 : 721, 177, 188, attacker ? -1 : 1);
+        text(g, UiNativeFont.HOI_18MBS.font(), fleet.leader(), attacker ? 149 : 721, 177, 188, attacker ? -1 : 1);
         flag(g, fleet.country(), attacker ? 345 : 673, 164, fleet.countryTooltip());
         frame.art(g, "map_detail/flag_frame", attacker ? 339 : 667, 158);
         for (int i = 0; i < STATS.length; i++) {
             double x = attacker ? LEFT_STAT[i] : RIGHT_STAT[i], y = STATS[i].equals("positioning") ? 194 : 196;
             frame.art(g, ART + "stat/frame_" + (5 - i), x, y);
-            text(g, font, fleet.stats().getOrDefault(STATS[i], ""), x - 8, 226, 42, 0);
+            text(g, UiNativeFont.HOI_18MBS.font(), fleet.stats().getOrDefault(STATS[i], ""), x - 8, 226, 42, 0);
             hit(x - 6, 194, 38, 46, fleet.statTooltips().getOrDefault(STATS[i], ""));
         }
         String penalty = fleet.statTooltips().get("carrierPenalty");
@@ -94,7 +95,7 @@ public final class CommanderNavalBattleWindow extends CommanderBattleWindow {
     }
     private void screening(GuiGraphicsExtractor g, Font font, double x, int art, double textX, String value) {
         frame.art(g, ART + "screening/frame_" + art, x, 237);
-        text(g, font, value, textX, 251, 48, 0);
+        text(g, UiNativeFont.HOI_18MBS.font(), value, textX, 251, 48, 0);
         hit(x, 237, 62, 27, naval.label("screening_efficiency_info"));
     }
     private void column(double x, double w, String key) { hit(x, 264, w, 256, naval.label(key)); }

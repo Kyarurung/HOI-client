@@ -2,6 +2,7 @@ package dev.hoi.client.screen.research;
 
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiMenuStyle;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.industry.IndustryEquipmentDesigns;
 import dev.hoi.client.ui.tooltip.TooltipKeywordIcons;
@@ -50,8 +51,8 @@ record ResearchDetailCells(GuiGraphicsExtractor g, Font font, UiMenuStyle.Frame 
         double x = 38;
         for (var resource : card.resources()) {
             var amount = Component.literal(resource.get(1));
-            UiMenuStyle.text(g, font, frame, amount, x, top + 17.5, 60, -1, TEXT);
-            x += width(amount);
+            UiMenuStyle.text(g, UiNativeFont.HOI_18MBS.font(), frame, amount, x, top + 17.5, 60, -1, TEXT);
+            x += UiNativeFont.HOI_18MBS.font().width(amount) / frame.scale();
             frame.art(g, "production/resources/" + resource.get(0), x, top + 4);
             x += 28;
         }

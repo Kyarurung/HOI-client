@@ -98,7 +98,7 @@ public final class CommanderBattleMarkers {
         art(g, MAP + (marker.urban() ? "urban" : "land"), left - 2 * scale, top - 2 * scale, 38 * scale, 37 * scale, tint);
         if (marker.bombardment()) art(g, MAP + "bombardment", left - 2 * scale, top - 10 * scale, 38 * scale, 37 * scale, -1);
         if (marker.frame() > 0) art(g, "commander/battle/side_modifier/frame_" + (marker.frame() - 1), left + 4 * scale, top + 8 * scale, 25 * scale, 25 * scale, -1);
-        else UiNativeFont.VCR_14.draw(g, Minecraft.getInstance().font, Component.literal(marker.value()), left + 3 * scale, top + 23 * scale, 30 * scale, UiNativeFont.WHITE, 0);
+        else UiNativeFont.VCR02_14.draw(g, Component.literal(marker.value()), left + 3 * scale, top + 23 * scale, 30 * scale, UiNativeFont.WHITE, 0);
         return new Placed(marker, left, top, 35 * scale, 34 * scale, scale);
     }
     private static Placed naval(GuiGraphicsExtractor g, Marker marker, float x, float y, float scale) {

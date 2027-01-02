@@ -56,7 +56,7 @@ public final class DialogScreenChecks {
     private static Map<String, Object> look(Button button) {
         try {
             var look = new HashMap<String, Object>();
-            for (String name : List.of("background", "sound", "textScale", "textShadow", "wrapLabel", "bold")) {
+            for (String name : List.of("background", "sound", "wrapLabel", "face", "middle")) {
                 var field = dev.hoi.client.ui.UiMenuButton.class.getDeclaredField(name);
                 field.setAccessible(true);
                 look.put(name, field.get(button));
@@ -318,8 +318,7 @@ public final class DialogScreenChecks {
                     var screen = (DialogScreen) client.gui.screen();
                     if (size[0] >= 1600 && (screen.width != size[0] / 2 || screen.height != size[1] / 2))
                         throw new AssertionError("Reference captures require effective GUI scale 2");
-                    float expectedScale=dev.hoi.client.ui.UiText.scale(client.font);
-                    if (screen.textScale()!=expectedScale) throw new AssertionError("Every event uses the minimum 10 GUI font height");
+                    if (dev.hoi.client.ui.UiNativeFont.of(screen.getFont()) == null) throw new AssertionError("Every event uses an original font");
                     if (screen.panelLeft() < 0 || screen.panelTop() < 0 || screen.panelLeft() + screen.panelWidth() > screen.width || screen.panelTop() + screen.panelHeight() > screen.height) throw new AssertionError("Source event frame outside viewport");
                     if (size[0] == 2560 && view.kind() == DialogView.Kind.SUPER_EVENT && screen.panelWidth() <= screen.panelHeight())
                         throw new AssertionError("Super event keeps the wide reference proportions");

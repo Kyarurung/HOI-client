@@ -5,6 +5,7 @@ import dev.hoi.client.audio.AudioUiSounds;
 import dev.hoi.client.map.commander.CommanderCombatLogHud;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiMenuStyle;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.UiScrollBar;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.country.CountryFlags;
@@ -93,13 +94,13 @@ public final class CommanderNavalLossWindow {
         if (frame == null) return;
         g.nextStratum();
         frame.tile(g, "commander/commands/tiled_plain_bg/frame_0", 0, 0, WIDTH, height, 64, 192);
-        UiMenuStyle.title(g, font, frame, label("NAVAL_LOSSES"), 40, 27, 390, 0, UiMenuStyle.TEXT);
+        UiMenuStyle.title(g, UiNativeFont.HOI_30HEADER.font(), frame, label("NAVAL_LOSSES"), 40, 27, 390, 0, UiMenuStyle.TEXT);
         frame.art(g, "menu/close", closeBox().x(), closeBox().y());
         frame.art(g, "commander/losses/strip", 0, 47);
         if (!shown()) return;
         frame.art(g, "commander/losses/lost/frame_0", 15, 58); text(g, font, Integer.toString(losses.lost()), 65, 60, 55, 22, -1);
         frame.art(g, "commander/losses/won/frame_0", 130, 61); text(g, font, Integer.toString(losses.sunk()), 180, 60, 55, 22, -1);
-        if (shipList()) { frame.art(g, "commander/commands/button_123x34/frame_0", backBox().x(), backBox().y(), 123, 36); text(g, font, label("BACK"), backBox().x(), backBox().y(), 123, 36, 0, UiMenuStyle.BUTTON); }
+        if (shipList()) { frame.art(g, "commander/commands/button_123x34/frame_0", backBox().x(), backBox().y(), 123, 36); text(g, UiNativeFont.HOI_16MBS.font(), label("BACK"), backBox().x(), backBox().y(), 123, 36, 0, UiMenuStyle.BUTTON); }
         else for (boolean countries : new boolean[]{true, false}) {
             var box = dropdown(countries); String id = countries ? country : faction;
             nine(g, "commander/commands/generic_background/frame_0", box.x(), box.y(), (int)box.w(), 30, 8);
@@ -122,8 +123,8 @@ public final class CommanderNavalLossWindow {
                 int icon = item.section().accidents().isEmpty() ? 0 : 1;
                 frame.art(g, losses.battles().contains(item.section()) ? "commander/losses/battle" : "commander/losses/period", 13, y);
                 text(g, font, item.text(), 18, y, 162, 30, -1);
-                frame.art(g, "commander/losses/lost/frame_" + icon, 184, y + 8, 30, 14.4); text(g, font, Integer.toString(item.section().lost()), 214, y, 28, 30, -1);
-                frame.art(g, "commander/losses/won/frame_" + icon, 242, y + 9, 30, 12.6); text(g, font, Integer.toString(item.section().sunk()), 270, y, 26, 30, -1);
+                frame.art(g, "commander/losses/lost/frame_" + icon, 184, y + 8, 30, 14.4); text(g, UiNativeFont.HOI_16MBS.font(), Integer.toString(item.section().lost()), 214, y, 28, 30, -1);
+                frame.art(g, "commander/losses/won/frame_" + icon, 242, y + 9, 30, 12.6); text(g, UiNativeFont.HOI_16MBS.font(), Integer.toString(item.section().sunk()), 270, y, 26, 30, -1);
             }
             case HULL -> {
                 nine(g, "commander/commands/mini_tooltip/frame_0", 12, y, ENTRY_WIDTH, 69, 12);

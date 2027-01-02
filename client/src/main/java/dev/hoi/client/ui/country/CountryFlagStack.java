@@ -22,13 +22,7 @@ public final class CountryFlagStack {
     public static void draw(GuiGraphicsExtractor g, String icon, int x, int y, int width, int height) {
         int frameX = x + Math.round(width * 2f / 52), frameY = y + Math.round(height * 3f / 38);
         int frameW = Math.round(width * 47f / 52), frameH = Math.round(height * 32f / 38);
-        double scale = Math.min(frameW / 47.0, frameH / 32.0);
-        int fitW = (int)Math.round(47 * scale), fitH = (int)Math.round(32 * scale);
-        g.pose().pushMatrix();
-        g.pose().translate(frameX + (frameW - fitW) / 2, frameY + (frameH - fitH) / 2);
-        g.pose().scale(fitW / 47f, fitH / 32f);
-        CountryFlags.draw(g, icon, "small2", 0, 0, 47, 32);
-        g.pose().popMatrix();
+        CountryFlags.draw(g, icon, "small2", x + width * 5f / 52, y + height * 5f / 38, width * 41f / 52, height * 26f / 38);
         UiAssets.draw(g, "map_detail/flag_frame_thin", frameX, frameY, frameW, frameH);
         UiAssets.draw(g, "map_detail/flag_frame", x, y, width, height);
     }

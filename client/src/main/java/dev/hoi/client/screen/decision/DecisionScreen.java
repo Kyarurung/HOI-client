@@ -65,7 +65,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
     public DecisionScreen() { this(null,ClientPlayNetworking::send,false); }
     public DecisionScreen(DecisionPayloads.View view,Consumer<DecisionPayloads.Request> sender) { this(view,sender,true); }
     private DecisionScreen(DecisionPayloads.View view,Consumer<DecisionPayloads.Request> sender,boolean fixture) {
-        super(Component.literal("사건과 결정"));snapshot=new DecisionSnapshot(view);this.sender=sender;this.fixture=fixture;
+        super(net.minecraft.client.Minecraft.getInstance(), dev.hoi.client.ui.UiNativeFont.VCR02_14.font(), Component.literal("사건과 결정"));snapshot=new DecisionSnapshot(view);this.sender=sender;this.fixture=fixture;
         try { preferences=fixture?new DecisionPreferences(null):DecisionPreferences.current(); }
         catch(java.io.IOException impossible) { throw new IllegalStateException(impossible); }
     }
@@ -184,7 +184,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
             return DecisionPanel.sprites(root);
         } catch(Exception invalid) {return Map.of();}
     }
-    private static final int LIST_X=5,LIST_Y=45,LIST_WIDTH=544,GRID_X=14,SCROLL_X=526,EVENT_HEADER=65,EVENT_ROW=33,CATEGORY_HEADER=60,CATEGORY_END=20,DESC_WIDTH=510,TEXT_X=28,TEXT_WIDTH=470,PANEL_WIDTH=486,WHEEL=40,
+    private static final int LIST_X=5,LIST_Y=45,LIST_WIDTH=544,GRID_X=14,SCROLL_X=526,EVENT_HEADER=65,EVENT_ROW=33,CATEGORY_HEADER=60,CATEGORY_END=20,DESC_WIDTH=510,TEXT_X=28,TEXT_WIDTH=470,WHEEL=40,
             PICTURED_TEXT_X=125,PICTURED_TEXT_Y=9,PICTURED_TEXT_WIDTH=380,PICTURED_LINE=15,PICTURED_END=15;
     private int listBottom() { return (int)Math.ceil((height-frame.y())/frame.scale())+2; }
     int contentTop() { return frame.iy(LIST_Y); }
@@ -208,7 +208,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
         int y=LIST_Y-scroll;
         if(g!=null) {
             frame.art(g,"decision/ui/event_header",GRID_X,y);
-            UiMenuStyle.title(g,font,frame,"사건",34,y+40,78,-1,UiMenuStyle.TEXT);
+            UiMenuStyle.title(g,UiNativeFont.VCR02_20.font(),frame,"사건",34,y+40,78,-1,UiMenuStyle.TEXT);
         }
         popup(g,widgets,"minor","중요하지 않은 알림",116,y+10,102);
         popup(g,widgets,"events","사건 팝업",256,y+10,110);
@@ -239,7 +239,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
                 frame.art(g,"decision/ui/category",GRID_X-4,y+8);
                 String icon=asset(category.icon(),"icon");
                 if(UiAssets.imageSize(icon)[0]>0)DecisionRowAlignment.art(g,frame,icon,GRID_X+10,middle);
-                line(g,text.component(name),GRID_X+74,middle,365,UiMenuStyle.TEXT,true,true);
+                text.scrollingCell(g,UiNativeFont.VCR02_20.font(),frame,text.component(name),GRID_X+74,middle,365,UiMenuStyle.TEXT,true,marqueeTicks*50);
                 frame.art(g,foldArt,GRID_X+470,foldTop);
                 if(!rows.isEmpty())frame.art(g,trackArt,GRID_X+435,trackTop);
             }
@@ -322,7 +322,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
         String picture=asset(category.picture(),"picture");
         int pictureHeight=UiAssets.imageSize(picture)[1];
         if(pictureHeight>0)return pictured(g,category,picture,pictureHeight,y,widgets);
-        int lineHeight=Math.round((font.lineHeight+2)/scale);
+        int lineHeight=Math.round(UiNativeFont.line(font)/scale);
         boolean banner=false;
         if(!category.description().isEmpty()) {
             y+=6;
@@ -378,14 +378,14 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
                 else if(mark>=0 && index>=0)reserved+=lineHeight;
             }
             y-=reserved;
-            var result=panels.render(g,font,category.panel(),assets,text,frame.ix(TEXT_X),frame.iy(y),frame.len(PANEL_WIDTH));
+            var result=panels.render(g,category.panel(),assets,text,frame.ix(GRID_X),frame.iy(y),frame.len(SCROLL_X-GRID_X));
             if(widgets)controls(category,result);
             y+=Math.round(result.height()/scale);
         }
         return y==start?y:y+10;
     }
     private int pictured(GuiGraphicsExtractor g,DecisionPayloads.Category category,String picture,int height,int y,boolean widgets) {
-        double scale=frame.scale(),pitch=Math.max(PICTURED_LINE,(font.lineHeight-1)/scale),line=y+PICTURED_TEXT_Y;
+        double scale=frame.scale(),pitch=Math.max(PICTURED_LINE,UiNativeFont.line(font)/scale),line=y+PICTURED_TEXT_Y;
         if(g!=null)frame.art(g,picture,GRID_X+3,y+3);
         for(var row:text.sourceRows(category.description())) {
             String path=bodyImage(row);
@@ -398,7 +398,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
         }
         y+=(int)Math.ceil(Math.max(height,line-y));
         if(category.panel()!=null) {
-            var result=panels.embedded(g,font,category.panel(),assets,text,frame.x(GRID_X),frame.y(y),scale);
+            var result=panels.embedded(g,category.panel(),assets,text,frame.x(GRID_X),frame.y(y),scale);
             if(widgets)controls(category,result);
             y+=(int)Math.ceil(result.height()/scale);
         }
@@ -432,7 +432,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
     }
     private void row(GuiGraphicsExtractor g,DecisionPayloads.Row row,int y) {
         boolean targeted=row.target()!=null,timed=timed(row),counting=row.remainingHours()>0;
-        double center=DecisionRowAlignment.row(row,y),pitch=(font.lineHeight+1)/frame.scale();
+        double center=DecisionRowAlignment.row(row,y),pitch=UiNativeFont.line(font)/frame.scale();
         int left=targeted?GRID_X-1:GRID_X,top=targeted?y-1:y;
         frame.art(g,"decision/ui/row/frame_"+(row.phase().equals("ACTIVE")?0:1),left,top);
         if(!row.progress().isEmpty() && row.totalHours()!=null && row.totalHours()>0) {
@@ -490,7 +490,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
         int costColor=Boolean.FALSE.equals(row.costMet())?Tooltips.BAD:Tooltips.GOLD;
         var costRows=text.rows(cost).stream().map(line->TooltipKeywordIcons.decorateLines(line,false)).toList();
         int widest=costRows.stream().mapToInt(font::width).max().orElse(0);
-        double width=Math.min(320,widest/frame.scale()),pitch=(font.lineHeight+1)/frame.scale();
+        double width=Math.min(320,widest/frame.scale()),pitch=UiNativeFont.line(font)/frame.scale();
         int edge=frame.ix(right);
         center-=(costRows.size()-1)*pitch/2;
         g.enableScissor(edge-frame.len(320),frame.iy(y),edge,frame.iy(y+39));
@@ -569,7 +569,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
         var view=snapshot.view();
         HudMenuBar.draw(g,width,view==null?CountryHud.UNKNOWN:view.hud(),mx,my,0);
         UiMenuStyle.window(g,WINDOW,frame,height);
-        UiMenuStyle.title(g,font,WINDOW,frame,"사건과 결정");
+        UiMenuStyle.title(g,WINDOW,frame,"사건과 결정");
         frame.tile(g,"decision/ui/list_frame",LIST_X,LIST_Y,LIST_WIDTH,listBottom()-LIST_Y,64,UiMenuStyle.TILE);
         g.enableScissor(listLeft(),contentTop(),listRight(),contentBottom());layout(g,false);
         if(view!=null)windows.header(g,font,assets,view.windows(),frame.x(GRID_X),frame.y(LIST_Y-scroll),frame.scale(),
@@ -583,7 +583,7 @@ public final class DecisionScreen extends Screen implements InputSidebarMovement
         String id=selected==null?"":selected.id();
         if(!id.equals(hover)) {hover=id;tooltipScroll=0;}
         String detail=selected==null?"":detailText(selected);
-        tooltipBounds=detail.isEmpty()?null:text.tooltip(g,font,dev.hoi.client.ui.tooltip.TooltipDelay.visible(id,detail),mx,my,width,height,tooltipScroll);
+        tooltipBounds=detail.isEmpty()?null:text.tooltip(g, dev.hoi.client.ui.tooltip.TooltipDelay.visible(id,detail),mx,my,width,height,tooltipScroll);
         if(tooltipBounds!=null)tooltipScroll=tooltipBounds.scroll();
     }
     private String detailText(DecisionHit hit) {

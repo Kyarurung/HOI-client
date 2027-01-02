@@ -3,6 +3,7 @@ package dev.hoi.client.map.commander;
 import dev.hoi.client.ui.UiAssets;
 import dev.hoi.client.ui.UiCommandLabels;
 import dev.hoi.client.ui.UiMenuStyle;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.UiText;
 import dev.hoi.client.ui.country.CountryFlags;
 import dev.hoi.client.ui.hud.HudMenuBar;
@@ -34,15 +35,15 @@ public final class CommanderNavalResultWindow extends CommanderBattleWindow {
     @Override void render(GuiGraphicsExtractor g, Font font) {
         frame.art(g, ART + "bg", 0, 0);
         if (result == null || !result.error().isEmpty()) { closeButton(g, "menu/close", 553, 11, 32, 33, ""); return; }
-        UiMenuStyle.title(g, font, frame, result.title(), 135, 26, 415, 0, UiMenuStyle.TEXT);
+        UiMenuStyle.title(g, UiNativeFont.HOI_24HEADER.font(), frame, result.title(), 135, 26, 415, 0, UiMenuStyle.TEXT);
         closeButton(g, "menu/close", 553, 11, 32, 33, result.label("CLOSE"));
-        UiMenuStyle.title(g, font, frame, result.outcome(), 142, 72, 420, 0, UiMenuStyle.TEXT);
+        UiMenuStyle.title(g, UiNativeFont.HOI_24HEADER.font(), frame, result.outcome(), 142, 72, 420, 0, UiMenuStyle.TEXT);
         side(g, font, result.attacker(), true);
         side(g, font, result.defender(), false);
         frame.art(g, ART + "details/frame_" + (detailed ? 1 : 0), 122, 469);
         hit(122, 469, 46, 46, UiCommandLabels.text("CLICK_DETAILS_CLICK", "§G클릭§!하여 세부 사항 보기"), "ui.click", () -> detailed = !detailed);
         frame.art(g, "raids/gfx_button_reset_123x34/frame_0", 294, 474);
-        UiMenuStyle.text(g, font, frame, Tooltips.panelText(result.label("BUTTON_DISMISS")), 294, 491, 123, 0, UiMenuStyle.BUTTON);
+        UiMenuStyle.text(g, UiNativeFont.HOI_18MBS.font(), frame, Tooltips.panelText(result.label("BUTTON_DISMISS")), 294, 491, 123, 0, UiMenuStyle.BUTTON);
         hit(294, 474, 123, 34, "", "ui.close", () -> { send(Action.DISMISS); CommanderBattleHud.close(this); });
         if (detailed) { panel(g, font, result.attacker().details(), 0); panel(g, font, result.defender().details(), 1); }
     }

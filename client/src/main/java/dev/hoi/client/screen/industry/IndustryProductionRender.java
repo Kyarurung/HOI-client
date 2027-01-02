@@ -38,7 +38,6 @@ public final class IndustryProductionRender {
     }
     static void text(GuiGraphicsExtractor g, Font font, String value, float x, float y, float w, float h, int color, int align) {
         if (g == null) return;
-        float scale = Math.min(UiText.scale(font), h / (float)font.lineHeight);
-        UiText.marquee(g, font, value, x, UiText.centeredY(font, value, y, h, scale), w, scale, color, true, align);
+        UiText.marquee(g, font, value, x, UiText.centeredY(font, value, y, h, 1), w, 1, color, true, align);
     }
 }

@@ -2,6 +2,7 @@ package dev.hoi.client.map.commander;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.hoi.client.ui.UiCommandLabels;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.protocol.commander.CommanderHudPayloads.*;
 import dev.hoi.protocol.commander.CommanderOrderPayloads;
 import java.util.*;
@@ -55,7 +56,7 @@ final class CommanderInsigniaWindowTest {
         game.waitTicks(2);
     }
     private static void sameName(ClientGameTestContext game,java.nio.file.Path typing,java.nio.file.Path shown,String name) {
-        int[] box=game.computeOnClient(client->{var frame=CommanderInsigniaWindow.windowFrame();int gui=(int)client.getWindow().getGuiScale();return new int[]{(int)Math.ceil(frame.x(57)*gui),(int)Math.ceil(frame.y(47)*gui),client.font.width(name)*gui,(int)(frame.size(23)*gui)};});
+        int[] box=game.computeOnClient(client->{var frame=CommanderInsigniaWindow.windowFrame();int gui=(int)client.getWindow().getGuiScale();return new int[]{(int)Math.ceil(frame.x(57)*gui),(int)Math.ceil(frame.y(47)*gui),UiNativeFont.HOI_18.font().width(name)*gui,(int)(frame.size(23)*gui)};});
         try {
             var first=javax.imageio.ImageIO.read(typing.toFile());var second=javax.imageio.ImageIO.read(shown.toFile());
             for(int y=box[1];y<box[1]+box[3];y++)for(int x=box[0];x<box[0]+box[2];x++)if(bright(first.getRGB(x,y))!=bright(second.getRGB(x,y)))throw new AssertionError("A name being typed must be drawn once, at the place of the finished name: "+x+","+y+" in "+Arrays.toString(box));

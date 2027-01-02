@@ -61,7 +61,7 @@ public final class DoctrineScreen extends Screen implements InputSidebarMovement
     }
     DoctrineScreen(Screen parent, String folder, String token, DoctrineView view,
             Consumer<DoctrinePayloads.Request> transport, LongSupplier clock, String target) {
-        super(Component.literal("교리")); this.parent = parent; this.folder = folder;
+        super(net.minecraft.client.Minecraft.getInstance(), UiNativeFont.HOI_16MBS.font(), Component.literal("교리")); this.parent = parent; this.folder = folder;
         this.token = token; this.view = view; this.transport = transport; fixture = view != null;
         this.clock = clock; this.target = target;
     }
@@ -108,7 +108,7 @@ public final class DoctrineScreen extends Screen implements InputSidebarMovement
             if (x + SLOT < 0 || x > width) continue;
             button(track.name(), x + 47, tracksTop + 80, 74, 55,
                 () -> openPicker(track.id()), selectedDetail(track), (picking == null || grandPreview()) && pendingTicks == 0);
-            var counter=new dev.hoi.client.ui.UiHoverRegion(track.name()+" mastery",x+121,tracksTop+89,37,14);
+            var counter=new dev.hoi.client.ui.UiHoverRegion(track.name()+" mastery",x+123,tracksTop+88,34,16);
             counter.active=picking==null;
             String masteryDetail=grandPreview() ? "" : view.uiText().getOrDefault("mastery/"+i,"");
             if(!masteryDetail.isBlank())scrollableTooltips.put(counter,masteryDetail);
@@ -295,17 +295,17 @@ public final class DoctrineScreen extends Screen implements InputSidebarMovement
         for (int i = 0; i < view.folders().size(); i++) {
             var f = view.folders().get(i); int x = 8 + i * 128;
             UiAssets.draw(g, f.texture() + "/frame_" + tabFrame(f.id(), view.folder()), x, top, 128, 31);
-            UiMenuStyle.title(g, font, UiMenuStyle.SCREEN, f.name(), x + 42, top + (tabFrame(f.id(), view.folder()) == 0 ? 15.5 : 14), 77, 0, TEXT);
+            UiMenuStyle.title(g, UiNativeFont.VCR02_20.font(), UiMenuStyle.SCREEN, f.name(), x + 42, top + (tabFrame(f.id(), view.folder()) == 0 ? 15.5 : 14), 77, 0, TEXT);
         }
         UiAssets.draw(g, "doctrine/gfx_grand_doctrine_frame/frame_" + frame, width / 2 - 112, top + 38, 225, 65);
         var grand = view.grands().stream().filter(DoctrineView.Choice::selected).findFirst();
         grand.ifPresent(choice -> UiAssets.draw(g, choice.texture(), width / 2 - 14, top + 40, 32, 32));
-        centeredHeading(g, grand.map(DoctrineView.Choice::name).orElse("대교리 선택"), width / 2 - 95, top + 76, 190, 18, 1.35f);
+        centeredHeading(g, UiNativeFont.VCR02_24, grand.map(DoctrineView.Choice::name).orElse("대교리 선택"), width / 2 - 95, top + 76, 190, 18);
         if (grand.isEmpty() && !grandPreview()) {
             String missing = view.uiText().getOrDefault("NO_GRAND_DOCTRINE_ASSIGNED", "");
             String benefits = view.uiText().getOrDefault("GRAND_DOCTRINE_BENEFIT_DESCRIPTION", "");
-            if (!missing.isBlank()) centeredHeading(g, missing, width / 2 - 100, top + 185, 200, 50, 1.35f);
-            if (!benefits.isBlank()) centeredParagraph(g, TooltipKeywordIcons.decorateLines(Tooltips.officerText(benefits, true), false), width / 2 - 100, top + 235, 200, 50);
+            if (!missing.isBlank()) centeredHeading(g, UiNativeFont.VCR02_24, missing, width / 2 - 100, top + 185, 200, 50);
+            if (!benefits.isBlank()) centeredParagraph(g, UiNativeFont.VCR02_20, TooltipKeywordIcons.decorateLines(Tooltips.officerText(benefits, true), false), width / 2 - 100, top + 235, 200, 50);
         }
         g.enableScissor(8, top + 95, width - 8, height - 8);
         var tracks = displayedTracks();
@@ -324,22 +324,23 @@ public final class DoctrineScreen extends Screen implements InputSidebarMovement
             } else drawTrackAsset(g, track.background(), x + 15, tracksTop + 45, 188, 342);
             drawTrackAsset(g, "doctrine/gfx_track_frame/frame_0", x + 6, tracksTop + 36, 200, 352);
             drawTrackAsset(g, track.decoration() + "/frame_0", x + 10, tracksTop + 4, 191, 41);
-            centeredHeading(g, track.name(), x + 31, tracksTop + 52, 150, 22, 1.35f);
+            centeredHeading(g, UiNativeFont.VCR02_24, track.name(), x + 31, tracksTop + 52, 150, 22);
             drawTrackAsset(g, "doctrine/gfx_subdoctrine_button_and_text_frame/frame_" + frame, x + 47, tracksTop + 80, 118, 55);
             String visibleChoice = preview() != null && track.id().equals(picking) ? preview().id() : track.selected();
             track.candidates().stream().filter(choice -> choice.id().equals(visibleChoice)).findFirst()
                 .ifPresent(choice -> drawTrackAsset(g, choice.texture(), x + 91, tracksTop + 82, 31, 31));
-            UiText.centered(g, font, track.nameplate(), x + 53, tracksTop + 112, 106, 15, TEXT);
-            drawTrackAsset(g, "doctrine/gfx_mastery_amount_frame_big", x + 121, tracksTop + 89, 37, 14);
+            UiText.centered(g, UiNativeFont.VCR02_18.font(), track.nameplate(), x + 53, tracksTop + 112, 106, 15, TEXT);
+            drawTrackAsset(g, "doctrine/gfx_mastery_amount_frame_big", x + 123, tracksTop + 88, 34, 16);
             boolean banking=track.selected().isEmpty()||!track.rewards().isEmpty()&&track.rewards().stream().allMatch(DoctrineView.Reward::unlocked);
             var masteryIcon=TooltipKeywordIcons.decorateLines(Component.literal("£doctrine_mastery"),false);
             var masteryIconLine=firstLine(masteryIcon,10);
             String masteryLine=banking?track.bank():track.mastery();
-            int masteryIconWidth=Math.round(font.width(masteryIconLine)*UiText.scale(font)),masteryWidth=Math.min(22,Math.round(font.width(masteryLine)*UiText.scale(font)));
-            int masteryLeft=x+123+(33-masteryIconWidth-1-masteryWidth)/2;
-            if (grandPreview()) UiAssets.drawGrayscale(g, "keywords/doctrine_mastery", masteryLeft, tracksTop + 91, masteryIconWidth, 8);
-            else UiText.text(g,font,masteryIconLine,masteryLeft,tracksTop+91,GOLD);
-            UiText.marquee(g,font,Tooltips.officerText(masteryLine),masteryLeft+masteryIconWidth+1,tracksTop+91,masteryWidth,UiText.scale(font),grandPreview() ? TEXT : GOLD,true,-1);
+            var mastery=Tooltips.officerText(masteryLine).getVisualOrderText();
+            float masteryIconWidth=UiText.width(font,masteryIconLine),masteryWidth=Math.min(32-masteryIconWidth,UiNativeFont.ink(font,mastery).width());
+            float masteryLeft=x+140f-(masteryIconWidth+1+masteryWidth)/2,masteryY=UiNativeFont.cursor(font,tracksTop+92),masteryIconY=masteryY+UiText.inkMiddle(font,mastery)-3.5f;
+            if (grandPreview()) UiAssets.drawGrayscale(g, "keywords/doctrine_mastery", Math.round(masteryLeft), Math.round(masteryIconY), Math.round(masteryIconWidth), 8);
+            else UiText.text(g,font,masteryIconLine,masteryLeft,masteryIconY,GOLD,false);
+            UiText.marquee(g,font,mastery,masteryLeft+masteryIconWidth+1,masteryY,masteryWidth,1,grandPreview() ? TEXT : GOLD,false,0);
             for (int j = 0; j < track.rewards().size(); j++) {
                 var reward = track.rewards().get(j); int ry = tracksTop + 130 + j * 44;
                 if(ry>=height-8)break;
@@ -353,13 +354,7 @@ public final class DoctrineScreen extends Screen implements InputSidebarMovement
                 }
                 drawTrackAsset(g,"doctrine/gfx_mastery_amount_frame/frame_" + (reward.unlocked() ? frame + 1 : 0),x+92,ry+32,28,13);
                 String threshold = rewardThreshold(track, j);
-                var numberBounds = font.prepareText(Component.literal(threshold).getVisualOrderText(), 0, 0, 0xFFFFFFFF, false, false, 0).bounds();
-                float numberScale = 4f / Math.max(1, numberBounds == null ? font.lineHeight : numberBounds.height() - 1);
-                g.pose().pushMatrix();
-                g.pose().translate(x + 94 + (24 - font.width(threshold) * numberScale) / 2, UiText.centeredY(font, threshold, ry + 32, 13, numberScale));
-                g.pose().scale(numberScale);
-                g.text(font, threshold, 0, 0, 0xFFE0C956);
-                g.pose().popMatrix();
+                UiText.level(g, UiNativeFont.HOI_16MBS, Component.literal(threshold), x + 92, ry + 33.5f, 28, 0xFFE0C956);
                 if (!grandPreview() && preview() != null && track.id().equals(picking) && !preview().selected()) {
                     g.pose().pushMatrix();g.pose().translate(x + (j % 2 == 0 ? 29 : 118), ry - 4.5f);g.pose().scale(.5f);
                     int alpha = previewAlpha(j);
@@ -397,7 +392,7 @@ public final class DoctrineScreen extends Screen implements InputSidebarMovement
         String detail = scrollableTooltips.entrySet().stream().filter(e -> contains(e.getKey(), mx, my) && (!overPopup || popupButtons.contains(e.getKey())))
             .map(Map.Entry::getValue).findFirst().orElse("");
         if (!detail.equals(hoveredDetail)) { hoveredDetail = detail; tooltipScroll = 0; }
-        tooltipBounds = detail.isEmpty() ? null : Tooltips.drawSourceScrollable(g, font, detail, mx, my, width, height, tooltipScroll);
+        tooltipBounds = detail.isEmpty() ? null : Tooltips.drawSourceScrollable(g, detail, mx, my, width, height, tooltipScroll);
         if (tooltipBounds != null) tooltipScroll = tooltipBounds.scroll();
         HudMenuBar.drawTooltip(g, width, ClientCampaignHud.hud(), my < top ? mx : -1, my, 0);
     }
@@ -436,8 +431,8 @@ public final class DoctrineScreen extends Screen implements InputSidebarMovement
         popup.tile(g, "doctrine/gfx_tiled_paper_small_bg", 20, LIST_TOP, 520, LIST_BOTTOM - LIST_TOP, 64, 0);
         String description = preview != null ? preview.description() : view.uiText().getOrDefault(picking.equals("grand") ? "GRAND_DOCTRINE_DESCRIPTION" : "SUBDOCTRINE_DESCRIPTION", "");
         g.pose().pushMatrix(); g.pose().translate(popup.x(0), popup.y(0));
-        centeredHeading(g, heading, 15, 11, 250, 20, 1.5f);
-        centeredParagraph(g, TooltipKeywordIcons.decorateLines(Tooltips.officerText(description, false), false), 25, 39, 230, 40);
+        centeredHeading(g, UiNativeFont.HOI_30HEADER, heading, 15, 11, 250, 20);
+        centeredParagraph(g, UiNativeFont.VCR02_14, TooltipKeywordIcons.decorateLines(Tooltips.officerText(description, false), false), 25, 39, 230, 40);
         g.pose().popMatrix();
         String currency = "hud/" + view.branch().toLowerCase(Locale.ROOT) + "_experience";
         g.enableScissor(popup.ix(20), bar.top(), popup.ix(540), bar.bottom());
@@ -449,10 +444,10 @@ public final class DoctrineScreen extends Screen implements InputSidebarMovement
             cell.art(g, choice.enabled() || choice.selected() ? choice.texture() : choice.texture() + "/disabled", 10, 4);
             var name = TooltipKeywordIcons.decorateLines(Component.literal((choice.requirementsMet() || choice.selected() ? "" : "£trigger_no ") + choice.name()), false);
             g.pose().pushMatrix(); g.pose().translate(cell.x(72), cell.y(8.5));
-            UiText.centered(g, font, name, 0, 0, 63, 28, TEXT);
+            UiText.centered(g, UiNativeFont.HOI_18MBS.font(), name, 0, 0, 63, 28, TEXT);
             g.pose().popMatrix();
             if (choice.selected()) continue;
-            double left = UiMenuStyle.number(g, font, cell, choice.cost(), COST_RIGHT, COST_CENTER, canAfford(choice) ? GOLD : 0xFFC85F5C) - 1 - UiAssets.imageSize(currency)[0];
+            double left = UiMenuStyle.number(g, UiNativeFont.HOI_16MBS.font(), cell, choice.cost(), COST_RIGHT, COST_CENTER, canAfford(choice) ? GOLD : 0xFFC85F5C) - 1 - UiAssets.imageSize(currency)[0];
             cell.art(g, currency, left, COST_CENTER - UiAssets.visibleCenter(currency));
         }
         g.disableScissor();
@@ -470,6 +465,7 @@ public final class DoctrineScreen extends Screen implements InputSidebarMovement
     private void drawUnlockLabel(GuiGraphicsExtractor g, DoctrineView.Choice preview, int x, int y) {
         var caption = Component.literal(preview.cost() + " 잠금 해제");
         int icon = 10, gap = 2;
+        var font = UiNativeFont.HOI_18MBS.font();
         float scale = UiText.scale(font);
         int textWidth = Math.min(58 - icon - gap, Math.round(font.width(caption) * scale)), left = x + (58 - icon - gap - textWidth) / 2;
         UiAssets.draw(g, "hud/" + view.branch().toLowerCase(Locale.ROOT) + "_experience", left, y + (19 - icon) / 2, icon, icon);
@@ -518,23 +514,11 @@ public final class DoctrineScreen extends Screen implements InputSidebarMovement
         if (popupScrolling) { popupScrolling = false; return true; }
         return super.mouseReleased(event);
     }
-    private void centeredParagraph(GuiGraphicsExtractor g, Component text, int x, int y, int width, int height) {
-        float scale = UiText.scale(font);
-        var lines = Tooltips.split(font, text, Math.round(width / scale));
-        while (lines.size() * (font.lineHeight + 1) * scale > height && scale > .5f) {
-            scale -= .025f;
-            lines = Tooltips.split(font, text, Math.round(width / scale));
-        }
-        g.pose().pushMatrix();
-        g.pose().translate(x, y + (height - lines.size() * (font.lineHeight + 1) * scale) / 2);
-        g.pose().scale(scale);
-        for (int i = 0; i < lines.size(); i++) g.text(font, lines.get(i), Math.round((width / scale - font.width(lines.get(i))) / 2), i * (font.lineHeight + 1), TEXT);
-        g.pose().popMatrix();
+    private void centeredParagraph(GuiGraphicsExtractor g, UiNativeFont face, Component text, int x, int y, int width, int height) {
+        UiText.middleRows(g, face.font(), Tooltips.split(face.font(), text, width), x, y + height / 2.0, width, TEXT, 0);
     }
-    private void centeredHeading(GuiGraphicsExtractor g, String text, int x, int y, int w, int h, float scale) {
-        g.pose().pushMatrix(); g.pose().translate(x, y); g.pose().scale(scale);
-        UiText.centered(g, font, Tooltips.officerText(text, true), 0, 0, Math.round(w / scale), Math.round(h / scale), TEXT);
-        g.pose().popMatrix();
+    private void centeredHeading(GuiGraphicsExtractor g, UiNativeFont face, String text, int x, int y, int w, int h) {
+        UiText.centered(g, face.font(), Tooltips.officerText(text, true), x, y, w, h, TEXT);
     }
     @Override public void tick() {
         if (!fixture && (!ClientCampaignHud.visible() || view != null && !view.country().equals(target.isEmpty() ? ClientCampaignHud.country() : target))) { revoke(); return; }

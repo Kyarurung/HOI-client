@@ -7,6 +7,7 @@ import dev.hoi.client.screen.agency.AgencyScreen;
 import dev.hoi.client.screen.map.MapCursor;
 import dev.hoi.client.map.commander.CommanderHud;
 import dev.hoi.client.map.scene.SceneRenderer;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.protocol.agency.*;
 import dev.hoi.protocol.commander.*;
 import dev.hoi.protocol.hud.*;
@@ -375,8 +376,8 @@ public final class AgencyPresentationTest {
             var image = javax.imageio.ImageIO.read(photo.toFile());
             var rows = new java.util.TreeSet<Integer>();
             for (int y = gauge[1]; y < gauge[1] + gauge[3]; y++) for (int x = gauge[0] + gauge[2] / 2; x < gauge[0] + gauge[2]; x++)
-                if ((image.getRGB(x, y) & 0xFFFFFF) == 0xFFAA00) rows.add(y);
-            if (rows.isEmpty() || rows.size() < 13 || rows.last() - rows.first() + 1 != rows.size() || Math.abs(rows.first() + rows.last() + 1 - 2 * gauge[1] - gauge[3]) > 2)
+                if ((image.getRGB(x, y) >> 16 & 255) - (image.getRGB(x, y) & 255) >= 128) rows.add(y);
+            if (rows.isEmpty() || rows.size() < 12 || rows.last() - rows.first() + 1 != rows.size() || Math.abs(rows.first() + rows.last() + 1 - 2 * gauge[1] - gauge[3]) > 2)
                 throw new AssertionError("The finished recruitment label must fill one line on the middle of its gauge: " + rows);
         } catch (java.io.IOException failure) { throw new java.io.UncheckedIOException(failure); }
     }
@@ -392,7 +393,7 @@ public final class AgencyPresentationTest {
             context.runOnClient(client -> {
                 install(boundary, menu); field("selected", boundary.operatives().get(1).id());
                 var value = boundary.operatives().get(1);
-                if (client.font.width(Integer.toString(value.level())) > 12 || client.font.width(value.rank()) > 96)
+                if (UiNativeFont.HOI_16MBS.font().width(Integer.toString(value.level())) > 12 || UiNativeFont.VCR02_14.font().width(value.rank()) > 96)
                     throw new AssertionError("Issued skill or rank exceeds badge bounds");
             });
             context.setScreen(MapCursor::new);

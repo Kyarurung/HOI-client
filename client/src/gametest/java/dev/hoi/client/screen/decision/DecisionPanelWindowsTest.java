@@ -152,7 +152,7 @@ public final class DecisionPanelWindowsTest {
             if (band > 0 && light > 60) line = y;
         }
         int first = rows.stream().filter(y -> y > 70).findFirst().orElseThrow(), above = first - band, below = 102 - rows.getLast();
-        require(rows.equals(List.of(33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96)) && band == 77 && line == (state.startsWith("keypad") ? 0 : 103),
+        require(rows.equals(List.of(34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95)) && band == 77 && line == (state.startsWith("keypad") ? 0 : 103),
                 "Variant description rows changed: " + state + " band " + band + "-" + line + " text " + rows);
         require(Math.abs(above - below) <= 1, "The selected count must sit in the middle of the black band: " + above + " above, " + below + " below");
     }

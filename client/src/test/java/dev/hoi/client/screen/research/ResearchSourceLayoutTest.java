@@ -15,10 +15,13 @@ class ResearchSourceLayoutTest {
     private ResearchLayout.ResearchNode node(ResearchLayout layout, String id) {
         return layout.nodes().stream().filter(n -> n.tech().source().id().equals(id)).findFirst().orElseThrow();
     }
+    private static int headingHeight(String category) {
+        return category.equals("ENGINEERING") || category.equals("INDUSTRY") ? 9 : 13;
+    }
     @Test void electronicsAndIndustryKeepOriginalHeadingAnchors() throws Exception {
         for (String category : List.of("ENGINEERING", "INDUSTRY")) {
             var layout = ResearchLayout.create(catalog(), category, "");
-            var labels = ResearchTreeLabels.create(layout, String::length, 9);
+            var labels = ResearchTreeLabels.create(layout, String::length, String::length, 9);
             for (var anchor : ResearchSourceLayout.headings(layout)) {
                 var actual = labels.stream().filter(l -> !l.year() && l.text().equals(anchor.text())).findFirst().orElseThrow();
                 assertEquals(Math.max(2, anchor.x() - anchor.text().length() / 2), actual.x(), category + ": " + anchor.text());
@@ -28,7 +31,7 @@ class ResearchSourceLayoutTest {
     @Test void yearsStayOnTheirRowsWhenTheWindowIsNarrow() throws Exception {
         for (String category : List.of("ARMOR", "ARTILLERY", "AIR", "ENGINEERING", "INDUSTRY")) for (int viewport : List.of(640, 1280)) {
             var layout = ResearchSourceLayout.fit(ResearchLayout.create(catalog(), category, ""), viewport);
-            var years = ResearchTreeLabels.create(layout, text -> text.length() * 7, 9).stream().filter(ResearchTreeLabels.ResearchLabel::year).toList();
+            var years = ResearchTreeLabels.create(layout, text -> text.length() * 6, text -> text.length() * 11, headingHeight(category)).stream().filter(ResearchTreeLabels.ResearchLabel::year).toList();
             assertEquals(ResearchSourceLayout.yearLabels(layout).stream().map(ResearchSourceLayout.ResearchSourceLabel::y).toList(),
                     years.stream().map(ResearchTreeLabels.ResearchLabel::y).toList(), category + " " + viewport);
         }
@@ -37,7 +40,7 @@ class ResearchSourceLayoutTest {
         for (String category : List.of("INFANTRY", "SUPPORT", "ARMOR", "ARTILLERY", "NAVY", "NAVAL_SUPPORT", "AIR", "ENGINEERING", "INDUSTRY")) for (int viewport : List.of(640, 1280)) {
             var layout = ResearchSourceLayout.fit(ResearchLayout.create(catalog(), category, ""), viewport);
             var crossed = new java.util.TreeSet<String>();
-            for (var label : ResearchTreeLabels.create(layout, text -> text.chars().map(c -> c < 128 ? 7 : 9).sum(), 9))
+            for (var label : ResearchTreeLabels.create(layout, text -> text.length() * 6, text -> text.chars().map(c -> c < 128 ? 7 : 11).sum(), headingHeight(category)))
                 for (var connection : ResearchSourceLayout.connections(layout)) for (var s : connection.segments())
                     if (Math.max(s.x1(), s.x2()) + 3 > label.x() && Math.min(s.x1(), s.x2()) - 3 < label.x() + label.width()
                             && Math.max(s.y1(), s.y2()) + 3 > label.y() && Math.min(s.y1(), s.y2()) - 3 < label.y() + label.height()) crossed.add(label.text());
@@ -96,7 +99,7 @@ class ResearchSourceLayoutTest {
         for (int viewport : new int[]{620, 1260}) {
             var air = ResearchSourceLayout.fit(ResearchLayout.create(catalog(), "AIR", ""), viewport);
             var box = ResearchSourceLayout.groups(air).getFirst();
-            var labels = ResearchTreeLabels.create(air, text -> text.length() * 7, 9);
+            var labels = ResearchTreeLabels.create(air, text -> text.length() * 6, text -> text.length() * 11, 13);
             int left = ResearchTreeLabels.clearLeft(box, labels);
             var year = labels.stream().filter(label -> label.year() && label.text().equals("2032")).findFirst().orElseThrow();
             assertTrue(left > year.x() + year.width() - 1, "The box starts right of the year");

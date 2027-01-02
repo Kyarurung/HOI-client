@@ -1,6 +1,5 @@
 package dev.hoi.client.ui;
 
-import dev.hoi.client.map.MapModeHud;
 import dev.hoi.client.mixin.gui.GuiRenderStateAccess;
 import dev.hoi.client.network.NetworkScreens;
 import dev.hoi.client.screen.dialog.DialogCoordinator;
@@ -50,9 +49,10 @@ public final class UiPanelSlide {
     private UiPanelSlide() {}
     static ScreenRectangle screen() { return new ScreenRectangle(0, 0, width, height); }
     private static List<UiSlideWindow> windows(Screen screen) { return screen instanceof SlidePanel panel ? panel.slideWindows() : List.of(); }
-    private static Screen shown() { return HudVisibility.loading() ? MapModeHud.returning() : Minecraft.getInstance().gui.screen(); }
+    private static Screen shown() { return Minecraft.getInstance().gui.screen(); }
     private static boolean full(Screen screen) { return HudVisibility.own(screen) && !(screen instanceof MapCursor) && !(screen instanceof HudVisibility.HudWindow) && windows(screen).isEmpty(); }
     private static Screen beneath(Screen screen) { return screen instanceof HudVisibility.HudWindow window ? window.backdrop() : null; }
+    public static void rest() { slides.clear(); fresh = true; UiWindowFade.frame(true); }
     public static void frame() {
         var client = Minecraft.getInstance();
         departed = false;

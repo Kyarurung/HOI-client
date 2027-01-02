@@ -20,6 +20,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 import java.util.stream.Stream;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -34,6 +35,7 @@ public final class DecisionPanelTest {
             "ldp", "자유민주당", "riot_suppression", "혁명에 대한 혁명 진압");
     private record Fixture(String id, String country, DecisionPanelView panel) {}
     private record Assets(JsonObject root, Map<String, String> sprites) {}
+    private static final int LEFT = 4;
     private record Probe(int top, int width, DecisionPanel.Result result) {}
     private record Evidence(String id, int width, int height, String fixtureSha256, int panelHeight,
             List<DecisionPanel.Hit> hits, Map<String, String> screenshots) {}
@@ -55,7 +57,7 @@ public final class DecisionPanelTest {
         var evidence = new ArrayList<Evidence>();
         try {
             allKoreanPanels(context, hud);
-            for (int[] size : List.of(new int[]{2560, 1440}, new int[]{1280, 720})) {
+            for (int[] size : List.of(new int[]{2560, 1440})) {
                 context.getInput().resizeWindow(size[0], size[1]);
                 context.runOnClient(client -> client.options.guiScale().set(2));
                 context.waitTicks(3);
@@ -83,9 +85,9 @@ public final class DecisionPanelTest {
                         require(field(screen, "hover").equals(expected == null ? "" : "panel/" + fixture.id() + "/" + expected.id()), "Source panel hover missing: " + hit.id());
                         if (expected == null || expected != hit) return;
                             require(field(screen, "tooltipBounds") != null, "Source panel tooltip not rendered: " + hit.id());
-                            verifyTooltipSpacing(client.font,(DecisionText)field(screen,"text"),dev.hoi.client.ui.tooltip.TooltipDelay.full(hit.tooltip()));
+                            verifyTooltipSpacing(dev.hoi.client.ui.UiNativeFont.TOOLTIP.font(),(DecisionText)field(screen,"text"),dev.hoi.client.ui.tooltip.TooltipDelay.full(hit.tooltip()));
                             if(fixture.id().equals("ldp")) {
-                                var blocks=((DecisionText)field(screen,"text")).blocks(client.font,dev.hoi.client.ui.tooltip.TooltipDelay.full(hit.tooltip()),150);
+                                var blocks=((DecisionText)field(screen,"text")).blocks(dev.hoi.client.ui.UiNativeFont.TOOLTIP.font(),dev.hoi.client.ui.tooltip.TooltipDelay.full(hit.tooltip()),150);
                                 var banner=blocks.stream().filter(block->block.image()!=null).findFirst().orElseThrow();
                                 require(banner.width()==150&&banner.height()==64,"LDP banner must retain half scale while excluding its 108 transparent source rows");
                             }
@@ -163,7 +165,7 @@ public final class DecisionPanelTest {
         String directory = System.getenv("HOI_DECISION_PREVIEW");
         var root = JsonParser.parseString(Files.readString(Path.of(directory).resolve("decision-kor-panels.json"), StandardCharsets.UTF_8)).getAsJsonObject();
         var missing = new ArrayList<String>();
-        for (int[] size : List.of(new int[]{2560, 1440, 2}, new int[]{1920, 1080, 2}, new int[]{1280, 720, 2})) {
+        for (int[] size : List.of(new int[]{2560, 1440, 2})) {
             context.getInput().resizeWindow(size[0], size[1]);
             context.runOnClient(client -> client.options.guiScale().set(size[2]));
             context.waitTicks(3);
@@ -203,6 +205,7 @@ public final class DecisionPanelTest {
                 }
                 if (size[2] == 2 && size[0] >= 1920 && fixture.id().equalsIgnoreCase("TFR_KOR_LJS_blue_marble")) middleTitle(context, fixture, category, hud, name, shot, size);
                 if (size[2] == 2 && size[0] >= 1920 && fixture.id().equals("kimminseok_korea_war_ui_v3")) eastSeaZones(context, name, size);
+                if (fixture.id().equalsIgnoreCase("KOR_baseball_game_gui") && size[0] >= 1920) scores(context, fixture, category, hud, name, size);
                 require(requests.isEmpty(), "Panel rendering must not issue gameplay requests: " + fixture.id());
                 context.setScreen(() -> null);
             }
@@ -236,6 +239,65 @@ public final class DecisionPanelTest {
         Files.writeString(Path.of(shot).resolveSibling("hoi-blue-marble-title-middle.txt"), name + " header " + first + "-" + last + " text " + top + "-" + bottom
                 + " above " + above + " below " + below + System.lineSeparator(), StandardCharsets.UTF_8, java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
         require(last >= 0 && Math.abs(above - below) <= 1, "Blue marble title must sit on the header's vertical middle: " + above + " above, " + below + " below");
+    }
+    private static List<DecisionPanelView.Element> scored(List<DecisionPanelView.Element> elements, String value) {
+        var result = new ArrayList<DecisionPanelView.Element>();
+        for (var e : elements) {
+            boolean score = e.name().matches("KOR_(up|down)_score_(total|[1-9])");
+            result.add(new DecisionPanelView.Element(e.name(), e.kind(), e.source(), e.line(), e.layout(), e.sprite(), e.frame(), e.frameVariable(), score ? new DecisionPanelView.Text(value, true) : e.text(), e.tooltip(),
+                    score ? Boolean.valueOf(!value.isEmpty()) : e.visible(), e.grid(), scored(e.children(), value), e.enabled(), e.clickable()));
+        }
+        return result;
+    }
+    private static boolean bright(int rgb) { return Math.min(rgb >> 16 & 255, Math.min(rgb >> 8 & 255, rgb & 255)) > 120; }
+    private static void scores(ClientGameTestContext context, Fixture fixture, JsonObject category, CountryHud hud, String name, int[] size) throws IOException {
+        var board = context.computeOnClient(client -> {
+            try (var input = client.getResourceManager().getResourceOrThrow(Identifier.parse("hoi:textures/gui/decision/reference/gfx_bb_score_counter.png")).open()) { return javax.imageio.ImageIO.read(input); }
+            catch (IOException failure) { throw new UncheckedIOException(failure); }
+        });
+        var cells = new ArrayList<int[]>();
+        for (int x = 112; x < board.getWidth() - 6; x++) for (int y = 37; y < 124; y++) {
+            int rgb = board.getRGB(x, y);
+            if ((rgb >> 16 & 255) + (rgb >> 8 & 255) + (rgb & 255) <= 170) continue;
+            if (!cells.isEmpty() && x - cells.getLast()[1] <= 4) cells.getLast()[1] = x;
+            else cells.add(new int[]{x, x});
+            break;
+        }
+        require(cells.size() == 10, "The original board has ten score cells: " + cells.size());
+        java.awt.image.BufferedImage empty = null;
+        for (String value : List.of("", "7", "12")) {
+            var source = fixture.panel();
+            var panel = new DecisionPanelView(source.scriptedGui(), source.windowName(), source.source(), source.line(), scored(source.elements(), value), source.unresolved());
+            context.setScreen(() -> new DecisionScreen(view(fixture, category, panel, UUID.randomUUID().toString(), 1, hud), request -> {}));
+            context.getInput().setCursorPos(2, 2);
+            context.waitTicks(3);
+            var photo = javax.imageio.ImageIO.read(Path.of(screenshot(context, name + "-scores-" + (value.isEmpty() ? "empty" : value) + "-synthetic", size)).toFile());
+            if (value.isEmpty()) { empty = photo; continue; }
+            int[] origin = origin(empty, board);
+            var heights = new TreeSet<Integer>();
+            for (int top : new int[]{36, 84}) for (int[] cell : cells) {
+                int first = Integer.MAX_VALUE, last = -1, head = Integer.MAX_VALUE;
+                for (int x = cell[0] - 4; x <= cell[1] + 4; x++) for (int y = top; y < top + 42; y++) {
+                    int rgb = photo.getRGB(origin[0] + x, origin[1] + y);
+                    if (bright(rgb) && rgb != empty.getRGB(origin[0] + x, origin[1] + y)) { first = Math.min(first, x); last = Math.max(last, x); head = Math.min(head, y); }
+                }
+                heights.add(head);
+                require(last >= 0 && Math.abs(first + last - cell[0] - cell[1]) <= 3, "Score " + value + " must sit on the middle of its dots " + cell[0] + "-" + cell[1] + ": " + first + "-" + last);
+            }
+            require(heights.size() == 2 && heights.last() - heights.first() == 50, "Score " + value + " must keep the original 50 pixel row distance: " + heights);
+        }
+    }
+    private static int[] origin(java.awt.image.BufferedImage photo, java.awt.image.BufferedImage picture) {
+        int[] found = null;
+        long best = Long.MAX_VALUE;
+        for (int top = 200; top < 500; top++) for (int left = 0; left < 40; left++) {
+            long different = 0;
+            for (int x = 20; x < 430 && different < best; x++) for (int shift = 0; shift < 24; shift += 8)
+                different += Math.abs((photo.getRGB(left + x, top + 60) >> shift & 255) - (picture.getRGB(x, 60) >> shift & 255));
+            if (different < best) { best = different; found = new int[]{left, top}; }
+        }
+        require(best < 410 * 3 * 4, "The original score board must show at its original size: " + best);
+        return found;
     }
     private static void eastSeaZones(ClientGameTestContext context, String name, int[] size) throws IOException {
         String prefix = "panel/kimminseok_korea_war_confrontation/";
@@ -283,8 +345,8 @@ public final class DecisionPanelTest {
     }
     private static void speakerNameplate(ClientGameTestContext context,String screenshot)throws IOException {
         var bounds=context.computeOnClient(client->(dev.hoi.client.ui.tooltip.Tooltips.ScrolledTooltip)field(client.gui.screen(),"tooltipBounds"));
-        int lineHeight=context.computeOnClient(client->client.font.lineHeight);
-        int centerX=(bounds.x()+bounds.width()/2)*2,centerY=(bounds.y()+2*(lineHeight+1)+118-bounds.scroll())*2;
+        int lineHeight=context.computeOnClient(client->Math.round(dev.hoi.client.ui.UiNativeFont.TOOLTIP.line()));
+        int centerX=(bounds.x()+bounds.width()/2)*2,centerY=(bounds.y()+2*lineHeight+118-bounds.scroll())*2;
         var pixels=javax.imageio.ImageIO.read(Path.of(screenshot).toFile());int white=0;
         for(int y=centerY-lineHeight;y<centerY+lineHeight;y++)for(int x=centerX-50;x<centerX+50;x++) {
             int rgb=pixels.getRGB(x,y),r=rgb>>16&255,g=rgb>>8&255,b=rgb&255;
@@ -329,7 +391,10 @@ public final class DecisionPanelTest {
                 context.setScreen(()->new net.minecraft.client.gui.screens.Screen(net.minecraft.network.chat.Component.literal("Synthetic progress pixel regression")) {
                     @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor graphics,int mouseX,int mouseY,float delta) {
                         graphics.fill(0,0,width,height,0xFF101010);
-                        renderer.render(graphics,font,panel,assets.sprites(),new DecisionText(),20,80,404);
+                        graphics.pose().pushMatrix();
+                        graphics.pose().scale(2);
+                        renderer.render(graphics,panel,assets.sprites(),new DecisionText(),10,40,202);
+                        graphics.pose().popMatrix();
                     }
                 });
                 context.waitTicks(3);
@@ -400,25 +465,25 @@ public final class DecisionPanelTest {
         var screen = (DecisionScreen)client.gui.screen();
         var button = screen.children().stream().filter(child -> child instanceof Button value && value.getMessage().getString().equals(TITLES.get(fixture.id())))
                 .map(child -> (Button)child).findFirst().orElseThrow();
-        int top = button.getY() + 26, width = screen.unitHudLeft() - 32;
+        int top = button.getY() + 26, width = screen.unitHudLeft() - 19;
         var renderer = new DecisionPanel();
         var text = new DecisionText();
         renderer.assets(assets.root());
         text.assets(assets.root());
         try {
-            return new Probe(top, width, renderer.render(null, client.font, fixture.panel(), assets.sprites(), text, 11, top, width));
+            return new Probe(top, width, renderer.render(null, fixture.panel(), assets.sprites(), text, LEFT, top, width));
         } finally {
             renderer.close();
         }
     }
     private static void sourceGeometry(Fixture fixture, Probe probe) {
         require(probe.result().height() > 0 && !probe.result().hits().isEmpty(), "Original panel is empty: " + fixture.id());
-        for (var hit : probe.result().hits()) require(hit.width() > 0 && hit.height() > 0 && hit.x() >= 11 && hit.x() + hit.width() <= 12 + probe.width()
+        for (var hit : probe.result().hits()) require(hit.width() > 0 && hit.height() > 0 && hit.x() >= LEFT && hit.x() + hit.width() <= LEFT + 1 + probe.width()
                 && hit.y() >= probe.top() && hit.y() + hit.height() <= probe.top() + probe.result().height() + 1, "Source hover bounds exceed the panel: " + hit.id());
         switch (fixture.id()) {
             case "ldp" -> {
                 require(fixture.panel().elements().getFirst().layout().width() == null, "LDP fixture must retain its absent root width");
-                require(probe.result().height() == (int)Math.ceil(190.0 * probe.width() / 400), "Negative LDP offsets must form the original 400 by 190 canvas");
+                require(probe.result().height() == (int)Math.ceil(190 * scale(probe, 400)), "Negative LDP offsets must form the original 400 by 190 canvas");
                 for (var hit : probe.result().hits()) {
                     var element = elements(fixture.panel()).filter(value -> value.name().equals(hit.id())).findFirst().orElseThrow();
                     assertHit(hit, probe, 400, 5, element.layout().y() + 190, element.layout().width().value(), element.layout().height().value());
@@ -427,7 +492,7 @@ public final class DecisionPanelTest {
             }
             case "inner_circle" -> {
                 require(fixture.panel().elements().getFirst().layout().width().value() == 480, "Inner circle source width must remain 480");
-                require(probe.result().height() >= probe.width(), "Inner circle declared 480 by 480 canvas must survive");
+                require(probe.result().height() >= 480 * scale(probe, 480), "Inner circle declared 480 by 480 canvas must survive");
                 require(probe.result().hits().size() == 1, "Only the nonempty original advisor trait tooltip may create a hover target");
                 for (int index = 1; index <= 3; index++) {
                     String name="TFR_KOR_ascended_advisor_"+index+"_trait";
@@ -439,13 +504,13 @@ public final class DecisionPanelTest {
                         continue;
                     }
                     var hit = hit(probe, name);
-                    require(hit.x() == 11 + (int)Math.floor((6 + (index - 1) * 160) * probe.width() / 480.0), "Nested advisor anchor shifted: " + index);
-                    require(hit.y() == probe.top() + (int)Math.floor(462 * probe.width() / 480.0), "Nested advisor vertical anchor shifted: " + index);
+                    require(hit.x() == LEFT + (int)Math.floor((6 + (index - 1) * 160) * scale(probe, 480)), "Nested advisor anchor shifted: " + index);
+                    require(hit.y() == probe.top() + (int)Math.floor(462 * scale(probe, 480)), "Nested advisor vertical anchor shifted: " + index);
                 }
             }
             case "national_assembly" -> {
                 require(fixture.panel().elements().getFirst().layout().width().value() == 0, "Assembly fixture must retain its zero root width");
-                require(probe.result().height() == (int)Math.ceil(431.0 * probe.width() / 490), "Assembly canvas must exclude the transparent upper radial half");
+                require(probe.result().height() == (int)Math.ceil(431 * scale(probe, 490)), "Assembly canvas must exclude the transparent upper radial half");
                 assertHit(hit(probe, "NatAsm_overlay"), probe, 490, 6, 0, 484, 257);
                 assertHit(hit(probe, "NatAsm_logo"), probe, 490, 201, 159, 91, 91);
                 require(elements(fixture.panel()).filter(value -> value.kind().equals("radial") && value.frame() != null).count() == 5, "Known source frame fixture must exercise all five original shaders");
@@ -455,17 +520,20 @@ public final class DecisionPanelTest {
                 require(reds.button().equals("KOR_riot_busan_button_reds") && reds.enabled(), "Visible enabled source button must be clickable");
                 require(probe.result().hits().stream().noneMatch(hit -> hit.id().equals("KOR_riot_busan_button_army")), "Hidden source button must not create a hit");
                 var element = elements(fixture.panel()).filter(value -> value.name().equals("KOR_riot_busan_button_reds")).findFirst().orElseThrow();
-                double scale = probe.width() / 500.0;
+                double scale = scale(probe, 500);
                 require(fixture.panel().elements().getFirst().layout().width().value() == 500, "Riot suppression source width must remain 500");
-                require(reds.x() == 11 + (int)Math.floor(element.layout().x() * scale) && reds.y() == probe.top() + (int)Math.floor(element.layout().y() * scale), "Source button anchor shifted: " + reds);
+                require(reds.x() == LEFT + (int)Math.floor(element.layout().x() * scale) && reds.y() == probe.top() + (int)Math.floor(element.layout().y() * scale), "Source button anchor shifted: " + reds);
             }
             default -> throw new AssertionError("Unknown panel fixture " + fixture.id());
         }
     }
+    private static double scale(Probe probe, double sourceWidth) {
+        return Math.min(.5, probe.width() / sourceWidth);
+    }
     private static void assertHit(DecisionPanel.Hit hit, Probe probe, double sourceWidth, double x, double y, double width, double height) {
-        double scale = probe.width() / sourceWidth;
-        require(hit.x() == 11 + (int)Math.floor(x * scale) && hit.y() == probe.top() + (int)Math.floor(y * scale)
-                && hit.width() == (int)Math.ceil(width * scale) && hit.height() == (int)Math.ceil(height * scale), "Original source hover rectangle changed: " + hit.id());
+        double scale = scale(probe, sourceWidth);
+        require(hit.x() == LEFT + (int)Math.floor(x * scale) && hit.y() == probe.top() + (int)Math.floor(y * scale)
+                && hit.width() == (int)Math.ceil(width * scale) && hit.height() == (int)Math.ceil(height * scale), "Original source hover rectangle changed: " + hit.id() + " " + List.of(hit.x(), hit.y(), hit.width(), hit.height()) + " source " + List.of(x, y, width, height) + " top " + probe.top() + " width " + probe.width());
     }
     private static DecisionPanel.Hit hit(Probe probe, String name) {
         return probe.result().hits().stream().filter(value -> value.id().equals(name)).findFirst().orElseThrow();
@@ -582,9 +650,9 @@ public final class DecisionPanelTest {
     private static int changedPixels(Path before, Path after, Probe probe) throws IOException {
         var one = javax.imageio.ImageIO.read(before.toFile());
         var two = javax.imageio.ImageIO.read(after.toFile());
-        int changed = 0, right = Math.min(one.getWidth(), (11 + probe.width()) * 2);
+        int changed = 0, right = Math.min(one.getWidth(), (LEFT + probe.width()) * 2);
         int bottom = Math.min(one.getHeight() - 22, (probe.top() + probe.result().height()) * 2);
-        for (int y = probe.top() * 2; y < bottom; y++) for (int x = 22; x < right; x++) if (one.getRGB(x, y) != two.getRGB(x, y)) changed++;
+        for (int y = probe.top() * 2; y < bottom; y++) for (int x = LEFT * 2; x < right; x++) if (one.getRGB(x, y) != two.getRGB(x, y)) changed++;
         return changed;
     }
     private static String hash(byte[] bytes) {

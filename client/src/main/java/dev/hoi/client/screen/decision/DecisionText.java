@@ -35,7 +35,7 @@ public final class DecisionText {
     private Map<String,Image> images=Map.of();
     private Set<String> sprites=Set.of();
     public record Image(String path,int width,int height,boolean namedPortrait,boolean banner) {}
-    public record Block(FormattedCharSequence text,Image image,int width,int height,int captionOffset) {}
+    public record Block(FormattedCharSequence text,Image image,int width,float height,int captionOffset) {}
     public void clear() { cache.clear();sourceRows.clear(); }
     public void flags(JsonObject root) {
         var next=new HashMap<String,String>();
@@ -96,11 +96,11 @@ public final class DecisionText {
     public Component component(String text) {
         return Tooltips.sourceSpacing(sourceComponent(text,false));
     }
-    public void draw(GuiGraphicsExtractor graphics,Font font,FormattedCharSequence line,int x,int y,int color,boolean shadow) {
+    public void draw(GuiGraphicsExtractor graphics,Font font,FormattedCharSequence line,float x,float y,int color,boolean shadow) {
         boolean plain=line.accept((index,style,codepoint)->!FLAG_FONT.equals(style.getFont())||!flagCountries.containsKey(codepoint));
-        if(plain){graphics.text(font,line,x,y,color,shadow);return;}
+        if(plain){UiText.text(graphics,font,line,x,y,color,shadow);return;}
         var parts=new ArrayList<FormattedCharSequence>();
-        int[] left={x};
+        float[] left={x};
         line.accept((index,style,codepoint)->{
             var glyph=FormattedCharSequence.codepoint(codepoint,style);
             String country=FLAG_FONT.equals(style.getFont())?flagCountries.get(codepoint):null;
@@ -108,16 +108,16 @@ public final class DecisionText {
             else {
                 if(!parts.isEmpty()) {
                     var text=FormattedCharSequence.composite(List.copyOf(parts));
-                    graphics.text(font,text,left[0],y,color,shadow);left[0]+=font.width(text);parts.clear();
+                    UiText.text(graphics,font,text,left[0],y,color,shadow);left[0]+=font.width(text);parts.clear();
                 }
                 String flag=country==null?"":dev.hoi.client.ui.country.CountryDisplays.flag(country);
-                if(country==null||flag.equals("country/"+country.toLowerCase(Locale.ROOT)+"/flag"))graphics.text(font,glyph,left[0],y,0xFFFFFFFF,false);
-                else UiAssets.drawContent(graphics,flag,left[0],y,Math.max(1,font.width(glyph)-1),font.lineHeight);
+                if(country==null||flag.equals("country/"+country.toLowerCase(Locale.ROOT)+"/flag"))UiText.text(graphics,font,glyph,left[0],y,0xFFFFFFFF,false);
+                else UiAssets.drawContent(graphics,flag,Math.round(left[0]),Math.round(y),Math.max(1,font.width(glyph)-1),font.lineHeight);
                 left[0]+=font.width(glyph);
             }
             return true;
         });
-        if(!parts.isEmpty())graphics.text(font,FormattedCharSequence.composite(parts),left[0],y,color,shadow);
+        if(!parts.isEmpty())UiText.text(graphics,font,FormattedCharSequence.composite(parts),left[0],y,color,shadow);
     }
     void line(GuiGraphicsExtractor graphics,Font font,UiMenuStyle.Frame at,FormattedCharSequence line,int x,double center,int color) {
         graphics.pose().pushMatrix();graphics.pose().translate(0,at.y(center-font.lineHeight/2.0/at.scale()));
@@ -248,16 +248,13 @@ public final class DecisionText {
         return result;
     }
     List<FormattedCharSequence> lines(Font font,String text,int width) {
-        return lines(font,text,width,false);
-    }
-    List<FormattedCharSequence> lines(Font font,String text,int width,boolean bold) {
-        String key=width+"\n"+bold+"\n"+text;
+        String key=UiNativeFont.of(font)+"\n"+width+"\n"+text;
         var cached=cache.get(key);
         if(cached!=null)return cached;
         var result=new ArrayList<FormattedCharSequence>();
         for(var line:rows(text)) {
             var value=TooltipKeywordIcons.decorateLines(line,false);
-            var wrapped=font.split(bold?value.copy().withStyle(net.minecraft.ChatFormatting.BOLD):value,Math.max(1,width));
+            var wrapped=font.split(value,Math.max(1,width));
             if(wrapped.isEmpty())result.add(FormattedCharSequence.EMPTY);
             else result.addAll(wrapped);
         }
@@ -266,9 +263,10 @@ public final class DecisionText {
         cache.put(key,lines);
         return lines;
     }
-    public Tooltips.ScrolledTooltip tooltip(GuiGraphicsExtractor graphics,Font font,String source,int mouseX,int mouseY,
+    public Tooltips.ScrolledTooltip tooltip(GuiGraphicsExtractor graphics,String source,int mouseX,int mouseY,
             int viewportWidth,int viewportHeight,int scroll) {
         String text=TooltipDelay.visible(source);
+        var font=UiNativeFont.TOOLTIP.font();
         if(text.isEmpty())return null;
         String prose=Tooltips.sentences(text);
         int imageWidth=0;
@@ -285,16 +283,16 @@ public final class DecisionText {
         var position=Tooltips.sidePosition(viewportWidth,viewportHeight,mouseX,mouseY,width,height);
         int x=position.x(),y=position.y();
         int requestedScroll=scroll;
-        if(TooltipLayer.defer(graphics,()->tooltip(graphics,font,text,mouseX,mouseY,viewportWidth,viewportHeight,requestedScroll)))return new Tooltips.ScrolledTooltip(x,y,width,height,scroll,maxScroll);
+        if(TooltipLayer.defer(graphics,()->tooltip(graphics,text,mouseX,mouseY,viewportWidth,viewportHeight,requestedScroll)))return new Tooltips.ScrolledTooltip(x,y,width,height,scroll,maxScroll);
         graphics.nextStratum();
         Tooltips.frame(graphics,x,y,width,height);
         graphics.enableScissor(x,y,x+width,y+height);
-        int offset=0;
+        float offset=0;
         for(var block:blocks) {
-            int top=y+offset-scroll;offset+=block.height();
+            float top=y+offset-scroll;offset+=block.height();
             if(top>=y+height)break;
             if(top+block.height()<=y)continue;
-            if(block.image()==null)draw(graphics,font,block.text(),x,top,0xFFE0E0E0,true);
+            if(block.image()==null)draw(graphics,font,block.text(),x,UiNativeFont.TOOLTIP.cursor(top),0xFFE0E0E0,true);
             else picture(graphics,font,block,x+(column-block.width())/2,top);
         }
         graphics.disableScissor();
@@ -304,10 +302,10 @@ public final class DecisionText {
         }
         return new Tooltips.ScrolledTooltip(x,y,width,height,scroll,maxScroll);
     }
-    public void picture(GuiGraphicsExtractor graphics,Font font,Block block,int x,int y) {
-        if(block.image().banner())UiAssets.drawContent(graphics,block.image().path(),x,y,block.width(),block.height());
-        else UiAssets.draw(graphics,block.image().path(),x,y,block.width(),block.height());
-        if(block.text()!=null)draw(graphics,font,block.text(),x+block.captionOffset(),y+(int)Math.round(block.height()*235.0/258)-font.lineHeight/2,0xFFFFFFFF,true);
+    public void picture(GuiGraphicsExtractor graphics,Font font,Block block,int x,float y) {
+        if(block.image().banner())UiAssets.drawContent(graphics,block.image().path(),x,Math.round(y),block.width(),Math.round(block.height()));
+        else UiAssets.drawExact(graphics,block.image().path(),x,y,block.width(),block.height());
+        if(block.text()!=null)draw(graphics,font,block.text(),x+block.captionOffset(),UiText.middleY(y+block.height()*235.0/258,1),0xFFFFFFFF,true);
     }
     public boolean pictured(String text) {
         return text.contains("£")&&sourceRows(text).stream().map(this::image).anyMatch(image->image!=null&&Math.max(image.width(),image.height())>FONT_PAGE_SIDE);
@@ -317,7 +315,7 @@ public final class DecisionText {
         return matcher.matches()&&matcher.group(1)!=null?images.get(matcher.group(1)):null;
     }
     private static int height(List<Block> blocks) {
-        return blocks.stream().mapToInt(Block::height).sum()-(blocks.isEmpty()||blocks.getLast().image()!=null?0:1);
+        return (int)Math.ceil(blocks.stream().mapToDouble(Block::height).sum());
     }
     public List<Block> blocks(Font font,String text,int width) {
         var result=new ArrayList<Block>();
@@ -347,8 +345,8 @@ public final class DecisionText {
                 result.add(new Block(caption,image,imageWidth,imageHeight,captionOffset));
             } else {
                 var lines=TooltipWrap.split(font,TooltipKeywordIcons.decorateLines(Tooltips.operations(row),false),width);
-                if(lines.isEmpty())result.add(new Block(FormattedCharSequence.EMPTY,null,0,font.lineHeight+1,0));
-                else for(var line:lines)result.add(new Block(line,null,font.width(line),font.lineHeight+1,0));
+                if(lines.isEmpty())result.add(new Block(FormattedCharSequence.EMPTY,null,0,UiNativeFont.line(font),0));
+                else for(var line:lines)result.add(new Block(line,null,font.width(line),UiNativeFont.line(font),0));
             }
         }
         return Tooltips.collapseBlankLines(result,block->block.image()==null&&Tooltips.blank(block.text()));

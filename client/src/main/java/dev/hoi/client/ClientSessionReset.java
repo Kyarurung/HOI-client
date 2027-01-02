@@ -5,6 +5,7 @@ import dev.hoi.client.audio.AudioUiSounds;
 import dev.hoi.client.audio.AudioUnitVoices;
 import dev.hoi.client.input.InputMenuShortcut;
 import dev.hoi.client.input.InputSidebarMovement;
+import dev.hoi.client.loading.LoadingScreen;
 import dev.hoi.client.map.MapBlastRender;
 import dev.hoi.client.map.MapEffectRender;
 import dev.hoi.client.map.MapFogRender;
@@ -46,6 +47,7 @@ public final class ClientSessionReset {
         });
     }
     public static void clear(Minecraft client) {
+        LoadingScreen.reset();
         ClientCampaignHud.accept(HudPayloads.State.HIDDEN);
         HudMenuBar.clear();
         HudTimeControls.reset();

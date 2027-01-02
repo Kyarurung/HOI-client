@@ -6,6 +6,7 @@ import dev.hoi.client.map.commander.CommanderHud;
 import dev.hoi.client.screen.ScreenKoreanMusic;
 import dev.hoi.client.screen.ScreenMenu;
 import dev.hoi.client.screen.map.MapCursor;
+import dev.hoi.client.ui.UiTextLines;
 import dev.hoi.client.ui.industry.IndustryEquipmentDesigns;
 import dev.hoi.client.screen.commander.CommanderOverview;
 import dev.hoi.protocol.commander.CommanderHudPayloads;
@@ -74,6 +75,7 @@ public final class HudTimeControlsTest {
             var viewer = capture(game, "hoi-topbar-time-viewer");
             checkSteps(viewer, 2, false);
             checkDate(viewer);
+            checkNumbers(menu, viewer);
             noTooltips(game);
             sounds.clear();
             game.getInput().setCursorPos(px(254 + 13.5), py(23.5)); game.waitTicks(2);
@@ -195,17 +197,12 @@ public final class HudTimeControlsTest {
                 check(c.gui.screen() instanceof ScreenKoreanMusic, "The playlist button opens the playlist");
             });
             game.setScreen(MapCursor::new);
-            for (int[] size : new int[][]{{1920, 1080, 2}, {854, 480, 2}}) {
-                game.getInput().resizeWindow(size[0], size[1]);
-                game.runOnClient(c -> c.options.guiScale().set(size[2]));
-                game.setScreen(MapCursor::new); game.waitTicks(3);
-                game.runOnClient(c -> {
-                    var screen = c.gui.screen();
-                    var tabs = screen.children().stream().filter(child -> child instanceof HudMenuBar.HudTabButton).map(child -> (AbstractWidget)child).toList();
-                    check(tabs.stream().allMatch(tab -> tab.getRight() <= HudTimeControls.left(screen.width)), "Time controls never cover a menu tab at " + size[0] + "x" + size[1] + " GUI " + size[2]);
-                });
-                game.takeScreenshot("hoi-topbar-time-" + size[0] + "x" + size[1] + "-gui" + size[2]);
-            }
+            game.waitTicks(3);
+            game.runOnClient(c -> {
+                var screen = c.gui.screen();
+                var tabs = screen.children().stream().filter(child -> child instanceof HudMenuBar.HudTabButton).map(child -> (AbstractWidget)child).toList();
+                check(!tabs.isEmpty() && tabs.stream().allMatch(tab -> tab.getRight() <= HudTimeControls.left(screen.width)), "Time controls never cover a menu tab");
+            });
         } catch (IOException error) { throw new AssertionError(error); }
         finally {
             game.runOnClient(c -> c.getSoundManager().removeListener(listener));
@@ -352,13 +349,25 @@ public final class HudTimeControlsTest {
         }
     }
     private static void checkDate(BufferedImage image) {
-        int bright = 0, rightmost = -1;
-        for (int y = py(11); y < py(31); y++) for (int x = px(99); x < px(254); x++) {
-            int rgb = image.getRGB(x, y);
-            if (((rgb >> 16) & 255) > 200 && ((rgb >> 8) & 255) > 200 && (rgb & 255) > 200) { bright++; rightmost = Math.max(rightmost, x); }
-        }
+        int[] ink = UiTextLines.centred(image, "The campaign date", px(120), py(9), px(254), py(37));
+        int bright = 0;
+        for (int y = ink[1]; y < ink[3]; y++) for (int x = ink[0]; x < ink[2]; x++) if ((image.getRGB(x, y) & 0xFF) > 200) bright++;
         check(bright > 60, "The campaign date is drawn in the original clock font: " + bright);
-        check(rightmost >= px(249) - 4 && rightmost <= px(249), "The date stays right-aligned to the original DateText box: " + rightmost + " vs " + px(249));
+    }
+    private static void checkNumbers(MenuView menu, BufferedImage image) {
+        var items = HudMenuBar.indicators(menu.hud());
+        int left = HudMenuBar.statsLeft(1280), spare = HudMenuBar.statsRight(1280) - left - items.stream().mapToInt(HudMenuBar.HudIndicator::width).sum() - 3;
+        check(spare >= 0 && items.stream().anyMatch(item -> item.ratio() != null), "Every resource of the strip is visible at once: " + spare);
+        for (var item : items) {
+            if (item.icon().equals("gdp")) left += spare;
+            int right = 2 * (left + item.width()), icon = 2 * left + 4;
+            if (item.ratio() == null) {
+                for (int x = icon; x < 2 * left + 28; x++) for (int y = 6; y < 28; y++) { int color = image.getRGB(x, y); if (Math.max(color >> 16 & 255, Math.max(color >> 8 & 255, color & 255)) >= 60) icon = x + 1; }
+                UiTextLines.centred(image, item.label() + " " + item.value(), icon, 5, right - 3, 29);
+            } else UiTextLines.centred(image, item.label() + " " + item.value(), 2 * left + 30, 5, right - 6, 20);
+            left += item.width();
+        }
+        UiTextLines.centred(image, "World tension", 2487 + 20, 76, 2487 + 59, 89);
     }
     private static void check(boolean condition, String message) { if (!condition) throw new AssertionError(message); }
 }

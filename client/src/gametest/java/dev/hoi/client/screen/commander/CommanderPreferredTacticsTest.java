@@ -2,6 +2,7 @@ package dev.hoi.client.screen.commander;
 
 import dev.hoi.client.screen.dialog.DialogCoordinator;
 import dev.hoi.client.screen.map.MapCursor;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.protocol.dialog.*;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -62,7 +63,7 @@ public final class CommanderPreferredTacticsTest {
                 context.runOnClient(client->{
                     var screen=(CommanderPreferredTactics)client.gui.screen();
                     if(screen.bodyLineCount()<2)throw new AssertionError("Full native explanation must wrap instead of shrinking into one unreadable line");
-                    if(screen.bodyLineCount()*client.font.lineHeight>screen.bodyAreaHeight())throw new AssertionError("Tactic explanation escaped its own body rectangle");
+                    if(screen.bodyLineCount()*UiNativeFont.VCR02_16.line()>screen.bodyAreaHeight())throw new AssertionError("Tactic explanation escaped its own body rectangle");
                 });
                 context.takeScreenshot("hoi-national-tactics-"+resolution[0]+"x"+resolution[1]+"-gui"+resolution[2]);
                 click(context,"filter/2");hover(context,"tactic_basic_defend");context.takeScreenshot("hoi-national-defensive-tactics-"+resolution[0]+"x"+resolution[1]+"-gui"+resolution[2]);

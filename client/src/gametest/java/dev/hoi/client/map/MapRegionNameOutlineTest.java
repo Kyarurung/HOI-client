@@ -54,12 +54,12 @@ public final class MapRegionNameOutlineTest {
                 var first = names.get(0).getAsJsonArray();
                 double scale = first.get(3).getAsJsonObject().getAsJsonObject("transformation").getAsJsonArray("scale").get(0).getAsDouble();
                 String shot = "region-name-outline-" + region.getKey() + "-";
-                failures.addAll(MapCountryNameOutlineTest.view(context, server::runCommand, scene, shot + "far", width / 2.0, depth / 2.0, normal * 1.35, 50, .4));
-                failures.addAll(MapCountryNameOutlineTest.view(context, server::runCommand, scene, shot + "normal", width / 2.0, depth / 2.0, normal, 50, .4));
-                failures.addAll(MapCountryNameOutlineTest.view(context, server::runCommand, scene, shot + "near", first.get(0).getAsDouble(), first.get(2).getAsDouble(), Math.min(normal * .7, scale * 1.8), 50, .4));
+                failures.addAll(MapCountryNameOutlineTest.view(context, server::runCommand, scene, shot + "far", width / 2.0, depth / 2.0, normal * 1.35));
+                failures.addAll(MapCountryNameOutlineTest.view(context, server::runCommand, scene, shot + "normal", width / 2.0, depth / 2.0, normal));
+                failures.addAll(MapCountryNameOutlineTest.view(context, server::runCommand, scene, shot + "near", first.get(0).getAsDouble(), first.get(2).getAsDouble(), Math.min(normal * .7, scale * 1.8)));
             }
             server.runCommand("kill @e[type=minecraft:text_display]");
-            if (!failures.isEmpty()) throw new AssertionError("Region names are not outlined: " + failures);
+            if (!failures.isEmpty()) throw new AssertionError("Region names are not visible or have an added edge: " + failures);
         } finally {
             context.runOnClient(c -> { c.options.renderDistance().set(distance); c.options.fov().set(fov); });
             context.getInput().resizeWindow(1400, 1000);

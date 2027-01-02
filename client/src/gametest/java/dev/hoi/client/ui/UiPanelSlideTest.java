@@ -27,6 +27,12 @@ public final class UiPanelSlideTest {
     private static final List<String> problems = new ArrayList<>(), rows = new ArrayList<>();
     private UiPanelSlideTest() {}
     public static void settle() { UiPanelSlide.clock = System::nanoTime; UiPanelSlide.millis = 0; }
+    public static void live() { settle(); UiPanelSlide.millis = UiSlideSource.MILLIS; }
+    public static String places() {
+        var places = new java.util.TreeMap<String, Integer>();
+        ((Map<?, ?>)field(null, UiPanelSlide.class, "slides")).keySet().forEach(source -> places.put(source.toString(), shift((UiSlideSource)source)));
+        return places.toString();
+    }
     private static void expect(boolean held, String message) { if (!held) problems.add(message); }
     private static Object field(Object owner, Class<?> type, String name) {
         try { var field = type.getDeclaredField(name); field.setAccessible(true); return field.get(owner); }

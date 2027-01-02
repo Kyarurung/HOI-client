@@ -22,7 +22,7 @@ public final class CommanderCombatLogHud {
         ClientPlayNetworking.registerGlobalReceiver(LogSnapshot.TYPE, (packet, context) -> accept(packet.log()));
         ClientPlayNetworking.registerGlobalReceiver(EquipmentSnapshot.TYPE, (packet, context) -> { if (DialogCoordinator.contentScreen() instanceof CommanderOverview overview) overview.accept(packet.equipment()); });
         ClientPlayNetworking.registerGlobalReceiver(LossesSnapshot.TYPE, (packet, context) -> { if (DialogCoordinator.contentScreen() instanceof CommanderOverview overview) overview.accept(packet.losses()); });
-        HudVisibility.register("hoi:combat_log", false, CommanderCombatLogHud::covers, CommanderCombatLogHud::draw);
+        HudVisibility.register("hoi:combat_log", CommanderCombatLogHud::covers, CommanderCombatLogHud::draw);
     }
     public static void send(Request request) {
         if (requestObserver != null) requestObserver.accept(request);
@@ -56,7 +56,7 @@ public final class CommanderCombatLogHud {
         String tooltip = window.tooltip(mx, my);
         if (!tooltip.isEmpty()) CommanderHud.drawTooltip(g, mx, my, TooltipDelay.visible(tooltip));
     }
-    private static void render(GuiGraphicsExtractor g) { layout(); window.draw(g, Minecraft.getInstance().font); }
+    private static void render(GuiGraphicsExtractor g) { layout(); window.draw(g, dev.hoi.client.ui.UiNativeFont.HOI_18MBS.font()); }
     public static boolean click(MouseButtonEvent event) { return visible() && window.mouseClicked(event, CommanderCombatLogHud::close); }
     public static boolean drag(MouseButtonEvent event) {
         if (!visible() || !window.mouseDragged(event)) return false;

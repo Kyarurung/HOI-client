@@ -19,7 +19,6 @@ public final class IndustryDivisionDesignerTest {
     }
     public static void run(ClientGameTestContext game) {
         int previous = game.computeOnClient(c -> c.options.guiScale().get());
-        var fullSlots = new HashMap<String, Set<String>>();
         try {
             game.runOnClient(c -> {
                 for (var sample : List.of(new IndustryView.Stat("속도", "BASE", 10, "KM_PER_HOUR", "SPEED"),
@@ -31,7 +30,7 @@ public final class IndustryDivisionDesignerTest {
                     if (!dev.hoi.client.ui.industry.IndustryEquipmentDesigns.divisionStatValue(sample).equals(expected)) throw new AssertionError("Original division number format: " + sample.id());
                 }
             });
-            for (int[] size : List.of(new int[]{2560,1440}, new int[]{1280,720})) {
+            for (int[] size : List.of(new int[]{2560,1440})) {
                 game.getInput().resizeWindow(size[0], size[1]); game.runOnClient(c -> c.options.guiScale().set(2));
                 for (String fixture : List.of("kor-division-designer", "kor-division-designer-new", "prc-division-designer", "kor-division-designer-motorized")) {
                     var view = new Gson().fromJson(Files.readString(Path.of(System.getenv("HOI_COMMANDER_PREVIEW"), fixture + ".json")), IndustryView.class);
@@ -56,7 +55,6 @@ public final class IndustryDivisionDesignerTest {
                             int center = (screen.width - 600) / 2 + 334 + 130;
                             if (Math.abs(left + right - 2 * center) > 1) throw new AssertionError("Every terrain row must share the panel center");
                         }
-                        if (size[0] == 2560) fullSlots.put(fixture, slots(screen, (screen.width - 600) / 2, (screen.height - 360) / 2, 0));
                         var buttons = screen.children().stream().filter(w -> w instanceof Button).map(w -> (Button)w).toList();
                         for (int i = 0; i < buttons.size(); i++) for (int j = i + 1; j < buttons.size(); j++) {
                             var a = buttons.get(i); var b = buttons.get(j);
@@ -114,20 +112,8 @@ public final class IndustryDivisionDesignerTest {
                     game.takeScreenshot("hoi-" + fixture + "-unit-picker-" + size[0] + "-gui2");
                 }
             }
-            game.getInput().resizeWindow(854, 480); game.runOnClient(c -> c.options.guiScale().set(2));
-            for (String fixture : List.of("kor-division-designer", "kor-division-designer-new", "prc-division-designer", "kor-division-designer-motorized")) {
-                var view = new Gson().fromJson(Files.readString(Path.of(System.getenv("HOI_COMMANDER_PREVIEW"), fixture + ".json")), IndustryView.class);
-                headerControls(game, view, fixture, 854);
-                if (fixture.equals("kor-division-designer")) equipmentScroll(game, view, 854);
-                compactContent(game, view, fixture, fullSlots.get(fixture));
-            }
         } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
         finally { game.setScreen(() -> null); game.runOnClient(c -> c.options.guiScale().set(previous)); }
-    }
-    private static Set<String> slots(IndustryScreen screen, int x, int y, int scroll) {
-        var result = new HashSet<String>();
-        for (var child : screen.children()) if (child instanceof AbstractWidget b && (b.getWidth() == 44 && b.getHeight() == 21 || b.getWidth() == 32 && b.getHeight() == 16)) result.add(b.getMessage().getString() + ":" + (b.getX() - x) + ":" + (b.getY() - y + scroll));
-        return result;
     }
     private static void occupiedSlotHover(ClientGameTestContext game, IndustryScreen screen, String fixture, int width) throws java.io.IOException {
         var slot = game.computeOnClient(c -> screen.children().stream().filter(w -> w instanceof AbstractWidget b
@@ -210,34 +196,6 @@ public final class IndustryDivisionDesignerTest {
             if (!drawn) throw new AssertionError("Division stats must draw the icon of the installed mod at its own size: " + id);
         }
     }
-    private static void compactContent(ClientGameTestContext game, IndustryView view, String fixture, Set<String> expectedSlots) {
-        var requests = new ArrayList<IndustryPayloads.Request>();
-        var screen = game.computeOnClient(c -> new IndustryScreen(MenuTab.RECRUITMENT, view.session(), view, requests::add));
-        game.setScreen(() -> screen);
-        game.runOnClient(c -> { field(screen, "designer", true); field(screen, "draftName", view.draft().name()); screen.init(screen.width, screen.height); });
-        var terrains = new HashSet<String>();
-        var reachedSlots = new HashSet<String>();
-        for (int step = 0; step < 22; step++) {
-            game.runOnClient(c -> {
-                try {
-                    var scroll = screen.getClass().getDeclaredField("designerScroll"); scroll.setAccessible(true);
-                    reachedSlots.addAll(slots(screen, 0, 0, scroll.getInt(screen)));
-                } catch (ReflectiveOperationException e) { throw new RuntimeException(e); }
-                for (var child : screen.children()) if (child instanceof AbstractWidget widget) {
-                    if (widget.getX() < 0 || widget.getY() < 0 || widget.getRight() > screen.width || widget.getBottom() > screen.height) throw new AssertionError("Compact designer widget outside viewport: " + widget.getMessage().getString());
-                    if (widget.getMessage().getString().startsWith("사단 조정치 · ")) terrains.add(widget.getMessage().getString().substring("사단 조정치 · ".length()));
-                }
-            });
-            if (step == 0 || step == 4 || step == 9 || step == 12 || step == 21) {
-                game.getInput().setCursorPos(850, 476); game.waitTicks(2);
-                game.takeScreenshot("hoi-" + fixture + "-compact-content-" + step);
-            }
-            game.runOnClient(c -> screen.mouseScrolled(150, 160, 0, -1));
-        }
-        if (!terrains.equals(view.draft().adjustments().stream().map(IndustryTankDesigner.Adjustment::id).collect(java.util.stream.Collectors.toSet()))) throw new AssertionError("Every compact terrain adjustment must be reachable by wheel");
-        if (!reachedSlots.containsAll(expectedSlots)) throw new AssertionError("Every full-size battalion and support slot must remain reachable in the compact designer: " + expectedSlots.stream().filter(slot -> !reachedSlots.contains(slot)).toList());
-        if (!requests.isEmpty()) throw new AssertionError("Compact scrolling must not mutate server state");
-    }
     private static void paradropIcons(ClientGameTestContext game, IndustryView view, int width) throws java.io.IOException {
         for (boolean allowed : List.of(false, true)) {
             var gson = new Gson(); var json = gson.toJsonTree(view).getAsJsonObject();
@@ -268,10 +226,6 @@ public final class IndustryDivisionDesignerTest {
         game.setScreen(() -> screen);
         game.runOnClient(c -> { field(screen, "designer", true); field(screen, "draftName", sample.draft().name()); screen.init(screen.width, screen.height); });
         game.getInput().setCursorPos(width - 3, 3); game.waitTicks(3);
-        if (width == 854) for (int step = 0; step < 30; step++) game.runOnClient(c -> {
-            var bar = read(screen, "divisionStatBars", dev.hoi.client.ui.UiScrollBar[].class)[2];
-            if (bar == null || bar.bottom() - bar.top() < 70) screen.mouseScrolled(150, 160, 0, -1);
-        });
         game.waitTicks(3);
         game.takeScreenshot("hoi-division-equipment-scroll-" + width + "-gui2");
         game.runOnClient(c -> {

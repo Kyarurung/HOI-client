@@ -2,6 +2,7 @@ package dev.hoi.client.map.commander;
 
 import dev.hoi.client.audio.AudioUiSounds;
 import dev.hoi.client.ui.UiMenuStyle;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.UiScrollBar;
 import dev.hoi.client.ui.tooltip.Tooltips;
 import dev.hoi.protocol.ProtocolTooltip;
@@ -30,7 +31,7 @@ final class CommanderShipTransferWindow extends CommanderForceWindow {
     @Override void paint(GuiGraphicsExtractor g, Font font, Member member) {
         frame.tile(g, ART + "tiled_window_1b_border/frame_0", 0, 0, WIDTH, height(), 64, UiMenuStyle.TILE);
         art(g, "trade_header", 9, 10);
-        UiMenuStyle.title(g, font, frame, text("MOVE_SHIPS_TITLE"), 35, 27.5, 441, 0, UiMenuStyle.TEXT);
+        UiMenuStyle.title(g, UiNativeFont.HOI_20BS.font(), frame, text("MOVE_SHIPS_TITLE"), 35, 27.5, 441, 0, UiMenuStyle.TEXT);
         art(g, "nv_btn_close", 476, 12);
         offset = Math.clamp(offset, 0, bar().maximum());
         g.enableScissor(frame.ix(0), frame.iy(TOP), frame.ix(WIDTH), frame.iy(TOP + list()));
@@ -41,8 +42,8 @@ final class CommanderShipTransferWindow extends CommanderForceWindow {
             art(g, "naval_unit_ship_entry", 16, y);
             if (!entry.pride().isEmpty()) frame.art(g, ART + "nv_icon_pride/frame_0", 19, y + 10, 32 * .8, 30 * .8);
             ship(g, entry.icon(), 41, y + 23);
-            UiMenuStyle.text(g, font, frame, Tooltips.officerText(entry.name()), 136, y + (entry.type().isEmpty() ? 23 : 13), 300, -1, UiMenuStyle.TEXT);
-            UiMenuStyle.text(g, font, frame, Tooltips.officerText(entry.type()), 136, y + 32, 300, -1, UiMenuStyle.TEXT);
+            UiMenuStyle.text(g, UiNativeFont.HOI_18MBS.font(), frame, Tooltips.officerText(entry.name()), 136, y + (entry.type().isEmpty() ? 23 : 13), 300, -1, UiMenuStyle.TEXT);
+            UiMenuStyle.text(g, UiNativeFont.HOI_16MBS.font(), frame, Tooltips.officerText(entry.type()), 136, y + 32, 300, -1, UiMenuStyle.TEXT);
         }
         g.disableScissor();
         bar().draw(g, offset);

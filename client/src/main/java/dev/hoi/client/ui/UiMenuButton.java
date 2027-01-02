@@ -3,41 +3,33 @@ package dev.hoi.client.ui;
 import dev.hoi.client.audio.AudioUiSounds;
 import dev.hoi.client.screen.decision.DecisionText;
 import dev.hoi.client.ui.tooltip.Tooltips;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
 
 public final class UiMenuButton extends Button {
-    private float textScale = 1;
     private String caption;
     private String background;
     private String sound = "ui.click";
-    private boolean textShadow = true;
     private boolean wrapLabel;
-    private boolean bold;
     private boolean sourceColors;
     private boolean captionedByScreen;
     private boolean centeredOnArt;
-    private UiNativeFont nativeFont;
-    private float nativeMiddle;
-    public UiMenuButton nativeFont(UiNativeFont value) { return nativeFont(value, .5f); }
-    public UiMenuButton nativeFont(UiNativeFont value, float middle) { nativeFont = value; nativeMiddle = middle; return this; }
-    public UiMenuButton bold() { bold = true; return this; }
+    private UiNativeFont face = UiNativeFont.VCR02_14;
+    private float middle = .5f;
+    public UiMenuButton face(UiNativeFont value) { face = value; return this; }
+    public UiMenuButton middle(float value) { middle = value; return this; }
     public UiMenuButton captionedByScreen() { captionedByScreen = true; return caption(""); }
     public UiMenuButton centeredOnArt() { centeredOnArt = true; return this; }
     public UiMenuButton sourceColors() { sourceColors = true; return this; }
     public UiMenuButton wrapLabel() { wrapLabel = true; return this; }
-    public static int labelHeight(Font font, String label, int width, float scale) { return labelHeight(font, label, width, scale, false); }
-    public static int labelHeight(Font font, String label, int width, float scale, boolean bold) {
-        float renderedScale = Math.max(UiText.scale(font), scale + 1f / font.lineHeight);
-        int lines = Tooltips.split(font, bold ? Tooltips.officerText(label, true) : Component.literal(label), Math.max(1, (int)((width - 6) / renderedScale))).size();
-        return (int)Math.ceil((lines * (font.lineHeight + 1) - 1) * renderedScale) + (lines > 1 ? 6 : 2);
+    public static int labelHeight(Font font, String label, int width) {
+        int lines = Tooltips.split(font, Component.literal(label), Math.max(1, width - 6)).size();
+        return (int)Math.ceil(lines * UiNativeFont.line(font)) + (lines > 1 ? 6 : 2);
     }
-    public UiMenuButton textShadow(boolean value) { textShadow = value; return this; }
+    public static int labelWidth(Font font, String label) { return (int)Math.ceil(UiText.width(font, Component.literal(label))); }
     public UiMenuButton sound(String value) { sound = value; return this; }
-    public void textScale(float scale) { textScale = scale; }
     public UiMenuButton caption(String value) { caption = value; if (isClose(value)) closes(); return this; }
     public UiMenuButton closes() { setTooltip(Tooltips.create(Component.literal(UiCommandLabels.text("CLOSE", "닫기")))); return this; }
     private static boolean isClose(String value) { return value.equals("×") || value.equals("x") || value.equals("X"); }
@@ -58,39 +50,20 @@ public final class UiMenuButton extends Button {
         boolean gray = !active && (captionedByScreen || !displayed.isEmpty()) && background != null && !background.equals("none") && !background.equals("agency/ui/category");
         if (!"none".equals(background) && !paint(g, x, y, w, h, !gray)) UiAssets.missingButton(g, getMessage().getString(), background, x, y, w, h);
         int color = UiMenuStyle.BUTTON;
-        var font = Minecraft.getInstance().font;
-        var captionText = Tooltips.officerText(sourceColors ? DecisionText.exactColors(displayed) : displayed,bold);
-        if (nativeFont != null) {
-            UiText.marquee(g, font, nativeFont.text(captionText).getVisualOrderText(), x + 3, UiText.middleY(y + h * nativeMiddle, 1), w - 6, 1, color, false, 0);
-            return;
-        }
-        if (centeredOnArt) {
-            var lines = Tooltips.split(font, captionText, Math.max(1, w - 6));
-            int pitch = UiText.MIN_HEIGHT + 1;
-            if (lines.size() * pitch <= h && lines.stream().allMatch(line -> font.width(line) <= w - 6)) {
-                double middle = UiAssets.visibleCenter(background, art[1], art[3]) - (lines.size() - 1) * pitch / 2.0;
-                for (int i = 0; i < lines.size(); i++) UiText.centeredInk(g, font, lines.get(i), art[0] + art[2] / 2, UiText.middleY(middle + i * pitch, 1), color, textShadow);
-                return;
-            }
-        }
-        float scale = Math.max(UiText.scale(font), textScale + 1f / font.lineHeight);
-        if (wrapLabel && font.width(captionText) * scale > w - 6) {
-            var lines = Tooltips.split(font,captionText, Math.max(1, (int)((w - 6) / scale)));
-            float height = (lines.size() * (font.lineHeight + 1) - 1) * scale;
-            g.pose().pushMatrix(); g.pose().translate(x + w / 2f, y + (h - height) / 2); g.pose().scale(scale);
-            for (int i = 0; i < lines.size(); i++) g.text(font, lines.get(i), -font.width(lines.get(i)) / 2, i * (font.lineHeight + 1), color, textShadow);
-            g.pose().popMatrix(); return;
-        }
-        if (font.width(captionText) * scale > w - 6 && h >= 24) {
-            UiText.centered(g, font, captionText, x + 3, y + 1, w - 6, h - 2, color, textShadow); return;
-        }
-        UiText.marquee(g, font, net.minecraft.locale.Language.getInstance().getVisualOrder(captionText), x + 3, y + (h - font.lineHeight * scale) / 2f, w - 6, scale, color, textShadow, 0);
+        var font = face.font();
+        var captionText = Tooltips.officerText(sourceColors ? DecisionText.exactColors(displayed) : displayed);
+        float pitch = face.line(), width = UiText.width(font, captionText);
+        var lines = width > w - 6 && (wrapLabel || h >= 24) || centeredOnArt ? Tooltips.split(font, captionText, Math.max(1, w - 6)) : java.util.List.of(captionText.getVisualOrderText());
+        if (lines.size() * pitch > h) lines = java.util.List.of(captionText.getVisualOrderText());
+        float top = UiText.middleY((centeredOnArt ? UiAssets.visibleCenter(background, art[1], art[3]) : y + h * middle) - (lines.size() - 1) * pitch / 2, 1);
+        for (int i = 0; i < lines.size(); i++) UiText.marquee(g, font, lines.get(i), centeredOnArt ? art[0] + 3 : x + 3, top + i * pitch, centeredOnArt ? art[2] - 6 : w - 6, 1, color, false, 0);
         if (glow != null) UiGlow.draw(g, glow, glow, x, y, w, h);
     }
     private boolean paint(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean colored) {
         if (background == null || UiAssets.imageSize(background)[0] <= 0) return false;
         if (art != null) return UiAssets.drawExact(g, background, art[0], art[1], art[2], art[3], colored);
-        if (wrapLabel && ("events/leader/choice".equals(background) || "events/frame/spacebar".equals(background)) && h > UiAssets.imageHeight(background, w)) UiAssets.nineSlice(g, background, x, y, w, h, 4, w / ("events/frame/spacebar".equals(background) ? 300.0 : 352.0), colored);
+        if ("events/frame/spacebar".equals(background)) UiAssets.nineSlice(g, background, x, y, w, h, 16, h / 35.0, colored);
+        else if (wrapLabel && "events/leader/choice".equals(background) && h > UiAssets.imageHeight(background, w)) UiAssets.nineSlice(g, background, x, y, w, h, 4, w / 352.0, colored);
         else if (background.startsWith("agency/ui/tab")) UiAssets.nineSlice(g, background, x, y, w, h, 20, .5, colored);
         else return UiAssets.button(g, background, x, y, w, h, colored);
         return true;

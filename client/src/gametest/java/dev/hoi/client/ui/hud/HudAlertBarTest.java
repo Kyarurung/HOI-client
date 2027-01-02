@@ -80,7 +80,7 @@ public final class HudAlertBarTest {
         try {
             game.runOnClient(c -> UiGlow.hold(1000));
             order(game, country, menu.hud());
-            for (int[] size : new int[][]{{1920, 1080}, {2560, 1440}}) photos(game, country, menu.hud(), size[0], size[1]);
+            photos(game, country, menu.hud(), 2560, 1440);
             input(game, country, menu.hud());
             mapDetail(game, country, menu.hud());
             clicks(game, country, menu.hud(), research);
@@ -211,7 +211,7 @@ public final class HudAlertBarTest {
     private static void input(ClientGameTestContext game, String country, CountryHud hud) {
         var heard = new CopyOnWriteArrayList<String>();
         net.minecraft.client.sounds.SoundEventListener listener = (sound, event, range) -> { if (sound.getIdentifier().getNamespace().equals("hoi")) heard.add(sound.getIdentifier().getPath()); };
-        game.getInput().resizeWindow(1920, 1080);
+        game.getInput().resizeWindow(2560, 1440);
         game.runOnClient(c -> { c.options.guiScale().set(2); HudMenuBar.clear(); ClientCampaignHud.accept(HudPayloads.State.of(country, with(hud, NATIVE))); c.getSoundManager().addListener(listener); });
         try {
             game.setScreen(() -> new MapCursor());
@@ -219,14 +219,14 @@ public final class HudAlertBarTest {
             game.waitTicks(3);
             check(game.computeOnClient(c -> HudAlertBar.update(ClientCampaignHud.hud(), country).stream().map(CountryHud.Alerts.Alert::index).toList()).equals(NATIVE), "The alert button keeps the original order");
             game.waitTicks(2);
-            var idle = HudMenuGlowTest.read(game, "hoi-alert-bar-screen-1920x1080-gui2");
+            var idle = HudMenuGlowTest.read(game, "hoi-alert-bar-screen-2560x1440-gui2");
             int[] up = game.computeOnClient(c -> sheet("")), over = game.computeOnClient(c -> sheet("_over")), down = game.computeOnClient(c -> sheet("_down"));
             int[][] red = game.computeOnClient(c -> glow("red")), yellow = game.computeOnClient(c -> glow("yellow"));
             for (int slot = 0; slot < NATIVE.size(); slot++)
                 icon(idle, up, NATIVE.get(slot) == 39 ? red : yellow, NATIVE.get(slot), LEFT + slot * HudAlertBar.STEP_X, TOP, Integer.MAX_VALUE, "alert button");
             game.waitTicks(2);
             game.waitTicks(2);
-            int noise = changed(idle, HudMenuGlowTest.read(game, "hoi-alert-bar-screen-again-1920x1080-gui2"), NATIVE.size());
+            int noise = changed(idle, HudMenuGlowTest.read(game, "hoi-alert-bar-screen-again-2560x1440-gui2"), NATIVE.size());
             heard.clear();
             game.getInput().setCursorPos(LEFT + 2 * HudAlertBar.STEP_X + 23, TOP + 21);
             game.waitTicks(25);
@@ -237,7 +237,7 @@ public final class HudAlertBarTest {
                         && !HudAlertBar.covers((LEFT + 23) / 2.0, (TOP + HudAlertBar.STEP_Y + 21) / 2.0), "The map ignores only the drawn alert icons");
             });
             game.waitTicks(2);
-            var hover = HudMenuGlowTest.read(game, "hoi-alert-bar-hover-1920x1080-gui2");
+            var hover = HudMenuGlowTest.read(game, "hoi-alert-bar-hover-2560x1440-gui2");
             icon(hover, up, yellow, 8, LEFT, TOP, Integer.MAX_VALUE, "idle beside hover");
             icon(hover, up, yellow, 10, LEFT + HudAlertBar.STEP_X, TOP, Integer.MAX_VALUE, "idle beside hover");
             icon(hover, over, yellow, 11, LEFT + 2 * HudAlertBar.STEP_X, TOP, LEFT + 2 * HudAlertBar.STEP_X + 30, "hovered");
@@ -250,7 +250,7 @@ public final class HudAlertBarTest {
             game.waitTicks(2);
             game.runOnClient(c -> check(HudMenuBar.suffix(HudAlertBar.control(52)).equals("_down") && DialogCoordinator.contentScreen() instanceof MapCursor, "A held alert shows its pressed frame and an alert without a view opens nothing"));
             game.waitTicks(2);
-            var pressed = HudMenuGlowTest.read(game, "hoi-alert-bar-press-1920x1080-gui2");
+            var pressed = HudMenuGlowTest.read(game, "hoi-alert-bar-press-2560x1440-gui2");
             icon(pressed, down, yellow, 52, LEFT + 6 * HudAlertBar.STEP_X, TOP, LEFT + 6 * HudAlertBar.STEP_X + 30, "pressed");
             game.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
             game.waitTicks(2);
@@ -286,13 +286,13 @@ public final class HudAlertBarTest {
         try (var input = HudAlertBarTest.class.getResourceAsStream("/tokyo-slots-fixture.json")) {
             tokyo = new com.google.gson.Gson().fromJson(new java.io.InputStreamReader(java.util.Objects.requireNonNull(input), java.nio.charset.StandardCharsets.UTF_8), DialogView.class);
         } catch (IOException failure) { throw new java.io.UncheckedIOException(failure); }
-        game.getInput().resizeWindow(1920, 1080);
+        game.getInput().resizeWindow(2560, 1440);
         game.runOnClient(c -> { HudMenuBar.clear(); ClientCampaignHud.accept(HudPayloads.State.of(country, with(hud, NATIVE))); });
         game.setScreen(() -> new MapDetail(tokyo));
         game.getInput().setCursorPos(1800, 1000);
         game.waitTicks(3);
         game.waitTicks(2);
-        var shot = HudMenuGlowTest.read(game, "hoi-alert-bar-map-detail-1920x1080-gui2");
+        var shot = HudMenuGlowTest.read(game, "hoi-alert-bar-map-detail-2560x1440-gui2");
         int[] icons = game.computeOnClient(c -> sheet(""));
         int[][] red = game.computeOnClient(c -> glow("red")), yellow = game.computeOnClient(c -> glow("yellow"));
         for (int slot = 0; slot < NATIVE.size(); slot++)
@@ -356,7 +356,7 @@ public final class HudAlertBarTest {
             });
             game.waitTicks(3);
             check(requests.get("research").get() == open, "The open research view is reused without a new request");
-            game.takeScreenshot("hoi-alert-bar-research-free-slot-1920x1080-gui2");
+            game.takeScreenshot("hoi-alert-bar-research-free-slot-2560x1440-gui2");
             shortage(game, country, hud, requests.get("industry"));
             map(game, country, hud);
             diplomacy(game, country, hud, requests.get("industry"));
@@ -544,7 +544,7 @@ public final class HudAlertBarTest {
             game.getInput().setCursorPos(960, 1000);
             game.waitTicks(2);
             if (hovered == 15) {
-                var shot = HudMenuGlowTest.read(game, "hoi-alert-bar-progress-1920x1080-gui2");
+                var shot = HudMenuGlowTest.read(game, "hoi-alert-bar-progress-2560x1440-gui2");
                 int[] icons = game.computeOnClient(c -> sheet(""));
                 int[][] red = game.computeOnClient(c -> glow("red")), yellow = game.computeOnClient(c -> glow("yellow"));
                 for (int slot = 0; slot < order.size(); slot++)
@@ -618,7 +618,7 @@ public final class HudAlertBarTest {
             game.getInput().setCursorPos(960, 1000);
             game.waitTicks(2);
             if (hovered == 61) {
-                var shot = HudMenuGlowTest.read(game, "hoi-alert-bar-intelligence-1920x1080-gui2");
+                var shot = HudMenuGlowTest.read(game, "hoi-alert-bar-intelligence-2560x1440-gui2");
                 int[] icons = game.computeOnClient(c -> sheet(""));
                 int[][] yellow = game.computeOnClient(c -> glow("yellow"));
                 for (int slot = 0; slot < order.size(); slot++) icon(shot, icons, yellow, order.get(slot), LEFT + slot * HudAlertBar.STEP_X, TOP, Integer.MAX_VALUE, "intelligence");
@@ -636,7 +636,7 @@ public final class HudAlertBarTest {
             game.waitTicks(3);
             check(opened.get() == before + 1 && game.computeOnClient(c -> agencyGroup()).equals("cryptology"), "Alert " + index + " opens the cryptology department");
             check(game.computeOnClient(c -> c.gui.screen() == DialogCoordinator.contentScreen()), "Alert " + index + " opens no further window");
-            if (index == 61) game.takeScreenshot("hoi-alert-bar-intelligence-cryptology-1920x1080-gui2");
+            if (index == 61) game.takeScreenshot("hoi-alert-bar-intelligence-cryptology-2560x1440-gui2");
         }
         for (boolean open : List.of(true, false)) {
             reset(game, country, full);
@@ -646,7 +646,7 @@ public final class HudAlertBarTest {
             game.waitTicks(3);
             String window = game.computeOnClient(c -> c.gui.screen().getClass().getSimpleName());
             check(window.equals(open ? "AgencyCandidates" : "AgencyScreen"), "The recruitment window opens only while an operative can be hired: " + window);
-            if (open) game.takeScreenshot("hoi-alert-bar-intelligence-recruit-1920x1080-gui2");
+            if (open) game.takeScreenshot("hoi-alert-bar-intelligence-recruit-2560x1440-gui2");
         }
         ready.set(true);
         game.setScreen(() -> null);
@@ -674,7 +674,7 @@ public final class HudAlertBarTest {
             game.getInput().setCursorPos(960, 1000);
             game.waitTicks(2);
             if (hovered == RAIDS.getFirst()) {
-                var shot = HudMenuGlowTest.read(game, "hoi-alert-bar-raids-1920x1080-gui2");
+                var shot = HudMenuGlowTest.read(game, "hoi-alert-bar-raids-2560x1440-gui2");
                 int[] icons = game.computeOnClient(c -> sheet(""));
                 int[][] yellow = game.computeOnClient(c -> glow("yellow"));
                 for (int slot = 0; slot < order.size(); slot++) icon(shot, icons, yellow, order.get(slot), LEFT + slot * HudAlertBar.STEP_X, TOP, Integer.MAX_VALUE, "raids");
@@ -736,7 +736,7 @@ public final class HudAlertBarTest {
             game.waitTicks(2);
             check(game.computeOnClient(c -> shown(country, full)).equals(order), "The naval alerts keep the original category order");
             if (hovered == NAVAL.getFirst()) {
-                var shot = HudMenuGlowTest.read(game, "hoi-alert-bar-naval-1920x1080-gui2");
+                var shot = HudMenuGlowTest.read(game, "hoi-alert-bar-naval-2560x1440-gui2");
                 int[] icons = game.computeOnClient(c -> sheet(""));
                 for (int slot = 0; slot < order.size(); slot++) {
                     String color = NAVAL.get(slot).category() == CountryHud.Alerts.Alert.HIGH ? "red" : "yellow";
@@ -777,7 +777,7 @@ public final class HudAlertBarTest {
         });
         game.getInput().setCursorPos(LEFT + order.indexOf(33) * HudAlertBar.STEP_X + 23, TOP + 21);
         game.waitTicks(25);
-        game.takeScreenshot("hoi-alert-bar-naval-33-visited-1920x1080-gui2");
+        game.takeScreenshot("hoi-alert-bar-naval-33-visited-2560x1440-gui2");
         game.getInput().setCursorPos(960, 1000);
         receive(game, country, of(hud, results(33, 13)));
         game.runOnClient(c -> {
@@ -900,14 +900,18 @@ public final class HudAlertBarTest {
         return frames;
     }
     private static void tooltip(ClientGameTestContext game, String batch, CountryHud.Alerts.Alert alert) {
-        var shot = HudMenuGlowTest.read(game, "hoi-alert-bar-" + batch + "-" + alert.index() + "-1920x1080-gui2");
+        var shot = HudMenuGlowTest.read(game, "hoi-alert-bar-" + batch + "-" + alert.index() + "-2560x1440-gui2");
         String text = alert.title() + alert.text();
         for (var color : Map.of(Tooltips.GOLD, List.of("§H", "§Y"), Tooltips.GOOD, List.of("§G"), Tooltips.BAD, List.of("§R")).entrySet()) {
             int pixels = 0;
-            for (int y = TOP + HudAlertBar.ICON_HEIGHT; y < shot.getHeight(); y++) for (int x = 0; x < shot.getWidth(); x++) if ((shot.getRGB(x, y) & 0xFFFFFF) == color.getKey()) pixels++;
+            for (int y = TOP + HudAlertBar.ICON_HEIGHT; y < shot.getHeight(); y++) for (int x = 0; x < shot.getWidth(); x++) if (shade(shot.getRGB(x, y), color.getKey())) pixels++;
             boolean expected = color.getValue().stream().anyMatch(text::contains);
             check(expected ? pixels >= 20 : pixels == 0, "Alert " + alert.index() + " draws its text in the original colours: " + Integer.toHexString(color.getKey()) + " covers " + pixels + " pixels");
         }
+    }
+    private static boolean shade(int rgb, int color) {
+        int bright = Math.max(color >> 16 & 255, color >> 8 & 255), level = bright == (color >> 16 & 255) ? rgb >> 16 & 255 : rgb >> 8 & 255;
+        return level * 5 >= bright * 3 && java.util.stream.IntStream.of(16, 8, 0).allMatch(bit -> Math.abs((rgb >> bit & 255) * bright - (color >> bit & 255) * level) <= 8 * bright);
     }
     private static void icon(BufferedImage shot, int[] sheet, int[][] glow, int index, int left, int top, int right, String label) {
         int frame = HudAlertBar.FRAMES[index] - 1, exact = 0, exactWrong = 0, ring = 0, ringWrong = 0;

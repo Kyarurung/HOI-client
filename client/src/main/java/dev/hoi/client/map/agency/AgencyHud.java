@@ -60,7 +60,7 @@ public final class AgencyHud {
     }
     public static void register() {
         ClientTickEvents.END_CLIENT_TICK.register(client -> tick());
-        HudVisibility.register("hoi:agency_hud", true, AgencyHud::containsControl, (g, mx, my) -> draw(g, HudVisibility.left(), mx, my));
+        HudVisibility.register("hoi:agency_hud", AgencyHud::containsControl, (g, mx, my) -> draw(g, HudVisibility.left(), mx, my));
     }
     private static void send(AgencyPayloads.Kind kind) {
         if (ClientPlayNetworking.canSend(AgencyPayloads.Request.TYPE)) ClientPlayNetworking.send(
@@ -166,13 +166,13 @@ public final class AgencyHud {
     private static void scrollText(GuiGraphicsExtractor g, String text, int x, int y, int width) {
         var client = Minecraft.getInstance();
         float scale = 1f;
-        int textWidth = Math.round(client.font.width(text) * scale);
+        int textWidth = Math.round(dev.hoi.client.ui.UiNativeFont.VCR02_14.font().width(text) * scale);
         long elapsed = Math.max(0, net.minecraft.util.Util.getMillis() - selectedAt);
         int offset = textWidth <= width ? 0 : Math.max(0, (int)((elapsed / 100) % (textWidth + 75)) - 30);
         g.enableScissor(x, y - 2, x + width, y + 12);
         g.pose().pushMatrix(); g.pose().translate(x - offset, y); g.pose().scale(scale);
-        g.text(client.font, text, 0, 0, 0xFFE0E3DD, false);
-        if (textWidth > width) g.text(client.font, text, Math.round((textWidth + 45) / scale), 0, 0xFFE0E3DD, false);
+        g.text(dev.hoi.client.ui.UiNativeFont.VCR02_14.font(), text, 0, 0, 0xFFE0E3DD, false);
+        if (textWidth > width) g.text(dev.hoi.client.ui.UiNativeFont.VCR02_14.font(), text, Math.round((textWidth + 45) / scale), 0, 0xFFE0E3DD, false);
         g.pose().popMatrix();
         g.disableScissor();
     }
@@ -238,7 +238,7 @@ public final class AgencyHud {
             g.pose().popMatrix();
             UiAssets.draw(g, sprite("leader_group_frame_unselected") + "/frame_0", x, y + 20, 42, 55);
             if (vacant != null) {
-                if (!vacant.enabled()) UiText.centered(g, Minecraft.getInstance().font, vacant.value(), x + 4, y + 65, 30, 10, 0xFFE0E3DD, false);
+                if (!vacant.enabled()) UiText.centered(g, dev.hoi.client.ui.UiNativeFont.VCR02_14.font(), vacant.value(), x + 4, y + 65, 30, 10, 0xFFE0E3DD, false);
                 regions.add(new Hit(x, y + 20, 40, 55, "", vacant.enabled() ? vacant.id() : "", vacant.detail()));
             } else if (recruit != null) regions.add(new Hit(x, y + 20, 40, 55, "", recruit.id(), recruit.detail()));
             x += 40;
@@ -276,7 +276,7 @@ public final class AgencyHud {
             UiAssets.draw(g, art(current, operative.portrait()), 54, top + 7, 25, 34);
             UiAssets.draw(g, sprite("unit_leader_portrait_frame_badge") + "/frame_0", 53, top + 5, 27, 37);
             UiAssets.draw(g, sprite("land_battle_leader_skill_bg") + "/frame_0", 85, top + 9, 12, 18);
-            if (operative.level() > 0) UiText.centered(g, Minecraft.getInstance().font, Integer.toString(operative.level()), 85, top + 9, 12, 18, 0xFFE0E3DD, false);
+            if (operative.level() > 0) UiText.level(g, dev.hoi.client.ui.UiNativeFont.VCR02_14, operative.level(), 85, top + 13, 12, 0xFFE0E3DD);
             scrollText(g, operative.codename(), 102, top + 3, 96);
             var nationalities = operative.nationalities();
             int beside = AgencyNationalities.badgeLeft(nationalities.size() - 1, nationalities.size(), 201, 13) - 105;
@@ -324,7 +324,7 @@ public final class AgencyHud {
         String text = hit == null ? "" : hit.tooltip();
         if (!text.equals(hovered)) { hovered = text; tooltipScroll = 0; }
         if (hit != null) {
-            tooltip = Tooltips.drawSourceScrollable(g, Minecraft.getInstance().font, text, mx, my, g.guiWidth(), g.guiHeight(), tooltipScroll);
+            tooltip = Tooltips.drawSourceScrollable(g, text, mx, my, g.guiWidth(), g.guiHeight(), tooltipScroll);
             tooltipScroll = tooltip.scroll();
         }
         OPERATIONS.tooltip(g, mx, my);

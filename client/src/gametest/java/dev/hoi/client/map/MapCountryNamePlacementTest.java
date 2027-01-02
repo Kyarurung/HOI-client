@@ -101,7 +101,7 @@ public final class MapCountryNamePlacementTest {
                 if (name.equals("southeast-asia")) missing.addAll(MapCountryNameOutlineTest.run(context, server::runCommand, scene));
             }
             server.runCommand("kill @e[type=minecraft:text_display]");
-            if (!missing.isEmpty()) throw new AssertionError("Country name letters are not visible or not outlined: " + missing);
+            if (!missing.isEmpty()) throw new AssertionError("Country name letters are not visible or have an added edge: " + missing);
         } finally {
             context.runOnClient(c -> { c.options.renderDistance().set(distance); c.options.fov().set(fov); });
             context.getInput().resizeWindow(1400, 1000);
@@ -124,13 +124,11 @@ public final class MapCountryNamePlacementTest {
         return result;
     }
     private static boolean lit(BufferedImage plain, BufferedImage labelled, Glyph glyph) {
-        int count = 0, edge = 0, side = glyph.radius() * 2 + 1;
+        int count = 0, side = glyph.radius() * 2 + 1;
         for (int y = Math.max(0, glyph.y() - glyph.radius()); y <= Math.min(plain.getHeight() - 1, glyph.y() + glyph.radius()); y++)
-            for (int x = Math.max(0, glyph.x() - glyph.radius()); x <= Math.min(plain.getWidth() - 1, glyph.x() + glyph.radius()); x++) {
-                int change = darkest(labelled.getRGB(x, y)) - darkest(plain.getRGB(x, y));
-                if (change > 40) count++; else if (change < -20) edge++;
-            }
-        return (glyph.height() < 5 && count > 0 ? count + edge : count) * 20 >= side * side;
+            for (int x = Math.max(0, glyph.x() - glyph.radius()); x <= Math.min(plain.getWidth() - 1, glyph.x() + glyph.radius()); x++)
+                if (darkest(labelled.getRGB(x, y)) - darkest(plain.getRGB(x, y)) > 40) count++;
+        return count * 20 >= side * side;
     }
     private static int darkest(int rgb) { return Math.min(rgb >> 16 & 255, Math.min(rgb >> 8 & 255, rgb & 255)); }
     static BufferedImage read(Path path) {

@@ -20,7 +20,7 @@ public final class CommanderBattleHud {
     public static void register() {
         CommanderBattlePayloads.registerPayloadTypes();
         ClientPlayNetworking.registerGlobalReceiver(Snapshot.TYPE, (packet, context) -> accept(packet));
-        HudVisibility.register("hoi:battle_windows", false, CommanderBattleHud::covers, CommanderBattleHud::draw);
+        HudVisibility.register("hoi:battle_windows", CommanderBattleHud::covers, CommanderBattleHud::draw);
     }
     public static void send(Request request) {
         if (requestObserver != null) requestObserver.accept(request);
@@ -85,7 +85,7 @@ public final class CommanderBattleHud {
     }
     private static void render(GuiGraphicsExtractor g) {
         layout();
-        for (var window : windows) window.draw(g, Minecraft.getInstance().font);
+        for (var window : windows) window.draw(g, dev.hoi.client.ui.UiNativeFont.HOI_16MBS.font());
     }
     public static boolean click(MouseButtonEvent event) {
         var window = visible() ? at(event.x(), event.y()) : null;

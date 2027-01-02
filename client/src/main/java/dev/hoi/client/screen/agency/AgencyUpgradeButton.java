@@ -35,7 +35,7 @@ final class AgencyUpgradeButton extends UiPanelButton {
         if (item.enabled()) super.playDownSound(manager);
     }
     @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
-        var font = Minecraft.getInstance().font;
+        var font = dev.hoi.client.ui.UiNativeFont.VCR02_14.font();
         boolean completed = item.progress() >= 1;
         if (running) UiGlow.draw(g, "agency/upgrade/" + item.id(), "agency/ui/glow", entry.x(23), entry.y(-40), entry.size(141), entry.size(115));
         entry.art(g, "agency/ui/" + (completed ? "completed" : running || item.enabled() ? "available" : "unavailable"), 10, 24);

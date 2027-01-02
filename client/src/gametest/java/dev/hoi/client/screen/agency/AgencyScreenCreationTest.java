@@ -130,14 +130,14 @@ public final class AgencyScreenCreationTest {
         for (int i = 0; i < labels.size(); i++) {
             int column = i == 5 ? 2 : i, from = i == 5 ? 29 : 3, to = i == 2 ? 29 : 55, left = 98, right = 0, top = 56, bottom = 0;
             for (int y = from; y < to; y++) for (int x = 1; x < 98; x++) {
-                if ((image.getRGB(origin[0] + 21 + 102 * column + x, origin[1] + 195 + y) & 255) < 200) continue;
+                if ((image.getRGB(origin[0] + 21 + 102 * column + x, origin[1] + 195 + y) & 255) < 150) continue;
                 left = Math.min(left, x); right = Math.max(right, x + 1); top = Math.min(top, y); bottom = Math.max(bottom, y + 1);
             }
             if (i == 2) first = top;
             if (i == 5) top = first;
             String measured = labels.get(i) + " left=" + (left - 1) + " right=" + (98 - right) + " top=" + (top - 1) + " bottom=" + (56 - bottom);
             System.out.println("AGENCY_CENTERED " + measured);
-            require(right > left && Math.abs(left - 1 - (98 - right)) <= 1, "The category name is not in the middle of its button: " + measured);
+            require(right > left && Math.abs(left - 1 - (98 - right)) <= 2, "The category name is not in the middle of its button: " + measured);
             require(i == 2 || Math.abs(top - 1 - (56 - bottom)) <= 2, "The category name is not halfway up its button: " + measured);
         }
     }

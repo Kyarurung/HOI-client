@@ -3,6 +3,7 @@ package dev.hoi.client.screen.diplomacy;
 import dev.hoi.client.ClientCampaignHud;
 import dev.hoi.client.screen.dialog.DialogCoordinator;
 import dev.hoi.client.screen.map.MapCursor;
+import dev.hoi.client.ui.UiNativeFont;
 import dev.hoi.client.ui.hud.HudMenuBar;
 import dev.hoi.protocol.country.CountryPayloads;
 import dev.hoi.protocol.country.CountryView;
@@ -67,7 +68,7 @@ final class DiplomacyVolunteerRecallTest {
             var send = button(window, "실행");
             int left = window.x(0), top = window.y(0);
             var lines = window.description();
-            check(DiplomacyConfirmation.lineTops(client.font, lines, 81)[lines.size()] <= 81, "The text must end above the buttons: " + lines.size());
+            check(DiplomacyConfirmation.lineTops(UiNativeFont.HOI_18MBS.font(), lines, 81)[lines.size()] <= 81, "The text must end above the buttons: " + lines.size());
             check(back.getX() == window.x(70) && send.getX() == window.x(350) && back.getY() == window.y(255) && send.getY() == window.y(255) && back.active && send.active, "Both buttons must keep their original places");
             if (width > 1280) check(left == (window.width - window.s(527)) / 2 && top == window.height / 2 - window.s(306), "The window must open at its original place: " + left + "," + top);
             check(!window.allowsMovement() && window.parent.view().equals(view), "The window must keep the country screen behind it unchanged");
