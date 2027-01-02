@@ -147,6 +147,10 @@ public final class ResearchScreenTest implements FabricClientGameTest {
             try (var world = context.worldBuilder().create()) { dev.hoi.client.ui.hud.HudBehindScreenTest.run(context, fixtureMenu()); }
             if (System.getProperty("hoi.testSuite", "all").equals("window-behind")) return;
         }
+        if (Set.of("all", "country-select").contains(System.getProperty("hoi.testSuite", "all"))) {
+            try (var world = context.worldBuilder().create()) { dev.hoi.client.screen.lobby.LobbyScreenTest.run(context); }
+            if (System.getProperty("hoi.testSuite", "all").equals("country-select")) return;
+        }
         if (Set.of("all", "session").contains(System.getProperty("hoi.testSuite", "all"))) {
             ClientSessionResetTest.run(context, fixtureMenu().hud());
             if (System.getProperty("hoi.testSuite", "all").equals("session")) return;

@@ -91,6 +91,8 @@ HQ·포획 집중 검사는 `test runGameTest remapJar -PhoiTestSuite=captivity`
 
 스코어보드 미리보기는 `runGameTest -PhoiTestSuite=scoreboard`로 분을 뺀 `날짜: 2020년 1월 1일 00시`를 맨 위에 놓은 PAUSED·X1·X3·X5·X7·X10과 가장 긴 날짜의 7장을 생성합니다. 이벤트의 `[GetDateText]`도 서버가 같은 분 없는 표기로 발급합니다. 지휘관 시험은 기본 날짜와 가장 긴 합성 날짜 `날짜: 2022년 12월 31일 23시`를 GUI2 두 해상도에서 한 줄인지 검사합니다. [날짜 렌더 검증](docs/ui.md#날짜와-배속-렌더-검증)에 재현 명령과 한계를 기록합니다.
 
+나라 고르기 화면(`/선택`)은 `./gradlew :client:runClientGameTest -PhoiTestSuite=country-select`로 재현합니다. 배치와 입력은 [나라 고르기 화면](docs/ui.md#나라-고르기-화면)에 있습니다.
+
 전략 지도는 인벤토리 아이템 대신 원본처럼 오른쪽 아래 지도 모드 단추로 바꿉니다. `./gradlew :client:runClientGameTest -PhoiTestSuite=map-modes`가 원본 배치·툴팁·클릭·지도 전환을 GUI2 2560×1440·1920×1080·1280×720에서 검사합니다. 동작과 한계는 [전략 지도 HUD와 지도 모드 버튼](docs/ui.md#전략-지도-hud와-지도-모드-버튼)에 기록합니다.
 
 접속과 지도 변경 때의 TFR 로딩 화면은 `-PhoiTestSuite=loading`, 지도 변경에 걸리는 시간은 `-PhoiTestSuite=loading-time`으로 검사합니다. 규칙은 [로딩 화면](docs/ui.md#로딩-화면)에 있습니다.

@@ -43,6 +43,7 @@ public final class LobbyScreen extends Screen implements InputSidebarMovement.In
         return left * left;
     }
     boolean chats() { return listed; }
+    LobbyRoster roster() { return roster; }
     public boolean listed() { return listed; }
     private double span() { return width / scale * 1.02; }
     private Frame top() { return new Frame(0, TOP_SHOWN * scale, scale); }

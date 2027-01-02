@@ -6,6 +6,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -15,6 +16,7 @@ import net.minecraft.resources.Identifier;
 public final class LobbyPayloads {
     public static final int MAX_MEMBERS = 256, MAX_NAME = 16, MAX_REASON = 256, MAX_EXTENT = 8192;
     private static final UUID NOBODY = new UUID(0, 0);
+    private static final Pattern TAG = Pattern.compile("[A-Z][A-Z0-9]{2}");
     private LobbyPayloads() {}
     public enum Order {
         READY, UNREADY, START, KICK, BAN;
@@ -23,7 +25,7 @@ public final class LobbyPayloads {
     public record Member(UUID id, String name, String country, boolean ready, boolean host, boolean observer, boolean removable) {
         public Member {
             Objects.requireNonNull(id);
-            if (name == null || name.isEmpty() || name.length() > MAX_NAME || country == null || !country.isEmpty() && !country.matches("[A-Z][A-Z0-9]{2}")
+            if (name == null || name.isEmpty() || name.length() > MAX_NAME || country == null || !country.isEmpty() && !TAG.matcher(country).matches()
                     || ready && country.isEmpty()) throw new IllegalArgumentException("Invalid lobby member");
         }
         private void write(RegistryFriendlyByteBuf b) {
