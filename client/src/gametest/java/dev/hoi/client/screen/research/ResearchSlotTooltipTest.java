@@ -54,6 +54,7 @@ public final class ResearchSlotTooltipTest {
         var view = new ResearchView(base.session(), base.revision(), base.country(), base.countryName(),
                 base.day(), base.date(), base.speed(), slots, technologies, base.message(), base.hud(), base.benefits());
         var requests = new ArrayList<ResearchPayloads.Request>();
+        context.waitFor(client -> !dev.hoi.client.loading.LoadingScreen.shown(), 400);
         for (int[] size : List.of(new int[]{2560,1440},new int[]{1280,720})) {
         context.getInput().resizeWindow(size[0], size[1]);
         context.runOnClient(client -> client.options.guiScale().set(2));
