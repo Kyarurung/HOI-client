@@ -11,19 +11,19 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 
 enum ResearchCardArt {
-    SMALL("electronics_folder_", 92, 92, 46, 46, 63, 0, 0, 52),
-    WIDE("", 203, 104, 101.5, 43.5, 57, 10, 0, 153),
-    NAVAL("naval_folder_", 266, 104, 133, 43.5, 57, 0, 4, 216);
+    SMALL("electronics_folder_", 92, 92, 46, 46, 63, 0, 52),
+    WIDE("", 203, 104, 101.5, 43.5, 57, 10, 153),
+    NAVAL("naval_folder_", 266, 104, 133, 43.5, 57, 10, 216);
     private static final String PULSE = "research/card/border";
     private static final float UNIT = 0.3125f;
-    private static final int FLASK = 20, FLASK_X = 8, SLOT_Y = 10, SLOT_WIDTH = 40, SLOT_HEIGHT = 27, FALLBACK = 64, BAND_X = 10, BAND_CENTER = 86, PLATE_BAND_CENTER = 73, FPS = 15, BORDER = 11;
+    private static final int FLASK = 20, FLASK_X = 8, SLOT_Y = 10, SLOT_WIDTH = 40, SLOT_HEIGHT = 27, FALLBACK = 64, BAND_X = 10, BAND_CENTER = 86, PLATE_BAND_CENTER = 73, FPS = 15, BORDER = 11, STRIPE = 20, END = 16, CORNER = 9, RIM = 6;
     final int width, height;
     final double pictureX, pictureY;
     private final String folder;
-    private final int flaskY, plate, shadow, slotX;
-    ResearchCardArt(String folder, int width, int height, double pictureX, double pictureY, int flaskY, int plate, int shadow, int slotX) {
+    private final int flaskY, plate, slotX;
+    ResearchCardArt(String folder, int width, int height, double pictureX, double pictureY, int flaskY, int plate, int slotX) {
         this.folder = folder; this.width = width; this.height = height; this.pictureX = pictureX; this.pictureY = pictureY;
-        this.flaskY = flaskY; this.plate = plate; this.shadow = shadow; this.slotX = slotX;
+        this.flaskY = flaskY; this.plate = plate; this.slotX = slotX;
     }
     static ResearchCardArt of(Tech tech) {
         return ResearchSourceLayout.iconOnly(tech) ? SMALL : tech.category().equals("NAVY") ? NAVAL : WIDE;
@@ -35,16 +35,16 @@ enum ResearchCardArt {
     static String state(Status status) {
         return switch (status) { case COMPLETED -> "researched"; case AVAILABLE -> "available"; case ACTIVE -> "currently_researching"; case LOCKED -> "unavailable"; };
     }
-    String background(Status status) { return "research/source/gfx_technology_" + folder + state(status) + "_item_bg"; }
-    int bandCenter(Status status) { return this == WIDE && status == Status.ACTIVE ? plate + PLATE_BAND_CENTER : BAND_CENTER; }
+    String background(Status status) { return "research/source/gfx_technology_" + (this == NAVAL && status == Status.ACTIVE ? "" : folder) + state(status) + "_item_bg"; }
+    int bandCenter(Status status) { return this != SMALL && status == Status.ACTIVE ? plate + PLATE_BAND_CENTER : BAND_CENTER; }
     String name(Tech tech) { return this == SMALL || tech.source() == null ? "" : tech.source().cardName(); }
     void draw(GuiGraphicsExtractor g, Font font, UiMenuStyle.Frame frame, String country, Tech tech) {
         String background = background(tech.status());
         if (tech.status() == Status.ACTIVE) {
-            int[] size = UiAssets.imageSize(background + "/frame_0");
-            UiGlow.draw(g, this == SMALL ? PULSE : "research/card/" + tech.id(), background, FPS, frame.x(plate), frame.y(plate), frame.size(size[0]), frame.size(size[1]), 0xFFFFFFFF);
-            int out = BORDER - shadow;
-            if (this != SMALL) UiGlow.border(g, PULSE, SMALL.background(tech.status()), FPS, frame.x(plate - out), frame.y(plate - out), size[0] + 2 * out, size[1] + 2 * out, BORDER, frame.scale());
+            int plateWidth = width - 2 * plate, plateHeight = height - 2 * plate;
+            if (this == NAVAL) background = UiGlow.widened(background, plateWidth, STRIPE, END, CORNER, RIM);
+            UiGlow.draw(g, this == SMALL ? PULSE : "research/card/" + tech.id(), background, FPS, frame.x(plate), frame.y(plate), frame.size(plateWidth), frame.size(plateHeight), 0xFFFFFFFF);
+            if (this != SMALL) UiGlow.border(g, PULSE, SMALL.background(tech.status()), FPS, frame.x(plate - BORDER), frame.y(plate - BORDER), plateWidth + 2 * BORDER, plateHeight + 2 * BORDER, BORDER, frame.scale());
         } else frame.art(g, background + "/frame_0", 0, 0);
         String picture = UiAssets.technologyPath(country, tech);
         int[] size = UiAssets.imageSize(picture);
